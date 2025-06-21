@@ -17,7 +17,10 @@ internal class State
     {
         _facts = facts
             .GroupBy(fact => fact.GetType())
-            .ToImmutableSortedDictionary(g => g.Key, g => g.ToImmutableSortedSet());
+            .ToImmutableSortedDictionary(
+                g => g.Key, 
+                g => g.ToImmutableSortedSet(), 
+                TypeFullNameComparer.Instance);
     }
 
     private State(ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>> facts)

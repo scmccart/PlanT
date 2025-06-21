@@ -5,9 +5,33 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace PlanT.Tests;
+
 internal static class KettleModel
 {
-    public record Kettle(KettleState state);
+    public static (KettleState State, string KettleId) Kettle(KettleState state, string kettleId) => (state, kettleId);
+
+    public static (BurnerState State, string BurnerId) Burner(BurnerState state, string burnerId) => (state, burnerId);
+
+    public static Operator Fill(string kettleId) => new (
+        "Fill",
+        [Kettle(KettleState.Empty, kettleId)],
+        [Kettle(KettleState.Filled, kettleId)],
+        [Kettle(KettleState.Empty, kettleId)]
+    );
+
+    public static Operator Boil(string kettleId, string burnerId) => new (
+        "Boil",
+        [Kettle(KettleState.Filled, kettleId), Burner(BurnerState.On, burnerId)],
+        [Kettle(KettleState.Boiling, kettleId)],
+        []
+    );
+
+    public static Operator Light(string burnerId) => new (
+        "Light",
+        [Burner(BurnerState.Off, burnerId)],
+        [Burner(BurnerState.On, burnerId)],
+        [Burner(BurnerState.Off, burnerId)]
+    );
 
     public enum KettleState
     {
@@ -16,9 +40,9 @@ internal static class KettleModel
         Boiling
     }
 
-    //public static readonly Operator FillKettle = new(
-    //    "Fill Kettle", 
-    //    [new Kettle(KettleState.Empty)], 
-    //    [new Kettle(KettleState.Filled)], 
-    //    [new Kettle(KettleState.Empty)]);
+    public enum BurnerState
+    {
+        Off,
+        On
+    }
 }
