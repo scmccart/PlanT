@@ -1,4 +1,5 @@
 using System.Collections;
+
 using static PlanT.Tests.KettleModel;
 
 namespace PlanT.Tests;
@@ -9,7 +10,7 @@ public class OperatorTests
     public void Operator_WithConcreteFacts_IsGround()
     {
         var op = Fill("kettle1");
-        
+
         op.IsGround.ShouldBeTrue();
     }
 
@@ -17,7 +18,7 @@ public class OperatorTests
     public void Operator_WithConcreteFacts_HasNoVariables()
     {
         var op = Fill("kettle1");
-        
+
         op.GetVariables().ShouldBeEmpty();
     }
 
@@ -25,7 +26,7 @@ public class OperatorTests
     public void Operator_WithConcreteFacts_CanGetConcreteCollections()
     {
         var op = Fill("kettle1");
-        
+
         op.ConcretePreconditions.ShouldContain(Kettle(KettleState.Empty, "kettle1"));
         op.ConcreteAddEffects.ShouldContain(Kettle(KettleState.Filled, "kettle1"));
         op.ConcreteRemoveEffects.ShouldContain(Kettle(KettleState.Empty, "kettle1"));

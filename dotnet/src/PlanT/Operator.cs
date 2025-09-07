@@ -7,8 +7,8 @@ namespace PlanT;
 /// Enhanced to support variables while maintaining backward compatibility with existing concrete operators.
 /// </summary>
 public record Operator(
-    string Name, 
-    IReadOnlyList<IPattern> Preconditions, 
+    string Name,
+    IReadOnlyList<IPattern> Preconditions,
     IReadOnlyList<IPattern> AddEffects,
     IReadOnlyList<IPattern> RemoveEffects)
 {
@@ -35,8 +35,8 @@ public record Operator(
     /// <summary>
     /// Gets a value indicating whether this operator contains no variables (is fully concrete).
     /// </summary>
-    public bool IsGround => Preconditions.All(p => p.IsGround) && 
-                           AddEffects.All(p => p.IsGround) && 
+    public bool IsGround => Preconditions.All(p => p.IsGround) &&
+                           AddEffects.All(p => p.IsGround) &&
                            RemoveEffects.All(p => p.IsGround);
 
     /// <summary>

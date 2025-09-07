@@ -1,4 +1,5 @@
 using System.Collections;
+
 using static PlanT.Tests.KettleModel;
 
 namespace PlanT.Tests;
@@ -19,7 +20,7 @@ public class VariablePlanningTests
 
         // Initial state: empty kettle
         var initialState = new IStructuralEquatable[] { Kettle(KettleState.Empty, "kettle1") };
-        
+
         // Goal: filled kettle
         var goals = new IStructuralEquatable[] { Kettle(KettleState.Filled, "kettle1") };
 
@@ -39,7 +40,7 @@ public class VariablePlanningTests
         // Setup: Mix concrete and variable operators
         var kettleVar = new Variable<string>("KETTLE");
         var burnerVar = new Variable<string>("BURNER");
-        
+
         var fillAnyKettle = new Operator(
             "FillAny",
             [new KettlePattern(KettleState.Empty, kettleVar)],
@@ -67,7 +68,7 @@ public class VariablePlanningTests
             Kettle(KettleState.Empty, "kettle1"),
             Burner(BurnerState.Off, "burner1")
         };
-        
+
         // Goal: boiling kettle
         var goals = new IStructuralEquatable[] { Kettle(KettleState.Boiling, "kettle1") };
 
@@ -78,7 +79,7 @@ public class VariablePlanningTests
 
         // Assert
         plan.ShouldNotBeEmpty();
-        
+
         // Should use the variable operators
         var operatorNames = plan.SelectMany(step => step.Operators).Select(op => op.Name).ToList();
         operatorNames.ShouldContain("FillAny");
@@ -105,7 +106,7 @@ public class VariablePlanningTests
             Kettle(KettleState.Empty, "kettle2"),
             Kettle(KettleState.Empty, "kettle3")
         };
-        
+
         // Goal: one filled kettle (any kettle)
         var goals = new IStructuralEquatable[] { Kettle(KettleState.Filled, "kettle2") };
 
@@ -145,8 +146,8 @@ public class VariablePlanningTests
 
         // Assert
         bindings.ShouldNotBeEmpty();
-        bindings.ShouldContain(binding => 
-            binding.GetValue(kettleVar) == "kettle1" && 
+        bindings.ShouldContain(binding =>
+            binding.GetValue(kettleVar) == "kettle1" &&
             binding.GetValue(burnerVar) == "burner1");
     }
 
@@ -155,11 +156,11 @@ public class VariablePlanningTests
     {
         // Setup: Mix concrete operators (old style) with variable operators (new style)
         var kettleVar = new Variable<string>("KETTLE");
-        
+
         // Concrete operators (old style)
         var fillKettle1 = Fill("kettle1");
         var lightBurner1 = Light("burner1");
-        
+
         // Variable operator (new style) with both variable and concrete patterns
         var boilAnyKettleOnAnyBurner = new Operator(
             "BoilAny",
@@ -174,7 +175,7 @@ public class VariablePlanningTests
             Kettle(KettleState.Empty, "kettle1"),
             Burner(BurnerState.Off, "burner1")
         };
-        
+
         // Goal: boiling kettle
         var goals = new IStructuralEquatable[] { Kettle(KettleState.Boiling, "kettle1") };
 
@@ -185,7 +186,7 @@ public class VariablePlanningTests
 
         // Assert
         plan.ShouldNotBeEmpty();
-        
+
         var operatorNames = plan.SelectMany(step => step.Operators).Select(op => op.Name).ToList();
         operatorNames.ShouldContain("Fill");       // Concrete operator
         operatorNames.ShouldContain("Light");      // Concrete operator  

@@ -20,7 +20,7 @@ public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable
         while (!newState.Satisfies(goals))
         {
             var applicableOps = GetApplicableOperators(newState).ToFrozenSet();
-            
+
             if (!applicableOps.Any())
             {
                 // No applicable operators found - planning failed

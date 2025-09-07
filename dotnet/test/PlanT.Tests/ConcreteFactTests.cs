@@ -9,7 +9,7 @@ public class ConcreteFactTests
     {
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern = new ConcreteFact(fact);
-        
+
         pattern.IsGround.ShouldBeTrue();
     }
 
@@ -18,7 +18,7 @@ public class ConcreteFactTests
     {
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern = new ConcreteFact(fact);
-        
+
         pattern.GetVariables().ShouldBeEmpty();
     }
 
@@ -28,9 +28,9 @@ public class ConcreteFactTests
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern = new ConcreteFact(fact);
         var binding = new VariableBinding();
-        
+
         var result = pattern.Substitute(binding);
-        
+
         result.ShouldBeSameAs(pattern);
     }
 
@@ -39,9 +39,9 @@ public class ConcreteFactTests
     {
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern = new ConcreteFact(fact);
-        
+
         var matches = pattern.Matches(fact, out var binding);
-        
+
         matches.ShouldBeTrue();
         binding.Count.ShouldBe(0);
     }
@@ -52,9 +52,9 @@ public class ConcreteFactTests
         var fact1 = Kettle(KettleState.Empty, "kettle1");
         var fact2 = Kettle(KettleState.Filled, "kettle1");
         var pattern = new ConcreteFact(fact1);
-        
+
         var matches = pattern.Matches(fact2, out var binding);
-        
+
         matches.ShouldBeFalse();
     }
 
@@ -64,7 +64,7 @@ public class ConcreteFactTests
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern1 = new ConcreteFact(fact);
         var pattern2 = new ConcreteFact(fact);
-        
+
         pattern1.Equals(pattern2).ShouldBeTrue();
         pattern1.GetHashCode().ShouldBe(pattern2.GetHashCode());
     }
@@ -76,7 +76,7 @@ public class ConcreteFactTests
         var fact2 = Kettle(KettleState.Filled, "kettle1");
         var pattern1 = new ConcreteFact(fact1);
         var pattern2 = new ConcreteFact(fact2);
-        
+
         pattern1.Equals(pattern2).ShouldBeFalse();
     }
 
@@ -85,7 +85,7 @@ public class ConcreteFactTests
     {
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern = new ConcreteFact(fact);
-        
+
         pattern.ToString().ShouldBe(fact.ToString());
     }
 
@@ -94,7 +94,7 @@ public class ConcreteFactTests
     {
         var fact = Kettle(KettleState.Empty, "kettle1");
         var pattern = new ConcreteFact(fact);
-        
+
         pattern.Fact.ShouldBe(fact);
     }
 }

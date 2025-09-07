@@ -37,7 +37,7 @@ public class VariableBinding
         {
             return EqualityComparer<T>.Default.Equals((T)existingValue, value);
         }
-        
+
         _bindings[variable] = value!;
         return true;
     }
@@ -55,7 +55,7 @@ public class VariableBinding
         {
             return (T)value;
         }
-        
+
         throw new InvalidOperationException($"Variable '{variable.Name}' is not bound");
     }
 
@@ -79,7 +79,7 @@ public class VariableBinding
     public VariableBinding? Merge(VariableBinding other)
     {
         var merged = new Dictionary<Variable, object>(_bindings);
-        
+
         foreach (var (variable, value) in other._bindings)
         {
             if (merged.TryGetValue(variable, out var existingValue))
@@ -94,7 +94,7 @@ public class VariableBinding
                 merged[variable] = value;
             }
         }
-        
+
         return new VariableBinding(merged);
     }
 
@@ -113,7 +113,7 @@ public class VariableBinding
     {
         if (_bindings.Count == 0)
             return "{}";
-            
+
         var bindings = _bindings.Select(kvp => $"{kvp.Key.Name} -> {kvp.Value}");
         return $"{{{string.Join(", ", bindings)}}}";
     }

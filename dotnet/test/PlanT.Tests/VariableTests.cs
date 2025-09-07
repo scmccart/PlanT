@@ -6,7 +6,7 @@ public class VariableTests
     public void Variable_HasCorrectNameAndType()
     {
         var variable = new Variable<string>("TEST");
-        
+
         variable.Name.ShouldBe("TEST");
         variable.Type.ShouldBe(typeof(string));
     }
@@ -15,7 +15,7 @@ public class VariableTests
     public void Variable_Create_ReturnsCorrectInstance()
     {
         var variable = Variable<int>.Create("NUMBER");
-        
+
         variable.Name.ShouldBe("NUMBER");
         variable.Type.ShouldBe(typeof(int));
     }
@@ -32,7 +32,7 @@ public class VariableTests
     {
         var var1 = new Variable<string>("TEST");
         var var2 = new Variable<string>("TEST");
-        
+
         var1.ShouldBe(var2);
         var1.GetHashCode().ShouldBe(var2.GetHashCode());
     }
@@ -42,7 +42,7 @@ public class VariableTests
     {
         var var1 = new Variable<string>("TEST1");
         var var2 = new Variable<string>("TEST2");
-        
+
         var1.ShouldNotBe(var2);
     }
 
@@ -51,7 +51,7 @@ public class VariableTests
     {
         Variable var1 = new Variable<string>("TEST");
         Variable var2 = new Variable<int>("TEST");
-        
+
         var1.ShouldNotBe(var2);
     }
 }

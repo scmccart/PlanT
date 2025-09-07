@@ -18,8 +18,8 @@ internal class State
         _facts = facts
             .GroupBy(fact => fact.GetType())
             .ToImmutableSortedDictionary(
-                g => g.Key, 
-                g => g.ToImmutableSortedSet(), 
+                g => g.Key,
+                g => g.ToImmutableSortedSet(),
                 TypeFullNameComparer.Instance);
     }
 
@@ -43,9 +43,9 @@ internal class State
             .Distinct()
             .GroupBy(fact => fact.GetType());
 
-        foreach(var removeGroup in factsToRemove)
+        foreach (var removeGroup in factsToRemove)
         {
-            if(builder.TryGetValue(removeGroup.Key, out var existingFacts))
+            if (builder.TryGetValue(removeGroup.Key, out var existingFacts))
             {
                 builder[removeGroup.Key] = existingFacts.Except(removeGroup).ToImmutableSortedSet();
             }
@@ -57,7 +57,7 @@ internal class State
             .Distinct()
             .GroupBy(fact => fact.GetType());
 
-        foreach(var addGroup in factsToAdd)
+        foreach (var addGroup in factsToAdd)
         {
             if (builder.TryGetValue(addGroup.Key, out var existingFacts))
             {
@@ -111,8 +111,8 @@ internal class State
     /// Recursively finds variable bindings for patterns.
     /// </summary>
     private IEnumerable<VariableBinding> FindBindingsRecursive(
-        IReadOnlyList<IPattern> patterns, 
-        int patternIndex, 
+        IReadOnlyList<IPattern> patterns,
+        int patternIndex,
         VariableBinding currentBinding)
     {
         if (patternIndex >= patterns.Count)
@@ -122,7 +122,7 @@ internal class State
         }
 
         var pattern = patterns[patternIndex];
-        
+
         // Try to match this pattern against all compatible facts in the world state
         foreach (var fact in GetFactsForPattern(pattern))
         {

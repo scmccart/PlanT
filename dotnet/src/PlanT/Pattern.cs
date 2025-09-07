@@ -51,12 +51,12 @@ public class Pattern<TState, TFact> : IPattern
     public bool Matches(IStructuralEquatable fact, out VariableBinding binding)
     {
         binding = new VariableBinding();
-        
+
         // Check if fact matches our expected type
         if (fact.GetType() == typeof((TState, string)))
         {
             var (factState, factId) = ((TState, string))fact;
-            
+
             if (!factState.Equals(_state))
                 return false;
 
@@ -69,14 +69,14 @@ public class Pattern<TState, TFact> : IPattern
                 return id == factId;
             }
         }
-        
+
         return false;
     }
 
     public bool Equals(object? other, IEqualityComparer comparer)
     {
-        return other is Pattern<TState, TFact> pattern && 
-               _state.Equals(pattern._state) && 
+        return other is Pattern<TState, TFact> pattern &&
+               _state.Equals(pattern._state) &&
                comparer.Equals(_entityId, pattern._entityId);
     }
 
