@@ -196,91 +196,14 @@ public class VariablePlanningTests
 /// <summary>
 /// Test pattern for burners that supports variables
 /// </summary>
-internal class BurnerPattern : IPattern
+/// <summary>
+/// Convenience type alias for burner patterns
+/// </summary>
+internal class BurnerPattern : Pattern<BurnerState, (BurnerState, string)>
 {
-    private readonly BurnerState _state;
-    private readonly object _burnerId; // Can be string or Variable<string>
+    public BurnerPattern(BurnerState state, string burnerId) 
+        : base(state, burnerId, Burner) { }
 
-    public BurnerPattern(BurnerState state, string burnerId)
-    {
-        _state = state;
-        _burnerId = burnerId;
-    }
-
-    public BurnerPattern(BurnerState state, Variable<string> burnerId)
-    {
-        _state = state;
-        _burnerId = burnerId;
-    }
-
-    public bool IsGround => _burnerId is string;
-
-    public IEnumerable<Variable> GetVariables()
-    {
-        if (_burnerId is Variable<string> var)
-            yield return var;
-    }
-
-    public IPattern Substitute(VariableBinding binding)
-    {
-        if (_burnerId is Variable<string> var && binding.IsBound(var))
-        {
-            var groundValue = binding.GetValue(var);
-            // When the pattern becomes ground, return a ConcreteFact
-            return new ConcreteFact(Burner(_state, groundValue));
-        }
-        return this;
-    }
-
-    public bool Matches(IStructuralEquatable fact, out VariableBinding binding)
-    {
-        binding = new VariableBinding();
-        
-        // Check if fact is a burner tuple
-        if (fact.GetType() == typeof((BurnerState, string)))
-        {
-            var burner = ((BurnerState, string))fact;
-            
-            if (burner.Item1 != _state)
-                return false;
-
-            if (_burnerId is Variable<string> var)
-            {
-                return binding.TryBind(var, burner.Item2);
-            }
-            else if (_burnerId is string id)
-            {
-                return id == burner.Item2;
-            }
-        }
-        
-        return false;
-    }
-
-    public bool Equals(object? other, IEqualityComparer comparer)
-    {
-        return other is BurnerPattern bp && 
-               _state == bp._state && 
-               comparer.Equals(_burnerId, bp._burnerId);
-    }
-
-    public int GetHashCode(IEqualityComparer comparer)
-    {
-        return HashCode.Combine(_state, comparer.GetHashCode(_burnerId));
-    }
-
-    public override bool Equals(object? obj)
-    {
-        return Equals(obj, EqualityComparer<object>.Default);
-    }
-
-    public override int GetHashCode()
-    {
-        return GetHashCode(EqualityComparer<object>.Default);
-    }
-
-    public override string ToString()
-    {
-        return $"Burner({_state}, {_burnerId})";
-    }
+    public BurnerPattern(BurnerState state, Variable<string> burnerId) 
+        : base(state, burnerId, Burner) { }
 }

@@ -110,40 +110,45 @@ public class OperatorTests
 }
 
 /// <summary>
-/// Test pattern for kettles that supports variables
+/// Generic test pattern that supports variables for any state-based entity
 /// </summary>
-internal class KettlePattern : IPattern
+internal class Pattern<TState, TFact> : IPattern
+    where TState : struct, Enum
+    where TFact : IStructuralEquatable
 {
-    private readonly KettleState _state;
-    private readonly object _kettleId; // Can be string or Variable<string>
+    private readonly TState _state;
+    private readonly object _entityId; // Can be string or Variable<string>
+    private readonly Func<TState, string, TFact> _factConstructor;
 
-    public KettlePattern(KettleState state, string kettleId)
+    public Pattern(TState state, string entityId, Func<TState, string, TFact> factConstructor)
     {
         _state = state;
-        _kettleId = kettleId;
+        _entityId = entityId;
+        _factConstructor = factConstructor;
     }
 
-    public KettlePattern(KettleState state, Variable<string> kettleId)
+    public Pattern(TState state, Variable<string> entityId, Func<TState, string, TFact> factConstructor)
     {
         _state = state;
-        _kettleId = kettleId;
+        _entityId = entityId;
+        _factConstructor = factConstructor;
     }
 
-    public bool IsGround => _kettleId is string;
+    public bool IsGround => _entityId is string;
 
     public IEnumerable<Variable> GetVariables()
     {
-        if (_kettleId is Variable<string> var)
+        if (_entityId is Variable<string> var)
             yield return var;
     }
 
     public IPattern Substitute(VariableBinding binding)
     {
-        if (_kettleId is Variable<string> var && binding.IsBound(var))
+        if (_entityId is Variable<string> var && binding.IsBound(var))
         {
             var groundValue = binding.GetValue(var);
             // When the pattern becomes ground, return a ConcreteFact
-            return new ConcreteFact(Kettle(_state, groundValue));
+            return new ConcreteFact(_factConstructor(_state, groundValue));
         }
         return this;
     }
@@ -152,21 +157,21 @@ internal class KettlePattern : IPattern
     {
         binding = new VariableBinding();
         
-        // Check if fact is a kettle tuple
-        if (fact.GetType() == typeof((KettleState, string)))
+        // Check if fact matches our expected type
+        if (fact.GetType() == typeof((TState, string)))
         {
-            var kettle = ((KettleState, string))fact;
+            var (factState, factId) = ((TState, string))fact;
             
-            if (kettle.Item1 != _state)
+            if (!factState.Equals(_state))
                 return false;
 
-            if (_kettleId is Variable<string> var)
+            if (_entityId is Variable<string> var)
             {
-                return binding.TryBind(var, kettle.Item2);
+                return binding.TryBind(var, factId);
             }
-            else if (_kettleId is string id)
+            else if (_entityId is string id)
             {
-                return id == kettle.Item2;
+                return id == factId;
             }
         }
         
@@ -175,14 +180,14 @@ internal class KettlePattern : IPattern
 
     public bool Equals(object? other, IEqualityComparer comparer)
     {
-        return other is KettlePattern kp && 
-               _state == kp._state && 
-               comparer.Equals(_kettleId, kp._kettleId);
+        return other is Pattern<TState, TFact> pattern && 
+               _state.Equals(pattern._state) && 
+               comparer.Equals(_entityId, pattern._entityId);
     }
 
     public int GetHashCode(IEqualityComparer comparer)
     {
-        return HashCode.Combine(_state, comparer.GetHashCode(_kettleId));
+        return HashCode.Combine(_state, comparer.GetHashCode(_entityId));
     }
 
     public override bool Equals(object? obj)
@@ -197,6 +202,18 @@ internal class KettlePattern : IPattern
 
     public override string ToString()
     {
-        return $"Kettle({_state}, {_kettleId})";
+        return $"{typeof(TFact).Name}({_state}, {_entityId})";
     }
+}
+
+/// <summary>
+/// Convenience type alias for kettle patterns
+/// </summary>
+internal class KettlePattern : Pattern<KettleState, (KettleState, string)>
+{
+    public KettlePattern(KettleState state, string kettleId) 
+        : base(state, kettleId, Kettle) { }
+
+    public KettlePattern(KettleState state, Variable<string> kettleId) 
+        : base(state, kettleId, Kettle) { }
 }

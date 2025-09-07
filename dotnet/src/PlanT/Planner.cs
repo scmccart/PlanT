@@ -5,8 +5,6 @@ namespace PlanT;
 
 public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable<Operator> operators)
 {
-    private readonly State _initialState = new State(initialState);
-    private readonly IEnumerable<Operator> _operators = operators;
 
     /// <summary>
     /// Plans a sequence of actions to achieve the specified goals.
@@ -16,7 +14,7 @@ public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable
     /// <returns>A sequence of plan steps</returns>
     public IEnumerable<PlanStep> Plan(IEnumerable<IStructuralEquatable> goals)
     {
-        var newState = _initialState;
+        var newState = new State(initialState);
         var stepStack = new Stack<PlanningStep>();
 
         while (!newState.Satisfies(goals))
@@ -46,7 +44,7 @@ public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable
     /// <returns>All applicable ground operators</returns>
     private IEnumerable<Operator> GetApplicableOperators(State state)
     {
-        foreach (var op in _operators)
+        foreach (var op in operators)
         {
             if (op.IsGround)
             {
