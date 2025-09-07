@@ -33,7 +33,8 @@ internal class State
         var builder = _facts.ToBuilder();
 
         var factsToRemove = operators
-            .SelectMany(op => op.RemoveEffects)
+            .Where(op => op.IsGround) // Only process ground operators for now
+            .SelectMany(op => op.ConcreteRemoveEffects)
             .Distinct()
             .GroupBy(fact => fact.GetType());
 
@@ -46,7 +47,8 @@ internal class State
         }
 
         var factsToAdd = operators
-            .SelectMany(op => op.AddEffects)
+            .Where(op => op.IsGround) // Only process ground operators for now
+            .SelectMany(op => op.ConcreteAddEffects)
             .Distinct()
             .GroupBy(fact => fact.GetType());
 
@@ -66,7 +68,7 @@ internal class State
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Satisfies(Operator op) => Satisfies(op.Preconditions);
+    public bool Satisfies(Operator op) => op.IsGround && Satisfies(op.ConcretePreconditions);
 
     public bool Satisfies(IEnumerable<IStructuralEquatable> facts) =>
         facts
