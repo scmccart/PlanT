@@ -141,7 +141,9 @@ internal class KettlePattern : IPattern
     {
         if (_kettleId is Variable<string> var && binding.IsBound(var))
         {
-            return new KettlePattern(_state, binding.GetValue(var));
+            var groundValue = binding.GetValue(var);
+            // When the pattern becomes ground, return a ConcreteFact
+            return new ConcreteFact(Kettle(_state, groundValue));
         }
         return this;
     }
