@@ -6,18 +6,22 @@
 				"-y",
 				"@modelcontextprotocol/server-sequential-thinking"
 			],
-			"type": "stdio"
+			"type": "stdio",
+			"tools": ["*"]
 		},
 		"microsoft.docs.mcp": {
 			"type": "http",
-			"url": "https://learn.microsoft.com/api/mcp"
+			"url": "https://learn.microsoft.com/api/mcp",
+			"tools": ["*"]
 		},
 		"mermaid": {
+			"type": "local",
 			"command": "npx",
 			"args": [
 				"-y",
 				"mcp-mermaid"
-			]
+			],
+			"tools": ["*"]
 		}
 	},
 	"inputs": []
