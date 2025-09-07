@@ -192,18 +192,3 @@ public class VariablePlanningTests
         operatorNames.ShouldContain("BoilAny");    // Variable operator
     }
 }
-
-/// <summary>
-/// Test pattern for burners that supports variables
-/// </summary>
-/// <summary>
-/// Convenience type alias for burner patterns
-/// </summary>
-internal class BurnerPattern : Pattern<BurnerState, (BurnerState, string)>
-{
-    public BurnerPattern(BurnerState state, string burnerId) 
-        : base(state, burnerId, Burner) { }
-
-    public BurnerPattern(BurnerState state, Variable<string> burnerId) 
-        : base(state, burnerId, Burner) { }
-}
