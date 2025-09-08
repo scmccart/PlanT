@@ -6,10 +6,10 @@
 				"-y",
 				"@modelcontextprotocol/server-sequential-thinking"
 			],
-			"type": "stdio",
+			"type": "local",
 			"tools": ["*"]
 		},
-		"microsoft.docs.mcp": {
+		"microsoft-docs-mcp": {
 			"type": "http",
 			"url": "https://learn.microsoft.com/api/mcp",
 			"tools": ["*"]
@@ -23,6 +23,5 @@
 			],
 			"tools": ["*"]
 		}
-	},
-	"inputs": []
+	}
 }
