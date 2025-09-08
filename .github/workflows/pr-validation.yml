@@ -20,6 +20,7 @@ permissions:
   checks: write
   pull-requests: write
   security-events: write
+  packages: write
 
 env:
   DOTNET_VERSION: '9.0.x'
@@ -157,11 +158,91 @@ jobs:
             CoverageReport/**/*
           retention-days: 30
 
-  # Job 3: Final validation summary
+  # Job 3: Create and publish prerelease package
+  prerelease-package:
+    name: Prerelease Package
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    if: needs.build.result == 'success' && needs.test.result == 'success'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
+        
+      - name: Create prerelease package
+        run: |
+          # Generate a unique prerelease version using PR number and short SHA
+          PR_NUMBER="${{ github.event.number }}"
+          SHORT_SHA="${{ github.sha }}"
+          SHORT_SHA="${SHORT_SHA:0:7}"
+          
+          if [ -n "$PR_NUMBER" ]; then
+            PRERELEASE_VERSION="pr$PR_NUMBER-$SHORT_SHA"
+          else
+            PRERELEASE_VERSION="dev-$SHORT_SHA"
+          fi
+          
+          echo "Creating prerelease package with version suffix: $PRERELEASE_VERSION"
+          
+          dotnet pack dotnet/src/PlanT/PlanT.csproj \
+            --configuration Release \
+            --no-restore \
+            --output ./packages \
+            --verbosity minimal \
+            --property:VersionSuffix="$PRERELEASE_VERSION"
+            
+      - name: Publish prerelease to GitHub Packages
+        run: |
+          dotnet nuget push ./packages/*.nupkg \
+            --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+            --api-key ${{ secrets.GITHUB_TOKEN }} \
+            --skip-duplicate
+            
+      - name: Comment package info on PR
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: prerelease-package
+          message: |
+            ## 📦 Prerelease Package Published
+            
+            A prerelease version of this package has been published to GitHub Packages!
+            
+            **Package**: `PlanT`
+            **Version**: `0.1.0-pr${{ github.event.number }}-${{ github.sha }}` (first 7 chars)
+            
+            ### To test this prerelease:
+            
+            1. Add GitHub Packages as a NuGet source:
+               ```bash
+               dotnet nuget add source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --name "GitHub"
+               ```
+            
+            2. Install the prerelease package:
+               ```bash
+               dotnet add package PlanT --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
+               ```
+            
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: prerelease-packages
+          path: ./packages/*.nupkg
+          retention-days: 30
+
+  # Job 4: Final validation summary
   validation-summary:
     name: Validation Summary
     runs-on: ubuntu-latest
-    needs: [build, test]
+    needs: [build, test, prerelease-package]
     if: always()
     
     steps:
@@ -173,6 +254,7 @@ jobs:
           echo "|-----|--------|"
           echo "| Build & Code Quality | ${{ needs.build.result == 'success' && '✅ Passed' || '❌ Failed' }} |"
           echo "| Test & Coverage | ${{ needs.test.result == 'success' && '✅ Passed' || (needs.test.result == 'skipped' && '⏭️ Skipped' || '❌ Failed') }} |"
+          echo "| Prerelease Package | ${{ needs.prerelease-package.result == 'success' && '✅ Published' || (needs.prerelease-package.result == 'skipped' && '⏭️ Skipped' || '❌ Failed') }} |"
           echo ""
           
           # Determine overall status

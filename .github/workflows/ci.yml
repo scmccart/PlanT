@@ -111,3 +111,10 @@ jobs:
           name: nuget-packages
           path: ./packages/*.nupkg
           retention-days: 90
+          
+      - name: Publish to GitHub Packages
+        run: |
+          dotnet nuget push ./packages/*.nupkg \
+            --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+            --api-key ${{ secrets.GITHUB_TOKEN }} \
+            --skip-duplicate
