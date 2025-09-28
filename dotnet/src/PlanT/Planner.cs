@@ -3,8 +3,16 @@ using System.Collections.Frozen;
 
 namespace PlanT;
 
+/// <summary>
+/// Provides a forward-search planner that incrementally builds a solution by applying applicable operators to the current state.
+/// </summary>
+/// <param name="initialState">The collection of facts that describe the starting world state for the planner.</param>
+/// <param name="operators">The available operators, including both ground and variable definitions, that the planner can apply.</param>
+/// <exception cref="ArgumentNullException">Thrown when <paramref name="initialState"/> or <paramref name="operators"/> is <see langword="null"/>.</exception>
 public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable<Operator> operators)
 {
+    private readonly IEnumerable<IStructuralEquatable> _initialState = initialState ?? throw new ArgumentNullException(nameof(initialState));
+    private readonly IEnumerable<Operator> _operators = operators ?? throw new ArgumentNullException(nameof(operators));
 
     /// <summary>
     /// Plans a sequence of actions to achieve the specified goals.
@@ -12,9 +20,12 @@ public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable
     /// </summary>
     /// <param name="goals">The goal facts to achieve</param>
     /// <returns>A sequence of plan steps</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="goals"/> is <see langword="null"/>.</exception>
     public IEnumerable<PlanStep> Plan(IEnumerable<IStructuralEquatable> goals)
     {
-        var newState = new State(initialState);
+        ArgumentNullException.ThrowIfNull(goals);
+
+        var newState = new State(_initialState);
         var stepStack = new Stack<PlanningStep>();
 
         while (!newState.Satisfies(goals))
@@ -44,7 +55,7 @@ public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable
     /// <returns>All applicable ground operators</returns>
     private IEnumerable<Operator> GetApplicableOperators(State state)
     {
-        foreach (var op in operators)
+        foreach (var op in _operators)
         {
             if (op.IsGround)
             {
@@ -69,7 +80,3 @@ public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable
         }
     }
 }
-
-internal record PlanningStep(State State, IEnumerable<Operator> AppliedOperators);
-
-public record PlanStep(IEnumerable<Operator> Operators);

@@ -10,7 +10,7 @@
         <!-- Package metadata -->
         <PackageId>PlanT</PackageId>
         <PackageDescription>A planning library for automated planning and goal satisfaction</PackageDescription>
-        <PackageAuthor>scmccart</PackageAuthor>
+        <PackageAuthor>Sean McCarthy</PackageAuthor>
         <RepositoryUrl>https://github.com/scmccart/PlanT</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PackageProjectUrl>https://github.com/scmccart/PlanT</PackageProjectUrl>

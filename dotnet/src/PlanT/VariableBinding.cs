@@ -109,6 +109,10 @@ public class VariableBinding
     /// </summary>
     public int Count => _bindings.Count;
 
+    /// <summary>
+    /// Returns a human-readable representation of the current bindings for debugging purposes.
+    /// </summary>
+    /// <returns>A string representation of the bindings.</returns>
     public override string ToString()
     {
         if (_bindings.Count == 0)
