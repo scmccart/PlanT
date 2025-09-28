@@ -30,6 +30,11 @@ public class ConcreteFact : IPattern
     public IEnumerable<Variable> GetVariables() => Enumerable.Empty<Variable>();
 
     /// <summary>
+    /// Gets the type of fact that will be produced when this pattern is used.
+    /// </summary>
+    public Type FactType => _fact.GetType();
+
+    /// <summary>
     /// Returns this same pattern since concrete facts have no variables to substitute.
     /// </summary>
     public IPattern Substitute(VariableBinding binding) => this;

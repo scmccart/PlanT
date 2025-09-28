@@ -58,6 +58,11 @@ public class Pattern<TState, TFact> : IPattern
     public bool IsGround => _entityId is string;
 
     /// <summary>
+    /// Gets the type of fact that this pattern will yield once grounded.
+    /// </summary>
+    public Type FactType => typeof(TFact);
+
+    /// <summary>
     /// Enumerates the variables referenced by the pattern.
     /// </summary>
     /// <returns>An enumerable containing the variables captured by the pattern.</returns>

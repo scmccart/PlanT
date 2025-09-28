@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 
 namespace PlanT;
@@ -12,6 +13,11 @@ public interface IPattern : IStructuralEquatable
     /// Gets a value indicating whether this pattern contains no variables (is fully concrete).
     /// </summary>
     bool IsGround { get; }
+
+    /// <summary>
+    /// Gets the type of fact that this pattern produces when grounded.
+    /// </summary>
+    Type FactType { get; }
 
     /// <summary>
     /// Gets all variables contained in this pattern.

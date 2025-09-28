@@ -1,5 +1,8 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Runtime.CompilerServices;
 
 namespace PlanT;
@@ -147,13 +150,71 @@ internal class State
     /// </summary>
     private IEnumerable<IStructuralEquatable> GetFactsForPattern(IPattern pattern)
     {
-        // For now, we'll check all facts since we don't have type information in patterns
-        // This could be optimized in the future by adding type hints to patterns
-        return _facts.Values.SelectMany(factSet => factSet);
+        if (_facts.TryGetValue(pattern.FactType, out var factSet))
+        {
+            return factSet;
+        }
+
+        return Enumerable.Empty<IStructuralEquatable>();
     }
 
     /// <summary>
     /// Gets all facts in the state (for debugging and testing).
     /// </summary>
     internal IEnumerable<IStructuralEquatable> AllFacts => _facts.Values.SelectMany(s => s);
+
+    internal static IEqualityComparer<State> EqualityComparer { get; } = new StateEqualityComparer();
+
+    private sealed class StateEqualityComparer : IEqualityComparer<State>
+    {
+        public bool Equals(State? x, State? y)
+        {
+            if (ReferenceEquals(x, y))
+            {
+                return true;
+            }
+
+            if (x is null || y is null)
+            {
+                return false;
+            }
+
+            if (x._facts.Count != y._facts.Count)
+            {
+                return false;
+            }
+
+            foreach (var (type, facts) in x._facts)
+            {
+                if (!y._facts.TryGetValue(type, out var otherFacts))
+                {
+                    return false;
+                }
+
+                if (!facts.SetEquals(otherFacts))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public int GetHashCode(State obj)
+        {
+            var hash = new HashCode();
+
+            foreach (var (type, facts) in obj._facts)
+            {
+                hash.Add(type);
+
+                foreach (var fact in facts)
+                {
+                    hash.Add(StructuralComparisons.StructuralEqualityComparer.GetHashCode(fact));
+                }
+            }
+
+            return hash.ToHashCode();
+        }
+    }
 }
