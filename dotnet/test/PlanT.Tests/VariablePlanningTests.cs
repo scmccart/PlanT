@@ -192,4 +192,44 @@ public class VariablePlanningTests
         operatorNames.ShouldContain("Light");      // Concrete operator  
         operatorNames.ShouldContain("BoilAny");    // Variable operator
     }
+
+    [Fact]
+    public void Planner_WithIterationLimit_ThrowsWhenGoalUnreachable()
+    {
+        var kettle = Kettle(KettleState.Empty, "kettle1");
+        var noOp = new Operator(
+            "NoOp",
+            [new ConcreteFact(kettle)],
+            [],
+            []
+        );
+
+        var goals = new IStructuralEquatable[] { Kettle(KettleState.Filled, "kettle1") };
+        var planner = new Planner([kettle], [noOp]);
+
+        var options = PlannerOptions.Default with { MaxIterations = 1, TrackVisitedStates = false };
+
+        options.TrackVisitedStates.ShouldBeFalse();
+
+        Should.Throw<PlanningIterationLimitException>(() => planner.Plan(goals, options));
+    }
+
+    [Fact]
+    public void Planner_DetectsLoop_WhenStateRepeats()
+    {
+        var kettle = Kettle(KettleState.Empty, "kettle1");
+        var loopOperator = new Operator(
+            "Loop",
+            [new ConcreteFact(kettle)],
+            [],
+            []
+        );
+
+        var goals = new IStructuralEquatable[] { Kettle(KettleState.Filled, "kettle1") };
+        var planner = new Planner([kettle], [loopOperator]);
+
+        var options = PlannerOptions.Default with { MaxIterations = 5 };
+
+        Should.Throw<PlanningLoopDetectedException>(() => planner.Plan(goals, options));
+    }
 }

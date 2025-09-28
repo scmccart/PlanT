@@ -4,13 +4,15 @@ using System.Runtime.CompilerServices;
 
 namespace PlanT;
 
-internal class State
+internal partial class State
 {
-    private readonly ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>> _facts;
+    private readonly ImmutableSortedDictionary<Type, ImmutableHashSet<IStructuralEquatable>> _facts;
 
     public State()
     {
-        _facts = ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>>.Empty;
+        _facts = ImmutableSortedDictionary<Type, ImmutableHashSet<IStructuralEquatable>>
+            .Empty
+            .WithComparers(TypeFullNameComparer.Instance);
     }
 
     public State(IEnumerable<IStructuralEquatable> facts)
@@ -19,11 +21,11 @@ internal class State
             .GroupBy(fact => fact.GetType())
             .ToImmutableSortedDictionary(
                 g => g.Key,
-                g => g.ToImmutableSortedSet(),
+                g => g.ToImmutableHashSet(FactEqualityComparer.Instance),
                 TypeFullNameComparer.Instance);
     }
 
-    private State(ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>> facts)
+    private State(ImmutableSortedDictionary<Type, ImmutableHashSet<IStructuralEquatable>> facts)
     {
         _facts = facts;
     }
@@ -40,32 +42,32 @@ internal class State
         var factsToRemove = operators
             .Where(op => op.IsGround) // Only process ground operators
             .SelectMany(op => op.ConcreteRemoveEffects)
-            .Distinct()
+            .Distinct(FactEqualityComparer.Instance)
             .GroupBy(fact => fact.GetType());
 
         foreach (var removeGroup in factsToRemove)
         {
             if (builder.TryGetValue(removeGroup.Key, out var existingFacts))
             {
-                builder[removeGroup.Key] = existingFacts.Except(removeGroup).ToImmutableSortedSet();
+                builder[removeGroup.Key] = existingFacts.Except(removeGroup);
             }
         }
 
         var factsToAdd = operators
             .Where(op => op.IsGround) // Only process ground operators
             .SelectMany(op => op.ConcreteAddEffects)
-            .Distinct()
+            .Distinct(FactEqualityComparer.Instance)
             .GroupBy(fact => fact.GetType());
 
         foreach (var addGroup in factsToAdd)
         {
             if (builder.TryGetValue(addGroup.Key, out var existingFacts))
             {
-                builder[addGroup.Key] = existingFacts.Union(addGroup).ToImmutableSortedSet();
+                builder[addGroup.Key] = existingFacts.Union(addGroup);
             }
             else
             {
-                builder[addGroup.Key] = addGroup.ToImmutableSortedSet();
+                builder[addGroup.Key] = addGroup.ToImmutableHashSet(FactEqualityComparer.Instance);
             }
         }
 
@@ -147,13 +149,71 @@ internal class State
     /// </summary>
     private IEnumerable<IStructuralEquatable> GetFactsForPattern(IPattern pattern)
     {
-        // For now, we'll check all facts since we don't have type information in patterns
-        // This could be optimized in the future by adding type hints to patterns
-        return _facts.Values.SelectMany(factSet => factSet);
+        if (_facts.TryGetValue(pattern.FactType, out var factSet))
+        {
+            return factSet;
+        }
+
+        return Enumerable.Empty<IStructuralEquatable>();
     }
 
     /// <summary>
     /// Gets all facts in the state (for debugging and testing).
     /// </summary>
     internal IEnumerable<IStructuralEquatable> AllFacts => _facts.Values.SelectMany(s => s);
+
+    internal static IEqualityComparer<State> EqualityComparer { get; } = new StateEqualityComparer();
+
+    private sealed class StateEqualityComparer : IEqualityComparer<State>
+    {
+        public bool Equals(State? x, State? y)
+        {
+            if (ReferenceEquals(x, y))
+            {
+                return true;
+            }
+
+            if (x is null || y is null)
+            {
+                return false;
+            }
+
+            if (x._facts.Count != y._facts.Count)
+            {
+                return false;
+            }
+
+            foreach (var (type, facts) in x._facts)
+            {
+                if (!y._facts.TryGetValue(type, out var otherFacts))
+                {
+                    return false;
+                }
+
+                if (!facts.SetEquals(otherFacts))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public int GetHashCode(State obj)
+        {
+            var hash = new HashCode();
+
+            foreach (var (type, facts) in obj._facts)
+            {
+                hash.Add(type);
+
+                foreach (var fact in facts)
+                {
+                    hash.Add(StructuralComparisons.StructuralEqualityComparer.GetHashCode(fact));
+                }
+            }
+
+            return hash.ToHashCode();
+        }
+    }
 }

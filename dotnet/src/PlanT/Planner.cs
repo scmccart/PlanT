@@ -1,75 +1,119 @@
 ﻿using System.Collections;
-using System.Collections.Frozen;
+using System.Collections.Immutable;
+using System.Diagnostics;
 
 namespace PlanT;
 
-public class Planner(IEnumerable<IStructuralEquatable> initialState, IEnumerable<Operator> operators)
+/// <summary>
+/// Provides a forward-search planner that incrementally builds a solution by applying applicable operators to the current state.
+/// </summary>
+public partial class Planner
 {
+    private readonly ImmutableArray<IStructuralEquatable> _initialState;
+    private readonly IApplicableOperatorSelector _operatorSelector;
+    private readonly IGoalEvaluator _goalEvaluator;
+    private readonly IPlanStepExtractor _planStepExtractor;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Planner"/> class.
+    /// </summary>
+    /// <param name="initialState">The collection of facts that describe the starting world state for the planner.</param>
+    /// <param name="operators">The available operators, including both ground and variable definitions, that the planner can apply.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="initialState"/> or <paramref name="operators"/> is <see langword="null"/>.</exception>
+    public Planner(
+        IEnumerable<IStructuralEquatable> initialState,
+        IEnumerable<Operator> operators)
+        : this(initialState, operators, null, null, null)
+    {
+    }
+
+    internal Planner(
+        IEnumerable<IStructuralEquatable> initialState,
+        IEnumerable<Operator> operators,
+        IApplicableOperatorSelector? applicableOperatorSelector,
+        IGoalEvaluator? goalEvaluator,
+        IPlanStepExtractor? planStepExtractor)
+    {
+        ArgumentNullException.ThrowIfNull(initialState);
+        ArgumentNullException.ThrowIfNull(operators);
+
+        _initialState = initialState.ToImmutableArray();
+        var operatorArray = operators.ToImmutableArray();
+        _operatorSelector = applicableOperatorSelector ?? new DefaultApplicableOperatorSelector(operatorArray);
+        _goalEvaluator = goalEvaluator ?? new DefaultGoalEvaluator();
+        _planStepExtractor = planStepExtractor ?? new DefaultPlanStepExtractor();
+    }
 
     /// <summary>
     /// Plans a sequence of actions to achieve the specified goals.
-    /// Enhanced to support both concrete and variable operators.
     /// </summary>
-    /// <param name="goals">The goal facts to achieve</param>
-    /// <returns>A sequence of plan steps</returns>
-    public IEnumerable<PlanStep> Plan(IEnumerable<IStructuralEquatable> goals)
+    /// <param name="goals">The goal facts to achieve.</param>
+    /// <param name="options">Optional planning configuration.</param>
+    /// <param name="cancellationToken">A token that can be used to cancel the planning operation.</param>
+    /// <returns>A sequence of plan steps in execution order.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="goals"/> is <see langword="null"/>.</exception>
+    /// <exception cref="PlanningTimeoutException">Thrown when the configured timeout elapses before the goals are satisfied.</exception>
+    /// <exception cref="PlanningIterationLimitException">Thrown when the planner exceeds the configured iteration budget.</exception>
+    /// <exception cref="NoApplicableOperatorException">Thrown when no applicable operators can be located for the current state.</exception>
+    /// <exception cref="PlanningLoopDetectedException">Thrown when the planner detects a repeated state while loop detection is enabled.</exception>
+    public IReadOnlyList<PlanStep> Plan(
+        IEnumerable<IStructuralEquatable> goals,
+        PlannerOptions? options = null,
+        CancellationToken cancellationToken = default)
     {
-        var newState = new State(initialState);
-        var stepStack = new Stack<PlanningStep>();
+        ArgumentNullException.ThrowIfNull(goals);
+        var goalSet = goals.ToImmutableArray();
 
-        while (!newState.Satisfies(goals))
+        var activeOptions = options ?? PlannerOptions.Default;
+        activeOptions.Validate();
+
+        var currentState = new State(_initialState);
+        var steps = new List<PlanningStep>();
+
+        var visitedStates = activeOptions.TrackVisitedStates
+            ? new HashSet<State>(State.EqualityComparer) { currentState }
+            : null;
+
+        var stopwatch = activeOptions.Timeout != System.Threading.Timeout.InfiniteTimeSpan
+            ? Stopwatch.StartNew()
+            : null;
+        var iterations = 0;
+
+        while (!_goalEvaluator.AreGoalsSatisfied(currentState, goalSet))
         {
-            var applicableOps = GetApplicableOperators(newState).ToFrozenSet();
+            cancellationToken.ThrowIfCancellationRequested();
 
-            if (!applicableOps.Any())
+            if (stopwatch is not null && stopwatch.Elapsed > activeOptions.Timeout)
             {
-                // No applicable operators found - planning failed
-                throw new InvalidOperationException("No applicable operators found. Planning failed.");
+                throw new PlanningTimeoutException(activeOptions.Timeout);
             }
 
-            newState = newState.Apply(applicableOps);
-            stepStack.Push(new(newState, applicableOps));
+            if (iterations >= activeOptions.MaxIterations)
+            {
+                throw new PlanningIterationLimitException(activeOptions.MaxIterations);
+            }
+
+            var applicableOperators = _operatorSelector
+                .GetApplicableOperators(currentState, cancellationToken)
+                .ToImmutableArray();
+
+            if (applicableOperators.IsDefaultOrEmpty)
+            {
+                throw new NoApplicableOperatorException();
+            }
+
+            var nextState = currentState.Apply(applicableOperators);
+
+            if (visitedStates is not null && !visitedStates.Add(nextState))
+            {
+                throw new PlanningLoopDetectedException();
+            }
+
+            steps.Add(new PlanningStep(iterations, nextState, applicableOperators));
+            currentState = nextState;
+            iterations++;
         }
 
-        return stepStack
-            .Select(s => new PlanStep(s.AppliedOperators))
-            .ToArray();
-    }
-
-    /// <summary>
-    /// Gets all operators that are applicable in the given state.
-    /// This includes both ground operators and instantiated variable operators.
-    /// </summary>
-    /// <param name="state">The current state</param>
-    /// <returns>All applicable ground operators</returns>
-    private IEnumerable<Operator> GetApplicableOperators(State state)
-    {
-        foreach (var op in operators)
-        {
-            if (op.IsGround)
-            {
-                // Direct application for ground operators (current behavior)
-                if (state.Satisfies(op))
-                {
-                    yield return op;
-                }
-            }
-            else
-            {
-                // Find all valid variable bindings and instantiate
-                foreach (var binding in state.FindBindings(op.Preconditions))
-                {
-                    var groundOp = op.Instantiate(binding);
-                    if (state.Satisfies(groundOp))
-                    {
-                        yield return groundOp;
-                    }
-                }
-            }
-        }
+        return _planStepExtractor.ExtractSteps(steps);
     }
 }
-
-internal record PlanningStep(State State, IEnumerable<Operator> AppliedOperators);
-
-public record PlanStep(IEnumerable<Operator> Operators);

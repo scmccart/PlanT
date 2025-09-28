@@ -38,7 +38,7 @@ Perform janitorial tasks on C#/.NET codebases. Focus on code cleanup, modernizat
 - Add unit tests for public APIs
 - Create integration tests for critical workflows
 - Apply AAA (Arrange, Act, Assert) pattern consistently
-- Use FluentAssertions for readable assertions
+- Use Shouldly for readable assertions
 
 ### Documentation
 
