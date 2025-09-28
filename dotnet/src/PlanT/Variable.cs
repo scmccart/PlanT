@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace PlanT;
 
 /// <summary>
@@ -23,15 +21,4 @@ public abstract record Variable(string Name, Type Type)
 /// <param name="Name">The symbolic name assigned to the variable.</param>
 public record Variable<T>(string Name) : Variable(Name, typeof(T))
 {
-    /// <summary>
-    /// Creates a new typed variable with the specified name.
-    /// </summary>
-    /// <param name="name">The name of the variable</param>
-    /// <returns>A new Variable&lt;T&gt; instance</returns>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="name"/> is null or white space.</exception>
-    public static Variable<T> Create(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return new(name);
-    }
 }

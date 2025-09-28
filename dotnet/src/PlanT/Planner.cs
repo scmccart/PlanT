@@ -116,19 +116,4 @@ public partial class Planner
 
         return _planStepExtractor.ExtractSteps(steps);
     }
-
-    /// <summary>
-    /// Plans a sequence of actions asynchronously.
-    /// </summary>
-    /// <param name="goals">The goal facts to achieve.</param>
-    /// <param name="options">Optional planning configuration.</param>
-    /// <param name="cancellationToken">A token that can be used to cancel the planning operation.</param>
-    /// <returns>A task that represents the planning operation.</returns>
-    public Task<IReadOnlyList<PlanStep>> PlanAsync(
-        IEnumerable<IStructuralEquatable> goals,
-        PlannerOptions? options = null,
-        CancellationToken cancellationToken = default)
-    {
-        return Task.Run(() => Plan(goals, options, cancellationToken), cancellationToken);
-    }
 }
