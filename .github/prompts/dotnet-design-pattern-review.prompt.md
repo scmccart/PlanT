@@ -8,17 +8,13 @@ Review the C#/.NET code in ${selection} for design pattern implementation and su
 
 ## Required Design Patterns
 
-- **Command Pattern**: Generic base classes (`CommandHandler<TOptions>`), `ICommandHandler<TOptions>` interface, `CommandHandlerOptions` inheritance, static `SetupCommand(IHost host)` methods
-- **Factory Pattern**: Complex object creation service provider integration
 - **Dependency Injection**: Primary constructor syntax, `ArgumentNullException` null checks, interface abstractions, proper service lifetimes
 - **Repository Pattern**: Async data access interfaces provider abstractions for connections
-- **Provider Pattern**: External service abstractions (database, AI), clear contracts, configuration handling
 - **Resource Pattern**: ResourceManager for localized messages, separate .resx files (LogMessages, ErrorMessages)
 
 ## Review Checklist
 
 - **Design Patterns**: Identify patterns used. Are Command Handler, Factory, Provider, and Repository patterns correctly implemented? Missing beneficial patterns?
-- **Architecture**: Follow namespace conventions (`{Core|Console|App|Service}.{Feature}`)? Proper separation between Core/Console projects? Modular and readable?
 - **.NET Best Practices**: Primary constructors, async/await with Task returns, ResourceManager usage, structured logging, strongly-typed configuration?
 - **GoF Patterns**: Command, Factory, Template Method, Strategy patterns correctly implemented?
 - **SOLID Principles**: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion violations?
@@ -32,10 +28,6 @@ Review the C#/.NET code in ${selection} for design pattern implementation and su
 
 ## Improvement Focus Areas
 
-- **Command Handlers**: Validation in base class, consistent error handling, proper resource management
-- **Factories**: Dependency configuration, service provider integration, disposal patterns
-- **Providers**: Connection management, async patterns, exception handling and logging
 - **Configuration**: Data annotations, validation attributes, secure sensitive value handling
-- **AI/ML Integration**: Semantic Kernel patterns, structured output handling, model configuration
 
 Provide specific, actionable recommendations for improvements aligned with the project's architecture and .NET best practices.
