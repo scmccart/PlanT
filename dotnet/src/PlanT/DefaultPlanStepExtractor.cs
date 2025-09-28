@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 
 namespace PlanT;
 
-
 internal sealed class DefaultPlanStepExtractor : IPlanStepExtractor
 {
     public IReadOnlyList<PlanStep> ExtractSteps(IReadOnlyList<PlanningStep> steps)

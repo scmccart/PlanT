@@ -7,13 +7,15 @@ using System.Runtime.CompilerServices;
 
 namespace PlanT;
 
-internal class State
+internal partial class State
 {
-    private readonly ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>> _facts;
+    private readonly ImmutableSortedDictionary<Type, ImmutableHashSet<IStructuralEquatable>> _facts;
 
     public State()
     {
-        _facts = ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>>.Empty;
+        _facts = ImmutableSortedDictionary<Type, ImmutableHashSet<IStructuralEquatable>>
+            .Empty
+            .WithComparers(TypeFullNameComparer.Instance);
     }
 
     public State(IEnumerable<IStructuralEquatable> facts)
@@ -22,11 +24,11 @@ internal class State
             .GroupBy(fact => fact.GetType())
             .ToImmutableSortedDictionary(
                 g => g.Key,
-                g => g.ToImmutableSortedSet(),
+                g => g.ToImmutableHashSet(FactEqualityComparer.Instance),
                 TypeFullNameComparer.Instance);
     }
 
-    private State(ImmutableSortedDictionary<Type, ImmutableSortedSet<IStructuralEquatable>> facts)
+    private State(ImmutableSortedDictionary<Type, ImmutableHashSet<IStructuralEquatable>> facts)
     {
         _facts = facts;
     }
@@ -43,32 +45,32 @@ internal class State
         var factsToRemove = operators
             .Where(op => op.IsGround) // Only process ground operators
             .SelectMany(op => op.ConcreteRemoveEffects)
-            .Distinct()
+            .Distinct(FactEqualityComparer.Instance)
             .GroupBy(fact => fact.GetType());
 
         foreach (var removeGroup in factsToRemove)
         {
             if (builder.TryGetValue(removeGroup.Key, out var existingFacts))
             {
-                builder[removeGroup.Key] = existingFacts.Except(removeGroup).ToImmutableSortedSet();
+                builder[removeGroup.Key] = existingFacts.Except(removeGroup);
             }
         }
 
         var factsToAdd = operators
             .Where(op => op.IsGround) // Only process ground operators
             .SelectMany(op => op.ConcreteAddEffects)
-            .Distinct()
+            .Distinct(FactEqualityComparer.Instance)
             .GroupBy(fact => fact.GetType());
 
         foreach (var addGroup in factsToAdd)
         {
             if (builder.TryGetValue(addGroup.Key, out var existingFacts))
             {
-                builder[addGroup.Key] = existingFacts.Union(addGroup).ToImmutableSortedSet();
+                builder[addGroup.Key] = existingFacts.Union(addGroup);
             }
             else
             {
-                builder[addGroup.Key] = addGroup.ToImmutableSortedSet();
+                builder[addGroup.Key] = addGroup.ToImmutableHashSet(FactEqualityComparer.Instance);
             }
         }
 

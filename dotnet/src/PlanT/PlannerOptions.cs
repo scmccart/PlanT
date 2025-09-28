@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace PlanT;
 
 /// <summary>
@@ -50,6 +48,5 @@ public sealed record PlannerOptions
     /// </summary>
     /// <param name="timeout">The timeout to apply.</param>
     /// <returns>A configured <see cref="PlannerOptions"/> instance.</returns>
-    [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "Factory method for consumer ergonomics.")]
     public static PlannerOptions WithTimeout(TimeSpan timeout) => Default with { Timeout = timeout };
 }
