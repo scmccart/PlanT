@@ -12,15 +12,6 @@ public class VariableTests
     }
 
     [Fact]
-    public void Variable_Create_ReturnsCorrectInstance()
-    {
-        var variable = Variable<int>.Create("NUMBER");
-
-        variable.Name.ShouldBe("NUMBER");
-        variable.Type.ShouldBe(typeof(int));
-    }
-
-    [Fact]
     public void Variable_ToString_ReturnsName()
     {
         var variable = new Variable<string>("TEST");

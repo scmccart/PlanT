@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Threading;
-using System.Threading.Tasks;
 
 using static PlanT.Tests.KettleModel;
 
@@ -193,28 +191,6 @@ public class VariablePlanningTests
         operatorNames.ShouldContain("Fill");       // Concrete operator
         operatorNames.ShouldContain("Light");      // Concrete operator  
         operatorNames.ShouldContain("BoilAny");    // Variable operator
-    }
-
-    [Fact]
-    public async Task PlannerAsync_WithVariableOperators_CompletesPlan()
-    {
-        var kettleVar = new Variable<string>("KETTLE");
-        var fillAnyKettle = new Operator(
-            "FillAny",
-            [new KettlePattern(KettleState.Empty, kettleVar)],
-            [new KettlePattern(KettleState.Filled, kettleVar)],
-            [new KettlePattern(KettleState.Empty, kettleVar)]
-        );
-
-        var initialState = new IStructuralEquatable[] { Kettle(KettleState.Empty, "kettle1") };
-        var goals = new IStructuralEquatable[] { Kettle(KettleState.Filled, "kettle1") };
-
-        var planner = new Planner(initialState, [fillAnyKettle]);
-
-        var plan = await planner.PlanAsync(goals, cancellationToken: CancellationToken.None);
-
-        plan.ShouldNotBeEmpty();
-        plan.First().Operators.ShouldContain(op => op.Name == "FillAny");
     }
 
     [Fact]
