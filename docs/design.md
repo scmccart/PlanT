@@ -1,5 +1,7 @@
 # PlanT Design Document
 
+> **⚠️ Status (2026-07-04): Superseded — not authoritative.** In particular, this document's GraphPlan-based search strategy has been replaced by lifted backward search. See [ADR-0001](adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) for the decision, [design/planner.md](design/planner.md) for the current planner design, and [docs/reference/](reference/) for the theory baseline.
+
 ## Overview
 
 PlanT is a hybrid planning algorithm library that combines GraphPlan's planning graph approach with STRIPS' action representation. The library provides efficient automated planning capabilities across multiple programming languages (.NET, TypeScript, Rust) while maintaining consistent conceptual models and portable knowledge.

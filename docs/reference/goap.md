@@ -1,17 +1,13 @@
 # Goal Oriented Action Planning (GOAP)
 
 **Document Type**: General Reference (Theory)  
-**Last Updated**: 2025-11-18
+**Last Updated**: 2026-07-04
 
 ## Purpose
 
-This document provides **general GOAP theory and concepts** independent of our specific game implementation. It explains what GOAP is, how it works, its history, advantages/disadvantages, and when to use it.
+This document provides **general GOAP theory and concepts**, independent of any specific engine or implementation. It explains what GOAP is, how it works, its history, advantages/disadvantages, and when to use it.
 
-**For our game's GOAP implementation**, see:
-
-- [GOAP Core Architecture](../architecture/goap-core-architecture.md) - Our implementation design
-- [GOAP Quick Reference](../architecture/goap-core-quick-reference.md) - Architecture summary  
-- [GOAP Developer Guides](../architecture/goap/) - Practical implementation guides
+Together with the companion [STRIPS](strips.md) and [Unification](unification.md) references, it forms PlanT's implementation-agnostic theory baseline. PlanT's own architecture decisions are recorded separately in [docs/adr/](../adr/) — see [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) for the planner architecture.
 
 ---
 
@@ -26,6 +22,11 @@ This document provides **general GOAP theory and concepts** independent of our s
   - [World State](#world-state)
   - [Goals](#goals)
   - [Cost](#cost)
+- [Variables and Lifted Planning](#variables-and-lifted-planning)
+  - [Parameterized Actions](#parameterized-actions)
+  - [Fact-Based World State](#fact-based-world-state)
+  - [Grounding vs. Lifted Search](#grounding-vs-lifted-search)
+  - [Lifted Planning in Practice](#lifted-planning-in-practice)
 - [The GOAP Planner](#the-goap-planner)
   - [Planning Algorithm](#planning-algorithm)
   - [Search Process](#search-process)
@@ -57,17 +58,17 @@ The key innovation is that **the same goal can result in different action sequen
 
 Consider a wood chopper agent with the goal "MakeFirewood" and three available actions:
 
-- `ChopLog` - Turn a log into firewood (requires: has axe)
-- `GetAxe` - Obtain an axe (requires: axe available)
+- `ChopLog` - Turn a log into firewood (requires: `hasAxe = true`)
+- `GetAxe` - Pick up an axe (requires: `axeAvailable = true`; effect: `hasAxe = true`)
 - `CollectBranches` - Gather branches to make firewood (no requirements)
 
-Depending on the world state, GOAP will produce different plans:
+Note the two distinct state keys: `hasAxe` means the agent is *holding* an axe; `axeAvailable` means one exists in the world to pick up. Depending on the world state, GOAP will produce different plans:
 
 ```plaintext
-Scenario 1: Axe is available
+Scenario 1: Agent holds no axe, but one is available in the world
   Plan: GetAxe → ChopLog → Goal satisfied
 
-Scenario 2: No axe available
+Scenario 2: No axe anywhere
   Plan: CollectBranches → Goal satisfied
 ```
 
@@ -77,7 +78,7 @@ GOAP was popularized by **Jeff Orkin** in the mid-2000s during his work at Monol
 
 The technique draws from classical AI planning research, particularly:
 
-- **STRIPS** (Stanford Research Institute Problem Solver, 1971)
+- **STRIPS** (Stanford Research Institute Problem Solver, 1971) — see the companion [STRIPS reference](strips.md)
 - **Backward chaining** planning algorithms
 - **Heuristic search** methods like A*
 
@@ -118,8 +119,8 @@ Action: MineOreAction
 Both are typically represented as **key-value pairs**:
 
 ```plaintext
-Preconditions: { "hasWeapon": true, "enemyInRange": true }
-Effects: { "enemyDefeated": true, "hasWeapon": false }
+Preconditions: { "hasAmmo": true, "enemyInRange": true }
+Effects: { "enemyDefeated": true, "hasAmmo": false }
 ```
 
 #### Procedural Preconditions
@@ -138,7 +139,7 @@ CheckProceduralPrecondition(agent):
   return false
 ```
 
-Procedural preconditions allow dynamic world queries during planning, enabling context-aware behavior.
+Procedural preconditions allow dynamic world queries during planning, enabling context-aware behavior. They are the classic propositional workaround for object selection — the "which target?" decision happens in imperative code the planner cannot see. For the declarative alternative, see [Variables and Lifted Planning](#variables-and-lifted-planning).
 
 ### World State
 
@@ -197,6 +198,66 @@ Costs can be:
 - **Static**: Fixed values assigned at design time
 - **Dynamic**: Calculated at runtime based on context (distance, danger, resource availability)
 
+## Variables and Lifted Planning
+
+Everything above describes **propositional** GOAP: the world state is a fixed set of named keys, and actions can only reference those keys. That representation cannot express "chop *a mature tree*" — there is no way to talk about individual objects, only about pre-baked summary flags like `matureTreeNearby` that something outside the planner must keep up to date.
+
+Classic GOAP works around this with [procedural preconditions](#procedural-preconditions) and target fields: imperative code scans the world, picks an object, and reports a boolean back to the planner. That keeps planning fast, but it hides real decision-making from the planner — it cannot reason about *which* tree to chop, compare plans that use different trees, or refer in a later step to "the tree chopped in step 2."
+
+**Lifted planning** brings object selection inside the declarative model by adding variables to actions.
+
+### Parameterized Actions
+
+A lifted action is a **schema** with parameters. ([STRIPS](strips.md) called these *operators* and supported parameters from the start — game GOAP dropped them for speed.)
+
+```plaintext
+Action: ChopLog(?tree)
+  Cost: 4
+  Preconditions:
+    - mature(?tree)      // only matching trees are candidates
+    - hasAxe
+  Effects:
+    - add: log(?tree), felled(?tree)
+    - remove: mature(?tree)
+```
+
+`?tree` is a variable. The planner — not external targeting code — decides what it refers to, and the chosen binding becomes part of the plan: a plan step is the **instantiated** action `ChopLog(oak3)`. That instantiation both records the decision and communicates it to later steps, because the effect `log(oak3)` enters the projected world state where subsequent actions can match it.
+
+### Fact-Based World State
+
+Variables require a richer world state than boolean key-value pairs. Lifted planners represent state as a set of **ground facts** — predicates applied to specific objects:
+
+```plaintext
+World State = {
+  mature(oak3),
+  mature(birch7),
+  sapling(pine1),
+  axeAvailable,
+  at(agent, camp)
+}
+```
+
+A propositional key like `hasAxe: true` is just the degenerate case: a zero-argument fact that is either present or absent.
+
+### Grounding vs. Lifted Search
+
+There are two standard ways to integrate variables into the planner's search:
+
+| | Grounding | Lifted search |
+|---|---|---|
+| **Idea** | Instantiate every schema against every compatible object up front (`ChopLog(oak3)`, `ChopLog(birch7)`, …), then plan propositionally | Keep variables symbolic during search; bind them by **unification** when preconditions are matched against facts |
+| **Planner complexity** | Unchanged — existing propositional machinery works on the ground actions | Higher — needs substitutions, binding propagation, and backtracking over alternative bindings |
+| **Scaling** | Ground action count is combinatorial in objects × parameters; needs aggressive pruning | Explores only the bindings the search actually reaches |
+| **Typically used by** | Classical GraphPlan, most PDDL planners | Prolog-style backward chainers, partial-order planners (e.g., UCPOP) |
+
+Hybrids are common: ground *lazily* during search, using unification against the current facts to enumerate only viable bindings instead of all combinations.
+
+### Lifted Planning in Practice
+
+In lifted search, matching a precondition is a **unification** problem: `mature(?tree)` unifies with the fact `mature(oak3)` under the binding `{ ?tree ↦ oak3 }`, and that binding immediately propagates to every other occurrence of `?tree` in the action and the rest of the plan branch. Multiple matching facts (`mature(birch7)` also unifies) create **choice points** the planner may backtrack over if a branch fails or proves too expensive.
+
+The mechanics — terms, substitutions, most general unifiers, the algorithm itself, and how it drives precondition matching and goal regression — are covered in the companion reference: **[Unification](unification.md)**.
+
 ## The GOAP Planner
 
 The **GOAP Planner** is the core algorithm that constructs action sequences. It takes:
@@ -214,18 +275,26 @@ The **GOAP Planner** is the core algorithm that constructs action sequences. It 
 
 ### Planning Algorithm
 
-GOAP uses **backward chaining** with **A\* search**:
+Planning is a search problem, and GOAP implementations differ in which direction they search:
+
+- **Backward (regressive) search** — Orkin's original F.E.A.R. approach. Start from the goal state and apply actions in reverse, treating unmet preconditions as sub-goals, until the chain grounds out in the current state.
+- **Forward search** — common in tutorials and simpler implementations. Start from the current state and apply whichever actions are executable until a state satisfies the goal.
+- **Other strategies** — planners built on classical AI techniques (e.g., GraphPlan's forward graph expansion followed by backward solution extraction) trade memory for speed on larger problems.
+
+Whichever direction is used, **A\*** is the standard search algorithm: nodes are world states, edges are actions weighted by cost, and a heuristic (typically the number of goal conditions still unsatisfied) guides the search. Because A\* always expands the lowest-estimated-cost path first, the first complete plan it finds is the optimal one — there is no need to enumerate every possible plan and compare.
+
+The classic backward-chaining process:
 
 1. **Start from the goal**: Begin with the desired goal state
 2. **Work backward**: Find actions whose effects satisfy (part of) the goal
-3. **Evaluate preconditions**: Check if preconditions are met by current state
-4. **Recurse**: If not, treat preconditions as sub-goals and repeat
-5. **Build paths**: Construct all possible action sequences
-6. **Select optimal**: Choose the sequence with the lowest total cost
+3. **Evaluate preconditions**: Check if each action's preconditions are met by the current state
+4. **Recurse**: If not, treat unmet preconditions as sub-goals and repeat
+5. **Ground out**: A branch completes when all remaining preconditions already hold in the current state
+6. **Reverse**: The discovered chain is reversed to produce the execution order (actions are found goal-first but must run current-state-first)
 
 ### Search Process
 
-Here's a step-by-step example of the planning process:
+Here's a step-by-step example of the planning process. (For clarity, this walkthrough explores every path exhaustively and compares at the end; a real A\* search would expand the cheapest branch first and stop at the first complete plan.)
 
 ```plaintext
 Goal: "hasFirewood": true
@@ -303,7 +372,7 @@ The tree explores all viable paths and prunes impossible branches (where precond
 
 ## Integration with Finite State Machines
 
-While GOAP handles **planning**, execution still requires a simple FSM to manage **movement and action performance**. The typical integration uses three states:
+While GOAP handles **planning**, something still has to **execute** the resulting action queue — managing movement, timing, and failure. A common pattern (popularized by Brent Owens' Unity tutorial) is a small three-state FSM; behavior trees or custom executors work equally well:
 
 ```mermaid
 stateDiagram-v2
@@ -376,7 +445,7 @@ This allows dynamic adaptation to changing circumstances.
 
 ## Implementation Architecture
 
-A typical GOAP system consists of several key classes/components:
+As a concrete reference point, here is the class layout from Brent Owens' Unity tutorial (see [References](#references)). This is one well-known implementation, not a canonical architecture — real systems vary widely:
 
 ### Core Components
 
@@ -416,9 +485,11 @@ A typical GOAP system consists of several key classes/components:
 **Preconditions and Effects:**
 
 ```csharp
-// C# example
-HashSet<KeyValuePair<string, object>> preconditions;
-HashSet<KeyValuePair<string, object>> effects;
+// C# example (Owens tutorial uses HashSet<KeyValuePair<string, object>>;
+// a Dictionary<string, object> is the more natural structure and
+// prevents duplicate keys)
+Dictionary<string, object> preconditions;
+Dictionary<string, object> effects;
 ```
 
 **World State:**
@@ -496,7 +567,7 @@ Queue<GoapAction> actionQueue;
 1. **Limit Action Count**: Keep available actions per agent reasonable (< 20-30)
 2. **Async Planning**: Run planner on background threads or coroutines
 3. **Caching**: Cache plans for common situations
-4. **Early Termination**: Stop searching when first valid plan found (for non-critical agents)
+4. **Satisficing Search**: For non-critical agents, a greedy or depth-first search that returns the first valid plan is cheaper than an optimal search (note: with proper A\*, the first complete plan found is already optimal, so this shortcut only applies to simpler search strategies)
 5. **Action Filtering**: Pre-filter obviously invalid actions before planning
 
 ### Design Best Practices
@@ -550,7 +621,8 @@ Share world state keys between agents (e.g., "teamNeedsHealer", "resourceDeplete
 
 ### Industry Sources
 
-- **Jeff Orkin's Work**: Orkin, J. (2006). "Three States and a Plan: The A.I. of F.E.A.R." *Game Developers Conference*.
+- **Jeff Orkin's Work**: Orkin, J. (2004). "Applying Goal-Oriented Action Planning to Games." *AI Game Programming Wisdom 2*. [The canonical practical GOAP reference]
+- **F.E.A.R. Postmortem**: Orkin, J. (2006). "Three States and a Plan: The A.I. of F.E.A.R." *Game Developers Conference*.
 - **Practical Tutorial**: Orkin, J. (2006). "Goal-Oriented Action Planning (GOAP)" [Online article, MIT Media Lab]
 
 ### Community Resources

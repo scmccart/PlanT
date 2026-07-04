@@ -1,5 +1,7 @@
 # PRD: PlanT - Hybrid Planning Algorithm Library
 
+> **⚠️ Status (2026-07-04): Superseded — pending rewrite.** This document predates the project restart and is **not authoritative**. Where it describes the planning approach (GraphPlan + STRIPS), defer to [ADR-0001](adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) instead.
+
 ## 1. Product overview
 
 ### 1.1 Document title and version
