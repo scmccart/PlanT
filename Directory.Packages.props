@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="Package versions">
+    <!-- <PackageVersion Include="PackageName" Version="1.0.0" /> -->
+  </ItemGroup>
+</Project>

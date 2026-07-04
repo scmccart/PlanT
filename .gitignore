@@ -1,2 +1,11 @@
 
 .codegraph
+
+# Build output
+artifacts/
+bin/
+obj/
+
+# IDE
+.vs/
+*.user
