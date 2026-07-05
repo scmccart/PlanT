@@ -23,8 +23,8 @@ permissions:
   packages: write
 
 env:
-  DOTNET_VERSION: '9.0.x'
-  SOLUTION_PATH: 'dotnet/PlanT.sln'
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: 'dotnet/PlanT.slnx'
   
 jobs:
   # Job 1: Build and validate code quality
