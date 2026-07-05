@@ -5,7 +5,11 @@ on:
   pull_request:
     branches: [ main ]
     paths:
-      - 'dotnet/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'PlanT.slnx'
+      - 'Directory.*.props'
+      - 'global.json'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -23,8 +27,8 @@ permissions:
   packages: write
 
 env:
-  DOTNET_VERSION: '9.0.x'
-  SOLUTION_PATH: 'dotnet/PlanT.sln'
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: 'PlanT.slnx'
   
 jobs:
   # Job 1: Build and validate code quality
@@ -192,7 +196,7 @@ jobs:
           
           echo "Creating prerelease package with version suffix: $PRERELEASE_VERSION"
           
-          dotnet pack dotnet/src/PlanT/PlanT.csproj \
+          dotnet pack src/PlanT/PlanT.csproj \
             --configuration Release \
             --no-restore \
             --output ./packages \

@@ -1,0 +1,110 @@
+using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+
+using PlanT.States;
+using PlanT.Terms;
+using PlanT.Unification;
+
+namespace PlanT.Goals;
+
+/// <summary>
+/// An existential conjunction of facts: <c>log(?x) ∧ felled(?x)</c> asks whether some object
+/// satisfies both conditions simultaneously — a shared variable is forced to the same binding
+/// everywhere it appears — not whether each condition holds independently. A <see cref="Goal"/>
+/// is check-only: it answers "does this state already satisfy me, and under what bindings",
+/// never producing or consuming a plan (Epic 04's concern).
+/// </summary>
+/// <remarks>
+/// Deliberately consumes only Epic 02's <see cref="State.Match"/> surface, keeping this namespace
+/// a peer of <c>PlanT.Operators</c> rather than depending on it.
+/// </remarks>
+public sealed record Goal
+{
+    /// <summary>
+    /// The conjunction's conditions, matched left to right in this order. Empty is legal: an
+    /// empty goal is trivially satisfied by every state.
+    /// </summary>
+    public ImmutableArray<Fact> Conditions { get; }
+
+    private Goal(ImmutableArray<Fact> conditions)
+    {
+        Conditions = conditions;
+    }
+
+    /// <summary>Builds a goal from zero or more conditions; an empty list is legal.</summary>
+    public static Goal Of(params Fact[] conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+
+        if (Array.Exists(conditions, static condition => condition is null))
+        {
+            throw new ArgumentException("Goal conditions must not contain null.", nameof(conditions));
+        }
+
+        return new Goal(conditions.ToImmutableArray());
+    }
+
+    /// <summary>
+    /// Lazily enumerates every solution to the conjunctive query: a backtracking, left-to-right
+    /// fold over <see cref="State.Match"/> that threads each condition's extended substitution
+    /// into the next, so a variable shared across conditions is forced to the same binding
+    /// everywhere it appears. An empty goal yields exactly one solution,
+    /// <see cref="Substitution.Empty"/>. Nothing is computed until the sequence is enumerated,
+    /// and only as far as the caller pulls — a condition that fails prunes every condition after
+    /// it without touching their candidates.
+    /// </summary>
+    public IEnumerable<Substitution> Satisfy(State state) => Satisfy(state, onCandidateEnumerated: null);
+
+    /// <summary>
+    /// Test-only instrumentation overload: threads <paramref name="onCandidateEnumerated"/>
+    /// through to every <see cref="State.Match"/> call the fold makes, mirroring the hook
+    /// <see cref="State"/> itself exposes for the same purpose. Internal — reachable only from
+    /// this assembly and, via <c>InternalsVisibleTo</c>, the test assembly — so it proves laziness
+    /// and short-circuiting precisely without widening the public surface.
+    /// </summary>
+    internal IEnumerable<Substitution> Satisfy(State state, Action? onCandidateEnumerated)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        return SatisfyFrom(state, index: 0, Substitution.Empty, onCandidateEnumerated);
+    }
+
+    /// <summary>Takes the first solution from <see cref="Satisfy(State)"/>, if any.</summary>
+    public bool IsSatisfiedBy(State state, [NotNullWhen(true)] out Substitution? bindings)
+    {
+        foreach (var solution in Satisfy(state))
+        {
+            bindings = solution;
+            return true;
+        }
+
+        bindings = null;
+        return false;
+    }
+
+    // Recursive iterator, one stack frame per condition depth (bounded by Conditions.Length):
+    // condition[index] is matched under the substitution accumulated from every condition before
+    // it, and each of its matches recurses into the rest of the conjunction before yielding —
+    // the backtracking fold the design specifies. Reaching the end of the list (index ==
+    // Conditions.Length) is the base case: the accumulated substitution is one full solution.
+    // Laziness is inherited end to end from State.Match and C# iterator blocks: no candidate at
+    // any depth is touched until the caller pulls far enough to need it.
+    private IEnumerable<Substitution> SatisfyFrom(
+        State state, int index, Substitution substitution, Action? onCandidateEnumerated)
+    {
+        if (index == Conditions.Length)
+        {
+            yield return substitution;
+            yield break;
+        }
+
+        foreach (var match in state.Match(Conditions[index], substitution, onCandidateEnumerated))
+        {
+            foreach (var solution in SatisfyFrom(state, index + 1, match.Bindings, onCandidateEnumerated))
+            {
+                yield return solution;
+            }
+        }
+    }
+}
