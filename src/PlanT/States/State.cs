@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Linq;
 
 using PlanT.Terms;
+using PlanT.Unification;
 
 namespace PlanT.States;
 
@@ -139,6 +140,74 @@ public sealed class State : IEquatable<State>
 
     public IEnumerable<GroundFact> Facts => _buckets.Values.SelectMany(static bucket => bucket);
 
+    /// <summary>
+    /// Answers <paramref name="pattern"/> against this state under <paramref name="substitution"/>,
+    /// lazily yielding a <see cref="QueryMatch"/> per matching fact with the substitution extended
+    /// to carry the bindings that made it match. The input substitution is never mutated; each
+    /// yielded <see cref="QueryMatch.Bindings"/> extends it independently, which is what lets a
+    /// caller thread the result of one query into the next as a conjunctive condition.
+    /// </summary>
+    /// <remarks>
+    /// <paramref name="pattern"/> is applied under <paramref name="substitution"/> first (a
+    /// condition like <c>near(agent, ?tree)</c> may already be partially or fully ground under
+    /// accumulated bindings). If the applied pattern is ground, the closed-world answer is a
+    /// membership check — one <see cref="QueryMatch"/> with the substitution unchanged if present,
+    /// none if absent — with no unification and no bucket touched. Otherwise only the pattern's own
+    /// <c>(functor, arity)</c> bucket is enumerated (a missing bucket is zero candidates and zero
+    /// work) and unified candidate by candidate; a caller that stops at the first success — the
+    /// common case — pays for one unification, not the bucket, because enumeration is lazy end to
+    /// end.
+    /// </remarks>
+    public IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution) =>
+        Match(pattern, substitution, onCandidateEnumerated: null);
+
+    /// <summary>
+    /// Test-only instrumentation hook: <paramref name="onCandidateEnumerated"/> fires once per
+    /// candidate the non-ground path pulls from the bucket, before unification is attempted against
+    /// it. Internal rather than a public parameter or a shared static counter — a callback keeps
+    /// index-discipline and laziness assertions precise and thread-isolated per call, without
+    /// widening the public surface or leaving global mutable state for concurrent tests to trip
+    /// over. The ground fast path never invokes it: no candidate is ever enumerated there.
+    /// </summary>
+    internal IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution, Action? onCandidateEnumerated)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(substitution);
+
+        return MatchIterator(pattern, substitution, onCandidateEnumerated);
+    }
+
+    private IEnumerable<QueryMatch> MatchIterator(Fact pattern, Substitution substitution, Action? onCandidateEnumerated)
+    {
+        var applied = substitution.Apply(pattern);
+
+        if (applied.TryGround(out var ground))
+        {
+            if (Contains(ground))
+            {
+                yield return new QueryMatch(ground, substitution);
+            }
+
+            yield break;
+        }
+
+        if (!_buckets.TryGetValue(KeyOf(applied), out var bucket))
+        {
+            yield break;
+        }
+
+        foreach (var candidate in bucket)
+        {
+            onCandidateEnumerated?.Invoke();
+
+            var extended = Unifier.Unify(applied, candidate, substitution);
+            if (extended is not null)
+            {
+                yield return new QueryMatch(candidate, extended);
+            }
+        }
+    }
+
     // Cheapest checks first: count, then the cached hash, then bucket-key count, all O(1)/O(buckets)
     // before falling back to the O(n) per-bucket set comparison. Buckets are keyed deterministically
     // by (functor, arity) and never left empty (Remove drops an emptied key), so two states with the
@@ -180,7 +249,9 @@ public sealed class State : IEquatable<State>
 
     public static bool operator !=(State? left, State? right) => !(left == right);
 
-    private static FunctorKey KeyOf(GroundFact fact) => new(fact.Functor, fact.Arguments.Length);
+    // Fact, not GroundFact: Match's non-ground path needs the same key derivation for the applied
+    // pattern (which may still carry variables), and GroundFact's own calls widen without a cast.
+    private static FunctorKey KeyOf(Fact fact) => new(fact.Functor, fact.Arguments.Length);
 
     // Order-independent: bucket and dictionary enumeration order are unspecified, so combine
     // per-fact hashes with XOR rather than HashCode.Add, which is sensitive to enumeration order
