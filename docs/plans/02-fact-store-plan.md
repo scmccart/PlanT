@@ -21,7 +21,7 @@ test, ArchUnitNET layering extension). Every task keeps `dotnet build`, `dotnet 
 
 ## Task List
 
-- [ ] **Task 1: State representation, construction, and transitions**
+- [x] **Task 1: State representation, construction, and transitions**
   Implement `State` backed by `ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>>`
   with the internal `FunctorKey(Functor, Arity)` record struct: `Empty`, `From`, `Add`,
   `Remove`, `Apply(deletes, adds)` with deletes-then-adds order, `Contains`, `Count`, and
@@ -31,7 +31,7 @@ test, ArchUnitNET layering extension). Every task keeps `dotnet build`, `dotnet 
   a fact in both `Apply` lists ends up present, and untouched functor buckets are shared by
   reference between parent and derived states.
 
-- [ ] **Task 2: State value semantics**
+- [x] **Task 2: State value semantics**
   Implement `IEquatable<State>` structural equality: states are equal iff their fact sets are
   equal, with an order-independent hash computed once at construction and `Equals`
   short-circuiting on count and hash before the O(n) set comparison. The default ordering (Task
@@ -40,7 +40,7 @@ test, ArchUnitNET layering extension). Every task keeps `dotnet build`, `dotnet 
   states do not, and equality never throws.
   Depends on: Task 1
 
-- [ ] **Task 3: Indexed pattern queries**
+- [x] **Task 3: Indexed pattern queries**
   Implement `QueryMatch(GroundFact, Substitution)` and `State.Match(pattern, substitution)`:
   apply the input substitution to the pattern, take the ground fast path (membership check,
   substitution unchanged) when it resolves ground, otherwise lazily yield a `QueryMatch` per
@@ -52,7 +52,7 @@ test, ArchUnitNET layering extension). Every task keeps `dotnet build`, `dotnet 
   the index test proves only the same-functor/arity bucket is touched.
   Depends on: Task 1
 
-- [ ] **Task 4: Two-level candidate ordering**
+- [x] **Task 4: Two-level candidate ordering**
   Implement the ordering decisions: `defaultOrdering` on `From`, `WithDefaultOrdering(null
   clears)`, inheritance of the default through `Add`/`Remove`/`Apply` derivations, and the
   per-call `IComparer<GroundFact>?` on `Match` that wins over the default (`null` falls back).
@@ -62,7 +62,7 @@ test, ArchUnitNET layering extension). Every task keeps `dotnet build`, `dotnet 
   in equality, and no comparer is invoked on the ground fast path.
   Depends on: Task 2, Task 3
 
-- [ ] **Task 5: Concurrency smoke test and layering rules**
+- [x] **Task 5: Concurrency smoke test and layering rules**
   Add the parallel query/derive smoke test documenting the share-without-locking guarantee
   (many threads querying and deriving from shared states with consistent results), and extend
   the ArchUnitNET ruleset in `PlanT.ArchitectureTests`: `PlanT.States` may depend on

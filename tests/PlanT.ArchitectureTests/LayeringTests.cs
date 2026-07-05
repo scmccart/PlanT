@@ -40,4 +40,23 @@ public class LayeringTests
 
         rule.Check(Architecture);
     }
+
+    [Fact]
+    public void States_OnlyDependsOnTermsAndUnificationAmongPlanTNamespaces()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.States")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(@"^PlanT\.(?!States(\.|$)|Terms(\.|$)|Unification(\.|$)).*");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void TermsAndUnification_DoNotDependOnStates()
+    {
+        var rule = Types().That().ResideInNamespaceMatching(@"^PlanT\.(Terms|Unification)(\.|$)")
+            .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.States");
+
+        rule.Check(Architecture);
+    }
 }
