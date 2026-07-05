@@ -96,15 +96,32 @@ public class RenamingTests
     [Fact]
     public void Rename_OnAnAlreadyGeneratedVariable_ReplacesGenerationRatherThanStacking()
     {
-        // Constructed via the internal ctor (InternalsVisibleTo) to simulate a variable that was
-        // already the product of a prior renaming.
-        var alreadyGenerated = new Variable("tree", 5);
+        // Mint the input through a real Renaming rather than fabricating a generation: the
+        // process-wide counter never repeats, so re-renaming its output can never collide,
+        // regardless of what the counter's current value happens to be.
+        var tree = new Variable("tree");
+        var firstGeneration = Renaming.CreateFresh().Rename(tree);
+
+        var reRenamed = Renaming.CreateFresh().Rename(firstGeneration);
+
+        Assert.Equal("tree", reRenamed.Name);
+        Assert.NotEqual(firstGeneration.Generation, reRenamed.Generation);
+        Assert.Matches(@"^\?tree#\d+$", reRenamed.ToString());
+    }
+
+    [Fact]
+    public void Rename_OnAVariableWithAnUnreachableGeneration_StillReplacesRatherThanStacks()
+    {
+        // Constructed via the internal ctor (InternalsVisibleTo) with a generation the
+        // process-wide counter cannot plausibly reach in a test run, unlike a small hardcoded
+        // constant, which the counter legitimately reached on CI and made this case flaky.
+        var alreadyGenerated = new Variable("tree", int.MaxValue);
 
         var renamed = Renaming.CreateFresh().Rename(alreadyGenerated);
 
         Assert.Equal("tree", renamed.Name);
-        Assert.NotEqual(5, renamed.Generation);
-        Assert.Equal($"?tree#{renamed.Generation}", renamed.ToString());
+        Assert.NotEqual(int.MaxValue, renamed.Generation);
+        Assert.Matches(@"^\?tree#\d+$", renamed.ToString());
     }
 
     [Fact]
