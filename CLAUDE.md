@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 PlanT is a .NET planning library: a **lifted backward (regressive) A\* planner over a Prolog-style fact store**, combining STRIPS representation, Prolog-style unification/storage, and GOAP-style cost-driven search. The unifying idea is **one engine** — the unification machinery the fact store needs is also the planner's inner loop. See [ADR-0001](docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) and the authoritative [planner design](docs/design/planner.md).
 
-The repo is in a **docs-first restart**: the documentation is the contract and no production code exists yet. CI and `.vscode/tasks.json` expect the code to land under `dotnet/` with solution `dotnet/PlanT.slnx`.
+The repo is in a **docs-first restart**: the documentation is the contract. CI and `.vscode/tasks.json` expect the code under `src/` and `tests/` at the repo root, with solution `PlanT.slnx`.
 
 ## Design and Plan Before Code — Non-Negotiable
 
@@ -50,10 +50,10 @@ Code architecture follows the three reference patterns:
 C# 14 on .NET 10 (`global.json` pins SDK 10.0.301), `TreatWarningsAsErrors`, `latest-recommended` analyzers, artifacts output layout (`artifacts/` not per-project `bin/obj`), central package versions in `Directory.Packages.props` (add `<PackageVersion>` there, version-less `<PackageReference>` in the csproj).
 
 ```bash
-dotnet build dotnet/PlanT.slnx
-dotnet test dotnet/PlanT.slnx
-dotnet test dotnet/PlanT.slnx --filter "FullyQualifiedName~UnificationTests"   # single test/class
-dotnet format dotnet/PlanT.slnx --verify-no-changes                            # CI fails on formatting drift
+dotnet build PlanT.slnx
+dotnet test PlanT.slnx
+dotnet test PlanT.slnx --filter "FullyQualifiedName~UnificationTests"   # single test/class
+dotnet format PlanT.slnx --verify-no-changes                            # CI fails on formatting drift
 ```
 
-PR validation (`.github/workflows/pr-validation.yml`) runs build (warnings as errors), `dotnet format --verify-no-changes`, tests with coverage, and publishes a prerelease NuGet package; it only triggers on `dotnet/**` and workflow changes.
+PR validation (`.github/workflows/pr-validation.yml`) runs build (warnings as errors), `dotnet format --verify-no-changes`, tests with coverage, and publishes a prerelease NuGet package; it only triggers on `src/**`, `tests/**`, `PlanT.slnx`, `Directory.*.props`, `global.json`, and workflow changes.

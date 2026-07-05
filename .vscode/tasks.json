@@ -7,7 +7,7 @@
             "command": "dotnet",
             "args": [
                 "build",
-                "dotnet/PlanT.slnx"
+                "PlanT.slnx"
             ],
             "group": {
                 "kind": "build",
@@ -31,7 +31,7 @@
             "command": "dotnet",
             "args": [
                 "test",
-                "dotnet/PlanT.slnx"
+                "PlanT.slnx"
             ],
             "group": {
                 "kind": "test",

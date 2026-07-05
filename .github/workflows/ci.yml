@@ -6,7 +6,11 @@ on:
     branches: [ main ]
     tags: [ 'v*' ]
     paths:
-      - 'dotnet/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'PlanT.slnx'
+      - 'Directory.*.props'
+      - 'global.json'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -17,7 +21,7 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
-  SOLUTION_PATH: 'dotnet/PlanT.slnx'
+  SOLUTION_PATH: 'PlanT.slnx'
   
 jobs:
   # Build and test on main branch
@@ -99,7 +103,7 @@ jobs:
         
       - name: Create NuGet package
         run: |
-          dotnet pack dotnet/src/PlanT/PlanT.csproj \
+          dotnet pack src/PlanT/PlanT.csproj \
             --configuration Release \
             --no-restore \
             --output ./packages \
