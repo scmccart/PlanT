@@ -25,7 +25,7 @@ against `PlanT.slnx`.
 
 ## Task List
 
-- [ ] **Task 1: Solution bootstrap and CI repoint**
+- [x] **Task 1: Solution bootstrap and CI repoint**
   Create `src/PlanT/` (net10.0 class library, no package references), `tests/PlanT.Tests/`
   (xUnit v3), and `tests/PlanT.ArchitectureTests/` (ArchUnitNET xUnit v3 adapter), wire all
   three into the root `PlanT.slnx`, and add the test packages to `Directory.Packages.props`
@@ -34,7 +34,7 @@ against `PlanT.slnx`.
   including the workflows' stale `DOTNET_VERSION: 9.0.x`. Done: one placeholder test per test
   project passes; build, test, and format-verify succeed locally and in CI on a PR.
 
-- [ ] **Task 2: Term model — constants and variables**
+- [x] **Task 2: Term model — constants and variables**
   Implement the closed `Term` hierarchy: abstract `Term` and `Constant` (private-protected
   constructors), the four-case constant union `StringConstant | LongConstant | DoubleConstant |
   BoolConstant` with `Constant.Of(...)` helpers, and `Variable` with `(Name, Generation)`
@@ -45,7 +45,7 @@ against `PlanT.slnx`.
   reference notation (`oak3`, `?tree`).
   Depends on: Task 1
 
-- [ ] **Task 3: Facts — flat compounds and GroundFact**
+- [x] **Task 3: Facts — flat compounds and GroundFact**
   Implement `Fact` (functor + `ImmutableArray<Term>` arguments, `IsGround` computed at
   construction) and `GroundFact : Fact` (constant-only arguments), with explicit
   `Equals`/`GetHashCode` over functor + argument sequence that works **across the hierarchy**
@@ -56,7 +56,7 @@ against `PlanT.slnx`.
   `ToString` renders `mature(?tree)` notation.
   Depends on: Task 2
 
-- [ ] **Task 4: Substitution — persistent bindings with walk and apply**
+- [x] **Task 4: Substitution — persistent bindings with walk and apply**
   Implement `Substitution` backed by `ImmutableDictionary<Variable, Term>`: `Empty`, `Walk`
   (dereference binding chains to a constant or unbound variable), `Apply` over `Term` and
   `Fact`, `TryGetBinding`, `Count`, structural equality, and the `internal Bind` that only the
@@ -65,7 +65,7 @@ against `PlanT.slnx`.
   hold.
   Depends on: Task 3
 
-- [ ] **Task 5: Unifier — MGU or definite failure**
+- [x] **Task 5: Unifier — MGU or definite failure**
   Implement `Unifier.Unify(Term, Term, Substitution)` and `Unify(Fact, Fact, Substitution)`
   per the design's Robinson-minus-occurs-check algorithm: walk both sides before binding,
   bind only walked variables, compare constants by case-and-value, and thread the substitution
@@ -76,7 +76,7 @@ against `PlanT.slnx`.
   case.
   Depends on: Task 4
 
-- [ ] **Task 6: Renaming — standardize-apart with typed freshness**
+- [x] **Task 6: Renaming — standardize-apart with typed freshness**
   Implement `Renaming`: `CreateFresh`, cached `Rename` (per-instance
   `Dictionary<Variable, Variable>`), `Apply` over `Term` and `Fact`, drawing generations from
   the process-wide `Interlocked` counter; re-renaming replaces the generation rather than
@@ -86,7 +86,7 @@ against `PlanT.slnx`.
   pairwise-distinct fresh variables) passes.
   Depends on: Task 5
 
-- [ ] **Task 7: Silent-wrong-answer suite and architecture rules**
+- [x] **Task 7: Silent-wrong-answer suite and architecture rules**
   Consolidate the epic's acceptance criterion: one **named** test per failure mode from the
   unification reference's Practical Considerations (substitution threading, over-commitment/MGU,
   unwalked chains, ignored extension, skipped standardize-apart, variable-variable cycles),
