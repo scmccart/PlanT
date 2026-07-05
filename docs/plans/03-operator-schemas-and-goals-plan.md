@@ -22,14 +22,14 @@ architecture ruleset with the epic's two peer namespaces. Every task keeps `dotn
 
 ## Task List
 
-- [ ] **Task 1: `Result<TValue, TError>` railway primitive**
+- [x] **Task 1: `Result<TValue, TError>` railway primitive**
   Implement the minimal readonly struct in the root `PlanT` namespace: `IsSuccess`,
   `Value`/`Error` accessors that throw `InvalidOperationException` on wrong-side access, and
   `Match`. No combinator suite — the design defers monadic helpers until a second consumer
   proves the need. Done: wrong-side access and `Match` dispatch tests pass; the type is
   documented as the shape for expected-failure boundaries going forward.
 
-- [ ] **Task 2: `Cost` value type and `ActionCost` hierarchy**
+- [x] **Task 2: `Cost` value type and `ActionCost` hierarchy**
   Implement `Cost` (readonly record struct; constructor and validating implicit conversion from
   `double` reject negative/NaN/infinite with `ArgumentOutOfRangeException`) and the closed
   `ActionCost` union: `StaticCost(Cost)`, `ComputedCost(Func<Substitution, State, Cost>)`, and
@@ -38,7 +38,7 @@ architecture ruleset with the epic's two peer namespaces. Every task keeps `dotn
   `ComputedCost` receives the exact bindings and state passed in, and a host function
   constructing a negative `Cost` throws from within the function.
 
-- [ ] **Task 3: `OperatorSchema` record and standardize-apart**
+- [x] **Task 3: `OperatorSchema` record and standardize-apart**
   Implement `OperatorSchema` (name, parameters, preconditions, add list, delete list, cost
   defaulting to `StaticCost(1)`) with shape contracts only (`ArgumentException` for
   empty name / null lists), and `StandardizeApart()` renaming parameters, preconditions, and
@@ -48,7 +48,7 @@ architecture ruleset with the epic's two peer namespaces. Every task keeps `dotn
   display names readable.
   Depends on: Task 2
 
-- [ ] **Task 4: `SchemaSet` — the validated registration boundary**
+- [x] **Task 4: `SchemaSet` — the validated registration boundary**
   Implement `SchemaValidationError` (schema name, kind, offending symbol, message ending in a
   concrete fix), `SchemaValidationErrors`, and `SchemaSet.Create` returning
   `Result<SchemaSet, SchemaValidationErrors>` — collecting **every** finding across
@@ -59,7 +59,7 @@ architecture ruleset with the epic's two peer namespaces. Every task keeps `dotn
   a valid set round-trips through the indexer including same-name/different-arity pairs.
   Depends on: Task 1, Task 3
 
-- [ ] **Task 5: `Goal` and satisfaction checking**
+- [x] **Task 5: `Goal` and satisfaction checking**
   Implement `Goal.Of(params Fact[])` and the conjunctive query: `Satisfy(State)` lazily
   enumerating every solution via a backtracking left-to-right fold over `State.Match` with the
   substitution threaded condition to condition, and `IsSatisfiedBy(state, out bindings)` taking
@@ -69,7 +69,7 @@ architecture ruleset with the epic's two peer namespaces. Every task keeps `dotn
   multiple solutions enumerated exactly and lazily, and unsatisfied goals yield an empty
   enumeration.
 
-- [ ] **Task 6: Firewood integration fixture and layering rules**
+- [x] **Task 6: Firewood integration fixture and layering rules**
   Build the planner design's firewood domain (GetAxe / ChopLog / MakeFirewood with the worked
   trace's facts and costs) as a shared test fixture: register it through `SchemaSet.Create`,
   goal-check it against its fact set, standardize schemas apart, and evaluate both cost forms —
