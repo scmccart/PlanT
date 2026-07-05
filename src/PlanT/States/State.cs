@@ -55,18 +55,22 @@ public sealed class State : IEquatable<State>
     internal ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>> Buckets => _buckets;
 
     /// <summary>
-    /// The store-level default candidate ordering. Not yet reachable from the public API — Task 4
-    /// adds <c>WithDefaultOrdering</c> and threads inheritance through <see cref="Add"/>,
-    /// <see cref="Remove"/>, and <see cref="Apply"/> — but the field lands with the private
-    /// constructor now, excluded from equality and hashing, so Task 4 builds on this shape rather
-    /// than reshaping it.
+    /// The store-level default candidate ordering, applied by <see cref="Match"/> whenever a call
+    /// does not supply its own <see cref="IComparer{T}"/>. Set at <see cref="From"/> or via
+    /// <see cref="WithDefaultOrdering"/>, inherited by every state derived through
+    /// <see cref="Add"/>, <see cref="Remove"/>, and <see cref="Apply"/>, and excluded from
+    /// equality and hashing — it is query configuration, not state.
     /// </summary>
     internal IComparer<GroundFact>? DefaultOrdering => _defaultOrdering;
 
     public static State Empty { get; } = new(ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>>.Empty);
 
-    /// <summary>Builds a state from a fact enumeration; duplicate facts are deduplicated (set semantics).</summary>
-    public static State From(IEnumerable<GroundFact> facts)
+    /// <summary>
+    /// Builds a state from a fact enumeration; duplicate facts are deduplicated (set semantics).
+    /// <paramref name="defaultOrdering"/>, if supplied, becomes the state's default candidate
+    /// ordering (see <see cref="WithDefaultOrdering"/>).
+    /// </summary>
+    public static State From(IEnumerable<GroundFact> facts, IComparer<GroundFact>? defaultOrdering = null)
     {
         ArgumentNullException.ThrowIfNull(facts);
 
@@ -76,8 +80,16 @@ public sealed class State : IEquatable<State>
             state = state.Add(fact);
         }
 
-        return state;
+        return defaultOrdering is null ? state : state.WithDefaultOrdering(defaultOrdering);
     }
+
+    /// <summary>
+    /// Returns a state with <paramref name="ordering"/> as its default candidate ordering;
+    /// <see langword="null"/> clears an existing default. The fact set is unchanged and every
+    /// bucket is shared by reference with this state — setting the default is configuration, not
+    /// a rebuild.
+    /// </summary>
+    public State WithDefaultOrdering(IComparer<GroundFact>? ordering) => new(_buckets, ordering);
 
     /// <summary>Returns a derived state with <paramref name="fact"/> present; a no-op if already present.</summary>
     public State Add(GroundFact fact)
@@ -86,7 +98,7 @@ public sealed class State : IEquatable<State>
 
         var key = KeyOf(fact);
         var bucket = _buckets.TryGetValue(key, out var existing) ? existing : ImmutableHashSet<GroundFact>.Empty;
-        return bucket.Contains(fact) ? this : new State(_buckets.SetItem(key, bucket.Add(fact)));
+        return bucket.Contains(fact) ? this : new State(_buckets.SetItem(key, bucket.Add(fact)), _defaultOrdering);
     }
 
     /// <summary>Returns a derived state with <paramref name="fact"/> absent; a no-op if already absent.</summary>
@@ -102,7 +114,7 @@ public sealed class State : IEquatable<State>
 
         var remaining = bucket.Remove(fact);
         var buckets = remaining.IsEmpty ? _buckets.Remove(key) : _buckets.SetItem(key, remaining);
-        return new State(buckets);
+        return new State(buckets, _defaultOrdering);
     }
 
     /// <summary>
@@ -147,37 +159,59 @@ public sealed class State : IEquatable<State>
     /// yielded <see cref="QueryMatch.Bindings"/> extends it independently, which is what lets a
     /// caller thread the result of one query into the next as a conjunctive condition.
     /// </summary>
+    /// <param name="pattern">The pattern to match; may carry variables.</param>
+    /// <param name="substitution">The input substitution the pattern is resolved under.</param>
+    /// <param name="ordering">
+    /// A per-call candidate ordering. A non-<see langword="null"/> value wins over this state's
+    /// <see cref="DefaultOrdering"/>; <see langword="null"/> (the default) falls back to it, if
+    /// any. Either way, ordering only changes enumeration order — never the result set — and is
+    /// never consulted on the ground fast path.
+    /// </param>
     /// <remarks>
     /// <paramref name="pattern"/> is applied under <paramref name="substitution"/> first (a
     /// condition like <c>near(agent, ?tree)</c> may already be partially or fully ground under
     /// accumulated bindings). If the applied pattern is ground, the closed-world answer is a
     /// membership check — one <see cref="QueryMatch"/> with the substitution unchanged if present,
-    /// none if absent — with no unification and no bucket touched. Otherwise only the pattern's own
-    /// <c>(functor, arity)</c> bucket is enumerated (a missing bucket is zero candidates and zero
-    /// work) and unified candidate by candidate; a caller that stops at the first success — the
-    /// common case — pays for one unification, not the bucket, because enumeration is lazy end to
-    /// end.
+    /// none if absent — with no unification, no bucket touched, and no ordering comparer invoked.
+    /// Otherwise only the pattern's own <c>(functor, arity)</c> bucket is enumerated (a missing
+    /// bucket is zero candidates and zero work); the effective ordering, if any, sorts that bucket
+    /// before unification runs candidate by candidate. A caller that stops at the first success —
+    /// the common case, especially with an ordering that puts the best candidate first — pays for
+    /// one unification, not the bucket, because enumeration is lazy end to end.
     /// </remarks>
-    public IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution) =>
-        Match(pattern, substitution, onCandidateEnumerated: null);
+    public IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution, IComparer<GroundFact>? ordering = null) =>
+        Match(pattern, substitution, ordering, onCandidateEnumerated: null);
 
     /// <summary>
     /// Test-only instrumentation hook: <paramref name="onCandidateEnumerated"/> fires once per
-    /// candidate the non-ground path pulls from the bucket, before unification is attempted against
-    /// it. Internal rather than a public parameter or a shared static counter — a callback keeps
-    /// index-discipline and laziness assertions precise and thread-isolated per call, without
-    /// widening the public surface or leaving global mutable state for concurrent tests to trip
-    /// over. The ground fast path never invokes it: no candidate is ever enumerated there.
+    /// candidate the non-ground path pulls from the (possibly ordered) bucket, before unification
+    /// is attempted against it. Internal rather than a public parameter or a shared static counter
+    /// — a callback keeps index-discipline and laziness assertions precise and thread-isolated per
+    /// call, without widening the public surface or leaving global mutable state for concurrent
+    /// tests to trip over. The ground fast path never invokes it: no candidate is ever enumerated
+    /// there. Uses this state's default ordering, like the public overload with no explicit one.
     /// </summary>
-    internal IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution, Action? onCandidateEnumerated)
+    internal IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution, Action? onCandidateEnumerated) =>
+        Match(pattern, substitution, ordering: null, onCandidateEnumerated);
+
+    /// <summary>Combines the per-call ordering override and the test-only enumeration callback.</summary>
+    internal IEnumerable<QueryMatch> Match(
+        Fact pattern,
+        Substitution substitution,
+        IComparer<GroundFact>? ordering,
+        Action? onCandidateEnumerated)
     {
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(substitution);
 
-        return MatchIterator(pattern, substitution, onCandidateEnumerated);
+        return MatchIterator(pattern, substitution, ordering ?? _defaultOrdering, onCandidateEnumerated);
     }
 
-    private IEnumerable<QueryMatch> MatchIterator(Fact pattern, Substitution substitution, Action? onCandidateEnumerated)
+    private IEnumerable<QueryMatch> MatchIterator(
+        Fact pattern,
+        Substitution substitution,
+        IComparer<GroundFact>? ordering,
+        Action? onCandidateEnumerated)
     {
         var applied = substitution.Apply(pattern);
 
@@ -196,7 +230,9 @@ public sealed class State : IEquatable<State>
             yield break;
         }
 
-        foreach (var candidate in bucket)
+        IEnumerable<GroundFact> candidates = ordering is null ? bucket : bucket.Order(ordering);
+
+        foreach (var candidate in candidates)
         {
             onCandidateEnumerated?.Invoke();
 
