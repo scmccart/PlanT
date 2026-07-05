@@ -76,8 +76,8 @@ point at `dotnet/PlanT.slnx`.
 | `Constant` | abstract record (closed hierarchy) | `PlanT.Terms` | A specific object or value (`oak3`, `42`, `4.5`, `true`). A full discriminated union: exactly `StringConstant \| LongConstant \| DoubleConstant \| BoolConstant`. |
 | `StringConstant`, `LongConstant`, `DoubleConstant`, `BoolConstant` | sealed records | `PlanT.Terms` | The four constant cases, each with a strongly typed `Value` — no `object` field, no boxing indirection in the model. |
 | `Variable` | sealed record | `PlanT.Terms` | A placeholder (`?tree`). Identity is `(Name, Generation)`: hosts can only create generation 0; `Renaming` mints fresh generations — collision between user and generated variables is unrepresentable. |
-| `Fact` | record (not a `Term`) | `PlanT.Terms` | Functor + `ImmutableArray<Term>` arguments. Because arguments are `Term` and `Fact` is **not** a `Term`, nesting is a compile-time impossibility. |
-| `GroundFact` | sealed record, derives from `Fact` | `PlanT.Terms` | A fact whose arguments are `Constant`s only — groundness by construction. The type Epic 02's states admit, so "a pattern in a state" is a compile error. |
+| `Fact` | class (manual value equality), not a `Term` | `PlanT.Terms` | Functor + `ImmutableArray<Term>` arguments. Because arguments are `Term` and `Fact` is **not** a `Term`, nesting is a compile-time impossibility. |
+| `GroundFact` | sealed class (manual value equality), derives from `Fact` | `PlanT.Terms` | A fact whose arguments are `Constant`s only — groundness by construction. The type Epic 02's states admit, so "a pattern in a state" is a compile error. |
 | `Substitution` | sealed class, immutable value | `PlanT.Unification` | Bindings `Variable ↦ Term` with walk/apply; structural equality. |
 | `Unifier` | static class | `PlanT.Unification` | `Unify` overloads returning `Substitution?` (`null` = definite failure). |
 | `Renaming` | sealed class | `PlanT.Unification` | Standardize-apart: consistent fresh renaming across everything applied through one instance. |
@@ -109,7 +109,7 @@ public sealed record Variable : Term
     public Variable(string name);                     // always generation 0
 }
 
-public record Fact
+public class Fact : IEquatable<Fact>              // plain class, not a record — see note below
 {
     public string Functor { get; }                    // non-empty
     public ImmutableArray<Term> Arguments { get; }    // empty array = propositional fact
@@ -119,7 +119,7 @@ public record Fact
     public bool TryGround([NotNullWhen(true)] out GroundFact? ground);  // parse, don't validate
 }
 
-public sealed record GroundFact : Fact                // arguments are Constants — ground by type
+public sealed class GroundFact : Fact                 // arguments are Constants — ground by type
 {
     public GroundFact(string functor, params Constant[] arguments);
 }
@@ -128,9 +128,21 @@ public sealed record GroundFact : Fact                // arguments are Constants
 Implementation note: `ImmutableArray<T>` has reference equality by default, so `Fact` implements
 `Equals`/`GetHashCode` over functor + argument sequence explicitly — and **across the hierarchy**:
 a ground `Fact` and the equivalent `GroundFact` are equal (functor + arguments decide, not the
-runtime type or record `EqualityContract`). All term-model types have value semantics; `record`
-`ToString` is overridden to the reference notation (`mature(?tree)`, generation shown as
-`?tree#17`) for diagnostics and test failure messages.
+runtime type), in both directions. `Fact`/`GroundFact` are plain classes rather than records for
+exactly this reason: a record hierarchy's strongly-typed `Equals(Fact?)` overload is synthesized
+fresh by the compiler on *every* derived record and cannot be replaced or suppressed by a
+user-declared override (confirmed empirically — any attempt fails to compile with CS0111, "already
+defines a member," whether or not the base record's own `Equals` is hand-written). That
+compiler-generated overload requires its `other` parameter to actually be the derived type before
+delegating further, which makes cross-hierarchy equality unavoidably direction-dependent under
+records: `fact.Equals(ground)` is true, but `ground.Equals(fact)` is false, even for identical
+functor and arguments. Equality must be symmetric here — Task 5's unifier post-condition compares
+`θ′.Apply(a)` against `θ′.Apply(b)` where either side may independently be a `GroundFact` or an
+equivalent plain, ground `Fact` — so `Fact`/`GroundFact` are plain classes with equality
+hand-written once, non-virtually, entirely on `Fact`; `GroundFact` adds no equality members of its
+own and inherits Fact's verbatim, which is what keeps every comparison direction consistent. All
+term-model types otherwise have value semantics; `ToString` is overridden to the reference notation
+(`mature(?tree)`, generation shown as `?tree#17`) for diagnostics and test failure messages.
 
 ```csharp
 public sealed class Substitution : IEquatable<Substitution>
