@@ -92,7 +92,7 @@ Every task must leave the following passing before it is committed:
   every tripped bound; success paths carry diagnostics too.
   Depends on: Task 3
 
-- [ ] **Task 6: Search-guidance seams**
+- [x] **Task 6: Search-guidance seams**
   Prove the three host levers end to end. Pluggable heuristic: a host heuristic (constant-zero
   Dijkstra) changes expansion order but not soundness; the default's non-admissible case (one
   operator achieving two open conditions) still plans. Candidate ordering: a host
