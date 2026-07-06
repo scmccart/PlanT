@@ -53,7 +53,7 @@ Every task must leave the following passing before it is committed:
   unsatisfiable open conditions under a substitution).
   Depends on: Task 1
 
-- [ ] **Task 3: Regressive search core**
+- [x] **Task 3: Regressive search core**
   Implement `Planner.Plan` end to end for the happy path: the goal-already-satisfied fast path
   (empty plan, cost 0, zero-expansion diagnostics); the internal `SearchNode`; A\* over
   `PriorityQueue` with `f = g + h` and FIFO sequence tie-break; fewest-candidates-first

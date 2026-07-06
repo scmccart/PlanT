@@ -1,0 +1,170 @@
+using PlanT.Goals;
+using PlanT.Operators;
+using PlanT.Planning;
+using PlanT.States;
+using PlanT.Terms;
+using PlanT.Tests.Fixtures;
+
+using Xunit;
+
+namespace PlanT.Tests.Planning;
+
+/// <summary>
+/// Epic 04 Task 3: the regressive search core's happy path, proven against the planner design's
+/// worked firewood trace (docs/designs/planner.md) and the fixture it and Epic 03 share.
+/// </summary>
+public class PlannerTests
+{
+    // The mature/1 bucket's default (unordered) enumeration is not pinned across process runs —
+    // StateOrderingTests documents the same nondeterminism for State.Match directly. The worked
+    // trace names oak3 specifically, so this comparer pins candidate order the same way a host
+    // would (PlannerOptions.CandidateOrdering) rather than asserting on an unspecified enumeration.
+    private static readonly IComparer<GroundFact> PreferOak3 =
+        Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
+
+    [Fact]
+    public void Plan_FirewoodWorkedTrace_MatchesTheDesignsPlanOrderBindingAndCost()
+    {
+        var goal = Goal.Of(new Fact("hasFirewood"));
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState,
+            FirewoodDomain.Schemas,
+            goal,
+            new PlannerOptions { CandidateOrdering = PreferOak3 },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var plan = result.Value.Plan;
+
+        Assert.Equal(3, plan.Steps.Length);
+        Assert.Equal("GetAxe", plan.Steps[0].SchemaName);
+        Assert.Equal("ChopLog", plan.Steps[1].SchemaName);
+        Assert.Equal("MakeFirewood", plan.Steps[2].SchemaName);
+
+        Assert.Equal(Constant.Of("oak3"), Assert.Single(plan.Steps[1].Arguments));
+        Assert.Equal(Constant.Of("oak3"), Assert.Single(plan.Steps[2].Arguments));
+
+        Assert.Equal(new Cost(2), plan.Steps[0].Cost);
+        Assert.Equal(new Cost(4), plan.Steps[1].Cost);
+        Assert.Equal(new Cost(1), plan.Steps[2].Cost);
+        Assert.Equal(new Cost(7), plan.TotalCost);
+
+        Assert.Same(goal, plan.Goal);
+        Assert.True(result.Value.Diagnostics.NodesExpanded > 0);
+
+        // Ground plan invariant: every step's lists are GroundFacts and arguments are Constants —
+        // this falls out of the types, asserted here as plan-shape sanity on the worked trace.
+        foreach (var step in plan.Steps)
+        {
+            Assert.All(step.Preconditions, static fact => Assert.True(fact.IsGround));
+            Assert.All(step.AddList, static fact => Assert.True(fact.IsGround));
+            Assert.All(step.DeleteList, static fact => Assert.True(fact.IsGround));
+        }
+    }
+
+    [Fact]
+    public void Plan_GoalAlreadySatisfied_ReturnsEmptyPlanWithZeroCostAndZeroExpansions()
+    {
+        var goal = Goal.Of(FirewoodDomain.AxeAvailable);
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.Value.Plan.IsEmpty);
+        Assert.Equal(new Cost(0), result.Value.Plan.TotalCost);
+        Assert.Same(goal, result.Value.Plan.Goal);
+        Assert.Equal(0, result.Value.Diagnostics.NodesExpanded);
+    }
+
+    [Fact]
+    public void Plan_MultipleMatureTrees_CommitsToExactlyOneTreeConsistentlyAcrossSteps()
+    {
+        var goal = Goal.Of(new Fact("hasFirewood"));
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var plan = result.Value.Plan;
+
+        var chopLog = Assert.Single(plan.Steps, static step => step.SchemaName == "ChopLog");
+        var makeFirewood = Assert.Single(plan.Steps, static step => step.SchemaName == "MakeFirewood");
+
+        Assert.Equal<Constant>(chopLog.Arguments, makeFirewood.Arguments);
+        var tree = Assert.Single(chopLog.Arguments);
+        Assert.Contains(tree, new[] { Constant.Of("oak3"), Constant.Of("birch7") });
+    }
+
+    [Fact]
+    public void Plan_GoalWithNoAddingSchemaAndNoMatchingFact_ReturnsSearchExhausted()
+    {
+        var goal = Goal.Of(new Fact("hasCabin"));
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
+        Assert.False(result.Error.Diagnostics.PlanLengthBoundPruned);
+    }
+
+    [Fact]
+    public void Plan_MaxIterationsZero_ReturnsIterationLimitReachedWithZeroExpansions()
+    {
+        var goal = Goal.Of(new Fact("hasFirewood"));
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState,
+            FirewoodDomain.Schemas,
+            goal,
+            new PlannerOptions { MaxIterations = 0 },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(PlanningFailureKind.IterationLimitReached, result.Error.Kind);
+        Assert.Equal(0, result.Error.Diagnostics.NodesExpanded);
+    }
+
+    [Fact]
+    public void Plan_MaxIterationsOne_ReturnsIterationLimitReachedAfterOneExpansion()
+    {
+        var goal = Goal.Of(new Fact("hasFirewood"));
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState,
+            FirewoodDomain.Schemas,
+            goal,
+            new PlannerOptions { MaxIterations = 1 },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(PlanningFailureKind.IterationLimitReached, result.Error.Kind);
+        Assert.Equal(1, result.Error.Diagnostics.NodesExpanded);
+    }
+
+    [Fact]
+    public void Plan_NullInitialState_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(
+            () => Planner.Plan(
+                null!, FirewoodDomain.Schemas, Goal.Of(new Fact("hasFirewood")), cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Plan_NullSchemas_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(
+            () => Planner.Plan(
+                FirewoodDomain.InitialState, null!, Goal.Of(new Fact("hasFirewood")), cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Plan_NullGoal_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(
+            () => Planner.Plan(
+                FirewoodDomain.InitialState, FirewoodDomain.Schemas, null!, cancellationToken: TestContext.Current.CancellationToken));
+    }
+}
