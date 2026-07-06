@@ -33,7 +33,7 @@ Every task must leave the following passing before it is committed:
 
 ## Task List
 
-- [ ] **Task 1: `Plan` and `PlanStep` value types**
+- [x] **Task 1: `Plan` and `PlanStep` value types**
   Implement `PlanT.Plans`: `PlanStep` (schema name, constant arguments in schema parameter
   order, ground preconditions/add/delete lists, evaluated `Cost`, `ToString()` rendering
   `ChopLog(oak3)` with zero-arity rendering bare) and `Plan` (steps in execution order, the
