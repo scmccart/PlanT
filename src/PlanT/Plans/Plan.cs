@@ -3,6 +3,7 @@ using System.Linq;
 
 using PlanT.Goals;
 using PlanT.Operators;
+using PlanT.States;
 
 namespace PlanT.Plans;
 
@@ -52,5 +53,41 @@ public sealed record Plan
         hash.Add(Goal);
         hash.Add(TotalCost);
         return hash.ToHashCode();
+    }
+
+    /// <summary>
+    /// Applies this plan's steps to <paramref name="from"/> in order, folding
+    /// <c>state = state.Apply(step.DeleteList, step.AddList)</c> after checking each step's
+    /// preconditions hold as ground membership in the current state (design decision 1: no
+    /// unification needed at simulate time — a plan's steps are ground by Epic 04's invariant).
+    /// Returns every state passed through, starting state first (<see cref="SimulationTrace"/>),
+    /// or a <see cref="SimulationFailure"/> naming the first step whose preconditions did not
+    /// hold, the missing facts, and the states reached before it. Never mutates
+    /// <paramref name="from"/> or this plan — everything involved is immutable.
+    /// </summary>
+    public Result<SimulationTrace, SimulationFailure> Simulate(State from)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+
+        var states = ImmutableArray.CreateBuilder<State>(Steps.Length + 1);
+        states.Add(from);
+        var state = from;
+
+        for (var i = 0; i < Steps.Length; i++)
+        {
+            var step = Steps[i];
+            var missing = step.Preconditions.Where(fact => !state.Contains(fact)).ToImmutableArray();
+
+            if (!missing.IsEmpty)
+            {
+                return Result.Failure<SimulationTrace, SimulationFailure>(
+                    new SimulationFailure(i, step, missing, states.ToImmutable()));
+            }
+
+            state = state.Apply(step.DeleteList, step.AddList);
+            states.Add(state);
+        }
+
+        return Result.Success<SimulationTrace, SimulationFailure>(new SimulationTrace(states.ToImmutable()));
     }
 }

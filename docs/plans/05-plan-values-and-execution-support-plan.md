@@ -30,7 +30,7 @@ Every task must leave the following passing before it is committed:
 
 ## Task List
 
-- [ ] **Task 1: `Plan.Simulate`**
+- [x] **Task 1: `Plan.Simulate`**
   Implement `SimulationTrace` (states in order, initial state first, `Final = States[^1]`),
   `SimulationFailure` (failed step index and step, missing ground preconditions, states before
   the failure), and `Plan.Simulate(State)` returning
