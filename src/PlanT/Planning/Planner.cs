@@ -21,12 +21,13 @@ namespace PlanT.Planning;
 /// locking (design decision 1).
 /// </summary>
 /// <remarks>
-/// This slice of the search (Epic 04 Task 3) implements the happy path only: the
-/// goal-already-satisfied fast path, the resolve/regress moves, fewest-candidates-first condition
-/// selection, and solution extraction under the two-phase cost scheme. It does not yet prune
-/// clobbered branches (Task 4), and of the performance bounds only
-/// <see cref="PlannerOptions.MaxIterations"/> is enforced — <see cref="PlannerOptions.Timeout"/>,
-/// <see cref="PlannerOptions.MaxPlanLength"/>, and cancellation arrive in Task 5.
+/// This slice of the search (Epic 04 Tasks 3–4) implements the happy path plus the clobber check:
+/// the goal-already-satisfied fast path, the resolve/regress moves, fewest-candidates-first
+/// condition selection, solution extraction under the two-phase cost scheme, and pruning regress
+/// branches whose delete effects would destroy a condition the plan still depends on. Of the
+/// performance bounds only <see cref="PlannerOptions.MaxIterations"/> is enforced —
+/// <see cref="PlannerOptions.Timeout"/>, <see cref="PlannerOptions.MaxPlanLength"/>, and
+/// cancellation arrive in Task 5.
 /// </remarks>
 public static class Planner
 {
@@ -156,20 +157,26 @@ public static class Planner
             }
 
             var condition = SelectCondition(node.Open, stateBuckets, addEffectBuckets);
+            var openWithoutCondition = node.Open.Remove(condition);
 
             // Move 1: RESOLVE against the initial state — the condition moves open → protected.
             foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
             {
                 Consider(node with
                 {
-                    Open = node.Open.Remove(condition),
+                    Open = openWithoutCondition,
                     Protected = node.Protected.Add(condition),
                     Theta = match.Bindings,
                     Sequence = sequence++,
                 });
             }
 
-            // Move 2: REGRESS through an operator whose add list achieves the condition.
+            // Move 2: REGRESS through an operator whose add list achieves the condition. The
+            // clobber check (design decision 4) is against the conditions the rest of the plan
+            // still depends on — (open − c) ∪ protected — which does not vary by schema or add
+            // effect, so it is computed once per node here rather than inside the inner loops.
+            var neededConditions = openWithoutCondition.AddRange(node.Protected);
+
             foreach (var schema in schemas.Schemas)
             {
                 var standardized = schema.StandardizeApart();
@@ -181,9 +188,14 @@ public static class Planner
                         continue;
                     }
 
+                    if (Clobbers(standardized.DeleteList, neededConditions, thetaPrime))
+                    {
+                        continue;
+                    }
+
                     Consider(node with
                     {
-                        Open = node.Open.Remove(condition).AddRange(standardized.Preconditions),
+                        Open = openWithoutCondition.AddRange(standardized.Preconditions),
                         Theta = thetaPrime,
                         Plan = node.Plan.Insert(0, standardized),
                         G = node.G + standardized.Cost.Evaluate(thetaPrime, initialState).Value,
@@ -223,6 +235,31 @@ public static class Planner
         }
 
         return open[bestIndex];
+    }
+
+    // The clobber check (design decision 4; docs/designs/planner.md's "The Clobber Check"): each
+    // delete effect of the candidate operator is unified against every condition the plan still
+    // depends on, as a probe only — the substitution a successful probe would produce is
+    // discarded here, never merged into θ′, which is exactly what keeps a clobber check from
+    // silently altering the real search state. Any single hit prunes the whole branch. This is
+    // sound but conservative by design: a delete effect that is merely unifiable with a needed
+    // condition is rejected even if the two would ultimately bind to different objects —
+    // disequality constraints that would let a planner tell those cases apart are deferred.
+    private static bool Clobbers(
+        ImmutableArray<Fact> deleteList, IEnumerable<Fact> neededConditions, Substitution theta)
+    {
+        foreach (var delete in deleteList)
+        {
+            foreach (var needed in neededConditions)
+            {
+                if (Unifier.Unify(delete, needed, theta) is not null)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static Dictionary<(string Functor, int Arity), int> BuildFunctorArityCounts(IEnumerable<Fact> facts) =>

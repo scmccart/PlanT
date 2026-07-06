@@ -70,7 +70,7 @@ Every task must leave the following passing before it is committed:
   commitment and an exhaustion case on an unsolvable goal.
   Depends on: Task 1, Task 2
 
-- [ ] **Task 4: Clobber check**
+- [x] **Task 4: Clobber check**
   Prune regress branches whose delete effects unify with any condition in
   `(open − c) ∪ protected` under θ′, with the probe substitution discarded — never merged (the
   silent-wrong-answer trap named in design decision 4). Done: the clobber matrix passes —
