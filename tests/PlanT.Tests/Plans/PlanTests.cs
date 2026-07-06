@@ -70,13 +70,10 @@ public class PlanTests
     [Fact]
     public void EqualStepsGoalAndCost_BuiltSeparately_AreEqualWithSameHash()
     {
-        // Goal's own equality compares its ImmutableArray<Fact> by reference (not element-wise),
-        // so the same Goal instance is reused here — this test is about Plan/PlanStep structural
-        // equality, not Goal's.
-        var goal = Goal.Of(new GroundFact("hasFirewood"));
-
-        var a = new Plan([GetAxe(), ChopLog("oak3")], goal, new Cost(6));
-        var b = new Plan([GetAxe(), ChopLog("oak3")], goal, new Cost(6));
+        var a = new Plan(
+            [GetAxe(), ChopLog("oak3")], Goal.Of(new GroundFact("hasFirewood")), new Cost(6));
+        var b = new Plan(
+            [GetAxe(), ChopLog("oak3")], Goal.Of(new GroundFact("hasFirewood")), new Cost(6));
 
         Assert.Equal(a, b);
         Assert.Equal(a.GetHashCode(), b.GetHashCode());

@@ -32,6 +32,23 @@ public sealed record Goal
         Conditions = conditions;
     }
 
+    // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
+    // Fact.Equals), so Conditions is compared by SequenceEqual here instead of relying on the
+    // compiler-synthesized record equality.
+    public bool Equals(Goal? other) =>
+        other is not null && Conditions.SequenceEqual(other.Conditions);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (var condition in Conditions)
+        {
+            hash.Add(condition);
+        }
+
+        return hash.ToHashCode();
+    }
+
     /// <summary>Builds a goal from zero or more conditions; an empty list is legal.</summary>
     public static Goal Of(params Fact[] conditions)
     {

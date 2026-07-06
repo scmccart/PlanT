@@ -1,4 +1,5 @@
 using PlanT.Operators;
+using PlanT.States;
 using PlanT.Terms;
 
 using Xunit;
@@ -172,5 +173,85 @@ public class OperatorSchemaTests
 
         var name = twiceStandardized.Parameters[0].ToString();
         Assert.Matches(@"^\?tree#\d+$", name);
+    }
+
+    [Fact]
+    public void EqualSchemas_BuiltSeparately_AreEqualWithSameHash()
+    {
+        var a = ChopLog();
+        var b = ChopLog();
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.True(a == b);
+    }
+
+    [Fact]
+    public void SchemasDifferingOnlyByCost_AreEqual()
+    {
+        var a = ChopLog(new StaticCost(new Cost(4)));
+        var b = ChopLog(new StaticCost(new Cost(99)));
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+    }
+
+    [Fact]
+    public void SchemasDifferingByStaticVersusComputedCost_AreEqual()
+    {
+        var a = ChopLog(new StaticCost(new Cost(4)));
+        var b = ChopLog(new ComputedCost((bindings, state) => new Cost(4)));
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+    }
+
+    [Fact]
+    public void SchemasDifferingByName_AreNotEqual()
+    {
+        var tree = new Variable("tree");
+        var a = new OperatorSchema("ChopLog", [tree], [], [], []);
+        var b = new OperatorSchema("Fell", [tree], [], [], []);
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void SchemasDifferingByPreconditions_AreNotEqual()
+    {
+        var tree = new Variable("tree");
+        var a = new OperatorSchema("ChopLog", [tree], [new Fact("mature", tree)], [], []);
+        var b = new OperatorSchema("ChopLog", [tree], [new Fact("young", tree)], [], []);
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void SchemasDifferingByAddList_AreNotEqual()
+    {
+        var tree = new Variable("tree");
+        var a = new OperatorSchema("ChopLog", [tree], [], [new Fact("log", tree)], []);
+        var b = new OperatorSchema("ChopLog", [tree], [], [new Fact("felled", tree)], []);
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void SchemasDifferingByDeleteList_AreNotEqual()
+    {
+        var tree = new Variable("tree");
+        var a = new OperatorSchema("ChopLog", [tree], [], [], [new Fact("mature", tree)]);
+        var b = new OperatorSchema("ChopLog", [tree], [], [], [new Fact("young", tree)]);
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void SchemasDifferingByParameters_AreNotEqual()
+    {
+        var a = new OperatorSchema("ChopLog", [new Variable("tree")], [], [], []);
+        var b = new OperatorSchema("ChopLog", [new Variable("log")], [], [], []);
+
+        Assert.NotEqual(a, b);
     }
 }

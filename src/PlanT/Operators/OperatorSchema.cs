@@ -55,6 +55,48 @@ public sealed record OperatorSchema
         Cost = cost ?? new StaticCost(new Cost(1));
     }
 
+    // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
+    // Fact.Equals), so every list member is compared by SequenceEqual here instead of relying on
+    // the compiler-synthesized record equality. Cost is deliberately excluded: a ComputedCost
+    // wraps a Func<> delegate whose equality is reference-based and cannot be made structural, and
+    // two schemas are the same schema iff their STRIPS shape (name, parameters, preconditions,
+    // add/delete lists) matches — a StaticCost/ComputedCost difference, or two ComputedCosts
+    // wrapping different delegate instances, does not make them different schemas.
+    public bool Equals(OperatorSchema? other) =>
+        other is not null
+        && Name == other.Name
+        && Parameters.SequenceEqual(other.Parameters)
+        && Preconditions.SequenceEqual(other.Preconditions)
+        && AddList.SequenceEqual(other.AddList)
+        && DeleteList.SequenceEqual(other.DeleteList);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Name);
+        foreach (var parameter in Parameters)
+        {
+            hash.Add(parameter);
+        }
+
+        foreach (var fact in Preconditions)
+        {
+            hash.Add(fact);
+        }
+
+        foreach (var fact in AddList)
+        {
+            hash.Add(fact);
+        }
+
+        foreach (var fact in DeleteList)
+        {
+            hash.Add(fact);
+        }
+
+        return hash.ToHashCode();
+    }
+
     /// <summary>Direct field assignment for an already-shape-valid copy (see <see cref="StandardizeApart"/>) — skips re-running the public constructor's contracts.</summary>
     private OperatorSchema(
         string name,
