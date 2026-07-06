@@ -26,7 +26,12 @@ public sealed record PlanningDiagnostics
     /// </summary>
     public ImmutableArray<Fact> ClosestGoalSet { get; }
 
-    /// <summary>The number of steps in the partial plan built for the node <see cref="ClosestGoalSet"/> was taken from.</summary>
+    /// <summary>
+    /// The number of steps in the partial plan built for the node <see cref="ClosestGoalSet"/> was
+    /// taken from. On success, <see cref="ClosestGoalSet"/> is empty (the solution node's open set
+    /// is empty by definition) and this instead reports the returned plan's own step count — the
+    /// solution node is, trivially, the best node the search reached.
+    /// </summary>
     public int ClosestPartialPlanLength { get; }
 
     /// <summary>

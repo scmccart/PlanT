@@ -80,7 +80,7 @@ Every task must leave the following passing before it is committed:
   sound plan, verified by stepping through the state transitions.
   Depends on: Task 3
 
-- [ ] **Task 5: Bounds, diagnostics, and cancellation**
+- [x] **Task 5: Bounds, diagnostics, and cancellation**
   Complete the per-expansion checkpoint: wall-clock `Timeout` via `options.TimeProvider`,
   `MaxPlanLength` as branch pruning that sets `PlanLengthBoundPruned`, `CancellationToken`
   polled at the same checkpoint returning `PlanningFailureKind.Cancelled` — never throwing

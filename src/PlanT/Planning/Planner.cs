@@ -21,13 +21,14 @@ namespace PlanT.Planning;
 /// locking (design decision 1).
 /// </summary>
 /// <remarks>
-/// This slice of the search (Epic 04 Tasks 3–4) implements the happy path plus the clobber check:
-/// the goal-already-satisfied fast path, the resolve/regress moves, fewest-candidates-first
-/// condition selection, solution extraction under the two-phase cost scheme, and pruning regress
-/// branches whose delete effects would destroy a condition the plan still depends on. Of the
-/// performance bounds only <see cref="PlannerOptions.MaxIterations"/> is enforced —
-/// <see cref="PlannerOptions.Timeout"/>, <see cref="PlannerOptions.MaxPlanLength"/>, and
-/// cancellation arrive in Task 5.
+/// This slice of the search (Epic 04 Tasks 3–5) implements the happy path, the clobber check, and
+/// every bound: the goal-already-satisfied fast path, the resolve/regress moves,
+/// fewest-candidates-first condition selection, solution extraction under the two-phase cost
+/// scheme, pruning regress branches whose delete effects would destroy a condition the plan still
+/// depends on, and the per-expansion checkpoint — <see cref="PlannerOptions.MaxIterations"/>,
+/// <see cref="PlannerOptions.Timeout"/>, <see cref="PlannerOptions.MaxPlanLength"/> (as branch
+/// pruning), and cooperative cancellation — each exiting as a distinct
+/// <see cref="PlanningFailureKind"/> carrying full diagnostics.
 /// </remarks>
 public static class Planner
 {
@@ -40,8 +41,11 @@ public static class Planner
     /// the type remarks for what this task's slice of the search implements.
     /// </summary>
     /// <param name="cancellationToken">
-    /// Accepted for forward compatibility with Task 5's cancellation support; not yet polled by
-    /// this slice of the search.
+    /// Polled at the same per-expansion checkpoint as every other bound. Per ADR-0002, a
+    /// cancelled token is an expected, bounded-search outcome, not a defect: it exits through
+    /// <see cref="PlanningFailureKind.Cancelled"/> with full diagnostics, deliberately never
+    /// throwing <see cref="OperationCanceledException"/> — a deviation from the usual .NET
+    /// convention, made so every "stopped early" case shares one failure-value exit.
     /// </param>
     public static Result<PlanningSuccess, PlanningFailure> Plan(
         State initialState,
@@ -97,6 +101,19 @@ public static class Planner
         var bestH = rootH;
         var bestF = root.G + rootH;
 
+        // Set by the MaxPlanLength regress-time prune below; flows into every diagnostics
+        // snapshot from that point on (design decision 3), so a SearchExhausted alongside this
+        // flag means "no plan within the cap", not "provably no plan at all".
+        var planLengthBoundPruned = false;
+
+        PlanningDiagnostics BuildDiagnostics(int expanded, IEnumerable<Fact> closestGoalSet, int closestPartialPlanLength) =>
+            new(
+                expanded,
+                options.TimeProvider.GetElapsedTime(startTimestamp),
+                closestGoalSet,
+                closestPartialPlanLength,
+                planLengthBoundPruned);
+
         void Consider(SearchNode child)
         {
             var h = options.Heuristic(child.Open, child.Theta, initialState);
@@ -116,28 +133,35 @@ public static class Planner
 
         while (true)
         {
+            // Checkpoint order (design decision 3 / ADR-0002), pinned: cancellation outranks the
+            // passive bounds — a host's explicit stop signal always wins, even over an
+            // already-tripped iteration cap.
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                    PlanningFailureKind.Cancelled,
+                    BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+            }
+
             if (options.MaxIterations is int maxIterations && nodesExpanded >= maxIterations)
             {
                 return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
                     PlanningFailureKind.IterationLimitReached,
-                    new PlanningDiagnostics(
-                        nodesExpanded,
-                        options.TimeProvider.GetElapsedTime(startTimestamp),
-                        bestOpen,
-                        bestPlanLength,
-                        planLengthBoundPruned: false)));
+                    BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+            }
+
+            if (options.Timeout is TimeSpan timeout && options.TimeProvider.GetElapsedTime(startTimestamp) >= timeout)
+            {
+                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                    PlanningFailureKind.TimeoutReached,
+                    BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             if (queue.Count == 0)
             {
                 return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
                     PlanningFailureKind.SearchExhausted,
-                    new PlanningDiagnostics(
-                        nodesExpanded,
-                        options.TimeProvider.GetElapsedTime(startTimestamp),
-                        bestOpen,
-                        bestPlanLength,
-                        planLengthBoundPruned: false)));
+                    BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             var node = queue.Dequeue();
@@ -146,12 +170,11 @@ public static class Planner
             if (node.Open.IsEmpty)
             {
                 var plan = ExtractSolution(node, goal, initialState);
-                var successDiagnostics = new PlanningDiagnostics(
-                    nodesExpanded,
-                    options.TimeProvider.GetElapsedTime(startTimestamp),
-                    closestGoalSet: [],
-                    closestPartialPlanLength: 0,
-                    planLengthBoundPruned: false);
+
+                // On success, ClosestGoalSet stays empty (the solution node's open set is empty
+                // by definition), but ClosestPartialPlanLength reports the returned plan's own
+                // step count rather than 0 — the solution node IS the best node reached.
+                var successDiagnostics = BuildDiagnostics(nodesExpanded, closestGoalSet: [], node.Plan.Count);
 
                 return Result.Success<PlanningSuccess, PlanningFailure>(new PlanningSuccess(plan, successDiagnostics));
             }
@@ -190,6 +213,15 @@ public static class Planner
 
                     if (Clobbers(standardized.DeleteList, neededConditions, thetaPrime))
                     {
+                        continue;
+                    }
+
+                    // MaxPlanLength prunes the branch rather than aborting the call (design
+                    // decision 3): a plan of exactly the cap length is legal, so the check is on
+                    // the length the child WOULD have, one step longer than its parent.
+                    if (options.MaxPlanLength is int maxPlanLength && node.Plan.Count + 1 > maxPlanLength)
+                    {
+                        planLengthBoundPruned = true;
                         continue;
                     }
 
