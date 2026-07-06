@@ -1,0 +1,101 @@
+using System.Collections.Immutable;
+using System.Linq;
+
+using PlanT.Terms;
+
+namespace PlanT.Planning;
+
+/// <summary>
+/// Search effort and progress from one planning call, attached to both
+/// <see cref="PlanningSuccess"/> and <see cref="PlanningFailure"/> — nodes-expanded is needed in
+/// machine-readable form for successful calls too, not only failed ones.
+/// </summary>
+public sealed record PlanningDiagnostics
+{
+    /// <summary>How many search nodes were popped from the open list and expanded.</summary>
+    public int NodesExpanded { get; }
+
+    /// <summary>Wall-clock time spent in the search loop, measured via the call's configured <see cref="TimeProvider"/>.</summary>
+    public TimeSpan Elapsed { get; }
+
+    /// <summary>
+    /// The open (not-yet-accounted-for) condition set of the best node seen — lowest heuristic
+    /// estimate, ties broken by lowest total cost so far. Empty on success, since a solution
+    /// node's open set is empty by definition; on failure, the closer this is to the original
+    /// goal's conditions, the less progress the search made.
+    /// </summary>
+    public ImmutableArray<Fact> ClosestGoalSet { get; }
+
+    /// <summary>The number of steps in the partial plan built for the node <see cref="ClosestGoalSet"/> was taken from.</summary>
+    public int ClosestPartialPlanLength { get; }
+
+    /// <summary>
+    /// Whether any search branch was cut short by <see cref="PlannerOptions.MaxPlanLength"/>. When
+    /// <see langword="true"/> alongside <see cref="PlanningFailureKind.SearchExhausted"/>,
+    /// exhaustion may be an artifact of the length cap rather than proof that no plan exists at
+    /// all.
+    /// </summary>
+    public bool PlanLengthBoundPruned { get; }
+
+    public PlanningDiagnostics(
+        int nodesExpanded,
+        TimeSpan elapsed,
+        IEnumerable<Fact> closestGoalSet,
+        int closestPartialPlanLength,
+        bool planLengthBoundPruned)
+    {
+        if (nodesExpanded < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(nodesExpanded), nodesExpanded, $"Nodes expanded must be non-negative; got '{nodesExpanded}'.");
+        }
+
+        if (elapsed < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(elapsed), elapsed, $"Elapsed must be non-negative; got '{elapsed}'.");
+        }
+
+        ArgumentNullException.ThrowIfNull(closestGoalSet);
+
+        if (closestPartialPlanLength < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(closestPartialPlanLength),
+                closestPartialPlanLength,
+                $"Closest partial plan length must be non-negative; got '{closestPartialPlanLength}'.");
+        }
+
+        NodesExpanded = nodesExpanded;
+        Elapsed = elapsed;
+        ClosestGoalSet = closestGoalSet.ToImmutableArray();
+        ClosestPartialPlanLength = closestPartialPlanLength;
+        PlanLengthBoundPruned = planLengthBoundPruned;
+    }
+
+    // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
+    // Fact.Equals; mirrors Plan.Equals), so ClosestGoalSet is compared by SequenceEqual here
+    // instead of relying on the compiler-synthesized record equality.
+    public bool Equals(PlanningDiagnostics? other) =>
+        other is not null
+        && NodesExpanded == other.NodesExpanded
+        && Elapsed == other.Elapsed
+        && ClosestGoalSet.SequenceEqual(other.ClosestGoalSet)
+        && ClosestPartialPlanLength == other.ClosestPartialPlanLength
+        && PlanLengthBoundPruned == other.PlanLengthBoundPruned;
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(NodesExpanded);
+        hash.Add(Elapsed);
+        foreach (var fact in ClosestGoalSet)
+        {
+            hash.Add(fact);
+        }
+
+        hash.Add(ClosestPartialPlanLength);
+        hash.Add(PlanLengthBoundPruned);
+        return hash.ToHashCode();
+    }
+}

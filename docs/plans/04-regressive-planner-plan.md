@@ -42,7 +42,7 @@ Every task must leave the following passing before it is committed:
   convention. Done: equality, rendering, and shape-contract tests pass; two plans with equal
   steps/goal/cost are equal.
 
-- [ ] **Task 2: Planning surface types**
+- [x] **Task 2: Planning surface types**
   Implement `PlanT.Planning`'s non-search types: `PlannerOptions` (defaults: `MaxIterations =
   20_000`, `Timeout`/`MaxPlanLength` null, `Heuristics.UnsatisfiedConditionCount`,
   `CandidateOrdering` null, `TimeProvider.System`), the `PlanningHeuristic` delegate and
