@@ -40,7 +40,7 @@ Every task must leave the following passing before it is committed:
   `Final` satisfying the goal; a broken world reports the exact step and missing facts with the
   partial trace; deeper failures report partial traces; inputs are unchanged after simulation.
 
-- [ ] **Task 2: `Plan.Validate`**
+- [x] **Task 2: `Plan.Validate`**
   Implement `PlanInvalidityKind` (`PreconditionsNotMet`, `GoalNotSatisfied`) and `PlanValidity`
   (a plain record — invalid is an answer, not an error), and `Plan.Validate(State)`: walk the
   steps exactly like simulation without materializing a trace, then check

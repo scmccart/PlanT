@@ -4,6 +4,8 @@ using System.Linq;
 using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.States;
+using PlanT.Terms;
+using PlanT.Unification;
 
 namespace PlanT.Plans;
 
@@ -76,18 +78,82 @@ public sealed record Plan
         for (var i = 0; i < Steps.Length; i++)
         {
             var step = Steps[i];
-            var missing = step.Preconditions.Where(fact => !state.Contains(fact)).ToImmutableArray();
 
-            if (!missing.IsEmpty)
+            if (!TryApplyStep(state, step, out var next, out var missing))
             {
                 return Result.Failure<SimulationTrace, SimulationFailure>(
                     new SimulationFailure(i, step, missing, states.ToImmutable()));
             }
 
-            state = state.Apply(step.DeleteList, step.AddList);
+            state = next;
             states.Add(state);
         }
 
         return Result.Success<SimulationTrace, SimulationFailure>(new SimulationTrace(states.ToImmutable()));
+    }
+
+    /// <summary>
+    /// Checks this plan against <paramref name="current"/> — a current, possibly-drifted state,
+    /// as opposed to <see cref="Simulate"/>'s "does this plan work at all" question — without
+    /// materializing a trace (design decision 4: linear-time, allocation-light, safe for every
+    /// perception cycle). Walks the steps exactly like <see cref="Simulate"/>; if every step's
+    /// preconditions hold in turn, additionally checks <see cref="Goal"/> against the final state
+    /// (design decision 3) — a goal condition the planner resolved directly against the original
+    /// initial state (never re-established by any step) can drift false even though every step
+    /// still executes cleanly, and executability alone would miss that. Returns a
+    /// <see cref="PlanValidity"/> either way: "invalid" is a successful answer, not a
+    /// <see cref="Result{TValue,TError}"/> failure. Never mutates <paramref name="current"/> or
+    /// this plan.
+    /// </summary>
+    public PlanValidity Validate(State current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+
+        var state = current;
+
+        for (var i = 0; i < Steps.Length; i++)
+        {
+            var step = Steps[i];
+
+            if (!TryApplyStep(state, step, out var next, out var missing))
+            {
+                return PlanValidity.Invalid(PlanInvalidityKind.PreconditionsNotMet, i, missing);
+            }
+
+            state = next;
+        }
+
+        if (Goal.IsSatisfiedBy(state, out _))
+        {
+            return PlanValidity.Valid();
+        }
+
+        // Report every goal condition with no match at all in the final state. If every
+        // condition individually matches but the conjunction still fails — only possible when
+        // conditions share a variable and no single binding satisfies all of them at once — no
+        // individual condition is "the" culprit, so every goal condition is reported instead of
+        // guessing which one to blame.
+        var unmatched = Goal.Conditions.Where(condition => !state.Match(condition, Substitution.Empty).Any()).ToImmutableArray();
+        var missingGoalConditions = unmatched.IsEmpty ? Goal.Conditions : unmatched;
+
+        return PlanValidity.Invalid(PlanInvalidityKind.GoalNotSatisfied, null, missingGoalConditions);
+    }
+
+    // Shared by Simulate and Validate: checks step's preconditions against state as ground
+    // membership (no unification — a plan's steps are ground by Epic 04's invariant) and, if
+    // satisfied, applies its effects. Returns false with the unsatisfied facts and state
+    // unchanged otherwise. A private, Plan-internal helper — not a public seam.
+    private static bool TryApplyStep(State state, PlanStep step, out State next, out ImmutableArray<GroundFact> missing)
+    {
+        missing = step.Preconditions.Where(fact => !state.Contains(fact)).ToImmutableArray();
+
+        if (!missing.IsEmpty)
+        {
+            next = state;
+            return false;
+        }
+
+        next = state.Apply(step.DeleteList, step.AddList);
+        return true;
     }
 }
