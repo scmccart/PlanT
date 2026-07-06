@@ -88,6 +88,8 @@ At each use during planning, a schema is **standardized apart** — its variable
 
 **Cost** is either a static number or a host-supplied function receiving the candidate binding and current facts (so "cost = distance to `?tree`" is expressible). Cost functions are evaluated in two phases: once at instantiation time — when regression may not yet have bound every parameter, so the host should return a lower-bound estimate for unbound variables — to guide the search as the step's `g` contribution, and once more under the final ground bindings when a solution is extracted, so the plan reports the true cost of the steps it contains. Costs must be non-negative; A\*'s optimality guarantee depends on it.
 
+Note for cost-function authors: standardize-apart renames a schema's variables per use but transfers the authored delegate unchanged, so a cost function cannot look up its own parameters by variable identity — the renamed identity does not exist when the delegate is written. It observes bindings through variables it *can* name, such as the goal's variables, which are never renamed: unification links goal variable → renamed schema variable → constant, and the substitution's chain-following `Walk` resolves the whole path (a constant once ground, still a variable during the estimate phase). Composing the renaming into the transferred delegate — so cost functions see their authored parameter names directly — is a candidate refinement to take up if real hosts hit this limit.
+
 ### Goals
 
 A goal is a conjunction of facts, possibly with variables (read existentially):
