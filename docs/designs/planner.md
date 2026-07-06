@@ -86,7 +86,7 @@ Schemas are validated at registration, not at plan time:
 
 At each use during planning, a schema is **standardized apart** — its variables renamed with a fresh suffix (`?tree_17`) — so two instantiations of the same schema in one plan cannot cross-contaminate bindings.
 
-**Cost** is either a static number or a host-supplied function evaluated at instantiation time, receiving the candidate binding and current facts (so "cost = distance to `?tree`" is expressible). Costs must be non-negative; A\*'s optimality guarantee depends on it.
+**Cost** is either a static number or a host-supplied function receiving the candidate binding and current facts (so "cost = distance to `?tree`" is expressible). Cost functions are evaluated in two phases: once at instantiation time — when regression may not yet have bound every parameter, so the host should return a lower-bound estimate for unbound variables — to guide the search as the step's `g` contribution, and once more under the final ground bindings when a solution is extracted, so the plan reports the true cost of the steps it contains. Costs must be non-negative; A\*'s optimality guarantee depends on it.
 
 ### Goals
 
@@ -209,7 +209,7 @@ PlannerOptions:
   maxPlanLength   — cap on operators per plan (prunes runaway regressions)
 ```
 
-Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, deepest goal set reached, elapsed time, which bound tripped) rather than throwing. Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
+Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, deepest goal set reached, elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoint and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
 
 ## Plan Output and Execution
 
