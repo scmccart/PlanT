@@ -1,0 +1,64 @@
+using PlanT.Goals;
+using PlanT.Operators;
+using PlanT.Planning;
+using PlanT.Plans;
+using PlanT.States;
+using PlanT.Terms;
+using PlanT.Tests.Fixtures;
+
+using Xunit;
+
+namespace PlanT.Tests.Plans;
+
+/// <summary>
+/// Epic 05 Task 3: <see cref="Plan.ToString"/> rendering (design decision 5) — logging/debugging
+/// output only, never a parsed machine format.
+/// </summary>
+public class PlanRenderingTests
+{
+    // Same construction as the other firewood-backed planner/plan tests: the mature/1 bucket's
+    // default enumeration order is not guaranteed stable across process runs, so the plan used
+    // here pins an explicit ordering to deterministically commit to oak3.
+    private static readonly IComparer<GroundFact> PreferOak3 =
+        Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
+
+    [Fact]
+    public void ToString_MultiStepPlanWithBindings_RendersStepsJoinedWithArrows()
+    {
+        var goal = Goal.Of(new Fact("hasFirewood"));
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState,
+            FirewoodDomain.Schemas,
+            goal,
+            new PlannerOptions { CandidateOrdering = PreferOak3 },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var plan = result.Value.Plan;
+
+        Assert.Equal("GetAxe → ChopLog(oak3) → MakeFirewood(oak3)", plan.ToString());
+    }
+
+    [Fact]
+    public void ToString_SingleZeroArityStep_RendersTheBareSchemaName()
+    {
+        var step = new PlanStep(
+            "GetAxe",
+            arguments: [],
+            preconditions: [new GroundFact("axeAvailable")],
+            addList: [new GroundFact("hasAxe")],
+            deleteList: [],
+            cost: new Cost(2));
+        var plan = new Plan([step], Goal.Of(new GroundFact("hasAxe")), new Cost(2));
+
+        Assert.Equal("GetAxe", plan.ToString());
+    }
+
+    [Fact]
+    public void ToString_EmptyPlan_RendersTheAlreadySatisfiedMarker()
+    {
+        var plan = new Plan([], Goal.Of(FirewoodDomain.AxeAvailable), new Cost(0));
+
+        Assert.Equal("∅ (goal already satisfied)", plan.ToString());
+    }
+}

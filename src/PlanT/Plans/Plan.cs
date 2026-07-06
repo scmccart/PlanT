@@ -156,4 +156,13 @@ public sealed record Plan
         next = state.Apply(step.DeleteList, step.AddList);
         return true;
     }
+
+    /// <summary>
+    /// Renders reference notation: steps joined with <c>" → "</c> (each via
+    /// <see cref="PlanStep.ToString"/>, e.g. <c>"GetAxe → ChopLog(oak3) → MakeFirewood(oak3)"</c>),
+    /// or <c>"∅ (goal already satisfied)"</c> for an empty plan. Logging/debugging output only —
+    /// deliberately not a stable machine format (design decision 5); nothing parses this back, and
+    /// the Epic 06 scenario corpus compares structured step data, never rendered strings.
+    /// </summary>
+    public override string ToString() => IsEmpty ? "∅ (goal already satisfied)" : string.Join(" → ", Steps);
 }

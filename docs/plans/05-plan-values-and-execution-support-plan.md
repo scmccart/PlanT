@@ -50,7 +50,7 @@ Every task must leave the following passing before it is committed:
   case the goal check exists for); an empty plan is valid iff the goal is satisfied.
   Depends on: Task 1
 
-- [ ] **Task 3: Rendering, value semantics, and the execution-loop seam**
+- [x] **Task 3: Rendering, value semantics, and the execution-loop seam**
   Finalize `Plan.ToString()` (steps joined with ` → `; empty plan renders `∅ (goal already
   satisfied)`) over the `PlanStep.ToString()` from Epic 04. Replace the body of Epic 04's
   suite-wide soundness helper with `Simulate` so tests and hosts share one implementation of

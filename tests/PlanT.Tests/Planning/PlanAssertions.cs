@@ -6,12 +6,14 @@ using Xunit;
 namespace PlanT.Tests.Planning;
 
 /// <summary>
-/// Epic 04's shared plan-soundness check: folds <see cref="State.Apply"/> across a returned
-/// plan's steps from the initial state, asserting each step's preconditions hold immediately
-/// before it applies and that the plan's own goal holds once every step has — the epic's
-/// "provably reaches a satisfying state" story as an executable check, applied uniformly across
-/// every planner test file rather than duplicated per file. Epic 05's <c>Simulate</c> is expected
-/// to replace this method's body with a call to the real simulator once it exists.
+/// Epic 04/05's shared plan checks. <see cref="AssertPlanIsSound"/> now delegates to
+/// <see cref="Plan.Simulate(State)"/> — Epic 05's real implementation of the fold this helper used
+/// to duplicate by hand — so tests and hosts share exactly one implementation of "does this plan
+/// actually work". <see cref="AssertValidateAgreesWithSimulate"/> is the agreement property
+/// (<c>Validate(s).IsValid</c> ⟺ <c>Simulate(s)</c> succeeds and the goal holds in its
+/// <see cref="SimulationTrace.Final"/>); <see cref="AssertPlanIsSound"/> calls it on every sound
+/// plan, so every existing call site across the suite exercises the property mechanically,
+/// without each test needing to ask for it explicitly.
 /// </summary>
 internal static class PlanAssertions
 {
@@ -20,14 +22,38 @@ internal static class PlanAssertions
         ArgumentNullException.ThrowIfNull(initialState);
         ArgumentNullException.ThrowIfNull(plan);
 
-        var state = initialState;
-        foreach (var step in plan.Steps)
+        var result = plan.Simulate(initialState);
+        if (!result.IsSuccess)
         {
-            Assert.All(step.Preconditions, fact => Assert.True(
-                state.Contains(fact), $"Precondition '{fact}' of step '{step}' did not hold before it applied."));
-            state = state.Apply(step.DeleteList, step.AddList);
+            var failure = result.Error;
+            Assert.Fail(
+                $"Step {failure.FailedStepIndex} ('{failure.FailedStep}') failed: missing " +
+                $"{string.Join(", ", failure.MissingPreconditions)}.");
+            return;
         }
 
-        Assert.True(plan.Goal.IsSatisfiedBy(state, out _), "The plan's goal did not hold in the final state.");
+        Assert.True(
+            plan.Goal.IsSatisfiedBy(result.Value.Final, out _), "The plan's goal did not hold in the final simulated state.");
+
+        AssertValidateAgreesWithSimulate(initialState, plan);
+    }
+
+    /// <summary>
+    /// The agreement property (Epic 05 design decisions 2–3): <c>Validate(s).IsValid</c> must
+    /// equal "<c>Simulate(s)</c> succeeds and the goal holds in its <see cref="SimulationTrace.Final"/>
+    /// state" — the same fold, computed two independent ways (a trace-free walk vs. a
+    /// trace-materializing one), so they had better agree.
+    /// </summary>
+    public static void AssertValidateAgreesWithSimulate(State state, Plan plan)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(plan);
+
+        var validity = plan.Validate(state);
+        var simulation = plan.Simulate(state);
+        var simulatedAndSatisfiesGoal =
+            simulation.IsSuccess && plan.Goal.IsSatisfiedBy(simulation.Value.Final, out _);
+
+        Assert.Equal(simulatedAndSatisfiesGoal, validity.IsValid);
     }
 }

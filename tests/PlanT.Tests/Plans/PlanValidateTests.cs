@@ -5,6 +5,7 @@ using PlanT.Plans;
 using PlanT.States;
 using PlanT.Terms;
 using PlanT.Tests.Fixtures;
+using PlanT.Tests.Planning;
 
 using Xunit;
 
@@ -31,19 +32,6 @@ public class PlanValidateTests
         return result.Value.Plan;
     }
 
-    // The agreement property (Task 3 owns the full suite-wide version of this): a plan's
-    // Validate answer against a state must agree exactly with whether Simulate succeeds AND the
-    // goal holds in the resulting final state.
-    private static void AssertValidateAgreesWithSimulate(Plan plan, State state)
-    {
-        var validity = plan.Validate(state);
-        var simulation = plan.Simulate(state);
-        var simulatedAndSatisfiesGoal =
-            simulation.IsSuccess && plan.Goal.IsSatisfiedBy(simulation.Value.Final, out _);
-
-        Assert.Equal(simulatedAndSatisfiesGoal, validity.IsValid);
-    }
-
     [Fact]
     public void Validate_AgainstTheOriginalState_IsValidWithNoFailureDetail()
     {
@@ -56,7 +44,7 @@ public class PlanValidateTests
         Assert.Null(validity.Kind);
         Assert.Null(validity.FirstFailingStepIndex);
         Assert.Empty(validity.MissingConditions);
-        AssertValidateAgreesWithSimulate(plan, FirewoodDomain.InitialState);
+        PlanAssertions.AssertValidateAgreesWithSimulate(FirewoodDomain.InitialState, plan);
     }
 
     [Fact]
@@ -72,7 +60,7 @@ public class PlanValidateTests
         Assert.Equal(PlanInvalidityKind.PreconditionsNotMet, validity.Kind);
         Assert.Equal(1, validity.FirstFailingStepIndex);
         Assert.Equal([FirewoodDomain.MatureOak], validity.MissingConditions);
-        AssertValidateAgreesWithSimulate(plan, brokenState);
+        PlanAssertions.AssertValidateAgreesWithSimulate(brokenState, plan);
     }
 
     [Fact]
@@ -100,7 +88,7 @@ public class PlanValidateTests
         Assert.Equal(PlanInvalidityKind.GoalNotSatisfied, validity.Kind);
         Assert.Null(validity.FirstFailingStepIndex);
         Assert.Equal([new Fact("dayIsSunny")], validity.MissingConditions);
-        AssertValidateAgreesWithSimulate(plan, driftedState);
+        PlanAssertions.AssertValidateAgreesWithSimulate(driftedState, plan);
 
         // Confirm the premise directly: simulation itself must succeed (every step executable).
         Assert.True(plan.Simulate(driftedState).IsSuccess);
@@ -125,7 +113,7 @@ public class PlanValidateTests
         Assert.Equal(PlanInvalidityKind.GoalNotSatisfied, validity.Kind);
         Assert.Null(validity.FirstFailingStepIndex);
         Assert.Equal<Fact>(goal.Conditions, validity.MissingConditions);
-        AssertValidateAgreesWithSimulate(plan, state);
+        PlanAssertions.AssertValidateAgreesWithSimulate(state, plan);
     }
 
     [Fact]
@@ -136,7 +124,7 @@ public class PlanValidateTests
 
         var whenSatisfied = emptyPlan.Validate(FirewoodDomain.InitialState);
         Assert.True(whenSatisfied.IsValid);
-        AssertValidateAgreesWithSimulate(emptyPlan, FirewoodDomain.InitialState);
+        PlanAssertions.AssertValidateAgreesWithSimulate(FirewoodDomain.InitialState, emptyPlan);
 
         var withoutAxe = FirewoodDomain.InitialState.Remove(FirewoodDomain.AxeAvailable);
         var whenNotSatisfied = emptyPlan.Validate(withoutAxe);
@@ -144,7 +132,7 @@ public class PlanValidateTests
         Assert.Equal(PlanInvalidityKind.GoalNotSatisfied, whenNotSatisfied.Kind);
         Assert.Null(whenNotSatisfied.FirstFailingStepIndex);
         Assert.Equal([FirewoodDomain.AxeAvailable], whenNotSatisfied.MissingConditions);
-        AssertValidateAgreesWithSimulate(emptyPlan, withoutAxe);
+        PlanAssertions.AssertValidateAgreesWithSimulate(withoutAxe, emptyPlan);
     }
 
     [Fact]
