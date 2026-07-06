@@ -61,6 +61,8 @@ public class PlannerTests
             Assert.All(step.AddList, static fact => Assert.True(fact.IsGround));
             Assert.All(step.DeleteList, static fact => Assert.True(fact.IsGround));
         }
+
+        PlanAssertions.AssertPlanIsSound(FirewoodDomain.InitialState, plan);
     }
 
     [Fact]
@@ -95,6 +97,8 @@ public class PlannerTests
         Assert.Equal<Constant>(chopLog.Arguments, makeFirewood.Arguments);
         var tree = Assert.Single(chopLog.Arguments);
         Assert.Contains(tree, new[] { Constant.Of("oak3"), Constant.Of("birch7") });
+
+        PlanAssertions.AssertPlanIsSound(FirewoodDomain.InitialState, plan);
     }
 
     [Fact]

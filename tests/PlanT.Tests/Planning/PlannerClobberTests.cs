@@ -3,7 +3,6 @@ using System.Linq;
 using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.Planning;
-using PlanT.Plans;
 using PlanT.States;
 using PlanT.Terms;
 using PlanT.Tests.Fixtures;
@@ -29,23 +28,6 @@ public class PlannerClobberTests
                 $"Test schema set failed validation: {string.Join("; ", result.Error.Select(static e => e.Message))}");
     }
 
-    // Folds state.Apply across the returned plan from s0, checking each step's preconditions hold
-    // immediately before it applies and that the plan's own goal holds once every step has —
-    // the epic's "provably reaches a satisfying state" story as an executable check (the full
-    // suite-wide harness is Task 7's; this is just enough to pin soundness for this file's tests).
-    private static void AssertPlanIsSound(State initialState, Plan plan)
-    {
-        var state = initialState;
-        foreach (var step in plan.Steps)
-        {
-            Assert.All(step.Preconditions, fact => Assert.True(
-                state.Contains(fact), $"Precondition '{fact}' of step '{step}' did not hold before it applied."));
-            state = state.Apply(step.DeleteList, step.AddList);
-        }
-
-        Assert.True(plan.Goal.IsSatisfiedBy(state, out _), "The plan's goal did not hold in the final state.");
-    }
-
     [Fact]
     public void Plan_DeleteEffectClobbersProtectedCondition_PrunedInFavorOfSoundAlternative()
     {
@@ -68,7 +50,7 @@ public class PlannerClobberTests
         var plan = result.Value.Plan;
         var step = Assert.Single(plan.Steps);
         Assert.Equal("AchieveAGood", step.SchemaName);
-        AssertPlanIsSound(initialState, plan);
+        PlanAssertions.AssertPlanIsSound(initialState, plan);
     }
 
     [Fact]
@@ -154,7 +136,7 @@ public class PlannerClobberTests
         Assert.Contains(new GroundFact("log", Constant.Of("birch7")), step.AddList);
         Assert.DoesNotContain(plan.Steps, s => s.SchemaName == "SchemaOak");
         Assert.All(plan.Steps, s => Assert.DoesNotContain(s.AddList, f => f.Arguments.Contains(Constant.Of("oak3"))));
-        AssertPlanIsSound(initialState, plan);
+        PlanAssertions.AssertPlanIsSound(initialState, plan);
     }
 
     [Fact]
@@ -176,7 +158,7 @@ public class PlannerClobberTests
 
         if (result.IsSuccess)
         {
-            AssertPlanIsSound(initialState, result.Value.Plan);
+            PlanAssertions.AssertPlanIsSound(initialState, result.Value.Plan);
         }
         else
         {

@@ -104,7 +104,7 @@ Every task must leave the following passing before it is committed:
   small fan-out domain.
   Depends on: Task 3
 
-- [ ] **Task 7: Soundness harness, concurrency, determinism, and layering**
+- [x] **Task 7: Soundness harness, concurrency, determinism, and layering**
   Add the suite-wide soundness helper — fold `state.Apply(deletes, adds)` from `s0` over every
   plan returned anywhere in the epic's tests, asserting each step's preconditions hold before
   application and the goal holds at the end (Epic 05's `Simulate` later replaces its body) —

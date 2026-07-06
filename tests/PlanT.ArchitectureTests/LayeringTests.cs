@@ -24,6 +24,13 @@ namespace PlanT.ArchitectureTests;
 /// sub-namespace (they require a literal <c>.</c> immediately after <c>PlanT</c>), so a type in
 /// the bare root namespace — where <c>Result</c> lives — never matches and is implicitly
 /// depend-on-able from every tier without needing its own exception listed.
+/// <para>
+/// Epic 04 adds the top two tiers: <c>PlanT.Plans</c> depends on everything below it (Terms,
+/// Unification, States, Operators, Goals); <c>PlanT.Planning</c> depends on all of those plus
+/// <c>PlanT.Plans</c>. Nothing depends on <c>PlanT.Planning</c> — it is the top of the stack, so
+/// that direction is checked the opposite way round (every OTHER namespace must not depend on it)
+/// rather than via a same-shaped negative-lookahead exception list.
+/// </para>
 /// </remarks>
 public class LayeringTests
 {
@@ -99,5 +106,36 @@ public class LayeringTests
 
         operatorsDoNotDependOnGoals.Check(Architecture);
         goalsDoNotDependOnOperators.Check(Architecture);
+    }
+
+    [Fact]
+    public void Plans_OnlyDependsOnTermsUnificationStatesOperatorsAndGoalsAmongPlanTNamespaces()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Plans")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(
+                @"^PlanT\.(?!Plans(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)).*");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Planning_OnlyDependsOnEveryLowerTierIncludingPlans()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Planning")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(
+                @"^PlanT\.(?!Planning(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)|Plans(\.|$)).*");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Planning_IsTheTopOfTheStack_NothingElseDependsOnIt()
+    {
+        var rule = Types().That().DoNotResideInNamespace("PlanT.Planning")
+            .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.Planning");
+
+        rule.Check(Architecture);
     }
 }

@@ -3,7 +3,6 @@ using System.Linq;
 using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.Planning;
-using PlanT.Plans;
 using PlanT.States;
 using PlanT.Terms;
 using PlanT.Tests.Fixtures;
@@ -39,21 +38,6 @@ public class PlannerGuidanceTests
             ? result.Value
             : throw new InvalidOperationException(
                 $"Test schema set failed validation: {string.Join("; ", result.Error.Select(static e => e.Message))}");
-    }
-
-    // Folds state.Apply across the returned plan from s0 — same minimal soundness check used in
-    // PlannerClobberTests, reproduced locally since the full suite-wide harness is Task 7's.
-    private static void AssertPlanIsSound(State initialState, Plan plan)
-    {
-        var state = initialState;
-        foreach (var step in plan.Steps)
-        {
-            Assert.All(step.Preconditions, fact => Assert.True(
-                state.Contains(fact), $"Precondition '{fact}' of step '{step}' did not hold before it applied."));
-            state = state.Apply(step.DeleteList, step.AddList);
-        }
-
-        Assert.True(plan.Goal.IsSatisfiedBy(state, out _), "The plan's goal did not hold in the final state.");
     }
 
     [Fact]
@@ -102,7 +86,7 @@ public class PlannerGuidanceTests
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        AssertPlanIsSound(State.Empty, result.Value.Plan);
+        PlanAssertions.AssertPlanIsSound(State.Empty, result.Value.Plan);
         Assert.All(result.Value.Plan.Steps, step => Assert.Equal("AchieveBoth", step.SchemaName));
     }
 
