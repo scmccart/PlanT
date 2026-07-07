@@ -60,7 +60,7 @@ Every task must leave the following passing before it is committed:
   benchmark, and the game-scenario corpus file passes.
   Depends on: Task 1
 
-- [ ] **Task 4: Tier 2 automation — `benchmarks.yml` and baselines**
+- [x] **Task 4: Tier 2 automation — `benchmarks.yml` and baselines**
   Add the workflow: `workflow_dispatch` + weekly schedule on hosted runners; run the suite,
   upload the JSON artifact, compare against `benchmarks/baselines/*.json` with the documented
   thresholds (>50 % time or >30 % allocation on any benchmark); post the comparison table to
