@@ -1,0 +1,12 @@
+{
+  "name": "clobber-sound-alternative",
+  "description": "Mirrors Epic 04's PlannerClobberTests.Plan_DeleteEffectClobbersProtectedCondition_PrunedInFavorOfSoundAlternative as data: goal {A, B}; B and C hold in s0; AchieveABad is cheap but deletes B (clobbers the protected condition) and must be pruned, leaving the dearer AchieveAGood (needs C, deletes nothing) as the only route. B resolves directly against s0 and never needs a plan step, so the returned plan is always the single AchieveAGood step regardless of search order -- exact steps are safe here, not a race between costs.",
+  "facts": ["B", "C"],
+  "schemas": [
+    { "name": "AchieveABad", "add": ["A"], "delete": ["B"], "cost": 1 },
+    { "name": "AchieveAGood", "preconditions": ["C"], "add": ["A"], "cost": 5 }
+  ],
+  "goal": ["A", "B"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["AchieveAGood"], "totalCost": 5 }
+}

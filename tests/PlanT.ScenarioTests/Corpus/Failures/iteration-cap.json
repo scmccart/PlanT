@@ -1,0 +1,16 @@
+{
+  "name": "iteration-cap",
+  "description": "A solvable firewood-style chain (GetAxe -> ChopLog -> MakeFirewood, one mature tree so there is no binding choice to reason about) capped at maxIterations: 1. The search checks the iteration bound before dequeuing each node; with a cap of 1, the root is expanded once and the very next checkpoint trips the cap before any child (let alone a solution) is reached -- deterministically iterationLimitReached, regardless of search order, since this chain needs several expansions to complete.",
+  "facts": ["mature(oak3)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood"],
+  "options": { "maxIterations": 1 },
+  "expect": { "kind": "failure", "failureKind": "iterationLimitReached" }
+}

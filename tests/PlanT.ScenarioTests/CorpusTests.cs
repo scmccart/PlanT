@@ -16,13 +16,12 @@ public class CorpusTests
     private static readonly string CorpusRoot = Path.Combine(AppContext.BaseDirectory, "Corpus");
 
     /// <summary>
-    /// Areas the corpus's coverage plan calls for (docs/designs/06-scenario-test-corpus-design.md's
-    /// Corpus Coverage Plan: Domains, Bindings, Soundness, Failures, Validation). Only the areas
-    /// actually populated so far are listed — Tasks 4 and 5 extend this constant as they populate
-    /// the remaining folders, rather than the meta-test failing on the corpus's current, partial
-    /// state.
+    /// Every area the corpus's coverage plan calls for (docs/designs/06-scenario-test-corpus-design.md's
+    /// Corpus Coverage Plan): Domains, Bindings, Soundness, Failures, Validation. Populated in full
+    /// as of Epic 06 Task 5 — the meta-test now runs at the design's full strength.
     /// </summary>
-    private static readonly ImmutableArray<string> RequiredAreas = ["Domains", "Bindings"];
+    private static readonly ImmutableArray<string> RequiredAreas =
+        ["Domains", "Bindings", "Soundness", "Failures", "Validation"];
 
     /// <summary>Enumerates every scenario file's path relative to <see cref="CorpusRoot"/>, sorted for stable test ordering.</summary>
     public static TheoryData<string> ScenarioFiles()

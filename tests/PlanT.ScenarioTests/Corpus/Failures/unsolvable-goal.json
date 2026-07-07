@@ -1,0 +1,9 @@
+{
+  "name": "unsolvable-goal",
+  "description": "No schemas exist at all, and the initial state is empty, so the goal has no possible route: neither resolve (nothing in s0) nor regress (no schema adds it) can ever apply. Guaranteed, deterministic searchExhausted after minimal expansion.",
+  "facts": [],
+  "schemas": [],
+  "goal": ["neverAchievable"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+}

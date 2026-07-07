@@ -72,7 +72,7 @@ Every task must leave the following passing before it is committed:
   behavior its design bullet names.
   Depends on: Task 3
 
-- [ ] **Task 5: Corpus wave 2 — soundness, failures, and validation**
+- [x] **Task 5: Corpus wave 2 — soundness, failures, and validation**
   Populate `Corpus/Soundness/` (a domain where a naive planner returns a clobbered plan —
   expected outcome the longer sound plan; the conservative-clobber case pinned as pruned),
   `Corpus/Failures/` (unsolvable goal → `searchExhausted`; tiny iteration cap on a solvable

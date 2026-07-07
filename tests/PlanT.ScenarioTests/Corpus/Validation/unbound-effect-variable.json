@@ -1,0 +1,10 @@
+{
+  "name": "unbound-effect-variable",
+  "description": "BadSchema's add list uses ?x, which appears in no parameter and no precondition -- SchemaSet.Create must reject registration with SchemaValidationErrorKind.UnboundEffectVariable. The loader itself parses this file successfully (the term syntax is entirely valid); the rejection is semantic, caught only at schema-set registration time by the runner.",
+  "facts": [],
+  "schemas": [
+    { "name": "BadSchema", "add": ["foo(?x)"] }
+  ],
+  "goal": [],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["unboundEffectVariable"] }
+}

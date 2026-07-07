@@ -1,0 +1,11 @@
+{
+  "name": "duplicate-schema-signature",
+  "description": "Two schemas share both name ('Dup') and arity (zero parameters each) -- SchemaSet.Create must reject registration with SchemaValidationErrorKind.DuplicateSchemaSignature. Deliberately zero-arity on both so neither incidentally trips UnboundEffectVariable or UnusedParameter; this file isolates the signature collision alone. (Same name at DIFFERENT arities is legal and is not what this file tests.)",
+  "facts": [],
+  "schemas": [
+    { "name": "Dup", "add": ["a"] },
+    { "name": "Dup", "add": ["b"] }
+  ],
+  "goal": [],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["duplicateSchemaSignature"] }
+}
