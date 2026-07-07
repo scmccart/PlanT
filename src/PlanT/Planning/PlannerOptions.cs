@@ -24,7 +24,8 @@ public sealed record PlannerOptions
     public PlanningHeuristic Heuristic { get; init; } = Heuristics.UnsatisfiedConditionCount;
 
     /// <summary>
-    /// Per-call candidate ordering passed through to <see cref="States.State.Match"/>;
+    /// Per-call candidate ordering passed through to
+    /// <see cref="PlanT.States.State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>;
     /// <see langword="null"/> (the default) falls back to the state's own default ordering.
     /// </summary>
     public IComparer<GroundFact>? CandidateOrdering { get; init; }

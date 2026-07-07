@@ -44,8 +44,8 @@ public sealed class SchemaSet
 
     /// <summary>
     /// Walks every schema in <paramref name="schemas"/>, collecting **every** violation of
-    /// <see cref="UnboundEffectVariable"/>, <see cref="UnusedParameter"/>, and
-    /// <see cref="DuplicateSchemaSignature"/> before returning — never failing fast — so the host
+    /// <see cref="SchemaValidationErrorKind.UnboundEffectVariable"/>, <see cref="SchemaValidationErrorKind.UnusedParameter"/>, and
+    /// <see cref="SchemaValidationErrorKind.DuplicateSchemaSignature"/> before returning — never failing fast — so the host
     /// can report every modeling mistake from one call. An empty <paramref name="schemas"/> is
     /// valid and produces an empty <see cref="SchemaSet"/>.
     /// </summary>

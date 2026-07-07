@@ -17,6 +17,7 @@ namespace PlanT.Plans;
 /// </summary>
 public sealed record PlanValidity
 {
+    /// <summary>Whether the plan is still valid against the state it was checked against.</summary>
     public bool IsValid { get; }
 
     /// <summary><see langword="null"/> when <see cref="IsValid"/>.</summary>
@@ -82,6 +83,7 @@ public sealed record PlanValidity
         return new PlanValidity(false, kind, firstFailingStepIndex, missing);
     }
 
+    /// <summary>Structural equality across every field.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise, so
     // MissingConditions is compared by SequenceEqual here instead of relying on the
     // compiler-synthesized record equality — mirroring Plan/PlanStep/SimulationFailure.
@@ -92,6 +94,7 @@ public sealed record PlanValidity
         && FirstFailingStepIndex == other.FirstFailingStepIndex
         && MissingConditions.SequenceEqual(other.MissingConditions);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();

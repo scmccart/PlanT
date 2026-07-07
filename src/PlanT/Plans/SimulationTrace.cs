@@ -13,11 +13,15 @@ namespace PlanT.Plans;
 /// </summary>
 public sealed record SimulationTrace
 {
+    /// <summary>Every state the plan passes through, starting state first, one per step thereafter.</summary>
     public ImmutableArray<State> States { get; }
 
     /// <summary>The final state reached: <c>States[^1]</c>.</summary>
     public State Final => States[^1];
 
+    /// <summary>Constructs a trace from its states.</summary>
+    /// <param name="states">Every state the plan passes through, starting state first; must contain at least one state.</param>
+    /// <exception cref="ArgumentException"><paramref name="states"/> is empty.</exception>
     public SimulationTrace(IEnumerable<State> states)
     {
         ArgumentNullException.ThrowIfNull(states);
@@ -31,6 +35,7 @@ public sealed record SimulationTrace
         }
     }
 
+    /// <summary>Structural equality: same states, in order.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise, so
     // States is compared by SequenceEqual here instead of relying on the compiler-synthesized
     // record equality — mirroring Plan.Equals. State already has structural equality (Epic 02),
@@ -38,6 +43,7 @@ public sealed record SimulationTrace
     public bool Equals(SimulationTrace? other) =>
         other is not null && States.SequenceEqual(other.States);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();

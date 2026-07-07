@@ -9,4 +9,6 @@ namespace PlanT.Planning;
 /// equality about the plan itself — same steps, same goal, same cost — untainted by how hard the
 /// search worked to produce it.
 /// </summary>
+/// <param name="Plan">The ground plan found.</param>
+/// <param name="Diagnostics">How much search it took to find <paramref name="Plan"/>.</param>
 public sealed record PlanningSuccess(Plan Plan, PlanningDiagnostics Diagnostics);

@@ -16,15 +16,22 @@ namespace PlanT.Plans;
 /// </summary>
 public sealed record Plan
 {
+    /// <summary>The plan's steps, in execution order.</summary>
     public ImmutableArray<PlanStep> Steps { get; }
 
+    /// <summary>The goal this plan achieves.</summary>
     public Goal Goal { get; }
 
+    /// <summary>The total cost of applying every step.</summary>
     public Cost TotalCost { get; }
 
     /// <summary>True when the goal was already satisfied and no step was needed.</summary>
     public bool IsEmpty => Steps.IsEmpty;
 
+    /// <summary>Constructs a plan from its steps, the goal they achieve, and their total cost.</summary>
+    /// <param name="steps">The plan's steps, in execution order.</param>
+    /// <param name="goal">The goal this plan achieves.</param>
+    /// <param name="totalCost">The total cost of applying every step.</param>
     public Plan(IEnumerable<PlanStep> steps, Goal goal, Cost totalCost)
     {
         ArgumentNullException.ThrowIfNull(steps);
@@ -35,6 +42,7 @@ public sealed record Plan
         TotalCost = totalCost;
     }
 
+    /// <summary>Structural equality: same steps in order, same goal, same total cost.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
     // Fact.Equals), so Steps is compared by SequenceEqual here instead of relying on the
     // compiler-synthesized record equality.
@@ -44,6 +52,7 @@ public sealed record Plan
         && Goal == other.Goal
         && TotalCost.Equals(other.TotalCost);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();

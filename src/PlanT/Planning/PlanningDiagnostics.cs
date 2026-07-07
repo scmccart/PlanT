@@ -42,6 +42,15 @@ public sealed record PlanningDiagnostics
     /// </summary>
     public bool PlanLengthBoundPruned { get; }
 
+    /// <summary>Constructs a validated diagnostics snapshot.</summary>
+    /// <param name="nodesExpanded">How many search nodes were popped from the open list and expanded; must be non-negative.</param>
+    /// <param name="elapsed">Wall-clock time spent in the search loop; must be non-negative.</param>
+    /// <param name="closestGoalSet">The open condition set of the best node seen so far.</param>
+    /// <param name="closestPartialPlanLength">The step count of the partial plan <paramref name="closestGoalSet"/> was taken from; must be non-negative.</param>
+    /// <param name="planLengthBoundPruned">Whether any search branch was cut short by <see cref="PlannerOptions.MaxPlanLength"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="nodesExpanded"/> or <paramref name="closestPartialPlanLength"/> is negative, or <paramref name="elapsed"/> is negative.
+    /// </exception>
     public PlanningDiagnostics(
         int nodesExpanded,
         TimeSpan elapsed,
@@ -78,6 +87,7 @@ public sealed record PlanningDiagnostics
         PlanLengthBoundPruned = planLengthBoundPruned;
     }
 
+    /// <summary>Structural equality across every field.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
     // Fact.Equals; mirrors Plan.Equals), so ClosestGoalSet is compared by SequenceEqual here
     // instead of relying on the compiler-synthesized record equality.
@@ -89,6 +99,7 @@ public sealed record PlanningDiagnostics
         && ClosestPartialPlanLength == other.ClosestPartialPlanLength
         && PlanLengthBoundPruned == other.PlanLengthBoundPruned;
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();

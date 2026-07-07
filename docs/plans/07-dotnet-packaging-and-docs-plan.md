@@ -39,7 +39,7 @@ Every task must leave the following passing before it is committed:
   the build fails on an undeclared new public symbol (verified once, then reverted), and the
   unshipped file reads as a deliberate API listing.
 
-- [ ] **Task 2: XML reference documentation, enforced**
+- [x] **Task 2: XML reference documentation, enforced**
   Enable `GenerateDocumentationFile` for `src/PlanT` and document every public type and member
   — parameter descriptions, return semantics, and the documented behavioral contracts the
   designs call out (heuristic purity/non-negativity, the two-phase cost scheme, the ADR-0002

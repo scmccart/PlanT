@@ -40,6 +40,13 @@ public static class Planner
     /// diagnostics shape. "No plan found" is always a returned value, never an exception — see
     /// the type remarks for what this task's slice of the search implements.
     /// </summary>
+    /// <param name="initialState">The state the plan must start from.</param>
+    /// <param name="schemas">The validated operator schemas the search may draw plan steps from.</param>
+    /// <param name="goal">The conjunction of conditions the returned plan must achieve.</param>
+    /// <param name="options">
+    /// Per-call bounds, heuristic, and candidate ordering; <see langword="null"/> uses
+    /// <see cref="PlannerOptions"/>'s defaults.
+    /// </param>
     /// <param name="cancellationToken">
     /// Polled at the same per-expansion checkpoint as every other bound. Per ADR-0002, a
     /// cancelled token is an expected, bounded-search outcome, not a defect: it exits through

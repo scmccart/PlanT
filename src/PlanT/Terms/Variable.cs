@@ -8,10 +8,15 @@ namespace PlanT.Terms;
 /// </summary>
 public sealed record Variable : Term
 {
+    /// <summary>The variable's user-facing name (<c>tree</c> in <c>?tree</c>), without the leading <c>?</c>.</summary>
     public string Name { get; }
 
+    /// <summary>0 for a host-created variable; a positive, process-wide unique value for a fresh copy minted by <c>Renaming</c>.</summary>
     public int Generation { get; }
 
+    /// <summary>Constructs a host-created variable (<see cref="Generation"/> 0).</summary>
+    /// <param name="name">The variable's name; must not be empty or whitespace.</param>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is empty or whitespace.</exception>
     public Variable(string name)
         : this(name, generation: 0)
     {
@@ -29,5 +34,6 @@ public sealed record Variable : Term
         Generation = generation;
     }
 
+    /// <summary>Renders reference notation: <c>?tree</c>, or <c>?tree#5</c> for a fresh (non-zero generation) copy.</summary>
     public override string ToString() => Generation == 0 ? $"?{Name}" : $"?{Name}#{Generation}";
 }

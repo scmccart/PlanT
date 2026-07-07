@@ -17,10 +17,13 @@ public sealed class SchemaValidationErrors : IReadOnlyList<SchemaValidationError
         _errors = errors;
     }
 
+    /// <summary>The number of validation errors.</summary>
     public int Count => _errors.Length;
 
+    /// <summary>The error at the given position, in the order <see cref="SchemaSet.Create"/> found them.</summary>
     public SchemaValidationError this[int index] => _errors[index];
 
+    /// <inheritdoc/>
     public IEnumerator<SchemaValidationError> GetEnumerator() =>
         ((IEnumerable<SchemaValidationError>)_errors).GetEnumerator();
 

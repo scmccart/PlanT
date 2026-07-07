@@ -27,8 +27,10 @@ public sealed class Substitution : IEquatable<Substitution>
         _bindings = bindings;
     }
 
+    /// <summary>The empty substitution — no bindings.</summary>
     public static Substitution Empty { get; } = new(ImmutableDictionary<Variable, Term>.Empty);
 
+    /// <summary>The number of direct bindings held (not the length of any chain).</summary>
     public int Count => _bindings.Count;
 
     /// <summary>Dereferences a binding chain until it reaches a constant or an unbound variable.</summary>
@@ -83,6 +85,7 @@ public sealed class Substitution : IEquatable<Substitution>
     /// </summary>
     internal Substitution Bind(Variable variable, Term term) => new(_bindings.SetItem(variable, term));
 
+    /// <summary>Structural equality: same set of variable-to-term bindings, order-independent.</summary>
     public bool Equals(Substitution? other)
     {
         if (other is null)
@@ -111,10 +114,12 @@ public sealed class Substitution : IEquatable<Substitution>
         return true;
     }
 
+    /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as Substitution);
 
     // Order-independent: bindings come from an unordered map, so combine per-entry hashes with
     // XOR rather than HashCode.Add, which is sensitive to enumeration order.
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = 0;
@@ -126,11 +131,14 @@ public sealed class Substitution : IEquatable<Substitution>
         return hash;
     }
 
+    /// <summary>Equivalent to <see cref="Equals(Substitution?)"/>, with <see langword="null"/> equal only to <see langword="null"/>.</summary>
     public static bool operator ==(Substitution? left, Substitution? right) =>
         left is null ? right is null : left.Equals(right);
 
+    /// <summary>The negation of <see cref="operator ==(Substitution?, Substitution?)"/>.</summary>
     public static bool operator !=(Substitution? left, Substitution? right) => !(left == right);
 
+    /// <summary>Renders every binding as <c>{?x ↦ oak3, ?y ↦ ?x}</c>, or <c>{}</c> when empty.</summary>
     public override string ToString() =>
         _bindings.IsEmpty
             ? "{}"

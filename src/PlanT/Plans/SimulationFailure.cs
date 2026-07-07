@@ -14,14 +14,27 @@ namespace PlanT.Plans;
 /// </summary>
 public sealed record SimulationFailure
 {
+    /// <summary>The index, within the plan's steps, of the first step whose preconditions did not hold.</summary>
     public int FailedStepIndex { get; }
 
+    /// <summary>The step whose preconditions did not hold.</summary>
     public PlanStep FailedStep { get; }
 
+    /// <summary>The ground preconditions of <see cref="FailedStep"/> that were missing.</summary>
     public ImmutableArray<GroundFact> MissingPreconditions { get; }
 
+    /// <summary>Every state reached before the failure: the starting state, then one per already-completed step.</summary>
     public ImmutableArray<State> StatesBeforeFailure { get; }
 
+    /// <summary>Constructs a validated simulation failure.</summary>
+    /// <param name="failedStepIndex">The index of the first step whose preconditions did not hold; must be non-negative.</param>
+    /// <param name="failedStep">The step whose preconditions did not hold.</param>
+    /// <param name="missingPreconditions">The ground preconditions that were missing; must be non-empty.</param>
+    /// <param name="statesBeforeFailure">Every state reached before the failure; must contain at least the starting state.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="failedStepIndex"/> is negative.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="missingPreconditions"/> or <paramref name="statesBeforeFailure"/> is empty.
+    /// </exception>
     public SimulationFailure(
         int failedStepIndex,
         PlanStep failedStep,
@@ -56,6 +69,7 @@ public sealed record SimulationFailure
         }
     }
 
+    /// <summary>Structural equality across every field.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise, so
     // both array members are compared by SequenceEqual here instead of relying on the
     // compiler-synthesized record equality — mirroring PlanStep.Equals and SimulationTrace.Equals.
@@ -66,6 +80,7 @@ public sealed record SimulationFailure
         && MissingPreconditions.SequenceEqual(other.MissingPreconditions)
         && StatesBeforeFailure.SequenceEqual(other.StatesBeforeFailure);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();

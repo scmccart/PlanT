@@ -15,19 +15,32 @@ namespace PlanT.Operators;
 /// </summary>
 public sealed record OperatorSchema
 {
+    /// <summary>The schema's name. Combined with arity (parameter count), identifies its registration signature.</summary>
     public string Name { get; }
 
+    /// <summary>The operator's formal parameters, in declaration order.</summary>
     public ImmutableArray<Variable> Parameters { get; }
 
+    /// <summary>The conditions that must hold for this operator to apply, over <see cref="Parameters"/> and any other variables.</summary>
     public ImmutableArray<Fact> Preconditions { get; }
 
+    /// <summary>The facts this operator asserts true when applied.</summary>
     public ImmutableArray<Fact> AddList { get; }
 
+    /// <summary>The facts this operator asserts false when applied.</summary>
     public ImmutableArray<Fact> DeleteList { get; }
 
     /// <summary>The cost of applying this operator; defaults to <see cref="StaticCost"/> of 1 when unspecified.</summary>
     public ActionCost Cost { get; }
 
+    /// <summary>Constructs a schema, validating only local shape — see the type remarks for what is and isn't checked here.</summary>
+    /// <param name="name">The schema's name; must not be empty or whitespace.</param>
+    /// <param name="parameters">The operator's formal parameters, in declaration order.</param>
+    /// <param name="preconditions">The conditions that must hold for this operator to apply.</param>
+    /// <param name="addList">The facts this operator asserts true when applied.</param>
+    /// <param name="deleteList">The facts this operator asserts false when applied.</param>
+    /// <param name="cost">The cost of applying this operator; <see langword="null"/> defaults to a <see cref="StaticCost"/> of 1.</param>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is empty or whitespace.</exception>
     public OperatorSchema(
         string name,
         IEnumerable<Variable> parameters,
@@ -62,6 +75,10 @@ public sealed record OperatorSchema
     // two schemas are the same schema iff their STRIPS shape (name, parameters, preconditions,
     // add/delete lists) matches — a StaticCost/ComputedCost difference, or two ComputedCosts
     // wrapping different delegate instances, does not make them different schemas.
+    /// <summary>
+    /// Structural equality over the STRIPS shape (name, parameters, preconditions, add/delete
+    /// lists) only — <see cref="Cost"/> is deliberately excluded; see the field remarks above.
+    /// </summary>
     public bool Equals(OperatorSchema? other) =>
         other is not null
         && Name == other.Name
@@ -70,6 +87,7 @@ public sealed record OperatorSchema
         && AddList.SequenceEqual(other.AddList)
         && DeleteList.SequenceEqual(other.DeleteList);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();

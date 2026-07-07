@@ -16,8 +16,9 @@ namespace PlanT.Goals;
 /// never producing or consuming a plan (Epic 04's concern).
 /// </summary>
 /// <remarks>
-/// Deliberately consumes only Epic 02's <see cref="State.Match"/> surface, keeping this namespace
-/// a peer of <c>PlanT.Operators</c> rather than depending on it.
+/// Deliberately consumes only Epic 02's
+/// <see cref="State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
+/// surface, keeping this namespace a peer of <c>PlanT.Operators</c> rather than depending on it.
 /// </remarks>
 public sealed record Goal
 {
@@ -32,12 +33,14 @@ public sealed record Goal
         Conditions = conditions;
     }
 
+    /// <summary>Structural equality: same conditions, in the same order.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
     // Fact.Equals), so Conditions is compared by SequenceEqual here instead of relying on the
     // compiler-synthesized record equality.
     public bool Equals(Goal? other) =>
         other is not null && Conditions.SequenceEqual(other.Conditions);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();
@@ -64,7 +67,9 @@ public sealed record Goal
 
     /// <summary>
     /// Lazily enumerates every solution to the conjunctive query: a backtracking, left-to-right
-    /// fold over <see cref="State.Match"/> that threads each condition's extended substitution
+    /// fold over
+    /// <see cref="State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
+    /// that threads each condition's extended substitution
     /// into the next, so a variable shared across conditions is forced to the same binding
     /// everywhere it appears. An empty goal yields exactly one solution,
     /// <see cref="Substitution.Empty"/>. Nothing is computed until the sequence is enumerated,
@@ -75,7 +80,9 @@ public sealed record Goal
 
     /// <summary>
     /// Test-only instrumentation overload: threads <paramref name="onCandidateEnumerated"/>
-    /// through to every <see cref="State.Match"/> call the fold makes, mirroring the hook
+    /// through to every
+    /// <see cref="State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
+    /// call the fold makes, mirroring the hook
     /// <see cref="State"/> itself exposes for the same purpose. Internal — reachable only from
     /// this assembly and, via <c>InternalsVisibleTo</c>, the test assembly — so it proves laziness
     /// and short-circuiting precisely without widening the public surface.
