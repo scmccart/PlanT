@@ -30,7 +30,7 @@ Every task must leave the following passing before it is committed:
 
 ## Task List
 
-- [ ] **Task 1: Intentional public surface**
+- [x] **Task 1: Intentional public surface**
   One deliberate pass over every public symbol in `PlanT` — internalize anything hosts don't
   need (candidate: `FunctorKey`; judge each against "would an example or test outside
   `InternalsVisibleTo` use it?") — then wire `Microsoft.CodeAnalysis.PublicApiAnalyzers`
