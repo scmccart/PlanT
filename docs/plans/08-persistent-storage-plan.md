@@ -53,7 +53,7 @@ Every task must leave the following passing before it is committed:
   in-memory store passes the whole suite and its operations report `ValueTask.IsCompleted`.
   Depends on: Task 1
 
-- [ ] **Task 3: `PlanT.Storage.Files` adapter — `FileStateStore`**
+- [x] **Task 3: `PlanT.Storage.Files` adapter — `FileStateStore`**
   Create `src/PlanT.Storage.Files` — the **file-system adapter** package (references
   `PlanT.Storage`; the only storage project that touches `System.IO`) — and implement
   `FileStateStore.OpenAsync` (load-and-validate or initialize empty; exclusive

@@ -1,0 +1,7 @@
+#nullable enable
+PlanT.Storage.Files.FileStateStore
+PlanT.Storage.Files.FileStateStore.ApplyAsync(System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! retractions, System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! assertions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.States.State!, PlanT.Storage.StorageError!>>
+PlanT.Storage.Files.FileStateStore.Current.get -> PlanT.States.State!
+PlanT.Storage.Files.FileStateStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
+PlanT.Storage.Files.FileStateStore.ReplaceAsync(PlanT.States.State! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.States.State!, PlanT.Storage.StorageError!>>
+static PlanT.Storage.Files.FileStateStore.OpenAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.Storage.Files.FileStateStore!, PlanT.Storage.StorageError!>>
