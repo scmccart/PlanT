@@ -30,7 +30,7 @@ Every task must leave the following passing before it is committed:
 
 ## Task List
 
-- [ ] **Task 1: `PlanT.ScenarioTests` project and the term parser**
+- [x] **Task 1: `PlanT.ScenarioTests` project and the term parser**
   Create the test project (xUnit v3 stack, `ProjectReference` to `PlanT`, added to
   `PlanT.slnx`) and implement `TermParser` for the design's four-rule grammar: bare functor,
   `functor(args)`, `?variable`, and constants typed by lexical shape (identifier → string,
