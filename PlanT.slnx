@@ -7,4 +7,11 @@
     <Project Path="tests/PlanT.ScenarioTests/PlanT.ScenarioTests.csproj" />
     <Project Path="tests/PlanT.Tests/PlanT.Tests.csproj" />
   </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/PlanT.Examples.QuickStart/PlanT.Examples.QuickStart.csproj" />
+    <Project Path="examples/PlanT.Examples.Firewood/PlanT.Examples.Firewood.csproj" />
+    <Project Path="examples/PlanT.Examples.Kettle/PlanT.Examples.Kettle.csproj" />
+    <Project Path="examples/PlanT.Examples.BlocksWorld/PlanT.Examples.BlocksWorld.csproj" />
+    <Project Path="examples/PlanT.Examples.FailurePaths/PlanT.Examples.FailurePaths.csproj" />
+  </Folder>
 </Solution>

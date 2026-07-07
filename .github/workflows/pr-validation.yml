@@ -77,7 +77,20 @@ jobs:
           dotnet format ${{ env.SOLUTION_PATH }} \
             --verify-no-changes \
             --verbosity diagnostic
-            
+
+      - name: Run examples
+        run: |
+          # Each example is a runnable proof the public API surface is sufficient: it plans,
+          # asserts its own expected outcome, and exits non-zero on divergence (Epic 07 Task 4).
+          # A failure here means an example rotted, not just failed to compile.
+          for example in QuickStart Firewood Kettle BlocksWorld FailurePaths; do
+            echo "::group::PlanT.Examples.$example"
+            dotnet run --project "examples/PlanT.Examples.$example" \
+              --configuration Release \
+              --no-build
+            echo "::endgroup::"
+          done
+
   # Job 2: Comprehensive testing with coverage
   test:
     name: Test & Coverage

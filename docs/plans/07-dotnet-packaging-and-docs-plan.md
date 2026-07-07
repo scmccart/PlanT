@@ -60,7 +60,7 @@ Every task must leave the following passing before it is committed:
   `release.yml` end to end.
   Depends on: Task 2
 
-- [ ] **Task 4: Example projects, built and run by CI**
+- [x] **Task 4: Example projects, built and run by CI**
   Create `examples/` with five console projects added to `PlanT.slnx`, `IsPackable=false`, no
   `InternalsVisibleTo`: `QuickStart` (world → schemas → goal → plan on one page), `Firewood`
   (the design doc's worked domain end to end), `Kettle`, `BlocksWorld`, and `FailurePaths`
