@@ -24,6 +24,10 @@ public enum SchemaValidationErrorKind
 /// rule it broke, the offending symbol (a variable's or a signature's display form), and a
 /// human-readable message that always ends with a concrete suggested fix.
 /// </summary>
+/// <param name="SchemaName">The name of the schema that broke the rule.</param>
+/// <param name="Kind">Which rule was broken.</param>
+/// <param name="OffendingSymbol">The offending variable's or signature's display form.</param>
+/// <param name="Message">A human-readable message ending with a concrete suggested fix.</param>
 public sealed record SchemaValidationError(
     string SchemaName,
     SchemaValidationErrorKind Kind,

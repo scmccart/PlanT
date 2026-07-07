@@ -1,0 +1,9 @@
+{
+  "name": "already-satisfied",
+  "description": "The goal fact already holds in the initial state, so the planner's goal-already-satisfied fast path applies before any search: the empty plan, at zero cost, with zero nodes expanded.",
+  "facts": ["hasFirewood"],
+  "schemas": [],
+  "goal": ["hasFirewood"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "alreadySatisfied" }
+}

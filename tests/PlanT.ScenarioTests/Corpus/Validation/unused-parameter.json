@@ -1,0 +1,10 @@
+{
+  "name": "unused-parameter",
+  "description": "BadSchema2 declares parameter ?unused, which appears in no precondition and no effect -- SchemaSet.Create must reject registration with SchemaValidationErrorKind.UnusedParameter. Preconditions and effects are all ground (no variables at all), so this file isolates the unused-parameter case alone.",
+  "facts": [],
+  "schemas": [
+    { "name": "BadSchema2", "parameters": ["?unused"], "preconditions": ["ready"], "add": ["done"] }
+  ],
+  "goal": [],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["unusedParameter"] }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "multi-error",
+  "description": "A single schema pair tripping all three SchemaValidationErrorKinds at once. Trouble/1 (first schema): parameter ?unused appears in no precondition or effect (UnusedParameter), while its add list uses ?x, which appears in no parameter or precondition (UnboundEffectVariable). A second schema also named 'Trouble' with one parameter (?other, properly used in its own add list, so it trips neither of the other two kinds) shares Trouble's name and arity with the first (DuplicateSchemaSignature). errorKinds lists all three; at-least semantics means this asserts all three actually arrived together, not just one of them.",
+  "facts": [],
+  "schemas": [
+    { "name": "Trouble", "parameters": ["?unused"], "add": ["foo(?x)"] },
+    { "name": "Trouble", "parameters": ["?other"], "add": ["bar(?other)"] }
+  ],
+  "goal": [],
+  "expect": {
+    "kind": "schemaRejection",
+    "errorKinds": ["unboundEffectVariable", "unusedParameter", "duplicateSchemaSignature"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "length-cap-exhaustion",
+  "description": "The same firewood-style 3-step chain (one mature tree), capped at maxPlanLength: 2 -- strictly below the 3 steps the goal requires. Every candidate branch that would reach a solution gets pruned once it would exceed the cap, so no complete plan is reachable at all: searchExhausted is the only possible outcome, deterministically, since this is about reachability, not about which specific plan is chosen. The distinction between 'no plan exists' and 'no plan exists within this cap' (PlanningDiagnostics.PlanLengthBoundPruned) is pinned by Epic 04's unit tests, not asserted here -- the runner checks only the failure kind.",
+  "facts": ["mature(oak3)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood"],
+  "options": { "maxPlanLength": 2 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+}

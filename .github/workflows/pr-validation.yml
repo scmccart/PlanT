@@ -77,7 +77,20 @@ jobs:
           dotnet format ${{ env.SOLUTION_PATH }} \
             --verify-no-changes \
             --verbosity diagnostic
-            
+
+      - name: Run examples
+        run: |
+          # Each example is a runnable proof the public API surface is sufficient: it plans,
+          # asserts its own expected outcome, and exits non-zero on divergence (Epic 07 Task 4).
+          # A failure here means an example rotted, not just failed to compile.
+          for example in QuickStart Firewood Kettle BlocksWorld FailurePaths; do
+            echo "::group::PlanT.Examples.$example"
+            dotnet run --project "examples/PlanT.Examples.$example" \
+              --configuration Release \
+              --no-build
+            echo "::endgroup::"
+          done
+
   # Job 2: Comprehensive testing with coverage
   test:
     name: Test & Coverage
@@ -114,20 +127,28 @@ jobs:
             
       - name: Run tests with coverage
         run: |
-          dotnet test ${{ env.SOLUTION_PATH }} \
-            --configuration Release \
-            --no-build \
-            --verbosity minimal \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./TestResults \
-            --logger trx \
-            --logger "console;verbosity=detailed"
-            
+          # coverlet.collector 10.0.1 emits invalid IL when instrumenting the Release-optimized
+          # Planner.Plan (InvalidProgramException at test time), so this uses the profiler-based
+          # Microsoft collector instead - do not swap this back to XPlat Code Coverage.
+          # Each test project is run in its own `dotnet test` invocation: the profiler-based
+          # collector only attaches to one project's session when a solution-wide `dotnet test`
+          # runs multiple test projects together, silently dropping coverage for the rest.
+          for project in tests/PlanT.Tests tests/PlanT.ScenarioTests tests/PlanT.Storage.Tests tests/PlanT.ArchitectureTests; do
+            dotnet test "$project" \
+              --configuration Release \
+              --no-build \
+              --verbosity minimal \
+              --collect:"Code Coverage;Format=cobertura" \
+              --results-directory ./TestResults \
+              --logger trx \
+              --logger "console;verbosity=detailed"
+          done
+
       - name: Process code coverage
         run: |
           dotnet tool install -g dotnet-reportgenerator-globaltool
           reportgenerator \
-            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -reports:"TestResults/**/*.cobertura.xml" \
             -targetdir:"CoverageReport" \
             -reporttypes:Html\;Cobertura\;TextSummary
             
@@ -195,14 +216,22 @@ jobs:
           fi
           
           echo "Creating prerelease package with version suffix: $PRERELEASE_VERSION"
-          
-          dotnet pack src/PlanT/PlanT.csproj \
-            --configuration Release \
-            --no-restore \
-            --output ./packages \
-            --verbosity minimal \
-            --property:VersionSuffix="$PRERELEASE_VERSION"
-            
+
+          # All three shipped packages: the core, the storage port, and the file-system adapter
+          # (Epic 08). Each is packed independently so a failure in one names its own project.
+          for project in \
+            src/PlanT/PlanT.csproj \
+            src/PlanT.Storage/PlanT.Storage.csproj \
+            src/PlanT.Storage.Files/PlanT.Storage.Files.csproj; do
+            dotnet pack "$project" \
+              --configuration Release \
+              --no-restore \
+              --output ./packages \
+              --verbosity minimal \
+              --property:ContinuousIntegrationBuild=true \
+              --property:VersionSuffix="$PRERELEASE_VERSION"
+          done
+
       - name: Publish prerelease to GitHub Packages
         run: |
           dotnet nuget push ./packages/*.nupkg \
@@ -216,25 +245,27 @@ jobs:
         with:
           header: prerelease-package
           message: |
-            ## 📦 Prerelease Package Published
-            
-            A prerelease version of this package has been published to GitHub Packages!
-            
-            **Package**: `PlanT`
+            ## 📦 Prerelease Packages Published
+
+            Prerelease versions of these packages have been published to GitHub Packages!
+
+            **Packages**: `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files`
             **Version**: `0.1.0-pr${{ github.event.number }}-${{ github.sha }}` (first 7 chars)
-            
+
             ### To test this prerelease:
-            
+
             1. Add GitHub Packages as a NuGet source:
                ```bash
                dotnet nuget add source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --name "GitHub"
                ```
-            
-            2. Install the prerelease package:
+
+            2. Install whichever package(s) you need:
                ```bash
                dotnet add package PlanT --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT.Storage --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT.Storage.Files --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
                ```
-            
+
       - name: Upload package artifacts
         uses: actions/upload-artifact@v4
         with:

@@ -181,4 +181,48 @@ public class GoalTests
         Assert.Empty(solutions);
         Assert.Equal(0, counter);
     }
+
+    [Fact]
+    public void EqualConditions_BuiltSeparately_AreEqualWithSameHash()
+    {
+        var a = Goal.Of(Mature("oak3"), AxeAvailable);
+        var b = Goal.Of(Mature("oak3"), AxeAvailable);
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.True(a == b);
+    }
+
+    [Fact]
+    public void DifferentConditions_AreNotEqual()
+    {
+        var a = Goal.Of(Mature("oak3"));
+        var b = Goal.Of(Mature("birch7"));
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void DifferentConditionCount_AreNotEqual()
+    {
+        var a = Goal.Of(Mature("oak3"));
+        var b = Goal.Of(Mature("oak3"), AxeAvailable);
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void SameConditionsDifferentOrder_AreNotEqual()
+    {
+        var a = Goal.Of(Mature("oak3"), AxeAvailable);
+        var b = Goal.Of(AxeAvailable, Mature("oak3"));
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void EmptyGoals_AreEqual()
+    {
+        Assert.Equal(Goal.Of(), Goal.Of());
+    }
 }

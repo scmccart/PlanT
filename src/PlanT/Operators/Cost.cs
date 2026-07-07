@@ -10,8 +10,12 @@ namespace PlanT.Operators;
 /// </summary>
 public readonly record struct Cost
 {
+    /// <summary>The cost amount. Always finite and non-negative.</summary>
     public double Value { get; }
 
+    /// <summary>Constructs a validated cost.</summary>
+    /// <param name="value">The cost amount; must be finite and non-negative.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative, infinite, or NaN.</exception>
     public Cost(double value)
     {
         Value = double.IsFinite(value) && value >= 0

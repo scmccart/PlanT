@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Task 3: the benchmark classes now exist, so this becomes a runnable BenchmarkSwitcher
+      entry point (Program.cs) rather than the class library Task 1 deliberately left it as.
+    -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PlanT\PlanT.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -23,6 +23,7 @@ namespace PlanT.Terms;
 /// </remarks>
 public class Fact : IEquatable<Fact>
 {
+    /// <summary>The predicate name (<c>mature</c> in <c>mature(?tree)</c>). Never empty or whitespace.</summary>
     public string Functor { get; }
 
     /// <summary>The fact's arguments; an empty array is a propositional (zero-argument) fact.</summary>
@@ -31,6 +32,10 @@ public class Fact : IEquatable<Fact>
     /// <summary>True when every argument is a <see cref="Constant"/> (no <see cref="Variable"/>s).</summary>
     public bool IsGround { get; }
 
+    /// <summary>Constructs a fact from a functor and zero or more arguments.</summary>
+    /// <param name="functor">The predicate name; must not be empty or whitespace.</param>
+    /// <param name="arguments">The fact's arguments, in order; empty for a propositional fact.</param>
+    /// <exception cref="ArgumentException"><paramref name="functor"/> is empty or whitespace.</exception>
     public Fact(string functor, params Term[] arguments)
     {
         if (string.IsNullOrWhiteSpace(functor))
@@ -72,13 +77,19 @@ public class Fact : IEquatable<Fact>
     // ImmutableArray<T> has reference equality by default, so arguments are compared by sequence,
     // not by array reference. No type check beyond `is Fact`: a ground Fact and its GroundFact
     // counterpart must compare equal regardless of which side is the receiver.
+    /// <summary>
+    /// Structural equality: same <see cref="Functor"/> and same <see cref="Arguments"/> in order.
+    /// Symmetric across <see cref="Fact"/> and <see cref="GroundFact"/> — see the type remarks.
+    /// </summary>
     public bool Equals(Fact? other) =>
         other is not null
         && Functor == other.Functor
         && Arguments.SequenceEqual(other.Arguments);
 
+    /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as Fact);
 
+    /// <inheritdoc/>
     public override int GetHashCode()
     {
         var hash = new HashCode();
@@ -91,8 +102,10 @@ public class Fact : IEquatable<Fact>
         return hash.ToHashCode();
     }
 
+    /// <summary>Equivalent to <see cref="Equals(Fact?)"/>, with <see langword="null"/> equal only to <see langword="null"/>.</summary>
     public static bool operator ==(Fact? left, Fact? right) => left is null ? right is null : left.Equals(right);
 
+    /// <summary>The negation of <see cref="operator ==(Fact?, Fact?)"/>.</summary>
     public static bool operator !=(Fact? left, Fact? right) => !(left == right);
 
     /// <summary>Renders reference notation: <c>mature(?tree)</c>, or just the functor when propositional.</summary>
@@ -103,6 +116,10 @@ public class Fact : IEquatable<Fact>
 /// <summary>A <see cref="Fact"/> whose arguments are all <see cref="Constant"/>s — ground by construction.</summary>
 public sealed class GroundFact : Fact
 {
+    /// <summary>Constructs a ground fact from a functor and zero or more constant arguments.</summary>
+    /// <param name="functor">The predicate name; must not be empty or whitespace.</param>
+    /// <param name="arguments">The fact's constant arguments, in order; empty for a propositional fact.</param>
+    /// <exception cref="ArgumentException"><paramref name="functor"/> is empty or whitespace.</exception>
     public GroundFact(string functor, params Constant[] arguments)
         : base(functor, arguments)
     {

@@ -29,6 +29,7 @@ public sealed class Renaming
     {
     }
 
+    /// <summary>Creates a new, empty renaming instance — every prior <see cref="Rename"/> cache starts blank.</summary>
     public static Renaming CreateFresh() => new();
 
     /// <summary>

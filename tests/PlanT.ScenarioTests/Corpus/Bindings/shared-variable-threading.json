@@ -1,0 +1,16 @@
+{
+  "name": "shared-variable-threading",
+  "description": "A single variable (?item) threads from one schema's precondition and add effect into the next schema's precondition, and from there into the final plan's ground arguments. Only one candidate object exists, so there is no choice-among-equals ambiguity here (that is Domains/firewood-choice's job) -- this file isolates the threading mechanic on its own, so exact steps are safe.",
+  "facts": ["raw(widgetA)", "stationReady"],
+  "schemas": [
+    { "name": "Process", "parameters": ["?item"],
+      "preconditions": ["raw(?item)", "stationReady"],
+      "add": ["processed(?item)"], "delete": ["raw(?item)"], "cost": 1 },
+    { "name": "Package", "parameters": ["?item"],
+      "preconditions": ["processed(?item)"],
+      "add": ["packaged(?item)"], "cost": 1 }
+  ],
+  "goal": ["packaged(widgetA)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["Process(widgetA)", "Package(widgetA)"], "totalCost": 2 }
+}

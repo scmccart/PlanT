@@ -1,0 +1,12 @@
+{
+  "name": "cost-preference",
+  "description": "Two candidate schemas both achieve the goal, but one is strictly cheaper. Neither schema's add list satisfies more than one open condition, so the default heuristic is admissible here and the cheap path is the guaranteed-optimal (and therefore deterministic) answer -- exact steps naming the cheap tool are safe.",
+  "facts": ["toolCheap", "toolExpensive", "taskReady"],
+  "schemas": [
+    { "name": "UseCheapTool", "preconditions": ["toolCheap", "taskReady"], "add": ["taskDone"], "cost": 1 },
+    { "name": "UseExpensiveTool", "preconditions": ["toolExpensive", "taskReady"], "add": ["taskDone"], "cost": 5 }
+  ],
+  "goal": ["taskDone"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["UseCheapTool"], "totalCost": 1 }
+}

@@ -1,9 +1,23 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/PlanT/PlanT.csproj" />
+    <Project Path="src/PlanT.Storage/PlanT.Storage.csproj" />
+    <Project Path="src/PlanT.Storage.Files/PlanT.Storage.Files.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PlanT.ArchitectureTests/PlanT.ArchitectureTests.csproj" />
+    <Project Path="tests/PlanT.ScenarioTests/PlanT.ScenarioTests.csproj" />
+    <Project Path="tests/PlanT.Storage.Tests/PlanT.Storage.Tests.csproj" />
     <Project Path="tests/PlanT.Tests/PlanT.Tests.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/PlanT.Examples.QuickStart/PlanT.Examples.QuickStart.csproj" />
+    <Project Path="examples/PlanT.Examples.Firewood/PlanT.Examples.Firewood.csproj" />
+    <Project Path="examples/PlanT.Examples.Kettle/PlanT.Examples.Kettle.csproj" />
+    <Project Path="examples/PlanT.Examples.BlocksWorld/PlanT.Examples.BlocksWorld.csproj" />
+    <Project Path="examples/PlanT.Examples.FailurePaths/PlanT.Examples.FailurePaths.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/PlanT.Benchmarks/PlanT.Benchmarks.csproj" />
   </Folder>
 </Solution>

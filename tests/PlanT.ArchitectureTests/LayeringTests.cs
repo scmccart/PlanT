@@ -24,11 +24,33 @@ namespace PlanT.ArchitectureTests;
 /// sub-namespace (they require a literal <c>.</c> immediately after <c>PlanT</c>), so a type in
 /// the bare root namespace — where <c>Result</c> lives — never matches and is implicitly
 /// depend-on-able from every tier without needing its own exception listed.
+/// <para>
+/// Epic 04 adds the top two tiers: <c>PlanT.Plans</c> depends on everything below it (Terms,
+/// Unification, States, Operators, Goals); <c>PlanT.Planning</c> depends on all of those plus
+/// <c>PlanT.Plans</c>. Nothing depends on <c>PlanT.Planning</c> — it is the top of the stack, so
+/// that direction is checked the opposite way round (every OTHER namespace must not depend on it)
+/// rather than via a same-shaped negative-lookahead exception list.
+/// </para>
+/// <para>
+/// Epic 08 adds the storage packages as a separate, sibling dependency graph rather than another
+/// tier of the core stack (ADR-0003, docs/adr/0003-pure-core-package-imperative-shell-packages.md):
+/// <c>PlanT.Storage</c> (the port) and <c>PlanT.Storage.Files</c> (the file-system adapter) load
+/// into the same <see cref="Architecture"/> fixture so their rules can be checked against the very
+/// same dependency graph as the core layering above, rather than a second fixture that could drift
+/// out of sync. Three rules: the core (every namespace above) never references either storage
+/// package; the adapter may depend on the port, never the reverse; and the port itself never
+/// depends on OS-touching IO types — see <see cref="Storage_NeverDependsOnOsTouchingIoTypes"/>'s
+/// remarks for why that check targets specific BCL types rather than the whole
+/// <c>System.IO</c> namespace.
+/// </para>
 /// </remarks>
 public class LayeringTests
 {
     private static readonly Architecture Architecture = new ArchLoader()
-        .LoadAssemblies(typeof(PlanT.Terms.Term).Assembly)
+        .LoadAssemblies(
+            typeof(PlanT.Terms.Term).Assembly,
+            typeof(PlanT.Storage.IStateStore).Assembly,
+            typeof(PlanT.Storage.Files.FileStateStore).Assembly)
         .Build();
 
     [Fact]
@@ -99,5 +121,96 @@ public class LayeringTests
 
         operatorsDoNotDependOnGoals.Check(Architecture);
         goalsDoNotDependOnOperators.Check(Architecture);
+    }
+
+    [Fact]
+    public void Plans_OnlyDependsOnTermsUnificationStatesOperatorsAndGoalsAmongPlanTNamespaces()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Plans")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(
+                @"^PlanT\.(?!Plans(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)).*");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Planning_OnlyDependsOnEveryLowerTierIncludingPlans()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Planning")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(
+                @"^PlanT\.(?!Planning(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)|Plans(\.|$)).*");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
+    public void Planning_IsTheTopOfTheStack_NothingElseDependsOnIt()
+    {
+        var rule = Types().That().DoNotResideInNamespace("PlanT.Planning")
+            .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.Planning");
+
+        rule.Check(Architecture);
+    }
+
+    // The BCL types an over-broad "System.IO" rule would forbid but that carry no OS resource at
+    // all: verified empirically (see this task's report) that PlanT.Storage.StateSerializer
+    // depends on System.IO.MemoryStream purely as an in-memory byte buffer for the JSON writer,
+    // with no file handle, no disk access, nothing environmental - exactly the kind of "pure
+    // computation" ADR-0003 permits in the core/port. A rule that forbade the whole System.IO
+    // namespace would false-positive on that legitimate usage, so this list names only the
+    // concrete OS-touching surface instead.
+    private const string OsTouchingIoTypes =
+        @"^System\.IO\.(File|Directory|FileStream|FileStreamOptions|FileInfo|DirectoryInfo|FileSystemWatcher|DriveInfo|FileSystemInfo)$";
+
+    /// <summary>
+    /// Epic 08: nothing in the core <c>PlanT</c> package may depend on either storage package
+    /// (ADR-0003) - a host that only plans in memory should never pull in IO-shaped code by
+    /// transitively referencing it from the core.
+    /// </summary>
+    [Fact]
+    public void PlanTCore_NeverDependsOnEitherStoragePackage()
+    {
+        var rule = Types().That()
+            .ResideInNamespaceMatching(@"^PlanT$|^PlanT\.(?!Storage(\.|$)).*")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(@"^PlanT\.Storage(\.|$)");
+
+        rule.Check(Architecture);
+    }
+
+    /// <summary>
+    /// Epic 08: the adapter (<c>PlanT.Storage.Files</c>) may depend on the port
+    /// (<c>PlanT.Storage</c>) - that is the whole point - but never the reverse; the port must stay
+    /// usable by a host that references only it, with no adapter pulled in transitively.
+    /// </summary>
+    [Fact]
+    public void Storage_NeverDependsOnStorageFiles()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Storage")
+            .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.Storage.Files");
+
+        rule.Check(Architecture);
+    }
+
+    /// <summary>
+    /// Epic 08: the port package (<c>PlanT.Storage</c>, including <c>StateSerializer</c> and
+    /// <c>InMemoryStateStore</c>) stays IO-free - only <c>PlanT.Storage.Files</c> touches the file
+    /// system. This checks against a named list of OS-touching BCL types
+    /// (<see cref="OsTouchingIoTypes"/>) rather than the whole <c>System.IO</c> namespace: an
+    /// earlier version of this rule checked the whole namespace and failed against
+    /// <c>StateSerializer</c>'s legitimate use of <see cref="System.IO.MemoryStream"/> (an in-memory
+    /// byte buffer with no OS handle) - the namespace is a BCL grouping convention, not itself an
+    /// IO boundary, so the rule targets the concrete file/directory-handle types that are the
+    /// actual boundary.
+    /// </summary>
+    [Fact]
+    public void Storage_NeverDependsOnOsTouchingIoTypes()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Storage")
+            .Should().NotDependOnAnyTypesThat().HaveFullNameMatching(OsTouchingIoTypes);
+
+        rule.Check(Architecture);
     }
 }

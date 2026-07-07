@@ -55,14 +55,16 @@ public sealed class State : IEquatable<State>
     internal ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>> Buckets => _buckets;
 
     /// <summary>
-    /// The store-level default candidate ordering, applied by <see cref="Match"/> whenever a call
-    /// does not supply its own <see cref="IComparer{T}"/>. Set at <see cref="From"/> or via
+    /// The store-level default candidate ordering, applied by
+    /// <see cref="Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
+    /// whenever a call does not supply its own <see cref="IComparer{T}"/>. Set at <see cref="From"/> or via
     /// <see cref="WithDefaultOrdering"/>, inherited by every state derived through
     /// <see cref="Add"/>, <see cref="Remove"/>, and <see cref="Apply"/>, and excluded from
     /// equality and hashing — it is query configuration, not state.
     /// </summary>
     internal IComparer<GroundFact>? DefaultOrdering => _defaultOrdering;
 
+    /// <summary>The empty state — no facts, no default ordering.</summary>
     public static State Empty { get; } = new(ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>>.Empty);
 
     /// <summary>
@@ -140,6 +142,7 @@ public sealed class State : IEquatable<State>
         return state;
     }
 
+    /// <summary>Whether <paramref name="fact"/> is present in this state.</summary>
     public bool Contains(GroundFact fact)
     {
         ArgumentNullException.ThrowIfNull(fact);
@@ -150,6 +153,7 @@ public sealed class State : IEquatable<State>
     /// <summary>The total fact count across all buckets, cached at construction.</summary>
     public int Count { get; }
 
+    /// <summary>Every fact in this state, in unspecified order.</summary>
     public IEnumerable<GroundFact> Facts => _buckets.Values.SelectMany(static bucket => bucket);
 
     /// <summary>
@@ -244,6 +248,7 @@ public sealed class State : IEquatable<State>
         }
     }
 
+    /// <summary>Structural equality: two states are equal iff their fact sets are equal (see the type remarks).</summary>
     // Cheapest checks first: count, then the cached hash, then bucket-key count, all O(1)/O(buckets)
     // before falling back to the O(n) per-bucket set comparison. Buckets are keyed deterministically
     // by (functor, arity) and never left empty (Remove drops an emptied key), so two states with the
@@ -277,12 +282,16 @@ public sealed class State : IEquatable<State>
         return true;
     }
 
+    /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as State);
 
+    /// <inheritdoc/>
     public override int GetHashCode() => _hash;
 
+    /// <summary>Equivalent to <see cref="Equals(State?)"/>, with <see langword="null"/> equal only to <see langword="null"/>.</summary>
     public static bool operator ==(State? left, State? right) => left is null ? right is null : left.Equals(right);
 
+    /// <summary>The negation of <see cref="operator ==(State?, State?)"/>.</summary>
     public static bool operator !=(State? left, State? right) => !(left == right);
 
     // Fact, not GroundFact: Match's non-ground path needs the same key derivation for the applied

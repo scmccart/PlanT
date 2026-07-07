@@ -1,0 +1,13 @@
+{
+  "name": "kettle-boiling",
+  "description": "A minimal sequential-chain domain (fill kettle -> boil water -> make tea) with a single object throughout, so there is exactly one legal plan -- exact steps are safe. Kept deliberately small: the corpus pins behavior, not a modeling showcase.",
+  "facts": ["kettleEmpty", "teaBagAvailable"],
+  "schemas": [
+    { "name": "FillKettle", "preconditions": ["kettleEmpty"], "add": ["kettleFull"], "delete": ["kettleEmpty"], "cost": 1 },
+    { "name": "BoilWater", "preconditions": ["kettleFull"], "add": ["waterBoiled"], "cost": 2 },
+    { "name": "MakeTea", "preconditions": ["waterBoiled", "teaBagAvailable"], "add": ["hasTea"], "cost": 1 }
+  ],
+  "goal": ["hasTea"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["FillKettle", "BoilWater", "MakeTea"], "totalCost": 4 }
+}

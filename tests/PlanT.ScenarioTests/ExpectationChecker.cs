@@ -1,0 +1,194 @@
+using System.Collections.Immutable;
+using System.Linq;
+
+using PlanT.Operators;
+using PlanT.Planning;
+using PlanT.Plans;
+using PlanT.Terms;
+
+using Xunit;
+
+namespace PlanT.ScenarioTests;
+
+/// <summary>
+/// Checks a scenario's <see cref="Expectation"/> against the actual outcome of registering its
+/// schemas and, unless that outcome is itself the expectation (<see cref="ExpectSchemaRejection"/>),
+/// running the planner. Every divergence is reported through <see cref="Assert.Fail(string)"/>
+/// with a message naming the scenario and the specific mismatch (design decision 5), never a bare
+/// framework assertion — a contributor reading test output should never need planner source to
+/// understand why a scenario failed.
+/// </summary>
+internal static class ExpectationChecker
+{
+    /// <summary>
+    /// Registers <paramref name="scenario"/>'s schemas and checks its expectation. For
+    /// <see cref="ExpectSchemaRejection"/> the registration outcome IS the expectation and the
+    /// check stops there; every other expectation requires registration to succeed and then runs
+    /// <see cref="Planner.Plan"/>.
+    /// </summary>
+    public static void Check(string scenarioLabel, Scenario scenario)
+    {
+        var schemaResult = SchemaSet.Create(scenario.Schemas);
+
+        if (scenario.Expectation is ExpectSchemaRejection expectRejection)
+        {
+            CheckSchemaRejection(scenarioLabel, expectRejection, schemaResult);
+            return;
+        }
+
+        if (!schemaResult.IsSuccess)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': schema registration failed unexpectedly: "
+                + $"{DescribeErrors(schemaResult.Error)}");
+        }
+
+        var planResult = Planner.Plan(scenario.InitialState, schemaResult.Value, scenario.Goal, scenario.Options);
+
+        switch (scenario.Expectation)
+        {
+            case ExpectAlreadySatisfied:
+                CheckAlreadySatisfied(scenarioLabel, planResult);
+                break;
+            case ExpectPlanningFailure expectFailure:
+                CheckPlanningFailure(scenarioLabel, expectFailure, planResult);
+                break;
+            case ExpectPlan expectPlan:
+                CheckPlan(scenarioLabel, expectPlan, planResult, scenario);
+                break;
+            default:
+                throw new NotSupportedException(
+                    $"Scenario '{scenarioLabel}': unknown expectation type '{scenario.Expectation.GetType()}'.");
+        }
+    }
+
+    private static void CheckSchemaRejection(
+        string scenarioLabel, ExpectSchemaRejection expected, Result<SchemaSet, SchemaValidationErrors> schemaResult)
+    {
+        if (schemaResult.IsSuccess)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected schema registration to fail with "
+                + $"[{string.Join(", ", expected.ErrorKinds)}] but it succeeded.");
+        }
+
+        var actualKinds = schemaResult.Error.Select(static error => error.Kind).ToHashSet();
+        var missing = expected.ErrorKinds.Where(kind => !actualKinds.Contains(kind)).ToImmutableArray();
+
+        if (!missing.IsEmpty)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected schema rejection to include "
+                + $"[{string.Join(", ", missing)}] but the errors were {DescribeErrors(schemaResult.Error)}.");
+        }
+    }
+
+    private static void CheckAlreadySatisfied(string scenarioLabel, Result<PlanningSuccess, PlanningFailure> planResult)
+    {
+        if (!planResult.IsSuccess)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected the goal already satisfied (empty plan) but planning "
+                + $"failed with '{planResult.Error.Kind}'.");
+        }
+
+        var plan = planResult.Value.Plan;
+        if (!plan.IsEmpty)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected the empty plan (goal already satisfied) but planner "
+                + $"returned [{plan}] (cost {plan.TotalCost.Value}).");
+        }
+    }
+
+    private static void CheckPlanningFailure(
+        string scenarioLabel, ExpectPlanningFailure expected, Result<PlanningSuccess, PlanningFailure> planResult)
+    {
+        if (planResult.IsSuccess)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected planning failure '{expected.FailureKind}' but planner "
+                + $"returned a plan: [{planResult.Value.Plan}].");
+        }
+
+        var actualKind = planResult.Error.Kind;
+        if (actualKind != expected.FailureKind)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected planning failure '{expected.FailureKind}' but got "
+                + $"'{actualKind}'.");
+        }
+    }
+
+    private static void CheckPlan(
+        string scenarioLabel, ExpectPlan expected, Result<PlanningSuccess, PlanningFailure> planResult, Scenario scenario)
+    {
+        if (!planResult.IsSuccess)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected a plan but planning failed with '{planResult.Error.Kind}'.");
+        }
+
+        var plan = planResult.Value.Plan;
+
+        if (expected.Steps is { } expectedSteps)
+        {
+            var matches = plan.Steps.Length == expectedSteps.Length
+                && plan.Steps.Zip(expectedSteps, StepMatches).All(static match => match);
+
+            if (!matches)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': expected plan [{string.Join(", ", expectedSteps)}] but planner "
+                    + $"returned [{string.Join(", ", plan.Steps)}].");
+            }
+        }
+
+        if (expected.Length is int expectedLength && plan.Steps.Length != expectedLength)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected a plan of length {expectedLength} but planner returned "
+                + $"{plan.Steps.Length} steps: [{plan}].");
+        }
+
+        if (expected.TotalCost is { } expectedCost && plan.TotalCost.Value != expectedCost.Value)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected total cost {expectedCost.Value} but planner returned "
+                + $"{plan.TotalCost.Value} for plan [{plan}].");
+        }
+
+        if (expected.MaxTotalCost is { } maxCost && plan.TotalCost.Value > maxCost.Value)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected total cost <= {maxCost.Value} but planner returned "
+                + $"{plan.TotalCost.Value} for plan [{plan}].");
+        }
+
+        // Soundness (design decision 2): every "plan" expectation is checked by simulating the
+        // returned plan from the scenario's facts and confirming the goal holds in the final
+        // state, regardless of which property fields were specified above — a property-based
+        // expectation must not be able to pass with an unsound plan.
+        var simulation = plan.Simulate(scenario.InitialState);
+        if (!simulation.IsSuccess)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': plan [{plan}] failed to simulate at step "
+                + $"{simulation.Error.FailedStepIndex} ('{simulation.Error.FailedStep}'); missing "
+                + $"[{string.Join(", ", simulation.Error.MissingPreconditions)}].");
+        }
+
+        if (!scenario.Goal.IsSatisfiedBy(simulation.Value.Final, out _))
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': plan [{plan}] simulated successfully but did not satisfy the goal "
+                + $"[{string.Join(", ", scenario.Goal.Conditions)}] in the final state.");
+        }
+    }
+
+    private static bool StepMatches(PlanStep step, GroundFact expected) =>
+        step.SchemaName == expected.Functor && step.Arguments.SequenceEqual(expected.Arguments.Cast<Constant>());
+
+    private static string DescribeErrors(SchemaValidationErrors errors) =>
+        string.Join("; ", errors.Select(static error => error.Message));
+}

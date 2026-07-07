@@ -1,0 +1,16 @@
+{
+  "name": "firewood-choice",
+  "description": "Distinct from firewood-basic: this file's point is that EITHER of two equal-cost mature trees is an acceptable choice (the epic's 'several plans equally acceptable' story), not just a pipeline smoke check. Property-based (length + totalCost, redundantly also maxTotalCost) rather than exact steps, since the state's mature/1 bucket enumeration order is not defined and either pine9 or maple2 may be chosen.",
+  "facts": ["mature(pine9)", "mature(maple2)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 3, "totalCost": 7, "maxTotalCost": 7 }
+}

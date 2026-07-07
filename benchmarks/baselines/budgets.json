@@ -1,0 +1,12 @@
+{
+  "firewood-basic": 7,
+  "firewood-choice": 7,
+  "kettle-boiling": 7,
+  "blocks-world-stack": 10,
+  "blocks-world-sussman": 13,
+  "fact-count-midpoint": 5,
+  "schema-count-midpoint": 4,
+  "candidate-fanout-midpoint": 4,
+  "plan-length-midpoint": 11,
+  "survival-agent": 180
+}

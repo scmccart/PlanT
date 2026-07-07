@@ -1,0 +1,16 @@
+{
+  "name": "firewood-basic",
+  "description": "The planner design's worked trace (Epic 06 Task 3 smoke scenario). Two mature trees make the ChopLog choice symmetric (equal cost either way), so this pins length/totalCost rather than exact steps: the state's mature/1 bucket has no defined enumeration order across runs, and the corpus must hold under default candidate ordering only -- an exact-steps expectation naming one specific tree would flake.",
+  "facts": ["mature(oak3)", "mature(birch7)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 3, "totalCost": 7 }
+}

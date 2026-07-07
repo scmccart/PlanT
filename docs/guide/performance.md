@@ -1,0 +1,261 @@
+# Performance
+
+*"Will PlanT fit my game?"* This page answers that question from measurements, not intuition: how
+search cost scales along PlanT's four axes, a frame-budget rule of thumb for GOAP-scale domains,
+what the three levers a host controls (candidate ordering, cost functions, planner bounds) actually
+buy, and how the repository catches a performance regression before it ships. Every number below
+names the benchmark and the run that produced it — see
+[`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md)
+for the full design, including why nodes expanded (not wall-clock) is the primary regression
+signal.
+
+## How to read these numbers
+
+Two runs are cited throughout:
+
+- **Hosted CI baseline** — `benchmarks/baselines/benchmark-baseline.json`, produced on a
+  `ubuntu-latest` GitHub Actions runner (AMD EPYC 7763, 2 logical cores), CI run
+  [28894999606](https://github.com/scmccart/PlanT/actions/runs/28894999606). This is the file
+  [`.github/workflows/benchmarks.yml`](../../.github/workflows/benchmarks.yml) compares every
+  dispatch against.
+- **Local reference machine** — a laptop-class dev machine (Windows 11, Intel Core i7-10875H
+  @2.30GHz, 8 physical / 16 logical cores), artifact
+  `BenchmarkRun-joined-2026-07-07-16-37-14-report-full.json`. Used for the three lever
+  demonstrations below, which are not yet part of the committed baseline (see
+  [Two-tier regression policy](#two-tier-regression-policy)).
+
+Per the design's Non-Goals, wall-clock and allocation numbers are **not** cross-machine promises —
+report the *shape* (growth curves, before/after ratios), not an absolute number you should expect
+on your own hardware. `NodesExpanded` is the one number that transfers exactly: the planner is
+deterministic (Epic 04), so it is identical on every machine for a given problem.
+
+## The four scaling curves
+
+Each axis varies one dimension while the others stay at a small GOAP-scale midpoint, isolating what
+that dimension costs (design's scaling-axis matrix). All figures below are
+`FactCountBenchmarks` / `SchemaCountBenchmarks` / `CandidateFanoutBenchmarks` /
+`PlanLengthBenchmarks`, hosted CI baseline run 28894999606.
+
+**Fact count** (`FactCountBenchmarks.Plan`) — resolve cost tracks the matched functor/arity
+bucket's size, not the store's total size; `NodesExpanded` stays flat at 4 across every size:
+
+| FactCount | Mean time | Allocated | NodesExpanded |
+|---|---|---|---|
+| 50 | 10.87 µs | 12.1 KB | 4 |
+| 200 | 26.95 µs | 21.4 KB | 4 |
+| 1,000 | 117.27 µs | 74.5 KB | 4 |
+| 5,000 | 625.32 µs | 343.1 KB | 4 |
+
+**Schema count** (`SchemaCountBenchmarks.Plan`) — regress-move fanout (every schema's add effects
+are probed per open condition); `NodesExpanded` also stays flat, since only one schema is ever
+actually selected:
+
+| SchemaCount | Mean time | Allocated | NodesExpanded |
+|---|---|---|---|
+| 5 | 5.71 µs | 9.75 KB | 3 |
+| 20 | 15.17 µs | 29.2 KB | 3 |
+| 100 | 64.39 µs | 131.5 KB | 3 |
+
+**Candidate fan-out** (`CandidateFanoutBenchmarks.Plan`) — branching factor from interchangeable
+resolve candidates. Time grows with candidate count (more matches to enumerate), but
+`NodesExpanded` doesn't, because a RESOLVE-time candidate choice can't change any schema's own
+reported cost in this planner's regress-then-resolve architecture (see the candidate-ordering
+lever below for the practical consequence):
+
+| CandidateCount | Mean time | Allocated | NodesExpanded |
+|---|---|---|---|
+| 2 | 4.81 µs | 6.68 KB | 3 |
+| 10 | 7.24 µs | 9.89 KB | 3 |
+| 50 | 17.90 µs | 24.6 KB | 3 |
+
+**Plan length** (`PlanLengthBenchmarks.Plan`) — where ADR-0001's accepted risk (the lifted
+backward heuristic's weakness as plans lengthen) would show up, if it does. Both `NodesExpanded`
+and time grow with plan length, roughly linearly at these sizes — no blow-up through 15 steps:
+
+| PlanLength | Mean time | Allocated | NodesExpanded |
+|---|---|---|---|
+| 3 | 7.62 µs | 13.2 KB | 5 |
+| 8 | 27.55 µs | 55.5 KB | 10 |
+| 15 | 73.89 µs | 162.6 KB | 17 |
+
+## The interactive-budget rule of thumb
+
+A 60 fps game loop has roughly **16 ms** per frame for everything, planning included. As a concrete
+reference point, `GameScenarioBenchmarks.Plan` — the survival-agent GOAP scenario (~40 schemas,
+~300 facts, gather/craft/eat/shelter chains with genuine cost trade-offs; see
+[`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md#the-scaling-axis-matrix))
+— plans in:
+
+- **3.03 ms** on the hosted CI baseline (run 28894999606), `NodesExpanded = 164`.
+- **3.05 ms** on the local reference machine, `NodesExpanded = 164` (identical node count, per
+  determinism — the wall-clock agreement across two quite different machines here is a data point,
+  not a guarantee; see [How to read these numbers](#how-to-read-these-numbers)).
+
+That's roughly **5x headroom** inside a single 16 ms frame for a domain at this scale. The four
+scaling curves above show PlanT staying comfortably under 16 ms even at the largest tested point on
+each axis individually (5,000 facts: 0.625 ms; 100 schemas: 64 µs; 50 candidates: 18 µs; 15-step
+plans: 74 µs) — so the practical question for "will it fit my game" is less "is PlanT fast enough"
+and more "does my domain's shape resemble these tested points, or does it combine several axes at
+once (many facts *and* many schemas *and* long plans) in a way no single curve captures." If your
+domain's rough shape sits at or below the survival-agent's (~40 schemas, ~300 facts, plans of a
+handful of steps), 3 ms is your reference number.
+
+For a domain projected to sit close to or over the frame budget, plan off the render thread, spread
+planning across frames, or trigger replanning only on goal-relevant state changes rather than every
+frame — none of that is a PlanT-specific concern, and the bounds below give the tool to fail fast
+if a goal turns out to be unreachable instead of eating a frame's budget finding out.
+
+## The three levers
+
+Three benchmark pairs, each a "before" and "after" on the same domain shape, isolating one lever a
+host controls. All three are new in this epic and run only locally so far (not yet in the committed
+CI baseline) — cited from the local reference machine's
+`BenchmarkRun-joined-2026-07-07-16-37-14-report-full.json`.
+
+### Lever 1: candidate ordering
+
+`CandidateOrderingBenchmarks.Plan`, on `DomainGenerator.CandidateFanout`'s 50-candidate fan-out
+domain (the same domain the fact-count curve's candidate axis uses), comparing the store's default
+enumeration against a nearest-first `PlannerOptions.CandidateOrdering` comparer built from the
+generator's declared cost gradient (the pattern
+[Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) walks through by hand):
+
+| Variant | Mean time | Allocated | NodesExpanded |
+|---|---|---|---|
+| Default order (`UseNearestFirstOrdering=False`) | 18.49 µs | 24.6 KB | 3 |
+| Nearest-first (`UseNearestFirstOrdering=True`) | 47.13 µs | 25.2 KB | 3 |
+
+`NodesExpanded` **ties** — as the four-curve section above notes, a RESOLVE-time candidate choice
+never changes a schema's own reported cost in this planner's architecture, so with genuinely
+interchangeable candidates, ordering cannot reduce search effort. The measured time difference here
+is comparer overhead (a dictionary lookup per comparison), not search cost. This matches what
+Tutorial 03 already teaches: the value of `CandidateOrdering` for an interchangeable-candidate
+domain is **predictability** (which of several equally-valid plans you get, deterministically),
+not raw speed. `docs/designs/09-benchmarking-and-performance-design.md`'s remarks on
+`CandidateFanoutDomain` explain the mechanism in full. For a domain where the "wrong" candidate
+actually leads to a dead end, ordering *does* move `NodesExpanded` — see the cost-function lever
+below, which demonstrates exactly that shape.
+
+### Lever 2: cost functions (uniform vs. informative)
+
+`CostFunctionBenchmarks.Plan`, on a domain built so the difference shows up in search effort, not
+just plan choice: one real path to the goal, shadowed by 20 dead-end alternatives that all *look*
+equally promising to the planner's heuristic (same number of remaining open conditions) and differ
+only in declared `ActionCost`:
+
+| Variant | Mean time | Allocated | NodesExpanded |
+|---|---|---|---|
+| Uniform costs (`UseInformativeCosts=False`, all schemas cost 1) | 139.74 µs | 328.9 KB | 24 |
+| Informative costs (`UseInformativeCosts=True`, dead ends cost 5x the real path) | 25.00 µs | 58.6 KB | 4 |
+
+With uniform costs, the 20 dead ends tie with the real path on the open-list priority queue and get
+explored (and individually eliminated) one by one before the real path is ever tried —
+`NodesExpanded` scales with the number of dead ends. With informative costs, the real path's lower
+accumulated cost dominates every dead end's priority at the same heuristic value, so the search
+finds it directly without ever touching the dead ends — a **6x** reduction in nodes expanded and a
+**5.6x** reduction in wall-clock time, for the exact same resulting plan at the exact same total
+cost (the dead ends could never complete, so they were never a real alternative — only the search
+effort to rule them out differs). The takeaway for domain authors: costs that reflect genuine
+effort differences don't just produce better plans (Tutorial 02's point) — they let the planner
+find the answer without exhaustively ruling out every plausible-looking dead end.
+
+### Lever 3: planner bounds (unbounded vs. budgeted failure)
+
+`FailureLatencyBenchmarks.Plan`, on a domain built to be genuinely unsolvable (a 14-stage chain,
+each stage shadowed by 14 dead-end alternatives, with the bottom-most stage fact simply absent from
+the world) — comparing unbounded search (`MaxIterations = 1,000,000`, enough to let the whole
+finite space exhaust) against a tight budget (`MaxIterations = 20`):
+
+| Variant | Mean time | Allocated | NodesExpanded | `PlanningFailureKind` |
+|---|---|---|---|---|
+| Unbounded (`Budgeted=False`) | 10.45 ms | 24.85 MB | 211 | `SearchExhausted` |
+| Budgeted (`Budgeted=True`, `MaxIterations=20`) | 0.99 ms | 2.39 MB | 20 | `IterationLimitReached` |
+
+Unbounded search on this domain takes **~10.6x longer** and allocates **~10.4x more** than the
+budgeted variant, because it must visit every dead end at every stage before it can report
+`SearchExhausted` — proof of absence, as
+[Tutorial 04: Performance Controls](tutorials/04-performance-controls.md) explains, is the
+strongest failure signal PlanT gives, but it costs proportionally to the size of the space it had
+to rule out. A tight `MaxIterations` (or `MaxPlanLength`) trades that proof away for a fast
+`IterationLimitReached` — the right choice whenever a host would rather fail fast and move on (or
+retry with a relaxed goal) than pay to fully confirm a goal is unreachable. Tutorial 04's
+"unsolvable vs. under-budgeted" distinction is exactly the caveat: `IterationLimitReached` means
+"raise the budget or simplify the domain," never "this goal is impossible" — only
+`SearchExhausted` with no length-bound pruning means that.
+
+## Memory behavior
+
+`GameScenarioBenchmarks.Plan` (`[MemoryDiagnoser]`, hosted CI baseline run 28894999606) allocates
+**5,938,608 bytes (~5.66 MB)** per planning call on the ~40-schema, ~300-fact survival-agent
+domain, with **zero Gen2 collections** across the run. Per Epic 04's design, the planner holds no
+state across calls — every allocation (search nodes, substitutions, the open-list priority queue)
+is scoped to the single `Planner.Plan` invocation and reclaimed by ordinary Gen0/Gen1 collection;
+nothing is retained long enough to be promoted to Gen2, and there is no planner-held cache to leak
+across repeated calls.
+
+Allocation tracks search effort, not domain size directly: the cost-function lever's dead-end
+domain allocates 328.9 KB when the search must visit 24 nodes (uniform costs) versus 58.6 KB for
+the same domain visiting only 4 nodes (informative costs) — the same ~6x ratio as `NodesExpanded`.
+The failure-latency lever shows the same pattern at a larger scale: 24.85 MB for 211 nodes
+(unbounded) versus 2.39 MB for 20 nodes (budgeted). A host budgeting memory, not just time, gets
+the same lever: fewer nodes expanded means less allocated, whichever of the three levers gets you
+there.
+
+## Two-tier regression policy
+
+Performance regressions are caught two ways, matching how noisy each signal is.
+
+**Tier 1 — deterministic, every PR.** [`tests/PlanT.Tests/SearchEffortTests.cs`](../../tests/PlanT.Tests/SearchEffortTests.cs)
+asserts `NodesExpanded <= budget` for 10 pinned problems — the Epic 06 corpus domains plus one
+midpoint problem per scaling axis — against budgets committed in
+[`benchmarks/baselines/budgets.json`](../../benchmarks/baselines/budgets.json), each set ~10% above
+its last measured value:
+
+| Problem | Budget |
+|---|---|
+| `firewood-basic` | 7 |
+| `firewood-choice` | 7 |
+| `kettle-boiling` | 7 |
+| `blocks-world-stack` | 10 |
+| `blocks-world-sussman` | 13 |
+| `fact-count-midpoint` | 5 |
+| `schema-count-midpoint` | 4 |
+| `candidate-fanout-midpoint` | 4 |
+| `plan-length-midpoint` | 11 |
+| `survival-agent` | 180 |
+
+Because the planner is deterministic, a breach here is a genuine search-behavior regression (a
+heuristic, ordering, or clobber-check change) — never machine noise — and it runs in the normal
+`dotnet test` pass in well under a second. The test also warns ("RATCHET WARNING") whenever a
+measured value falls below 70% of its budget, so a budget that's drifted far above what the planner
+actually needs gets flagged for manual tightening rather than quietly rotting. Budgets are data: a
+breach is never fixed by editing `budgets.json` in the same PR without justification in the PR
+description — the number is the review artifact.
+
+**Tier 2 — wall-clock and allocation, out-of-band.** [`.github/workflows/benchmarks.yml`](../../.github/workflows/benchmarks.yml)
+runs the full BenchmarkDotNet suite on `workflow_dispatch` and a weekly schedule (Monday 06:00 UTC)
+on a pinned `ubuntu-latest` runner, then
+[`benchmarks/compare-baselines.cs`](../../benchmarks/compare-baselines.cs) compares the resulting
+JSON artifact against the committed
+[`benchmarks/baselines/benchmark-baseline.json`](../../benchmarks/baselines/benchmark-baseline.json).
+A **regression is >50% slower mean time or >30% more allocation on any benchmark** — deliberately
+generous, because hosted-runner noise is real and tier 1 already catches the subtle stuff. A
+benchmark present on only one side of the comparison (like the three new lever pairs above, until
+the baseline is next refreshed) is reported informationally and never counts as a breach. A breach
+fails the run and opens a GitHub issue naming the offending benchmarks.
+
+**Baseline refresh procedure:** rerun the suite on the same runner class (`ubuntu-latest`) and
+commit the new `benchmark-baseline.json` in the PR that explains the legitimate performance change
+— the comparison and its threshold live in the repo, not in institutional memory.
+
+## Where to go next
+
+- [Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) and
+  [Tutorial 04: Performance Controls](tutorials/04-performance-controls.md) — the two levers'
+  public API, with worked examples.
+- [`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md) —
+  the full design behind every number on this page, including the scaling-axis matrix and the
+  regression-policy design decisions.
+- [`docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md`](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) —
+  the architecture choice (weaker heuristic, in exchange for simplicity) the plan-length curve
+  measures the cost of.
