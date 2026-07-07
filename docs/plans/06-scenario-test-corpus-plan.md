@@ -49,7 +49,7 @@ Every task must leave the following passing before it is committed:
   per expectation kind pass, and each validation rule has a rejection test.
   Depends on: Task 1
 
-- [ ] **Task 3: Corpus runner and expectation checker**
+- [x] **Task 3: Corpus runner and expectation checker**
   Implement `CorpusTests`: a single `[Theory]` whose `MemberData` enumerates `Corpus/**/*.json`
   from the output directory (`Content` + `PreserveNewest`), builds `State`/`SchemaSet`/`Goal`/
   `PlannerOptions` from the scenario, and checks the expectation — for `schemaRejection`, the
