@@ -1,4 +1,14 @@
 #nullable enable
+PlanT.Storage.IStateStore
+PlanT.Storage.IStateStore.ApplyAsync(System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! retractions, System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! assertions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.States.State!, PlanT.Storage.StorageError!>>
+PlanT.Storage.IStateStore.Current.get -> PlanT.States.State!
+PlanT.Storage.IStateStore.ReplaceAsync(PlanT.States.State! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.States.State!, PlanT.Storage.StorageError!>>
+PlanT.Storage.InMemoryStateStore
+PlanT.Storage.InMemoryStateStore.ApplyAsync(System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! retractions, System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! assertions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.States.State!, PlanT.Storage.StorageError!>>
+PlanT.Storage.InMemoryStateStore.Current.get -> PlanT.States.State!
+PlanT.Storage.InMemoryStateStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
+PlanT.Storage.InMemoryStateStore.InMemoryStateStore(PlanT.States.State? initial = null) -> void
+PlanT.Storage.InMemoryStateStore.ReplaceAsync(PlanT.States.State! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<PlanT.Result<PlanT.States.State!, PlanT.Storage.StorageError!>>
 PlanT.Storage.StateSerializer
 PlanT.Storage.StorageError
 PlanT.Storage.StorageError.<Clone>$() -> PlanT.Storage.StorageError!

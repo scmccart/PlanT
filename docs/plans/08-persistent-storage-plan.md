@@ -41,7 +41,7 @@ Every task must leave the following passing before it is committed:
   equal `Match` results), the rejection matrix produces the exact error kinds with positioned
   messages, and the checked-in version-1 golden file deserializes.
 
-- [ ] **Task 2: `IStateStore` contract and `InMemoryStateStore`**
+- [x] **Task 2: `IStateStore` contract and `InMemoryStateStore`**
   Implement `IStateStore : IAsyncDisposable` (synchronous `Current` snapshot;
   `ApplyAsync`/`ReplaceAsync` as `ValueTask<Result<State, StorageError>>` with
   `CancellationToken`) and `InMemoryStateStore` with synchronous `ValueTask` completion and
