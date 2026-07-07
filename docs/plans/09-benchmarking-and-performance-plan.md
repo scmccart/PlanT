@@ -40,7 +40,7 @@ Every task must leave the following passing before it is committed:
   design-listed size is solvable within its own budget, validates as a `SchemaSet`, and two
   runs produce equal `NodesExpanded`.
 
-- [ ] **Task 2: Tier 1 — `SearchEffortTests` and budgets**
+- [x] **Task 2: Tier 1 — `SearchEffortTests` and budgets**
   Implement the deterministic regression net in `tests/PlanT.Tests`: for each pinned problem
   (the Epic 06 corpus domains plus one midpoint problem per scaling axis, ~8–10 total), assert
   `NodesExpanded <= budget` with budgets in `benchmarks/baselines/budgets.json`, set ~10 %

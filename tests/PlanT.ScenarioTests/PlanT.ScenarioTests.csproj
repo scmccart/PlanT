@@ -17,6 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PlanT.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Corpus\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
