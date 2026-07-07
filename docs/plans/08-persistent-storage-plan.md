@@ -29,7 +29,7 @@ Every task must leave the following passing before it is committed:
 
 ## Task List
 
-- [ ] **Task 1: `PlanT.Storage` port project and the state serializer**
+- [x] **Task 1: `PlanT.Storage` port project and the state serializer**
   Create `src/PlanT.Storage` — the **port** package (references `PlanT`, zero package
   dependencies, no IO, Epic 07's packaging conventions from day one) — and
   `tests/PlanT.Storage.Tests`, both in `PlanT.slnx`. Implement `StorageError`/`StorageErrorKind` and `StateSerializer`: `Serialize` (pure, total —

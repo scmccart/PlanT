@@ -1,0 +1,11 @@
+{
+  "format": "plant-state",
+  "version": 1,
+  "facts": [
+    { "functor": "at", "args": [{ "s": "agent" }, { "s": "camp" }] },
+    { "functor": "count", "args": [{ "i": 3 }] },
+    { "functor": "temperature", "args": [{ "f": 98.6 }] },
+    { "functor": "ready", "args": [{ "b": true }] },
+    { "functor": "axeAvailable", "args": [] }
+  ]
+}

@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/PlanT/PlanT.csproj" />
+    <Project Path="src/PlanT.Storage/PlanT.Storage.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PlanT.ArchitectureTests/PlanT.ArchitectureTests.csproj" />
     <Project Path="tests/PlanT.ScenarioTests/PlanT.ScenarioTests.csproj" />
+    <Project Path="tests/PlanT.Storage.Tests/PlanT.Storage.Tests.csproj" />
     <Project Path="tests/PlanT.Tests/PlanT.Tests.csproj" />
   </Folder>
   <Folder Name="/examples/">
