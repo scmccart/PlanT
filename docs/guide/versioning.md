@@ -52,3 +52,20 @@ publishes on `v*` tags, and the PR-validation workflow's prerelease packages
 publishing is deferred until the library is ready for public adoption; when that changes, only the
 workflow's push target and a `NUGET_API_KEY` secret need to be added — the pipeline shape is
 already right for it.
+
+## Release checklist
+
+Before tagging a release, the maintainer works through this list:
+
+- **Re-verify [`docs/guide/quick-start.md`](quick-start.md) compiles as written.** The page embeds
+  [`examples/PlanT.Examples.QuickStart/Program.cs`](../../examples/PlanT.Examples.QuickStart/Program.cs)
+  verbatim (modulo the file's header comment); CI already builds and runs that example on every
+  change, but a release is the deliberate checkpoint to eyeball the two side by side and catch any
+  drift the doc/example duplication (accepted for v1 — see
+  [`docs/designs/07-dotnet-packaging-and-docs-design.md`](../designs/07-dotnet-packaging-and-docs-design.md),
+  Open Question 3) could otherwise let slip past review.
+- **Move `PublicAPI.Unshipped.txt` entries to `PublicAPI.Shipped.txt`.** This file-move *is* the
+  release's API diff (see "The mechanical input," above) — review it before moving anything, and
+  call out any breaking entries in the release notes' breaking-changes section per the `0.x` policy.
+- **Refresh version numbers.** Bump `VersionPrefix` in `src/PlanT/PlanT.csproj` to match the tag
+  being cut, consistent with the SemVer rules on this page.

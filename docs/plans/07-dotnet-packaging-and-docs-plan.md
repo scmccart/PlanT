@@ -71,7 +71,7 @@ Every task must leave the following passing before it is committed:
   assertion fails the workflow (verified once, then reverted).
   Depends on: Task 1
 
-- [ ] **Task 5: Guide — quick-start, concepts, and tutorials**
+- [x] **Task 5: Guide — quick-start, concepts, and tutorials**
   Write `docs/guide/quick-start.md` (mirroring `QuickStart`, one page to a first plan, with
   the GitHub Packages source-add command), `docs/guide/concepts.md` (facts, closed world,
   unification, regression — for modelers, cross-linking `docs/reference/` rather than

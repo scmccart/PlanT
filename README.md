@@ -65,13 +65,27 @@ else
 ```
 
 The full walkthrough — including costs, candidate ordering, performance controls, and the
-simulate/validate execution loop — is coming in `docs/guide/quick-start.md`; in the meantime, see
-the runnable [`examples/`](examples/) projects, which CI builds and executes on every change.
+simulate/validate execution loop — is in [`docs/guide/quick-start.md`](docs/guide/quick-start.md);
+the runnable [`examples/`](examples/) projects back every page and are built and executed by CI on
+every change.
+
+## Learning path
+
+Start to finish, from installing the package to a full simulate/validate execution loop:
+
+1. [`docs/guide/quick-start.md`](docs/guide/quick-start.md) — install to first plan, one page.
+2. [`docs/guide/concepts.md`](docs/guide/concepts.md) — the modeling mental model: facts, closed
+   world, unification, regression.
+3. [`docs/guide/tutorials/01-first-plan.md`](docs/guide/tutorials/01-first-plan.md) → [`02-costs.md`](docs/guide/tutorials/02-costs.md)
+   → [`03-candidate-ordering.md`](docs/guide/tutorials/03-candidate-ordering.md) →
+   [`04-performance-controls.md`](docs/guide/tutorials/04-performance-controls.md) →
+   [`05-execution-loop.md`](docs/guide/tutorials/05-execution-loop.md) — a tutorial series, each
+   backed by a runnable example project or scenario-corpus case.
 
 ## Documentation
 
-- [`docs/guide/`](docs/guide/) — the learning path: quick start, concepts, and a tutorial series
-  from first plan through the execution loop.
+- [`docs/guide/`](docs/guide/) — the learning path above: quick start, concepts, and the tutorial
+  series from first plan through the execution loop.
 - [`docs/reference/`](docs/reference/) — implementation-agnostic theory (GOAP, STRIPS,
   unification) for readers who want the "why," not just the "how."
 - [`docs/adr/`](docs/adr/) and [`docs/designs/planner.md`](docs/designs/planner.md) — the
