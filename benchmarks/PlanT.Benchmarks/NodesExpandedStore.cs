@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace PlanT.Benchmarks;
 
@@ -51,8 +53,21 @@ internal static class NodesExpandedStore
         return false;
     }
 
-    private static string PathFor(Type benchmarkType, IEnumerable<object?> paramValues) =>
-        Path.Combine(Directory, SanitizeForFileName(BuildKey(benchmarkType, paramValues)) + ".txt");
+    // The sanitized prefix is for human readability when browsing artifacts/benchmarks/nodes-expanded/
+    // only; it is lossy (distinct keys can sanitize to the same prefix), so uniqueness across
+    // distinct keys is carried entirely by the SHA-256 suffix below.
+    private static string PathFor(Type benchmarkType, IEnumerable<object?> paramValues)
+    {
+        var key = BuildKey(benchmarkType, paramValues);
+        var prefix = SanitizeForFileName(key);
+        if (prefix.Length > 80)
+        {
+            prefix = prefix[..80];
+        }
+
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
+        return Path.Combine(Directory, $"{prefix}_{hash}.txt");
+    }
 
     private static string BuildKey(Type benchmarkType, IEnumerable<object?> paramValues) =>
         benchmarkType.FullName + "|" + string.Join("|", paramValues.Select(static v => v?.ToString() ?? "null"));
