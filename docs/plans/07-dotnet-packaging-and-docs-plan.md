@@ -48,7 +48,7 @@ Every task must leave the following passing before it is committed:
   with the docs file generated and no suppressions.
   Depends on: Task 1
 
-- [ ] **Task 3: Package metadata and release workflow**
+- [x] **Task 3: Package metadata and release workflow**
   Add the design's package metadata block (id `PlanT`, `VersionPrefix 0.1.0`, description,
   tags, MIT license expression, packaged README, SourceLink, snupkg symbols,
   `ContinuousIntegrationBuild` in CI), write `docs/guide/versioning.md` (SemVer; 0.x minor may
