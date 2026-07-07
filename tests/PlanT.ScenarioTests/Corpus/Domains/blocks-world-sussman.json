@@ -1,0 +1,19 @@
+{
+  "name": "blocks-world-sussman",
+  "description": "The classic Sussman anomaly (three-block interference case): c starts on a, and the goal (on(a,b), on(b,c)) requires clearing a before b can go onto c, and b must land on c before a can land on b -- achieving one goal condition first would clobber progress toward the other under a naive goal-at-a-time planner. PlanT's state-space regressive search is not goal-at-a-time, so it finds the correctly-interleaved plan directly. Property-based per the design (the classic case), using the same three-operator scheme as blocks-world-stack.",
+  "facts": ["onTable(a)", "on(c, a)", "onTable(b)", "clear(b)", "clear(c)"],
+  "schemas": [
+    { "name": "MoveToTable", "parameters": ["?x", "?y"],
+      "preconditions": ["on(?x, ?y)", "clear(?x)"],
+      "add": ["onTable(?x)", "clear(?y)"], "delete": ["on(?x, ?y)"], "cost": 1 },
+    { "name": "MoveFromTable", "parameters": ["?x", "?z"],
+      "preconditions": ["onTable(?x)", "clear(?x)", "clear(?z)"],
+      "add": ["on(?x, ?z)"], "delete": ["onTable(?x)", "clear(?z)"], "cost": 1 },
+    { "name": "Move", "parameters": ["?x", "?y", "?z"],
+      "preconditions": ["on(?x, ?y)", "clear(?x)", "clear(?z)"],
+      "add": ["on(?x, ?z)", "clear(?y)"], "delete": ["on(?x, ?y)", "clear(?z)"], "cost": 1 }
+  ],
+  "goal": ["on(a, b)", "on(b, c)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 3, "totalCost": 3 }
+}

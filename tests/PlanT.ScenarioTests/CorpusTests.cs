@@ -22,7 +22,7 @@ public class CorpusTests
     /// the remaining folders, rather than the meta-test failing on the corpus's current, partial
     /// state.
     /// </summary>
-    private static readonly ImmutableArray<string> RequiredAreas = ["Domains"];
+    private static readonly ImmutableArray<string> RequiredAreas = ["Domains", "Bindings"];
 
     /// <summary>Enumerates every scenario file's path relative to <see cref="CorpusRoot"/>, sorted for stable test ordering.</summary>
     public static TheoryData<string> ScenarioFiles()

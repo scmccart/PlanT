@@ -1,0 +1,13 @@
+{
+  "name": "standardize-apart-collision",
+  "description": "The goal needs the SAME schema (Process) instantiated twice in one plan, binding two different objects (partA and partB) -- exactly the standardize-apart collision the design calls out: each regress use of Process must get fresh variables, or the two instantiations' bindings would cross-contaminate. The two instantiations are fully independent (different objects, no shared delete/precondition dependency), so their relative order is symmetric -- property-based (length, totalCost) rather than exact steps. The mandatory simulate-and-check-goal assertion is what actually proves the collision was avoided: a cross-contaminated binding would fail to simulate or fail to satisfy both goal conditions.",
+  "facts": ["raw(partA)", "raw(partB)", "stationReady"],
+  "schemas": [
+    { "name": "Process", "parameters": ["?item"],
+      "preconditions": ["raw(?item)", "stationReady"],
+      "add": ["processed(?item)"], "delete": ["raw(?item)"], "cost": 1 }
+  ],
+  "goal": ["processed(partA)", "processed(partB)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 2, "totalCost": 2 }
+}

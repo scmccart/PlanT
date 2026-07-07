@@ -1,0 +1,19 @@
+{
+  "name": "blocks-world-stack",
+  "description": "Multi-step regression: three blocks start scattered on the table; the goal stacks two of them (on(a,b), on(b,c)). Placing a on b requires b to still be clear, which forces b onto c BEFORE a onto b -- a single legal order, so exact steps are safe. Uses the classic three-operator scheme (move-to-table / move-from-table / block-to-block move) so 'on the table' and 'on a block' are separate predicates, keeping delete-list clobber checks from ever crossing predicates.",
+  "facts": ["onTable(a)", "onTable(b)", "onTable(c)", "clear(a)", "clear(b)", "clear(c)"],
+  "schemas": [
+    { "name": "MoveToTable", "parameters": ["?x", "?y"],
+      "preconditions": ["on(?x, ?y)", "clear(?x)"],
+      "add": ["onTable(?x)", "clear(?y)"], "delete": ["on(?x, ?y)"], "cost": 1 },
+    { "name": "MoveFromTable", "parameters": ["?x", "?z"],
+      "preconditions": ["onTable(?x)", "clear(?x)", "clear(?z)"],
+      "add": ["on(?x, ?z)"], "delete": ["onTable(?x)", "clear(?z)"], "cost": 1 },
+    { "name": "Move", "parameters": ["?x", "?y", "?z"],
+      "preconditions": ["on(?x, ?y)", "clear(?x)", "clear(?z)"],
+      "add": ["on(?x, ?z)", "clear(?y)"], "delete": ["on(?x, ?y)", "clear(?z)"], "cost": 1 }
+  ],
+  "goal": ["on(a, b)", "on(b, c)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["MoveFromTable(b, c)", "MoveFromTable(a, b)"], "totalCost": 2 }
+}

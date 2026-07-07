@@ -1,0 +1,13 @@
+{
+  "name": "existential-goal",
+  "description": "The goal carries a variable (processed(?any)) rather than a ground object -- satisfied by processing EITHER partA or partB, not a specific one. Property-based (length, totalCost) since which object gets chosen is nondeterministic; the mandatory simulate-and-check-goal assertion re-checks the existential goal against the actual final state, which is the real point of this file.",
+  "facts": ["raw(partA)", "raw(partB)", "stationReady"],
+  "schemas": [
+    { "name": "Process", "parameters": ["?item"],
+      "preconditions": ["raw(?item)", "stationReady"],
+      "add": ["processed(?item)"], "delete": ["raw(?item)"], "cost": 1 }
+  ],
+  "goal": ["processed(?any)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 1, "totalCost": 1 }
+}

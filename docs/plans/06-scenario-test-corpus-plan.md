@@ -62,7 +62,7 @@ Every task must leave the following passing before it is committed:
   broken copy demonstrates the divergence message shape before being deleted.
   Depends on: Task 2
 
-- [ ] **Task 4: Corpus wave 1 — domains and bindings**
+- [x] **Task 4: Corpus wave 1 — domains and bindings**
   Populate `Corpus/Domains/` (`firewood-basic` finalized, `firewood-choice` property-based over
   two equal-cost trees, `kettle-boiling`, `blocks-world-stack`, `blocks-world-sussman`
   property-based) and `Corpus/Bindings/` (multiple candidates with cost preference; a shared
