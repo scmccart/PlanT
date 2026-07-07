@@ -38,7 +38,7 @@ Every task must leave the following passing before it is committed:
   position. Done: the grammar matrix passes — every constant type, variables, zero-arity,
   nested parens rejected (flat terms only), malformed inputs produce positioned errors.
 
-- [ ] **Task 2: Scenario model, loader, and `FORMAT.md`**
+- [x] **Task 2: Scenario model, loader, and `FORMAT.md`**
   Implement the `Scenario` record, the closed `Expectation` hierarchy (`ExpectPlan` with exact
   steps and/or `length`/`totalCost`/`maxTotalCost` properties, `ExpectAlreadySatisfied`,
   `ExpectPlanningFailure`, `ExpectSchemaRejection`), and `ScenarioLoader`: deserialize with

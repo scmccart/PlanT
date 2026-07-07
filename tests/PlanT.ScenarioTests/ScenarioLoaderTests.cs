@@ -1,0 +1,537 @@
+using PlanT.Goals;
+using PlanT.Operators;
+using PlanT.Planning;
+using PlanT.Terms;
+
+using Xunit;
+
+namespace PlanT.ScenarioTests;
+
+public class ScenarioLoaderTests
+{
+    [Fact]
+    public void Parse_FullScenario_MapsFactsSchemasGoalOptionsAndExpectation()
+    {
+        const string json = """
+            {
+              "name": "full-example",
+              "description": "The planner design's worked trace.",
+              "facts": ["mature(oak3)", "mature(birch7)", "axeAvailable"],
+              "schemas": [
+                { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+                { "name": "ChopLog", "parameters": ["?tree"],
+                  "preconditions": ["mature(?tree)", "hasAxe"],
+                  "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+                { "name": "MakeFirewood", "parameters": ["?log"],
+                  "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+              ],
+              "goal": ["hasFirewood"],
+              "options": { "maxIterations": 10000 },
+              "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(oak3)", "MakeFirewood(oak3)"], "totalCost": 7 }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("full-example.json", "full-example", json);
+
+        Assert.Equal("full-example", scenario.Name);
+        Assert.Equal("The planner design's worked trace.", scenario.Description);
+
+        Assert.Equal(3, scenario.InitialState.Count);
+        Assert.True(scenario.InitialState.Contains(new GroundFact("mature", Constant.Of("oak3"))));
+        Assert.True(scenario.InitialState.Contains(new GroundFact("axeAvailable")));
+
+        Assert.Equal(3, scenario.Schemas.Length);
+        var getAxe = scenario.Schemas[0];
+        Assert.Equal(
+            new OperatorSchema("GetAxe", [], [new Fact("axeAvailable")], [new Fact("hasAxe")], []),
+            getAxe);
+        Assert.Equal(new StaticCost(new Cost(2)), getAxe.Cost);
+
+        var chopLog = scenario.Schemas[1];
+        Assert.Equal(
+            new OperatorSchema(
+                "ChopLog",
+                [new Variable("tree")],
+                [new Fact("mature", new Variable("tree")), new Fact("hasAxe")],
+                [new Fact("log", new Variable("tree")), new Fact("felled", new Variable("tree"))],
+                [new Fact("mature", new Variable("tree"))]),
+            chopLog);
+        Assert.Equal(new StaticCost(new Cost(4)), chopLog.Cost);
+
+        Assert.Equal(Goal.Of(new Fact("hasFirewood")), scenario.Goal);
+
+        Assert.Equal(10_000, scenario.Options.MaxIterations);
+        Assert.Null(scenario.Options.Timeout);
+        Assert.Null(scenario.Options.MaxPlanLength);
+
+        var expectation = Assert.IsType<ExpectPlan>(scenario.Expectation);
+        Assert.NotNull(expectation.Steps);
+        Assert.Equal(
+            new GroundFact[]
+            {
+                new("GetAxe"),
+                new("ChopLog", Constant.Of("oak3")),
+                new("MakeFirewood", Constant.Of("oak3")),
+            },
+            expectation.Steps!.Value);
+        Assert.NotNull(expectation.TotalCost);
+        Assert.Equal(7.0, expectation.TotalCost!.Value.Value);
+        Assert.Null(expectation.Length);
+        Assert.Null(expectation.MaxTotalCost);
+    }
+
+    [Fact]
+    public void Parse_NoOptions_UsesLibraryDefaults()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", MinimalScenario("alreadySatisfied"));
+
+        var defaults = new PlannerOptions();
+        Assert.Equal(defaults.MaxIterations, scenario.Options.MaxIterations);
+        Assert.Equal(defaults.Timeout, scenario.Options.Timeout);
+        Assert.Equal(defaults.MaxPlanLength, scenario.Options.MaxPlanLength);
+    }
+
+    [Fact]
+    public void Parse_PartialOptions_DefaultsOmittedFields()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "options": { "timeoutMs": 500 },
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(500), scenario.Options.Timeout);
+        Assert.Equal(new PlannerOptions().MaxIterations, scenario.Options.MaxIterations);
+        Assert.Null(scenario.Options.MaxPlanLength);
+    }
+
+    [Fact]
+    public void Parse_PlanExpectation_PropertiesOnly_ReturnsExpectPlanWithoutSteps()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan", "length": 3, "maxTotalCost": 10 }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var expectation = Assert.IsType<ExpectPlan>(scenario.Expectation);
+        Assert.Null(expectation.Steps);
+        Assert.Equal(3, expectation.Length);
+        Assert.Null(expectation.TotalCost);
+        Assert.NotNull(expectation.MaxTotalCost);
+        Assert.Equal(10.0, expectation.MaxTotalCost!.Value.Value);
+    }
+
+    [Fact]
+    public void Parse_AlreadySatisfiedExpectation_ReturnsExpectAlreadySatisfied()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", MinimalScenario("alreadySatisfied"));
+
+        Assert.IsType<ExpectAlreadySatisfied>(scenario.Expectation);
+    }
+
+    [Theory]
+    [InlineData("searchExhausted", PlanningFailureKind.SearchExhausted)]
+    [InlineData("iterationLimitReached", PlanningFailureKind.IterationLimitReached)]
+    [InlineData("timeoutReached", PlanningFailureKind.TimeoutReached)]
+    public void Parse_FailureExpectation_MapsFailureKind(string failureKind, PlanningFailureKind expected)
+    {
+        var json = $$"""
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "failure", "failureKind": "{{failureKind}}" }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var expectation = Assert.IsType<ExpectPlanningFailure>(scenario.Expectation);
+        Assert.Equal(expected, expectation.FailureKind);
+    }
+
+    [Fact]
+    public void Parse_SchemaRejectionExpectation_MultipleKinds_ReturnsAllKindsInOrder()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "schemaRejection", "errorKinds": ["unboundEffectVariable", "unusedParameter"] }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var expectation = Assert.IsType<ExpectSchemaRejection>(scenario.Expectation);
+        Assert.Equal(
+            [SchemaValidationErrorKind.UnboundEffectVariable, SchemaValidationErrorKind.UnusedParameter],
+            expectation.ErrorKinds);
+    }
+
+    [Fact]
+    public void Parse_UnknownExpectationKind_Throws()
+    {
+        var json = MinimalScenario("somethingElse");
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unknown expectation kind", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_NonGroundFactInFacts_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": ["mature(?tree)"],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("?tree", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_MalformedTermInFacts_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": ["f(g(x))"],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("fact", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_MalformedTermInGoal_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": ["f("],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("goal", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_MissingName_Throws()
+    {
+        const string json = """
+            {
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("name", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_NameDoesNotMatchFilename_Throws()
+    {
+        var json = MinimalScenario("alreadySatisfied", name: "wrong-name");
+
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("expected-name.json", "expected-name", json));
+        Assert.Contains("does not match", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_PlanExpectationWithNoFields_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("requires at least one of", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_FailureExpectationMissingFailureKind_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "failure" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("failureKind", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_FailureExpectationUnknownFailureKind_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "failure", "failureKind": "cancelled" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unknown failureKind", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_SchemaRejectionMissingErrorKinds_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "schemaRejection" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("errorKinds", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_SchemaRejectionEmptyErrorKinds_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "schemaRejection", "errorKinds": [] }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("errorKinds", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_SchemaRejectionUnknownErrorKind_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "schemaRejection", "errorKinds": ["totallyMadeUp"] }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unknown errorKind", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_UnknownTopLevelProperty_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" },
+              "notAField": true
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("malformed JSON", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_UnknownNestedPropertyInExpect_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan", "step": ["GetAxe"] }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("malformed JSON", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_MalformedJsonSyntax_Throws()
+    {
+        const string json = """{ "name": "t", "facts": [""";
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("malformed JSON", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_SchemaMissingName_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "preconditions": ["axeAvailable"], "add": ["hasAxe"] } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("name", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_SchemaParameterNotVariable_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "parameters": ["tree"], "preconditions": [], "add": ["done"] } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("must be a '?variable'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_SchemaWithNegativeCost_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": -1 } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("cost", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_ExpectStepsWithNonGroundStep_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan", "steps": ["ChopLog(?tree)"] }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("expect.steps", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_ReadsFileFromDisk_UsesFilenameAsExpectedName()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "on-disk.json");
+            File.WriteAllText(path, MinimalScenario("alreadySatisfied", name: "on-disk"));
+
+            var scenario = ScenarioLoader.Load(path);
+
+            Assert.Equal("on-disk", scenario.Name);
+            Assert.IsType<ExpectAlreadySatisfied>(scenario.Expectation);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Load_NameDoesNotMatchFilename_Throws()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "on-disk.json");
+            File.WriteAllText(path, MinimalScenario("alreadySatisfied", name: "different-name"));
+
+            var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Load(path));
+            Assert.Contains("does not match", exception.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static string MinimalScenario(string expectKind, string name = "t") =>
+        $$"""
+        {
+          "name": "{{name}}",
+          "facts": [],
+          "schemas": [],
+          "goal": [],
+          "expect": { "kind": "{{expectKind}}" }
+        }
+        """;
+}
