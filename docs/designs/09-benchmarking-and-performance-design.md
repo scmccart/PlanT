@@ -104,7 +104,9 @@ same domain.
 
 3. **Tier 2 — `benchmarks.yml`** runs the full BDN suite on `workflow_dispatch` and a weekly
    schedule on a pinned runner class, exports JSON, and compares against
-   `benchmarks/baselines/*.json` with the documented threshold: **regression = >50 % slower or
+   the committed baseline (`benchmarks/baselines/benchmark-baseline.json` — a named file, not a
+   `*.json` glob, because `budgets.json` in the same directory is tier-1 data; precision amended
+   during Task 4) with the documented threshold: **regression = >50 % slower or
    >30 % more allocation on any benchmark** (generous, because hosted-runner noise is real;
    tier 1 catches the subtle stuff). Breach ⇒ failed run + issue creation. Baselines are
    refreshed by rerunning on the same runner class and committing the new JSON in the PR that

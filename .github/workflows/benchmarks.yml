@@ -1,0 +1,116 @@
+name: Tier 2 Performance Benchmarks
+
+# Out-of-band wall-clock/allocation regression checks (Epic 09 Task 4). Deliberately not on the
+# `pull_request` trigger - tier 1 (SearchEffortTests, deterministic nodes-expanded budgets) rides
+# along in the normal dotnet test pass; this tier is the noisier, slower wall-clock/allocation
+# check the design keeps out-of-band on hosted runners with generous thresholds.
+on:
+  workflow_dispatch:
+  schedule:
+    # Monday 06:00 UTC - a quiet time, comfortably outside normal PR review hours.
+    - cron: '0 6 * * 1'
+
+# Only one benchmark run at a time; overlapping dispatches would contend for the same runner
+# and produce noisier, less comparable timings.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+# Minimal permissions: read the repo, and open an issue when a regression is detected.
+permissions:
+  contents: read
+  issues: write
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: 'PlanT.slnx'
+  BASELINE_PATH: 'benchmarks/baselines/benchmark-baseline.json'
+
+jobs:
+  benchmark:
+    name: Run benchmarks and compare against baseline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
+
+      - name: Build solution
+        run: |
+          dotnet build ${{ env.SOLUTION_PATH }} \
+            --configuration Release \
+            --no-restore \
+            --verbosity minimal
+
+      - name: Run benchmark suite
+        run: |
+          dotnet run --project benchmarks/PlanT.Benchmarks \
+            --configuration Release \
+            --no-build
+
+      - name: Locate results artifact
+        id: locate
+        run: |
+          # BenchmarkConfig runs every class joined into one report; the filename carries a
+          # run timestamp, so pick the most recently written match rather than a fixed name.
+          ARTIFACT_PATH=$(ls -t artifacts/benchmarks/results/BenchmarkRun-joined-*-report-full.json | head -n 1)
+          if [ -z "$ARTIFACT_PATH" ]; then
+            echo "No benchmark results artifact found under artifacts/benchmarks/results/" >&2
+            exit 1
+          fi
+          echo "Found artifact: $ARTIFACT_PATH"
+          echo "ARTIFACT_PATH=$ARTIFACT_PATH" >> "$GITHUB_ENV"
+
+      - name: Upload results artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: artifacts/benchmarks/results/
+          retention-days: 90
+
+      - name: Compare against baseline
+        id: compare
+        continue-on-error: true
+        run: |
+          # Same code path as the local drills (docs/designs/09-benchmarking-and-performance-design.md
+          # Testing Approach -> Infrastructure verification): no comparison logic lives in this YAML.
+          # If benchmarks/baselines/benchmark-baseline.json does not exist yet (the very first run,
+          # before a baseline is bootstrapped from a hosted-runner artifact), the script prints
+          # "no baseline yet" and exits 0 rather than failing.
+          dotnet run benchmarks/compare-baselines.cs -- \
+            "$ARTIFACT_PATH" \
+            "${{ env.BASELINE_PATH }}" \
+            artifacts/benchmarks/offenders.txt
+
+      - name: Open issue on regression
+        if: steps.compare.outcome == 'failure' && hashFiles('artifacts/benchmarks/offenders.txt') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OFFENDERS=$(cat artifacts/benchmarks/offenders.txt)
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh issue create \
+            --title "Benchmark regression detected - run ${{ github.run_id }}" \
+            --body "$(printf 'The tier-2 benchmark run detected a regression exceeding the documented thresholds (>50%% slower time or >30%% more allocation on any benchmark - docs/designs/09-benchmarking-and-performance-design.md design decision 3).\n\nOffending benchmarks:\n%s\n\nRun: %s\n\nSee the run summary for the full comparison table. If the regression is expected (a legitimate performance trade-off), refresh %s from this run'\''s artifact in the PR that explains why.' "$OFFENDERS" "$RUN_URL" "${{ env.BASELINE_PATH }}")"
+
+      - name: Fail job on regression
+        if: steps.compare.outcome == 'failure'
+        run: |
+          echo "Benchmark comparison failed or detected a regression - see the run summary and, if applicable, the issue opened above."
+          exit 1
