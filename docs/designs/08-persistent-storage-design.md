@@ -1,7 +1,7 @@
 # Epic 08 — Persistent Storage Abstraction: Technical Design
 
 > **Epic**: [`docs/epics/08-persistent-storage.md`](../epics/08-persistent-storage.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-06
 
 Depends only on Epic 02: persistence wraps the immutable `State`. The planner is untouched by

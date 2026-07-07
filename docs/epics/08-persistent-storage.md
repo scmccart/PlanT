@@ -1,5 +1,7 @@
 # Epic 08 — Persistent Storage Abstraction
 
+> **Status**: Implemented
+
 Delivers pluggable persistence for world state, so long-running applications can carry facts
 across restarts and sessions. This is the lowest-priority epic in the set: the in-memory store
 (Epic 02) is complete without it, and nothing in the planner depends on it. Depends on Epic 02.

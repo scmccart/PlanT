@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/07-dotnet-packaging-and-docs.md`](../epics/07-dotnet-packaging-and-docs.md)
 > **Design**: [`docs/designs/07-dotnet-packaging-and-docs-design.md`](../designs/07-dotnet-packaging-and-docs-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

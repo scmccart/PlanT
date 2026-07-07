@@ -13,12 +13,12 @@ build on that core.
 
 | # | Epic | Features | Summary |
 |---|------|----------|---------|
-| 01 | [Unification Engine](01-unification-engine.md) | Term Model · Substitutions and MGU · Standardize-Apart Renaming | The single unification engine that serves both fact-store queries and planner matching |
-| 02 | [Fact Store and Immutable State](02-fact-store.md) | Immutable States and Transitions · Indexed Pattern Queries · Host-Controlled Candidate Ordering | Prolog-style indexed fact store over immutable, structurally shared states |
-| 03 | [Operator Schemas and Goals](03-operator-schemas-and-goals.md) | Schema Definition · Registration-Time Validation · Action Costs · Goal Expression | STRIPS representation layer with eager validation and per-action costs |
-| 04 | [Regressive Planner](04-regressive-planner.md) | Backward Plan Search · Plan Soundness Under Interference · Search Guidance · Performance Controls and Failure Diagnostics | Lifted backward A* that returns sound, near-optimal plans within host-set bounds |
-| 05 | [Plan Values and Execution Support](05-plan-values-and-execution-support.md) | Plan as an Inspectable Value · Plan Simulation · Plan Validation | The plan as data, plus the simulate/validate seam for the host's execution loop |
-| 06 | [Scenario Test Corpus](06-scenario-test-corpus.md) | Declarative Problem Format · Corpus Coverage · Runner Integration | Data-driven acceptance corpus that makes behavioral regressions failing tests |
-| 07 | [.NET Packaging, Examples, and Documentation](07-dotnet-packaging-and-docs.md) | NuGet Distribution · Quick-Start and Worked Domains · API Reference and Tutorials | Installable NuGet package with a minutes-to-first-plan learning path |
-| 08 | [Persistent Storage Abstraction](08-persistent-storage.md) | Storage Backend Abstraction · State Serialization · Atomic State Updates | Pluggable persistence for world state across restarts (lowest priority) |
-| 09 | [Benchmarking and Performance](09-benchmarking-and-performance.md) | Benchmark Suite · Regression Detection · Performance Guidance | Measurement, regression detection, and published scaling guidance |
+| 01 | [Unification Engine](01-unification-engine.md) | Implemented | Term Model · Substitutions and MGU · Standardize-Apart Renaming | The single unification engine that serves both fact-store queries and planner matching |
+| 02 | [Fact Store and Immutable State](02-fact-store.md) | Implemented | Immutable States and Transitions · Indexed Pattern Queries · Host-Controlled Candidate Ordering | Prolog-style indexed fact store over immutable, structurally shared states |
+| 03 | [Operator Schemas and Goals](03-operator-schemas-and-goals.md) | Implemented | Schema Definition · Registration-Time Validation · Action Costs · Goal Expression | STRIPS representation layer with eager validation and per-action costs |
+| 04 | [Regressive Planner](04-regressive-planner.md) | Implemented | Backward Plan Search · Plan Soundness Under Interference · Search Guidance · Performance Controls and Failure Diagnostics | Lifted backward A* that returns sound, near-optimal plans within host-set bounds |
+| 05 | [Plan Values and Execution Support](05-plan-values-and-execution-support.md) | Implemented | Plan as an Inspectable Value · Plan Simulation · Plan Validation | The plan as data, plus the simulate/validate seam for the host's execution loop |
+| 06 | [Scenario Test Corpus](06-scenario-test-corpus.md) | Implemented | Declarative Problem Format · Corpus Coverage · Runner Integration | Data-driven acceptance corpus that makes behavioral regressions failing tests |
+| 07 | [.NET Packaging, Examples, and Documentation](07-dotnet-packaging-and-docs.md) | Implemented | NuGet Distribution · Quick-Start and Worked Domains · API Reference and Tutorials | Installable NuGet package with a minutes-to-first-plan learning path |
+| 08 | [Persistent Storage Abstraction](08-persistent-storage.md) | Implemented | Storage Backend Abstraction · State Serialization · Atomic State Updates | Pluggable persistence for world state across restarts (lowest priority) |
+| 09 | [Benchmarking and Performance](09-benchmarking-and-performance.md) | Implemented | Benchmark Suite · Regression Detection · Performance Guidance | Measurement, regression detection, and published scaling guidance |

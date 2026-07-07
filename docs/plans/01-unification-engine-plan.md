@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/01-unification-engine.md`](../epics/01-unification-engine.md)
 > **Design**: [`docs/designs/01-unification-engine-design.md`](../designs/01-unification-engine-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

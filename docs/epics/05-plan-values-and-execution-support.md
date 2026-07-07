@@ -1,5 +1,7 @@
 # Epic 05 — Plan Values and Execution Support
 
+> **Status**: Implemented
+
 Delivers the plan as an inspectable value plus the two helpers a host's execution loop needs:
 simulation and validation. PlanT does not execute plans — execution and replanning triggers
 belong to the host — so this epic defines the seam between planner and host. Depends on

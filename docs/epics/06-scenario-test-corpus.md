@@ -1,5 +1,7 @@
 # Epic 06 — Scenario Test Corpus
 
+> **Status**: Implemented
+
 Delivers a declarative corpus of planning scenarios that pins down the behaviors the design
 guarantees: planning problems and expected outcomes expressed as data files, discovered and run
 automatically by the test suite. The corpus is the library's acceptance-level safety net — a

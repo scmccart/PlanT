@@ -1,7 +1,7 @@
 # Epic 06 — Scenario Test Corpus: Technical Design
 
 > **Epic**: [`docs/epics/06-scenario-test-corpus.md`](../epics/06-scenario-test-corpus.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-06
 
 Depends on the Epic 04 and 05 designs (Draft): scenario expectations are expressed against the

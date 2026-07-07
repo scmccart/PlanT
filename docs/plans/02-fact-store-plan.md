@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/02-fact-store.md`](../epics/02-fact-store.md)
 > **Design**: [`docs/designs/02-fact-store-design.md`](../designs/02-fact-store-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

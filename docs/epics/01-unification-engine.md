@@ -1,5 +1,7 @@
 # Epic 01 — Unification Engine
 
+> **Status**: Implemented
+
 Delivers the term model and unification machinery that every other layer of PlanT is built on.
 Per ADR-0001, one unification engine serves both the fact store's queries and the planner's
 precondition matching — this epic is that single engine. It has no dependencies on other epics.

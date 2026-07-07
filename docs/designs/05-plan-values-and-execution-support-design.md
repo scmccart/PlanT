@@ -1,7 +1,7 @@
 # Epic 05 — Plan Values and Execution Support: Technical Design
 
 > **Epic**: [`docs/epics/05-plan-values-and-execution-support.md`](../epics/05-plan-values-and-execution-support.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-06
 
 Builds directly on the Epic 04 design (Draft), which introduces `Plan` and `PlanStep` in

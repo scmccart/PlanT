@@ -15,7 +15,9 @@ Never start implementing an epic (or any non-trivial feature) without an approve
 1. **define-epic** — new scope becomes an epic file in `docs/epics/` (and an entry in its README index).
 2. **design-epic** — produces the epic's technical design document; iterate until the user marks it **Status: Approved** with no open questions.
 3. **plan-epic** — turns an *approved* design into an implementation plan of feature-slice tasks (it refuses without an approved design).
-4. Only then implement, task by task, against the plan.
+4. Only then implement, task by task, against the plan. When the epic lands, implement-epic marks the epic, design, and plan **Status: Implemented**.
+
+Epic, design, and plan documents share one lifecycle: `Draft` → `Approved` → `Implemented` → `Superseded by […]`. **Implemented documents are immutable** — never edit their bodies (typo/link fixes excepted). Changes to implemented scope arrive as a new superseding epic: define-epic records a `Supersedes` link on the new epic (and design-epic/plan-epic mirror it), and when the superseding epic lands, implement-epic writes the `Superseded by` back-links onto the old documents. All nine current epics are Implemented and frozen.
 
 For smaller changes that don't warrant the full skill flow, still write the design intent down (or use plan mode) and get agreement before editing code. Architectural departures from ADR-0001 or the planner design (planning graph, disequality constraints, STRIPS extensions like conditional effects or numeric fluents, multi-agent) are **deferred by decision** and require a new ADR — do not slip them in.
 

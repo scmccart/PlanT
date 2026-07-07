@@ -1,5 +1,7 @@
 # Epic 02 — Fact Store and Immutable State
 
+> **Status**: Implemented
+
 Delivers the Prolog-style fact store: PlanT's single state and query engine. A state is an
 immutable set of ground facts under the closed-world assumption, and querying it *is*
 unification against indexed facts. Depends on Epic 01 (Unification Engine).

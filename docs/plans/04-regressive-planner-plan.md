@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/04-regressive-planner.md`](../epics/04-regressive-planner.md)
 > **Design**: [`docs/designs/04-regressive-planner-design.md`](../designs/04-regressive-planner-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

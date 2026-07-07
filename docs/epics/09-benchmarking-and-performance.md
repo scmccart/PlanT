@@ -1,5 +1,7 @@
 # Epic 09 — Benchmarking and Performance
 
+> **Status**: Implemented
+
 Delivers the measurement infrastructure that keeps PlanT's performance honest: benchmarks
 across problem sizes, regression detection, and published guidance so users can predict how
 planning scales in their domain. ADR-0001 accepts weaker heuristics than grounded planners in

@@ -1,7 +1,7 @@
 # Epic 09 — Benchmarking and Performance: Technical Design
 
 > **Epic**: [`docs/epics/09-benchmarking-and-performance.md`](../epics/09-benchmarking-and-performance.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-06
 
 Depends on Epics 01–05 (it measures the full stack) and on Epic 04's design choice to expose

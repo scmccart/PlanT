@@ -1,5 +1,7 @@
 # Epic 04 — Regressive Planner
 
+> **Status**: Implemented
+
 Delivers the planner itself: lifted backward A* search that regresses goals through operator
 effects via unification, bounded by per-invocation performance controls, and failing gracefully
 with diagnostics when no plan is found within bounds. This is the capability the whole library

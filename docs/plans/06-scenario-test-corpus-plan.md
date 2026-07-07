@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/06-scenario-test-corpus.md`](../epics/06-scenario-test-corpus.md)
 > **Design**: [`docs/designs/06-scenario-test-corpus-design.md`](../designs/06-scenario-test-corpus-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

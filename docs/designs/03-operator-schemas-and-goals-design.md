@@ -1,7 +1,7 @@
 # Epic 03 — Operator Schemas and Goals: Technical Design
 
 > **Epic**: [`docs/epics/03-operator-schemas-and-goals.md`](../epics/03-operator-schemas-and-goals.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-04
 
 ---

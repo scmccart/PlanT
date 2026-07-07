@@ -1,7 +1,7 @@
 # Epic 07 — .NET Packaging, Examples, and Documentation: Technical Design
 
 > **Epic**: [`docs/epics/07-dotnet-packaging-and-docs.md`](../epics/07-dotnet-packaging-and-docs.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-06
 
 Depends on Epics 01–05 being the shipped surface. Unlike the core epics this one is mostly

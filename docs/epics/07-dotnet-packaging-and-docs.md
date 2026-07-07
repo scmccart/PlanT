@@ -1,5 +1,7 @@
 # Epic 07 — .NET Packaging, Examples, and Documentation
 
+> **Status**: Implemented
+
 Delivers the .NET distribution and learning path: a NuGet package a developer can install and
 get to a first working plan in minutes, backed by worked example domains and reference
 documentation. Depends on Epics 01–05 (the shipped surface).

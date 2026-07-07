@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/03-operator-schemas-and-goals.md`](../epics/03-operator-schemas-and-goals.md)
 > **Design**: [`docs/designs/03-operator-schemas-and-goals-design.md`](../designs/03-operator-schemas-and-goals-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

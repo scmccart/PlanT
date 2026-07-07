@@ -1,7 +1,7 @@
 # Epic 02 — Fact Store and Immutable State: Technical Design
 
 > **Epic**: [`docs/epics/02-fact-store.md`](../epics/02-fact-store.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-07-04
 
 ---

@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/08-persistent-storage.md`](../epics/08-persistent-storage.md)
 > **Design**: [`docs/designs/08-persistent-storage-design.md`](../designs/08-persistent-storage-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/05-plan-values-and-execution-support.md`](../epics/05-plan-values-and-execution-support.md)
 > **Design**: [`docs/designs/05-plan-values-and-execution-support-design.md`](../designs/05-plan-values-and-execution-support-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

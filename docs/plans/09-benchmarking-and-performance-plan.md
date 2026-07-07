@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/09-benchmarking-and-performance.md`](../epics/09-benchmarking-and-performance.md)
 > **Design**: [`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

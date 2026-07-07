@@ -1,5 +1,7 @@
 # Epic 03 — Operator Schemas and Goals
 
+> **Status**: Implemented
+
 Delivers the STRIPS representation layer: parameterized operator schemas with preconditions,
 add lists, and delete lists, plus goal expressions. Schemas are validated eagerly at
 registration so modeling errors surface before any planning happens. Depends on Epic 01
