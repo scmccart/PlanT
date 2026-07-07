@@ -81,6 +81,8 @@ Start to finish, from installing the package to a full simulate/validate executi
    [`04-performance-controls.md`](docs/guide/tutorials/04-performance-controls.md) →
    [`05-execution-loop.md`](docs/guide/tutorials/05-execution-loop.md) — a tutorial series, each
    backed by a runnable example project or scenario-corpus case.
+4. [`docs/guide/performance.md`](docs/guide/performance.md) — measured scaling curves, a
+   frame-budget rule of thumb, and before/after evidence for the levers you control.
 
 ## Documentation
 

@@ -14,5 +14,8 @@ BenchmarkSwitcher
         typeof(CandidateFanoutBenchmarks),
         typeof(PlanLengthBenchmarks),
         typeof(GameScenarioBenchmarks),
+        typeof(CandidateOrderingBenchmarks),
+        typeof(CostFunctionBenchmarks),
+        typeof(FailureLatencyBenchmarks),
     ])
     .RunAllJoined(BenchmarkConfig.Create(), args);

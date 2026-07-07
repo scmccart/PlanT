@@ -70,7 +70,7 @@ Every task must leave the following passing before it is committed:
   (issue created), then is reverted.
   Depends on: Task 3
 
-- [ ] **Task 5: Published performance guidance**
+- [x] **Task 5: Published performance guidance**
   Write `docs/guide/performance.md` from the measurements: the four scaling curves (each naming
   the benchmark run that produced it); the interactive-budget rule of thumb for GOAP-scale
   domains against a 16 ms frame; the three lever demonstrations as before/after benchmark
