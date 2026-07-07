@@ -31,7 +31,7 @@ Every task must leave the following passing before it is committed:
 
 ## Task List
 
-- [ ] **Task 1: Benchmarks project and domain generators**
+- [x] **Task 1: Benchmarks project and domain generators**
   Create `benchmarks/PlanT.Benchmarks` (BenchmarkDotNet added to `Directory.Packages.props`,
   project in `PlanT.slnx`, `IsPackable=false`) and implement `DomainGenerator`: seeded,
   deterministic synthetic domains parameterized per scaling axis — fact count, schema count,
