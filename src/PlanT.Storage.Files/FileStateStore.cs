@@ -60,7 +60,7 @@ public sealed class FileStateStore : IStateStore
     private readonly IFileStoreTestInterceptor? _interceptor;
     private FileStream? _lockStream;
     private State _current;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     private FileStateStore(
         string path, string tmpPath, string lockPath, FileStream lockStream, State initial, IFileStoreTestInterceptor? interceptor)

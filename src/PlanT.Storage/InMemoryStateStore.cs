@@ -26,7 +26,7 @@ public sealed class InMemoryStateStore : IStateStore
 {
     private readonly Lock _writeLock = new();
     private State _current;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     /// <summary>
     /// Creates a store whose initial <see cref="Current"/> is <paramref name="initial"/>, or
