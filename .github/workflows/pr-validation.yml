@@ -127,20 +127,28 @@ jobs:
             
       - name: Run tests with coverage
         run: |
-          dotnet test ${{ env.SOLUTION_PATH }} \
-            --configuration Release \
-            --no-build \
-            --verbosity minimal \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./TestResults \
-            --logger trx \
-            --logger "console;verbosity=detailed"
-            
+          # coverlet.collector 10.0.1 emits invalid IL when instrumenting the Release-optimized
+          # Planner.Plan (InvalidProgramException at test time), so this uses the profiler-based
+          # Microsoft collector instead - do not swap this back to XPlat Code Coverage.
+          # Each test project is run in its own `dotnet test` invocation: the profiler-based
+          # collector only attaches to one project's session when a solution-wide `dotnet test`
+          # runs multiple test projects together, silently dropping coverage for the rest.
+          for project in tests/PlanT.Tests tests/PlanT.ScenarioTests tests/PlanT.Storage.Tests tests/PlanT.ArchitectureTests; do
+            dotnet test "$project" \
+              --configuration Release \
+              --no-build \
+              --verbosity minimal \
+              --collect:"Code Coverage;Format=cobertura" \
+              --results-directory ./TestResults \
+              --logger trx \
+              --logger "console;verbosity=detailed"
+          done
+
       - name: Process code coverage
         run: |
           dotnet tool install -g dotnet-reportgenerator-globaltool
           reportgenerator \
-            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -reports:"TestResults/**/*.cobertura.xml" \
             -targetdir:"CoverageReport" \
             -reporttypes:Html\;Cobertura\;TextSummary
             
