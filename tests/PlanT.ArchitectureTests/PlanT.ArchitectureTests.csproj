@@ -15,6 +15,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PlanT\PlanT.csproj" />
+    <ProjectReference Include="..\..\src\PlanT.Storage\PlanT.Storage.csproj" />
+    <ProjectReference Include="..\..\src\PlanT.Storage.Files\PlanT.Storage.Files.csproj" />
   </ItemGroup>
 
 </Project>

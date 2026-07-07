@@ -67,7 +67,7 @@ Every task must leave the following passing before it is committed:
   validation error; `Flush(true)`-before-replace is observable via the seam.
   Depends on: Task 1, Task 2
 
-- [ ] **Task 4: Packaging and architecture enforcement**
+- [x] **Task 4: Packaging and architecture enforcement**
   Finish both new packages: metadata per Epic 07 conventions (ids `PlanT.Storage` and
   `PlanT.Storage.Files`, XML docs under CS1591-as-error, Public API analyzer with seeded
   surface files per project, packaged READMEs — the port's documents the serialization format

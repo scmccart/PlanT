@@ -10,11 +10,16 @@
     <Description>The file-system adapter for PlanT.Storage: FileStateStore, a durable, single-writer, crash-safe JSON file store implementing IStateStore. References PlanT.Storage only.</Description>
     <PackageTags>planning;goap;strips;ai;game-ai;storage;persistence;filesystem</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/scmccart/PlanT</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+
+  <ItemGroup Label="Package">
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="PlanT.Storage.Tests" />

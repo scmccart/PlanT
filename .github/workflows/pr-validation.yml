@@ -208,15 +208,22 @@ jobs:
           fi
           
           echo "Creating prerelease package with version suffix: $PRERELEASE_VERSION"
-          
-          dotnet pack src/PlanT/PlanT.csproj \
-            --configuration Release \
-            --no-restore \
-            --output ./packages \
-            --verbosity minimal \
-            --property:ContinuousIntegrationBuild=true \
-            --property:VersionSuffix="$PRERELEASE_VERSION"
-            
+
+          # All three shipped packages: the core, the storage port, and the file-system adapter
+          # (Epic 08). Each is packed independently so a failure in one names its own project.
+          for project in \
+            src/PlanT/PlanT.csproj \
+            src/PlanT.Storage/PlanT.Storage.csproj \
+            src/PlanT.Storage.Files/PlanT.Storage.Files.csproj; do
+            dotnet pack "$project" \
+              --configuration Release \
+              --no-restore \
+              --output ./packages \
+              --verbosity minimal \
+              --property:ContinuousIntegrationBuild=true \
+              --property:VersionSuffix="$PRERELEASE_VERSION"
+          done
+
       - name: Publish prerelease to GitHub Packages
         run: |
           dotnet nuget push ./packages/*.nupkg \
@@ -230,25 +237,27 @@ jobs:
         with:
           header: prerelease-package
           message: |
-            ## 📦 Prerelease Package Published
-            
-            A prerelease version of this package has been published to GitHub Packages!
-            
-            **Package**: `PlanT`
+            ## 📦 Prerelease Packages Published
+
+            Prerelease versions of these packages have been published to GitHub Packages!
+
+            **Packages**: `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files`
             **Version**: `0.1.0-pr${{ github.event.number }}-${{ github.sha }}` (first 7 chars)
-            
+
             ### To test this prerelease:
-            
+
             1. Add GitHub Packages as a NuGet source:
                ```bash
                dotnet nuget add source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --name "GitHub"
                ```
-            
-            2. Install the prerelease package:
+
+            2. Install whichever package(s) you need:
                ```bash
                dotnet add package PlanT --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT.Storage --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT.Storage.Files --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
                ```
-            
+
       - name: Upload package artifacts
         uses: actions/upload-artifact@v4
         with:

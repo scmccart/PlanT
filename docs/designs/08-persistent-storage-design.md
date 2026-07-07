@@ -253,8 +253,11 @@ one-to-one onto Epic 01's constant hierarchy.
     this test.
 - **Architecture tests**: `PlanT` must not reference either storage package;
   `PlanT.Storage.Files` depends on `PlanT.Storage`, never the reverse; only the adapter package
-  touches `System.IO` — the port package (including `StateSerializer` and
-  `InMemoryStateStore`) stays IO-free.
+  touches the OS-touching `System.IO` types — the port package (including `StateSerializer` and
+  `InMemoryStateStore`) stays IO-free. *(Implementation refinement: the enforced rule names the
+  actual OS-touching types — `File`, `Directory`, `FileStream`, etc. — rather than the whole
+  `System.IO` namespace, because `StateSerializer` legitimately uses `MemoryStream` as a pure
+  in-memory buffer; the namespace is a BCL grouping convention, not itself an IO boundary.)*
 
 ---
 
