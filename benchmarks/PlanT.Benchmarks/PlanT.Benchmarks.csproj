@@ -2,12 +2,10 @@
 
   <PropertyGroup>
     <!--
-      A class library for Task 1: DomainGenerator has no BenchmarkDotNet [Benchmark] classes to
-      run yet (those land in Task 3), so there is nothing for a BenchmarkSwitcher Program to
-      switch over. Converting to OutputType Exe with a BenchmarkSwitcher.FromAssembly(...).Run
-      entry point is deferred to Task 3, when the benchmark classes it dispatches to actually
-      exist - see this task's report for the trade-off.
+      Task 3: the benchmark classes now exist, so this becomes a runnable BenchmarkSwitcher
+      entry point (Program.cs) rather than the class library Task 1 deliberately left it as.
     -->
+    <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

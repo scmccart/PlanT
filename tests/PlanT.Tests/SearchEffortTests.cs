@@ -19,16 +19,20 @@ namespace PlanT.Tests;
 /// deterministic (Epic 04), so a breach here is a search-behavior regression (a heuristic, ordering,
 /// or clobber-check change), never machine noise — exactly the "PR that accidentally degrades the
 /// heuristic" use case the design walks through. Runs in the normal <c>dotnet test</c> pass; every
-/// problem is small enough (at most a few dozen nodes expanded) that the whole class adds well under
-/// a second.
+/// problem is small enough (a couple dozen nodes expanded at most, aside from the ~40-schema game
+/// scenario's own low-hundreds budget) that the whole class adds well under a second.
 /// </summary>
 /// <remarks>
 /// The corpus domains are loaded through <see cref="ScenarioLoader"/> — the exact same parsing
 /// <c>PlanT.ScenarioTests.CorpusTests</c> uses — rather than duplicated as literal C# data here, so
-/// the corpus stays the single source of truth for those five domains (design decision 5's "corpus
+/// the corpus stays the single source of truth for those domains (design decision 5's "corpus
 /// stays literal, hand-authored data"). The midpoint problems reuse <see cref="DomainGenerator"/>
 /// at the scaling-axis matrix's midpoint size for each axis (fact count 200, schema count 20,
 /// candidate fan-out 10, plan length 8), the same seed convention <c>DomainGeneratorTests</c> uses.
+/// Epic 09 Task 3 adds the game scenario (<c>survival-agent</c>) as the design's 10th pinned
+/// problem — its corpus entry is the twin of <see cref="GameScenario"/>, the benchmark suite's own
+/// version of the same domain, so behavior (this test) and speed (the benchmark) are pinned by the
+/// same data.
 /// </remarks>
 public class SearchEffortTests
 {
@@ -65,6 +69,7 @@ public class SearchEffortTests
         "schema-count-midpoint",
         "candidate-fanout-midpoint",
         "plan-length-midpoint",
+        "survival-agent",
     ];
 
     [Theory]
@@ -151,7 +156,7 @@ public class SearchEffortTests
         BuildProblem(string problem) => problem switch
         {
             "firewood-basic" or "firewood-choice" or "kettle-boiling"
-                or "blocks-world-stack" or "blocks-world-sussman" => FromCorpus(problem),
+                or "blocks-world-stack" or "blocks-world-sussman" or "survival-agent" => FromCorpus(problem),
             "fact-count-midpoint" => FromGenerated(DomainGenerator.FactCount(MidpointSeed, factCount: 200)),
             "schema-count-midpoint" => FromGenerated(DomainGenerator.SchemaCount(MidpointSeed, schemaCount: 20)),
             "candidate-fanout-midpoint" => FromCandidateFanout(DomainGenerator.CandidateFanout(MidpointSeed, candidateCount: 10)),

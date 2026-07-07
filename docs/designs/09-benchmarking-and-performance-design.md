@@ -64,7 +64,7 @@ All benchmark types are internal to the benchmarks project; nothing is added to 
 | `DomainGenerator` | static class | PlanT.Benchmarks | Parameterized synthetic domains per scaling axis (seeded, deterministic). |
 | `FactCountBenchmarks`, `SchemaCountBenchmarks`, `CandidateFanoutBenchmarks`, `PlanLengthBenchmarks` | benchmark classes | PlanT.Benchmarks | One class per axis, `[Params]` over sizes, `[MemoryDiagnoser]`. |
 | `GameScenarioBenchmarks` | benchmark class | PlanT.Benchmarks | The GOAP-scale scenario (below). |
-| `NodesExpandedColumn` | BDN `IColumn` | PlanT.Benchmarks | Surfaces `PlanningDiagnostics.NodesExpanded` beside time/memory in every report. |
+| `NodesExpandedColumn` | BDN `IColumn` | PlanT.Benchmarks | Surfaces `PlanningDiagnostics.NodesExpanded` beside time/memory in every report. *(Implementation note, Task 3: a BDN `IColumn` renders only to console/markdown — exporters serialize diagnoser-produced `Metric`s, so a companion `NodesExpandedDiagnoser : IDiagnoser` carries the value into the JSON artifact; and because `[GlobalSetup]` runs in BDN's per-case child process, both read a small file-backed store rather than in-process state.)* |
 | `SearchEffortTests` | test class | PlanT.Tests | Asserts nodes-expanded ≤ committed budget per pinned problem. |
 
 ### The scaling-axis matrix
@@ -114,7 +114,9 @@ same domain.
 4. **BenchmarkDotNet with `[MemoryDiagnoser]` and the JSON exporter** covers the epic's
    "time, memory, machine-readable" verbatim; `NodesExpandedColumn` (fed by running the planner
    once per param set outside the timed loop) adds search effort to the same report, so one
-   artifact carries all three metrics per problem.
+   artifact carries all three metrics per problem. *(Amended during Task 3: the column pair is
+   column + diagnoser — see the implementation note in the New Types table — because BDN
+   exporters never serialize `IColumn` values.)*
 
 5. **Synthetic domains are seeded and shape-controlled**, generated (never hand-written) so axes
    sweep cleanly: e.g. the candidate-fanout generator emits `K` interchangeable objects

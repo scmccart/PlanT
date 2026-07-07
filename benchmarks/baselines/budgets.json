@@ -7,5 +7,6 @@
   "fact-count-midpoint": 5,
   "schema-count-midpoint": 4,
   "candidate-fanout-midpoint": 4,
-  "plan-length-midpoint": 11
+  "plan-length-midpoint": 11,
+  "survival-agent": 180
 }

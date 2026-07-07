@@ -50,7 +50,7 @@ Every task must leave the following passing before it is committed:
   heuristic breaches a budget with the designed message (verified once, then reverted).
   Depends on: Task 1
 
-- [ ] **Task 3: Tier 2 — the BenchmarkDotNet suite and the game scenario**
+- [x] **Task 3: Tier 2 — the BenchmarkDotNet suite and the game scenario**
   Implement the four axis benchmark classes (`[Params]` sweeps per the design's matrix,
   `[MemoryDiagnoser]`, JSON exporter) plus `GameScenarioBenchmarks` over a new survival-agent
   domain (~40 schemas, ~300 facts, gather/craft/eat/shelter chains with cost trade-offs), and
