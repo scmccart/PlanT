@@ -56,18 +56,21 @@ jobs:
             
       - name: Run tests
         run: |
+          # coverlet.collector emits invalid IL when instrumenting the Release-optimized
+          # Planner.Plan (InvalidProgramException at test time), so this uses the profiler-based
+          # Microsoft collector instead - do not swap this back to XPlat Code Coverage.
           dotnet test ${{ env.SOLUTION_PATH }} \
             --configuration Release \
             --no-build \
             --verbosity minimal \
-            --collect:"XPlat Code Coverage" \
+            --collect:"Code Coverage;Format=cobertura" \
             --results-directory ./TestResults
             
       - name: Generate coverage report
         run: |
           dotnet tool install -g dotnet-reportgenerator-globaltool
           reportgenerator \
-            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -reports:"TestResults/**/*.cobertura.xml" \
             -targetdir:"CoverageReport" \
             -reporttypes:Html\;TextSummary
             
