@@ -76,7 +76,7 @@ old paths and will not trigger).
   locally and `rust-validation.yml` runs green on this task's PR.
   Depends on: Task 1
 
-- [ ] **Task 4: Deno TypeScript skeleton and its workflow**
+- [x] **Task 4: Deno TypeScript skeleton and its workflow**
   Create `typescript/` with a `deno.json` defining `fmt`/`lint` configuration and `check`,
   `test`, `fmt`, `lint` tasks; placeholder modules `src/unification/mod.ts`,
   `src/fact_store/mod.ts`, `src/planner/mod.ts` each exporting a placeholder symbol; one
