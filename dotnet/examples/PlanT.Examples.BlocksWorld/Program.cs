@@ -1,7 +1,7 @@
 // PlanT — BlocksWorld, the classic Sussman anomaly.
 //
 // Mirrors the scenario corpus's blocks-world-sussman domain
-// (tests/PlanT.ScenarioTests/Corpus/Domains/blocks-world-sussman.json): c starts on a, and the
+// (corpus/Domains/blocks-world-sussman.json): c starts on a, and the
 // goal (on(a,b) AND on(b,c)) requires clearing a before b can move onto c, and landing b on c
 // before a can move onto b — achieving either goal condition first, greedily, clobbers progress
 // toward the other. PlanT's state-space regressive search is not goal-at-a-time, so it

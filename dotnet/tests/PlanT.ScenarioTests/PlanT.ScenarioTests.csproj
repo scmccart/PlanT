@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Corpus\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\corpus\**\*.json" LinkBase="Corpus" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

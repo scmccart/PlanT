@@ -15,13 +15,13 @@ namespace PlanT.Benchmarks;
 /// food). Consumable predicates are kept branch-exclusive across the four top-level branches
 /// (wood/fiber for shelter, tinder for fire, hide/reed/water for water, berry/mushroom/flint+game
 /// for food) so simultaneously-needed branches never collide in the clobber check — see
-/// <c>tests/PlanT.ScenarioTests/FORMAT.md</c>'s authoring warning about goal-adjacent predicates
+/// <c>corpus/FORMAT.md</c>'s authoring warning about goal-adjacent predicates
 /// sharing a delete list. Most of the ~300 facts are inert <c>worldClutter</c> noise spread across
 /// many functors so per-bucket resolve cost — not total store size — governs search effort,
 /// mirroring <see cref="DomainGenerator.FactCount"/>'s own finding.
 /// </summary>
 /// <remarks>
-/// This is the twin of <c>tests/PlanT.ScenarioTests/Corpus/Domains/survival-agent.json</c> — both
+/// This is the twin of <c>corpus/Domains/survival-agent.json</c> — both
 /// describe the identical domain (same schema names, parameters, preconditions/effects, costs,
 /// same fact set) and must change together, per the design's "behavior and speed are pinned by
 /// the same domain." The fact set is built deterministically (fixed real-material counts, then a

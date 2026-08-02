@@ -12,7 +12,7 @@ namespace PlanT.Benchmarks;
 /// <summary>
 /// The GOAP-scale "typical scenario" benchmark (docs/designs/09-benchmarking-and-performance-design.md):
 /// times and measures allocation for <see cref="GameScenario"/>, the survival-agent domain that also
-/// has a twin corpus entry (<c>tests/PlanT.ScenarioTests/Corpus/Domains/survival-agent.json</c>) so
+/// has a twin corpus entry (<c>corpus/Domains/survival-agent.json</c>) so
 /// behavior and speed are pinned by the same domain. This is the source of the published guidance's
 /// memory statement (design decision 6).
 /// </summary>

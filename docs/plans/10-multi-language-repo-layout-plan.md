@@ -39,7 +39,7 @@ old paths and will not trigger).
 
 ## Task List
 
-- [ ] **Task 1: Relocate the .NET tree and the corpus**
+- [x] **Task 1: Relocate the .NET tree and the corpus**
   Record the pre-move baseline (total `dotnet test` count and corpus `*.json` file count), then
   land two commits: first a pure-move commit — `git mv` of `src/`, `tests/`, `benchmarks/`,
   `examples/`, `PlanT.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`

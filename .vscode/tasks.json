@@ -9,6 +9,9 @@
                 "build",
                 "PlanT.slnx"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}/dotnet"
+            },
             "group": {
                 "kind": "build",
                 "isDefault": true
@@ -33,6 +36,9 @@
                 "test",
                 "PlanT.slnx"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}/dotnet"
+            },
             "group": {
                 "kind": "test",
                 "isDefault": true

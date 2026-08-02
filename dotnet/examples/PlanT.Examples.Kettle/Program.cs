@@ -1,7 +1,7 @@
 // PlanT — Kettle, a minimal sequential chain.
 //
 // Mirrors the scenario corpus's kettle-boiling domain
-// (tests/PlanT.ScenarioTests/Corpus/Domains/kettle-boiling.json): one object throughout, three
+// (corpus/Domains/kettle-boiling.json): one object throughout, three
 // operators that must run in exactly one order, so — unlike Firewood — there is exactly one
 // legal plan and its exact steps are safe to assert.
 

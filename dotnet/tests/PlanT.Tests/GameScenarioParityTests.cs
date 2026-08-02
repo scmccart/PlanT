@@ -14,7 +14,7 @@ namespace PlanT.Tests;
 /// <summary>
 /// Encodes Epic 09 Task 3's twin invariant as a runnable test (repo CLAUDE.md's "Think in Code"):
 /// <see cref="GameScenario"/> (the benchmark suite's survival-agent domain) and
-/// <c>tests/PlanT.ScenarioTests/Corpus/Domains/survival-agent.json</c> (its corpus twin) must
+/// <c>corpus/Domains/survival-agent.json</c> (its corpus twin) must
 /// describe the identical domain — same fact set, same schema names/parameters/preconditions/
 /// effects/costs — because the design's whole point is that behavior (the corpus test) and speed
 /// (the benchmark) are pinned by the same data. This was previously verified once by a scratch
@@ -103,7 +103,7 @@ public class GameScenarioParityTests
         }
 
         // A shared empty state is fine for Evaluate: every schema in this domain uses a StaticCost
-        // (the corpus format cannot carry a host function, per FORMAT.md), which ignores both of
+        // (the corpus format cannot carry a host function, per corpus/FORMAT.md), which ignores both of
         // Evaluate's arguments.
         var emptyState = State.From([]);
 

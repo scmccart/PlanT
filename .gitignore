@@ -2,7 +2,7 @@
 .codegraph
 
 # Build output
-artifacts/
+dotnet/artifacts/
 bin/
 obj/
 
