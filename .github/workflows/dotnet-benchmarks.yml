@@ -30,6 +30,9 @@ jobs:
   benchmark:
     name: Run benchmarks and compare against baseline
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dotnet
 
     steps:
       - name: Checkout code
@@ -44,7 +47,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('dotnet/**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
@@ -81,7 +84,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-results
-          path: artifacts/benchmarks/results/
+          path: dotnet/artifacts/benchmarks/results/
           retention-days: 90
 
       - name: Compare against baseline
@@ -99,7 +102,7 @@ jobs:
             artifacts/benchmarks/offenders.txt
 
       - name: Open issue on regression
-        if: steps.compare.outcome == 'failure' && hashFiles('artifacts/benchmarks/offenders.txt') != ''
+        if: steps.compare.outcome == 'failure' && hashFiles('dotnet/artifacts/benchmarks/offenders.txt') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

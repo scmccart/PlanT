@@ -5,12 +5,9 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'PlanT.slnx'
-      - 'Directory.*.props'
-      - 'global.json'
-      - '.github/workflows/**'
+      - 'dotnet/**'
+      - 'corpus/**'
+      - '.github/workflows/dotnet-ci.yml'
   workflow_dispatch:
 
 # Set minimal permissions
@@ -26,7 +23,10 @@ jobs:
   build-and-test:
     name: Build & Test
     runs-on: ubuntu-latest
-    
+    defaults:
+      run:
+        working-directory: dotnet
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('dotnet/**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
             

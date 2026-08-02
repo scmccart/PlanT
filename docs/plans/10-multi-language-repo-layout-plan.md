@@ -53,7 +53,7 @@ old paths and will not trigger).
   Done: all three .NET gates pass from `dotnet/`; test count and corpus file count equal the
   baseline; `git log --follow` on a sampled moved source file shows pre-move history.
 
-- [ ] **Task 2: Split CI into per-language dotnet workflows**
+- [x] **Task 2: Split CI into per-language dotnet workflows**
   Rename `pr-validation.yml` → `dotnet-pr-validation.yml`, `ci.yml` → `dotnet-ci.yml`,
   `benchmarks.yml` → `dotnet-benchmarks.yml`, `release.yml` → `dotnet-release.yml`, and update
   `copilot-setup-steps.yml` paths. In each: `SOLUTION_PATH` and all path references gain the

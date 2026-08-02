@@ -5,12 +5,9 @@ on:
   pull_request:
     branches: [ main ]
     paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'PlanT.slnx'
-      - 'Directory.*.props'
-      - 'global.json'
-      - '.github/workflows/**'
+      - 'dotnet/**'
+      - 'corpus/**'
+      - '.github/workflows/dotnet-pr-validation.yml'
   workflow_dispatch:
 
 # Ensure only one workflow runs per PR to prevent resource contention
@@ -35,7 +32,10 @@ jobs:
   build:
     name: Build & Code Quality
     runs-on: ubuntu-latest
-    
+    defaults:
+      run:
+        working-directory: dotnet
+
     outputs:
       # Pass build artifacts info to dependent jobs
       build-success: ${{ steps.build.outcome == 'success' }}
@@ -56,13 +56,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('dotnet/**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
-            
+
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_PATH }}
-        
+
       - name: Build solution
         id: build
         run: |
@@ -97,7 +97,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     if: needs.build.outputs.build-success == 'true'
-    
+    defaults:
+      run:
+        working-directory: dotnet
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -111,20 +114,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('dotnet/**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
-            
+
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_PATH }}
-        
+
       - name: Build solution
         run: |
           dotnet build ${{ env.SOLUTION_PATH }} \
             --configuration Release \
             --no-restore \
             --verbosity minimal
-            
+
       - name: Run tests with coverage
         run: |
           # coverlet.collector 10.0.1 emits invalid IL when instrumenting the Release-optimized
@@ -179,8 +182,8 @@ jobs:
         with:
           name: test-results
           path: |
-            TestResults/**/*.trx
-            CoverageReport/**/*
+            dotnet/TestResults/**/*.trx
+            dotnet/CoverageReport/**/*
           retention-days: 30
 
   # Job 3: Create and publish prerelease package
@@ -189,7 +192,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build, test]
     if: needs.build.result == 'success' && needs.test.result == 'success'
-    
+    defaults:
+      run:
+        working-directory: dotnet
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -270,7 +276,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: prerelease-packages
-          path: ./packages/*.nupkg
+          path: ./dotnet/packages/*.nupkg
           retention-days: 30
 
   # Job 4: Final validation summary
