@@ -1,4 +1,4 @@
-name: Pull Request Validation
+name: .NET Validation
 
 # Trigger on pull requests targeting main branch and allow manual dispatch
 on:
@@ -7,7 +7,7 @@ on:
     paths:
       - 'dotnet/**'
       - 'corpus/**'
-      - '.github/workflows/dotnet-pr-validation.yml'
+      - '.github/workflows/dotnet-validation.yml'
   workflow_dispatch:
 
 # Ensure only one workflow runs per PR to prevent resource contention
@@ -289,7 +289,7 @@ jobs:
     steps:
       - name: Check all jobs status
         run: |
-          echo "## 🔍 Pull Request Validation Summary"
+          echo "## 🔍 .NET Validation Summary"
           echo ""
           echo "| Job | Status |"
           echo "|-----|--------|"
