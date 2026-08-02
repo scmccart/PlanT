@@ -11,11 +11,11 @@ store. Your output is executable evidence, not assurances.
 
 | Project | Purpose |
 |---|---|
-| `tests/PlanT.Tests` | Unit tests (xUnit v3). References the benchmarks project and the scenario corpus. |
-| `tests/PlanT.ScenarioTests` | The **acceptance mechanism** (epic 06): a data-driven corpus of JSON scenarios plus `ScenarioLoader`, `TermParser`, `ExpectationChecker`. |
-| `tests/PlanT.ArchitectureTests` | ArchUnitNET layering rules — the machine-checked form of ADR-0001. |
-| `tests/PlanT.Storage.Tests` | Storage port and file-system adapter. |
-| `benchmarks/` | BenchmarkDotNet suites; `benchmarks/baselines/budgets.json` holds the perf budgets. |
+| `dotnet/tests/PlanT.Tests` | Unit tests (xUnit v3). References the benchmarks project and the scenario corpus. |
+| `dotnet/tests/PlanT.ScenarioTests` | The **acceptance mechanism** (epic 06): a data-driven corpus of JSON scenarios plus `ScenarioLoader`, `TermParser`, `ExpectationChecker`, linked from the root `corpus/`. |
+| `dotnet/tests/PlanT.ArchitectureTests` | ArchUnitNET layering rules — the machine-checked form of ADR-0001. |
+| `dotnet/tests/PlanT.Storage.Tests` | Storage port and file-system adapter. |
+| `dotnet/benchmarks/` | BenchmarkDotNet suites; `dotnet/benchmarks/baselines/budgets.json` holds the perf budgets. |
 
 Stack: **xUnit v3** (`xunit.v3`, `xunit.runner.visualstudio`), `Microsoft.NET.Test.Sdk`,
 `TngTech.ArchUnitNET.xUnitV3`, `coverlet.collector` (profiler-based coverage in CI).
@@ -23,12 +23,12 @@ Stack: **xUnit v3** (`xunit.v3`, `xunit.runner.visualstudio`), `Microsoft.NET.Te
 ## The corpus is the contract
 
 Behavioral expectations belong in the scenario corpus **as data**, not as prose in a design doc
-and not as a bespoke hand-rolled test when a corpus entry would do. Read
-`tests/PlanT.ScenarioTests/FORMAT.md` before adding an entry and follow the existing schema
-exactly — `ScenarioLoader` fails loudly on malformed input, and a scenario that silently loads
-wrong is worse than one that fails to load.
+and not as a bespoke hand-rolled test when a corpus entry would do. The corpus itself lives at the
+repo root in `corpus/`, not under `dotnet/`. Read `corpus/FORMAT.md` before adding an entry and
+follow the existing schema exactly — `ScenarioLoader` fails loudly on malformed input, and a
+scenario that silently loads wrong is worse than one that fails to load.
 
-Corpus JSON files are `Content` in ScenarioTests and are **linked** into `PlanT.Tests` output
+Corpus JSON files are linked as `Content` into ScenarioTests and are **linked** into `PlanT.Tests` output
 (`SearchEffortTests` reuses them via `ScenarioLoader`). Adding a file therefore affects both
 projects — verify both.
 
@@ -48,6 +48,8 @@ projects — verify both.
    iteration order, wall-clock time, or ambient state. Flakiness is a bug in the test.
 
 ## Commands
+
+Run these from `dotnet/` (the .NET tree lives there, not at the repo root):
 
 ```bash
 dotnet test PlanT.slnx

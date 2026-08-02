@@ -88,7 +88,7 @@ old paths and will not trigger).
   and `typescript-validation.yml` runs green on this task's PR.
   Depends on: Task 1
 
-- [ ] **Task 5: Track and extend the development-process agents**
+- [x] **Task 5: Track and extend the development-process agents**
   Add `.gitignore` rules that ignore `.claude/*` but un-ignore `.claude/agents/`, and commit
   the six existing agent definitions. Author `typescript-engineer.md` and
   `typescript-tester.md` modeled on the Rust pair: same engineer/tester division of

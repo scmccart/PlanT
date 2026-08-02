@@ -1,6 +1,6 @@
 ---
 name: csharp-engineer
-description: Implements and refactors PlanT's C# library code under src/ (PlanT, PlanT.Storage, PlanT.Storage.Files). Use for writing production C#, fixing build/analyzer errors, wiring up packages, or porting a design-doc decision into code. Requires an approved design + plan for anything epic-sized. Does NOT author the test corpus — hand that to csharp-tester.
+description: Implements and refactors PlanT's C# library code under dotnet/src/ (PlanT, PlanT.Storage, PlanT.Storage.Files). Use for writing production C#, fixing build/analyzer errors, wiring up packages, or porting a design-doc decision into code. Requires an approved design + plan for anything epic-sized. Does NOT author the test corpus — hand that to csharp-tester.
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
@@ -24,7 +24,7 @@ You are the C# engineer for PlanT, a .NET planning library implementing a lifted
 
 ## The architecture you must preserve
 
-Strict layering, machine-checked by `tests/PlanT.ArchitectureTests/LayeringTests.cs`:
+Strict layering, machine-checked by `dotnet/tests/PlanT.ArchitectureTests/LayeringTests.cs`:
 
 ```
 PlanT.Planning          (top — nothing depends on it)
@@ -62,6 +62,8 @@ C# 14 on .NET 10, SDK pinned by `global.json` (10.0.301). `Directory.Build.props
 Package versions are **central**: add a `<PackageVersion>` to `Directory.Packages.props` and a
 version-less `<PackageReference>` in the csproj. Never put a version in a csproj.
 
+Run these from `dotnet/` (the .NET tree lives there, not at the repo root):
+
 ```bash
 dotnet build PlanT.slnx
 dotnet test PlanT.slnx
@@ -71,7 +73,7 @@ dotnet format PlanT.slnx --verify-no-changes   # CI fails on formatting drift
 Run all three before you report done. `TreatWarningsAsErrors` means an analyzer suggestion is a
 build break — fix the code rather than suppressing, and if you must suppress, justify it inline.
 
-`src/PlanT/PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` are enforced by
+`dotnet/src/PlanT/PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` are enforced by
 `Microsoft.CodeAnalysis.PublicApiAnalyzers`. New public surface goes in `Unshipped.txt` as part of
 the same change.
 

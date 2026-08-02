@@ -9,3 +9,7 @@ obj/
 # IDE
 .vs/
 *.user
+
+# Claude Code local state — track only agent definitions
+.claude/*
+!.claude/agents/

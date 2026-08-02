@@ -68,12 +68,14 @@ This repository's rule is explicit: reason by executing, not by speculating in p
    groundness of states, freshness after standardize-apart) so a later change that breaks one of
    them can be traced back here.
 5. **Record the conclusion where it belongs**: a confirmed behavioral expectation becomes a
-   scenario-corpus entry (`tests/PlanT.ScenarioTests/Corpus/`, schema in `FORMAT.md`) — the corpus
+   scenario-corpus entry (`corpus/`, schema in `corpus/FORMAT.md`) — the corpus
    is the acceptance mechanism, and a finding that lives only in a chat message is a finding that
    will be re-discovered. A design conclusion goes in the relevant design doc.
 
 Prefer the scenario corpus and the existing test projects over throwaway scripts when the finding
 is durable. Use the scratchpad freely for exploration.
+
+Run these from `dotnet/` (the .NET tree lives there, not at the repo root):
 
 ```bash
 dotnet test PlanT.slnx --filter "FullyQualifiedName~UnificationTests"
