@@ -34,7 +34,7 @@ public interface IStateStore : IAsyncDisposable
 - **Cancellation throws, not a `Result`.** A store write is host-initiated IO, not a bounded
   search, so a canceled `CancellationToken` surfaces as `OperationCanceledException` — the
   opposite of the planner's `Cancelled` failure value (see
-  [ADR-0002](../../docs/adr/0002-bounded-search-exits-are-failure-values.md), decision rule 3).
+  [ADR-0002](../../../docs/adr/0002-bounded-search-exits-are-failure-values.md), decision rule 3).
   Cancellation is only ever observed *before* a write's commit point; once a batch begins
   committing it always lands complete, so a canceled write can never tear the state.
 - **`InMemoryStateStore`** implements the same contract with zero IO and synchronous `ValueTask`

@@ -42,6 +42,8 @@ Behavioral expectations belong in the corpus as data. Do not encode them as pros
 
 ## Commands
 
+Run these from `rust/`:
+
 ```bash
 cargo test --workspace
 cargo test -p <crate> <filter>            # single crate / filtered test

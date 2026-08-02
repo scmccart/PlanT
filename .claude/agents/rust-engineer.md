@@ -70,6 +70,8 @@ design, not the C# source shape.
 
 ## Build and check
 
+Run these from `rust/`:
+
 ```bash
 cargo build --workspace
 cargo test --workspace

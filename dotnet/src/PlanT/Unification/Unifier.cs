@@ -5,7 +5,7 @@ namespace PlanT.Unification;
 /// <summary>
 /// Robinson's unification algorithm, minus the occurs check (safe to omit: facts are flat, so the
 /// infinite-term case the check guards against is unrepresentable — see
-/// <see href="../../../docs/reference/unification.md">the unification reference</see>).
+/// <see href="../../../../docs/reference/unification.md">the unification reference</see>).
 /// </summary>
 /// <remarks>
 /// Both sides are walked through the incoming substitution before any comparison or binding, which
