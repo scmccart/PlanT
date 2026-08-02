@@ -1,0 +1,55 @@
+name: Rust Validation
+
+# Trigger on pull requests targeting main branch and on pushes to main
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'rust/**'
+      - 'corpus/**'
+      - '.github/workflows/rust-validation.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'rust/**'
+      - 'corpus/**'
+      - '.github/workflows/rust-validation.yml'
+
+# Ensure only one workflow runs per ref to prevent resource contention
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Set minimal permissions following principle of least privilege
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: rust
+
+jobs:
+  validate:
+    name: Build, Test & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Build workspace
+        run: cargo build --workspace
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Check formatting
+        run: cargo fmt --all --check

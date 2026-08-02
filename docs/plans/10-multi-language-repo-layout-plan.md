@@ -63,7 +63,7 @@ old paths and will not trigger).
   on this task's PR, and a commit touching only `docs/` triggers no workflow.
   Depends on: Task 1
 
-- [ ] **Task 3: Rust workspace skeleton and its workflow**
+- [x] **Task 3: Rust workspace skeleton and its workflow**
   Create the `rust/` Cargo workspace: member crates `crates/plant-unification`,
   `crates/plant-fact-store`, `crates/plant-planner`, with dependency edges encoding the
   layering contract (`plant-fact-store` → `plant-unification`; `plant-planner` → both;

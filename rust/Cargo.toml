@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/plant-unification",
+    "crates/plant-fact-store",
+    "crates/plant-planner",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
