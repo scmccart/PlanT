@@ -1,6 +1,6 @@
 # Tutorial 04: Performance Controls
 
-**This tutorial's code**: [`examples/PlanT.Examples.FailurePaths/Program.cs`](../../../examples/PlanT.Examples.FailurePaths/Program.cs)
+**This tutorial's code**: [`examples/PlanT.Examples.FailurePaths/Program.cs`](../../../dotnet/examples/PlanT.Examples.FailurePaths/Program.cs)
 — deliberately trips every documented failure kind and prints the diagnostics a host should learn
 to read.
 
@@ -97,7 +97,7 @@ effort. A host matches on `Cancelled` exactly like any other `PlanningFailureKin
 ## Run it
 
 ```bash
-dotnet run --project examples/PlanT.Examples.FailurePaths
+dotnet run --project dotnet/examples/PlanT.Examples.FailurePaths
 ```
 
 Each of the four scenarios above prints its `Kind`, its diagnostics, and a short "how to read this"

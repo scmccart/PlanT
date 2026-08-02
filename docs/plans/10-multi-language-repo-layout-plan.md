@@ -101,7 +101,7 @@ old paths and will not trigger).
   pre-move path.
   Depends on: Task 1
 
-- [ ] **Task 6: Decision record and repository guidance**
+- [x] **Task 6: Decision record and repository guidance**
   Write `docs/adr/0004-multi-language-implementations-in-one-repository.md` (context: the
   restart dropped multi-language scope, now reversed; decision: one repo, per-language root
   folders, shared root contract of docs + corpus, per-language CI; consequences: ports track

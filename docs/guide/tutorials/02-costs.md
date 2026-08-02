@@ -1,6 +1,6 @@
 # Tutorial 02: Costs
 
-**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../examples/PlanT.Examples.Firewood/Program.cs)
+**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
 — the planner design's worked trace ([`docs/designs/planner.md` § Worked Trace](../../designs/planner.md#worked-trace)),
 run through the real planner.
 
@@ -33,7 +33,7 @@ guarantee depends on it (see [`docs/designs/planner.md` § Operator Schemas](../
 fixed number — useful when cost depends on *which* object got bound (distance to `?tree`, weight
 of `?log`, current inventory in `state`). This is unit-test territory, not corpus territory (the
 JSON scenario format can't carry a host delegate — see
-[`tests/PlanT.ScenarioTests/FORMAT.md`](../../../tests/PlanT.ScenarioTests/FORMAT.md), `cost`
+[`corpus/FORMAT.md`](../../../corpus/FORMAT.md), `cost`
 field), so there's no runnable example for it here; the contract is what matters:
 
 **The two-phase contract.** A computed cost function is called *twice* per step:
@@ -61,7 +61,7 @@ planning *doesn't* succeed.
 ## Run it
 
 ```bash
-dotnet run --project examples/PlanT.Examples.Firewood
+dotnet run --project dotnet/examples/PlanT.Examples.Firewood
 ```
 
 Expected: a 3-step plan (`GetAxe`, `ChopLog(oak3)`, `MakeFirewood(oak3)`) at total cost 7, plus the

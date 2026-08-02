@@ -1,7 +1,7 @@
 # Quick Start
 
 Install the package, define a world, and get your first plan. This page's code is
-[`examples/PlanT.Examples.QuickStart/Program.cs`](../../examples/PlanT.Examples.QuickStart/Program.cs),
+[`examples/PlanT.Examples.QuickStart/Program.cs`](../../dotnet/examples/PlanT.Examples.QuickStart/Program.cs),
 embedded verbatim (only the file's header comment is replaced by this page's own prose — every
 line of code below is identical). CI builds and runs that example on every change, so if this page
 compiles, it's because the example does.

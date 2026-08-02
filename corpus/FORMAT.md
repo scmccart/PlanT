@@ -1,7 +1,7 @@
 # Scenario Corpus Format
 
 This document specifies the JSON scenario format consumed by `CorpusTests`
-(`tests/PlanT.ScenarioTests/Corpus/**/*.json`). It is written for a contributor adding a case —
+(`corpus/**/*.json`). It is written for a contributor adding a case —
 you should not need to read planner source to author a scenario.
 
 A scenario file fully describes one planning problem — facts, schemas, goal, planner options —

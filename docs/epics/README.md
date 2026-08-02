@@ -2,14 +2,17 @@
 
 The scope contract for PlanT, grounded in
 [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) and the
-[planner design](../design/planner.md). Decomposed from the original PRD (since removed), whose
-GraphPlan/forward-search framing and multi-language scope (TypeScript, Rust ports) were dropped:
-PlanT is a .NET library.
+[planner design](../designs/planner.md). Decomposed from the original PRD (since removed), whose
+GraphPlan/forward-search framing was dropped along with its multi-language scope (TypeScript,
+Rust ports) in the docs-first restart. Epics 01–09 delivered the .NET implementation of that
+restart. Epic 10 deliberately reinstates multi-language scope — recorded in
+[ADR-0004](../adr/0004-multi-language-implementations-in-one-repository.md) — bootstrapping Rust
+and TypeScript skeletons in the same repository; the ports themselves arrive as future epics.
 
 Epics are ordered by dependency and sized so that one epic fits a single design or planning
 session: each file is self-contained, states its dependencies in its intro, and uses the
-vocabulary of the design doc. Epics 01–05 are the core library and must land in order; 06–09
-build on that core.
+vocabulary of the design doc. Epics 01–05 are the .NET core and must land in order; 06–09 build
+on that core; 10 restructures the repository for multi-language work.
 
 | # | Epic | Status | Features | Summary |
 |---|------|--------|----------|---------|
