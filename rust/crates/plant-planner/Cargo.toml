@@ -1,0 +1,9 @@
+[package]
+name = "plant-planner"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+plant-unification = { path = "../plant-unification" }
+plant-fact-store = { path = "../plant-fact-store" }

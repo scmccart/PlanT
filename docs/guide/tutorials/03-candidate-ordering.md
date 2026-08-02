@@ -1,6 +1,6 @@
 # Tutorial 03: Candidate Ordering
 
-**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../examples/PlanT.Examples.Firewood/Program.cs)
+**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
 — the same example as [Tutorial 02](02-costs.md), which has two mature trees, not one.
 
 ## The problem: more than one candidate
@@ -54,14 +54,14 @@ store yields first, backtracks if that branch fails, and returns a valid plan re
 lose without an explicit ordering is **predictability**: which of several equally-valid plans you
 get, and whether two runs of the same domain produce the same trace. That matters for tests (a
 scenario corpus entry with more than one valid plan is a scenario-authoring bug — see
-[`tests/PlanT.ScenarioTests/FORMAT.md`](../../../tests/PlanT.ScenarioTests/FORMAT.md), "Non-goals"),
+[`corpus/FORMAT.md`](../../../corpus/FORMAT.md), "Non-goals"),
 for reproducible debugging traces, and for any UI that shows the plan to a user before it commits
 to a tree to chop.
 
 ## Run it
 
 ```bash
-dotnet run --project examples/PlanT.Examples.Firewood
+dotnet run --project dotnet/examples/PlanT.Examples.Firewood
 ```
 
 The printed plan always resolves `?tree` to `oak3`, and the example's self-check fails loudly if a

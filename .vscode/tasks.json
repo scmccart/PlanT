@@ -9,6 +9,9 @@
                 "build",
                 "PlanT.slnx"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}/dotnet"
+            },
             "group": {
                 "kind": "build",
                 "isDefault": true
@@ -33,6 +36,9 @@
                 "test",
                 "PlanT.slnx"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}/dotnet"
+            },
             "group": {
                 "kind": "test",
                 "isDefault": true
@@ -40,6 +46,83 @@
             "problemMatcher": [
                 "$msCompile"
             ],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": true,
+                "clear": false
+            }
+        },
+        {
+            "label": "rust: build",
+            "type": "shell",
+            "command": "cargo",
+            "args": [
+                "build",
+                "--workspace"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/rust"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": false
+            },
+            "problemMatcher": [
+                "$rustc"
+            ],
+            "presentation": {
+                "echo": true,
+                "reveal": "silent",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": true,
+                "clear": false
+            }
+        },
+        {
+            "label": "rust: test",
+            "type": "shell",
+            "command": "cargo",
+            "args": [
+                "test",
+                "--workspace"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/rust"
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
+            "problemMatcher": [
+                "$rustc"
+            ],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": true,
+                "clear": false
+            }
+        },
+        {
+            "label": "typescript: test",
+            "type": "shell",
+            "command": "deno",
+            "args": [
+                "test"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/typescript"
+            },
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
             "presentation": {
                 "echo": true,
                 "reveal": "always",

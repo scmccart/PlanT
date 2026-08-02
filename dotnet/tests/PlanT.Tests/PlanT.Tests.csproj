@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PlanT\PlanT.csproj" />
+    <ProjectReference Include="..\..\benchmarks\PlanT.Benchmarks\PlanT.Benchmarks.csproj" />
+    <ProjectReference Include="..\PlanT.ScenarioTests\PlanT.ScenarioTests.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SearchEffortTests (Epic 09 Task 2) reuses the Epic 06 corpus as literal data via
+         ScenarioLoader, rather than duplicating the domains here; the corpus files live in the
+         shared root corpus/ directory, so they are linked into this project's own output
+         directory too. -->
+    <Content Include="..\..\..\corpus\**\*.json" Link="Corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\benchmarks\baselines\budgets.json" Link="baselines\budgets.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

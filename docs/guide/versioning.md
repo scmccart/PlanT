@@ -34,7 +34,7 @@ Once `1.0.0` ships, full SemVer applies:
 
 The version policy isn't just a promise in prose — it has a mechanical anchor. Every public symbol
 in `PlanT` is tracked by the [`Microsoft.CodeAnalysis.PublicApiAnalyzers`](https://github.com/dotnet/roslyn-analyzers)
-package (Epic 07 Task 1) via `src/PlanT/PublicAPI.Shipped.txt` and `src/PlanT/PublicAPI.Unshipped.txt`:
+package (Epic 07 Task 1) via `dotnet/src/PlanT/PublicAPI.Shipped.txt` and `dotnet/src/PlanT/PublicAPI.Unshipped.txt`:
 
 - A new public symbol shows up first in `PublicAPI.Unshipped.txt` — the build fails until it's
   declared there, so the surface can never grow by accident.
@@ -58,7 +58,7 @@ already right for it.
 Before tagging a release, the maintainer works through this list:
 
 - **Re-verify [`docs/guide/quick-start.md`](quick-start.md) compiles as written.** The page embeds
-  [`examples/PlanT.Examples.QuickStart/Program.cs`](../../examples/PlanT.Examples.QuickStart/Program.cs)
+  [`examples/PlanT.Examples.QuickStart/Program.cs`](../../dotnet/examples/PlanT.Examples.QuickStart/Program.cs)
   verbatim (modulo the file's header comment); CI already builds and runs that example on every
   change, but a release is the deliberate checkpoint to eyeball the two side by side and catch any
   drift the doc/example duplication (accepted for v1 — see
@@ -67,5 +67,5 @@ Before tagging a release, the maintainer works through this list:
 - **Move `PublicAPI.Unshipped.txt` entries to `PublicAPI.Shipped.txt`.** This file-move *is* the
   release's API diff (see "The mechanical input," above) — review it before moving anything, and
   call out any breaking entries in the release notes' breaking-changes section per the `0.x` policy.
-- **Refresh version numbers.** Bump `VersionPrefix` in `src/PlanT/PlanT.csproj` to match the tag
+- **Refresh version numbers.** Bump `VersionPrefix` in `dotnet/src/PlanT/PlanT.csproj` to match the tag
   being cut, consistent with the SemVer rules on this page.

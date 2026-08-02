@@ -1,0 +1,84 @@
+name: Continuous Integration
+
+# Trigger on pushes to main
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'dotnet/**'
+      - 'corpus/**'
+      - '.github/workflows/dotnet-ci.yml'
+  workflow_dispatch:
+
+# Set minimal permissions
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: 'PlanT.slnx'
+  
+jobs:
+  # Build and test on main branch
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dotnet
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('dotnet/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+            
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
+        
+      - name: Build solution
+        run: |
+          dotnet build ${{ env.SOLUTION_PATH }} \
+            --configuration Release \
+            --no-restore \
+            --verbosity minimal
+            
+      - name: Run tests
+        run: |
+          # coverlet.collector emits invalid IL when instrumenting the Release-optimized
+          # Planner.Plan (InvalidProgramException at test time), so this uses the profiler-based
+          # Microsoft collector instead - do not swap this back to XPlat Code Coverage.
+          dotnet test ${{ env.SOLUTION_PATH }} \
+            --configuration Release \
+            --no-build \
+            --verbosity minimal \
+            --collect:"Code Coverage;Format=cobertura" \
+            --results-directory ./TestResults
+            
+      - name: Generate coverage report
+        run: |
+          dotnet tool install -g dotnet-reportgenerator-globaltool
+          reportgenerator \
+            -reports:"TestResults/**/*.cobertura.xml" \
+            -targetdir:"CoverageReport" \
+            -reporttypes:Html\;TextSummary
+            
+      - name: Display coverage summary
+        run: |
+          echo "## 📊 Code Coverage Summary"
+          if [ -f "CoverageReport/Summary.txt" ]; then
+            cat CoverageReport/Summary.txt
+          else
+            echo "Coverage report not found"
+          fi

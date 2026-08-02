@@ -13,10 +13,10 @@ signal.
 
 Two runs are cited throughout:
 
-- **Hosted CI baseline** — `benchmarks/baselines/benchmark-baseline.json`, produced on a
+- **Hosted CI baseline** — `dotnet/benchmarks/baselines/benchmark-baseline.json`, produced on a
   `ubuntu-latest` GitHub Actions runner (AMD EPYC 7763, 2 logical cores), CI run
   [28894999606](https://github.com/scmccart/PlanT/actions/runs/28894999606). This is the file
-  [`.github/workflows/benchmarks.yml`](../../.github/workflows/benchmarks.yml) compares every
+  [`.github/workflows/dotnet-benchmarks.yml`](../../.github/workflows/dotnet-benchmarks.yml) compares every
   dispatch against.
 - **Local reference machine** — a laptop-class dev machine (Windows 11, Intel Core i7-10875H
   @2.30GHz, 8 physical / 16 logical cores), artifact
@@ -205,10 +205,10 @@ there.
 
 Performance regressions are caught two ways, matching how noisy each signal is.
 
-**Tier 1 — deterministic, every PR.** [`tests/PlanT.Tests/SearchEffortTests.cs`](../../tests/PlanT.Tests/SearchEffortTests.cs)
+**Tier 1 — deterministic, every PR.** [`tests/PlanT.Tests/SearchEffortTests.cs`](../../dotnet/tests/PlanT.Tests/SearchEffortTests.cs)
 asserts `NodesExpanded <= budget` for 10 pinned problems — the Epic 06 corpus domains plus one
 midpoint problem per scaling axis — against budgets committed in
-[`benchmarks/baselines/budgets.json`](../../benchmarks/baselines/budgets.json), each set ~10% above
+[`benchmarks/baselines/budgets.json`](../../dotnet/benchmarks/baselines/budgets.json), each set ~10% above
 its last measured value:
 
 | Problem | Budget |
@@ -232,12 +232,12 @@ actually needs gets flagged for manual tightening rather than quietly rotting. B
 breach is never fixed by editing `budgets.json` in the same PR without justification in the PR
 description — the number is the review artifact.
 
-**Tier 2 — wall-clock and allocation, out-of-band.** [`.github/workflows/benchmarks.yml`](../../.github/workflows/benchmarks.yml)
+**Tier 2 — wall-clock and allocation, out-of-band.** [`.github/workflows/dotnet-benchmarks.yml`](../../.github/workflows/dotnet-benchmarks.yml)
 runs the full BenchmarkDotNet suite on `workflow_dispatch` and a weekly schedule (Monday 06:00 UTC)
 on a pinned `ubuntu-latest` runner, then
-[`benchmarks/compare-baselines.cs`](../../benchmarks/compare-baselines.cs) compares the resulting
+[`benchmarks/compare-baselines.cs`](../../dotnet/benchmarks/compare-baselines.cs) compares the resulting
 JSON artifact against the committed
-[`benchmarks/baselines/benchmark-baseline.json`](../../benchmarks/baselines/benchmark-baseline.json).
+[`dotnet/benchmarks/baselines/benchmark-baseline.json`](../../dotnet/benchmarks/baselines/benchmark-baseline.json).
 A **regression is >50% slower mean time or >30% more allocation on any benchmark** — deliberately
 generous, because hosted-runner noise is real and tier 1 already catches the subtle stuff. A
 benchmark present on only one side of the comparison (like the three new lever pairs above, until

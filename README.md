@@ -1,14 +1,27 @@
 # PlanT
 
-A **lifted backward (regressive) A\* planner over a Prolog-style fact store** for .NET: STRIPS
-operators, unification-based object binding, and GOAP-style costs and performance bounds — one
-engine, not three bolted together. States are immutable fact sets; goals are conjunctive queries;
-operators are lifted (parameterized) actions with preconditions and add/delete effects; the planner
-searches backward from the goal, unifying against operator schemas exactly the way the fact store
-itself resolves queries.
+A **lifted backward (regressive) A\* planner over a Prolog-style fact store**: STRIPS operators,
+unification-based object binding, and GOAP-style costs and performance bounds — one engine, not
+three bolted together. States are immutable fact sets; goals are conjunctive queries; operators
+are lifted (parameterized) actions with preconditions and add/delete effects; the planner searches
+backward from the goal, unifying against operator schemas exactly the way the fact store itself
+resolves queries.
 
-**Zero runtime package dependencies.** `PlanT` has none — everything it needs ships in the base
-class library.
+PlanT is a multi-language library: one design, implemented per language. See
+[ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md) for why.
+
+## Layout
+
+- [`dotnet/`](dotnet/) — the complete, released implementation (epics 01–09). Zero runtime
+  package dependencies — everything it needs ships in the base class library.
+- [`rust/`](rust/) — Cargo workspace skeleton, bootstrapped and buildable, awaiting its port epic.
+- [`typescript/`](typescript/) — Deno skeleton, bootstrapped and buildable, awaiting its port epic.
+- [`docs/`](docs/) — the shared design contract (ADRs, design docs, epics, plans, theory
+  references) every implementation reads and tracks.
+- [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth
+  every language's test suite runs against.
+
+The rest of this README covers the .NET package, PlanT's only released distribution today.
 
 ## Support statement
 
@@ -66,7 +79,7 @@ else
 
 The full walkthrough — including costs, candidate ordering, performance controls, and the
 simulate/validate execution loop — is in [`docs/guide/quick-start.md`](docs/guide/quick-start.md);
-the runnable [`examples/`](examples/) projects back every page and are built and executed by CI on
+the runnable [`examples/`](dotnet/examples/) projects back every page and are built and executed by CI on
 every change.
 
 ## Learning path

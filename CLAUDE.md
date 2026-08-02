@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What PlanT Is
 
-PlanT is a .NET planning library: a **lifted backward (regressive) A\* planner over a Prolog-style fact store**, combining STRIPS representation, Prolog-style unification/storage, and GOAP-style cost-driven search. The unifying idea is **one engine** — the unification machinery the fact store needs is also the planner's inner loop. See [ADR-0001](docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) and the authoritative [planner design](docs/design/planner.md).
+PlanT is a multi-language planning library: a **lifted backward (regressive) A\* planner over a Prolog-style fact store**, combining STRIPS representation, Prolog-style unification/storage, and GOAP-style cost-driven search. The unifying idea is **one engine** — the unification machinery the fact store needs is also the planner's inner loop — implemented once per language against a single, language-agnostic design. See [ADR-0001](docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md), and the authoritative [planner design](docs/designs/planner.md).
 
-The repo is in a **docs-first restart**: the documentation is the contract. CI and `.vscode/tasks.json` expect the code under `src/` and `tests/` at the repo root, with solution `PlanT.slnx`.
+One repository hosts every implementation. `dotnet/` is the complete implementation (epics 01–09); `rust/` and `typescript/` are bootstrapped skeletons awaiting their port epics. All three read the same design contract and scenario corpus at the repo root — see "Repository Layout" below.
+
+The repo is in a **docs-first restart**: the documentation is the contract.
 
 ## Design and Plan Before Code — Non-Negotiable
 
@@ -31,25 +33,40 @@ Reason about planner behavior by executing, not by speculating in prose:
 
 ## Documentation Map
 
-- `docs/adr/` — architecture decision records. ADR-0001 is the foundation.
-- `docs/design/planner.md` — authoritative design: term model (facts are **flat** — no nested compounds, so no occurs check), immutable fact-set states (`result = (state − deletes) ∪ adds`), regressive A\* over goal sets (resolve vs. regress moves, clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate.
-- `docs/epics/` — the scope contract, ordered by dependency. Epics 01–05 (unification → fact store → operator schemas → planner → plan values) are the core and must land in order; 06–09 build on them.
-- `docs/reference/` — **implementation-agnostic theory** (GOAP, STRIPS, unification, FCIS, ROP, make-illegal-states-unrepresentable). Never add PlanT-specific implementation detail here; that belongs in design docs.
+- `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision.
+- `docs/designs/planner.md` — authoritative design, language-agnostic: term model (facts are **flat** — no nested compounds, so no occurs check), immutable fact-set states (`result = (state − deletes) ∪ adds`), regressive A\* over goal sets (resolve vs. regress moves, clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate. Every port implements this same design.
+- `docs/epics/` — the scope contract, ordered by dependency. Epics 01–05 (unification → fact store → operator schemas → planner → plan values) are the .NET core and must land in order; 06–09 build on them; 10 reinstates multi-language scope and bootstraps the Rust/TypeScript skeletons. Future epics carry out the Rust and TypeScript ports.
+- `docs/reference/` — **implementation-agnostic theory** (GOAP, STRIPS, unification, FCIS, ROP, make-illegal-states-unrepresentable). Never add implementation detail here; that belongs in design docs.
+- `corpus/` — the shared, data-driven scenario corpus (`FORMAT.md` + JSON cases). Every language's test suite runs it; it is the single behavioral truth ports are judged against.
 
 ## Architecture Constraints
 
-Strict layering, identical across any future ports: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable.
+Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/` and `corpus/`.
 
-Code architecture follows the three reference patterns:
+Code architecture follows the three reference patterns, translated into each language's own idiom:
 
 - **Functional core, imperative shell** (`docs/reference/imperative-shell-functional-core.md`): the planner/store/unifier are pure computation over immutable values; IO, execution, and replanning triggers belong to the host.
 - **Railway-oriented programming** (`docs/reference/railway-oriented-programming.md`): expected failures are values, not exceptions — e.g., the planner returns a failure result carrying diagnostics (nodes expanded, bound tripped) when limits are exceeded, never throws.
 - **Make illegal states unrepresentable** (`docs/reference/make-illegal-states-unrepresentable.md`): invariants live in type shape where possible (flat facts, ground states, fresh-variable provenance) and in validated construction otherwise (`Cost`, `SchemaSet`); consumers never re-check.
-- Terms/states/plans are immutable values with structural equality. Use derived record hierarchies as the discriminated-union substitute in C#.
+- Terms/states/plans are immutable values with structural equality. Use derived record hierarchies as the discriminated-union substitute in C#, enums/`Result<T, E>` in Rust, and discriminated (tagged) unions with `readonly`/frozen values in TypeScript.
+
+Per ADR-0004: divergence from the shared design in an actual algorithm or contract requires a new or amended ADR; divergence in language idiom (how a discriminated union or a `Result` type is expressed) does not.
+
+## Repository Layout
+
+One repository hosts every implementation:
+
+- `dotnet/` — the complete .NET implementation (epics 01–09): `PlanT.slnx`, `global.json`, `Directory.*.props`, `src/`, `tests/`, `benchmarks/`, `examples/`.
+- `rust/` — Cargo workspace skeleton: `crates/plant-unification`, `crates/plant-fact-store`, `crates/plant-planner`, mirroring the C# layering. Awaiting its port epic.
+- `typescript/` — Deno skeleton: `src/unification`, `src/fact_store`, `src/planner`, `tests/`. Awaiting its port epic.
+- `corpus/` — the shared scenario corpus (`FORMAT.md` plus `Bindings/`, `Domains/`, `Failures/`, `Soundness/`, `Validation/`), the single behavioral truth every language's tests run against.
+- `docs/` — the shared design contract (ADRs, design docs, epics, plans, theory references) at the repo root, read by all three implementations.
 
 ## Build, Test, Format
 
-C# 14 on .NET 10 (`global.json` pins SDK 10.0.301), `TreatWarningsAsErrors`, `latest-recommended` analyzers, artifacts output layout (`artifacts/` not per-project `bin/obj`), central package versions in `Directory.Packages.props` (add `<PackageVersion>` there, version-less `<PackageReference>` in the csproj).
+Each language builds, tests, and formats from its own folder; none of these commands run from the repo root.
+
+**.NET** (from `dotnet/`) — C# 14 on .NET 10 (`global.json` pins SDK 10.0.301), `TreatWarningsAsErrors`, `latest-recommended` analyzers, artifacts output layout (`artifacts/` not per-project `bin/obj`), central package versions in `Directory.Packages.props` (add `<PackageVersion>` there, version-less `<PackageReference>` in the csproj).
 
 ```bash
 dotnet build PlanT.slnx
@@ -58,4 +75,30 @@ dotnet test PlanT.slnx --filter "FullyQualifiedName~UnificationTests"   # single
 dotnet format PlanT.slnx --verify-no-changes                            # CI fails on formatting drift
 ```
 
-PR validation (`.github/workflows/pr-validation.yml`) runs build (warnings as errors), `dotnet format --verify-no-changes`, tests with coverage, and publishes a prerelease NuGet package; it only triggers on `src/**`, `tests/**`, `PlanT.slnx`, `Directory.*.props`, `global.json`, and workflow changes.
+**Rust** (from `rust/`):
+
+```bash
+cargo build --workspace
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
+```
+
+**TypeScript** (from `typescript/`, Deno):
+
+```bash
+deno check
+deno test
+deno fmt --check
+deno lint
+```
+
+Per-language CI (`.github/workflows/dotnet-*.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**` and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` change triggers all three.
+
+## Agent Routing
+
+- **csharp-engineer / csharp-tester** — `dotnet/` production code and tests respectively.
+- **rust-engineer / rust-tester** — `rust/` production code and tests respectively.
+- **typescript-engineer / typescript-tester** — `typescript/` production code and tests respectively.
+- **logician** — formal inspection of algorithm properties (unification correctness, search soundness/completeness, heuristic admissibility, termination), independent of language.
+- **software-architect** — ADRs, epic/design/plan documents, and cross-language design parity; the arbiter of whether a divergence between ports needs a new ADR.

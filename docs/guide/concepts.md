@@ -105,9 +105,9 @@ condition that shares a predicate with some schema's delete list can therefore f
 it pruned, and the search reports `SearchExhausted` for a goal that "obviously" should be
 reachable. See [`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)
 for the mechanism, and
-[`tests/PlanT.ScenarioTests/FORMAT.md`](../../tests/PlanT.ScenarioTests/FORMAT.md#authoring-warning-goals-that-share-a-predicate-with-a-delete-list)
+[`corpus/FORMAT.md`](../../corpus/FORMAT.md#authoring-warning-goals-that-share-a-predicate-with-a-delete-list)
 for the authoring warning and a pinned example
-([`Corpus/Soundness/clobber-conservative-prune.json`](../../tests/PlanT.ScenarioTests/Corpus/Soundness/clobber-conservative-prune.json)).
+([`Corpus/Soundness/clobber-conservative-prune.json`](../../corpus/Soundness/clobber-conservative-prune.json)).
 
 **Unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
 trees, for instance), the store's default candidate enumeration does not promise a stable order

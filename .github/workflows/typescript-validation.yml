@@ -1,0 +1,55 @@
+name: TypeScript Validation
+
+# Trigger on pull requests targeting main branch and on pushes to main
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'typescript/**'
+      - 'corpus/**'
+      - '.github/workflows/typescript-validation.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'typescript/**'
+      - 'corpus/**'
+      - '.github/workflows/typescript-validation.yml'
+
+# Ensure only one workflow runs per ref to prevent resource contention
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Set minimal permissions following principle of least privilege
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: typescript
+
+jobs:
+  validate:
+    name: Check, Test & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.7.4
+
+      - name: Type-check
+        run: deno check
+
+      - name: Run tests
+        run: deno test
+
+      - name: Check formatting
+        run: deno fmt --check
+
+      - name: Run lint
+        run: deno lint

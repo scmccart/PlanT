@@ -389,6 +389,6 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 
 # Test projects: underscored test names (Method_Scenario_Expected) are the idiomatic xUnit
 # convention this repo's test suites use throughout.
-[tests/**.cs]
+[dotnet/tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 

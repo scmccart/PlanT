@@ -1,6 +1,6 @@
 # Tutorial 05: The Execution Loop
 
-**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../examples/PlanT.Examples.Firewood/Program.cs)
+**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
 — the same example as [Tutorials 02](02-costs.md) and [03](03-candidate-ordering.md); this
 tutorial covers its `Simulate` and `Validate` calls at the bottom of the file.
 
@@ -103,7 +103,7 @@ tool for deciding, at any point, whether the loop should keep going or replan.
 ## Run it
 
 ```bash
-dotnet run --project examples/PlanT.Examples.Firewood
+dotnet run --project dotnet/examples/PlanT.Examples.Firewood
 ```
 
 The tail of the output shows the simulated intermediate states, then the `Validate` call against
@@ -117,6 +117,6 @@ You've completed the tutorial progression. From here:
   this series.
 - [`docs/reference/`](../../reference/) — the underlying theory (GOAP, STRIPS, unification) for
   deeper background independent of this implementation.
-- [`examples/PlanT.Examples.BlocksWorld`](../../../examples/PlanT.Examples.BlocksWorld) and
-  [`examples/PlanT.Examples.Kettle`](../../../examples/PlanT.Examples.Kettle) — two more worked
+- [`examples/PlanT.Examples.BlocksWorld`](../../../dotnet/examples/PlanT.Examples.BlocksWorld) and
+  [`examples/PlanT.Examples.Kettle`](../../../dotnet/examples/PlanT.Examples.Kettle) — two more worked
   domains to read once the core loop feels familiar.

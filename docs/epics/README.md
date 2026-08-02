@@ -2,17 +2,20 @@
 
 The scope contract for PlanT, grounded in
 [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) and the
-[planner design](../design/planner.md). Decomposed from the original PRD (since removed), whose
-GraphPlan/forward-search framing and multi-language scope (TypeScript, Rust ports) were dropped:
-PlanT is a .NET library.
+[planner design](../designs/planner.md). Decomposed from the original PRD (since removed), whose
+GraphPlan/forward-search framing was dropped along with its multi-language scope (TypeScript,
+Rust ports) in the docs-first restart. Epics 01–09 delivered the .NET implementation of that
+restart. Epic 10 deliberately reinstates multi-language scope — recorded in
+[ADR-0004](../adr/0004-multi-language-implementations-in-one-repository.md) — bootstrapping Rust
+and TypeScript skeletons in the same repository; the ports themselves arrive as future epics.
 
 Epics are ordered by dependency and sized so that one epic fits a single design or planning
 session: each file is self-contained, states its dependencies in its intro, and uses the
-vocabulary of the design doc. Epics 01–05 are the core library and must land in order; 06–09
-build on that core.
+vocabulary of the design doc. Epics 01–05 are the .NET core and must land in order; 06–09 build
+on that core; 10 restructures the repository for multi-language work.
 
-| # | Epic | Features | Summary |
-|---|------|----------|---------|
+| # | Epic | Status | Features | Summary |
+|---|------|--------|----------|---------|
 | 01 | [Unification Engine](01-unification-engine.md) | Implemented | Term Model · Substitutions and MGU · Standardize-Apart Renaming | The single unification engine that serves both fact-store queries and planner matching |
 | 02 | [Fact Store and Immutable State](02-fact-store.md) | Implemented | Immutable States and Transitions · Indexed Pattern Queries · Host-Controlled Candidate Ordering | Prolog-style indexed fact store over immutable, structurally shared states |
 | 03 | [Operator Schemas and Goals](03-operator-schemas-and-goals.md) | Implemented | Schema Definition · Registration-Time Validation · Action Costs · Goal Expression | STRIPS representation layer with eager validation and per-action costs |
@@ -22,3 +25,4 @@ build on that core.
 | 07 | [.NET Packaging, Examples, and Documentation](07-dotnet-packaging-and-docs.md) | Implemented | NuGet Distribution · Quick-Start and Worked Domains · API Reference and Tutorials | Installable NuGet package with a minutes-to-first-plan learning path |
 | 08 | [Persistent Storage Abstraction](08-persistent-storage.md) | Implemented | Storage Backend Abstraction · State Serialization · Atomic State Updates | Pluggable persistence for world state across restarts (lowest priority) |
 | 09 | [Benchmarking and Performance](09-benchmarking-and-performance.md) | Implemented | Benchmark Suite · Regression Detection · Performance Guidance | Measurement, regression detection, and published scaling guidance |
+| 10 | [Multi-Language Repository Layout](10-multi-language-repo-layout.md) | Implemented | Compartmentalized Repository Layout · .NET Implementation Relocation · Shared Scenario Corpus · Rust Bootstrap · TypeScript (Deno) Bootstrap · Per-Language CI · Development-Process Agents and Skills · Decision Record | Restructures the repo into dotnet/rust/typescript folders with a shared root contract, bootstrapping the Rust and Deno ports |
