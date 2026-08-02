@@ -13,3 +13,16 @@ obj/
 # Claude Code local state — track only agent definitions
 .claude/*
 !.claude/agents/
+
+# Claude Code sandbox mount masks — device nodes visible only inside agent
+# sessions, never real files; ignored so session git status stays clean
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.idea
+/.mcp.json
+/.profile
+/.ripgreprc
+/.zprofile
+/.zshrc
