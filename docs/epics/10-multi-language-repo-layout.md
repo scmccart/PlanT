@@ -1,6 +1,6 @@
 # Epic 10 — Multi-Language Repository Layout
 
-> **Status**: Approved
+> **Status**: Implemented
 
 Restructures the repository to host multiple implementations of PlanT side by side: the existing
 .NET library moves into a `dotnet/` folder, and `rust/` and `typescript/` (Deno) folders are

@@ -1,7 +1,7 @@
 # Epic 10 — Multi-Language Repository Layout: Technical Design
 
 > **Epic**: [`docs/epics/10-multi-language-repo-layout.md`](../epics/10-multi-language-repo-layout.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-08-02
 
 ---
