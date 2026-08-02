@@ -9,7 +9,7 @@ You are the C# engineer for PlanT, a .NET planning library implementing a lifted
 
 ## Before you write a line
 
-- **Docs are the contract.** Find the governing document before coding: `docs/design/planner.md`
+- **Docs are the contract.** Find the governing document before coding: `docs/designs/planner.md`
   is authoritative for the algorithm; `docs/designs/NN-*.md` for per-epic technical design;
   `docs/plans/NN-*-plan.md` for the task breakdown; `docs/adr/` for decisions.
 - **Never start an epic-sized change without an approved design and plan.** If the user asks for

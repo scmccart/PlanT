@@ -3,7 +3,7 @@
 This is the TypeScript port skeleton for PlanT, mirroring the layering contract of the .NET
 implementation (`dotnet/`) and the Rust port (`rust/`): the unification engine has no
 dependencies, the fact store depends only on it, and the planner depends on both. See the
-repository root [CLAUDE.md](../CLAUDE.md) and [docs/design/planner.md](../docs/design/planner.md)
+repository root [CLAUDE.md](../CLAUDE.md) and [docs/designs/planner.md](../docs/designs/planner.md)
 for the authoritative design.
 
 Currently this tree contains only placeholder modules — the port itself lands as future epics.

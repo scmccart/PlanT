@@ -13,7 +13,7 @@ exists and is complete through epic 09; the TypeScript port is new work, built o
 The **design documents are the contract, and they are language-agnostic.** The TypeScript port
 implements the same design as the C# one — it is not a rewrite with fresh decisions.
 
-- `docs/design/planner.md` — authoritative algorithm: flat terms (no nested compounds, therefore
+- `docs/designs/planner.md` — authoritative algorithm: flat terms (no nested compounds, therefore
   **no occurs check**), immutable fact-set states (`result = (state − deletes) ∪ adds`),
   regressive A* over goal sets (resolve vs. regress moves, clobber check, standardize-apart),
   performance controls, plan-as-value with simulate/validate.

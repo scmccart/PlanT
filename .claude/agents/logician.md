@@ -16,7 +16,7 @@ counterexample**, not a paragraph.
 
 Read these before reasoning about any of it:
 
-- `docs/design/planner.md` — authoritative. Term model, immutable fact-set states
+- `docs/designs/planner.md` — authoritative. Term model, immutable fact-set states
   (`result = (state − deletes) ∪ adds`), regressive A* over goal sets (resolve vs. regress moves,
   clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate.
 - `docs/reference/unification.md` — unification theory, including the **silent wrong answer**

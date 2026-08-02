@@ -18,7 +18,7 @@ code.
 | Path | What it is |
 |---|---|
 | `docs/adr/` | Architecture decision records. **ADR-0001** (lifted backward search over a Prolog-style fact store) is the foundation; **0002** bounded search exits are failure values; **0003** pure core package + imperative shell packages. |
-| `docs/design/planner.md` | The authoritative algorithm design. |
+| `docs/designs/planner.md` | The authoritative algorithm design. |
 | `docs/designs/NN-*.md` | Per-epic technical design. |
 | `docs/epics/` | The scope contract, ordered by dependency, indexed in `docs/epics/README.md`. |
 | `docs/plans/NN-*-plan.md` | Implementation plans: feature-slice tasks derived from an approved design. |
