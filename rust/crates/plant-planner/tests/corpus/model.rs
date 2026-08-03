@@ -1,0 +1,120 @@
+//! Serde DTOs mirroring the JSON shape in `corpus/FORMAT.md`, and the domain model
+//! ([`Scenario`], [`Expectation`]) [`crate::validate`] builds from them.
+//!
+//! DTOs are deliberately "dumb": every field is optional at the serde layer (even required ones,
+//! as `Option<String>`) so a missing/null value is a data fact [`crate::validate`] can report with
+//! a precise message, rather than an opaque serde deserialization failure. `deny_unknown_fields`
+//! plus case-sensitive `rename_all = "camelCase"` reject unknown properties and wrong-case
+//! properties at any level, per `corpus/FORMAT.md`'s "Malformed files always fail".
+
+use plant_fact_store::State;
+use plant_planner::{
+    Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind, SchemaValidationErrorKind,
+};
+use plant_unification::GroundFact;
+use serde::Deserialize;
+
+/// The top-level scenario JSON shape (`corpus/FORMAT.md`, "Scenario shape").
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ScenarioDto {
+    pub name: Option<String>,
+    pub description: Option<String>,
+    #[serde(default)]
+    pub facts: Vec<Option<String>>,
+    #[serde(default)]
+    pub schemas: Vec<Option<SchemaDto>>,
+    #[serde(default)]
+    pub goal: Vec<Option<String>>,
+    pub options: Option<OptionsDto>,
+    pub expect: Option<ExpectDto>,
+}
+
+/// A schema entry (`corpus/FORMAT.md`, "Schema shape").
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SchemaDto {
+    pub name: Option<String>,
+    #[serde(default)]
+    pub parameters: Vec<Option<String>>,
+    #[serde(default)]
+    pub preconditions: Vec<Option<String>>,
+    #[serde(default)]
+    pub add: Vec<Option<String>>,
+    #[serde(default)]
+    pub delete: Vec<Option<String>>,
+    pub cost: Option<f64>,
+}
+
+/// The `options` object (`corpus/FORMAT.md`, "Options").
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OptionsDto {
+    pub max_iterations: Option<i64>,
+    pub timeout_ms: Option<i64>,
+    pub max_plan_length: Option<i64>,
+}
+
+/// The `expect` object, before `kind` discriminates its shape (`corpus/FORMAT.md`, "Expectation
+/// kinds").
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ExpectDto {
+    pub kind: Option<String>,
+    pub steps: Option<Vec<Option<String>>>,
+    pub length: Option<i64>,
+    pub total_cost: Option<f64>,
+    pub max_total_cost: Option<f64>,
+    pub failure_kind: Option<String>,
+    pub error_kinds: Option<Vec<Option<String>>>,
+}
+
+/// One fully parsed and validated scenario file: the domain to plan over (`initial_state`,
+/// `schemas`, `goal`, `options`) and the outcome it is expected to produce (`expectation`).
+///
+/// `schemas` is deliberately raw, unregistered [`OperatorSchema`] data — `SchemaSet::create` is
+/// the Task 16 runner's job, not the loader's, so a `schemaRejection` scenario's broken schemas
+/// still load successfully as data (mirrors
+/// `dotnet/tests/PlanT.ScenarioTests/Scenario.cs`).
+#[derive(Debug)]
+pub struct Scenario {
+    pub name: String,
+    pub description: Option<String>,
+    pub initial_state: State,
+    pub schemas: Vec<OperatorSchema>,
+    pub goal: Goal,
+    pub options: PlannerOptions,
+    pub expectation: Expectation,
+}
+
+/// A scenario's expected outcome (mirrors
+/// `dotnet/tests/PlanT.ScenarioTests/Expectation.cs`'s closed hierarchy).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Expectation {
+    /// The planner must return a plan. `steps`, when present, is asserted exactly. Any of
+    /// `length`/`total_cost`/`max_total_cost` present are asserted as properties. At least one of
+    /// the four is always present — [`crate::validate`] rejects a `plan` expectation with none.
+    Plan {
+        /// Exact, ordered, ground plan-step facts, if pinned.
+        steps: Option<Vec<GroundFact>>,
+        /// The expected plan length, if pinned.
+        length: Option<usize>,
+        /// The expected total cost, if pinned.
+        total_cost: Option<Cost>,
+        /// The maximum acceptable total cost, if pinned.
+        max_total_cost: Option<Cost>,
+    },
+    /// The goal already holds in the initial state; the planner must return the empty plan.
+    AlreadySatisfied,
+    /// Planning must fail with exactly this [`PlanningFailureKind`].
+    Failure {
+        /// The exact failure kind expected.
+        failure_kind: PlanningFailureKind,
+    },
+    /// `SchemaSet::create` must fail, its errors carrying at least these
+    /// [`SchemaValidationErrorKind`]s.
+    SchemaRejection {
+        /// The error kinds that must appear among the registration failures.
+        error_kinds: Vec<SchemaValidationErrorKind>,
+    },
+}

@@ -1,0 +1,583 @@
+//! Schema registration: cross-schema validation and the proof-carrying [`SchemaSet`].
+
+use std::collections::HashMap;
+use std::collections::HashSet;
+use std::fmt;
+
+use plant_unification::{Symbol, Term, Variable};
+
+use crate::schema::OperatorSchema;
+
+/// The registration-time semantic rules [`SchemaSet::create`] checks across a whole collection of
+/// schemas — cross-schema invariants no single [`OperatorSchema`] can enforce on itself.
+///
+/// Exhaustive by design: this is a closed, ADR-governed contract (see `docs/adr/0004`), and the
+/// corpus matches kinds by name. Adding a new violation kind is a design change, not an
+/// incremental extension.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SchemaValidationErrorKind {
+    /// A variable in the add list or delete list appears in no parameter and no precondition.
+    UnboundEffectVariable,
+    /// Two schemas share both name and arity (parameter count).
+    DuplicateSchemaSignature,
+    /// A declared parameter appears in no precondition and no effect.
+    UnusedParameter,
+}
+
+/// One registration-time finding from [`SchemaSet::create`]: the offending schema, which rule it
+/// broke, the offending symbol (a variable's or a signature's display form), and a human-readable
+/// message that always ends with a concrete suggested fix.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SchemaValidationError {
+    schema_name: Symbol,
+    kind: SchemaValidationErrorKind,
+    offending_symbol: String,
+    message: String,
+}
+
+impl SchemaValidationError {
+    fn new(
+        schema_name: &Symbol,
+        kind: SchemaValidationErrorKind,
+        offending_symbol: impl Into<String>,
+        message: String,
+    ) -> Self {
+        Self {
+            schema_name: schema_name.clone(),
+            kind,
+            offending_symbol: offending_symbol.into(),
+            message,
+        }
+    }
+
+    /// The name of the schema that broke the rule.
+    #[must_use]
+    pub fn schema_name(&self) -> &str {
+        &self.schema_name
+    }
+
+    /// Which rule was broken.
+    #[must_use]
+    pub fn kind(&self) -> SchemaValidationErrorKind {
+        self.kind
+    }
+
+    /// The offending variable's or signature's display form.
+    #[must_use]
+    pub fn offending_symbol(&self) -> &str {
+        &self.offending_symbol
+    }
+
+    /// A human-readable message that always ends with a concrete suggested fix.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+impl fmt::Display for SchemaValidationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl std::error::Error for SchemaValidationError {}
+
+/// Every [`SchemaValidationError`] produced by one [`SchemaSet::create`] call — the failure side
+/// of that method's `Result`. Always non-empty: a call that finds no violations returns a
+/// successful [`SchemaSet`] instead of this type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SchemaValidationErrors(Vec<SchemaValidationError>);
+
+impl SchemaValidationErrors {
+    /// Wraps `errors` as the non-empty failure side of [`SchemaSet::create`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if `errors` is empty — an internal invariant only [`SchemaSet::create`] can
+    /// violate, never caller-constructible input.
+    pub(crate) fn new(errors: Vec<SchemaValidationError>) -> Self {
+        assert!(
+            !errors.is_empty(),
+            "SchemaValidationErrors must not be constructed empty"
+        );
+        Self(errors)
+    }
+}
+
+impl fmt::Display for SchemaValidationErrors {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let joined = self
+            .0
+            .iter()
+            .map(SchemaValidationError::to_string)
+            .collect::<Vec<_>>()
+            .join("; ");
+        write!(f, "{joined}")
+    }
+}
+
+impl std::error::Error for SchemaValidationErrors {}
+
+impl std::ops::Deref for SchemaValidationErrors {
+    type Target = [SchemaValidationError];
+
+    fn deref(&self) -> &[SchemaValidationError] {
+        &self.0
+    }
+}
+
+impl IntoIterator for SchemaValidationErrors {
+    type Item = SchemaValidationError;
+    type IntoIter = std::vec::IntoIter<SchemaValidationError>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a SchemaValidationErrors {
+    type Item = &'a SchemaValidationError;
+    type IntoIter = std::slice::Iter<'a, SchemaValidationError>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+/// A validated, immutable collection of [`OperatorSchema`]s — the proof-carrying-wrapper rung of
+/// `docs/reference/make-illegal-states-unrepresentable.md`. [`SchemaSet::create`] is the only way
+/// to obtain one, so possessing a `SchemaSet` certifies every schema in it satisfies the
+/// cross-schema invariants (bindable effect variables, unique name/arity signatures, no unused
+/// parameters) with no further definition checks needed at plan time. A bare [`OperatorSchema`] is
+/// unvalidated authoring data; consumers that need the invariants (the planner) accept only a
+/// `SchemaSet`.
+#[derive(Clone, Debug)]
+pub struct SchemaSet {
+    schemas: Vec<OperatorSchema>,
+    by_name_and_arity: HashMap<(String, usize), usize>,
+}
+
+impl SchemaSet {
+    /// Walks every schema in `schemas`, collecting **every** violation of
+    /// [`SchemaValidationErrorKind::UnboundEffectVariable`],
+    /// [`SchemaValidationErrorKind::UnusedParameter`], and
+    /// [`SchemaValidationErrorKind::DuplicateSchemaSignature`] before returning — never failing
+    /// fast — so the host can report every modeling mistake from one call. An empty `schemas` is
+    /// valid and produces an empty `SchemaSet`.
+    ///
+    /// # Errors
+    ///
+    /// Returns every collected [`SchemaValidationError`] as [`SchemaValidationErrors`] if any
+    /// schema violates a cross-schema invariant.
+    pub fn create(
+        schemas: impl IntoIterator<Item = OperatorSchema>,
+    ) -> Result<Self, SchemaValidationErrors> {
+        let schemas: Vec<OperatorSchema> = schemas.into_iter().collect();
+        let mut errors = Vec::new();
+
+        for schema in &schemas {
+            validate_unbound_effect_variables(schema, &mut errors);
+            validate_unused_parameters(schema, &mut errors);
+        }
+
+        validate_duplicate_signatures(&schemas, &mut errors);
+
+        if !errors.is_empty() {
+            return Err(SchemaValidationErrors::new(errors));
+        }
+
+        let mut by_name_and_arity = HashMap::with_capacity(schemas.len());
+        for (index, schema) in schemas.iter().enumerate() {
+            by_name_and_arity.insert(
+                (schema.name().to_string(), schema.parameters().len()),
+                index,
+            );
+        }
+
+        Ok(Self {
+            schemas,
+            by_name_and_arity,
+        })
+    }
+
+    /// Every registered schema, in registration order.
+    #[must_use]
+    pub fn schemas(&self) -> &[OperatorSchema] {
+        &self.schemas
+    }
+
+    /// Looks up a schema by its registration signature. Same-name schemas with different arities
+    /// are legal, Prolog-style, so both `name` and `arity` (parameter count) are required to
+    /// identify one. Returns `None` when no schema was registered under that signature.
+    #[must_use]
+    pub fn get(&self, name: &str, arity: usize) -> Option<&OperatorSchema> {
+        self.by_name_and_arity
+            .get(&(name.to_string(), arity))
+            .map(|&index| &self.schemas[index])
+    }
+}
+
+// Bound-set = parameters ∪ variables appearing in preconditions. Any variable in the add list or
+// delete list outside that set can never be given a value before the effect fires. Each unbound
+// variable is reported once per schema even if it recurs across both effect lists.
+fn validate_unbound_effect_variables(
+    schema: &OperatorSchema,
+    errors: &mut Vec<SchemaValidationError>,
+) {
+    let mut bound: HashSet<Variable> = schema.parameters().iter().cloned().collect();
+    for variable in schema
+        .preconditions()
+        .iter()
+        .flat_map(plant_unification::Fact::args)
+    {
+        if let Term::Variable(v) = variable {
+            bound.insert(v.clone());
+        }
+    }
+
+    let mut reported: HashSet<Variable> = HashSet::new();
+    let effect_variables = schema
+        .add_list()
+        .iter()
+        .chain(schema.delete_list().iter())
+        .flat_map(plant_unification::Fact::args);
+
+    for term in effect_variables {
+        if let Term::Variable(variable) = term {
+            if !bound.contains(variable) && reported.insert(variable.clone()) {
+                errors.push(SchemaValidationError::new(
+                    schema.name_symbol(),
+                    SchemaValidationErrorKind::UnboundEffectVariable,
+                    variable.to_string(),
+                    format!(
+                        "Schema '{}': effect variable '{variable}' appears in no parameter or precondition; \
+                         add it to the parameters or constrain it in a precondition.",
+                        schema.name()
+                    ),
+                ));
+            }
+        }
+    }
+}
+
+// A parameter that never appears in a precondition or either effect list can only ever reach a
+// plan step unbound — it contributes nothing and is very likely a modeling mistake.
+fn validate_unused_parameters(schema: &OperatorSchema, errors: &mut Vec<SchemaValidationError>) {
+    let used: HashSet<Variable> = schema
+        .preconditions()
+        .iter()
+        .chain(schema.add_list().iter())
+        .chain(schema.delete_list().iter())
+        .flat_map(plant_unification::Fact::args)
+        .filter_map(|term| match term {
+            Term::Variable(v) => Some(v.clone()),
+            Term::Constant(_) => None,
+        })
+        .collect();
+
+    for parameter in schema.parameters() {
+        if !used.contains(parameter) {
+            errors.push(SchemaValidationError::new(
+                schema.name_symbol(),
+                SchemaValidationErrorKind::UnusedParameter,
+                parameter.to_string(),
+                format!(
+                    "Schema '{}': parameter '{parameter}' appears in no precondition or effect; \
+                     remove the parameter or use it — it can only ever reach a plan step unbound.",
+                    schema.name()
+                ),
+            ));
+        }
+    }
+}
+
+// Uniqueness key is (name, arity): same-name schemas at different arities are legal overloads,
+// Prolog-style. One error is reported per schema beyond the first seen at a given signature, so a
+// pair sharing a signature yields exactly one finding.
+fn validate_duplicate_signatures(
+    schemas: &[OperatorSchema],
+    errors: &mut Vec<SchemaValidationError>,
+) {
+    let mut seen: HashSet<(String, usize)> = HashSet::new();
+
+    for schema in schemas {
+        let signature = (schema.name().to_string(), schema.parameters().len());
+
+        if !seen.insert(signature.clone()) {
+            let (name, arity) = signature;
+            errors.push(SchemaValidationError::new(
+                schema.name_symbol(),
+                SchemaValidationErrorKind::DuplicateSchemaSignature,
+                format!("{name}/{arity}"),
+                format!(
+                    "Schema '{name}': signature '{name}/{arity}' is already registered by another \
+                     schema; plan steps are identified by name/arity, so rename one or change its \
+                     parameters."
+                ),
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use plant_unification::Fact;
+
+    fn var(name: &str) -> Variable {
+        Variable::new(name).unwrap()
+    }
+
+    fn fact(functor: &str, args: impl IntoIterator<Item = Variable>) -> plant_unification::Fact {
+        Fact::new(functor, args.into_iter().map(Term::Variable)).unwrap()
+    }
+
+    // The planner design's firewood domain, one-parameter form: ChopLog(?tree), pre:
+    // mature(?tree), hasAxe; add: log(?tree), felled(?tree); del: mature(?tree). Valid under
+    // every rule, so it doubles as the "passing schema" fixture across the validation matrix.
+    fn chop_log(name: &str) -> OperatorSchema {
+        let tree = var("tree");
+        OperatorSchema::new(
+            name,
+            [tree.clone()],
+            [fact("mature", [tree.clone()]), fact("hasAxe", [])],
+            [fact("log", [tree.clone()]), fact("felled", [tree.clone()])],
+            [fact("mature", [tree])],
+        )
+        .unwrap()
+    }
+
+    // Same name as ChopLog, but arity 2 — a legal overload, not a duplicate signature, since both
+    // its parameters are actually used (mirrors ChopLog's own validity).
+    fn chop_log_with_axe_parameter() -> OperatorSchema {
+        let tree = var("tree");
+        let axe = var("axe");
+        OperatorSchema::new(
+            "ChopLog",
+            [tree.clone(), axe.clone()],
+            [
+                fact("mature", [tree.clone()]),
+                fact("hasAxe", [axe.clone()]),
+            ],
+            [fact("log", [tree.clone()]), fact("felled", [tree.clone()])],
+            [fact("mature", [tree])],
+        )
+        .unwrap()
+    }
+
+    // Effect variable '?stray' appears in neither the parameters nor the preconditions.
+    fn schema_with_unbound_effect_variable() -> OperatorSchema {
+        let tree = var("tree");
+        let stray = var("stray");
+        OperatorSchema::new(
+            "Careless",
+            [tree.clone()],
+            [fact("mature", [tree])],
+            [fact("marked", [stray])],
+            [],
+        )
+        .unwrap()
+    }
+
+    // Parameter '?unused' is declared but never appears in a precondition or either effect list.
+    fn schema_with_unused_parameter() -> OperatorSchema {
+        let tree = var("tree");
+        let unused = var("unused");
+        OperatorSchema::new(
+            "Wasteful",
+            [tree.clone(), unused],
+            [fact("mature", [tree.clone()])],
+            [fact("felled", [tree])],
+            [],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn create_unbound_effect_variable_passing_schema_succeeds() {
+        assert!(SchemaSet::create([chop_log("ChopLog")]).is_ok());
+    }
+
+    #[test]
+    fn create_unbound_effect_variable_failing_schema_returns_one_error_naming_the_stray_variable() {
+        let errors = SchemaSet::create([schema_with_unbound_effect_variable()]).unwrap_err();
+
+        assert_eq!(errors.len(), 1);
+        let error = &errors[0];
+        assert_eq!(
+            error.kind(),
+            SchemaValidationErrorKind::UnboundEffectVariable
+        );
+        assert_eq!(error.schema_name(), "Careless");
+        assert_eq!(error.offending_symbol(), "?stray");
+        assert!(
+            error
+                .message()
+                .ends_with("add it to the parameters or constrain it in a precondition.")
+        );
+    }
+
+    #[test]
+    fn create_unused_parameter_passing_schema_succeeds() {
+        assert!(SchemaSet::create([chop_log("ChopLog")]).is_ok());
+    }
+
+    #[test]
+    fn create_unused_parameter_failing_schema_returns_one_error_naming_the_unused_parameter() {
+        let errors = SchemaSet::create([schema_with_unused_parameter()]).unwrap_err();
+
+        assert_eq!(errors.len(), 1);
+        let error = &errors[0];
+        assert_eq!(error.kind(), SchemaValidationErrorKind::UnusedParameter);
+        assert_eq!(error.schema_name(), "Wasteful");
+        assert_eq!(error.offending_symbol(), "?unused");
+        assert!(error.message().ends_with(
+            "remove the parameter or use it — it can only ever reach a plan step unbound."
+        ));
+    }
+
+    #[test]
+    fn create_duplicate_signature_passing_schemas_different_arities_are_legal_overloads() {
+        assert!(SchemaSet::create([chop_log("ChopLog"), chop_log_with_axe_parameter()]).is_ok());
+    }
+
+    #[test]
+    fn create_duplicate_signature_failing_schemas_returns_one_error_naming_the_signature() {
+        let errors = SchemaSet::create([chop_log("ChopLog"), chop_log("ChopLog")]).unwrap_err();
+
+        assert_eq!(errors.len(), 1);
+        let error = &errors[0];
+        assert_eq!(
+            error.kind(),
+            SchemaValidationErrorKind::DuplicateSchemaSignature
+        );
+        assert_eq!(error.schema_name(), "ChopLog");
+        assert_eq!(error.offending_symbol(), "ChopLog/1");
+        assert!(
+            error
+                .message()
+                .ends_with("rename one or change its parameters.")
+        );
+    }
+
+    #[test]
+    fn create_three_same_signature_schemas_returns_exactly_two_duplicate_errors() {
+        let errors = SchemaSet::create([
+            chop_log("ChopLog"),
+            chop_log("ChopLog"),
+            chop_log("ChopLog"),
+        ])
+        .unwrap_err();
+
+        assert_eq!(errors.len(), 2);
+        assert!(
+            errors
+                .iter()
+                .all(|e| e.kind() == SchemaValidationErrorKind::DuplicateSchemaSignature)
+        );
+    }
+
+    #[test]
+    fn create_multiple_violations_across_schemas_returns_every_finding_in_one_result() {
+        let errors = SchemaSet::create([
+            schema_with_unbound_effect_variable(),
+            schema_with_unused_parameter(),
+            chop_log("ChopLog"),
+            chop_log("ChopLog"),
+        ])
+        .unwrap_err();
+
+        assert_eq!(errors.len(), 3);
+        let kinds: Vec<_> = errors.iter().map(SchemaValidationError::kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                SchemaValidationErrorKind::UnboundEffectVariable,
+                SchemaValidationErrorKind::UnusedParameter,
+                SchemaValidationErrorKind::DuplicateSchemaSignature,
+            ]
+        );
+    }
+
+    #[test]
+    fn create_empty_collection_succeeds_with_an_empty_schema_set() {
+        let set = SchemaSet::create(Vec::new()).unwrap();
+
+        assert!(set.schemas().is_empty());
+    }
+
+    #[test]
+    fn create_valid_set_round_trips_through_get() {
+        let chop_log = chop_log("ChopLog");
+
+        let set = SchemaSet::create([chop_log.clone()]).unwrap();
+
+        assert_eq!(set.get("ChopLog", 1), Some(&chop_log));
+    }
+
+    #[test]
+    fn create_same_name_different_arity_both_resolve_distinctly_through_get() {
+        let one_arg = chop_log("ChopLog");
+        let two_args = chop_log_with_axe_parameter();
+
+        let set = SchemaSet::create([one_arg.clone(), two_args.clone()]).unwrap();
+
+        assert_eq!(set.get("ChopLog", 1), Some(&one_arg));
+        assert_eq!(set.get("ChopLog", 2), Some(&two_args));
+    }
+
+    #[test]
+    fn get_unregistered_signature_returns_none() {
+        let set = SchemaSet::create([chop_log("ChopLog")]).unwrap();
+
+        assert_eq!(set.get("ChopLog", 99), None);
+        assert_eq!(set.get("Missing", 1), None);
+    }
+
+    #[test]
+    fn schemas_preserves_registration_order() {
+        let a = chop_log("First");
+        let b = chop_log("Second");
+        let c = chop_log("Third");
+
+        let set = SchemaSet::create([a.clone(), b.clone(), c.clone()]).unwrap();
+
+        assert_eq!(set.schemas(), [a, b, c]);
+    }
+
+    // A variable bound only by a precondition (not a parameter) is legal in effects: `?tree` in
+    // `chop_log` is a parameter, but this checks the bound-set is parameters UNION precondition
+    // variables, not parameters alone, by using a variable that is a precondition-only binder.
+    #[test]
+    fn variable_bound_only_by_precondition_is_legal_in_effects() {
+        let tree = var("tree");
+        let schema = OperatorSchema::new(
+            "PreconditionBound",
+            [],
+            [fact("mature", [tree.clone()])],
+            [fact("felled", [tree])],
+            [],
+        )
+        .unwrap();
+
+        assert!(SchemaSet::create([schema]).is_ok());
+    }
+
+    // A parameter used only in effects (never in a precondition) still counts as used — the C#
+    // "used" definition spans preconditions and both effect lists, not preconditions alone.
+    #[test]
+    fn parameter_used_only_in_effects_is_not_reported_as_unused() {
+        let tree = var("tree");
+        let schema = OperatorSchema::new(
+            "EffectOnlyParameter",
+            [tree.clone()],
+            [],
+            [fact("felled", [tree])],
+            [],
+        )
+        .unwrap();
+
+        assert!(SchemaSet::create([schema]).is_ok());
+    }
+}
