@@ -1,0 +1,917 @@
+//! Unit tests for the corpus term parser, DTO strictness, and scenario validation (Task 15).
+//!
+//! The `corpus` module tree lives under `tests/corpus/` so the Task 16 harness (a separate
+//! `[[test]] harness = false` target) can `#[path = "corpus/mod.rs"] mod corpus;` and reuse the
+//! exact same parser/model/validation code this file tests.
+
+#[path = "corpus/mod.rs"]
+mod corpus;
+
+use std::path::Path;
+
+use corpus::model::Expectation;
+use corpus::terms::{parse_fact, parse_ground_fact};
+use corpus::validate::load_scenario_str;
+use plant_planner::{ActionCost, Cost, PlanningFailureKind, SchemaValidationErrorKind};
+use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
+
+fn var(name: &str) -> Term {
+    Term::Variable(Variable::new(name).unwrap())
+}
+
+fn str_const(value: &str) -> Term {
+    Term::Constant(Constant::str(value).unwrap())
+}
+
+// ============================================================================
+// Term parser: constant shapes
+// ============================================================================
+
+#[test]
+fn parse_fact_identifier_argument_returns_string_constant() {
+    let fact = parse_fact("f(abc)").unwrap();
+    assert_eq!(fact, Fact::new("f", [str_const("abc")]).unwrap());
+}
+
+#[test]
+fn parse_fact_integer_argument_returns_long_constant() {
+    let fact = parse_fact("f(42)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("f", [Term::Constant(Constant::from(42_i64))]).unwrap()
+    );
+}
+
+#[test]
+fn parse_fact_decimal_argument_returns_double_constant() {
+    let fact = parse_fact("f(4.5)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("f", [Term::Constant(Constant::double(4.5).unwrap())]).unwrap()
+    );
+}
+
+#[test]
+fn parse_fact_true_argument_returns_bool_constant_true() {
+    let fact = parse_fact("f(true)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("f", [Term::Constant(Constant::from(true))]).unwrap()
+    );
+}
+
+#[test]
+fn parse_fact_false_argument_returns_bool_constant_false() {
+    let fact = parse_fact("f(false)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("f", [Term::Constant(Constant::from(false))]).unwrap()
+    );
+}
+
+#[test]
+fn parse_fact_negative_integer_returns_negative_long_constant() {
+    let fact = parse_fact("cost(-3)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("cost", [Term::Constant(Constant::from(-3_i64))]).unwrap()
+    );
+}
+
+#[test]
+fn parse_fact_negative_decimal_returns_negative_double_constant() {
+    let fact = parse_fact("cost(-4.5)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("cost", [Term::Constant(Constant::double(-4.5).unwrap())]).unwrap()
+    );
+}
+
+#[test]
+fn parse_fact_multi_arg_returns_arguments_in_order() {
+    let fact = parse_fact("at(agent, camp)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("at", [str_const("agent"), str_const("camp")]).unwrap()
+    );
+}
+
+// ============================================================================
+// Term parser: variables
+// ============================================================================
+
+#[test]
+fn parse_fact_variable_argument_returns_variable() {
+    let fact = parse_fact("mature(?tree)").unwrap();
+    assert_eq!(fact, Fact::new("mature", [var("tree")]).unwrap());
+}
+
+#[test]
+fn parse_fact_mixed_variable_and_constant_returns_both() {
+    let fact = parse_fact("owns(?who, axe)").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("owns", [var("who"), str_const("axe")]).unwrap()
+    );
+}
+
+// ============================================================================
+// Term parser: bare zero-arity functors, compounds
+// ============================================================================
+
+#[test]
+fn parse_fact_bare_functor_returns_zero_arity_fact() {
+    let fact = parse_fact("axeAvailable").unwrap();
+    assert_eq!(fact, Fact::new("axeAvailable", []).unwrap());
+}
+
+#[test]
+fn parse_fact_empty_parens_rejected_at_close_paren_position() {
+    // The grammar requires at least one arg once "(" opens.
+    let err = parse_fact("hasAxe()").unwrap_err();
+    assert_eq!(err.input, "hasAxe()");
+    assert_eq!(err.position, 7);
+}
+
+#[test]
+fn parse_fact_nested_compound_rejected_at_inner_paren() {
+    let err = parse_fact("f(g(x))").unwrap_err();
+    assert_eq!(err.input, "f(g(x))");
+    assert_eq!(err.position, 3);
+    assert!(err.expected.to_lowercase().contains("flat"));
+}
+
+// ============================================================================
+// Term parser: whitespace tolerance
+// ============================================================================
+
+#[test]
+fn parse_fact_tolerates_whitespace_around_args_and_commas() {
+    let fact = parse_fact("at( agent , camp )").unwrap();
+    assert_eq!(
+        fact,
+        Fact::new("at", [str_const("agent"), str_const("camp")]).unwrap()
+    );
+}
+
+// ============================================================================
+// Term parser: malformed / unterminated input, position-carrying errors
+// ============================================================================
+
+#[test]
+fn parse_fact_malformed_input_rejected_at_expected_position() {
+    let cases: &[(&str, usize)] = &[
+        ("", 0),
+        ("f(", 2),
+        ("f(a,)", 4),
+        ("f a", 2),
+        ("?", 0),
+        ("f(a) extra", 5),
+        ("f(@)", 2),
+    ];
+
+    for (input, expected_position) in cases {
+        let err = parse_fact(input).unwrap_err();
+        assert_eq!(err.input, *input, "input mismatch for {input:?}");
+        assert_eq!(
+            err.position, *expected_position,
+            "position mismatch for {input:?}"
+        );
+    }
+}
+
+// ============================================================================
+// Term parser: ground facts
+// ============================================================================
+
+#[test]
+fn parse_ground_fact_all_constants_returns_ground_fact() {
+    let ground = parse_ground_fact("at(agent, camp)").unwrap();
+    assert_eq!(ground.functor(), "at");
+    assert_eq!(
+        ground.args(),
+        &[
+            Constant::str("agent").unwrap(),
+            Constant::str("camp").unwrap()
+        ]
+    );
+}
+
+#[test]
+fn parse_ground_fact_zero_arity_returns_ground_fact() {
+    let ground = parse_ground_fact("axeAvailable").unwrap();
+    assert_eq!(ground.functor(), "axeAvailable");
+    assert!(ground.args().is_empty());
+}
+
+#[test]
+fn parse_ground_fact_contains_variable_rejected_at_variable_position() {
+    let err = parse_ground_fact("mature(?tree)").unwrap_err();
+    assert_eq!(err.input, "mature(?tree)");
+    assert_eq!(err.position, 7);
+    assert!(err.expected.contains("?tree"));
+}
+
+// ============================================================================
+// DTO strictness: unknown fields, wrong case, wrong types
+// ============================================================================
+
+#[test]
+fn dto_unknown_top_level_property_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" },
+      "notAField": true
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+}
+
+#[test]
+fn dto_unknown_nested_property_in_expect_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "plan", "step": ["GetAxe"] }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+}
+
+#[test]
+fn dto_wrong_case_property_rejected() {
+    // Case-sensitive camelCase: "Name" (capitalized) is an unknown field, not an alias for "name".
+    let json = r#"
+    {
+      "Name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+}
+
+#[test]
+fn dto_wrong_type_for_cost_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [ { "name": "Foo", "add": ["done"], "cost": "expensive" } ],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+}
+
+#[test]
+fn malformed_json_syntax_rejected() {
+    let json = r#"{ "name": "t", "facts": [""#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+}
+
+// ============================================================================
+// Scenario validation: name rules
+// ============================================================================
+
+fn minimal_scenario(expect_kind: &str, name: &str) -> String {
+    format!(
+        r#"{{
+          "name": "{name}",
+          "facts": [],
+          "schemas": [],
+          "goal": [],
+          "expect": {{ "kind": "{expect_kind}" }}
+        }}"#
+    )
+}
+
+#[test]
+fn scenario_missing_name_rejected() {
+    let json = r#"
+    {
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("name"));
+}
+
+#[test]
+fn scenario_name_not_matching_filename_rejected() {
+    let json = minimal_scenario("alreadySatisfied", "wrong-name");
+
+    let err = load_scenario_str("expected-name.json", "expected-name", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("does not match"));
+}
+
+// ============================================================================
+// Scenario validation: bad term strings (facts, goal), groundness
+// ============================================================================
+
+#[test]
+fn scenario_non_ground_fact_in_facts_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": ["mature(?tree)"],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("?tree"));
+}
+
+#[test]
+fn scenario_malformed_term_in_facts_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": ["f(g(x))"],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("fact"));
+}
+
+#[test]
+fn scenario_malformed_term_in_goal_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": ["f("],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("goal"));
+}
+
+#[test]
+fn scenario_non_ground_step_in_expect_steps_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "plan", "steps": ["ChopLog(?tree)"] }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("expect.steps"));
+}
+
+// ============================================================================
+// Scenario validation: schema shape
+// ============================================================================
+
+#[test]
+fn scenario_schema_missing_name_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [ { "preconditions": ["axeAvailable"], "add": ["hasAxe"] } ],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("name"));
+}
+
+#[test]
+fn scenario_schema_parameter_not_variable_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [ { "name": "Foo", "parameters": ["tree"], "preconditions": [], "add": ["done"] } ],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("must be a '?variable'"));
+}
+
+#[test]
+fn scenario_schema_negative_cost_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": -1 } ],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("cost"));
+}
+
+// ============================================================================
+// Scenario validation: expectation shape
+// ============================================================================
+
+#[test]
+fn scenario_unknown_expectation_kind_rejected() {
+    let json = minimal_scenario("somethingElse", "t");
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(
+        err.detail
+            .to_lowercase()
+            .contains("unknown expectation kind")
+    );
+}
+
+#[test]
+fn scenario_plan_expectation_with_no_fields_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "plan" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(
+        err.detail
+            .to_lowercase()
+            .contains("requires at least one of")
+    );
+}
+
+#[test]
+fn scenario_failure_expectation_missing_failure_kind_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "failure" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("failureKind"));
+}
+
+#[test]
+fn scenario_failure_expectation_unknown_failure_kind_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "failure", "failureKind": "cancelled" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("unknown failurekind"));
+}
+
+#[test]
+fn scenario_schema_rejection_missing_error_kinds_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "schemaRejection" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("errorKinds"));
+}
+
+#[test]
+fn scenario_schema_rejection_empty_error_kinds_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "schemaRejection", "errorKinds": [] }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("errorKinds"));
+}
+
+#[test]
+fn scenario_schema_rejection_unknown_error_kind_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "schemaRejection", "errorKinds": ["totallyMadeUp"] }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("unknown errorkind"));
+}
+
+// ============================================================================
+// Positive: full scenario mapping
+// ============================================================================
+
+#[test]
+fn scenario_full_example_maps_facts_schemas_goal_options_and_expectation() {
+    let json = r#"
+    {
+      "name": "full-example",
+      "description": "The planner design's worked trace.",
+      "facts": ["mature(oak3)", "mature(birch7)", "axeAvailable"],
+      "schemas": [
+        { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+        { "name": "ChopLog", "parameters": ["?tree"],
+          "preconditions": ["mature(?tree)", "hasAxe"],
+          "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+        { "name": "MakeFirewood", "parameters": ["?log"],
+          "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+      ],
+      "goal": ["hasFirewood"],
+      "options": { "maxIterations": 10000 },
+      "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(oak3)", "MakeFirewood(oak3)"], "totalCost": 7 }
+    }
+    "#;
+
+    let scenario = load_scenario_str("full-example.json", "full-example", json).unwrap();
+
+    assert_eq!(scenario.name, "full-example");
+    assert_eq!(
+        scenario.description.as_deref(),
+        Some("The planner design's worked trace.")
+    );
+
+    assert_eq!(scenario.initial_state.len(), 3);
+    assert!(
+        scenario
+            .initial_state
+            .contains(&GroundFact::new("mature", [Constant::str("oak3").unwrap()]).unwrap())
+    );
+    assert!(
+        scenario
+            .initial_state
+            .contains(&GroundFact::new("axeAvailable", []).unwrap())
+    );
+
+    assert_eq!(scenario.schemas.len(), 3);
+    let get_axe = &scenario.schemas[0];
+    assert_eq!(get_axe.name(), "GetAxe");
+    match get_axe.cost() {
+        ActionCost::Static(cost) => assert_eq!(*cost, Cost::new(2.0).unwrap()),
+        ActionCost::Computed(_) => panic!("expected Static"),
+    }
+
+    let chop_log = &scenario.schemas[1];
+    assert_eq!(chop_log.name(), "ChopLog");
+    assert_eq!(chop_log.parameters(), [Variable::new("tree").unwrap()]);
+    match chop_log.cost() {
+        ActionCost::Static(cost) => assert_eq!(*cost, Cost::new(4.0).unwrap()),
+        ActionCost::Computed(_) => panic!("expected Static"),
+    }
+
+    assert_eq!(
+        scenario.goal.conditions(),
+        [Fact::new("hasFirewood", []).unwrap()]
+    );
+
+    assert_eq!(scenario.options.max_iterations(), Some(10_000));
+    assert_eq!(scenario.options.timeout(), None);
+    assert_eq!(scenario.options.max_plan_length(), None);
+
+    match scenario.expectation {
+        Expectation::Plan {
+            steps,
+            length,
+            total_cost,
+            max_total_cost,
+        } => {
+            let steps = steps.expect("expected steps to be present");
+            assert_eq!(
+                steps,
+                vec![
+                    GroundFact::new("GetAxe", []).unwrap(),
+                    GroundFact::new("ChopLog", [Constant::str("oak3").unwrap()]).unwrap(),
+                    GroundFact::new("MakeFirewood", [Constant::str("oak3").unwrap()]).unwrap(),
+                ]
+            );
+            assert_eq!(total_cost, Some(Cost::new(7.0).unwrap()));
+            assert_eq!(length, None);
+            assert_eq!(max_total_cost, None);
+        }
+        other => panic!("expected Expectation::Plan, got {other:?}"),
+    }
+}
+
+#[test]
+fn scenario_no_options_uses_library_defaults() {
+    let json = minimal_scenario("alreadySatisfied", "t");
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+
+    let defaults = plant_planner::PlannerOptions::default();
+    assert_eq!(scenario.options.max_iterations(), defaults.max_iterations());
+    assert_eq!(scenario.options.timeout(), defaults.timeout());
+    assert_eq!(
+        scenario.options.max_plan_length(),
+        defaults.max_plan_length()
+    );
+}
+
+#[test]
+fn scenario_partial_options_defaults_omitted_fields() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "options": { "timeoutMs": 500 },
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+
+    assert_eq!(
+        scenario.options.timeout(),
+        Some(std::time::Duration::from_millis(500))
+    );
+    assert_eq!(
+        scenario.options.max_iterations(),
+        plant_planner::PlannerOptions::default().max_iterations()
+    );
+    assert_eq!(scenario.options.max_plan_length(), None);
+}
+
+// ============================================================================
+// Scenario validation: negative option/length fields always fail (never clamp to 0)
+// ============================================================================
+
+#[test]
+fn scenario_negative_max_iterations_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "options": { "maxIterations": -5 },
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("options.maxIterations"));
+    assert!(err.detail.contains("-5"));
+    assert!(err.detail.to_lowercase().contains("non-negative"));
+}
+
+#[test]
+fn scenario_negative_timeout_ms_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "options": { "timeoutMs": -100 },
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("options.timeoutMs"));
+    assert!(err.detail.contains("-100"));
+    assert!(err.detail.to_lowercase().contains("non-negative"));
+}
+
+#[test]
+fn scenario_negative_max_plan_length_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "options": { "maxPlanLength": -3 },
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("options.maxPlanLength"));
+    assert!(err.detail.contains("-3"));
+    assert!(err.detail.to_lowercase().contains("non-negative"));
+}
+
+#[test]
+fn scenario_negative_expect_length_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "plan", "length": -1 }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("expect.length"));
+    assert!(err.detail.contains("-1"));
+    assert!(err.detail.to_lowercase().contains("non-negative"));
+}
+
+#[test]
+fn scenario_zero_valued_option_and_length_fields_are_accepted() {
+    // 0 is a legal value for every one of these fields (e.g. maxIterations: 0 is a valid, if
+    // useless, bound) — only negative values are rejected.
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "options": { "maxIterations": 0, "timeoutMs": 0, "maxPlanLength": 0 },
+      "expect": { "kind": "plan", "length": 0 }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+
+    assert_eq!(scenario.options.max_iterations(), Some(0));
+    assert_eq!(
+        scenario.options.timeout(),
+        Some(std::time::Duration::from_millis(0))
+    );
+    assert_eq!(scenario.options.max_plan_length(), Some(0));
+
+    match scenario.expectation {
+        Expectation::Plan { length, .. } => assert_eq!(length, Some(0)),
+        other => panic!("expected Expectation::Plan, got {other:?}"),
+    }
+}
+
+#[test]
+fn scenario_schema_rejection_expectation_multiple_kinds_returns_all_kinds_in_order() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "schemaRejection", "errorKinds": ["unboundEffectVariable", "unusedParameter"] }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+
+    match scenario.expectation {
+        Expectation::SchemaRejection { error_kinds } => assert_eq!(
+            error_kinds,
+            vec![
+                SchemaValidationErrorKind::UnboundEffectVariable,
+                SchemaValidationErrorKind::UnusedParameter,
+            ]
+        ),
+        other => panic!("expected Expectation::SchemaRejection, got {other:?}"),
+    }
+}
+
+#[test]
+fn scenario_failure_expectation_maps_every_known_failure_kind() {
+    let cases = [
+        ("searchExhausted", PlanningFailureKind::SearchExhausted),
+        (
+            "iterationLimitReached",
+            PlanningFailureKind::IterationLimitReached,
+        ),
+        ("timeoutReached", PlanningFailureKind::TimeoutReached),
+    ];
+
+    for (raw, expected) in cases {
+        let json = format!(
+            r#"{{
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": {{ "kind": "failure", "failureKind": "{raw}" }}
+            }}"#
+        );
+
+        let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+        match scenario.expectation {
+            Expectation::Failure { failure_kind } => assert_eq!(failure_kind, expected),
+            other => panic!("expected Expectation::Failure, got {other:?}"),
+        }
+    }
+}
+
+// ============================================================================
+// Positive: every real corpus file parses and validates successfully
+// ============================================================================
+
+#[test]
+fn every_real_corpus_file_loads_successfully() {
+    let corpus_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../corpus");
+    assert!(
+        corpus_root.is_dir(),
+        "expected corpus directory at {}",
+        corpus_root.display()
+    );
+
+    let files = collect_json_files(&corpus_root);
+    assert!(
+        !files.is_empty(),
+        "expected at least one corpus scenario file"
+    );
+
+    let mut failures = Vec::new();
+    for file in &files {
+        if let Err(err) = corpus::validate::load_scenario_file(file) {
+            failures.push(format!("{}: {err}", file.display()));
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "the following real corpus files failed to load:\n{}",
+        failures.join("\n")
+    );
+}
+
+fn collect_json_files(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return files;
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files.extend(collect_json_files(&path));
+        } else if path.extension().is_some_and(|ext| ext == "json") {
+            files.push(path);
+        }
+    }
+
+    files.sort();
+    files
+}

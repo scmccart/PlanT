@@ -1,0 +1,419 @@
+//! Scenario validation: turns the raw [`crate::model`] DTOs into a validated
+//! [`crate::model::Scenario`], or a [`ScenarioLoadError`] naming the file and the violated rule.
+//!
+//! Ports `dotnet/tests/PlanT.ScenarioTests/ScenarioLoader.cs`: every "malformed files always
+//! fail" rule in `corpus/FORMAT.md` is enforced here, and nowhere silently skipped.
+
+use std::fs;
+use std::path::Path;
+
+use plant_fact_store::State;
+use plant_planner::{
+    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind,
+    SchemaValidationErrorKind,
+};
+use plant_unification::{Fact, GroundFact, Term, Variable};
+use serde_json;
+
+pub use super::error::ScenarioLoadError;
+use super::model::{ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto};
+use super::terms;
+
+/// Reads and parses the scenario at `path`. The scenario's declared `name` must equal the file's
+/// name without extension (`corpus/FORMAT.md`: "`name` not matching the file's name").
+///
+/// # Errors
+///
+/// Returns [`ScenarioLoadError`] if the file could not be read, parsed, or validated.
+pub fn load_scenario_file(path: &Path) -> Result<Scenario, ScenarioLoadError> {
+    let display_path = path.display().to_string();
+    let json = fs::read_to_string(path)
+        .map_err(|_| ScenarioLoadError::new(display_path.clone(), "the file could not be read"))?;
+    let expected_name = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or_default()
+        .to_string();
+
+    load_scenario_str(&display_path, &expected_name, &json)
+}
+
+/// Parses `json` as a scenario, requiring its declared `name` to equal `expected_name`. Exposed
+/// separately from [`load_scenario_file`] so deserialization and validation are unit-testable
+/// without touching disk; `path` is carried only for error messages.
+///
+/// # Errors
+///
+/// Returns [`ScenarioLoadError`] if the JSON is malformed or fails validation.
+pub fn load_scenario_str(
+    path: &str,
+    expected_name: &str,
+    json: &str,
+) -> Result<Scenario, ScenarioLoadError> {
+    let dto: ScenarioDto = serde_json::from_str(json)
+        .map_err(|err| ScenarioLoadError::new(path, format!("malformed JSON: {err}")))?;
+
+    build(path, expected_name, dto)
+}
+
+fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, ScenarioLoadError> {
+    let name = match dto.name {
+        Some(name) if !name.trim().is_empty() => name,
+        _ => return Err(ScenarioLoadError::new(path, "'name' is required")),
+    };
+
+    if name != expected_name {
+        return Err(ScenarioLoadError::new(
+            path,
+            format!("declared name '{name}' does not match the file name '{expected_name}'"),
+        ));
+    }
+
+    let facts = build_facts(path, &dto.facts)?;
+    let schemas = build_schemas(path, &dto.schemas)?;
+    let goal = build_goal(path, &dto.goal)?;
+    let options = build_options(path, dto.options)?;
+    let expectation = build_expectation(path, dto.expect)?;
+
+    Ok(Scenario {
+        name,
+        description: dto.description,
+        initial_state: State::from_facts(facts),
+        schemas,
+        goal,
+        options,
+        expectation,
+    })
+}
+
+fn build_facts(path: &str, raw: &[Option<String>]) -> Result<Vec<GroundFact>, ScenarioLoadError> {
+    raw.iter()
+        .map(|text| parse_ground_fact_or_throw(path, "fact", text.as_ref()))
+        .collect()
+}
+
+fn build_goal(path: &str, raw: &[Option<String>]) -> Result<Goal, ScenarioLoadError> {
+    let conditions: Vec<Fact> = raw
+        .iter()
+        .map(|text| parse_fact_or_throw(path, "goal condition", text.as_ref()))
+        .collect::<Result<_, _>>()?;
+    Ok(Goal::of(conditions))
+}
+
+fn build_schemas(
+    path: &str,
+    raw: &[Option<SchemaDto>],
+) -> Result<Vec<OperatorSchema>, ScenarioLoadError> {
+    raw.iter()
+        .map(|dto| build_schema(path, dto.as_ref()))
+        .collect()
+}
+
+fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, ScenarioLoadError> {
+    let dto = dto.ok_or_else(|| ScenarioLoadError::new(path, "a schema entry is null"))?;
+
+    let name = match &dto.name {
+        Some(name) if !name.trim().is_empty() => name.clone(),
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                "a schema is missing its 'name'",
+            ));
+        }
+    };
+
+    let parameters: Vec<Variable> = dto
+        .parameters
+        .iter()
+        .map(|token| parse_parameter(path, &name, token.as_ref()))
+        .collect::<Result<_, _>>()?;
+    let preconditions = build_fact_list(path, &name, "precondition", &dto.preconditions)?;
+    let add_list = build_fact_list(path, &name, "add", &dto.add)?;
+    let delete_list = build_fact_list(path, &name, "delete", &dto.delete)?;
+    let cost = parse_schema_cost(path, &name, dto.cost)?;
+
+    let schema = OperatorSchema::new(&name, parameters, preconditions, add_list, delete_list)
+        .map_err(|err| ScenarioLoadError::new(path, format!("schema '{name}': {err}")))?;
+
+    Ok(match cost {
+        Some(cost) => schema.with_cost(ActionCost::Static(cost)),
+        None => schema,
+    })
+}
+
+fn parse_parameter(
+    path: &str,
+    schema_name: &str,
+    token: Option<&String>,
+) -> Result<Variable, ScenarioLoadError> {
+    let token = token.ok_or_else(|| {
+        ScenarioLoadError::new(
+            path,
+            format!("schema '{schema_name}': a parameter entry is null; expected a '?variable'"),
+        )
+    })?;
+
+    // Parameters are bare "?name" tokens, not full term strings; wrapping in a synthetic
+    // one-argument fact reuses the term parser's grammar (and its positioned errors) instead of
+    // re-implementing variable lexing here. "p" (not "_") because a functor must start with a
+    // letter — mirrors the C# loader's approach exactly.
+    let wrapped = terms::parse_fact(&format!("p({token})")).map_err(|err| {
+        ScenarioLoadError::new(
+            path,
+            format!("schema '{schema_name}': parameter '{token}' is not a valid variable ({err})"),
+        )
+    })?;
+
+    match wrapped.args() {
+        [Term::Variable(variable)] => Ok(variable.clone()),
+        _ => Err(ScenarioLoadError::new(
+            path,
+            format!(
+                "schema '{schema_name}': parameter '{token}' must be a '?variable', not a constant"
+            ),
+        )),
+    }
+}
+
+fn build_fact_list(
+    path: &str,
+    schema_name: &str,
+    list_kind: &str,
+    raw: &[Option<String>],
+) -> Result<Vec<Fact>, ScenarioLoadError> {
+    raw.iter()
+        .map(|text| {
+            parse_fact_or_throw(
+                path,
+                &format!("schema '{schema_name}' {list_kind}"),
+                text.as_ref(),
+            )
+        })
+        .collect()
+}
+
+fn parse_schema_cost(
+    path: &str,
+    schema_name: &str,
+    value: Option<f64>,
+) -> Result<Option<Cost>, ScenarioLoadError> {
+    parse_optional_cost(path, &format!("schema '{schema_name}'"), value)
+}
+
+fn parse_ground_fact_or_throw(
+    path: &str,
+    context: &str,
+    text: Option<&String>,
+) -> Result<GroundFact, ScenarioLoadError> {
+    let text = text.ok_or_else(|| {
+        ScenarioLoadError::new(
+            path,
+            format!("a {context} entry is null; expected a term string"),
+        )
+    })?;
+
+    terms::parse_ground_fact(text)
+        .map_err(|err| ScenarioLoadError::new(path, format!("{context} '{text}': {err}")))
+}
+
+fn parse_fact_or_throw(
+    path: &str,
+    context: &str,
+    text: Option<&String>,
+) -> Result<Fact, ScenarioLoadError> {
+    let text = text.ok_or_else(|| {
+        ScenarioLoadError::new(
+            path,
+            format!("a {context} entry is null; expected a term string"),
+        )
+    })?;
+
+    terms::parse_fact(text)
+        .map_err(|err| ScenarioLoadError::new(path, format!("{context} '{text}': {err}")))
+}
+
+fn parse_optional_cost(
+    path: &str,
+    context: &str,
+    value: Option<f64>,
+) -> Result<Option<Cost>, ScenarioLoadError> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+
+    Cost::new(value).map(Some).map_err(|err| {
+        ScenarioLoadError::new(path, format!("{context}: cost {value} is invalid ({err})"))
+    })
+}
+
+fn build_options(path: &str, dto: Option<OptionsDto>) -> Result<PlannerOptions, ScenarioLoadError> {
+    let options = PlannerOptions::default();
+    let Some(dto) = dto else {
+        return Ok(options);
+    };
+
+    let options = match dto.max_iterations {
+        Some(value) => options.with_max_iterations(Some(non_negative_u64(
+            path,
+            "options.maxIterations",
+            value,
+        )?)),
+        None => options,
+    };
+    let options = match dto.timeout_ms {
+        Some(value) => options.with_timeout(Some(std::time::Duration::from_millis(
+            non_negative_u64(path, "options.timeoutMs", value)?,
+        ))),
+        None => options,
+    };
+    let options = match dto.max_plan_length {
+        Some(value) => options.with_max_plan_length(Some(non_negative_usize(
+            path,
+            "options.maxPlanLength",
+            value,
+        )?)),
+        None => options,
+    };
+
+    Ok(options)
+}
+
+/// Converts a DTO integer field to `u64`, rejecting negative values loudly rather than clamping
+/// them to `0` — a silent clamp would rewrite a malformed scenario's meaning (e.g. a negative
+/// `maxIterations` would quietly become "no iterations at all") instead of failing it, violating
+/// `corpus/FORMAT.md`'s "malformed files always fail".
+fn non_negative_u64(path: &str, field: &str, value: i64) -> Result<u64, ScenarioLoadError> {
+    u64::try_from(value)
+        .map_err(|_| ScenarioLoadError::new(path, format!("{field}: {value} must be non-negative")))
+}
+
+/// As [`non_negative_u64`], but for `usize`-valued fields (`maxPlanLength`, `expect.length`).
+fn non_negative_usize(path: &str, field: &str, value: i64) -> Result<usize, ScenarioLoadError> {
+    usize::try_from(value)
+        .map_err(|_| ScenarioLoadError::new(path, format!("{field}: {value} must be non-negative")))
+}
+
+fn build_expectation(path: &str, dto: Option<ExpectDto>) -> Result<Expectation, ScenarioLoadError> {
+    let dto = match dto {
+        Some(dto)
+            if dto
+                .kind
+                .as_deref()
+                .is_some_and(|kind| !kind.trim().is_empty()) =>
+        {
+            dto
+        }
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                "'expect' is required and must declare a 'kind'",
+            ));
+        }
+    };
+
+    match dto.kind.as_deref().unwrap_or_default() {
+        "plan" => build_expect_plan(path, dto),
+        "alreadySatisfied" => Ok(Expectation::AlreadySatisfied),
+        "failure" => build_expect_failure(path, &dto),
+        "schemaRejection" => build_expect_schema_rejection(path, dto),
+        other => Err(ScenarioLoadError::new(
+            path,
+            format!("unknown expectation kind '{other}'"),
+        )),
+    }
+}
+
+fn build_expect_plan(path: &str, dto: ExpectDto) -> Result<Expectation, ScenarioLoadError> {
+    let steps = match dto.steps {
+        None => None,
+        Some(raw) => Some(
+            raw.iter()
+                .map(|text| parse_ground_fact_or_throw(path, "expect.steps", text.as_ref()))
+                .collect::<Result<Vec<_>, _>>()?,
+        ),
+    };
+
+    let total_cost = parse_optional_cost(path, "expect.totalCost", dto.total_cost)?;
+    let max_total_cost = parse_optional_cost(path, "expect.maxTotalCost", dto.max_total_cost)?;
+    let length = dto
+        .length
+        .map(|value| non_negative_usize(path, "expect.length", value))
+        .transpose()?;
+
+    if steps.is_none() && length.is_none() && total_cost.is_none() && max_total_cost.is_none() {
+        return Err(ScenarioLoadError::new(
+            path,
+            "expect.kind 'plan' requires at least one of 'steps', 'length', 'totalCost', or 'maxTotalCost'",
+        ));
+    }
+
+    Ok(Expectation::Plan {
+        steps,
+        length,
+        total_cost,
+        max_total_cost,
+    })
+}
+
+fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, ScenarioLoadError> {
+    let failure_kind = match dto.failure_kind.as_deref() {
+        Some(kind) if !kind.trim().is_empty() => kind,
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                "expect.kind 'failure' requires 'failureKind'",
+            ));
+        }
+    };
+
+    let failure_kind = match failure_kind {
+        "searchExhausted" => PlanningFailureKind::SearchExhausted,
+        "iterationLimitReached" => PlanningFailureKind::IterationLimitReached,
+        "timeoutReached" => PlanningFailureKind::TimeoutReached,
+        other => {
+            return Err(ScenarioLoadError::new(
+                path,
+                format!("unknown failureKind '{other}'"),
+            ));
+        }
+    };
+
+    Ok(Expectation::Failure { failure_kind })
+}
+
+fn build_expect_schema_rejection(
+    path: &str,
+    dto: ExpectDto,
+) -> Result<Expectation, ScenarioLoadError> {
+    let raw_kinds = match dto.error_kinds {
+        Some(kinds) if !kinds.is_empty() => kinds,
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                "expect.kind 'schemaRejection' requires a non-empty 'errorKinds'",
+            ));
+        }
+    };
+
+    let error_kinds = raw_kinds
+        .iter()
+        .map(|raw| parse_error_kind(path, raw.as_ref()))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(Expectation::SchemaRejection { error_kinds })
+}
+
+fn parse_error_kind(
+    path: &str,
+    raw: Option<&String>,
+) -> Result<SchemaValidationErrorKind, ScenarioLoadError> {
+    match raw.map(String::as_str) {
+        Some("unboundEffectVariable") => Ok(SchemaValidationErrorKind::UnboundEffectVariable),
+        Some("duplicateSchemaSignature") => Ok(SchemaValidationErrorKind::DuplicateSchemaSignature),
+        Some("unusedParameter") => Ok(SchemaValidationErrorKind::UnusedParameter),
+        other => Err(ScenarioLoadError::new(
+            path,
+            format!("unknown errorKind '{}'", other.unwrap_or("null")),
+        )),
+    }
+}

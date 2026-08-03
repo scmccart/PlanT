@@ -204,7 +204,7 @@ construction (CI path filters).
   token, exact-cap plan length legal, and `assert_send_sync` across the crate's public types.
   Depends on: Task 13
 
-- [ ] **Task 15: Corpus term parser and scenario model**
+- [x] **Task 15: Corpus term parser and scenario model**
   In `plant-planner/tests/corpus/` (shared by the Task 16 harness): the recursive-descent
   term parser for the FORMAT.md grammar (flat terms only, `?var`, lexical-shape constants
   with negatives, bare zero-arity functors with `f()` rejected, whitespace tolerance,
