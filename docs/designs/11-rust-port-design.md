@@ -201,6 +201,10 @@ Per the repo's railway convention and its Rust translation
   functor), same eager site, different channel; the crates never panic on caller-constructible
   input. Internal invariant breaks (ungrounded term at solution extraction) are
   `unreachable!("planner bug: …")` — the analog of C#'s `InvalidOperationException("Planner bug: …")`.
+- (Amended during implementation) `Cost: Add` panics if the sum overflows to infinity —
+  the analog of C#'s throw when the planner wraps an overflowed total in `new Cost(...)`.
+  Documented under `# Panics`; unreachable at realistic cost scales. The std `Add` trait
+  offers no `Result` channel, and saturating would silently corrupt totals.
 - **Cancellation and timeout are failure values** (`Cancelled`/`TimeoutReached` kinds with full
   diagnostics), never panics — ADR-0002 verbatim.
 - Error *production* stays at the boundaries named above; nothing maps or wraps errors across

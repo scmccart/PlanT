@@ -1,13 +1,18 @@
-//! Placeholder crate for the regressive A* planner layer.
+//! The regressive A* planner layer: costs, operator schemas, and (in later tasks) the fact-store
+//! goal, plan, and search machinery built on top of them.
 //!
 //! Depends structurally on both `plant-unification` and `plant-fact-store`, per the layering
-//! contract in ADR-0001 and `docs/designs/planner.md`. This is a skeleton crate; the port itself
-//! is a future epic.
+//! contract in ADR-0001 and `docs/designs/planner.md`.
+//!
+//! ## What lives here
+//!
+//! - [`cost`] — [`cost::Cost`], a validated finite non-negative cost amount.
+//! - [`schema`] — [`schema::ActionCost`] (static or host-computed cost, under a documented
+//!   two-phase evaluation contract) and [`schema::OperatorSchema`] (one lifted STRIPS action
+//!   definition: name, parameters, preconditions, add/delete lists, and cost).
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn placeholder() {
-        assert_eq!(1 + 1, 2);
-    }
-}
+pub mod cost;
+pub mod schema;
+
+pub use cost::{Cost, CostError};
+pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};

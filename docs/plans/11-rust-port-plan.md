@@ -125,7 +125,7 @@ construction (CI path filters).
   but never equality, and `assert_send_sync`.
   Depends on: Task 5
 
-- [ ] **Task 9: Costs and operator schemas**
+- [x] **Task 9: Costs and operator schemas**
   In `plant-planner`: the `Cost` newtype (`Copy`; `Cost::new -> Result<_, CostError>`
   rejecting NaN/∞/negative; `Eq`/`Ord` via `total_cmp`, `Hash` via `to_bits`; `Cost::ZERO`,
   `Add`), `ActionCost { Static, Computed(Arc<dyn Fn(&Substitution, &State) -> Cost + Send + Sync>) }`
