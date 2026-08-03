@@ -80,7 +80,7 @@ construction (CI path filters).
   `Display` renders `{?x ↦ oak3}` notation.
   Depends on: Task 3
 
-- [ ] **Task 5: Unifier — MGU with the silent-wrong-answer suite**
+- [x] **Task 5: Unifier — MGU with the silent-wrong-answer suite**
   Implement `unify_terms` and `unify_facts` (`#[must_use]`, `Option<Substitution>`, Robinson
   minus occurs check, functor+arity gate, left-to-right threading of the substitution through
   argument pairs). Done: the worked-examples table from the unification reference passes

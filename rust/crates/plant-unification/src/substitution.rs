@@ -151,12 +151,9 @@ impl Substitution {
     /// Extends this substitution with `variable ↦ term`, returning a new value; this instance —
     /// and any other value sharing structure with it — is untouched.
     ///
-    /// Restricted to the crate: only the unifier (a later task) may call this, and only with an
-    /// already-walked (unbound) variable, which keeps every stored chain finite and rules out
-    /// cycles like `{?x↦?y, ?y↦?x}`.
-    // Not yet called: the unifier (a later task) is the sole intended caller; test code within
-    // this crate uses it directly as the seam until then.
-    #[allow(dead_code)]
+    /// Restricted to the crate: only the unifier may call this, and only with an already-walked
+    /// (unbound) variable, which keeps every stored chain finite and rules out cycles like
+    /// `{?x↦?y, ?y↦?x}`.
     #[must_use]
     pub(crate) fn bind(&self, variable: Variable, term: Term) -> Self {
         Self(Some(Arc::new(Node {
