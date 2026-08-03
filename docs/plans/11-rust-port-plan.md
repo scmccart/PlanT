@@ -163,7 +163,7 @@ construction (CI path filters).
   empty-goal semantics, first-solution short-circuit.
   Depends on: Task 8
 
-- [ ] **Task 12: Plan values — steps, plans, simulate, validate**
+- [x] **Task 12: Plan values — steps, plans, simulate, validate**
   Implement `PlanStep` (ground by type: `Arc<[Constant]>` arguments, `Arc<[GroundFact]>`
   lists, `Cost`), `Plan` (`steps`, `goal`, `total_cost`, `is_empty`, `Display` as
   `"GetAxe → ChopLog(oak3)"` / `"∅ (goal already satisfied)"`),

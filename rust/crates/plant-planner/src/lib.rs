@@ -14,14 +14,19 @@
 //!   registration of [`schema::OperatorSchema`]s, plus its collect-all validation error types.
 //! - [`goal`] — [`goal::Goal`], an existential conjunction of facts checked against a fact-store
 //!   state (lazy backtracking enumeration of satisfying substitutions).
+//! - [`plan`] — [`plan::PlanStep`]/[`plan::Plan`] (plan values), [`plan::SimulationTrace`]/
+//!   [`plan::SimulationFailure`] (the [`plan::Plan::simulate`] outcome), and
+//!   [`plan::PlanValidity`] (the [`plan::Plan::validate`] outcome).
 
 pub mod cost;
 pub mod goal;
+pub mod plan;
 pub mod schema;
 pub mod schema_set;
 
 pub use cost::{Cost, CostError};
 pub use goal::Goal;
+pub use plan::{Plan, PlanStep, PlanValidity, SimulationFailure, SimulationTrace};
 pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};
 pub use schema_set::{
     SchemaSet, SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors,
