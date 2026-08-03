@@ -10,9 +10,15 @@
 //! - [`schema`] — [`schema::ActionCost`] (static or host-computed cost, under a documented
 //!   two-phase evaluation contract) and [`schema::OperatorSchema`] (one lifted STRIPS action
 //!   definition: name, parameters, preconditions, add/delete lists, and cost).
+//! - [`schema_set`] — [`schema_set::SchemaSet`], the proof-carrying, cross-schema-validated
+//!   registration of [`schema::OperatorSchema`]s, plus its collect-all validation error types.
 
 pub mod cost;
 pub mod schema;
+pub mod schema_set;
 
 pub use cost::{Cost, CostError};
 pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};
+pub use schema_set::{
+    SchemaSet, SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors,
+};

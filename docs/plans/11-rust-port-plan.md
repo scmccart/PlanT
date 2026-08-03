@@ -138,7 +138,7 @@ construction (CI path filters).
   copies), and cost-excluded equality.
   Depends on: Task 6, Task 8
 
-- [ ] **Task 10: Schema registration — SchemaSet with collect-all validation**
+- [x] **Task 10: Schema registration — SchemaSet with collect-all validation**
   Implement `SchemaValidationError` (`schema_name`, exhaustive
   `SchemaValidationErrorKind { UnboundEffectVariable, DuplicateSchemaSignature, UnusedParameter }`,
   `offending_symbol`, `message` ending in a concrete suggested fix), the non-empty-by-
