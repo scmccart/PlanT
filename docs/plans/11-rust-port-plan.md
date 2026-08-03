@@ -101,7 +101,7 @@ construction (CI path filters).
   the concurrency test passes (N threads × M renamings yield pairwise-distinct generations).
   Depends on: Task 5
 
-- [ ] **Task 7: Unification property laws and crate conventions**
+- [x] **Task 7: Unification property laws and crate conventions**
   Add the `proptest` dev-dependency suite to `plant-unification`: mgu idempotence
   (`σ(σ(t)) == σ(t)`), apply-mgu-equalizes, unify symmetry up to renaming, and
   most-generality probes, each with at least two generation strategies (ground-heavy and

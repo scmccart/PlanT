@@ -367,6 +367,14 @@ mod tests {
             ),
             None
         );
+        assert_eq!(
+            unify_terms_checked(
+                &Term::Constant(Constant::double(1.0).unwrap()),
+                &Term::Constant(Constant::str("1").unwrap()),
+                &Substitution::EMPTY
+            ),
+            None
+        );
     }
 
     #[test]

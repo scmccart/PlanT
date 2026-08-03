@@ -458,6 +458,34 @@ mod tests {
     }
 
     #[test]
+    fn equality_follows_walked_resolution_not_literal_binding_shape() {
+        // {?x ↦ ?y, ?y ↦ a} and {?y ↦ a, ?x ↦ a} bind ?x to different literal terms (?y vs a)
+        // but both walk ?x to the same resolved term `a`, and bind the same variable set — they
+        // must compare equal via the walked-resolution definition of `PartialEq`.
+        let x = var("x");
+        let y = var("y");
+        let a = constant_term("a");
+
+        let indirect = Substitution::EMPTY
+            .bind(x.clone(), Term::Variable(y.clone()))
+            .bind(y.clone(), a.clone());
+        let direct = Substitution::EMPTY.bind(y, a.clone()).bind(x, a);
+
+        assert_eq!(indirect, direct);
+    }
+
+    #[test]
+    fn unbound_walked_variable_is_not_equal_to_a_different_unbound_walked_variable() {
+        // {?x ↦ ?y} (y left unbound) vs {?x ↦ ?z}: ?x resolves to two different unbound
+        // variables, so these must NOT be equal even though both bind exactly one variable.
+        let x = var("x");
+        let a = Substitution::EMPTY.bind(x.clone(), variable_term("y"));
+        let b = Substitution::EMPTY.bind(x, variable_term("z"));
+
+        assert_ne!(a, b);
+    }
+
+    #[test]
     fn different_variable_sets_are_not_equal() {
         let a = Substitution::EMPTY.bind(var("x"), constant_term("oak3"));
         let b = Substitution::EMPTY.bind(var("y"), constant_term("oak3"));
