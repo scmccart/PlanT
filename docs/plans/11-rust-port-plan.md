@@ -69,7 +69,7 @@ construction (CI path filters).
   `Display` renders `mature(?tree)` / bare functors for zero arity.
   Depends on: Task 2
 
-- [ ] **Task 4: Substitution — Arc cons chain with walk and apply**
+- [x] **Task 4: Substitution — Arc cons chain with walk and apply**
   Implement `Substitution` as the design's `Arc` cons chain: `EMPTY`/`Default`, `walk`
   (dereference chains to a constant or unbound variable, no path compression), `apply_term`,
   `apply_fact` (returning a cheap clone when nothing changed), `get` (one hop), `len`,

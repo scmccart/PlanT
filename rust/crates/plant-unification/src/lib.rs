@@ -8,7 +8,9 @@
 //! realizes.
 
 pub mod fact;
+pub mod substitution;
 pub mod term;
 
 pub use fact::{Fact, GroundFact};
+pub use substitution::Substitution;
 pub use term::{Constant, Symbol, Term, TermError, Variable};
