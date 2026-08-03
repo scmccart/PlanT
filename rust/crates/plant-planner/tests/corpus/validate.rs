@@ -27,8 +27,12 @@ use super::terms;
 /// Returns [`ScenarioLoadError`] if the file could not be read, parsed, or validated.
 pub fn load_scenario_file(path: &Path) -> Result<Scenario, ScenarioLoadError> {
     let display_path = path.display().to_string();
-    let json = fs::read_to_string(path)
-        .map_err(|_| ScenarioLoadError::new(display_path.clone(), "the file could not be read"))?;
+    let json = fs::read_to_string(path).map_err(|io_error| {
+        ScenarioLoadError::new(
+            display_path.clone(),
+            format!("the file could not be read: {io_error}"),
+        )
+    })?;
     let expected_name = path
         .file_stem()
         .and_then(|stem| stem.to_str())

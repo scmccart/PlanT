@@ -1,5 +1,5 @@
-//! The regressive A* planner layer: costs, operator schemas, and (in later tasks) the fact-store
-//! goal, plan, and search machinery built on top of them.
+//! The regressive A* planner layer: costs, operator schemas, goals, plan values, and the
+//! regressive search machinery built on top of them.
 //!
 //! Depends structurally on both `plant-unification` and `plant-fact-store`, per the layering
 //! contract in ADR-0001 and `docs/designs/planner.md`.
