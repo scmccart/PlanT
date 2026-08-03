@@ -45,3 +45,43 @@ pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};
 pub use schema_set::{
     SchemaSet, SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors,
 };
+
+#[cfg(test)]
+mod send_sync_tests {
+    // One comprehensive `Send + Sync` check across every public type this crate exports —
+    // concurrent hosts (e.g. a server fielding planning calls from multiple worker threads) need
+    // every value the crate hands back, and every value they can construct to hand in, to cross
+    // thread boundaries freely. Individual modules also assert `Send + Sync` locally for the
+    // types they own (`Goal` in `goal.rs`, the `planner`/`options` outcome and config types); this
+    // test is the crate-wide net that catches a type added or changed without that check.
+    use super::*;
+
+    fn assert_send_sync<T: Send + Sync>() {}
+
+    #[test]
+    fn every_public_type_is_send_and_sync() {
+        assert_send_sync::<Cost>();
+        assert_send_sync::<CostError>();
+        assert_send_sync::<ActionCost>();
+        assert_send_sync::<OperatorSchema>();
+        assert_send_sync::<SchemaShapeError>();
+        assert_send_sync::<SchemaValidationError>();
+        assert_send_sync::<SchemaValidationErrorKind>();
+        assert_send_sync::<SchemaValidationErrors>();
+        assert_send_sync::<SchemaSet>();
+        assert_send_sync::<Goal>();
+        assert_send_sync::<Plan>();
+        assert_send_sync::<PlanStep>();
+        assert_send_sync::<PlanValidity>();
+        assert_send_sync::<SimulationTrace>();
+        assert_send_sync::<SimulationFailure>();
+        assert_send_sync::<PlannerOptions>();
+        assert_send_sync::<CancellationToken>();
+        assert_send_sync::<SystemClock>();
+        assert_send_sync::<PlanningHeuristic>();
+        assert_send_sync::<PlanningSuccess>();
+        assert_send_sync::<PlanningFailure>();
+        assert_send_sync::<PlanningDiagnostics>();
+        assert_send_sync::<PlanningFailureKind>();
+    }
+}

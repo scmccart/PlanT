@@ -896,6 +896,10 @@ mod tests {
         assert_eq!(steps[2].delete_list(), [gfact("log", &["oak3"])]);
 
         assert_eq!(success.diagnostics().closest_goal_set().len(), 0);
+        // On success, ClosestGoalSet stays empty but ClosestPartialPlanLength reports the
+        // returned plan's own step count — the solution node IS the best node reached (mirrors
+        // C#'s `Plan_SuccessDiagnostics_WorkedTrace_ReportsSolutionLengthAndEmptyGoalSet`).
+        assert_eq!(success.diagnostics().closest_partial_plan_length(), 3);
     }
 
     // --- clobber pruning ---
@@ -1033,6 +1037,23 @@ mod tests {
         assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
     }
 
+    #[test]
+    fn search_exhausted_with_no_length_cap_reports_plan_length_bound_pruned_false() {
+        // Distinctness the design requires: exhaustion with no length cap in play means
+        // "provably no plan", not "no plan within an artificial cap" — the flag must read false
+        // here, unlike the capped-exhaustion case below (mirrors C#'s
+        // `Plan_SearchExhausted_WithNoLengthCap_ReportsPlanLengthBoundPrunedFalse`).
+        let state = firewood_initial_state();
+        let schemas = firewood_schemas();
+        let goal = Goal::of([fact("hasCabin", vec![])]);
+        let options = PlannerOptions::default();
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
+        assert!(!failure.diagnostics().plan_length_bound_pruned());
+    }
+
     // --- iteration limit ---
 
     #[test]
@@ -1072,6 +1093,39 @@ mod tests {
         assert_eq!(failure.kind(), PlanningFailureKind::TimeoutReached);
     }
 
+    // A `Clock` test double with no real waiting: `now()` returns `start + 0ms, start + 1ms,
+    // start + 2ms, ...` on successive calls, one call per loop iteration's timeout check (`start`
+    // itself is established by one extra call before the loop begins), so a caller can predict
+    // exactly how many iterations it takes to cross a given timeout — mirrors C#'s
+    // `SteppingTimeProvider` and `Plan_TimeoutElapses_ReturnsTimeoutReachedWithNoRealWaiting`.
+    struct SteppingClock(std::sync::atomic::AtomicU64, std::time::Instant);
+    impl Clock for SteppingClock {
+        fn now(&self) -> std::time::Instant {
+            self.1 + Duration::from_millis(self.0.fetch_add(1, AtomicOrdering::Relaxed))
+        }
+    }
+
+    #[test]
+    fn timeout_trips_after_exactly_the_predicted_number_of_expansions_with_no_real_waiting() {
+        // One `now()` call establishes `start`; from then on, exactly one more call happens per
+        // loop iteration's timeout check (`max_iterations` is disabled so it never
+        // short-circuits first). Iteration k's check reads `start + k` ms, so a 3ms budget trips
+        // at k = 3 — i.e. after exactly 2 nodes have already been popped and expanded.
+        let state = firewood_initial_state();
+        let schemas = firewood_schemas();
+        let goal = firewood_goal();
+        let clock = Arc::new(SteppingClock(AtomicU64::new(0), std::time::Instant::now()));
+        let options = PlannerOptions::default()
+            .with_max_iterations(None)
+            .with_timeout(Some(Duration::from_millis(3)))
+            .with_clock(clock);
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::TimeoutReached);
+        assert_eq!(failure.diagnostics().nodes_expanded(), 2);
+    }
+
     // --- cancellation ---
 
     #[test]
@@ -1087,6 +1141,25 @@ mod tests {
 
         assert_eq!(failure.kind(), PlanningFailureKind::Cancelled);
         assert_eq!(failure.diagnostics().nodes_expanded(), 0);
+    }
+
+    #[test]
+    fn pre_cancelled_token_and_zero_max_iterations_reports_cancelled_pinning_checkpoint_order() {
+        // A host's explicit cancellation always outranks a passive bound reached at the same
+        // instant — cancellation is checked first at the per-iteration checkpoint (mirrors C#'s
+        // `Plan_PreCancelledTokenAndMaxIterationsZero_ReturnsCancelled_PinningCheckpointOrder`).
+        let state = State::empty();
+        let schemas = firewood_schemas();
+        let goal = firewood_goal();
+        let token = CancellationToken::new();
+        token.cancel();
+        let options = PlannerOptions::default()
+            .with_max_iterations(Some(0))
+            .with_cancellation(token);
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::Cancelled);
     }
 
     // --- max plan length ---

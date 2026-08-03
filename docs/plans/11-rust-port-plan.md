@@ -192,7 +192,7 @@ construction (CI path filters).
   identical plans, twice) all pass.
   Depends on: Task 10, Task 12
 
-- [ ] **Task 14: Performance controls, diagnostics, and failure values**
+- [x] **Task 14: Performance controls, diagnostics, and failure values**
   Complete the ADR-0002 surface: `PlanningDiagnostics` (unsigned fields, best-node tracking
   updated on every push — lower `h`, ties by lower `f`), exhaustive `PlanningFailureKind`,
   `PlanningFailure` (`Display` + `std::error::Error`) and `PlanningSuccess`, the pinned
