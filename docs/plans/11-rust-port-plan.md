@@ -45,7 +45,7 @@ construction (CI path filters).
   Done: all four gates pass on the (still-placeholder) workspace with the new lint policy
   active, and `cargo metadata` shows resolver 3 and the MSRV.
 
-- [ ] **Task 2: Term model — symbols, constants, variables**
+- [x] **Task 2: Term model — symbols, constants, variables**
   In `plant-unification`: `Symbol` (newtype over `Arc<str>`, non-empty/non-whitespace,
   `Deref<Target = str>`), the closed enums `Term { Constant, Variable }` and
   `Constant { Str, Long, Double, Bool }` (finite-`Double` invariant; infallible `From<i64>`/
