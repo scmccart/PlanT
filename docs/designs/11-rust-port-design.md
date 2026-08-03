@@ -75,7 +75,10 @@ Workspace changes (all in `rust/`):
 Cross-cutting conventions, applied throughout and stated once here:
 
 - Every public value type derives `Clone, Debug, PartialEq, Eq`; `Hash` where set/map
-  membership needs it; `Copy` only for small plain data (`Cost`, `FunctorKey`). `Debug`/
+  membership needs it; `Copy` only for small plain data (`Cost`). (Amended during
+  implementation: `FunctorKey` was listed here as `Copy`, but it holds a `Symbol` — an
+  `Arc<str>` newtype — which cannot be `Copy`; it is `Clone` only. Internal type, no API
+  impact.) `Debug`/
   `Display` render the reference notation (`mature(?tree)`, `?tree#17`) for diagnostics; not a
   stable machine format.
 - Pure combinators are `#[must_use]`.

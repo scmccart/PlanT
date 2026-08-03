@@ -111,7 +111,7 @@ construction (CI path filters).
   `missing_docs` under the gates).
   Depends on: Task 6
 
-- [ ] **Task 8: Fact store — CoW states, indexed queries, candidate ordering**
+- [x] **Task 8: Fact store — CoW states, indexed queries, candidate ordering**
   In `plant-fact-store`: `pub(crate) FunctorKey`, `QueryMatch`, the `CandidateOrdering`
   newtype (`Arc<dyn Fn(&GroundFact, &GroundFact) -> Ordering + Send + Sync>`), and `State`
   with `Arc` copy-on-write buckets exactly as the design's table specifies: `empty()`/
