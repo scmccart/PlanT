@@ -174,8 +174,6 @@ impl Variable {
     ///
     /// Restricted to the crate: only renaming machinery may mint a non-zero generation, which
     /// preserves the invariant that publicly constructed variables are always generation 0.
-    // Not yet called: standardize-apart renaming (a later task) is the sole intended caller.
-    #[allow(dead_code)]
     pub(crate) fn with_generation(name: Symbol, generation: u64) -> Self {
         Self { name, generation }
     }

@@ -8,11 +8,13 @@
 //! realizes.
 
 pub mod fact;
+pub mod rename;
 pub mod substitution;
 pub mod term;
 pub mod unify;
 
 pub use fact::{Fact, GroundFact};
+pub use rename::Renaming;
 pub use substitution::Substitution;
 pub use term::{Constant, Symbol, Term, TermError, Variable};
 pub use unify::{unify_facts, unify_terms};

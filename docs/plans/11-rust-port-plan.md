@@ -91,7 +91,7 @@ construction (CI path filters).
   (`θ'.apply(a) == θ'.apply(b)`) holds as an extra assert over every successful case.
   Depends on: Task 4
 
-- [ ] **Task 6: Renaming — standardize-apart with global freshness**
+- [x] **Task 6: Renaming — standardize-apart with global freshness**
   Implement `Renaming::fresh()` with `&mut self` `rename`/`apply_term`/`apply_fact`, the
   per-instance original↦fresh cache, generations minted from a global `AtomicU64`
   (relaxed `fetch_add`) through the `pub(crate)` `Variable` path, and re-renaming replacing
