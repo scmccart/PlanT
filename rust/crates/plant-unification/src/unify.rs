@@ -121,6 +121,15 @@ mod tests {
     }
 
     #[test]
+    fn negative_zero_and_positive_zero_double_constants_unify_with_no_binding() {
+        let negative_zero = Term::Constant(Constant::double(-0.0).unwrap());
+        let positive_zero = Term::Constant(Constant::double(0.0).unwrap());
+        let result =
+            unify_terms_checked(&negative_zero, &positive_zero, &Substitution::EMPTY).unwrap();
+        assert_eq!(result, Substitution::EMPTY);
+    }
+
+    #[test]
     fn worked_example_distinct_constants_fail() {
         let result = unify_terms_checked(
             &const_term("oak3"),

@@ -74,6 +74,13 @@ impl Constant {
 
     /// Builds a floating-point constant from `value`.
     ///
+    /// Normalizes `-0.0` to `0.0`: `Eq`/`Hash` on `Double` compare via `f64::to_bits`, which
+    /// (unlike `==`) distinguishes the two zero bit patterns. Without normalization,
+    /// `Double(-0.0)` and `Double(0.0)` — numerically equal, `-0.0 == 0.0` — would compare
+    /// unequal and hash differently, silently splitting one fact bucket into two. The .NET
+    /// reference uses standard `double` equality, under which `-0.0 == 0.0`, so this
+    /// normalization keeps port parity (see `Cost::new`, which normalizes for the same reason).
+    ///
     /// # Errors
     ///
     /// Returns [`TermError::NonFiniteDouble`] if `value` is `NaN` or infinite.
@@ -81,6 +88,7 @@ impl Constant {
         if !value.is_finite() {
             return Err(TermError::NonFiniteDouble { value });
         }
+        let value = if value == 0.0 { 0.0 } else { value };
         Ok(Self::Double(value))
     }
 }
@@ -390,6 +398,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn double_constant_normalizes_negative_zero() {
+        let negative_zero = Constant::double(-0.0).unwrap();
+        let positive_zero = Constant::double(0.0).unwrap();
+        assert_eq!(negative_zero, positive_zero);
+        assert_eq!(hash_of(&negative_zero), hash_of(&positive_zero));
+        assert_eq!(negative_zero.to_string(), "0");
     }
 
     #[test]
