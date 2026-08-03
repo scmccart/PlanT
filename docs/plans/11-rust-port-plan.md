@@ -152,7 +152,7 @@ construction (CI path filters).
   exact reporting.
   Depends on: Task 9
 
-- [ ] **Task 11: Goals — existential conjunction over states**
+- [x] **Task 11: Goals — existential conjunction over states**
   Implement `Goal::of(impl IntoIterator<Item = Fact>)` (infallible; empty goal legal),
   `conditions()`, lazy `satisfy(&State) -> impl Iterator<Item = Substitution> + '_` (the
   backtracking left-to-right fold over `State::matches`, threading each condition's extended
