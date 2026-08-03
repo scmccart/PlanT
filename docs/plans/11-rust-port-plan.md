@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/11-rust-port.md`](../epics/11-rust-port.md)
 > **Design**: [`docs/designs/11-rust-port-design.md`](../designs/11-rust-port-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

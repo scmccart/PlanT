@@ -1,6 +1,6 @@
 # Epic 11 — Rust Port
 
-> **Status**: Approved
+> **Status**: Implemented
 
 Ports the PlanT library to Rust: the unification engine, fact store, operator schemas and goals,
 regressive planner, and plan values land in the `rust/` Cargo workspace bootstrapped by Epic 10,

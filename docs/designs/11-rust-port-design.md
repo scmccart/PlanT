@@ -1,7 +1,7 @@
 # Epic 11 — Rust Port: Technical Design
 
 > **Epic**: [`docs/epics/11-rust-port.md`](../epics/11-rust-port.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-08-02
 
 ---
@@ -204,7 +204,11 @@ Per the repo's railway convention and its Rust translation
 - (Amended during implementation) `Cost: Add` panics if the sum overflows to infinity —
   the analog of C#'s throw when the planner wraps an overflowed total in `new Cost(...)`.
   Documented under `# Panics`; unreachable at realistic cost scales. The std `Add` trait
-  offers no `Result` channel, and saturating would silently corrupt totals.
+  offers no `Result` channel, and saturating would silently corrupt totals. Beyond this and
+  the planner-bug `unreachable!` sites, the crates contain a handful of internal
+  `.expect(...)` calls on already-validated invariants (e.g. rebuilding a `Symbol` from a
+  validated name, `SimulationTrace` non-emptiness) — each locally documented with a
+  `# Panics` rationale and none reachable from caller-constructible input.
 - **Cancellation and timeout are failure values** (`Cancelled`/`TimeoutReached` kinds with full
   diagnostics), never panics — ADR-0002 verbatim.
 - Error *production* stays at the boundaries named above; nothing maps or wraps errors across
