@@ -217,7 +217,7 @@ construction (CI path filters).
   rule, and (for lexical problems) position.
   Depends on: Task 3, Task 9
 
-- [ ] **Task 16: Corpus runner — full conformance green, repo docs updated**
+- [x] **Task 16: Corpus runner — full conformance green, repo docs updated**
   The libtest-mimic harness (`[[test]] harness = false`): resolve
   `{CARGO_MANIFEST_DIR}/../../../corpus`, walk `**/*.json` in ordinal order, one named trial
   per file (`area::case-name`), the two meta-trials (corpus non-empty; every required area
