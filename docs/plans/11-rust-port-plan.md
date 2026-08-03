@@ -36,7 +36,7 @@ construction (CI path filters).
 
 ## Task List
 
-- [ ] **Task 1: Workspace hardening**
+- [x] **Task 1: Workspace hardening**
   Apply the design's workspace changes: `resolver = "3"`, `rust-version = "1.85"` in
   `[workspace.package]`, the `[workspace.lints]` table (`unsafe_code = "forbid"`,
   `missing_docs = "warn"`, `clippy::pedantic = "warn"` at priority −1) with
