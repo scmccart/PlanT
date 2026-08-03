@@ -176,7 +176,7 @@ construction (CI path filters).
   reporting, and simulate/validate never mutating inputs.
   Depends on: Task 9, Task 11
 
-- [ ] **Task 13: Planner core — regressive A\* with resolve, regress, clobber**
+- [x] **Task 13: Planner core — regressive A\* with resolve, regress, clobber**
   Implement `PlannerOptions` (`#[non_exhaustive]`, `Default`, `with_*` setters, fields per
   the design's table including `Arc<dyn Clock>` and `CancellationToken`), the `Clock` trait +
   `SystemClock`, the `CancellationToken` newtype, the `PlanningHeuristic` alias with

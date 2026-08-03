@@ -17,16 +17,30 @@
 //! - [`plan`] — [`plan::PlanStep`]/[`plan::Plan`] (plan values), [`plan::SimulationTrace`]/
 //!   [`plan::SimulationFailure`] (the [`plan::Plan::simulate`] outcome), and
 //!   [`plan::PlanValidity`] (the [`plan::Plan::validate`] outcome).
+//! - [`heuristics`] — pluggable search-ordering heuristics, including the documented default
+//!   [`heuristics::unsatisfied_condition_count`].
+//! - [`options`] — [`options::PlannerOptions`] (per-call bounds/heuristic/ordering/clock),
+//!   [`options::Clock`]/[`options::SystemClock`], and [`options::CancellationToken`].
+//! - [`planner`] — [`planner::plan`], the regressive A* search itself, plus its outcome types
+//!   ([`planner::PlanningSuccess`], [`planner::PlanningFailure`], [`planner::PlanningDiagnostics`],
+//!   [`planner::PlanningFailureKind`]).
 
 pub mod cost;
 pub mod goal;
+pub mod heuristics;
+pub mod options;
 pub mod plan;
+pub mod planner;
 pub mod schema;
 pub mod schema_set;
 
 pub use cost::{Cost, CostError};
 pub use goal::Goal;
+pub use options::{CancellationToken, Clock, PlannerOptions, PlanningHeuristic, SystemClock};
 pub use plan::{Plan, PlanStep, PlanValidity, SimulationFailure, SimulationTrace};
+pub use planner::{
+    PlanningDiagnostics, PlanningFailure, PlanningFailureKind, PlanningSuccess, plan,
+};
 pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};
 pub use schema_set::{
     SchemaSet, SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors,

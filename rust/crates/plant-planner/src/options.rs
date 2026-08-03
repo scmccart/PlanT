@@ -1,0 +1,383 @@
+//! Per-call planner configuration: bounds, heuristic, candidate ordering, clock, and cancellation.
+
+use std::fmt;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use plant_fact_store::{CandidateOrdering, State};
+use plant_unification::{Fact, Substitution};
+
+use crate::heuristics;
+
+/// A pluggable search-ordering strategy: given the conditions still open at a search node, the
+/// bindings accumulated so far, and the initial state the plan must start from, estimates how far
+/// that node is from a solution. Higher values mean "farther"; `0.0` means "looks solved".
+///
+/// Host contract, documented rather than policed (a misbehaving implementation degrades search
+/// ordering, never soundness — the clobber check and resolve/regress legality do not depend on
+/// this value): the function must be pure (same inputs, same result, no side effects) and must
+/// never return a negative value. [`heuristics::unsatisfied_condition_count`] is the documented
+/// default.
+pub type PlanningHeuristic = Arc<dyn Fn(&[Fact], &Substitution, &State) -> f64 + Send + Sync>;
+
+/// A source of wall-clock time, abstracted so planning tests can drive [`PlannerOptions::timeout`]
+/// deterministically without sleeping.
+pub trait Clock: Send + Sync {
+    /// The current instant, per this clock's notion of "now".
+    fn now(&self) -> Instant;
+}
+
+/// The real system clock: [`Clock::now`] delegates to [`Instant::now`]. The default
+/// [`PlannerOptions::clock`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SystemClock;
+
+impl Clock for SystemClock {
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
+}
+
+/// Cooperative cancellation for a planning call: a cheaply-cloned handle over a shared flag.
+/// Cloning shares the same underlying flag — cancelling any clone cancels every clone, and the
+/// caller that holds one can signal a search running with another. The default constructs a token
+/// that is never cancelled.
+///
+/// Per ADR-0002, a cancelled token is an expected, bounded-search outcome, not a defect:
+/// [`crate::planner::plan`] polls it at the same per-iteration checkpoint as every other bound and
+/// exits through [`crate::planner::PlanningFailureKind::Cancelled`] with full diagnostics,
+/// deliberately never panicking.
+#[derive(Clone, Debug)]
+pub struct CancellationToken(Arc<AtomicBool>);
+
+impl CancellationToken {
+    /// Constructs a token that is not cancelled.
+    #[must_use]
+    pub fn new() -> Self {
+        Self(Arc::new(AtomicBool::new(false)))
+    }
+
+    /// Signals cancellation. Every clone of this token observes it via [`Self::is_cancelled`].
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether this token (or any clone of it) has been cancelled.
+    #[must_use]
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
+impl Default for CancellationToken {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Per-invocation configuration for a [`crate::planner::plan`] call: performance bounds, the
+/// search heuristic, candidate ordering, and the clock bounds are measured against.
+///
+/// `#[non_exhaustive]` and constructed only via [`PlannerOptions::default`] plus consuming
+/// `with_*` setters — a host can call the planner with no options at all
+/// (`PlannerOptions::default()`), and every field has a documented, sensible default: a
+/// safety-backstop [`Self::max_iterations`], with [`Self::timeout`] and [`Self::max_plan_length`]
+/// unbounded until a host opts in.
+#[derive(Clone)]
+#[non_exhaustive]
+pub struct PlannerOptions {
+    max_iterations: Option<u64>,
+    timeout: Option<Duration>,
+    max_plan_length: Option<usize>,
+    heuristic: PlanningHeuristic,
+    candidate_ordering: Option<CandidateOrdering>,
+    clock: Arc<dyn Clock>,
+    cancellation: CancellationToken,
+}
+
+impl PlannerOptions {
+    /// Safety backstop on nodes expanded before the search gives up; `None` means unbounded.
+    /// Defaults to `Some(20_000)`.
+    #[must_use]
+    pub fn max_iterations(&self) -> Option<u64> {
+        self.max_iterations
+    }
+
+    /// Returns a copy of this options value with [`Self::max_iterations`] replaced.
+    #[must_use]
+    pub fn with_max_iterations(mut self, max_iterations: Option<u64>) -> Self {
+        self.max_iterations = max_iterations;
+        self
+    }
+
+    /// Wall-clock budget for the whole call, measured via [`Self::clock`]; `None` (the default)
+    /// means unbounded.
+    #[must_use]
+    pub fn timeout(&self) -> Option<Duration> {
+        self.timeout
+    }
+
+    /// Returns a copy of this options value with [`Self::timeout`] replaced.
+    #[must_use]
+    pub fn with_timeout(mut self, timeout: Option<Duration>) -> Self {
+        self.timeout = timeout;
+        self
+    }
+
+    /// Maximum steps a candidate plan may reach before its branch is pruned; `None` (the default)
+    /// means unbounded.
+    #[must_use]
+    pub fn max_plan_length(&self) -> Option<usize> {
+        self.max_plan_length
+    }
+
+    /// Returns a copy of this options value with [`Self::max_plan_length`] replaced.
+    #[must_use]
+    pub fn with_max_plan_length(mut self, max_plan_length: Option<usize>) -> Self {
+        self.max_plan_length = max_plan_length;
+        self
+    }
+
+    /// The search-ordering heuristic; defaults to
+    /// [`heuristics::unsatisfied_condition_count`].
+    #[must_use]
+    pub fn heuristic(&self) -> &PlanningHeuristic {
+        &self.heuristic
+    }
+
+    /// Returns a copy of this options value with [`Self::heuristic`] replaced.
+    #[must_use]
+    pub fn with_heuristic(mut self, heuristic: PlanningHeuristic) -> Self {
+        self.heuristic = heuristic;
+        self
+    }
+
+    /// Per-call candidate ordering passed through to [`plant_fact_store::State::matches`]; `None`
+    /// (the default) falls back to the state's own default ordering.
+    #[must_use]
+    pub fn candidate_ordering(&self) -> Option<&CandidateOrdering> {
+        self.candidate_ordering.as_ref()
+    }
+
+    /// Returns a copy of this options value with [`Self::candidate_ordering`] replaced.
+    #[must_use]
+    pub fn with_candidate_ordering(
+        mut self,
+        candidate_ordering: Option<CandidateOrdering>,
+    ) -> Self {
+        self.candidate_ordering = candidate_ordering;
+        self
+    }
+
+    /// The time source [`Self::timeout`] is measured against; defaults to [`SystemClock`]. Tests
+    /// substitute a fake so timeout behavior is exercised without waiting in real time.
+    #[must_use]
+    pub fn clock(&self) -> &Arc<dyn Clock> {
+        &self.clock
+    }
+
+    /// Returns a copy of this options value with [`Self::clock`] replaced.
+    #[must_use]
+    pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
+        self
+    }
+
+    /// The cooperative cancellation token polled at the same per-iteration checkpoint as every
+    /// other bound; defaults to a token that is never cancelled.
+    #[must_use]
+    pub fn cancellation(&self) -> &CancellationToken {
+        &self.cancellation
+    }
+
+    /// Returns a copy of this options value with [`Self::cancellation`] replaced.
+    #[must_use]
+    pub fn with_cancellation(mut self, cancellation: CancellationToken) -> Self {
+        self.cancellation = cancellation;
+        self
+    }
+}
+
+impl Default for PlannerOptions {
+    fn default() -> Self {
+        Self {
+            max_iterations: Some(20_000),
+            timeout: None,
+            max_plan_length: None,
+            heuristic: Arc::new(heuristics::unsatisfied_condition_count),
+            candidate_ordering: None,
+            clock: Arc::new(SystemClock),
+            cancellation: CancellationToken::default(),
+        }
+    }
+}
+
+impl fmt::Debug for PlannerOptions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PlannerOptions")
+            .field("max_iterations", &self.max_iterations)
+            .field("timeout", &self.timeout)
+            .field("max_plan_length", &self.max_plan_length)
+            .field("heuristic", &"<fn>")
+            .field("candidate_ordering", &self.candidate_ordering.is_some())
+            .field("clock", &"<dyn Clock>")
+            .field("cancellation", &self.cancellation.is_cancelled())
+            .finish()
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::float_cmp)] // exact heuristic-value round-tripping is the point here.
+mod tests {
+    use super::*;
+
+    fn assert_send_sync<T: Send + Sync>() {}
+
+    #[test]
+    fn public_types_are_send_and_sync() {
+        assert_send_sync::<PlannerOptions>();
+        assert_send_sync::<CancellationToken>();
+        assert_send_sync::<SystemClock>();
+    }
+
+    // --- defaults ---
+
+    #[test]
+    fn default_max_iterations_is_twenty_thousand() {
+        assert_eq!(PlannerOptions::default().max_iterations(), Some(20_000));
+    }
+
+    #[test]
+    fn default_timeout_is_unbounded() {
+        assert_eq!(PlannerOptions::default().timeout(), None);
+    }
+
+    #[test]
+    fn default_max_plan_length_is_unbounded() {
+        assert_eq!(PlannerOptions::default().max_plan_length(), None);
+    }
+
+    #[test]
+    fn default_candidate_ordering_is_none() {
+        assert!(PlannerOptions::default().candidate_ordering().is_none());
+    }
+
+    #[test]
+    fn default_cancellation_is_not_cancelled() {
+        assert!(!PlannerOptions::default().cancellation().is_cancelled());
+    }
+
+    #[test]
+    fn default_heuristic_is_unsatisfied_condition_count() {
+        use plant_fact_store::State;
+        use plant_unification::{Constant, Fact, GroundFact, Substitution, Term};
+
+        let state =
+            State::from_facts([
+                GroundFact::new("mature", [Constant::str("oak3").unwrap()]).unwrap()
+            ]);
+        let open = [Fact::new("mature", [Term::Constant(Constant::str("oak3").unwrap())]).unwrap()];
+
+        let value = (PlannerOptions::default().heuristic())(&open, &Substitution::EMPTY, &state);
+
+        assert_eq!(value, 0.0);
+    }
+
+    // --- with_* setters chain ---
+
+    #[test]
+    fn with_max_iterations_replaces_the_default() {
+        let options = PlannerOptions::default().with_max_iterations(Some(5));
+        assert_eq!(options.max_iterations(), Some(5));
+    }
+
+    #[test]
+    fn with_max_iterations_none_means_unbounded() {
+        let options = PlannerOptions::default().with_max_iterations(None);
+        assert_eq!(options.max_iterations(), None);
+    }
+
+    #[test]
+    fn with_timeout_replaces_the_default() {
+        let options = PlannerOptions::default().with_timeout(Some(Duration::from_secs(5)));
+        assert_eq!(options.timeout(), Some(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn with_max_plan_length_replaces_the_default() {
+        let options = PlannerOptions::default().with_max_plan_length(Some(3));
+        assert_eq!(options.max_plan_length(), Some(3));
+    }
+
+    #[test]
+    fn with_clock_replaces_the_default() {
+        struct FixedClock(Instant);
+        impl Clock for FixedClock {
+            fn now(&self) -> Instant {
+                self.0
+            }
+        }
+
+        let fixed = Instant::now();
+        let options = PlannerOptions::default().with_clock(Arc::new(FixedClock(fixed)));
+
+        assert_eq!(options.clock().now(), fixed);
+    }
+
+    #[test]
+    fn with_cancellation_replaces_the_default() {
+        let token = CancellationToken::new();
+        token.cancel();
+        let options = PlannerOptions::default().with_cancellation(token);
+
+        assert!(options.cancellation().is_cancelled());
+    }
+
+    #[test]
+    fn setters_chain_fluently() {
+        let options = PlannerOptions::default()
+            .with_max_iterations(Some(1))
+            .with_timeout(Some(Duration::from_secs(1)))
+            .with_max_plan_length(Some(1));
+
+        assert_eq!(options.max_iterations(), Some(1));
+        assert_eq!(options.timeout(), Some(Duration::from_secs(1)));
+        assert_eq!(options.max_plan_length(), Some(1));
+    }
+
+    // --- CancellationToken ---
+
+    #[test]
+    fn cancellation_token_default_is_not_cancelled() {
+        assert!(!CancellationToken::default().is_cancelled());
+    }
+
+    #[test]
+    fn cancellation_token_cancel_is_observed() {
+        let token = CancellationToken::new();
+        assert!(!token.is_cancelled());
+        token.cancel();
+        assert!(token.is_cancelled());
+    }
+
+    #[test]
+    fn cancellation_token_clone_shares_the_flag() {
+        let token = CancellationToken::new();
+        let clone = token.clone();
+
+        token.cancel();
+
+        assert!(clone.is_cancelled());
+    }
+
+    // --- SystemClock ---
+
+    #[test]
+    fn system_clock_now_advances() {
+        let clock = SystemClock;
+        let first = clock.now();
+        let second = clock.now();
+        assert!(second >= first);
+    }
+}
