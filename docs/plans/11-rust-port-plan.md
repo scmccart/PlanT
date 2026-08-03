@@ -58,7 +58,7 @@ construction (CI path filters).
   rule), and `Display` renders the reference notation (`oak3`, `?tree`).
   Depends on: Task 1
 
-- [ ] **Task 3: Facts — flat compounds and GroundFact**
+- [x] **Task 3: Facts — flat compounds and GroundFact**
   Implement `Fact` (`Symbol` functor, `Arc<[Term]>` args, `is_ground` cached at construction,
   `Fact::new` taking `impl IntoIterator<Item = Term>`) and the separate constants-only
   `GroundFact`, with `From<GroundFact> for Fact` and the symmetric cross-type `PartialEq`

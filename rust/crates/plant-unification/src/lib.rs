@@ -7,6 +7,8 @@
 //! unifier needs no occurs check; see `docs/designs/planner.md` for the term model this crate
 //! realizes.
 
+pub mod fact;
 pub mod term;
 
+pub use fact::{Fact, GroundFact};
 pub use term::{Constant, Symbol, Term, TermError, Variable};
