@@ -118,6 +118,28 @@ internal static class ExpectationChecker
                 $"Scenario '{scenarioLabel}': expected planning failure '{expected.FailureKind}' but got "
                 + $"'{actualKind}'.");
         }
+
+        if (expected.UngroundedSchema is { } expectedSchema)
+        {
+            var actualSchema = planResult.Error.Ungrounded?.SchemaName;
+            if (actualSchema != expectedSchema)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': expected ungroundedSchema '{expectedSchema}' but got "
+                    + $"'{actualSchema}'.");
+            }
+        }
+
+        if (expected.UngroundedSymbol is { } expectedSymbol)
+        {
+            var actualSymbol = planResult.Error.Ungrounded?.OffendingSymbol;
+            if (actualSymbol != expectedSymbol)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': expected ungroundedSymbol '{expectedSymbol}' but got "
+                    + $"'{actualSymbol}'.");
+            }
+        }
     }
 
     private static void CheckPlan(

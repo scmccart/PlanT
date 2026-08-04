@@ -374,6 +374,7 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         "searchExhausted" => PlanningFailureKind::SearchExhausted,
         "iterationLimitReached" => PlanningFailureKind::IterationLimitReached,
         "timeoutReached" => PlanningFailureKind::TimeoutReached,
+        "ungroundPlanStep" => PlanningFailureKind::UngroundPlanStep,
         other => {
             return Err(ScenarioLoadError::new(
                 path,
@@ -382,7 +383,25 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         }
     };
 
-    Ok(Expectation::Failure { failure_kind })
+    // `ungroundedSchema`/`ungroundedSymbol` are only meaningful alongside `ungroundPlanStep`
+    // (`corpus/FORMAT.md`, "Malformed files always fail") — every other failure kind never
+    // populates `UngroundedStep`, so asserting against it would be a scenario authoring mistake,
+    // not a real check.
+    if failure_kind != PlanningFailureKind::UngroundPlanStep
+        && (dto.ungrounded_schema.is_some() || dto.ungrounded_symbol.is_some())
+    {
+        return Err(ScenarioLoadError::new(
+            path,
+            "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside \
+             failureKind 'ungroundPlanStep'",
+        ));
+    }
+
+    Ok(Expectation::Failure {
+        failure_kind,
+        ungrounded_schema: dto.ungrounded_schema.clone(),
+        ungrounded_symbol: dto.ungrounded_symbol.clone(),
+    })
 }
 
 fn build_expect_schema_rejection(

@@ -11,6 +11,7 @@ public class PlanningFailureTests
     [InlineData(PlanningFailureKind.IterationLimitReached)]
     [InlineData(PlanningFailureKind.TimeoutReached)]
     [InlineData(PlanningFailureKind.Cancelled)]
+    [InlineData(PlanningFailureKind.UngroundPlanStep)]
     public void Constructor_RoundTripsKindAndDiagnostics(PlanningFailureKind kind)
     {
         var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
@@ -19,6 +20,19 @@ public class PlanningFailureTests
 
         Assert.Equal(kind, failure.Kind);
         Assert.Equal(diagnostics, failure.Diagnostics);
+        Assert.Null(failure.Ungrounded);
+    }
+
+    [Fact]
+    public void Constructor_UngroundPlanStep_RoundTripsUngrounded()
+    {
+        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var ungrounded = new UngroundedStep("Explore", "?to");
+
+        var failure = new PlanningFailure(PlanningFailureKind.UngroundPlanStep, diagnostics, ungrounded);
+
+        Assert.Equal(PlanningFailureKind.UngroundPlanStep, failure.Kind);
+        Assert.Equal(ungrounded, failure.Ungrounded);
     }
 
     [Fact]

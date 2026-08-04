@@ -39,7 +39,8 @@ pub use goal::Goal;
 pub use options::{CancellationToken, Clock, PlannerOptions, PlanningHeuristic, SystemClock};
 pub use plan::{Plan, PlanStep, PlanValidity, SimulationFailure, SimulationTrace};
 pub use planner::{
-    PlanningDiagnostics, PlanningFailure, PlanningFailureKind, PlanningSuccess, plan,
+    PlanningDiagnostics, PlanningFailure, PlanningFailureKind, PlanningSuccess, UngroundedStep,
+    plan,
 };
 pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};
 pub use schema_set::{
@@ -83,5 +84,6 @@ mod send_sync_tests {
         assert_send_sync::<PlanningFailure>();
         assert_send_sync::<PlanningDiagnostics>();
         assert_send_sync::<PlanningFailureKind>();
+        assert_send_sync::<UngroundedStep>();
     }
 }

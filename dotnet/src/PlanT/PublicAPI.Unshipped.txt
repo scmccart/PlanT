@@ -90,18 +90,21 @@ PlanT.Planning.PlanningDiagnostics.PlanLengthBoundPruned.get -> bool
 PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
 PlanT.Planning.PlanningFailure
 PlanT.Planning.PlanningFailure.<Clone>$() -> PlanT.Planning.PlanningFailure!
-PlanT.Planning.PlanningFailure.Deconstruct(out PlanT.Planning.PlanningFailureKind Kind, out PlanT.Planning.PlanningDiagnostics! Diagnostics) -> void
+PlanT.Planning.PlanningFailure.Deconstruct(out PlanT.Planning.PlanningFailureKind Kind, out PlanT.Planning.PlanningDiagnostics! Diagnostics, out PlanT.Planning.UngroundedStep? Ungrounded) -> void
 PlanT.Planning.PlanningFailure.Diagnostics.get -> PlanT.Planning.PlanningDiagnostics!
 PlanT.Planning.PlanningFailure.Diagnostics.init -> void
 PlanT.Planning.PlanningFailure.Equals(PlanT.Planning.PlanningFailure? other) -> bool
 PlanT.Planning.PlanningFailure.Kind.get -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailure.Kind.init -> void
-PlanT.Planning.PlanningFailure.PlanningFailure(PlanT.Planning.PlanningFailureKind Kind, PlanT.Planning.PlanningDiagnostics! Diagnostics) -> void
+PlanT.Planning.PlanningFailure.PlanningFailure(PlanT.Planning.PlanningFailureKind Kind, PlanT.Planning.PlanningDiagnostics! Diagnostics, PlanT.Planning.UngroundedStep? Ungrounded = null) -> void
+PlanT.Planning.PlanningFailure.Ungrounded.get -> PlanT.Planning.UngroundedStep?
+PlanT.Planning.PlanningFailure.Ungrounded.init -> void
 PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailureKind.Cancelled = 3 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailureKind.IterationLimitReached = 1 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailureKind.SearchExhausted = 0 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailureKind.TimeoutReached = 2 -> PlanT.Planning.PlanningFailureKind
+PlanT.Planning.PlanningFailureKind.UngroundPlanStep = 4 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningHeuristic
 PlanT.Planning.PlanningSuccess
 PlanT.Planning.PlanningSuccess.<Clone>$() -> PlanT.Planning.PlanningSuccess!
@@ -112,6 +115,15 @@ PlanT.Planning.PlanningSuccess.Equals(PlanT.Planning.PlanningSuccess? other) -> 
 PlanT.Planning.PlanningSuccess.Plan.get -> PlanT.Plans.Plan!
 PlanT.Planning.PlanningSuccess.Plan.init -> void
 PlanT.Planning.PlanningSuccess.PlanningSuccess(PlanT.Plans.Plan! Plan, PlanT.Planning.PlanningDiagnostics! Diagnostics) -> void
+PlanT.Planning.UngroundedStep
+PlanT.Planning.UngroundedStep.<Clone>$() -> PlanT.Planning.UngroundedStep!
+PlanT.Planning.UngroundedStep.Deconstruct(out string! SchemaName, out string! OffendingSymbol) -> void
+PlanT.Planning.UngroundedStep.Equals(PlanT.Planning.UngroundedStep? other) -> bool
+PlanT.Planning.UngroundedStep.OffendingSymbol.get -> string!
+PlanT.Planning.UngroundedStep.OffendingSymbol.init -> void
+PlanT.Planning.UngroundedStep.SchemaName.get -> string!
+PlanT.Planning.UngroundedStep.SchemaName.init -> void
+PlanT.Planning.UngroundedStep.UngroundedStep(string! SchemaName, string! OffendingSymbol) -> void
 PlanT.Plans.Plan
 PlanT.Plans.Plan.<Clone>$() -> PlanT.Plans.Plan!
 PlanT.Plans.Plan.Equals(PlanT.Plans.Plan? other) -> bool
@@ -269,6 +281,9 @@ override PlanT.Planning.PlanningFailure.ToString() -> string!
 override PlanT.Planning.PlanningSuccess.Equals(object? obj) -> bool
 override PlanT.Planning.PlanningSuccess.GetHashCode() -> int
 override PlanT.Planning.PlanningSuccess.ToString() -> string!
+override PlanT.Planning.UngroundedStep.Equals(object? obj) -> bool
+override PlanT.Planning.UngroundedStep.GetHashCode() -> int
+override PlanT.Planning.UngroundedStep.ToString() -> string!
 override PlanT.Plans.Plan.Equals(object? obj) -> bool
 override PlanT.Plans.Plan.GetHashCode() -> int
 override PlanT.Plans.Plan.ToString() -> string!
@@ -357,6 +372,8 @@ static PlanT.Planning.PlanningFailure.operator !=(PlanT.Planning.PlanningFailure
 static PlanT.Planning.PlanningFailure.operator ==(PlanT.Planning.PlanningFailure? left, PlanT.Planning.PlanningFailure? right) -> bool
 static PlanT.Planning.PlanningSuccess.operator !=(PlanT.Planning.PlanningSuccess? left, PlanT.Planning.PlanningSuccess? right) -> bool
 static PlanT.Planning.PlanningSuccess.operator ==(PlanT.Planning.PlanningSuccess? left, PlanT.Planning.PlanningSuccess? right) -> bool
+static PlanT.Planning.UngroundedStep.operator !=(PlanT.Planning.UngroundedStep? left, PlanT.Planning.UngroundedStep? right) -> bool
+static PlanT.Planning.UngroundedStep.operator ==(PlanT.Planning.UngroundedStep? left, PlanT.Planning.UngroundedStep? right) -> bool
 static PlanT.Plans.Plan.operator !=(PlanT.Plans.Plan? left, PlanT.Plans.Plan? right) -> bool
 static PlanT.Plans.Plan.operator ==(PlanT.Plans.Plan? left, PlanT.Plans.Plan? right) -> bool
 static PlanT.Plans.PlanStep.operator !=(PlanT.Plans.PlanStep? left, PlanT.Plans.PlanStep? right) -> bool

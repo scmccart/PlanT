@@ -147,6 +147,7 @@ public class ScenarioLoaderTests
     [InlineData("searchExhausted", PlanningFailureKind.SearchExhausted)]
     [InlineData("iterationLimitReached", PlanningFailureKind.IterationLimitReached)]
     [InlineData("timeoutReached", PlanningFailureKind.TimeoutReached)]
+    [InlineData("ungroundPlanStep", PlanningFailureKind.UngroundPlanStep)]
     public void Parse_FailureExpectation_MapsFailureKind(string failureKind, PlanningFailureKind expected)
     {
         var json = $$"""
@@ -163,6 +164,52 @@ public class ScenarioLoaderTests
 
         var expectation = Assert.IsType<ExpectPlanningFailure>(scenario.Expectation);
         Assert.Equal(expected, expectation.FailureKind);
+    }
+
+    [Fact]
+    public void Parse_UngroundPlanStepFailureExpectation_MapsUngroundedSchemaAndSymbol()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": {
+                "kind": "failure",
+                "failureKind": "ungroundPlanStep",
+                "ungroundedSchema": "Explore",
+                "ungroundedSymbol": "?to"
+              }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var expectation = Assert.IsType<ExpectPlanningFailure>(scenario.Expectation);
+        Assert.Equal(PlanningFailureKind.UngroundPlanStep, expectation.FailureKind);
+        Assert.Equal("Explore", expectation.UngroundedSchema);
+        Assert.Equal("?to", expectation.UngroundedSymbol);
+    }
+
+    [Theory]
+    [InlineData("searchExhausted")]
+    [InlineData("iterationLimitReached")]
+    [InlineData("timeoutReached")]
+    public void Parse_UngroundedFieldsWithNonUngroundPlanStepFailureKind_Throws(string failureKind)
+    {
+        var json = $$"""
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "failure", "failureKind": "{{failureKind}}", "ungroundedSchema": "Explore" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("ungroundPlanStep", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

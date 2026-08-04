@@ -1,0 +1,18 @@
+{
+  "name": "unground-plan-step",
+  "description": "ADR-0005's residual case: Explore(?to) -- precondition hasMap, add visited(?to) -- passes the bindable-parameter rule (?to is in the add list) but cannot ground against the existential goal visited(?somewhere): resolving the goal condition against visited(?to) binds ?to to the goal's own variable, and nothing ever pins it to a constant. Extraction must return ungroundPlanStep naming schema Explore and parameter ?to, never panic.",
+  "facts": ["hasMap"],
+  "schemas": [
+    { "name": "Explore", "parameters": ["?to"],
+      "preconditions": ["hasMap"],
+      "add": ["visited(?to)"], "cost": 1 }
+  ],
+  "goal": ["visited(?somewhere)"],
+  "options": { "maxIterations": 10000 },
+  "expect": {
+    "kind": "failure",
+    "failureKind": "ungroundPlanStep",
+    "ungroundedSchema": "Explore",
+    "ungroundedSymbol": "?to"
+  }
+}

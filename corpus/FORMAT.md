@@ -114,11 +114,20 @@ Omitting `options` entirely, or omitting any one of its fields, uses that field'
 |---|---|---|
 | `plan` | `steps` (exact, ordered, ground plan-step strings, e.g. `"ChopLog(oak3)"`) and/or `length`, `totalCost`, `maxTotalCost` | The planner must return a plan. When `steps` is present it is matched exactly. Independently, any of `length` / `totalCost` / `maxTotalCost` present are checked as properties — several plans may be equally acceptable, so property assertions avoid brittle exact matches where the domain has more than one best plan. At least one of the four fields must be present. **Every `plan` expectation is also checked for soundness**: the runner simulates the returned plan from the scenario's facts (`Plan.Simulate`) and asserts the goal holds, regardless of which fields you specified — a property-based expectation cannot pass with an unsound plan. |
 | `alreadySatisfied` | — | The goal already holds in the initial state; the planner must return the empty plan (zero steps, cost 0). |
-| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"timeoutReached"` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) |
+| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"`; optionally `ungroundedSchema`, `ungroundedSymbol` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) |
 | `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` \| `"unbindableParameter"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
 
 A plan step string (e.g. `"ChopLog(oak3)"`) parses exactly like a ground fact: the functor is the
 schema name, the arguments are the ground arguments in schema-parameter order.
+
+`ungroundedSchema` and `ungroundedSymbol` are **optional** string fields on `failure`, meaningful
+only alongside `"failureKind": "ungroundPlanStep"`. When present, they are asserted against the
+failure's `UngroundedStep` payload: `ungroundedSchema` against the schema name, `ungroundedSymbol`
+against the first offending parameter's or fact's display form (e.g. `?to`, or `visited(?to)`).
+Either may be omitted independently — an omitted field is simply not asserted. Every existing
+`failure` scenario stays valid unedited, since both fields default to absent. Supplying either
+field alongside any `failureKind` other than `"ungroundPlanStep"` is a scenario-validation failure
+(see "Malformed files always fail," below) — the fields have no meaning for any other kind.
 
 ## Malformed files always fail
 
@@ -137,6 +146,8 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   of `steps`/`length`/`totalCost`/`maxTotalCost`; `failure` with no `failureKind`;
   `schemaRejection` with an empty or missing `errorKinds`).
 - An unknown `failureKind` or `errorKinds` entry.
+- `ungroundedSchema` or `ungroundedSymbol` present alongside a `failureKind` other than
+  `"ungroundPlanStep"`.
 - A schema parameter that isn't a `?variable` token, or a schema missing its `name`.
 - A `cost` that isn't finite and non-negative.
 

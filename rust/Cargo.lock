@@ -281,6 +281,7 @@ dependencies = [
  "libtest-mimic",
  "plant-fact-store",
  "plant-unification",
+ "proptest",
  "serde",
  "serde_json",
 ]

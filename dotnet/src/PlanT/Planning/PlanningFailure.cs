@@ -6,4 +6,10 @@ namespace PlanT.Planning;
 /// </summary>
 /// <param name="Kind">Which kind of failure ended the search.</param>
 /// <param name="Diagnostics">How far the search got before failing.</param>
-public sealed record PlanningFailure(PlanningFailureKind Kind, PlanningDiagnostics Diagnostics);
+/// <param name="Ungrounded">
+/// The schema and symbol that failed to ground, when <paramref name="Kind"/> is
+/// <see cref="PlanningFailureKind.UngroundPlanStep"/>. <see langword="null"/> for every other
+/// kind.
+/// </param>
+public sealed record PlanningFailure(
+    PlanningFailureKind Kind, PlanningDiagnostics Diagnostics, UngroundedStep? Ungrounded = null);

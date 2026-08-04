@@ -66,6 +66,8 @@ pub struct ExpectDto {
     pub total_cost: Option<f64>,
     pub max_total_cost: Option<f64>,
     pub failure_kind: Option<String>,
+    pub ungrounded_schema: Option<String>,
+    pub ungrounded_symbol: Option<String>,
     pub error_kinds: Option<Vec<Option<String>>>,
 }
 
@@ -110,6 +112,14 @@ pub enum Expectation {
     Failure {
         /// The exact failure kind expected.
         failure_kind: PlanningFailureKind,
+        /// When present, asserted against the failure's `UngroundedStep::schema_name` — only
+        /// meaningful (and only ever populated) alongside
+        /// [`PlanningFailureKind::UngroundPlanStep`].
+        ungrounded_schema: Option<String>,
+        /// When present, asserted against the failure's `UngroundedStep::offending_symbol` —
+        /// only meaningful (and only ever populated) alongside
+        /// [`PlanningFailureKind::UngroundPlanStep`].
+        ungrounded_symbol: Option<String>,
     },
     /// `SchemaSet::create` must fail, its errors carrying at least these
     /// [`SchemaValidationErrorKind`]s.

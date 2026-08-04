@@ -75,7 +75,7 @@ TypeScript work to close that gap (design Non-Goals).
   new corpus case passes in both languages and fails if the new walk is deleted.
   Depends on: Task 1
 
-- [ ] **Task 3: Ungrounded plan step becomes a failure value, both languages and corpus**
+- [x] **Task 3: Ungrounded plan step becomes a failure value, both languages and corpus**
   Add `PlanningFailureKind::UngroundPlanStep` and the `UngroundedStep` payload (`Option`/nullable
   on `PlanningFailure`, populated for this kind only), and rewrite solution extraction in both
   planners to return that failure instead of the two Rust `unreachable!` calls and the two C#

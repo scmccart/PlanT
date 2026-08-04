@@ -289,13 +289,28 @@ internal static class ScenarioLoader
             throw new ScenarioLoadException(path, "expect.kind 'failure' requires 'failureKind'");
         }
 
-        return new ExpectPlanningFailure(dto.FailureKind switch
+        var failureKind = dto.FailureKind switch
         {
             "searchExhausted" => PlanningFailureKind.SearchExhausted,
             "iterationLimitReached" => PlanningFailureKind.IterationLimitReached,
             "timeoutReached" => PlanningFailureKind.TimeoutReached,
+            "ungroundPlanStep" => PlanningFailureKind.UngroundPlanStep,
             _ => throw new ScenarioLoadException(path, $"unknown failureKind '{dto.FailureKind}'"),
-        });
+        };
+
+        // 'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside 'ungroundPlanStep'
+        // (corpus/FORMAT.md, "Malformed files always fail") — every other failure kind never
+        // populates PlanningFailure.Ungrounded, so asserting against it would be a scenario
+        // authoring mistake, not a real check.
+        if (failureKind != PlanningFailureKind.UngroundPlanStep
+            && (dto.UngroundedSchema is not null || dto.UngroundedSymbol is not null))
+        {
+            throw new ScenarioLoadException(
+                path,
+                "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside failureKind 'ungroundPlanStep'");
+        }
+
+        return new ExpectPlanningFailure(failureKind, dto.UngroundedSchema, dto.UngroundedSymbol);
     }
 
     private static ExpectSchemaRejection BuildExpectSchemaRejection(string path, ExpectDto dto)
@@ -372,6 +387,10 @@ internal static class ScenarioLoader
         public double? MaxTotalCost { get; set; }
 
         public string? FailureKind { get; set; }
+
+        public string? UngroundedSchema { get; set; }
+
+        public string? UngroundedSymbol { get; set; }
 
         public string?[]? ErrorKinds { get; set; }
     }

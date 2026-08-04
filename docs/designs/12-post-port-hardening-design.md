@@ -138,8 +138,16 @@ standard `Move(?from, ?to)` pattern, verified by executable spike to plan correc
    parameters → preconditions → adds → deletes order, so the diagnostic is deterministic.
 
 The `unreachable!`/`throw` sites are removed, not merely bypassed: after this epic the extraction
-path has no panic or throw on any caller-constructible input, which the Rust crates' existing
-"no panics on caller input" property tests assert.
+path has no panic or throw on any caller-constructible input, asserted by a "no panics on caller
+input" property test over the planner.
+
+**Amended during implementation (2026-08-04):** this design originally said that property test
+already existed. It did not — `proptest` was a dev-dependency of `plant-unification` only, and
+`plant-planner` had no property tests at all, so the claim describing them as "existing" was
+false. Task 3 therefore **adds** the suite rather than extending one, using the `proptest`
+workspace dependency Epic 11 already declared. The epic's headline promise — no caller-constructible
+input panics — is exactly what this test exists to prove, so satisfying the criterion by weakening
+it to example-based tests was rejected.
 
 ### Use Case: A corpus scenario pins two-phase cost
 
@@ -218,8 +226,9 @@ path has no panic or throw on any caller-constructible input, which the Rust cra
 - **Benchmarks**: three Criterion benches (schema lookup, substitution equality over a long
   chain, repeated `State::add` into one large bucket), each reported before and after. They are
   measurement, not a CI gate — no regression thresholds are introduced by this epic.
-- **Architecture/convention tests**: unchanged; the existing layering rules and the crate-wide
-  `Send`/`Sync` and no-panic property tests continue to apply and gain the extraction path.
+- **Architecture/convention tests**: the existing layering rules and the crate-wide `Send`/`Sync`
+  tests are unchanged. The planner's no-panic property test is **new** in this epic (see the
+  amendment above) and covers the extraction path.
 
 ---
 

@@ -518,6 +518,107 @@ fn scenario_failure_expectation_unknown_failure_kind_rejected() {
 }
 
 #[test]
+fn scenario_failure_expectation_ungrounded_schema_and_symbol_parsed_when_present() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": {
+        "kind": "failure",
+        "failureKind": "ungroundPlanStep",
+        "ungroundedSchema": "Explore",
+        "ungroundedSymbol": "?to"
+      }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+
+    match scenario.expectation {
+        Expectation::Failure {
+            failure_kind,
+            ungrounded_schema,
+            ungrounded_symbol,
+        } => {
+            assert_eq!(failure_kind, PlanningFailureKind::UngroundPlanStep);
+            assert_eq!(ungrounded_schema.as_deref(), Some("Explore"));
+            assert_eq!(ungrounded_symbol.as_deref(), Some("?to"));
+        }
+        other => panic!("expected Expectation::Failure, got {other:?}"),
+    }
+}
+
+#[test]
+fn scenario_failure_expectation_ungrounded_fields_absent_yield_no_assertion() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "failure", "failureKind": "ungroundPlanStep" }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+
+    match scenario.expectation {
+        Expectation::Failure {
+            failure_kind,
+            ungrounded_schema,
+            ungrounded_symbol,
+        } => {
+            assert_eq!(failure_kind, PlanningFailureKind::UngroundPlanStep);
+            assert_eq!(ungrounded_schema, None);
+            assert_eq!(ungrounded_symbol, None);
+        }
+        other => panic!("expected Expectation::Failure, got {other:?}"),
+    }
+}
+
+#[test]
+fn scenario_failure_expectation_ungrounded_schema_with_mismatched_failure_kind_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": {
+        "kind": "failure",
+        "failureKind": "searchExhausted",
+        "ungroundedSchema": "Explore"
+      }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("ungroundedSchema"));
+}
+
+#[test]
+fn scenario_failure_expectation_ungrounded_symbol_with_mismatched_failure_kind_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": {
+        "kind": "failure",
+        "failureKind": "iterationLimitReached",
+        "ungroundedSymbol": "?to"
+      }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("ungroundedSymbol"));
+}
+
+#[test]
 fn scenario_schema_rejection_missing_error_kinds_rejected() {
     let json = r#"
     {
@@ -843,6 +944,7 @@ fn scenario_failure_expectation_maps_every_known_failure_kind() {
             PlanningFailureKind::IterationLimitReached,
         ),
         ("timeoutReached", PlanningFailureKind::TimeoutReached),
+        ("ungroundPlanStep", PlanningFailureKind::UngroundPlanStep),
     ];
 
     for (raw, expected) in cases {
@@ -858,7 +960,7 @@ fn scenario_failure_expectation_maps_every_known_failure_kind() {
 
         let scenario = load_scenario_str("t.json", "t", &json).unwrap();
         match scenario.expectation {
-            Expectation::Failure { failure_kind } => assert_eq!(failure_kind, expected),
+            Expectation::Failure { failure_kind, .. } => assert_eq!(failure_kind, expected),
             other => panic!("expected Expectation::Failure, got {other:?}"),
         }
     }

@@ -37,8 +37,14 @@ internal sealed record ExpectPlan(
 /// <summary>The goal already holds in the initial state: the planner must return the empty plan.</summary>
 internal sealed record ExpectAlreadySatisfied : Expectation;
 
-/// <summary>Planning must fail with exactly this <see cref="PlanningFailureKind"/>.</summary>
-internal sealed record ExpectPlanningFailure(PlanningFailureKind FailureKind) : Expectation;
+/// <summary>
+/// Planning must fail with exactly this <see cref="PlanningFailureKind"/>.
+/// <see cref="UngroundedSchema"/>/<see cref="UngroundedSymbol"/>, when present, are asserted
+/// against the failure's <see cref="PlanningFailure.Ungrounded"/> payload — meaningful, and only
+/// ever populated by the loader, alongside <see cref="PlanningFailureKind.UngroundPlanStep"/>.
+/// </summary>
+internal sealed record ExpectPlanningFailure(
+    PlanningFailureKind FailureKind, string? UngroundedSchema = null, string? UngroundedSymbol = null) : Expectation;
 
 /// <summary>
 /// <see cref="SchemaSet.Create"/> must fail, its errors carrying at least these

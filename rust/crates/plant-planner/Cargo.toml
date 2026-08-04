@@ -16,6 +16,7 @@ plant-fact-store = { path = "../plant-fact-store" }
 serde.workspace = true
 serde_json.workspace = true
 libtest-mimic.workspace = true
+proptest.workspace = true
 
 [[test]]
 name = "corpus"
