@@ -1,0 +1,186 @@
+# Epic 12 — Post-Port Correctness and Hardening: Implementation Plan
+
+> **Epic**: [`docs/epics/12-post-port-hardening.md`](../epics/12-post-port-hardening.md)
+> **Design**: [`docs/designs/12-post-port-hardening-design.md`](../designs/12-post-port-hardening-design.md)
+> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Supersedes**: [`docs/plans/03-operator-schemas-and-goals-plan.md`](03-operator-schemas-and-goals-plan.md) (registration validation), [`docs/plans/06-scenario-test-corpus-plan.md`](06-scenario-test-corpus-plan.md) (corpus format and coverage), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (the `Constant::Double` representation and the three marked hot paths)
+
+---
+
+## Overview
+
+The decision record lands first, because the two contract-narrowing tasks that follow cite it.
+Then the two correctness changes, each delivered as **one task spanning both languages and the
+corpus**, because a `corpus/**` edit triggers every implementation's CI: adding a scenario before
+both implementations satisfy it would leave the other language red at that commit. Within a task
+the order is still test-first (unit tests, then the implementation, then the corpus case that
+proves parity) — the atomicity is about what gets committed together, not about writing code
+before tests.
+
+The three remaining corpus tasks follow, deliberately serialized because they all edit
+`corpus/FORMAT.md` and would otherwise collide. The Rust-only invariant fix and the three
+hot-path slices are independent of everything above and can be done in any order or in parallel;
+they are listed last because they are the lowest-risk work, and each hot-path task carries its own
+.NET counterpart audit so the parity question is answered per path rather than deferred to a
+sweep at the end.
+
+---
+
+## Verification Gates
+
+Every task must leave the following passing before it is committed.
+
+**Rust** (from `rust/`) — required for every task that touches `rust/` or `corpus/`:
+
+- `cargo build --workspace`
+- `cargo test --workspace`
+- `cargo clippy --workspace --all-targets -- -D warnings`
+- `cargo fmt --all --check`
+
+**.NET** (from `dotnet/`) — required for every task that touches `dotnet/` or `corpus/`:
+
+- `dotnet build PlanT.slnx`
+- `dotnet test PlanT.slnx`
+- `dotnet format PlanT.slnx --verify-no-changes`
+
+**TypeScript**: untouched by this epic. `typescript/` is still a skeleton with no corpus runner,
+so the `corpus/**` path filter fires its workflow but nothing in it can break; no task may add
+TypeScript work to close that gap (design Non-Goals).
+
+---
+
+## Task List
+
+- [ ] **Task 1: ADR-0005 — bindable parameters and ungrounded plan steps**
+  Write `docs/adr/0005-*.md` in the repo's Nygard shape recording two decisions: the
+  bindable-parameter registration rule (bindable set = variables in preconditions ∪ variables in
+  add-list facts), and the reclassification of an ungrounded plan step from "planner bug" to an
+  expected `PlanningFailure`, which amends ADR-0002's bug-versus-failure-value boundary. State the
+  compatibility consequence explicitly: schemas accepted before, which would have failed during
+  search, are now rejected at registration. Add it to the ADR index.
+  Done: the ADR is `Status: Accepted`, cites ADR-0002 and ADR-0004, and is referenced by the epic,
+  design, and this plan.
+
+- [ ] **Task 2: Bindable-parameter validation, both languages and corpus**
+  Add `SchemaValidationErrorKind::UnbindableParameter` (Rust) and its C# counterpart, plus the
+  validation walk in `SchemaSet::create` / `SchemaSet.Create`, participating in the existing
+  collect-all-then-return pass — never failing fast. Extend `corpus/FORMAT.md` with the
+  `"unbindableParameter"` entry under `expect.schemaRejection.errorKinds`, teach both runners the
+  new name, and add `Validation/unbindable-parameter.json` per the design's ADDED requirement and
+  its GIVEN/WHEN/THEN scenario, including a second schema proving an add-only parameter is still
+  accepted.
+  Done: `Clean(?spot, ?dirt)` is rejected in both languages with an error naming the schema, the
+  parameter `?dirt`, and the fix; `Move(?from, ?to)` and precondition-only parameters still
+  register; a schema breaking this rule and an older rule reports both errors from one call; the
+  new corpus case passes in both languages and fails if the new walk is deleted.
+  Depends on: Task 1
+
+- [ ] **Task 3: Ungrounded plan step becomes a failure value, both languages and corpus**
+  Add `PlanningFailureKind::UngroundPlanStep` and the `UngroundedStep` payload (`Option`/nullable
+  on `PlanningFailure`, populated for this kind only), and rewrite solution extraction in both
+  planners to return that failure instead of the two Rust `unreachable!` calls and the two C#
+  `InvalidOperationException` throws, reporting the first offending item in
+  parameters → preconditions → adds → deletes order with the diagnostics accumulated so far.
+  Extend `corpus/FORMAT.md` with the `"ungroundPlanStep"` failure kind, teach both runners, and add
+  `Failures/unground-plan-step.json` per the design's scenario.
+  Done: the `Explore(?to)` + `visited(?somewhere)` case returns a failure naming schema `Explore`
+  and parameter `?to` in both languages instead of panicking or throwing; the removed
+  `unreachable!`/`throw` sites are gone from the extraction path; `PlanStep` construction failure
+  remains an internal-invariant panic/throw; the Rust no-panic property tests cover extraction; the
+  new corpus case passes in both languages and fails if extraction is reverted to panicking.
+  Depends on: Task 1, Task 2
+
+- [ ] **Task 4: `alreadySatisfied` pins zero nodes expanded**
+  Apply the design's MODIFIED requirement: both corpus runners additionally assert
+  `nodesExpanded == 0` for every `alreadySatisfied` expectation, and `corpus/FORMAT.md` carries the
+  replacement text. No scenario file is edited.
+  Done: `Failures/already-satisfied.json` passes unchanged in both languages under the tightened
+  check, and fails in both if the planner's early exit is changed to expand a node before
+  returning the empty plan.
+  Depends on: Task 3
+
+- [ ] **Task 5: Named cost-function registry and two-phase cost coverage**
+  Extend the schema `cost` field to accept `{ "fn": "<name>" }` alongside a number, with a fixed
+  registry of exactly `boundParameterCount` (`1 +` parameters bound in the supplied substitution)
+  and `stateFactCount` (`1 +` facts in the supplied state), implemented identically in both
+  runners. Replace the "Computed costs" non-goal in `corpus/FORMAT.md` with the design's
+  replacement text, and add `Bindings/two-phase-cost.json` whose expected `totalCost` is the
+  extraction-time sum.
+  Done: the scenario passes in both languages; it fails in both if the second, fully-ground cost
+  evaluation is dropped or if the regress-time estimate is reported as the step cost; an unknown
+  `cost.fn` name and an extra property inside the `cost` object are each a loud scenario-validation
+  failure; every existing numeric-`cost` scenario still parses unchanged.
+  Depends on: Task 4
+
+- [ ] **Task 6: Delete-before-add ordering scenario**
+  Add `Soundness/delete-before-add.json`: an operator whose add and delete lists overlap on the
+  same fact, with a `plan` expectation whose simulation requires `result = (state − deletes) ∪ adds`.
+  No format change and no runner change.
+  Done: the scenario passes in both languages, and fails in both when effect application is
+  reversed to adds-then-deletes.
+  Depends on: Task 5
+
+- [ ] **Task 7: `FiniteDouble` closes the `Constant::Double` bypass**
+  Add the `FiniteDouble` newtype to `plant-unification::term` with a private field and a validated
+  `new` returning the existing `TermError::NonFiniteDouble`, normalizing `-0.0` to `0.0`, and change
+  the variant to `Constant::Double(FiniteDouble)`. Update every construction and match site across
+  the three crates and the corpus runner.
+  Done: `Constant::double`'s behavior and error are unchanged for existing callers; `NaN` and `±∞`
+  are rejected; equality, ordering, hashing, and `Display` are unchanged (existing unit and property
+  tests pass unedited); and constructing an invalid `Constant::Double` directly no longer compiles,
+  proven by a compile-fail test.
+
+- [ ] **Task 8: Benchmark harness and allocation-free `SchemaSet` lookup**
+  Add `criterion` as a workspace dev-dependency with the first bench target, then remove the
+  per-lookup `String` allocation from `SchemaSet::get` by keying the index so a `(&str, usize)`
+  lookup needs no owned key. Inspect `SchemaSet`'s C# indexer for the same defect and fix it if
+  present; if absent, record that in the task's commit message.
+  Done: `cargo bench` runs the schema-lookup bench and before/after figures are recorded in the
+  commit message; `SchemaSet::get` allocates nothing per call; all existing schema and planner
+  tests pass unedited; the .NET finding (fixed or absent) is stated.
+
+- [ ] **Task 9: `Substitution` equality de-pessimization**
+  Remove the per-comparison rebuild of the distinct-variable set and the repeated re-walking of
+  already-resolved chains from `Substitution`'s `PartialEq`, keeping the documented contract exactly:
+  order-independent, equal iff both bind the same variables and each resolves to the same term.
+  Inspect the C# `Substitution` equality for the same defect and fix it if present; if absent,
+  record that.
+  Done: a criterion bench over a long binding chain records before/after figures in the commit
+  message; the existing equality unit tests and the unification property-law suite pass unedited;
+  the .NET finding is stated.
+  Depends on: Task 8
+
+- [ ] **Task 10: `State::add` bucket-copy reduction**
+  Remove the copying `State::add` does beyond what structural sharing requires — today it clones the
+  whole bucket map and then the target bucket on every insertion. Preserve the existing contract:
+  adding a fact already present returns a cheap clone, the incremental hash is unchanged, and
+  `count` and default ordering carry through. Inspect the C# `State.Add` for the same defect and fix
+  it if present; if absent, record that.
+  Done: a criterion bench over repeated insertion into one large bucket records before/after figures
+  in the commit message; all fact-store unit tests and the full corpus pass unedited; the .NET
+  finding is stated.
+  Depends on: Task 8
+
+---
+
+## Notes
+
+- **Why the correctness tasks are cross-language.** A `corpus/**` change triggers .NET, Rust, and
+  TypeScript CI. A scenario asserting new behavior committed before both implementations satisfy it
+  is a knowingly-red build, so Tasks 2–6 each land the format change, both runners, and the scenario
+  together.
+- **Why Tasks 3–6 form a chain.** They have no behavioral dependency on one another beyond Task 3's
+  reliance on Task 2's error-kind plumbing; the chain exists to serialize `corpus/FORMAT.md` edits,
+  which would otherwise conflict. Reordering them is safe as long as they stay serialized.
+- **Tasks 7–10 are independent** of Tasks 1–6 and of each other (except the shared bench harness in
+  Task 8) and may be parallelized.
+- **Mutation checks are Done criteria, not extra work.** Every new corpus case names the break that
+  must turn it red. Demonstrate that break locally; do not commit it.
+- **Sandbox note.** `dotnet build` and `dotnet test` run under the session sandbox — the required
+  MSBuild properties now live in `.claude/settings.json`'s `env` block, so only `-m:1 -nr:false`
+  need passing as flags. `dotnet format --verify-no-changes` cannot run there at all: it spawns a
+  BuildHost over a unix-domain socket, and `socket(AF_UNIX, …)` is denied sandbox-wide. Run it in a
+  normal shell, or rely on the .NET CI workflow for that gate.
+- **Deferred by the design, not by this plan.** The TypeScript port's obligation to implement the new
+  rule, failure kind, and cost registry belongs to its own epic (design Open Question 4). Whether the
+  three hot-path defects exist in .NET is answered per task here (Open Question 5).

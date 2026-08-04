@@ -1,0 +1,339 @@
+# Epic 12 — Post-Port Correctness and Hardening: Technical Design
+
+> **Epic**: [`docs/epics/12-post-port-hardening.md`](../epics/12-post-port-hardening.md)
+> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Date**: 2026-08-04
+> **Supersedes**: [`docs/designs/03-operator-schemas-and-goals-design.md`](03-operator-schemas-and-goals-design.md) (registration-time validation rules), [`docs/designs/06-scenario-test-corpus-design.md`](06-scenario-test-corpus-design.md) (corpus format and coverage), [`docs/designs/11-rust-port-design.md`](11-rust-port-design.md) (the `Constant::Double` representation and the three marked hot paths)
+
+---
+
+## Goals
+
+- **Reject statically unbindable parameters at registration**, in both implementations, with
+  identical acceptance decisions and matching diagnostic content, and corpus coverage proving it.
+- **Turn the extraction-time groundness assumption into a failure value.** No caller-constructible
+  input may panic (Rust) or throw (`.NET`) out of a planning call — the residual case the static
+  rule provably cannot catch exits through `PlanningFailure` carrying which schema and parameter
+  failed to ground.
+- **Record both changes in a new ADR**, since together they narrow an implemented contract
+  (`SchemaSet::create` accepts less) and amend ADR-0002's bug-versus-failure-value boundary.
+- **Make the Rust `Constant::Double` invariant unbypassable**, by the same validated-newtype
+  device `Constant::Str(Symbol)` already uses, with no change to the validated construction path's
+  behavior.
+- **Remove avoidable per-operation work from three hot paths** (`SchemaSet::get`, `Substitution`
+  equality, `State::add`), each with a before/after benchmark, and audit the .NET counterparts.
+- **Close three corpus-dark behaviors**: the already-satisfied early exit, two-phase cost
+  evaluation, and delete-before-add effect ordering.
+
+## Non-Goals
+
+- **Any change to the search algorithm**: no planning graph, no disequality constraints, no
+  duplicate-state detection, no heuristic change. The clobber check, tie-breaking, condition
+  selection, and the ADR-0002 checkpoint order are untouched.
+- **A general Rust benchmarking suite.** This epic adds the minimum harness needed to measure
+  three paths; the Epic 09 analog for Rust (budgets, regression gates, published scaling guidance)
+  remains a future epic.
+- **Relaxing or extending the `UnusedParameter` / `UnboundEffectVariable` / `DuplicateSchemaSignature`
+  rules** beyond the one new rule specified here.
+- **The TypeScript port.** Its port epic inherits this design's contract; nothing in `typescript/`
+  changes here.
+- **Storage, packaging, examples** — untouched.
+
+---
+
+## Architecture Overview
+
+Every change lands inside the existing layering; no dependency direction changes and no new
+runtime dependency is added to any crate or project.
+
+| Project / Module | Role in this epic |
+|------------------|-------------------|
+| `rust/crates/plant-unification` (`term`) | `FiniteDouble` newtype; `Constant::Double` payload change |
+| `rust/crates/plant-unification` (`substitution`) | `Substitution` equality de-pessimization |
+| `rust/crates/plant-fact-store` (`state`) | `State::add` bucket-copy reduction |
+| `rust/crates/plant-planner` (`schema_set`) | New validation rule; allocation-free `get` |
+| `rust/crates/plant-planner` (`planner`) | Extraction returns `PlanningFailure` instead of `unreachable!` |
+| `rust/crates/plant-planner/tests/corpus/` | Format additions: new error kind, new failure kind, cost registry, diagnostics assertion |
+| `rust/crates/plant-planner/benches/`, `plant-unification/benches/`, `plant-fact-store/benches/` | Criterion benches for the three paths (dev-dependency only) |
+| `dotnet/src/PlanT/Operators/SchemaSet.cs` | Mirror rule; hot-path audit |
+| `dotnet/src/PlanT/Planning/Planner.cs`, `PlanningFailure.cs`, `PlanningFailureKind.cs` | Mirror the failure value; remove the two `InvalidOperationException` throws |
+| `dotnet/tests/PlanT.ScenarioTests` | Mirror corpus-runner additions |
+| `dotnet/benchmarks/` | Benchmarks for any .NET counterpart found to share a hot-path defect |
+| `corpus/FORMAT.md`, `corpus/**` | Format spec changes and the new scenarios |
+| `docs/adr/0005-*.md` | The decision record |
+
+**Cross-cutting constraints.** The zero-runtime-dependency budget holds: `criterion` is a
+dev-dependency, outside that budget, exactly as Epic 11 scoped it. Corpus format additions are
+additive — every existing scenario file stays valid unchanged — but the runner in **both**
+languages must be updated in the same change, because a `corpus/**` edit triggers all
+implementations' CI.
+
+---
+
+## Key Types and Interfaces
+
+### New Types
+
+| Type | Kind | Project / Module | Purpose |
+|------|------|------------------|---------|
+| `FiniteDouble` | struct (private field) | `plant-unification::term` | A validated finite, zero-normalized `f64`; the only way to build one is `FiniteDouble::new`, so `Constant::Double` cannot be constructed with `NaN`, infinity, or `-0.0` |
+| `UngroundedStep` | struct / record | `plant-planner::planner`, `PlanT.Planning` | Names the schema and parameter that failed to ground; the typed payload on the new failure |
+| `CorpusCostFn` (test-only) | enum + dispatch | corpus runners, both languages | The fixed named-cost-function registry the corpus format gains |
+
+### Modified Types
+
+| Type | Change | Reason |
+|------|--------|--------|
+| `SchemaValidationErrorKind` | New member `UnbindableParameter` | The new registration rule needs its own kind; the enum is documented as a closed, ADR-governed contract, so adding to it is a design change — this document plus ADR-0005 are that change |
+| `PlanningFailureKind` | New member `UngroundPlanStep` | The residual plan-time case becomes an ordinary bounded-exit-style failure value |
+| `PlanningFailure` | New optional typed field (`ungrounded: Option<UngroundedStep>` / `UngroundedStep? Ungrounded`), populated only for `UngroundPlanStep` | The host needs to know *which* parameter failed; `PlanningFailureKind` stays a plain enumerated value because the corpus matches kinds by name |
+| `Constant` | `Double(f64)` becomes `Double(FiniteDouble)` | Closes the direct-construction bypass |
+| `SchemaSet` | Lookup index keyed without per-call `String` allocation | `get` allocated a `String` on every lookup |
+| `Substitution` | Equality no longer rebuilds a variable set per comparison and no longer re-walks resolved chains | Superlinear degradation on long chains |
+| `State` | `add` no longer clones the whole bucket map plus the target bucket on every insertion | Per-add copying beyond what structural sharing requires |
+
+---
+
+## Data Flow / Sequence
+
+### Use Case: A delete-only parameter is rejected at registration
+
+1. Host calls `SchemaSet::create` / `SchemaSet.Create` with `Clean(?spot, ?dirt)` — preconditions
+   `at(agent, ?spot)`, add `clean(?spot)`, delete `dirty(?dirt)`.
+2. The existing per-schema walk runs `UnboundEffectVariable` and `UnusedParameter` as today; both
+   pass (`?dirt` is a declared parameter, and it *is* used — in the delete list).
+3. The new `UnbindableParameter` walk computes the **bindable set** = variables appearing in any
+   precondition ∪ variables appearing in any add-list fact. Any declared parameter outside that
+   set is reported.
+4. `?dirt` is outside it, so a `SchemaValidationError` is collected: schema name `Clean`,
+   kind `UnbindableParameter`, offending symbol `?dirt`, message naming the schema, the parameter,
+   and the fix.
+5. The call returns the failure side carrying every collected error, exactly as before — the new
+   rule participates in the same collect-all-then-return pass and never fails fast.
+
+**Why the bindable set is preconditions ∪ add list, not preconditions alone.** Regression binds a
+parameter in exactly two ways: unifying a precondition against the initial state, or unifying an
+add-list fact against an open goal condition. A parameter reachable by neither can never be given
+a value. A parameter appearing only in the add list *is* legitimately bindable — this is the
+standard `Move(?from, ?to)` pattern, verified by executable spike to plan correctly today — so a
+"must appear in a precondition" rule would reject conforming STRIPS domains and is rejected below.
+
+### Use Case: A plan-time unground parameter becomes a failure value
+
+1. Host plans `Explore(?to)` — precondition `hasMap`, add `visited(?to)` — against the existential
+   goal `visited(?somewhere)` with `hasMap` in the initial state. The schema passes the new rule:
+   `?to` is in the add list, hence bindable in principle.
+2. Search resolves the goal condition against `visited(?to)`, binding `?to` to the goal's own
+   variable. Nothing ever pins that variable, because resolving the condition removes it from the
+   open set.
+3. The open set empties, so the node is a solution node and extraction begins.
+4. Extraction applies the final substitution to the schema's parameters. `?to` resolves to a
+   variable, not a constant.
+5. Instead of `unreachable!` / `throw`, extraction abandons the plan and returns
+   `PlanningFailure { kind: UngroundPlanStep, ungrounded: Some(UngroundedStep { schema, parameter }), diagnostics }`,
+   with the diagnostics the search had accumulated at that point (nodes expanded, elapsed,
+   closest goal set, closest partial plan length) filled exactly as other failures fill them.
+6. The same check covers precondition, add, and delete facts that fail to ground; the reported
+   `UngroundedStep` names the schema and the first offending parameter or fact in
+   parameters → preconditions → adds → deletes order, so the diagnostic is deterministic.
+
+The `unreachable!`/`throw` sites are removed, not merely bypassed: after this epic the extraction
+path has no panic or throw on any caller-constructible input, which the Rust crates' existing
+"no panics on caller input" property tests assert.
+
+### Use Case: A corpus scenario pins two-phase cost
+
+1. A scenario declares a schema whose `cost` is `{ "fn": "boundParameterCount" }` rather than a
+   number.
+2. The runner maps that name to its language's registry implementation — a pure function of
+   `(bindings, state)` returning `1 + (number of the schema's parameters bound in the given
+   substitution)`, identical in every language.
+3. At regress time the planner evaluates it with partial bindings, so it returns a strictly lower
+   value, which drives `g`; at extraction it re-evaluates under the fully ground substitution,
+   producing the higher value.
+4. The scenario asserts `totalCost` equal to the extraction-time sum. A regression that dropped
+   the second evaluation (or that reported the regress-time estimate as the step cost) yields a
+   different total and fails the case, in every language that runs the corpus.
+
+### Use Case: Delete-before-add ordering is pinned as data
+
+1. A scenario declares an operator whose add and delete lists **overlap on the same fact** — the
+   delete list removes `f(a)` and the add list asserts `f(a)`.
+2. The runner's `plan` expectation simulates the returned plan from the scenario's facts, as it
+   already does for every `plan` case.
+3. `result = (state − deletes) ∪ adds` puts `f(a)` present in the resulting state. Reversing the
+   order would remove it, the simulated goal check would fail, and the case fails.
+
+---
+
+## Error Handling Strategy
+
+- **New error cases**:
+  - `SchemaValidationErrorKind::UnbindableParameter` — registration-time, collected alongside the
+    existing kinds, returned on the failure side of `SchemaSet::create`. Not an exception, not a
+    panic, consistent with the existing rules.
+  - `PlanningFailureKind::UngroundPlanStep` — plan-time, returned on the failure side of the
+    planning call with full `PlanningDiagnostics` plus the `UngroundedStep` payload.
+- **Error production boundaries**: validation errors are produced only inside `SchemaSet::create`;
+  the ungrounded failure is produced only inside solution extraction and is passed through the
+  planning call's existing failure channel unmodified. No layer below the planner learns about
+  either.
+- **User-visible failures**: both surface to the host as values. The validation message names the
+  schema, the parameter, and the fix ("`?dirt` appears in no precondition and no add effect;
+  nothing can bind it — add it to a precondition, move it into an add effect, or drop the
+  parameter"). The planning failure's `Display`/`ToString` names the schema and parameter that did
+  not ground, and states that the goal's variables were not pinned by the domain.
+- **Removed failure modes**: the two `unreachable!` calls in Rust extraction and the two
+  `InvalidOperationException` throws in `Planner.ExtractSolution` are deleted. `PlanStep`
+  construction failure remains a genuine internal-invariant panic/throw, since it is unreachable
+  by any input once groundness is checked.
+- **Item 2 and item 3 introduce no error cases**: `FiniteDouble::new` returns the existing
+  `TermError::NonFiniteDouble`; the hot-path work is behavior-preserving.
+
+---
+
+## Testing Approach
+
+- **Unit tests**:
+  - *Validation*: delete-only parameter rejected; add-only parameter (`Move`) still accepted;
+    parameter in a precondition only still accepted; a schema breaking the new rule *and* an old
+    rule reports both; message names schema, parameter, and fix. Mirrored in both languages.
+  - *Extraction*: the `Explore(?to)` + unpinned-goal case returns `UngroundPlanStep` with the
+    right schema and parameter and non-empty diagnostics — the executable reproduction from this
+    design's spike, promoted to a permanent regression test in both languages.
+  - *`FiniteDouble`*: `NaN`, `±∞` rejected; `-0.0` normalized; equality/ordering/hashing unchanged;
+    a compile-fail test (`trybuild`-style or a documented negative test) proving direct
+    construction of an invalid `Constant::Double` no longer compiles.
+  - *Hot paths*: existing unit and property tests are the behavior-preservation proof; they must
+    pass unchanged, with no test edited to accommodate a representation change.
+- **Integration / corpus tests**: the shared corpus is the parity mechanism. New cases —
+  `Validation/unbindable-parameter.json`, `Failures/unground-plan-step.json`,
+  `Bindings/two-phase-cost.json`, `Soundness/delete-before-add.json` — plus the tightened
+  `alreadySatisfied` assertion. Both runners must pass the full corpus; a fix landing in one
+  language leaves the other red until it lands there too.
+- **Mutation check**: each new corpus case must be demonstrated to fail against a deliberately
+  broken implementation (deleting the new rule, reverting to the panic, dropping the second cost
+  evaluation, swapping delete/add order) and pass against the fixed one. This is the acceptance
+  bar the epic sets and the reason these cases exist.
+- **Benchmarks**: three Criterion benches (schema lookup, substitution equality over a long
+  chain, repeated `State::add` into one large bucket), each reported before and after. They are
+  measurement, not a CI gate — no regression thresholds are introduced by this epic.
+- **Architecture/convention tests**: unchanged; the existing layering rules and the crate-wide
+  `Send`/`Sync` and no-panic property tests continue to apply and gain the extraction path.
+
+---
+
+## Spec Deltas
+
+This repository has no `docs/specs/`; per Design 11 the living behavioral contract is the
+**shared scenario corpus** plus `corpus/FORMAT.md`. Unlike Epic 11, this epic **is not**
+behavior-invariant against that contract — it changes what the library accepts and what it
+returns. The deltas are therefore expressed against the corpus and its format specification.
+
+### `corpus/FORMAT.md`
+
+#### ADDED
+
+- `expect.schemaRejection.errorKinds` gains `"unbindableParameter"`.
+  **Requirement**: `SchemaSet` creation SHALL fail when a declared parameter appears in no
+  precondition and in no add-list fact.
+  - GIVEN a schema `Clean(?spot, ?dirt)` with precondition `at(agent, ?spot)`, add `clean(?spot)`,
+    delete `dirty(?dirt)`
+  - WHEN the scenario is run
+  - THEN schema creation fails with an error of kind `unbindableParameter` naming `?dirt`
+- `expect.failure.failureKind` gains `"ungroundPlanStep"`.
+  **Requirement**: The planner SHALL return a failure value, never panic or throw, when a
+  solution node's plan step cannot be fully grounded.
+  - GIVEN schema `Explore(?to)` with precondition `hasMap` and add `visited(?to)`, facts
+    `[hasMap]`, and goal `visited(?somewhere)`
+  - WHEN the scenario is run
+  - THEN planning fails with kind `ungroundPlanStep` and the failure names schema `Explore` and
+    parameter `?to`
+- A schema's `cost` field SHALL accept either a number (as today) or an object
+  `{ "fn": "<registry name>" }`.
+  **Requirement**: The registry SHALL contain exactly `boundParameterCount` (`1 +` the number of
+  the schema's parameters bound in the supplied substitution) and `stateFactCount` (`1 +` the
+  number of facts in the supplied state), implemented identically in every language's runner.
+  - GIVEN a scenario whose operator carries `"cost": { "fn": "boundParameterCount" }`
+  - WHEN the plan is returned
+  - THEN each step's reported cost equals the value computed under that step's **fully ground**
+    bindings, and `totalCost` is their sum
+- **Requirement**: An unknown `cost.fn` name, or a `cost` object carrying any other property,
+  SHALL be a loud validation failure of the scenario file, consistent with the format's existing
+  fail-loud rule.
+
+#### MODIFIED
+
+- `expect.alreadySatisfied` — full replacement text:
+  **Requirement**: The goal already holds in the initial state; the planner SHALL return the
+  empty plan (zero steps, cost `0`) **and SHALL report zero nodes expanded**.
+  - GIVEN a scenario whose goal is entailed by its `facts`
+  - WHEN the scenario is run
+  - THEN the returned plan has no steps, total cost `0`, and the reported diagnostics show
+    `nodesExpanded == 0`
+
+  This tightens every existing `alreadySatisfied` case without editing any scenario file.
+
+- The "Computed costs" entry under **Non-goals (by design)** is replaced by:
+  **Host cost functions remain out of scope** — a data file still cannot carry arbitrary host
+  code. Scenarios may reference only the fixed named registry above, which exists specifically so
+  the two-phase evaluation contract is pinned as data rather than by hand-mirrored unit tests.
+
+#### REMOVED
+
+- None. Every existing scenario file remains valid and unedited.
+
+### New corpus scenarios
+
+| File | Pins |
+|---|---|
+| `Validation/unbindable-parameter.json` | The new registration rule, and (via a second schema) that an add-only parameter is still accepted |
+| `Failures/unground-plan-step.json` | The residual plan-time case as a failure value |
+| `Bindings/two-phase-cost.json` | Cost re-evaluation under fully ground bindings |
+| `Soundness/delete-before-add.json` | `result = (state − deletes) ∪ adds` ordering, via an overlapping add/delete fact |
+
+---
+
+## Alternatives Considered
+
+- **"Every parameter must appear in a precondition"** — rejected on executable evidence: a spike
+  showed `Move(?from, ?to)`, with `?to` only in the add list, plans correctly today. This rule
+  would reject conforming STRIPS domains, trading a real panic for a large class of false
+  rejections.
+- **Registration rule only, keeping the panic for the residual case** — rejected: the same spike
+  showed a well-formed add-only schema (`Explore(?to)`) panics under an existential goal whose
+  variable nothing pins. No static rule can catch that, so the panic would survive on
+  caller-constructible input, violating the port's no-panic property.
+- **Extraction guard only, with no new validation rule** — considered and rejected with the user:
+  it covers both cases with one mechanism, but a plain authoring error (a delete-only parameter)
+  would then surface only when a plan is attempted, contradicting Epic 03's eager-validation
+  promise that a `SchemaSet` is safe to instantiate without further definition checks.
+- **Treating an unground solution node as a non-solution and continuing the search** — considered
+  and rejected with the user: it needs no new failure kind and is arguably the most literal
+  reading of "that isn't a plan", but it changes the A\* goal test and reports the outcome as an
+  ordinary `SearchExhausted`, leaving the host no signal about *why*.
+- **Fusing the payload into `PlanningFailureKind` as a data-carrying variant** — rejected for
+  cross-language contract stability: the kind is `Copy`, is matched by name by the corpus, and has
+  a flat C# enum counterpart. The typed optional payload on `PlanningFailure` keeps the shared
+  contract identical while remaining idiomatic in both languages.
+- **Leaving two-phase cost to hand-mirrored unit tests** — considered and rejected with the user:
+  cheapest, but leaves the exact parity gap this epic exists to close, invisible to CI.
+- **Adding an optional `nodesExpanded` assertion field to every expectation kind** — rejected as
+  more format surface than the goal needs; tightening `alreadySatisfied` pins the early exit with
+  no new field and no scenario edits. A general diagnostics-assertion facility can arrive with the
+  benchmarking epic if a second need appears.
+- **Making `Constant::Double` a private-field struct variant rather than a newtype payload** —
+  rejected: `Constant::Str(Symbol)` already establishes the validated-newtype idiom in this exact
+  enum, and matching it keeps pattern matching uniform across variants.
+
+---
+
+## Open Questions
+
+| # | Question | Status |
+|---|----------|--------|
+| 1 | How should the residual plan-time unground case behave, given no static rule can catch it? | **Resolved** — registration rule *and* a new `UngroundPlanStep` failure value (user decision, 2026-08-04) |
+| 2 | How is two-phase cost pinned as data, when `corpus/FORMAT.md` forbids host functions? | **Resolved** — a fixed named-cost-function registry in the format, overturning Epic 06's non-goal (user decision, 2026-08-04) |
+| 3 | Where does the "which parameter failed" detail live on the failure? | **Resolved** — typed optional `UngroundedStep` on `PlanningFailure`; `PlanningFailureKind` stays a flat enumerated value so the corpus can keep matching kinds by name |
+| 4 | Does the TypeScript port have to implement the cost registry and the new rule? | **Deferred** — it inherits this contract, but the obligation is scoped and scheduled by the TypeScript port epic, not this one |
+| 5 | Do the three hot-path defects exist in .NET too? | **Deferred to implementation** — the epic requires each counterpart to be inspected and fixed where present, and the absence recorded; the audit's findings are a task output, not a precondition for approving this design |
