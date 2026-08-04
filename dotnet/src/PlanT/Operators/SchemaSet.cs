@@ -44,7 +44,8 @@ public sealed class SchemaSet
 
     /// <summary>
     /// Walks every schema in <paramref name="schemas"/>, collecting **every** violation of
-    /// <see cref="SchemaValidationErrorKind.UnboundEffectVariable"/>, <see cref="SchemaValidationErrorKind.UnusedParameter"/>, and
+    /// <see cref="SchemaValidationErrorKind.UnboundEffectVariable"/>, <see cref="SchemaValidationErrorKind.UnusedParameter"/>,
+    /// <see cref="SchemaValidationErrorKind.UnbindableParameter"/>, and
     /// <see cref="SchemaValidationErrorKind.DuplicateSchemaSignature"/> before returning — never failing fast — so the host
     /// can report every modeling mistake from one call. An empty <paramref name="schemas"/> is
     /// valid and produces an empty <see cref="SchemaSet"/>.
@@ -69,6 +70,7 @@ public sealed class SchemaSet
         {
             ValidateUnboundEffectVariables(schema, errors);
             ValidateUnusedParameters(schema, errors);
+            ValidateUnbindableParameters(schema, errors);
         }
 
         ValidateDuplicateSignatures(schemas, errors);
@@ -127,6 +129,37 @@ public sealed class SchemaSet
                     parameter.ToString(),
                     $"Schema '{schema.Name}': parameter '{parameter}' appears in no precondition or effect; " +
                     "remove the parameter or use it — it can only ever reach a plan step unbound."));
+            }
+        }
+    }
+
+    // Bindable set = variables appearing in any precondition ∪ variables appearing in any
+    // add-list fact. Regression binds a parameter in exactly two ways: unifying a precondition
+    // against the initial state, or unifying an add-list fact against an open goal condition — so
+    // a parameter reachable by neither can never be given a value. Delete-list variables are
+    // deliberately excluded: the delete list is consulted only by the clobber check, which
+    // unifies delete effects against protected conditions solely to *reject* a candidate move — a
+    // successful unification there kills the branch and commits no bindings, so it cannot bind a
+    // parameter either.
+    private static void ValidateUnbindableParameters(
+        OperatorSchema schema, ImmutableArray<SchemaValidationError>.Builder errors)
+    {
+        var bindable = new HashSet<Variable>(
+            schema.Preconditions.Concat(schema.AddList)
+                .SelectMany(static fact => fact.Arguments)
+                .OfType<Variable>());
+
+        foreach (var parameter in schema.Parameters)
+        {
+            if (!bindable.Contains(parameter))
+            {
+                errors.Add(new SchemaValidationError(
+                    schema.Name,
+                    SchemaValidationErrorKind.UnbindableParameter,
+                    parameter.ToString(),
+                    $"Schema '{schema.Name}': parameter '{parameter}' appears in no precondition and no " +
+                    "add effect; nothing can bind it — add it to a precondition, move it into an add " +
+                    "effect, or drop the parameter."));
             }
         }
     }

@@ -415,6 +415,7 @@ fn parse_error_kind(
         Some("unboundEffectVariable") => Ok(SchemaValidationErrorKind::UnboundEffectVariable),
         Some("duplicateSchemaSignature") => Ok(SchemaValidationErrorKind::DuplicateSchemaSignature),
         Some("unusedParameter") => Ok(SchemaValidationErrorKind::UnusedParameter),
+        Some("unbindableParameter") => Ok(SchemaValidationErrorKind::UnbindableParameter),
         other => Err(ScenarioLoadError::new(
             path,
             format!("unknown errorKind '{}'", other.unwrap_or("null")),

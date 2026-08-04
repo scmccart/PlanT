@@ -61,7 +61,7 @@ TypeScript work to close that gap (design Non-Goals).
   Done: the ADR is `Status: Accepted`, cites ADR-0002 and ADR-0004, and is referenced by the epic,
   design, and this plan.
 
-- [ ] **Task 2: Bindable-parameter validation, both languages and corpus**
+- [x] **Task 2: Bindable-parameter validation, both languages and corpus**
   Add `SchemaValidationErrorKind::UnbindableParameter` (Rust) and its C# counterpart, plus the
   validation walk in `SchemaSet::create` / `SchemaSet.Create`, participating in the existing
   collect-all-then-return pass — never failing fast. Extend `corpus/FORMAT.md` with the

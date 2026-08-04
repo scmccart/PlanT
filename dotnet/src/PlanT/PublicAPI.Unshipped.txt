@@ -48,6 +48,7 @@ PlanT.Operators.SchemaValidationError.SchemaName.init -> void
 PlanT.Operators.SchemaValidationError.SchemaValidationError(string! SchemaName, PlanT.Operators.SchemaValidationErrorKind Kind, string! OffendingSymbol, string! Message) -> void
 PlanT.Operators.SchemaValidationErrorKind
 PlanT.Operators.SchemaValidationErrorKind.DuplicateSchemaSignature = 1 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.UnbindableParameter = 3 -> PlanT.Operators.SchemaValidationErrorKind
 PlanT.Operators.SchemaValidationErrorKind.UnboundEffectVariable = 0 -> PlanT.Operators.SchemaValidationErrorKind
 PlanT.Operators.SchemaValidationErrorKind.UnusedParameter = 2 -> PlanT.Operators.SchemaValidationErrorKind
 PlanT.Operators.SchemaValidationErrors

@@ -96,11 +96,16 @@ public class SchemaSetTests
     [Fact]
     public void Create_UnusedParameterFailingSchema_ReturnsOneErrorNamingTheUnusedParameter()
     {
+        // ?unused appears in no precondition, add, or delete fact at all, so under ADR-0005 it
+        // also trips UnbindableParameter (see
+        // Create_UnbindableParameter_WhollyUnusedParameter_TripsBothKinds below); this test
+        // isolates the UnusedParameter finding's own content within that pair rather than
+        // asserting a single-error count.
         var result = SchemaSet.Create([SchemaWithUnusedParameter()]);
 
         Assert.False(result.IsSuccess);
-        var error = Assert.Single(result.Error);
-        Assert.Equal(SchemaValidationErrorKind.UnusedParameter, error.Kind);
+        Assert.Equal(2, result.Error.Count);
+        var error = Assert.Single(result.Error, static e => e.Kind == SchemaValidationErrorKind.UnusedParameter);
         Assert.Equal("Wasteful", error.SchemaName);
         Assert.Equal("?unused", error.OffendingSymbol);
         Assert.EndsWith(
@@ -136,6 +141,9 @@ public class SchemaSetTests
     [Fact]
     public void Create_MultipleViolationsAcrossSchemas_ReturnsEveryFindingInOneResult()
     {
+        // SchemaWithUnusedParameter's '?unused' appears in no precondition, add, or delete fact
+        // at all, so it now trips both UnusedParameter and UnbindableParameter from the same
+        // call — hence 4 findings, not 3.
         var result = SchemaSet.Create(
         [
             SchemaWithUnboundEffectVariable(),
@@ -145,11 +153,12 @@ public class SchemaSetTests
         ]);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(3, result.Error.Count);
+        Assert.Equal(4, result.Error.Count);
         Assert.Equal(
             [
                 SchemaValidationErrorKind.UnboundEffectVariable,
                 SchemaValidationErrorKind.UnusedParameter,
+                SchemaValidationErrorKind.UnbindableParameter,
                 SchemaValidationErrorKind.DuplicateSchemaSignature,
             ],
             result.Error.Select(static error => error.Kind));
@@ -199,5 +208,103 @@ public class SchemaSetTests
         Assert.True(result.IsSuccess);
         var exception = Assert.Throws<KeyNotFoundException>(() => result.Value["ChopLog", 99]);
         Assert.Contains("ChopLog/99", exception.Message, StringComparison.Ordinal);
+    }
+
+    // ADR-0005 / design's Clean(?spot, ?dirt) scenario: ?dirt is used only in the delete list, so
+    // it registers as "used" (UnusedParameter passes) but regression can never bind it a value.
+    private static OperatorSchema SchemaWithDeleteOnlyParameter()
+    {
+        var spot = new Variable("spot");
+        var dirt = new Variable("dirt");
+        return new OperatorSchema(
+            "Clean",
+            parameters: [spot, dirt],
+            preconditions: [new Fact("at", new Variable("agent"), spot)],
+            addList: [new Fact("clean", spot)],
+            deleteList: [new Fact("dirty", dirt)]);
+    }
+
+    [Fact]
+    public void Create_UnbindableParameter_DeleteOnlySchema_IsRejected()
+    {
+        var result = SchemaSet.Create([SchemaWithDeleteOnlyParameter()]);
+
+        Assert.False(result.IsSuccess);
+        var error = Assert.Single(result.Error);
+        Assert.Equal(SchemaValidationErrorKind.UnbindableParameter, error.Kind);
+        Assert.Equal("Clean", error.SchemaName);
+        Assert.Equal("?dirt", error.OffendingSymbol);
+        Assert.Contains("Clean", error.Message, StringComparison.Ordinal);
+        Assert.Contains("?dirt", error.Message, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "add it to a precondition, move it into an add effect, or drop the parameter.",
+            error.Message,
+            StringComparison.Ordinal);
+    }
+
+    // Move(?from, ?to): ?to appears only in the add list. The bindable set is preconditions UNION
+    // add list, not preconditions alone, so this standard STRIPS pattern must still register.
+    [Fact]
+    public void Create_UnbindableParameter_AddOnlyParameter_StillRegisters()
+    {
+        var from = new Variable("from");
+        var to = new Variable("to");
+        var agent = new Variable("agent");
+        var schema = new OperatorSchema(
+            "Move",
+            parameters: [from, to],
+            preconditions: [new Fact("at", agent, from)],
+            addList: [new Fact("at", agent, to)],
+            deleteList: [new Fact("at", agent, from)]);
+
+        var result = SchemaSet.Create([schema]);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    // A parameter bound only by a precondition (never appearing in the add list) is bindable and
+    // must still register.
+    [Fact]
+    public void Create_UnbindableParameter_PreconditionOnlyParameter_StillRegisters()
+    {
+        var result = SchemaSet.Create([ChopLog()]);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    // A wholly unused parameter (no precondition, no effect at all) trips both UnusedParameter
+    // and UnbindableParameter from the same call — the rules are independent and neither
+    // suppresses the other.
+    [Fact]
+    public void Create_UnbindableParameter_WhollyUnusedParameter_TripsBothKinds()
+    {
+        var result = SchemaSet.Create([SchemaWithUnusedParameter()]);
+
+        Assert.False(result.IsSuccess);
+        var kinds = result.Error.Select(static error => error.Kind).ToHashSet();
+        Assert.Equal(2, result.Error.Count);
+        Assert.Contains(SchemaValidationErrorKind.UnusedParameter, kinds);
+        Assert.Contains(SchemaValidationErrorKind.UnbindableParameter, kinds);
+    }
+
+    // A schema breaking the new rule and a different schema breaking an older rule both report
+    // from one call — the collect-all-then-return pass covers the new rule too.
+    [Fact]
+    public void Create_UnbindableParameter_AlongsideADifferentRule_ReturnsBoth()
+    {
+        var result = SchemaSet.Create(
+        [
+            SchemaWithDeleteOnlyParameter(),
+            SchemaWithUnboundEffectVariable(),
+        ]);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(2, result.Error.Count);
+        Assert.Equal(
+            [
+                SchemaValidationErrorKind.UnbindableParameter,
+                SchemaValidationErrorKind.UnboundEffectVariable,
+            ],
+            result.Error.Select(static error => error.Kind));
     }
 }

@@ -11,9 +11,9 @@ use crate::schema::OperatorSchema;
 /// The registration-time semantic rules [`SchemaSet::create`] checks across a whole collection of
 /// schemas — cross-schema invariants no single [`OperatorSchema`] can enforce on itself.
 ///
-/// Exhaustive by design: this is a closed, ADR-governed contract (see `docs/adr/0004`), and the
-/// corpus matches kinds by name. Adding a new violation kind is a design change, not an
-/// incremental extension.
+/// Exhaustive by design: this is a closed, ADR-governed contract (see `docs/adr/0004` and
+/// `docs/adr/0005`), and the corpus matches kinds by name. Adding a new violation kind is a
+/// design change, not an incremental extension.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum SchemaValidationErrorKind {
     /// A variable in the add list or delete list appears in no parameter and no precondition.
@@ -22,6 +22,9 @@ pub enum SchemaValidationErrorKind {
     DuplicateSchemaSignature,
     /// A declared parameter appears in no precondition and no effect.
     UnusedParameter,
+    /// A declared parameter appears in no precondition and no add-list fact, so regression can
+    /// never bind it a value.
+    UnbindableParameter,
 }
 
 /// One registration-time finding from [`SchemaSet::create`]: the offending schema, which rule it
@@ -161,7 +164,8 @@ pub struct SchemaSet {
 impl SchemaSet {
     /// Walks every schema in `schemas`, collecting **every** violation of
     /// [`SchemaValidationErrorKind::UnboundEffectVariable`],
-    /// [`SchemaValidationErrorKind::UnusedParameter`], and
+    /// [`SchemaValidationErrorKind::UnusedParameter`],
+    /// [`SchemaValidationErrorKind::UnbindableParameter`], and
     /// [`SchemaValidationErrorKind::DuplicateSchemaSignature`] before returning — never failing
     /// fast — so the host can report every modeling mistake from one call. An empty `schemas` is
     /// valid and produces an empty `SchemaSet`.
@@ -179,6 +183,7 @@ impl SchemaSet {
         for schema in &schemas {
             validate_unbound_effect_variables(schema, &mut errors);
             validate_unused_parameters(schema, &mut errors);
+            validate_unbindable_parameters(schema, &mut errors);
         }
 
         validate_duplicate_signatures(&schemas, &mut errors);
@@ -285,6 +290,45 @@ fn validate_unused_parameters(schema: &OperatorSchema, errors: &mut Vec<SchemaVa
                 format!(
                     "Schema '{}': parameter '{parameter}' appears in no precondition or effect; \
                      remove the parameter or use it — it can only ever reach a plan step unbound.",
+                    schema.name()
+                ),
+            ));
+        }
+    }
+}
+
+// Bindable set = variables appearing in any precondition ∪ variables appearing in any add-list
+// fact. Regression binds a parameter in exactly two ways: unifying a precondition against the
+// initial state, or unifying an add-list fact against an open goal condition — so a parameter
+// reachable by neither can never be given a value. Delete-list variables are deliberately
+// excluded: the delete list is consulted only by the clobber check, which unifies delete effects
+// against protected conditions solely to *reject* a candidate move — a successful unification
+// there kills the branch and commits no bindings, so it cannot bind a parameter either.
+fn validate_unbindable_parameters(
+    schema: &OperatorSchema,
+    errors: &mut Vec<SchemaValidationError>,
+) {
+    let bindable: HashSet<Variable> = schema
+        .preconditions()
+        .iter()
+        .chain(schema.add_list().iter())
+        .flat_map(plant_unification::Fact::args)
+        .filter_map(|term| match term {
+            Term::Variable(v) => Some(v.clone()),
+            Term::Constant(_) => None,
+        })
+        .collect();
+
+    for parameter in schema.parameters() {
+        if !bindable.contains(parameter) {
+            errors.push(SchemaValidationError::new(
+                schema.name_symbol(),
+                SchemaValidationErrorKind::UnbindableParameter,
+                parameter.to_string(),
+                format!(
+                    "Schema '{}': parameter '{parameter}' appears in no precondition and no add \
+                     effect; nothing can bind it — add it to a precondition, move it into an add \
+                     effect, or drop the parameter.",
                     schema.name()
                 ),
             ));
@@ -425,11 +469,16 @@ mod tests {
 
     #[test]
     fn create_unused_parameter_failing_schema_returns_one_error_naming_the_unused_parameter() {
+        // A wholly unused parameter appears in no precondition, add, or delete fact, so it also
+        // trips UnbindableParameter (see the dedicated `..._trips_both_kinds` test below); this
+        // test isolates the UnusedParameter finding's own content within that pair.
         let errors = SchemaSet::create([schema_with_unused_parameter()]).unwrap_err();
 
-        assert_eq!(errors.len(), 1);
-        let error = &errors[0];
-        assert_eq!(error.kind(), SchemaValidationErrorKind::UnusedParameter);
+        assert_eq!(errors.len(), 2);
+        let error = errors
+            .iter()
+            .find(|e| e.kind() == SchemaValidationErrorKind::UnusedParameter)
+            .expect("UnusedParameter error present");
         assert_eq!(error.schema_name(), "Wasteful");
         assert_eq!(error.offending_symbol(), "?unused");
         assert!(error.message().ends_with(
@@ -488,13 +537,16 @@ mod tests {
         ])
         .unwrap_err();
 
-        assert_eq!(errors.len(), 3);
+        // schema_with_unused_parameter's '?unused' appears in no precondition, add, or delete at
+        // all, so it now trips both UnusedParameter and UnbindableParameter from the same call.
+        assert_eq!(errors.len(), 4);
         let kinds: Vec<_> = errors.iter().map(SchemaValidationError::kind).collect();
         assert_eq!(
             kinds,
             [
                 SchemaValidationErrorKind::UnboundEffectVariable,
                 SchemaValidationErrorKind::UnusedParameter,
+                SchemaValidationErrorKind::UnbindableParameter,
                 SchemaValidationErrorKind::DuplicateSchemaSignature,
             ]
         );
@@ -579,5 +631,95 @@ mod tests {
         .unwrap();
 
         assert!(SchemaSet::create([schema]).is_ok());
+    }
+
+    // ADR-0005 / design's Clean(?spot, ?dirt) scenario: ?dirt is used only in the delete list, so
+    // it registers as "used" (UnusedParameter passes) but regression can never bind it a value.
+    fn schema_with_delete_only_parameter() -> OperatorSchema {
+        let spot = var("spot");
+        let dirt = var("dirt");
+        OperatorSchema::new(
+            "Clean",
+            [spot.clone(), dirt.clone()],
+            [fact("at", [var("agent"), spot.clone()])],
+            [fact("clean", [spot])],
+            [fact("dirty", [dirt])],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn create_unbindable_parameter_delete_only_schema_is_rejected() {
+        let errors = SchemaSet::create([schema_with_delete_only_parameter()]).unwrap_err();
+
+        assert_eq!(errors.len(), 1);
+        let error = &errors[0];
+        assert_eq!(error.kind(), SchemaValidationErrorKind::UnbindableParameter);
+        assert_eq!(error.schema_name(), "Clean");
+        assert_eq!(error.offending_symbol(), "?dirt");
+        assert!(error.message().contains("Clean"));
+        assert!(error.message().contains("?dirt"));
+        assert!(error.message().ends_with(
+            "add it to a precondition, move it into an add effect, or drop the parameter."
+        ));
+    }
+
+    // Move(?from, ?to): ?to appears only in the add list. The bindable set is preconditions UNION
+    // add list, not preconditions alone, so this standard STRIPS pattern must still register.
+    #[test]
+    fn create_unbindable_parameter_add_only_parameter_still_registers() {
+        let from = var("from");
+        let to = var("to");
+        let schema = OperatorSchema::new(
+            "Move",
+            [from.clone(), to.clone()],
+            [fact("at", [var("agent"), from.clone()])],
+            [fact("at", [var("agent"), to])],
+            [fact("at", [var("agent"), from])],
+        )
+        .unwrap();
+
+        assert!(SchemaSet::create([schema]).is_ok());
+    }
+
+    // A parameter bound only by a precondition (never appearing in the add list) is bindable and
+    // must still register.
+    #[test]
+    fn create_unbindable_parameter_precondition_only_parameter_still_registers() {
+        assert!(SchemaSet::create([chop_log("ChopLog")]).is_ok());
+    }
+
+    // A wholly unused parameter (no precondition, no effect at all) trips both UnusedParameter
+    // and UnbindableParameter from the same call — the rules are independent and neither
+    // suppresses the other.
+    #[test]
+    fn create_unbindable_parameter_wholly_unused_parameter_trips_both_kinds() {
+        let errors = SchemaSet::create([schema_with_unused_parameter()]).unwrap_err();
+
+        let kinds: HashSet<_> = errors.iter().map(SchemaValidationError::kind).collect();
+        assert_eq!(errors.len(), 2);
+        assert!(kinds.contains(&SchemaValidationErrorKind::UnusedParameter));
+        assert!(kinds.contains(&SchemaValidationErrorKind::UnbindableParameter));
+    }
+
+    // A schema breaking the new rule and a different schema breaking an older rule both report
+    // from one call — the collect-all-then-return pass covers the new rule too.
+    #[test]
+    fn create_unbindable_parameter_alongside_a_different_rule_returns_both() {
+        let errors = SchemaSet::create([
+            schema_with_delete_only_parameter(),
+            schema_with_unbound_effect_variable(),
+        ])
+        .unwrap_err();
+
+        assert_eq!(errors.len(), 2);
+        let kinds: Vec<_> = errors.iter().map(SchemaValidationError::kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                SchemaValidationErrorKind::UnbindableParameter,
+                SchemaValidationErrorKind::UnboundEffectVariable,
+            ]
+        );
     }
 }

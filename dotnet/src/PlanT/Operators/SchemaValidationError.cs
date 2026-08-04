@@ -6,6 +6,10 @@ namespace PlanT.Operators;
 /// enforce on itself. Two further criteria from the epic — nested (non-flat) terms and negative
 /// static costs — are unrepresentable by construction (Epic 01's term model and <see cref="Cost"/>
 /// respectively) and so have no corresponding case here.
+///
+/// Exhaustive by design: this is a closed, ADR-governed contract (see ADR-0004 and ADR-0005), and
+/// the corpus matches kinds by name. Adding a new violation kind is a design change, not an
+/// incremental extension.
 /// </summary>
 public enum SchemaValidationErrorKind
 {
@@ -17,6 +21,12 @@ public enum SchemaValidationErrorKind
 
     /// <summary>A declared parameter appears in no precondition and no effect.</summary>
     UnusedParameter,
+
+    /// <summary>
+    /// A declared parameter appears in no precondition and no add-list fact, so regression can
+    /// never bind it a value (ADR-0005).
+    /// </summary>
+    UnbindableParameter,
 }
 
 /// <summary>

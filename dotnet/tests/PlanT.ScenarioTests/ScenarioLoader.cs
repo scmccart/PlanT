@@ -314,6 +314,7 @@ internal static class ScenarioLoader
         "unboundEffectVariable" => SchemaValidationErrorKind.UnboundEffectVariable,
         "duplicateSchemaSignature" => SchemaValidationErrorKind.DuplicateSchemaSignature,
         "unusedParameter" => SchemaValidationErrorKind.UnusedParameter,
+        "unbindableParameter" => SchemaValidationErrorKind.UnbindableParameter,
         _ => throw new ScenarioLoadException(path, $"unknown errorKind '{raw}'"),
     };
 

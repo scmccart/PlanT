@@ -281,7 +281,25 @@ returns. The deltas are therefore expressed against the corpus and its format sp
 
 #### REMOVED
 
-- None. Every existing scenario file remains valid and unedited.
+- None.
+
+#### AMENDED DURING IMPLEMENTATION (2026-08-04)
+
+This design originally claimed "every existing scenario file remains valid and unedited". That was
+wrong, and the gates caught it: `corpus/Soundness/clobber-conservative-prune.json` declares
+`AchieveDone(?x)` with `?x` appearing **only** in its delete list — the exact pattern this epic
+makes illegal — so the new rule rejects its schema and the case fails.
+
+Resolved with the user by **re-authoring that scenario**, not by narrowing the rule: `?x` gains a
+satisfiable precondition (`taggable(?x)`, with `taggable(oak3)` added to `facts`), while the delete
+effect, the goal, and the `searchExhausted` expectation are unchanged. The scenario still pins what
+its description claims — verified by mutation: with the clobber check disabled the case fails,
+returning the plan `[AchieveDone(oak3)]` instead of exhausting. The precondition's fact **must stay
+satisfiable**; were it not, the search would exhaust for lack of a satisfiable precondition even
+with the clobber check removed, and the scenario would silently stop pinning conservatism.
+
+The C# `PlannerClobberTests.Plan_ConservativeCase_DeleteEffectMerelyUnifiableWithNeededCondition_IsStillPruned`
+builds the same schema and takes the same change, in Task 2's .NET half.
 
 ### New corpus scenarios
 
