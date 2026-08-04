@@ -99,11 +99,13 @@ TypeScript work to close that gap (design Non-Goals).
   returning the empty plan.
   Depends on: Task 3
 
-- [ ] **Task 5: Named cost-function registry and two-phase cost coverage**
+- [x] **Task 5: Named cost-function registry and two-phase cost coverage**
   Extend the schema `cost` field to accept `{ "fn": "<name>" }` alongside a number, with a fixed
-  registry of exactly `boundParameterCount` (`1 +` parameters bound in the supplied substitution)
-  and `stateFactCount` (`1 +` facts in the supplied state), implemented identically in both
-  runners. Replace the "Computed costs" non-goal in `corpus/FORMAT.md` with the design's
+  registry of exactly one function, `goalVariableBound` — taking `variable`, `unbound`, and
+  `bound`, resolving `variable` through the supplied substitution and returning `bound` when it
+  resolves to a constant and `unbound` otherwise — implemented identically in both runners.
+  (Amended 2026-08-04: the originally planned `boundParameterCount`/`stateFactCount` are
+  unimplementable and would have pinned nothing; see the design's amendment.) Replace the "Computed costs" non-goal in `corpus/FORMAT.md` with the design's
   replacement text, and add `Bindings/two-phase-cost.json` whose expected `totalCost` is the
   extraction-time sum.
   Done: the scenario passes in both languages; it fails in both if the second, fully-ground cost

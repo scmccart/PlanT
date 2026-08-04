@@ -87,12 +87,44 @@ across a schema or a goal's conjunction wherever the same name repeats.
 | `preconditions` | string[] | no (default `[]`) | Term strings, variables allowed. |
 | `add` | string[] | no (default `[]`) | The add list. |
 | `delete` | string[] | no (default `[]`) | The delete list. |
-| `cost` | number | no (default `1`) | A **static** cost only — a JSON file cannot carry a host function, so computed (`ComputedCost`) behavior is out of the corpus's scope and stays in Epic 04's unit tests. Must be finite and non-negative. |
+| `cost` | number \| object | no (default `1`) | Either a **static** cost (a plain number, finite and non-negative), or a `{ "fn": ... }` object naming a function from the fixed cost function registry below. |
 
 The loader constructs each schema's local shape only (non-empty name); it does **not** call
 `SchemaSet.Create` — cross-schema checks (unbound effect variables, duplicate signatures, unused
 parameters) are the runner's job, at plan-time, so that a `schemaRejection` scenario's broken
 schemas still load successfully as data.
+
+### The cost function registry
+
+A data file cannot carry arbitrary host code, but a schema's `cost` may name a function from a
+**fixed registry** built into both runners, so that behavior needing a genuinely computed cost —
+not just a static number — can still be pinned as data. The registry currently contains exactly
+one function:
+
+```json
+{ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `fn` | string | yes | The registry function's name. Only `"goalVariableBound"` exists today; any other value is a validation failure. |
+| `variable` | string | yes | A `?variable` token naming a **goal** variable to watch. |
+| `unbound` | number | yes | The cost returned when `variable` resolves to a variable (not yet pinned to a constant). Must be finite and non-negative. |
+| `bound` | number | yes | The cost returned when `variable` resolves to a constant. Must be finite and non-negative. |
+
+`goalVariableBound` resolves `variable` through the substitution the planner supplies and returns
+`bound` when that resolves to a constant, `unbound` otherwise. Both runners call it under the
+planner's two-phase cost evaluation contract (`docs/designs/planner.md`; documented on `ActionCost`
+in `rust/crates/plant-planner/src/schema.rs`): once at regress time, with possibly-partial
+bindings, and again at solution extraction, with every variable ground. Each reported plan step's
+cost is the **extraction-time** (fully ground) value, and `totalCost` is their sum.
+
+**Why `variable` must name a goal variable, not one of the schema's own parameters.** A cost
+function is authored before its schema is standardized apart, and standardize-apart transfers the
+cost untouched to every regress-time copy — so the function can never name its own schema's renamed
+parameter (it would look up `?x` while the search binds `?x#7`, returning the same value at both
+evaluation phases and pinning nothing). A **goal** variable is never renamed, only schemas are, so
+it stays a stable identity a cost function can close over meaningfully across both phases.
 
 ### Options
 
@@ -150,11 +182,16 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   `"ungroundPlanStep"`.
 - A schema parameter that isn't a `?variable` token, or a schema missing its `name`.
 - A `cost` that isn't finite and non-negative.
+- A `cost` object naming an unknown `fn`, missing one of `fn`/`variable`/`unbound`/`bound`, or
+  carrying any property beyond those four.
+- A `cost.variable` token that isn't a `?variable`, or a `cost.unbound`/`cost.bound` that isn't
+  finite and non-negative.
 
 ## Non-goals (by design)
 
-- **Computed costs.** A data file cannot carry a host function; corpus schemas use static costs
-  only. `ComputedCost` behavior is Epic 04 unit-test territory.
+- **Host cost functions remain out of scope.** A data file still cannot carry arbitrary host code.
+  Scenarios may reference only the fixed named registry above, which exists specifically so the
+  two-phase evaluation contract is pinned as data rather than by hand-mirrored unit tests.
 - **Host candidate-ordering strategies.** `IComparer<GroundFact>` is code, not data. Corpus
   scenarios must hold under the **default** candidate ordering — an ordering-sensitive scenario is
   a bug in the scenario, not a fixture to special-case.

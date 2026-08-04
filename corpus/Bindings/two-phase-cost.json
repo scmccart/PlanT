@@ -1,0 +1,14 @@
+{
+  "name": "two-phase-cost",
+  "description": "Pins the cost registry's two-phase evaluation contract (corpus/FORMAT.md, \"The cost function registry\"). Chop's cost watches the GOAL variable ?g, never Chop's own ?tree -- a computed cost is authored before its schema is standardized apart, so it can never name its own schema's renamed parameter, only a goal variable, which is never renamed. At regress time the goal condition log(?g) unifies with Chop's add effect log(?tree), so ?g resolves only as far as the still-unbound ?tree -- the function must return the 'unbound' estimate (1) there, driving g with a deliberately wrong lower bound. By solution extraction, ?tree has been pinned to oak3 via Chop's precondition, so walking ?g now reaches a constant and the function returns 'bound' (5) instead. Because 'bound' is a single fixed number regardless of which constant ?g resolves to, the expected totalCost (5) holds regardless of which mature(...) fact the search happens to pick, so this scenario needs no exact-steps assertion or custom candidate ordering to stay deterministic. A regression that drops the second, fully-ground evaluation (or reports the regress-time estimate as the step's cost) reports totalCost 1, not 5, and fails this case.",
+  "facts": ["mature(oak3)", "mature(birch7)"],
+  "schemas": [
+    { "name": "Chop", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)"],
+      "add": ["log(?tree)"],
+      "cost": { "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 } }
+  ],
+  "goal": ["log(?g)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 1, "totalCost": 5 }
+}

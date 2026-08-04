@@ -151,14 +151,29 @@ it to example-based tests was rejected.
 
 ### Use Case: A corpus scenario pins two-phase cost
 
-1. A scenario declares a schema whose `cost` is `{ "fn": "boundParameterCount" }` rather than a
-   number.
-2. The runner maps that name to its language's registry implementation — a pure function of
-   `(bindings, state)` returning `1 + (number of the schema's parameters bound in the given
-   substitution)`, identical in every language.
-3. At regress time the planner evaluates it with partial bindings, so it returns a strictly lower
-   value, which drives `g`; at extraction it re-evaluates under the fully ground substitution,
-   producing the higher value.
+**Amended during implementation (2026-08-04).** This use case originally specified a registry
+function `boundParameterCount`, "1 + the number of the schema's parameters bound in the given
+substitution". **That function cannot be implemented.** A cost function is authored before its
+schema is standardized apart, and `standardize_apart` transfers the cost untouched, so the
+function can never name its own schema's renamed parameters — it would look up `?x` while the
+search binds `?x#7`, and count zero in *both* phases. The scenario would have passed while pinning
+nothing. `stateFactCount` was implementable but equally useless here: it returns the same value in
+both phases, so it cannot distinguish them either.
+
+Resolved with the user by keying the registry on a **goal** variable, which is never renamed (only
+schemas are standardized apart). This is the same device the pre-existing C# test
+`Plan_ComputedCost_TwoPhaseEvaluation_RegressTimeEstimateVsGroundReEvaluation` already relies on,
+and its comment states the constraint explicitly.
+
+1. A scenario declares a schema whose `cost` is an object naming the registry function
+   `goalVariableBound`, the goal variable to watch, and the two costs to return:
+   `{ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }`.
+2. The runner builds a pure function of `(bindings, state)`: resolve `variable` through the
+   substitution; if it resolves to a constant return `bound`, otherwise return `unbound`.
+   Identical in every language.
+3. At regress time the goal variable is not yet pinned to a constant, so the function returns
+   `unbound` — the lower-bound estimate that drives `g`; at extraction it resolves to a constant
+   and the function returns `bound`.
 4. The scenario asserts `totalCost` equal to the extraction-time sum. A regression that dropped
    the second evaluation (or that reported the regress-time estimate as the step cost) yields a
    different total and fails the case, in every language that runs the corpus.
@@ -260,10 +275,14 @@ returns. The deltas are therefore expressed against the corpus and its format sp
     parameter `?to`
 - A schema's `cost` field SHALL accept either a number (as today) or an object
   `{ "fn": "<registry name>" }`.
-  **Requirement**: The registry SHALL contain exactly `boundParameterCount` (`1 +` the number of
-  the schema's parameters bound in the supplied substitution) and `stateFactCount` (`1 +` the
-  number of facts in the supplied state), implemented identically in every language's runner.
-  - GIVEN a scenario whose operator carries `"cost": { "fn": "boundParameterCount" }`
+  **Requirement**: The registry SHALL contain exactly one function, `goalVariableBound`, taking
+  `variable` (a goal variable token), `unbound`, and `bound`: it resolves `variable` through the
+  supplied substitution and returns `bound` when that resolves to a constant, `unbound` otherwise.
+  It SHALL be implemented identically in every language's runner. (Amended during implementation —
+  see the amendment under "Use Case: A corpus scenario pins two-phase cost" for why the originally
+  specified `boundParameterCount`/`stateFactCount` could not work.)
+  - GIVEN a scenario whose operator carries
+    `"cost": { "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }`
   - WHEN the plan is returned
   - THEN each step's reported cost equals the value computed under that step's **fully ground**
     bindings, and `totalCost` is their sum

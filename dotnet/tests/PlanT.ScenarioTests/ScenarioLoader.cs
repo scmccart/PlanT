@@ -160,13 +160,123 @@ internal static class ScenarioLoader
             path, $"schema '{schemaName}': parameter '{token}' must be a '?variable', not a constant");
     }
 
+    /// <summary>
+    /// Parses a bare <c>?variable</c> token outside a schema's <c>parameters</c> list (today, only
+    /// <c>cost.variable</c>). Mirrors <see cref="ParseParameter"/>'s wrap-in-a-synthetic-fact trick
+    /// to reuse <see cref="TermParser"/>'s grammar and positioned errors.
+    /// </summary>
+    private static Variable ParseVariableToken(string path, string context, string token)
+    {
+        Fact wrapped;
+        try
+        {
+            wrapped = TermParser.ParseFact($"p({token})");
+        }
+        catch (TermParseException ex)
+        {
+            throw new ScenarioLoadException(path, $"{context}: '{token}' is not a valid variable ({ex.Message})", ex);
+        }
+
+        if (wrapped.Arguments is [Variable variable])
+        {
+            return variable;
+        }
+
+        throw new ScenarioLoadException(path, $"{context}: '{token}' must be a '?variable', not a constant");
+    }
+
     private static ImmutableArray<Fact> ParseFactList(string path, string schemaName, string listKind, string?[]? raw) =>
         (raw ?? []).Select(text => ParseFactOrThrow(path, $"schema '{schemaName}' {listKind}", text)).ToImmutableArray();
 
-    private static StaticCost? ParseSchemaCost(string path, string schemaName, double? value)
+    /// <summary>
+    /// Parses a schema's <c>cost</c> field (corpus/FORMAT.md, "Schema shape"): a plain number
+    /// becomes a <see cref="StaticCost"/>; a <c>{ "fn": ... }</c> object is resolved against the
+    /// fixed registry (today, only <c>goalVariableBound</c>) into a <see cref="ComputedCost"/>.
+    /// </summary>
+    private static ActionCost? ParseSchemaCost(string path, string schemaName, CostDto? dto)
     {
-        var cost = ParseOptionalCost(path, $"schema '{schemaName}'", value);
-        return cost is null ? null : new StaticCost(cost.Value);
+        if (dto is null)
+        {
+            return null;
+        }
+
+        if (dto.Number is double number)
+        {
+            var cost = ParseOptionalCost(path, $"schema '{schemaName}'", number);
+            return new StaticCost(cost!.Value);
+        }
+
+        return BuildCostFunction(path, schemaName, dto.Function!);
+    }
+
+    /// <summary>
+    /// Resolves a <c>cost</c> object against the fixed named-cost-function registry
+    /// (corpus/FORMAT.md, "The cost function registry"). The registry currently contains exactly
+    /// one function, <c>goalVariableBound</c>: it resolves <c>variable</c> through the
+    /// substitution the planner supplies and returns <c>bound</c> when that resolves to a
+    /// constant, <c>unbound</c> otherwise — the two-phase evaluation contract documented on
+    /// <see cref="ActionCost"/>.
+    /// </summary>
+    private static ComputedCost BuildCostFunction(string path, string schemaName, CostFunctionDto dto)
+    {
+        var context = $"schema '{schemaName}' cost";
+
+        if (string.IsNullOrWhiteSpace(dto.Fn))
+        {
+            throw new ScenarioLoadException(path, $"{context}: 'fn' is required");
+        }
+
+        if (dto.Fn != "goalVariableBound")
+        {
+            throw new ScenarioLoadException(
+                path,
+                $"{context}: unknown cost function '{dto.Fn}'; the registry contains only 'goalVariableBound'");
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.Variable))
+        {
+            throw new ScenarioLoadException(path, $"{context}: 'variable' is required for 'goalVariableBound'");
+        }
+
+        var variable = ParseVariableToken(path, context, dto.Variable);
+
+        if (dto.Unbound is not double unboundValue)
+        {
+            throw new ScenarioLoadException(path, $"{context}: 'unbound' is required for 'goalVariableBound'");
+        }
+
+        Cost unbound;
+        try
+        {
+            unbound = new Cost(unboundValue);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            throw new ScenarioLoadException(
+                path, $"{context}: unbound cost {unboundValue} is invalid ({ex.Message})", ex);
+        }
+
+        if (dto.Bound is not double boundValue)
+        {
+            throw new ScenarioLoadException(path, $"{context}: 'bound' is required for 'goalVariableBound'");
+        }
+
+        Cost bound;
+        try
+        {
+            bound = new Cost(boundValue);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            throw new ScenarioLoadException(
+                path, $"{context}: bound cost {boundValue} is invalid ({ex.Message})", ex);
+        }
+
+        return new ComputedCost((bindings, _) => bindings.Walk(variable) switch
+        {
+            Constant => bound,
+            _ => unbound,
+        });
     }
 
     private static GroundFact ParseGroundFactOrThrow(string path, string context, string? text)
@@ -362,7 +472,107 @@ internal static class ScenarioLoader
 
         public string?[]? Delete { get; set; }
 
-        public double? Cost { get; set; }
+        public CostDto? Cost { get; set; }
+    }
+
+    /// <summary>
+    /// A schema's <c>cost</c> field (corpus/FORMAT.md, "Schema shape"): either a plain number (a
+    /// static cost, as before this task), or an object naming a registry function
+    /// (<c>{ "fn": "goalVariableBound", ... }</c>). Deserialized through
+    /// <see cref="CostDtoJsonConverter"/> since <see cref="JsonSerializer"/> has no built-in
+    /// "number or object" union support; every existing numeric-<c>cost</c> scenario keeps
+    /// parsing exactly as before.
+    /// </summary>
+    [JsonConverter(typeof(CostDtoJsonConverter))]
+    private sealed class CostDto
+    {
+        /// <summary>Set when <c>cost</c> was a plain JSON number.</summary>
+        public double? Number { get; set; }
+
+        /// <summary>Set when <c>cost</c> was a <c>{ "fn": ... }</c> object.</summary>
+        public CostFunctionDto? Function { get; set; }
+    }
+
+    /// <summary>
+    /// The <c>cost</c> object shape naming a registry function. Every field is nullable so
+    /// <see cref="ParseSchemaCost(string, string, CostDto?)"/> can report a precise "missing
+    /// field" message rather than an opaque deserialization failure — mirrors
+    /// <c>rust/crates/plant-planner/tests/corpus/model.rs</c>'s <c>CostFunctionDto</c>.
+    /// </summary>
+    private sealed class CostFunctionDto
+    {
+        public string? Fn { get; set; }
+
+        public string? Variable { get; set; }
+
+        public double? Unbound { get; set; }
+
+        public double? Bound { get; set; }
+    }
+
+    /// <summary>
+    /// Reads a schema's <c>cost</c> field as either a JSON number (into
+    /// <see cref="CostDto.Number"/>) or an object (into <see cref="CostDto.Function"/>), rejecting
+    /// any other shape or any unexpected property inside the object exactly as loudly as every
+    /// other unknown-property rule in this loader (corpus/FORMAT.md, "Malformed files always
+    /// fail").
+    /// </summary>
+    private sealed class CostDtoJsonConverter : JsonConverter<CostDto>
+    {
+        public override CostDto Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+            {
+                return new CostDto { Number = reader.GetDouble() };
+            }
+
+            if (reader.TokenType != JsonTokenType.StartObject)
+            {
+                throw new JsonException("'cost' must be a number or an object naming a cost function");
+            }
+
+            string? fn = null;
+            string? variable = null;
+            double? unbound = null;
+            double? bound = null;
+
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                if (reader.TokenType != JsonTokenType.PropertyName)
+                {
+                    throw new JsonException("malformed 'cost' object");
+                }
+
+                var propertyName = reader.GetString();
+                reader.Read();
+
+                switch (propertyName)
+                {
+                    case "fn":
+                        fn = reader.GetString();
+                        break;
+                    case "variable":
+                        variable = reader.GetString();
+                        break;
+                    case "unbound":
+                        unbound = reader.GetDouble();
+                        break;
+                    case "bound":
+                        bound = reader.GetDouble();
+                        break;
+                    default:
+                        throw new JsonException($"'cost' object: unknown property '{propertyName}'");
+                }
+            }
+
+            return new CostDto
+            {
+                Function = new CostFunctionDto { Fn = fn, Variable = variable, Unbound = unbound, Bound = bound },
+            };
+        }
+
+        public override void Write(Utf8JsonWriter writer, CostDto value, JsonSerializerOptions options) =>
+            throw new NotSupportedException("Scenario DTOs are read-only; writing is never needed.");
     }
 
     private sealed class OptionsDto

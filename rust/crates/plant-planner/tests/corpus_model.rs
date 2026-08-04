@@ -12,8 +12,9 @@ use std::path::Path;
 use corpus::model::Expectation;
 use corpus::terms::{parse_fact, parse_ground_fact};
 use corpus::validate::load_scenario_str;
+use plant_fact_store::State;
 use plant_planner::{ActionCost, Cost, PlanningFailureKind, SchemaValidationErrorKind};
-use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
+use plant_unification::{Constant, Fact, GroundFact, Substitution, Term, Variable, unify_terms};
 
 fn var(name: &str) -> Term {
     Term::Variable(Variable::new(name).unwrap())
@@ -447,6 +448,171 @@ fn scenario_schema_negative_cost_rejected() {
 
     let err = load_scenario_str("t.json", "t", json).unwrap_err();
     assert!(err.detail.to_lowercase().contains("cost"));
+}
+
+// ============================================================================
+// Scenario validation: schema cost function registry
+// ============================================================================
+
+/// Builds a `{ "fn": "goalVariableBound", ... }` schema cost scenario, substituting `extra` (a
+/// raw JSON fragment, or `""`) into the cost object so the negative cases below can each add or
+/// omit exactly one property.
+fn scenario_with_cost_object(cost_object_body: &str) -> String {
+    format!(
+        r#"{{
+          "name": "t",
+          "facts": [],
+          "schemas": [ {{ "name": "Foo", "preconditions": [], "add": ["done"],
+            "cost": {{ {cost_object_body} }} }} ],
+          "goal": [],
+          "expect": {{ "kind": "alreadySatisfied" }}
+        }}"#
+    )
+}
+
+#[test]
+fn scenario_cost_object_parses_into_computed_cost_resolving_bound_and_unbound() {
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5"#,
+    );
+
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+
+    let foo = &scenario.schemas[0];
+    let ActionCost::Computed(compute) = foo.cost() else {
+        panic!("expected ActionCost::Computed, got {:?}", foo.cost());
+    };
+
+    let state = State::empty();
+    let g = Term::Variable(Variable::new("g").unwrap());
+
+    // ?g unbound (the regress-time case): returns `unbound`.
+    let unbound_cost = compute(&Substitution::EMPTY, &state);
+    assert_eq!(unbound_cost, Cost::new(1.0).unwrap());
+
+    // ?g resolved to a constant (the extraction-time case): returns `bound`.
+    let bound = unify_terms(
+        &g,
+        &Term::Constant(Constant::str("oak3").unwrap()),
+        &Substitution::EMPTY,
+    )
+    .expect("a variable always unifies with a constant");
+    let bound_cost = compute(&bound, &state);
+    assert_eq!(bound_cost, Cost::new(5.0).unwrap());
+}
+
+#[test]
+fn scenario_cost_object_unknown_fn_rejected_naming_the_offending_value() {
+    let json = scenario_with_cost_object(
+        r#""fn": "boundParameterCount", "variable": "?g", "unbound": 1, "bound": 5"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("unknown"));
+    assert!(err.detail.contains("boundParameterCount"));
+}
+
+#[test]
+fn scenario_cost_object_extra_property_rejected() {
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5, "extra": true"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+}
+
+#[test]
+fn scenario_cost_object_missing_variable_rejected() {
+    let json = scenario_with_cost_object(r#""fn": "goalVariableBound", "unbound": 1, "bound": 5"#);
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("variable"));
+}
+
+#[test]
+fn scenario_cost_object_missing_unbound_rejected() {
+    let json =
+        scenario_with_cost_object(r#""fn": "goalVariableBound", "variable": "?g", "bound": 5"#);
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("unbound"));
+}
+
+#[test]
+fn scenario_cost_object_missing_bound_rejected() {
+    let json =
+        scenario_with_cost_object(r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1"#);
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("'bound'"));
+}
+
+#[test]
+fn scenario_cost_object_variable_not_a_variable_token_rejected() {
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "g", "unbound": 1, "bound": 5"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("'?variable'"));
+}
+
+#[test]
+fn scenario_cost_object_negative_unbound_rejected() {
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "?g", "unbound": -1, "bound": 5"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("unbound cost"));
+}
+
+#[test]
+fn scenario_cost_object_negative_bound_rejected() {
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": -5"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("bound cost"));
+}
+
+#[test]
+fn scenario_cost_object_non_finite_bound_rejected() {
+    // 1e400 overflows f64 to infinity. serde_json itself rejects an out-of-range JSON number
+    // before validation ever runs, so this is caught one layer up from `Cost::new` — still a
+    // loud, non-silent failure, which is what "malformed files always fail" requires.
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 1e400"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+    assert!(err.detail.to_lowercase().contains("out of range"));
+}
+
+#[test]
+fn scenario_numeric_cost_still_parses_as_static_unchanged() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": 3 } ],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied" }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+
+    let ActionCost::Static(cost) = scenario.schemas[0].cost() else {
+        panic!(
+            "expected ActionCost::Static, got {:?}",
+            scenario.schemas[0].cost()
+        );
+    };
+    assert_eq!(*cost, Cost::new(3.0).unwrap());
 }
 
 // ============================================================================

@@ -43,7 +43,43 @@ pub struct SchemaDto {
     pub add: Vec<Option<String>>,
     #[serde(default)]
     pub delete: Vec<Option<String>>,
-    pub cost: Option<f64>,
+    pub cost: Option<CostDto>,
+}
+
+/// A schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): either a plain number (a static
+/// cost, as before this task), or an object naming a registry function
+/// (`{ "fn": "goalVariableBound", ... }`). `serde(untagged)` tries [`Self::Number`] first — a JSON
+/// number can never satisfy [`CostFunctionDto`]'s shape — so every existing numeric-`cost`
+/// scenario keeps parsing exactly as before.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub enum CostDto {
+    /// A static cost, unchanged from before this task.
+    Number(f64),
+    /// A named cost function from the fixed registry (`corpus/FORMAT.md`, "The cost function
+    /// registry").
+    Function(CostFunctionDto),
+}
+
+/// The `cost` object shape naming a registry function. `deny_unknown_fields` rejects any property
+/// beyond these four, per `corpus/FORMAT.md`'s "Malformed files always fail". Every field is
+/// `Option` at the DTO layer, even though all four are required for `goalVariableBound`, so
+/// [`crate::validate`] can report a precise "missing field" message rather than an opaque serde
+/// failure.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CostFunctionDto {
+    /// The registry function's name. The registry currently contains exactly one:
+    /// `"goalVariableBound"`.
+    #[serde(rename = "fn")]
+    pub function: Option<String>,
+    /// The goal variable token (e.g. `"?g"`) `goalVariableBound` resolves through the
+    /// substitution.
+    pub variable: Option<String>,
+    /// The cost returned when `variable` resolves to a variable, not a constant.
+    pub unbound: Option<f64>,
+    /// The cost returned when `variable` resolves to a constant.
+    pub bound: Option<f64>,
 }
 
 /// The `options` object (`corpus/FORMAT.md`, "Options").

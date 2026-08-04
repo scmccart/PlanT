@@ -1,7 +1,9 @@
 using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.Planning;
+using PlanT.States;
 using PlanT.Terms;
+using PlanT.Unification;
 
 using Xunit;
 
@@ -515,6 +517,145 @@ public class ScenarioLoaderTests
         var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
         Assert.Contains("cost", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Parse_CostObject_ParsesIntoComputedCostResolvingBoundAndUnbound()
+    {
+        var json = ScenarioWithCostObject(
+            """ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 """);
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var foo = scenario.Schemas[0];
+        var computed = Assert.IsType<ComputedCost>(foo.Cost);
+
+        var state = State.Empty;
+        var g = new Variable("g");
+
+        // ?g unbound (the regress-time case): returns 'unbound'.
+        var unboundCost = computed.Compute(Substitution.Empty, state);
+        Assert.Equal(new Cost(1), unboundCost);
+
+        // ?g resolved to a constant (the extraction-time case): returns 'bound'.
+        var bound = Unifier.Unify(g, Constant.Of("oak3"), Substitution.Empty);
+        Assert.NotNull(bound);
+        var boundCost = computed.Compute(bound!, state);
+        Assert.Equal(new Cost(5), boundCost);
+    }
+
+    [Fact]
+    public void Parse_CostObjectUnknownFn_ThrowsNamingTheOffendingValue()
+    {
+        var json = ScenarioWithCostObject(
+            """ "fn": "boundParameterCount", "variable": "?g", "unbound": 1, "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unknown", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("boundParameterCount", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectExtraProperty_Throws()
+    {
+        var json = ScenarioWithCostObject(
+            """ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5, "extra": true """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("malformed JSON", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_CostObjectMissingVariable_Throws()
+    {
+        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "unbound": 1, "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("variable", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectMissingUnbound_Throws()
+    {
+        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unbound", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectMissingBound_Throws()
+    {
+        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "unbound": 1 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'bound'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectVariableNotAVariableToken_Throws()
+    {
+        var json = ScenarioWithCostObject(
+            """ "fn": "goalVariableBound", "variable": "g", "unbound": 1, "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'?variable'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectNegativeUnbound_Throws()
+    {
+        var json = ScenarioWithCostObject(
+            """ "fn": "goalVariableBound", "variable": "?g", "unbound": -1, "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unbound cost", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_CostObjectNegativeBound_Throws()
+    {
+        var json = ScenarioWithCostObject(
+            """ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": -5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("bound cost", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Parse_NumericCost_StillParsesAsStaticUnchanged()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": 3 } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var cost = Assert.IsType<StaticCost>(scenario.Schemas[0].Cost);
+        Assert.Equal(new Cost(3), cost.Value);
+    }
+
+    /// <summary>
+    /// Builds a <c>{ "fn": "goalVariableBound", ... }</c> schema cost scenario, substituting
+    /// <paramref name="costObjectBody"/> (a raw JSON fragment) into the cost object so the
+    /// negative cases above can each add or omit exactly one property.
+    /// </summary>
+    private static string ScenarioWithCostObject(string costObjectBody) =>
+        $$"""
+        {
+          "name": "t",
+          "facts": [],
+          "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"],
+            "cost": { {{costObjectBody}} } } ],
+          "goal": [],
+          "expect": { "kind": "alreadySatisfied" }
+        }
+        """;
 
     [Fact]
     public void Parse_ExpectStepsWithNonGroundStep_Throws()

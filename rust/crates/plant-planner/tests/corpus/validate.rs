@@ -6,17 +6,20 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use plant_fact_store::State;
 use plant_planner::{
     ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind,
     SchemaValidationErrorKind,
 };
-use plant_unification::{Fact, GroundFact, Term, Variable};
+use plant_unification::{Fact, GroundFact, Substitution, Term, Variable};
 use serde_json;
 
 pub use super::error::ScenarioLoadError;
-use super::model::{ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto};
+use super::model::{
+    CostDto, CostFunctionDto, ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto,
+};
 use super::terms;
 
 /// Reads and parses the scenario at `path`. The scenario's declared `name` must equal the file's
@@ -134,13 +137,13 @@ fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, S
     let preconditions = build_fact_list(path, &name, "precondition", &dto.preconditions)?;
     let add_list = build_fact_list(path, &name, "add", &dto.add)?;
     let delete_list = build_fact_list(path, &name, "delete", &dto.delete)?;
-    let cost = parse_schema_cost(path, &name, dto.cost)?;
+    let cost = parse_schema_cost(path, &name, dto.cost.clone())?;
 
     let schema = OperatorSchema::new(&name, parameters, preconditions, add_list, delete_list)
         .map_err(|err| ScenarioLoadError::new(path, format!("schema '{name}': {err}")))?;
 
     Ok(match cost {
-        Some(cost) => schema.with_cost(ActionCost::Static(cost)),
+        Some(cost) => schema.with_cost(cost),
         None => schema,
     })
 }
@@ -196,12 +199,130 @@ fn build_fact_list(
         .collect()
 }
 
+/// Parses a schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): a plain number becomes
+/// [`ActionCost::Static`]; a `{ "fn": ... }` object is resolved against the fixed registry (today,
+/// only `goalVariableBound`) into [`ActionCost::Computed`].
 fn parse_schema_cost(
     path: &str,
     schema_name: &str,
-    value: Option<f64>,
-) -> Result<Option<Cost>, ScenarioLoadError> {
-    parse_optional_cost(path, &format!("schema '{schema_name}'"), value)
+    value: Option<CostDto>,
+) -> Result<Option<ActionCost>, ScenarioLoadError> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+
+    match value {
+        CostDto::Number(number) => {
+            let cost = parse_optional_cost(path, &format!("schema '{schema_name}'"), Some(number))?
+                .expect("Some(number) in always yields Some(cost) out");
+            Ok(Some(ActionCost::Static(cost)))
+        }
+        CostDto::Function(function) => build_cost_function(path, schema_name, &function).map(Some),
+    }
+}
+
+/// Resolves a `cost` object against the fixed named-cost-function registry
+/// (`corpus/FORMAT.md`, "The cost function registry"). The registry currently contains exactly
+/// one function, `goalVariableBound`: it resolves `variable` through the substitution the planner
+/// supplies and returns `bound` when that resolves to a constant, `unbound` otherwise — the
+/// two-phase evaluation contract documented on `ActionCost` in
+/// `rust/crates/plant-planner/src/schema.rs`.
+fn build_cost_function(
+    path: &str,
+    schema_name: &str,
+    dto: &CostFunctionDto,
+) -> Result<ActionCost, ScenarioLoadError> {
+    let context = format!("schema '{schema_name}' cost");
+
+    let function_name = match dto.function.as_deref() {
+        Some(name) if !name.trim().is_empty() => name,
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                format!("{context}: 'fn' is required"),
+            ));
+        }
+    };
+
+    if function_name != "goalVariableBound" {
+        return Err(ScenarioLoadError::new(
+            path,
+            format!(
+                "{context}: unknown cost function '{function_name}'; the registry contains only \
+                 'goalVariableBound'"
+            ),
+        ));
+    }
+
+    let variable_token = match dto.variable.as_deref() {
+        Some(token) if !token.trim().is_empty() => token,
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                format!("{context}: 'variable' is required for 'goalVariableBound'"),
+            ));
+        }
+    };
+    let variable = parse_variable_token(path, &context, variable_token)?;
+
+    let unbound = dto.unbound.ok_or_else(|| {
+        ScenarioLoadError::new(
+            path,
+            format!("{context}: 'unbound' is required for 'goalVariableBound'"),
+        )
+    })?;
+    let unbound = Cost::new(unbound).map_err(|err| {
+        ScenarioLoadError::new(
+            path,
+            format!("{context}: unbound cost {unbound} is invalid ({err})"),
+        )
+    })?;
+
+    let bound = dto.bound.ok_or_else(|| {
+        ScenarioLoadError::new(
+            path,
+            format!("{context}: 'bound' is required for 'goalVariableBound'"),
+        )
+    })?;
+    let bound = Cost::new(bound).map_err(|err| {
+        ScenarioLoadError::new(
+            path,
+            format!("{context}: bound cost {bound} is invalid ({err})"),
+        )
+    })?;
+
+    Ok(ActionCost::Computed(Arc::new(
+        move |bindings: &Substitution, _state: &State| match bindings
+            .walk(&Term::Variable(variable.clone()))
+        {
+            Term::Constant(_) => bound,
+            Term::Variable(_) => unbound,
+        },
+    )))
+}
+
+/// Parses a bare `?variable` token outside a schema's `parameters` list (today, only
+/// `cost.variable`). Mirrors [`parse_parameter`]'s wrap-in-a-synthetic-fact trick to reuse the
+/// term parser's grammar and positioned errors.
+fn parse_variable_token(
+    path: &str,
+    context: &str,
+    token: &str,
+) -> Result<Variable, ScenarioLoadError> {
+    let wrapped = terms::parse_fact(&format!("p({token})")).map_err(|err| {
+        ScenarioLoadError::new(
+            path,
+            format!("{context}: '{token}' is not a valid variable ({err})"),
+        )
+    })?;
+
+    match wrapped.args() {
+        [Term::Variable(variable)] => Ok(variable.clone()),
+        _ => Err(ScenarioLoadError::new(
+            path,
+            format!("{context}: '{token}' must be a '?variable', not a constant"),
+        )),
+    }
 }
 
 fn parse_ground_fact_or_throw(
