@@ -99,6 +99,14 @@ internal static class ExpectationChecker
                 $"Scenario '{scenarioLabel}': expected the empty plan (goal already satisfied) but planner "
                 + $"returned [{plan}] (cost {plan.TotalCost.Value}).");
         }
+
+        var nodesExpanded = planResult.Value.Diagnostics.NodesExpanded;
+        if (nodesExpanded != 0)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected zero nodes expanded (goal already satisfied) but planner "
+                + $"reported {nodesExpanded}.");
+        }
     }
 
     private static void CheckPlanningFailure(

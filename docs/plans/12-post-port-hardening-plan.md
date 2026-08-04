@@ -90,7 +90,7 @@ TypeScript work to close that gap (design Non-Goals).
   new corpus case passes in both languages and fails if extraction is reverted to panicking.
   Depends on: Task 1, Task 2
 
-- [ ] **Task 4: `alreadySatisfied` pins zero nodes expanded**
+- [x] **Task 4: `alreadySatisfied` pins zero nodes expanded**
   Apply the design's MODIFIED requirement: both corpus runners additionally assert
   `nodesExpanded == 0` for every `alreadySatisfied` expectation, and `corpus/FORMAT.md` carries the
   replacement text. No scenario file is edited.

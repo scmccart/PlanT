@@ -254,6 +254,14 @@ fn check_already_satisfied(
         ));
     }
 
+    let nodes_expanded = success.diagnostics().nodes_expanded();
+    if nodes_expanded != 0 {
+        return Err(format!(
+            "scenario '{label}': expected zero nodes expanded (goal already satisfied) but \
+             planner reported {nodes_expanded}."
+        ));
+    }
+
     Ok(())
 }
 
