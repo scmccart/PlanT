@@ -51,7 +51,7 @@ TypeScript work to close that gap (design Non-Goals).
 
 ## Task List
 
-- [ ] **Task 1: ADR-0005 — bindable parameters and ungrounded plan steps**
+- [x] **Task 1: ADR-0005 — bindable parameters and ungrounded plan steps**
   Write `docs/adr/0005-*.md` in the repo's Nygard shape recording two decisions: the
   bindable-parameter registration rule (bindable set = variables in preconditions ∪ variables in
   add-list facts), and the reclassification of an ungrounded plan step from "planner bug" to an
@@ -176,11 +176,11 @@ TypeScript work to close that gap (design Non-Goals).
   Task 8) and may be parallelized.
 - **Mutation checks are Done criteria, not extra work.** Every new corpus case names the break that
   must turn it red. Demonstrate that break locally; do not commit it.
-- **Sandbox note.** `dotnet build` and `dotnet test` run under the session sandbox — the required
-  MSBuild properties now live in `.claude/settings.json`'s `env` block, so only `-m:1 -nr:false`
-  need passing as flags. `dotnet format --verify-no-changes` cannot run there at all: it spawns a
-  BuildHost over a unix-domain socket, and `socket(AF_UNIX, …)` is denied sandbox-wide. Run it in a
-  normal shell, or rely on the .NET CI workflow for that gate.
+- **Sandbox note.** All three .NET gate commands run verbatim under the session sandbox, verified
+  2026-08-04. Two environment changes made that true: the required MSBuild properties live in
+  `.claude/settings.json`'s `env` block, and unix-domain sockets are permitted (MSBuild's worker
+  nodes and `dotnet format`'s BuildHost both need `AF_UNIX`; while it was denied, a bare
+  `dotnet build` failed silently with "0 Errors" and `dotnet format` could not run at all).
 - **Deferred by the design, not by this plan.** The TypeScript port's obligation to implement the new
   rule, failure kind, and cost registry belongs to its own epic (design Open Question 4). Whether the
   three hot-path defects exist in .NET is answered per task here (Open Question 5).
