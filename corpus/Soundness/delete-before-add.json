@@ -1,0 +1,11 @@
+{
+  "name": "delete-before-add",
+  "description": "PINS transition ordering (docs/designs/planner.md: result = (state - deletes) union adds). RenewPermit's add and delete lists deliberately overlap on the same fact, permitValid: it deletes the (currently absent) permit before re-adding it, modeling a renewal that must clear any stale prior grant before issuing the fresh one. Reversing the order to adds-then-deletes makes the renewal add permitValid and then immediately delete it again, leaving the goal unsatisfied in the final simulated state -- this scenario exists to catch exactly that regression. The overlapping fact must be the goal condition the add effect resolves (not a merely-protected condition sitting alongside it): under corpus/FORMAT.md's authoring warning, a delete list that shares a predicate with a *protected* condition gets that regress branch pruned by the conservative clobber check before simulation ever runs, so no ordering bug could surface. Here permitValid is resolved directly by RenewPermit's own add effect -- the clobber check's needed_conditions for that move excludes the condition just resolved, so the branch survives and the plan is found, letting apply's actual delete-then-add order decide the outcome.",
+  "facts": ["officeOpen"],
+  "schemas": [
+    { "name": "RenewPermit", "preconditions": ["officeOpen"], "add": ["permitValid"], "delete": ["permitValid"], "cost": 3 }
+  ],
+  "goal": ["permitValid"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["RenewPermit"], "totalCost": 3 }
+}

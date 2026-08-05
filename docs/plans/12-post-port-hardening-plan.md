@@ -114,7 +114,7 @@ TypeScript work to close that gap (design Non-Goals).
   failure; every existing numeric-`cost` scenario still parses unchanged.
   Depends on: Task 4
 
-- [ ] **Task 6: Delete-before-add ordering scenario**
+- [x] **Task 6: Delete-before-add ordering scenario**
   Add `Soundness/delete-before-add.json`: an operator whose add and delete lists overlap on the
   same fact, with a `plan` expectation whose simulation requires `result = (state − deletes) ∪ adds`.
   No format change and no runner change.
