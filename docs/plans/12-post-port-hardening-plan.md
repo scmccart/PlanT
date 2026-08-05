@@ -122,7 +122,7 @@ TypeScript work to close that gap (design Non-Goals).
   reversed to adds-then-deletes.
   Depends on: Task 5
 
-- [ ] **Task 7: `FiniteDouble` closes the `Constant::Double` bypass**
+- [x] **Task 7: `FiniteDouble` closes the `Constant::Double` bypass**
   Add the `FiniteDouble` newtype to `plant-unification::term` with a private field and a validated
   `new` returning the existing `TermError::NonFiniteDouble`, normalizing `-0.0` to `0.0`, and change
   the variant to `Constant::Double(FiniteDouble)`. Update every construction and match site across
