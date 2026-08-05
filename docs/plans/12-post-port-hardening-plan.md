@@ -132,7 +132,7 @@ TypeScript work to close that gap (design Non-Goals).
   tests pass unedited); and constructing an invalid `Constant::Double` directly no longer compiles,
   proven by a compile-fail test.
 
-- [ ] **Task 8: Benchmark harness and allocation-free `SchemaSet` lookup**
+- [x] **Task 8: Benchmark harness and allocation-free `SchemaSet` lookup**
   Add `criterion` as a workspace dev-dependency with the first bench target, then remove the
   per-lookup `String` allocation from `SchemaSet::get` by keying the index so a `(&str, usize)`
   lookup needs no owned key. Inspect `SchemaSet`'s C# indexer for the same defect and fix it if

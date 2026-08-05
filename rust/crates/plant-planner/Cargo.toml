@@ -17,8 +17,13 @@ serde.workspace = true
 serde_json.workspace = true
 libtest-mimic.workspace = true
 proptest.workspace = true
+criterion.workspace = true
 
 [[test]]
 name = "corpus"
 path = "tests/corpus_runner.rs"
+harness = false
+
+[[bench]]
+name = "schema_set_get"
 harness = false

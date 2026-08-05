@@ -158,7 +158,12 @@ impl<'a> IntoIterator for &'a SchemaValidationErrors {
 #[derive(Clone, Debug)]
 pub struct SchemaSet {
     schemas: Vec<OperatorSchema>,
-    by_name_and_arity: HashMap<(String, usize), usize>,
+    // Two-level index instead of a `HashMap<(String, usize), usize>`: the outer map is keyed by
+    // name alone, so `get` can query it with a borrowed `&str` (`String: Borrow<str>` is already
+    // in `std`) instead of allocating an owned `(String, usize)` tuple key on every lookup. The
+    // inner map's `usize` arity key is `Copy`, so the whole path from `get`'s parameters to both
+    // lookups is allocation-free.
+    by_name_and_arity: HashMap<String, HashMap<usize, usize>>,
 }
 
 impl SchemaSet {
@@ -192,12 +197,13 @@ impl SchemaSet {
             return Err(SchemaValidationErrors::new(errors));
         }
 
-        let mut by_name_and_arity = HashMap::with_capacity(schemas.len());
+        let mut by_name_and_arity: HashMap<String, HashMap<usize, usize>> =
+            HashMap::with_capacity(schemas.len());
         for (index, schema) in schemas.iter().enumerate() {
-            by_name_and_arity.insert(
-                (schema.name().to_string(), schema.parameters().len()),
-                index,
-            );
+            by_name_and_arity
+                .entry(schema.name().to_string())
+                .or_default()
+                .insert(schema.parameters().len(), index);
         }
 
         Ok(Self {
@@ -218,7 +224,8 @@ impl SchemaSet {
     #[must_use]
     pub fn get(&self, name: &str, arity: usize) -> Option<&OperatorSchema> {
         self.by_name_and_arity
-            .get(&(name.to_string(), arity))
+            .get(name)?
+            .get(&arity)
             .map(|&index| &self.schemas[index])
     }
 }
