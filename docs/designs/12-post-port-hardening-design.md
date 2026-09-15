@@ -14,7 +14,9 @@
 - **Turn the extraction-time groundness assumption into a failure value.** No caller-constructible
   input may panic (Rust) or throw (`.NET`) out of a planning call — the residual case the static
   rule provably cannot catch exits through `PlanningFailure` carrying which schema and parameter
-  failed to ground.
+  failed to ground. *(Clarified 2026-09-15, PR #10 review: this goal covers the groundness path
+  only. A host `ActionCost::Computed` callback that panics, and the documented `Cost` overflow
+  panic for step costs near `f64::MAX` (Epic 11), are outside its scope.)*
 - **Record both changes in a new ADR**, since together they narrow an implemented contract
   (`SchemaSet::create` accepts less) and amend ADR-0002's bug-versus-failure-value boundary.
 - **Make the Rust `Constant::Double` invariant unbypassable**, by the same validated-newtype

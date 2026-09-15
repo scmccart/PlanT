@@ -1,15 +1,19 @@
 //! Property test for the epic's headline no-panic promise (`docs/designs/12-post-port-hardening-design.md`,
 //! "The `unreachable!`/`throw` sites are removed, not merely bypassed: after this epic the
 //! extraction path has no panic or throw on any caller-constructible input, asserted by a 'no
-//! panics on caller input' property test over the planner"): **no caller-constructible input to
-//! [`plant_planner::plan`] may panic.**
+//! panics on caller input' property test over the planner"). The property checked is narrower
+//! than that sentence: **no generated input drives [`plant_planner::plan`] into a panic on the
+//! groundness path.**
 //!
 //! **Scope of the evidence.** This suite does not prove that promise for every input. It checks the
 //! invariant this epic changed: solution extraction's groundness check returns a failure value
 //! instead of panicking. It checks it over generated domains built from four fixed schema shapes
-//! with static costs only. Two things are outside it. First, a host's `ActionCost::Computed`
-//! callback runs inside the planner, so a panic in it propagates, which is documented on
-//! `ActionCost`. Second, schema shapes beyond the four blueprints are not generated. The panic and
+//! with static costs of `1.0` only. Three things are outside it. First, a host's
+//! `ActionCost::Computed` callback runs inside the planner, so a panic in it propagates, which is
+//! documented on `ActionCost`. Second, summing plan costs panics if the total overflows to
+//! infinity. That can only happen with step costs near `f64::MAX`, and it is a documented
+//! `Cost: Add` panic, mirroring .NET's throw (Epic 11 design, amended), not something this epic
+//! changed. Third, schema shapes beyond the four blueprints are not generated. The panic and
 //! throw sites this epic removed are covered by deletion plus this extraction-path check, not by
 //! the property test alone.
 //!

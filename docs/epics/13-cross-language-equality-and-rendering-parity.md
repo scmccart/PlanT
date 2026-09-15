@@ -75,8 +75,9 @@ textual output stops diverging from .NET's at the point where .NET switches to s
 notation and everyday values do not.
 
 - As a user, a floating-point constant at a large magnitude renders in scientific notation in
-  Rust's textual output — plan-step display, diagnostic and error messages, and the offending-
-  symbol text of an ungrounded-plan-step failure — rather than as a long plain-decimal literal
+  Rust's textual output — plan-step display and diagnostic and error messages — rather than as a
+  long plain-decimal literal. An ungrounded-plan-step failure's offending-symbol text is not
+  affected: it is always a parameter name, never a fact containing a constant
 - As a user, floating-point constants at everyday magnitudes render exactly as they do today in
   both implementations, unchanged by this feature
 - As a developer, the rendered text for any given value still round-trips to the same value it
