@@ -77,8 +77,10 @@ fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, 
     }
 
     let facts = build_facts(path, &dto.facts)?;
-    let schemas = build_schemas(path, &dto.schemas)?;
+    // The goal is built before the schemas: a `goalVariableBound` cost must name a variable that
+    // occurs in it.
     let goal = build_goal(path, &dto.goal)?;
+    let schemas = build_schemas(path, &dto.schemas, &goal)?;
     let options = build_options(path, dto.options)?;
     let expectation = build_expectation(path, dto.expect)?;
 
@@ -110,13 +112,18 @@ fn build_goal(path: &str, raw: &[Option<String>]) -> Result<Goal, ScenarioLoadEr
 fn build_schemas(
     path: &str,
     raw: &[Option<SchemaDto>],
+    goal: &Goal,
 ) -> Result<Vec<OperatorSchema>, ScenarioLoadError> {
     raw.iter()
-        .map(|dto| build_schema(path, dto.as_ref()))
+        .map(|dto| build_schema(path, dto.as_ref(), goal))
         .collect()
 }
 
-fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, ScenarioLoadError> {
+fn build_schema(
+    path: &str,
+    dto: Option<&SchemaDto>,
+    goal: &Goal,
+) -> Result<OperatorSchema, ScenarioLoadError> {
     let dto = dto.ok_or_else(|| ScenarioLoadError::new(path, "a schema entry is null"))?;
 
     let name = match &dto.name {
@@ -137,7 +144,7 @@ fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, S
     let preconditions = build_fact_list(path, &name, "precondition", &dto.preconditions)?;
     let add_list = build_fact_list(path, &name, "add", &dto.add)?;
     let delete_list = build_fact_list(path, &name, "delete", &dto.delete)?;
-    let cost = parse_schema_cost(path, &name, dto.cost.clone())?;
+    let cost = parse_schema_cost(path, &name, dto.cost.clone(), goal)?;
 
     let schema = OperatorSchema::new(&name, parameters, preconditions, add_list, delete_list)
         .map_err(|err| ScenarioLoadError::new(path, format!("schema '{name}': {err}")))?;
@@ -206,6 +213,7 @@ fn parse_schema_cost(
     path: &str,
     schema_name: &str,
     value: Option<CostDto>,
+    goal: &Goal,
 ) -> Result<Option<ActionCost>, ScenarioLoadError> {
     let Some(value) = value else {
         return Ok(None);
@@ -217,7 +225,9 @@ fn parse_schema_cost(
                 .expect("Some(number) in always yields Some(cost) out");
             Ok(Some(ActionCost::Static(cost)))
         }
-        CostDto::Function(function) => build_cost_function(path, schema_name, &function).map(Some),
+        CostDto::Function(function) => {
+            build_cost_function(path, schema_name, &function, goal).map(Some)
+        }
     }
 }
 
@@ -231,6 +241,7 @@ fn build_cost_function(
     path: &str,
     schema_name: &str,
     dto: &CostFunctionDto,
+    goal: &Goal,
 ) -> Result<ActionCost, ScenarioLoadError> {
     let context = format!("schema '{schema_name}' cost");
 
@@ -264,6 +275,24 @@ fn build_cost_function(
         }
     };
     let variable = parse_variable_token(path, &context, variable_token)?;
+
+    // Only goal variables survive standardize-apart unrenamed (`corpus/FORMAT.md`, "Why `variable`
+    // must name a goal variable"); a token absent from the goal would silently stay unbound in
+    // both evaluation phases.
+    let occurs_in_goal = goal
+        .conditions()
+        .iter()
+        .flat_map(Fact::args)
+        .any(|term| matches!(term, Term::Variable(v) if *v == variable));
+    if !occurs_in_goal {
+        return Err(ScenarioLoadError::new(
+            path,
+            format!(
+                "{context}: variable '{variable_token}' does not occur in any goal condition; \
+                 'goalVariableBound' must name a goal variable"
+            ),
+        ));
+    }
 
     let unbound = dto.unbound.ok_or_else(|| {
         ScenarioLoadError::new(

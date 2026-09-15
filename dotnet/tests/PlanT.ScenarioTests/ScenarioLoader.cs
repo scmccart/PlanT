@@ -92,6 +92,7 @@ internal static class ScenarioLoader
         var facts = ParseFacts(path, dto.Facts);
         var schemas = ParseSchemas(path, dto.Schemas);
         var goal = ParseGoal(path, dto.Goal);
+        RequireCostVariablesInGoal(path, dto.Schemas, goal);
         var options = BuildOptions(dto.Options);
         var expectation = BuildExpectation(path, dto.Expect);
 
@@ -183,6 +184,39 @@ internal static class ScenarioLoader
         }
 
         throw new ScenarioLoadException(path, $"{context}: '{token}' must be a '?variable', not a constant");
+    }
+
+    /// <summary>
+    /// Requires every <c>goalVariableBound</c> cost's <c>variable</c> to occur as an argument of at
+    /// least one goal condition. A computed cost can only ever watch a goal variable (schema
+    /// parameters are renamed by standardize-apart), so a variable absent from the goal — a typo
+    /// like <c>?gg</c> — would stay unbound in both evaluation phases and silently always yield
+    /// <c>unbound</c>. Runs after both schemas and goal have parsed, so it never pre-empts either's
+    /// own errors; by then every cost object is known to be a well-formed <c>goalVariableBound</c>.
+    /// </summary>
+    private static void RequireCostVariablesInGoal(string path, SchemaDto?[]? schemas, Goal goal)
+    {
+        var goalVariables = goal.Conditions
+            .SelectMany(condition => condition.Arguments)
+            .OfType<Variable>()
+            .ToHashSet();
+
+        foreach (var schema in schemas ?? [])
+        {
+            if (schema!.Cost?.Function is not { Variable: { } token })
+            {
+                continue;
+            }
+
+            var context = $"schema '{schema.Name}' cost";
+            if (!goalVariables.Contains(ParseVariableToken(path, context, token)))
+            {
+                throw new ScenarioLoadException(
+                    path,
+                    $"{context}: variable '{token}' occurs in no goal condition; " +
+                    "'goalVariableBound' must name a goal variable");
+            }
+        }
     }
 
     private static ImmutableArray<Fact> ParseFactList(string path, string schemaName, string listKind, string?[]? raw) =>

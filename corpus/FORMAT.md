@@ -72,6 +72,12 @@ across a schema or a goal's conjunction wherever the same name repeats.
 | `options` | object | no | A subset of `PlannerOptions`; see "Options" below. Every omitted field uses the library default. |
 | `expect` | object | **yes** | The expected outcome; `kind` discriminates the shape — see "Expectation kinds" below. |
 
+**An explicit `null` for an optional field is treated as omitted**, at every level (scenario,
+schema, options, expect): `"delete": null` is the empty delete list, `"cost": null` is the default
+cost, `"maxIterations": null` is the library default. This applies only to optional fields — a
+`null` entry *inside* a list (e.g. `"facts": [null]`) or for a required field is still a
+validation failure.
+
 ### Schema shape
 
 ```json
@@ -108,7 +114,7 @@ one function:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `fn` | string | yes | The registry function's name. Only `"goalVariableBound"` exists today; any other value is a validation failure. |
-| `variable` | string | yes | A `?variable` token naming a **goal** variable to watch. |
+| `variable` | string | yes | A `?variable` token naming a **goal** variable to watch. It must occur in at least one `goal` condition; a variable absent from the goal is a validation failure. |
 | `unbound` | number | yes | The cost returned when `variable` resolves to a variable (not yet pinned to a constant). Must be finite and non-negative. |
 | `bound` | number | yes | The cost returned when `variable` resolves to a constant. Must be finite and non-negative. |
 
@@ -191,6 +197,8 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   carrying any property beyond those four.
 - A `cost.variable` token that isn't a `?variable`, or a `cost.unbound`/`cost.bound` that isn't
   finite and non-negative.
+- A `cost.variable` that does not occur in any `goal` condition. A typo such as `?gg` would
+  otherwise stay unbound at both evaluation phases and silently pin nothing.
 
 ## Non-goals (by design)
 

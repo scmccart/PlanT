@@ -464,10 +464,44 @@ fn scenario_with_cost_object(cost_object_body: &str) -> String {
           "facts": [],
           "schemas": [ {{ "name": "Foo", "preconditions": [], "add": ["done"],
             "cost": {{ {cost_object_body} }} }} ],
-          "goal": [],
+          "goal": ["want(?g)"],
           "expect": {{ "kind": "alreadySatisfied" }}
         }}"#
     )
+}
+
+/// Builds a single-schema scenario whose schema object carries the raw JSON fragment
+/// `schema_extra` (e.g. `, "cost": null`), for pinning explicit-`null` handling.
+fn scenario_with_schema_extra(schema_extra: &str) -> String {
+    format!(
+        r#"{{
+          "name": "t",
+          "schemas": [ {{ "name": "Foo", "add": ["done"] {schema_extra} }} ],
+          "goal": ["done"],
+          "expect": {{ "kind": "plan", "length": 1 }}
+        }}"#
+    )
+}
+
+#[test]
+fn scenario_explicit_null_cost_loads_with_default_cost() {
+    let json = scenario_with_schema_extra(r#", "cost": null"#);
+
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+
+    let ActionCost::Static(cost) = scenario.schemas[0].cost() else {
+        panic!("expected the default static cost");
+    };
+    assert_eq!(*cost, Cost::new(1.0).unwrap());
+}
+
+#[test]
+fn scenario_explicit_null_delete_loads_as_empty() {
+    let json = scenario_with_schema_extra(r#", "delete": null"#);
+
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+
+    assert!(scenario.schemas[0].delete_list().is_empty());
 }
 
 #[test]
@@ -499,6 +533,17 @@ fn scenario_cost_object_parses_into_computed_cost_resolving_bound_and_unbound() 
     .expect("a variable always unifies with a constant");
     let bound_cost = compute(&bound, &state);
     assert_eq!(bound_cost, Cost::new(5.0).unwrap());
+}
+
+#[test]
+fn scenario_cost_object_variable_not_in_goal_rejected_naming_the_variable() {
+    let json = scenario_with_cost_object(
+        r#""fn": "goalVariableBound", "variable": "?gg", "unbound": 1, "bound": 5"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("'?gg'"));
+    assert!(err.detail.contains("must name a goal variable"));
 }
 
 #[test]

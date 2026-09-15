@@ -16,17 +16,28 @@ use serde::Deserialize;
 use serde::de::{self, Deserializer, MapAccess, Visitor};
 use std::fmt;
 
+/// Reads an optional list field, treating an explicit JSON `null` exactly like an omitted field
+/// (`corpus/FORMAT.md`: "an explicit `null` for an optional field is treated as omitted").
+/// `#[serde(default)]` alone covers only omission; a bare `Vec` rejects `null`.
+fn null_as_empty<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<Vec<T>>::deserialize(deserializer).map(Option::unwrap_or_default)
+}
+
 /// The top-level scenario JSON shape (`corpus/FORMAT.md`, "Scenario shape").
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ScenarioDto {
     pub name: Option<String>,
     pub description: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub facts: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub schemas: Vec<Option<SchemaDto>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub goal: Vec<Option<String>>,
     pub options: Option<OptionsDto>,
     pub expect: Option<ExpectDto>,
@@ -37,13 +48,13 @@ pub struct ScenarioDto {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct SchemaDto {
     pub name: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub parameters: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub preconditions: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub add: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub delete: Vec<Option<String>>,
     pub cost: Option<CostDto>,
 }

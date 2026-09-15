@@ -685,6 +685,66 @@ public class ScenarioLoaderTests
         Assert.Contains("'?variable'", exception.Message, StringComparison.Ordinal);
     }
 
+    // A goalVariableBound variable that occurs in no goal condition (a typo like "?gg") can never be
+    // bound in either evaluation phase, so the function would silently always return 'unbound'.
+    [Fact]
+    public void Parse_CostObjectVariableNotInGoal_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "parameters": ["?x"], "preconditions": [], "add": ["log(?x)"],
+                "cost": { "fn": "goalVariableBound", "variable": "?gg", "unbound": 1, "bound": 5 } } ],
+              "goal": ["log(?g)"],
+              "expect": { "kind": "plan", "length": 1 }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'?gg'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("goal variable", exception.Message, StringComparison.Ordinal);
+    }
+
+    // Explicit null is treated as omitted for every optional field in this loader (System.Text.Json
+    // never invokes CostDtoJsonConverter for a null token), so "cost": null means the default cost.
+    [Fact]
+    public void Parse_ExplicitNullCost_LoadsWithDefaultCost()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": null } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        Assert.Equal(new StaticCost(new Cost(1)), scenario.Schemas[0].Cost);
+    }
+
+    // The same null-as-omitted convention for a list field: "delete": null is an empty delete list.
+    [Fact]
+    public void Parse_ExplicitNullDelete_LoadsAsEmptyDeleteList()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "delete": null } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        Assert.Empty(scenario.Schemas[0].DeleteList);
+    }
+
     [Fact]
     public void Parse_CostObjectNegativeUnbound_Throws()
     {
@@ -734,9 +794,9 @@ public class ScenarioLoaderTests
         {
           "name": "t",
           "facts": [],
-          "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"],
+          "schemas": [ { "name": "Foo", "parameters": ["?x"], "preconditions": [], "add": ["log(?x)"],
             "cost": { {{costObjectBody}} } } ],
-          "goal": [],
+          "goal": ["log(?g)"],
           "expect": { "kind": "alreadySatisfied" }
         }
         """;
