@@ -141,7 +141,7 @@ TypeScript work to close that gap (design Non-Goals).
   commit message; `SchemaSet::get` allocates nothing per call; all existing schema and planner
   tests pass unedited; the .NET finding (fixed or absent) is stated.
 
-- [ ] **Task 9: `Substitution` equality de-pessimization**
+- [x] **Task 9: `Substitution` equality de-pessimization**
   Remove the per-comparison rebuild of the distinct-variable set and the repeated re-walking of
   already-resolved chains from `Substitution`'s `PartialEq`, keeping the documented contract exactly:
   order-independent, equal iff both bind the same variables and each resolves to the same term.
