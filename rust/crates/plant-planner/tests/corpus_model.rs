@@ -591,6 +591,35 @@ fn scenario_cost_array_rejected_even_when_shaped_like_a_cost_function() {
     assert!(err.detail.contains("cost"));
 }
 
+// Duplicate properties are rejected, never last-wins; the .NET loader pins the same
+// (`Parse_CostObjectDuplicateProperty_Throws`, `Parse_DuplicateTopLevelProperty_Throws`).
+#[test]
+fn scenario_cost_object_duplicate_property_rejected() {
+    let json = scenario_with_raw_cost(
+        r#"{ "fn": "goalVariableBound", "fn": "other", "variable": "?g", "unbound": 1, "bound": 5 }"#,
+    );
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(
+        err.detail.contains("duplicate field `fn`"),
+        "{}",
+        err.detail
+    );
+}
+
+#[test]
+fn scenario_duplicate_top_level_property_rejected() {
+    let json = r#"{ "name": "t", "facts": [], "facts": ["done"], "schemas": [], "goal": [],
+        "expect": { "kind": "alreadySatisfied" } }"#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(
+        err.detail.contains("duplicate field `facts`"),
+        "{}",
+        err.detail
+    );
+}
+
 #[test]
 fn scenario_cost_string_rejected() {
     let json = scenario_with_raw_cost(r#""5""#);

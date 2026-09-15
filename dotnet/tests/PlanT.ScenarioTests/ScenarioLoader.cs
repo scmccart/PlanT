@@ -21,12 +21,15 @@ internal static class ScenarioLoader
 {
     // Unknown properties (a typo like "step" for "steps") are rejected rather than silently
     // ignored — a silently-dropped field would be a coverage hole nobody notices. Case-sensitive
-    // camelCase matches every property name in the design's JSON example exactly.
+    // camelCase matches every property name in the design's JSON example exactly. A duplicate
+    // property is rejected too, rather than letting the last value win, which matches serde's
+    // derived deserialization in the Rust runner.
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
     };
 
     /// <summary>
@@ -569,6 +572,7 @@ internal static class ScenarioLoader
             string? variable = null;
             double? unbound = null;
             double? bound = null;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
 
             while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
             {
@@ -578,6 +582,11 @@ internal static class ScenarioLoader
                 }
 
                 var propertyName = reader.GetString();
+                if (propertyName is not null && !seen.Add(propertyName))
+                {
+                    throw new JsonException($"'cost' object: duplicate property '{propertyName}'");
+                }
+
                 if (!reader.Read())
                 {
                     throw new JsonException($"'cost' object: property '{propertyName}' has no value");

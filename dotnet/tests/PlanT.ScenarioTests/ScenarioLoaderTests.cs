@@ -575,6 +575,43 @@ public class ScenarioLoaderTests
         Assert.Contains("'cost' must be a number or an object", exception.Message, StringComparison.Ordinal);
     }
 
+    // Duplicate properties are rejected rather than last-wins, matching the Rust runner's serde
+    // derive, both inside the hand-written cost converter and on serializer-bound DTOs.
+    [Fact]
+    public void Parse_CostObjectDuplicateProperty_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "parameters": ["?x"], "preconditions": [], "add": ["log(?x)"],
+                "cost": { "fn": "goalVariableBound", "fn": "other", "variable": "?g", "unbound": 1, "bound": 5 } } ],
+              "goal": ["log(?g)"],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("duplicate property 'fn'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_DuplicateTopLevelProperty_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "facts": ["done"],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+    }
+
     // A number outside double's range, or a cost-object value of the wrong JSON type, must surface
     // as a ScenarioLoadException like every other malformed input — not as the FormatException /
     // InvalidOperationException Utf8JsonReader.GetDouble/GetString throw, which Parse would not wrap.
