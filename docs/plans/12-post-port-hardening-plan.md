@@ -147,20 +147,27 @@ TypeScript work to close that gap (design Non-Goals).
   order-independent, equal iff both bind the same variables and each resolves to the same term.
   Inspect the C# `Substitution` equality for the same defect and fix it if present; if absent,
   record that.
-  Done: a criterion bench over a long binding chain records before/after figures in the commit
-  message; the existing equality unit tests and the unification property-law suite pass unedited;
-  the .NET finding is stated.
+  Done: criterion benches over a long binding chain **and a short substitution** record before/after
+  figures in the commit message, and neither case is slower after the change; the existing equality
+  unit tests and the unification property-law suite pass unedited; the .NET finding is stated.
+  (Amended 2026-09-15: short-substitution non-regression added per the user's no-regression ruling;
+  see the design's hot-path amendment.)
   Depends on: Task 8
 
-- [ ] **Task 10: `State::add` bucket-copy reduction**
-  Remove the copying `State::add` does beyond what structural sharing requires — today it clones the
-  whole bucket map and then the target bucket on every insertion. Preserve the existing contract:
-  adding a fact already present returns a cheap clone, the incremental hash is unchanged, and
-  `count` and default ordering carry through. Inspect the C# `State.Add` for the same defect and fix
-  it if present; if absent, record that.
-  Done: a criterion bench over repeated insertion into one large bucket records before/after figures
-  in the commit message; all fact-store unit tests and the full corpus pass unedited; the .NET
-  finding is stated.
+- [x] **Task 10: Linear-time bulk state construction**
+  Make `State::from_facts` and `State::apply` clone each touched bucket once rather than once per
+  fact, using idiomatic Rust owned construction, so building a bucket of n facts is linear rather
+  than quadratic. Single-call `State::add` is already at its floor for the `Arc` representation and
+  is not changed. Preserve observable behavior exactly: duplicate facts count once, the incremental
+  hash matches, `count` and default ordering carry through, `apply` keeps
+  `result = (state − deletes) ∪ adds`, and no holder of a source state observes a mutation. No
+  runtime dependency is added. .NET does not share the defect and is not changed.
+  Done: criterion benches record before/after figures for `from_facts` at several sizes, for
+  `apply`, and for single `add`, and none is slower after the change; `from_facts` scales linearly;
+  all fact-store unit tests and the full corpus — including `Soundness/delete-before-add.json` —
+  pass unedited; the commit message states the .NET finding.
+  (Amended 2026-09-15: the original target, per-call `add` copying, was already at its floor; the
+  measured O(n²) bulk construction is the real defect. See the design's hot-path amendment.)
   Depends on: Task 8
 
 ---

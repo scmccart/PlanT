@@ -10,3 +10,10 @@ workspace = true
 
 [dependencies]
 plant-unification = { path = "../plant-unification" }
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "state_add"
+harness = false

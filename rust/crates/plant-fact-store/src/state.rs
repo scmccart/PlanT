@@ -79,17 +79,41 @@ impl State {
 
     /// Builds a state from a fact enumeration, as [`from_facts`](State::from_facts), with
     /// `default_ordering` as its default candidate ordering (see [`matches`](State::matches)).
+    ///
+    /// Builds each touched bucket as a uniquely-owned `HashSet`, wrapping every bucket in an
+    /// `Arc` only once construction is complete, so one bucket of *n* facts is built in linear
+    /// time rather than the *n* re-clones a fold over [`add`](State::add) would perform (nothing
+    /// else can observe the map while it is being built, so no clone is needed along the way).
     #[must_use]
     pub fn from_facts_with_ordering(
         facts: impl IntoIterator<Item = GroundFact>,
         default_ordering: Option<CandidateOrdering>,
     ) -> Self {
-        let mut state = Self::empty();
+        let mut buckets: HashMap<FunctorKey, HashSet<GroundFact>> = HashMap::new();
+        let mut count = 0usize;
+        let mut hash = 0u64;
+
         for fact in facts {
-            state = state.add(fact);
+            let key = FunctorKey::new(fact.functor(), fact.arity());
+            let fact_hash = hash_fact(&fact);
+            let bucket = buckets.entry(key).or_default();
+            if bucket.insert(fact) {
+                count += 1;
+                hash ^= fact_hash;
+            }
         }
-        state.default_ordering = default_ordering;
-        state
+
+        let buckets = buckets
+            .into_iter()
+            .map(|(key, set)| (key, Arc::new(set)))
+            .collect();
+
+        Self {
+            buckets: Arc::new(buckets),
+            count,
+            hash,
+            default_ordering,
+        }
     }
 
     /// Returns a derived state with `fact` present; a no-op (returns a cheap clone of `self`)
@@ -151,20 +175,81 @@ impl State {
 
     /// Returns `(self − deletes) ∪ adds`, deletes applied before adds — a fact present in both
     /// lists ends up present in the result.
+    ///
+    /// The outer bucket map is cloned lazily, on the first effect that actually changes
+    /// something: membership is always checked against the (possibly still shared) current
+    /// bucket *before* any [`Arc::make_mut`], so an effect that changes nothing — deleting an
+    /// absent fact, adding a present one — never clones a bucket for nothing, exactly as
+    /// [`add`](State::add)/[`remove`](State::remove) already guarantee for a single effect. Once
+    /// the outer map has been cloned, later effects reuse it; the first touch to a given bucket
+    /// still shared with `self` clones that bucket, but every further delete or add against the
+    /// same bucket within this call finds it already uniquely owned and mutates in place. A call
+    /// whose every effect is a no-op returns a state sharing `self`'s outer `Arc` (and every
+    /// bucket) unchanged; `self` itself is never mutated.
     #[must_use]
     pub fn apply(
         &self,
         deletes: impl IntoIterator<Item = GroundFact>,
         adds: impl IntoIterator<Item = GroundFact>,
     ) -> Self {
-        let mut state = self.clone();
+        let mut buckets: Option<HashMap<FunctorKey, Arc<HashSet<GroundFact>>>> = None;
+        let mut count = self.count;
+        let mut hash = self.hash;
+
+        let current = |buckets: &Option<HashMap<FunctorKey, Arc<HashSet<GroundFact>>>>,
+                       key: &FunctorKey| {
+            buckets.as_ref().unwrap_or(&self.buckets).get(key).cloned()
+        };
+
         for fact in deletes {
-            state = state.remove(&fact);
+            let key = FunctorKey::new(fact.functor(), fact.arity());
+            // The membership check is its own statement so the `Arc` `current` hands back is
+            // dropped once the condition is evaluated, before `Arc::make_mut` runs below —
+            // otherwise that temporary would hold the strong count at 2 and force `make_mut` to
+            // clone the bucket on every delete, not just the first touch (see the regression
+            // this comment guards against: an earlier draft bound it with `let`, so it lived to
+            // the end of the loop body instead).
+            if !current(&buckets, &key).is_some_and(|bucket| bucket.contains(&fact)) {
+                continue;
+            }
+            let map = buckets.get_or_insert_with(|| (*self.buckets).clone());
+            let Some(slot) = map.get_mut(&key) else {
+                // Unreachable: `current` just confirmed this key present in whichever map
+                // (`map` or `self.buckets`) it read from, and `map` is that same map from here
+                // on. Handled as a no-op rather than `expect`, so this function never panics.
+                continue;
+            };
+            let set = Arc::make_mut(slot);
+            set.remove(&fact);
+            if set.is_empty() {
+                map.remove(&key);
+            }
+            count -= 1;
+            hash ^= hash_fact(&fact);
         }
+
         for fact in adds {
-            state = state.add(fact);
+            let key = FunctorKey::new(fact.functor(), fact.arity());
+            if current(&buckets, &key).is_some_and(|bucket| bucket.contains(&fact)) {
+                continue;
+            }
+            let fact_hash = hash_fact(&fact);
+            let map = buckets.get_or_insert_with(|| (*self.buckets).clone());
+            let slot = map.entry(key).or_insert_with(|| Arc::new(HashSet::new()));
+            Arc::make_mut(slot).insert(fact);
+            count += 1;
+            hash ^= fact_hash;
         }
-        state
+
+        match buckets {
+            Some(buckets) => Self {
+                buckets: Arc::new(buckets),
+                count,
+                hash,
+                default_ordering: self.default_ordering.clone(),
+            },
+            None => self.clone(),
+        }
     }
 
     /// Whether `fact` is present in this state.
@@ -348,6 +433,20 @@ mod tests {
     }
 
     #[test]
+    fn from_facts_deduplicates_count_and_hash_against_the_single_fact_build() {
+        // Pins the bulk-construction path (Task 10): a duplicate in the input must not be
+        // XORed into the running hash a second time.
+        let single = State::from_facts([gfact("at", &["agent", "camp"])]);
+        let duplicated = State::from_facts([
+            gfact("at", &["agent", "camp"]),
+            gfact("at", &["agent", "camp"]),
+        ]);
+        assert_eq!(single.count, duplicated.count);
+        assert_eq!(single.hash, duplicated.hash);
+        assert_eq!(single, duplicated);
+    }
+
+    #[test]
     fn remove_decreases_count_and_membership() {
         let state = State::from_facts([gfact("at", &["agent", "camp"])]);
         let removed = state.remove(&gfact("at", &["agent", "camp"]));
@@ -364,6 +463,17 @@ mod tests {
     }
 
     #[test]
+    fn apply_deleting_and_re_adding_the_same_fact_restores_the_original_hash() {
+        // The fact is deleted then re-added: its hash is XORed in, out, and back in, leaving
+        // the running hash exactly where it started — this is the XOR-twice-cancels case the
+        // per-effect `Arc::make_mut` loop must not shortcut.
+        let state = State::from_facts([gfact("axeAvailable", &[])]);
+        let result = state.apply([gfact("axeAvailable", &[])], [gfact("axeAvailable", &[])]);
+        assert_eq!(result, state);
+        assert_eq!(result.hash, state.hash);
+    }
+
+    #[test]
     fn apply_deletes_then_adds_arithmetic() {
         let state = State::from_facts([gfact("at", &["agent", "camp"])]);
         let result = state.apply(
@@ -373,6 +483,118 @@ mod tests {
         assert_eq!(result.len(), 1);
         assert!(!result.contains(&gfact("at", &["agent", "camp"])));
         assert!(result.contains(&gfact("at", &["agent", "shed"])));
+    }
+
+    #[test]
+    fn apply_emptying_a_bucket_removes_its_key() {
+        let state = State::from_facts([gfact("axeAvailable", &[])]);
+        let result = state.apply([gfact("axeAvailable", &[])], []);
+        let key = FunctorKey::new("axeAvailable", 0);
+        assert!(!result.buckets.contains_key(&key));
+        assert_eq!(result.len(), 0);
+    }
+
+    #[test]
+    fn apply_with_absent_delete_and_present_add_is_a_full_noop() {
+        // Both effects hit the "no-op" guard: the delete of an absent fact must not touch the
+        // hash, and the add of a fact already present must not touch it either.
+        let state = State::from_facts([gfact("at", &["agent", "camp"])]);
+        let result = state.apply(
+            [gfact("at", &["agent", "shed"])],
+            [gfact("at", &["agent", "camp"])],
+        );
+        assert_eq!(result, state);
+        assert_eq!(result.hash, state.hash);
+        assert_eq!(result.len(), state.len());
+    }
+
+    #[test]
+    fn apply_whose_every_effect_is_a_noop_shares_the_outer_map_with_the_source() {
+        // Neither effect changes anything, so the outer bucket map must never be cloned: the
+        // lazy-clone guard should leave it `None` for the whole call.
+        let state = State::from_facts([gfact("at", &["agent", "camp"])]);
+        let result = state.apply(
+            [gfact("at", &["agent", "shed"])],
+            [gfact("at", &["agent", "camp"])],
+        );
+        assert!(Arc::ptr_eq(&state.buckets, &result.buckets));
+    }
+
+    #[test]
+    fn apply_adding_an_already_present_fact_does_not_clone_that_bucket() {
+        // `make_mut` must not run before membership is checked: re-asserting a fact that is
+        // already true must leave its bucket exactly as shared as it was before the call.
+        let state = State::from_facts([
+            gfact("at", &["agent", "camp"]),
+            gfact("holds", &["agent", "axe1"]),
+        ]);
+        let at_key = FunctorKey::new("at", 2);
+
+        let result = state.apply([], [gfact("at", &["agent", "camp"])]);
+
+        assert!(Arc::ptr_eq(
+            state.buckets.get(&at_key).unwrap(),
+            result.buckets.get(&at_key).unwrap()
+        ));
+    }
+
+    #[test]
+    fn apply_leaves_the_source_state_unchanged_and_only_clones_the_touched_bucket() {
+        let state = State::from_facts([
+            gfact("at", &["agent", "camp"]),
+            gfact("holds", &["agent", "axe1"]),
+        ]);
+        let at_key = FunctorKey::new("at", 2);
+        let holds_key = FunctorKey::new("holds", 2);
+
+        let result = state.apply(
+            [gfact("at", &["agent", "camp"])],
+            [gfact("at", &["agent", "shed"])],
+        );
+
+        // The source is untouched by the derivation.
+        assert_eq!(state.len(), 2);
+        assert!(state.contains(&gfact("at", &["agent", "camp"])));
+
+        // The touched bucket was cloned rather than mutated in place...
+        assert!(!Arc::ptr_eq(
+            state.buckets.get(&at_key).unwrap(),
+            result.buckets.get(&at_key).unwrap()
+        ));
+        // ...but the untouched bucket is still shared by `Arc` reference.
+        assert!(Arc::ptr_eq(
+            state.buckets.get(&holds_key).unwrap(),
+            result.buckets.get(&holds_key).unwrap()
+        ));
+    }
+
+    #[test]
+    fn apply_carries_the_default_ordering_through() {
+        let descending = CandidateOrdering::new(|a: &GroundFact, b: &GroundFact| {
+            b.to_string().cmp(&a.to_string())
+        });
+        let state = State::from_facts_with_ordering(
+            [
+                gfact("holds", &["agent", "axe1"]),
+                gfact("holds", &["agent", "saw1"]),
+            ],
+            Some(descending),
+        );
+        let result = state.apply([], [gfact("holds", &["agent", "hatchet1"])]);
+
+        let pat = pattern("holds", vec![var("who"), var("what")]);
+        let results: Vec<_> = result
+            .matches(&pat, &Substitution::EMPTY, None)
+            .map(|m| m.fact)
+            .collect();
+        assert_eq!(
+            results,
+            vec![
+                gfact("holds", &["agent", "saw1"]),
+                gfact("holds", &["agent", "hatchet1"]),
+                gfact("holds", &["agent", "axe1"]),
+            ]
+        );
     }
 
     // --- no-op short-circuits ---

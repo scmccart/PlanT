@@ -90,7 +90,7 @@ implementations' CI.
 | `Constant` | `Double(f64)` becomes `Double(FiniteDouble)` | Closes the direct-construction bypass |
 | `SchemaSet` | Lookup index keyed without per-call `String` allocation | `get` allocated a `String` on every lookup |
 | `Substitution` | Equality no longer rebuilds a variable set per comparison and no longer re-walks resolved chains | Superlinear degradation on long chains |
-| `State` | `add` no longer clones the whole bucket map plus the target bucket on every insertion | Per-add copying beyond what structural sharing requires |
+| `State` | Bulk construction (`from_facts`) and multi-effect transitions (`apply`) clone each touched bucket once, not once per fact — see the amendment below | Building a state was O(n²) in the size of a bucket |
 
 ---
 
@@ -238,9 +238,39 @@ and its comment states the constraint explicitly.
   broken implementation (deleting the new rule, reverting to the panic, dropping the second cost
   evaluation, swapping delete/add order) and pass against the fixed one. This is the acceptance
   bar the epic sets and the reason these cases exist.
-- **Benchmarks**: three Criterion benches (schema lookup, substitution equality over a long
-  chain, repeated `State::add` into one large bucket), each reported before and after. They are
-  measurement, not a CI gate — no regression thresholds are introduced by this epic.
+- **Benchmarks**: three Criterion benches (schema lookup, substitution equality, state
+  construction), each reported before and after. They are measurement, not a CI gate — no
+  regression thresholds are introduced by this epic.
+
+**Amended during implementation (2026-09-15) — hot-path tasks.** Two rulings from the user govern
+Tasks 9 and 10:
+
+1. **No performance regression, anywhere.** Each hot-path change must be measured on the common
+   case as well as the case it targets. A change that speeds up a pathological input while slowing
+   the typical one is rejected. For `Substitution` equality that means measuring a short
+   substitution (a handful of bindings, the planner's normal shape) alongside the long chain.
+2. **Parity is behavioral, not structural.** Implementations must agree on observable behavior —
+   the corpus and unit tests are the proof — but each is written in its own language's idiom. The
+   Rust fix is not required to mirror the .NET data structures.
+
+**`State` — the original premise was false.** This design said `State::add` copies "beyond what
+structural sharing requires". It does not. `add` takes `&self`, and the source state keeps its own
+`Arc` to every bucket, so cloning the target bucket before inserting *is* what sharing requires
+under the `Arc` copy-on-write representation; per-call `add` is already at its floor.
+
+The real defect is elsewhere, and was found by measurement: `from_facts` builds a state by
+folding `add` in a loop, so each insertion clones a bucket the previous iteration had just built.
+Building one bucket of *n* facts is O(n²) — measured in release mode at 75 ms for 2,000 facts,
+280 ms for 4,000, 1.09 s for 8,000, and **4.25 s for 16,000**. `apply` has the same shape for a
+step's effects. .NET does not share the defect: `ImmutableHashSet.Add` is O(log n) with structural
+sharing, making its `State.From` O(n log n) — so this is also a cross-port performance gap.
+
+Task 10 is therefore retargeted: bulk construction and multi-effect transitions clone each touched
+bucket once rather than once per fact, using idiomatic Rust owned construction. Observable behavior
+is unchanged — including duplicate facts counting once, the incremental hash, and
+`result = (state − deletes) ∪ adds` ordering, which `corpus/Soundness/delete-before-add.json` pins.
+The zero-runtime-dependency rule from Epic 11 stands, so a persistent-collection crate is not an
+option.
 - **Architecture/convention tests**: the existing layering rules and the crate-wide `Send`/`Sync`
   tests are unchanged. The planner's no-panic property test is **new** in this epic (see the
   amendment above) and covers the extraction path.
