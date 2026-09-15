@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/03-operator-schemas-and-goals.md`](../epics/03-operator-schemas-and-goals.md)
 > **Design**: [`docs/designs/03-operator-schemas-and-goals-design.md`](../designs/03-operator-schemas-and-goals-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-plan.md) — registration-time validation rules
 
 ---
 

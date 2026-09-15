@@ -1,7 +1,7 @@
 # Epic 12 — Post-Port Correctness and Hardening: Technical Design
 
 > **Epic**: [`docs/epics/12-post-port-hardening.md`](../epics/12-post-port-hardening.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-08-04
 > **Supersedes**: [`docs/designs/03-operator-schemas-and-goals-design.md`](03-operator-schemas-and-goals-design.md) (registration-time validation rules), [`docs/designs/06-scenario-test-corpus-design.md`](06-scenario-test-corpus-design.md) (corpus format and coverage), [`docs/designs/11-rust-port-design.md`](11-rust-port-design.md) (the `Constant::Double` representation and the three marked hot paths)
 
@@ -30,7 +30,8 @@
 
 - **Any change to the search algorithm**: no planning graph, no disequality constraints, no
   duplicate-state detection, no heuristic change. The clobber check, tie-breaking, condition
-  selection, and the ADR-0002 checkpoint order are untouched.
+  selection, and the ADR-0002 checkpoint order are untouched. *(Amended 2026-09-15: the solution
+  test now skips a node that fails to ground, rather than returning; see the use-case amendment.)*
 - **A general Rust benchmarking suite.** This epic adds the minimum harness needed to measure
   three paths; the Epic 09 analog for Rust (budgets, regression gates, published scaling guidance)
   remains a future epic.

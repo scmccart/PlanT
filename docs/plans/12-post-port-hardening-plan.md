@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/12-post-port-hardening.md`](../epics/12-post-port-hardening.md)
 > **Design**: [`docs/designs/12-post-port-hardening-design.md`](../designs/12-post-port-hardening-design.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/03-operator-schemas-and-goals-plan.md`](03-operator-schemas-and-goals-plan.md) (registration validation), [`docs/plans/06-scenario-test-corpus-plan.md`](06-scenario-test-corpus-plan.md) (corpus format and coverage), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (the `Constant::Double` representation and the three marked hot paths)
 
 ---
@@ -57,7 +57,8 @@ TypeScript work to close that gap (design Non-Goals).
   add-list facts), and the reclassification of an ungrounded plan step from "planner bug" to an
   expected `PlanningFailure`, which amends ADR-0002's bug-versus-failure-value boundary. State the
   compatibility consequence explicitly: schemas accepted before, which would have failed during
-  search, are now rejected at registration. Add it to the ADR index.
+  search, are now rejected at registration. Add it to the ADR index. (No ADR index exists in
+  `docs/adr/`; inapplicable.)
   Done: the ADR is `Status: Accepted`, cites ADR-0002 and ADR-0004, and is referenced by the epic,
   design, and this plan.
 

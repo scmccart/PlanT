@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/11-rust-port.md`](../epics/11-rust-port.md)
 > **Design**: [`docs/designs/11-rust-port-design.md`](../designs/11-rust-port-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-plan.md) — the `Constant::Double` representation and the three marked hot paths
 
 ---
 

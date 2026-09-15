@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/06-scenario-test-corpus.md`](../epics/06-scenario-test-corpus.md)
 > **Design**: [`docs/designs/06-scenario-test-corpus-design.md`](../designs/06-scenario-test-corpus-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-plan.md) — corpus format and coverage
 
 ---
 

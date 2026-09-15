@@ -1,6 +1,6 @@
 # Epic 12 — Post-Port Correctness and Hardening
 
-> **Status**: Approved
+> **Status**: Implemented
 > **Supersedes**: [Epic 03 — Operator Schemas and Goals](03-operator-schemas-and-goals.md) — feature Registration-Time Validation
 > **Supersedes**: [Epic 06 — Scenario Test Corpus](06-scenario-test-corpus.md) — feature Corpus Coverage
 > **Supersedes**: [Epic 11 — Rust Port](11-rust-port.md) — features Unification Engine, Idiomatic Rust Surface
