@@ -99,6 +99,14 @@ internal static class ExpectationChecker
                 $"Scenario '{scenarioLabel}': expected the empty plan (goal already satisfied) but planner "
                 + $"returned [{plan}] (cost {plan.TotalCost.Value}).");
         }
+
+        var nodesExpanded = planResult.Value.Diagnostics.NodesExpanded;
+        if (nodesExpanded != 0)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected zero nodes expanded (goal already satisfied) but planner "
+                + $"reported {nodesExpanded}.");
+        }
     }
 
     private static void CheckPlanningFailure(
@@ -117,6 +125,28 @@ internal static class ExpectationChecker
             Assert.Fail(
                 $"Scenario '{scenarioLabel}': expected planning failure '{expected.FailureKind}' but got "
                 + $"'{actualKind}'.");
+        }
+
+        if (expected.UngroundedSchema is { } expectedSchema)
+        {
+            var actualSchema = planResult.Error.Ungrounded?.SchemaName;
+            if (actualSchema != expectedSchema)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': expected ungroundedSchema '{expectedSchema}' but got "
+                    + $"'{actualSchema}'.");
+            }
+        }
+
+        if (expected.UngroundedSymbol is { } expectedSymbol)
+        {
+            var actualSymbol = planResult.Error.Ungrounded?.OffendingSymbol;
+            if (actualSymbol != expectedSymbol)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': expected ungroundedSymbol '{expectedSymbol}' but got "
+                    + $"'{actualSymbol}'.");
+            }
         }
     }
 

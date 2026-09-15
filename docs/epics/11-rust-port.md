@@ -1,6 +1,7 @@
 # Epic 11 — Rust Port
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening.md) — features Unification Engine, Idiomatic Rust Surface
 
 Ports the PlanT library to Rust: the unification engine, fact store, operator schemas and goals,
 regressive planner, and plan values land in the `rust/` Cargo workspace bootstrapped by Epic 10,

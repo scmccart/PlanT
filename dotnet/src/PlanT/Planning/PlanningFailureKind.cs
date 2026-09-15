@@ -8,9 +8,14 @@ namespace PlanT.Planning;
 public enum PlanningFailureKind
 {
     /// <summary>
-    /// The open list emptied with no solution node found: no plan exists for this goal under
-    /// these schemas within the given bounds — reported distinctly from a tripped bound because it
-    /// is (bounds permitting) proof of absence, not merely "not found yet".
+    /// The open list emptied with no solution node found (not even an unground one — see
+    /// <see cref="UngroundPlanStep"/>): the planner's reachable search space holds no plan for this
+    /// goal under these schemas within the given bounds. It is reported separately from a tripped
+    /// bound because the search finished rather than stopped early. It is <b>not</b> proof that no
+    /// plan exists: regression discharges only the selected condition, and the clobber check is
+    /// conservative, so some solvable goals end here (see Epic 14). A cut from
+    /// <see cref="PlannerOptions.MaxPlanLength"/> can also cause it
+    /// (<see cref="PlanningDiagnostics.PlanLengthBoundPruned"/>).
     /// </summary>
     SearchExhausted,
 
@@ -27,4 +32,29 @@ public enum PlanningFailureKind
     /// <see cref="OperationCanceledException"/>.
     /// </summary>
     Cancelled,
+
+    /// <summary>
+    /// The open list emptied without a groundable solution, but at least one solution node was
+    /// found whose steps could not be fully grounded under its final substitution: some
+    /// parameter, precondition, add fact, or delete fact still resolved to a variable rather than
+    /// a constant. Such a node is skipped and the search continues, so this is reported only at
+    /// exhaustion. <see cref="PlanningFailure.Ungrounded"/> describes the first such node popped
+    /// (lowest f, then insertion order), naming the schema and the first offending symbol, in
+    /// parameters → preconditions → adds → deletes order. The diagnostics report nodes expanded
+    /// and elapsed time at exhaustion, an empty closest goal set, and that first node's plan
+    /// length as the closest partial plan length.
+    /// </summary>
+    /// <remarks>
+    /// Per ADR-0005, this is a residual, caller-reachable outcome of the search — not a defect.
+    /// <c>SchemaSet.Create</c>'s bindable-parameter rule (also ADR-0005) rejects the class of
+    /// schema that can *never* ground, but it cannot see the goal a schema is eventually planned
+    /// against: a schema that is well-formed under that rule can still resolve a goal condition
+    /// to one of the goal's own variables, which nothing then pins to a constant. That residual
+    /// case exits through this failure value on the same footing as
+    /// <see cref="SearchExhausted"/> or a tripped bound, exactly as ADR-0002 requires for every
+    /// other bounded-search exit. A tripped bound (<see cref="IterationLimitReached"/>,
+    /// <see cref="TimeoutReached"/>, <see cref="Cancelled"/>) reports its own kind even if an
+    /// unground solution had already been skipped.
+    /// </remarks>
+    UngroundPlanStep,
 }

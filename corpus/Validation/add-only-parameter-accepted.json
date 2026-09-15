@@ -1,0 +1,12 @@
+{
+  "name": "add-only-parameter-accepted",
+  "description": "Over-rejection guard for unbindable-parameter.json: Move/2's ?to appears only in its add list (the standard STRIPS add-only pattern). Regression binds it by unifying the add effect with a goal condition, so SchemaSet.Create must accept the schema and planning must succeed. A validator that also rejected add-only parameters would fail this scenario with a schema rejection instead of a plan.",
+  "facts": ["at(agent, a)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(agent, ?from)"],
+      "add": ["at(agent, ?to)"], "delete": ["at(agent, ?from)"], "cost": 1 }
+  ],
+  "goal": ["at(agent, b)"],
+  "expect": { "kind": "plan", "steps": ["Move(a, b)"], "totalCost": 1 }
+}

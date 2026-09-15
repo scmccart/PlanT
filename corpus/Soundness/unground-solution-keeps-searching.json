@@ -1,0 +1,20 @@
+{
+  "name": "unground-solution-keeps-searching",
+  "description": "ADR-0005's amended Decision 2: an unground solution node is skipped, not fatal. Explore(?to) at cost 1 (precondition hasMap, add visited(?to)) reaches a solution against the existential goal visited(?s) first, but ?to never grounds. VisitKnown(?x) at cost 5 (precondition known(?x), add visited(?x)) grounds ?x to a through known(a). The planner must skip the cheaper unground Explore solution and keep searching to return [VisitKnown(a)]. Failing on the first unground solution turns this red, while Failures/unground-plan-step.json, where Explore is the only route, still passes.",
+  "facts": ["hasMap", "known(a)"],
+  "schemas": [
+    { "name": "Explore", "parameters": ["?to"],
+      "preconditions": ["hasMap"],
+      "add": ["visited(?to)"], "cost": 1 },
+    { "name": "VisitKnown", "parameters": ["?x"],
+      "preconditions": ["known(?x)"],
+      "add": ["visited(?x)"], "cost": 5 }
+  ],
+  "goal": ["visited(?s)"],
+  "options": { "maxIterations": 10000 },
+  "expect": {
+    "kind": "plan",
+    "steps": ["VisitKnown(a)"],
+    "totalCost": 5
+  }
+}

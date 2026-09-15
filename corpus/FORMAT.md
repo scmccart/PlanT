@@ -72,6 +72,12 @@ across a schema or a goal's conjunction wherever the same name repeats.
 | `options` | object | no | A subset of `PlannerOptions`; see "Options" below. Every omitted field uses the library default. |
 | `expect` | object | **yes** | The expected outcome; `kind` discriminates the shape — see "Expectation kinds" below. |
 
+**An explicit `null` for an optional field is treated as omitted**, at every level (scenario,
+schema, options, expect): `"delete": null` is the empty delete list, `"cost": null` is the default
+cost, `"maxIterations": null` is the library default. This applies only to optional fields — a
+`null` entry *inside* a list (e.g. `"facts": [null]`) or for a required field is still a
+validation failure.
+
 ### Schema shape
 
 ```json
@@ -87,12 +93,44 @@ across a schema or a goal's conjunction wherever the same name repeats.
 | `preconditions` | string[] | no (default `[]`) | Term strings, variables allowed. |
 | `add` | string[] | no (default `[]`) | The add list. |
 | `delete` | string[] | no (default `[]`) | The delete list. |
-| `cost` | number | no (default `1`) | A **static** cost only — a JSON file cannot carry a host function, so computed (`ComputedCost`) behavior is out of the corpus's scope and stays in Epic 04's unit tests. Must be finite and non-negative. |
+| `cost` | number \| object | no (default `1`) | Either a **static** cost (a plain number, finite and non-negative), or a `{ "fn": ... }` object naming a function from the fixed cost function registry below. |
 
 The loader constructs each schema's local shape only (non-empty name); it does **not** call
 `SchemaSet.Create` — cross-schema checks (unbound effect variables, duplicate signatures, unused
-parameters) are the runner's job, at plan-time, so that a `schemaRejection` scenario's broken
-schemas still load successfully as data.
+parameters, unbindable parameters) are the runner's job, at plan-time, so that a `schemaRejection`
+scenario's broken schemas still load successfully as data.
+
+### The cost function registry
+
+A data file cannot carry arbitrary host code, but a schema's `cost` may name a function from a
+**fixed registry** built into both runners, so that behavior needing a genuinely computed cost —
+not just a static number — can still be pinned as data. The registry currently contains exactly
+one function:
+
+```json
+{ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }
+```
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `fn` | string | yes | The registry function's name. Only `"goalVariableBound"` exists today; any other value is a validation failure. |
+| `variable` | string | yes | A `?variable` token naming a **goal** variable to watch. It must occur in at least one `goal` condition; a variable absent from the goal is a validation failure. |
+| `unbound` | number | yes | The cost returned when `variable` resolves to a variable (not yet pinned to a constant). Must be finite and non-negative. |
+| `bound` | number | yes | The cost returned when `variable` resolves to a constant. Must be finite and non-negative. |
+
+`goalVariableBound` resolves `variable` through the substitution the planner supplies and returns
+`bound` when that resolves to a constant, `unbound` otherwise. Both runners call it under the
+planner's two-phase cost evaluation contract (`docs/designs/planner.md`; documented on `ActionCost`
+in `rust/crates/plant-planner/src/schema.rs`): once at regress time, with possibly-partial
+bindings, and again at solution extraction, with every variable ground. Each reported plan step's
+cost is the **extraction-time** (fully ground) value, and `totalCost` is their sum.
+
+**Why `variable` must name a goal variable, not one of the schema's own parameters.** A cost
+function is authored before its schema is standardized apart, and standardize-apart transfers the
+cost untouched to every regress-time copy — so the function can never name its own schema's renamed
+parameter (it would look up `?x` while the search binds `?x#7`, returning the same value at both
+evaluation phases and pinning nothing). A **goal** variable is never renamed, only schemas are, so
+it stays a stable identity a cost function can close over meaningfully across both phases.
 
 ### Options
 
@@ -113,12 +151,26 @@ Omitting `options` entirely, or omitting any one of its fields, uses that field'
 | Kind | Fields | Meaning |
 |---|---|---|
 | `plan` | `steps` (exact, ordered, ground plan-step strings, e.g. `"ChopLog(oak3)"`) and/or `length`, `totalCost`, `maxTotalCost` | The planner must return a plan. When `steps` is present it is matched exactly. Independently, any of `length` / `totalCost` / `maxTotalCost` present are checked as properties — several plans may be equally acceptable, so property assertions avoid brittle exact matches where the domain has more than one best plan. At least one of the four fields must be present. **Every `plan` expectation is also checked for soundness**: the runner simulates the returned plan from the scenario's facts (`Plan.Simulate`) and asserts the goal holds, regardless of which fields you specified — a property-based expectation cannot pass with an unsound plan. |
-| `alreadySatisfied` | — | The goal already holds in the initial state; the planner must return the empty plan (zero steps, cost 0). |
-| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"timeoutReached"` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) |
-| `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
+| `alreadySatisfied` | — | The goal already holds in the initial state; the planner must return the empty plan (zero steps, cost 0) and must report zero nodes expanded. |
+| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"`; optionally `ungroundedSchema`, `ungroundedSymbol` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) |
+| `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` \| `"unbindableParameter"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
 
 A plan step string (e.g. `"ChopLog(oak3)"`) parses exactly like a ground fact: the functor is the
 schema name, the arguments are the ground arguments in schema-parameter order.
+
+`ungroundedSchema` and `ungroundedSymbol` are **optional** string fields on `failure`, meaningful
+only alongside `"failureKind": "ungroundPlanStep"`. When present, they are asserted against the
+failure's `UngroundedStep` payload: `ungroundedSchema` against the schema name, `ungroundedSymbol`
+against the first offending parameter's display form (e.g. `?to`). The offending item is always a
+parameter, never a fact. Steps are checked in execution order. The earliest unground step's
+preconditions were each resolved against the initial state or closed by an earlier, ground step,
+so they are ground. Its effect variables must be parameters or precondition variables, and
+parameters are checked first. `ungroundPlanStep` is reported only once the search is exhausted: an
+unground solution is skipped, and a groundable solution found later is returned as the plan.
+Either may be omitted independently — an omitted field is simply not asserted. Every existing
+`failure` scenario stays valid unedited, since both fields default to absent. Supplying either
+field alongside any `failureKind` other than `"ungroundPlanStep"` is a scenario-validation failure
+(see "Malformed files always fail," below) — the fields have no meaning for any other kind.
 
 ## Malformed files always fail
 
@@ -137,13 +189,22 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   of `steps`/`length`/`totalCost`/`maxTotalCost`; `failure` with no `failureKind`;
   `schemaRejection` with an empty or missing `errorKinds`).
 - An unknown `failureKind` or `errorKinds` entry.
+- `ungroundedSchema` or `ungroundedSymbol` present alongside a `failureKind` other than
+  `"ungroundPlanStep"`.
 - A schema parameter that isn't a `?variable` token, or a schema missing its `name`.
 - A `cost` that isn't finite and non-negative.
+- A `cost` object naming an unknown `fn`, missing one of `fn`/`variable`/`unbound`/`bound`, or
+  carrying any property beyond those four.
+- A `cost.variable` token that isn't a `?variable`, or a `cost.unbound`/`cost.bound` that isn't
+  finite and non-negative.
+- A `cost.variable` that does not occur in any `goal` condition. A typo such as `?gg` would
+  otherwise stay unbound at both evaluation phases and silently pin nothing.
 
 ## Non-goals (by design)
 
-- **Computed costs.** A data file cannot carry a host function; corpus schemas use static costs
-  only. `ComputedCost` behavior is Epic 04 unit-test territory.
+- **Host cost functions remain out of scope.** A data file still cannot carry arbitrary host code.
+  Scenarios may reference only the fixed named registry above, which exists specifically so the
+  two-phase evaluation contract is pinned as data rather than by hand-mirrored unit tests.
 - **Host candidate-ordering strategies.** `IComparer<GroundFact>` is code, not data. Corpus
   scenarios must hold under the **default** candidate ordering — an ordering-sensitive scenario is
   a bug in the scenario, not a fixture to special-case.

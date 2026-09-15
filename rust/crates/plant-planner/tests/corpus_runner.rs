@@ -18,7 +18,7 @@ use corpus::validate::load_scenario_file;
 use libtest_mimic::{Arguments, Failed, Trial};
 use plant_planner::{
     Cost, Plan, PlanningFailure, PlanningFailureKind, PlanningSuccess, SchemaSet,
-    SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors,
+    SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors, UngroundedStep,
 };
 use plant_unification::GroundFact;
 
@@ -171,9 +171,17 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
 
     match &scenario.expectation {
         Expectation::AlreadySatisfied => check_already_satisfied(label, plan_result),
-        Expectation::Failure { failure_kind } => {
-            check_planning_failure(label, *failure_kind, plan_result)
-        }
+        Expectation::Failure {
+            failure_kind,
+            ungrounded_schema,
+            ungrounded_symbol,
+        } => check_planning_failure(
+            label,
+            *failure_kind,
+            ungrounded_schema.as_deref(),
+            ungrounded_symbol.as_deref(),
+            plan_result,
+        ),
         Expectation::Plan {
             steps,
             length,
@@ -246,26 +254,63 @@ fn check_already_satisfied(
         ));
     }
 
+    let nodes_expanded = success.diagnostics().nodes_expanded();
+    if nodes_expanded != 0 {
+        return Err(format!(
+            "scenario '{label}': expected zero nodes expanded (goal already satisfied) but \
+             planner reported {nodes_expanded}."
+        ));
+    }
+
     Ok(())
 }
 
 fn check_planning_failure(
     label: &str,
     expected: PlanningFailureKind,
+    expected_ungrounded_schema: Option<&str>,
+    expected_ungrounded_symbol: Option<&str>,
     plan_result: Result<PlanningSuccess, PlanningFailure>,
 ) -> Result<(), String> {
-    match plan_result {
-        Ok(success) => Err(format!(
-            "scenario '{label}': expected planning failure '{expected:?}' but planner returned a \
-             plan: [{}].",
-            success.plan()
-        )),
-        Err(failure) if failure.kind() != expected => Err(format!(
+    let failure = match plan_result {
+        Ok(success) => {
+            return Err(format!(
+                "scenario '{label}': expected planning failure '{expected:?}' but planner \
+                 returned a plan: [{}].",
+                success.plan()
+            ));
+        }
+        Err(failure) => failure,
+    };
+
+    if failure.kind() != expected {
+        return Err(format!(
             "scenario '{label}': expected planning failure '{expected:?}' but got '{:?}'.",
             failure.kind()
-        )),
-        Err(_) => Ok(()),
+        ));
     }
+
+    if let Some(expected_schema) = expected_ungrounded_schema {
+        let actual = failure.ungrounded().map(UngroundedStep::schema_name);
+        if actual != Some(expected_schema) {
+            return Err(format!(
+                "scenario '{label}': expected ungroundedSchema '{expected_schema}' but got \
+                 {actual:?}."
+            ));
+        }
+    }
+
+    if let Some(expected_symbol) = expected_ungrounded_symbol {
+        let actual = failure.ungrounded().map(UngroundedStep::offending_symbol);
+        if actual != Some(expected_symbol) {
+            return Err(format!(
+                "scenario '{label}': expected ungroundedSymbol '{expected_symbol}' but got \
+                 {actual:?}."
+            ));
+        }
+    }
+
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]

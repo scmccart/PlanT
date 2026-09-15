@@ -1,6 +1,7 @@
 # Epic 03 — Operator Schemas and Goals
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening.md) — feature Registration-Time Validation
 
 Delivers the STRIPS representation layer: parameterized operator schemas with preconditions,
 add lists, and delete lists, plus goal expressions. Schemas are validated eagerly at

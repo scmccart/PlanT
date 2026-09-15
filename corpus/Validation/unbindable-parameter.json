@@ -1,0 +1,12 @@
+{
+  "name": "unbindable-parameter",
+  "description": "Clean/2 declares parameter ?dirt, which appears only in the delete list (delete: dirty(?dirt)) -- SchemaSet.Create must reject registration with SchemaValidationErrorKind.UnbindableParameter, since regression can never bind it via a precondition or an add-list fact. The over-rejection guard (an add-only parameter must NOT be rejected) lives in add-only-parameter-accepted.json: a schemaRejection expectation only checks that the listed kinds are present, so it cannot pin that a second schema is accepted.",
+  "facts": [],
+  "schemas": [
+    { "name": "Clean", "parameters": ["?spot", "?dirt"],
+      "preconditions": ["at(agent, ?spot)"],
+      "add": ["clean(?spot)"], "delete": ["dirty(?dirt)"] }
+  ],
+  "goal": [],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["unbindableParameter"] }
+}

@@ -45,6 +45,42 @@ impl fmt::Display for Symbol {
     }
 }
 
+/// A finite, zero-normalized floating-point value.
+///
+/// The only way to build a `FiniteDouble` is [`FiniteDouble::new`], so `Constant::Double` cannot
+/// be constructed with `NaN`, infinity, or an un-normalized `-0.0` by any path — including direct
+/// enum construction — which is what makes `Eq`/`Hash` on [`Constant`] (via `f64::to_bits`) sound.
+#[derive(Clone, Copy, Debug)]
+pub struct FiniteDouble(f64);
+
+impl FiniteDouble {
+    /// Builds a `FiniteDouble` from `value`.
+    ///
+    /// Normalizes `-0.0` to `0.0`: `Eq`/`Hash` on `Double` compare via `f64::to_bits`, which
+    /// (unlike `==`) distinguishes the two zero bit patterns. Without normalization,
+    /// `Double(-0.0)` and `Double(0.0)` — numerically equal, `-0.0 == 0.0` — would compare
+    /// unequal and hash differently, silently splitting one fact bucket into two. The .NET
+    /// reference uses standard `double` equality, under which `-0.0 == 0.0`, so this
+    /// normalization keeps port parity (see `Cost::new`, which normalizes for the same reason).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermError::NonFiniteDouble`] if `value` is `NaN` or infinite.
+    pub fn new(value: f64) -> Result<Self, TermError> {
+        if !value.is_finite() {
+            return Err(TermError::NonFiniteDouble { value });
+        }
+        let value = if value == 0.0 { 0.0 } else { value };
+        Ok(Self(value))
+    }
+
+    /// The wrapped value: always finite, and never `-0.0`.
+    #[must_use]
+    pub fn get(&self) -> f64 {
+        self.0
+    }
+}
+
 /// A ground (variable-free) value: a string, an integer, a floating-point number, or a boolean.
 ///
 /// Cross-variant comparisons are never equal and never coerce: `Long(1)`, `Double(1.0)`, and
@@ -57,7 +93,13 @@ pub enum Constant {
     /// A signed 64-bit integer constant, e.g. `42`.
     Long(i64),
     /// A finite floating-point constant, e.g. `4.5`. Never `NaN` or infinite.
-    Double(f64),
+    ///
+    /// ```compile_fail
+    /// use plant_unification::term::{Constant, FiniteDouble};
+    /// // FiniteDouble's field is private, so this cannot construct an unvalidated payload:
+    /// let _ = Constant::Double(FiniteDouble(f64::NAN));
+    /// ```
+    Double(FiniteDouble),
     /// A boolean constant, `true` or `false`.
     Bool(bool),
 }
@@ -85,11 +127,7 @@ impl Constant {
     ///
     /// Returns [`TermError::NonFiniteDouble`] if `value` is `NaN` or infinite.
     pub fn double(value: f64) -> Result<Self, TermError> {
-        if !value.is_finite() {
-            return Err(TermError::NonFiniteDouble { value });
-        }
-        let value = if value == 0.0 { 0.0 } else { value };
-        Ok(Self::Double(value))
+        Ok(Self::Double(FiniteDouble::new(value)?))
     }
 }
 
@@ -110,7 +148,7 @@ impl PartialEq for Constant {
         match (self, other) {
             (Self::Str(a), Self::Str(b)) => a == b,
             (Self::Long(a), Self::Long(b)) => a == b,
-            (Self::Double(a), Self::Double(b)) => a.to_bits() == b.to_bits(),
+            (Self::Double(a), Self::Double(b)) => a.0.to_bits() == b.0.to_bits(),
             (Self::Bool(a), Self::Bool(b)) => a == b,
             _ => false,
         }
@@ -132,7 +170,7 @@ impl Hash for Constant {
             }
             Self::Double(d) => {
                 2u8.hash(state);
-                d.to_bits().hash(state);
+                d.0.to_bits().hash(state);
             }
             Self::Bool(b) => {
                 3u8.hash(state);
@@ -147,7 +185,7 @@ impl fmt::Display for Constant {
         match self {
             Self::Str(s) => write!(f, "{s}"),
             Self::Long(l) => write!(f, "{l}"),
-            Self::Double(d) => write!(f, "{d}"),
+            Self::Double(d) => write!(f, "{}", d.0),
             Self::Bool(b) => write!(f, "{b}"),
         }
     }

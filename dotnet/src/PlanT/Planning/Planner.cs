@@ -138,6 +138,13 @@ public static class Planner
 
         var nodesExpanded = 0;
 
+        // The first solution node whose extraction failed to ground, if any, and that node's step
+        // count. Surfaces only when the queue empties; a tripped bound (cancellation, iteration
+        // limit, timeout) carries no payload even if this is set, because the search stopped
+        // before proving no groundable solution exists.
+        UngroundedStep? firstUngrounded = null;
+        var firstUngroundedPlanLength = 0;
+
         while (true)
         {
             // Checkpoint order (design decision 3 / ADR-0002), pinned: cancellation outranks the
@@ -145,30 +152,44 @@ public static class Planner
             // already-tripped iteration cap.
             if (cancellationToken.IsCancellationRequested)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                     PlanningFailureKind.Cancelled,
                     BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             if (options.MaxIterations is int maxIterations && nodesExpanded >= maxIterations)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                     PlanningFailureKind.IterationLimitReached,
                     BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             if (options.Timeout is TimeSpan timeout && options.TimeProvider.GetElapsedTime(startTimestamp) >= timeout)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                     PlanningFailureKind.TimeoutReached,
                     BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             if (queue.Count == 0)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
-                    PlanningFailureKind.SearchExhausted,
-                    BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+                if (firstUngrounded is null)
+                {
+                    return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
+                        PlanningFailureKind.SearchExhausted,
+                        BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+                }
+
+                // Exhaustion with a skipped unground solution is not proof of absence — a plan
+                // shape reached the goal but could not be instantiated — so it reports
+                // UngroundPlanStep with that first payload instead of SearchExhausted. Nodes
+                // expanded and elapsed are the exhaustion snapshot; the closest goal set and
+                // partial plan length describe the first skipped solution node (empty open set,
+                // its own step count) rather than best-node tracking, which can tie a solution
+                // node with the regressed node that produced it and keep the latter.
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.UngroundPlanStep(
+                    BuildDiagnostics(nodesExpanded, closestGoalSet: [], firstUngroundedPlanLength),
+                    firstUngrounded));
             }
 
             var node = queue.Dequeue();
@@ -176,14 +197,29 @@ public static class Planner
 
             if (node.Open.IsEmpty)
             {
-                var plan = ExtractSolution(node, goal, initialState);
+                var extraction = ExtractSolution(node, goal, initialState);
+                if (extraction.IsSuccess)
+                {
+                    // A solution node's own diagnostics: the open (goal) set is empty by
+                    // definition, and the closest partial plan length is the solution's own step
+                    // count.
+                    return Result.Success<PlanningSuccess, PlanningFailure>(new PlanningSuccess(
+                        extraction.Value,
+                        BuildDiagnostics(nodesExpanded, closestGoalSet: [], node.Plan.Count)));
+                }
 
-                // On success, ClosestGoalSet stays empty (the solution node's open set is empty
-                // by definition), but ClosestPartialPlanLength reports the returned plan's own
-                // step count rather than 0 — the solution node IS the best node reached.
-                var successDiagnostics = BuildDiagnostics(nodesExpanded, closestGoalSet: [], node.Plan.Count);
+                // ADR-0005 (amended Decision 2): an unground solution node is skipped exactly like
+                // a pruned branch, so a costlier but groundable solution still behind it in the
+                // queue can be returned. Only the first payload is kept — the lowest (f, sequence)
+                // unground solution, so the reported diagnostic is deterministic. A solution node
+                // has no open conditions, so there is nothing further to expand from it.
+                if (firstUngrounded is null)
+                {
+                    firstUngrounded = extraction.Error;
+                    firstUngroundedPlanLength = node.Plan.Count;
+                }
 
-                return Result.Success<PlanningSuccess, PlanningFailure>(new PlanningSuccess(plan, successDiagnostics));
+                continue;
             }
 
             var condition = SelectCondition(node.Open, stateBuckets, addEffectBuckets);
@@ -306,13 +342,19 @@ public static class Planner
             .GroupBy(static fact => (fact.Functor, fact.Arguments.Length))
             .ToDictionary(static group => group.Key, static group => group.Count());
 
-    // Groundness is an invariant here, not a runtime check (design decision 8): a solution node's
-    // open list is empty, and every schema reaching this point standardized apart from a
-    // SchemaSet-validated original, whose effect variables are all reachable from its parameters
-    // and preconditions — which in turn only ever bind through resolve/regress against ground
-    // facts. A TryGround failure here means that invariant broke: a planner bug, so it throws
-    // rather than returning a PlanningFailure.
-    private static Plans.Plan ExtractSolution(SearchNode node, Goal goal, State initialState)
+    // Per ADR-0005, an unground solution step is a residual, caller-reachable outcome of the
+    // search — not a planner bug — so this returns a failed Result carrying an UngroundedStep
+    // instead of throwing. A solution node's open list being empty proves every *open condition*
+    // was accounted for; it does not prove every parameter, precondition, add fact, and delete
+    // fact of every regressed schema resolved to a constant, because a regress move can bind a
+    // schema's variable to one of the *goal's own* variables (see the Explore(?to) case in
+    // ADR-0005 / corpus/Failures/unground-plan-step.json) rather than to anything the initial
+    // state ever pins.
+    //
+    // The check runs in parameters → preconditions → adds → deletes order, and stops at the
+    // first offending schema and the first offending item within it, so the reported diagnostic
+    // is deterministic (ADR-0005).
+    private static Result<Plans.Plan, UngroundedStep> ExtractSolution(SearchNode node, Goal goal, State initialState)
     {
         var steps = ImmutableArray.CreateBuilder<PlanStep>(node.Plan.Count);
         var totalCost = 0.0;
@@ -322,44 +364,97 @@ public static class Planner
             var arguments = new Constant[schema.Parameters.Length];
             for (var i = 0; i < schema.Parameters.Length; i++)
             {
-                arguments[i] = GroundParameter(schema, schema.Parameters[i], node.Theta);
+                var ungroundedParameter = GroundParameter(schema, schema.Parameters[i], node.Theta, out var argument);
+                if (ungroundedParameter is not null)
+                {
+                    return Result.Failure<Plans.Plan, UngroundedStep>(ungroundedParameter);
+                }
+
+                arguments[i] = argument;
             }
 
-            var preconditions = GroundFacts(schema, schema.Preconditions, node.Theta, "precondition");
-            var addList = GroundFacts(schema, schema.AddList, node.Theta, "add effect");
-            var deleteList = GroundFacts(schema, schema.DeleteList, node.Theta, "delete effect");
+            var ungroundedPrecondition = GroundFacts(schema, schema.Preconditions, node.Theta, out var preconditions);
+            if (ungroundedPrecondition is not null)
+            {
+                return Result.Failure<Plans.Plan, UngroundedStep>(ungroundedPrecondition);
+            }
+
+            var ungroundedAdd = GroundFacts(schema, schema.AddList, node.Theta, out var addList);
+            if (ungroundedAdd is not null)
+            {
+                return Result.Failure<Plans.Plan, UngroundedStep>(ungroundedAdd);
+            }
+
+            var ungroundedDelete = GroundFacts(schema, schema.DeleteList, node.Theta, out var deleteList);
+            if (ungroundedDelete is not null)
+            {
+                return Result.Failure<Plans.Plan, UngroundedStep>(ungroundedDelete);
+            }
 
             // Two-phase cost scheme (design decision 7): g accumulated the regress-time estimate;
             // the reported step cost re-evaluates under the final, fully ground substitution.
             var cost = schema.Cost.Evaluate(node.Theta, initialState);
 
+            // PlanStep's constructor genuinely cannot fail here: every argument, precondition,
+            // add fact, and delete fact above was just proven ground by the checks that produced
+            // it, which is everything PlanStep validates. This remains an internal-invariant
+            // throw, not a PlanningFailure, because — unlike the groundness check above — there
+            // is no caller-reachable input that can still trip it at this point.
             steps.Add(new PlanStep(schema.Name, arguments, preconditions, addList, deleteList, cost));
             totalCost += cost.Value;
         }
 
-        return new Plans.Plan(steps.MoveToImmutable(), goal, new Cost(totalCost));
+        return Result.Success<Plans.Plan, UngroundedStep>(new Plans.Plan(steps.MoveToImmutable(), goal, new Cost(totalCost)));
     }
 
-    private static Constant GroundParameter(OperatorSchema schema, Variable parameter, Substitution theta) =>
-        theta.Apply(parameter) as Constant
-        ?? throw new InvalidOperationException(
-            $"Planner bug: parameter '{parameter}' of schema '{schema.Name}' did not ground under the final substitution.");
+    private static UngroundedStep? GroundParameter(
+        OperatorSchema schema, Variable parameter, Substitution theta, out Constant argument)
+    {
+        if (theta.Apply(parameter) is Constant constant)
+        {
+            argument = constant;
+            return null;
+        }
 
-    private static ImmutableArray<GroundFact> GroundFacts(
-        OperatorSchema schema, ImmutableArray<Fact> facts, Substitution theta, string listKind)
+        argument = null!;
+        return new UngroundedStep(schema.Name, $"?{parameter.Name}");
+    }
+
+    private static UngroundedStep? GroundFacts(
+        OperatorSchema schema, ImmutableArray<Fact> facts, Substitution theta, out ImmutableArray<GroundFact> ground)
     {
         var builder = ImmutableArray.CreateBuilder<GroundFact>(facts.Length);
         foreach (var fact in facts)
         {
-            if (!theta.Apply(fact).TryGround(out var ground))
+            if (!theta.Apply(fact).TryGround(out var groundFact))
             {
-                throw new InvalidOperationException(
-                    $"Planner bug: {listKind} '{fact}' of schema '{schema.Name}' did not ground under the final substitution.");
+                ground = ImmutableArray<GroundFact>.Empty;
+
+                // Renders `fact` (the schema's own, unsubstituted fact, generation suffix
+                // stripped — Variable.ToString prints "?to#1", not "?to") the way a host authored
+                // it, so the reported UngroundedStep names the symbol the way the domain's author
+                // would recognize it, matching the ADR-0005 corpus scenario's assertion and
+                // staying independent of the search's internal renaming scheme.
+                return new UngroundedStep(schema.Name, DisplayFactWithoutGeneration(fact));
             }
 
-            builder.Add(ground);
+            builder.Add(groundFact);
         }
 
-        return builder.MoveToImmutable();
+        ground = builder.MoveToImmutable();
+        return null;
+    }
+
+    private static string DisplayFactWithoutGeneration(Fact fact)
+    {
+        if (fact.Arguments.IsEmpty)
+        {
+            return fact.Functor;
+        }
+
+        var arguments = fact.Arguments.Select(static argument =>
+            argument is Variable variable ? $"?{variable.Name}" : argument.ToString());
+
+        return $"{fact.Functor}({string.Join(", ", arguments)})";
     }
 }

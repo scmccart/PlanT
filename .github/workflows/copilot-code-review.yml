@@ -1,4 +1,4 @@
-name: "Copilot Setup Steps"
+name: "Copilot Code Review"
 
 # Automatically run the setup steps when they are changed to allow for easy validation, and
 # allow manual testing through the repository's "Actions" tab
@@ -7,13 +7,10 @@ on:
   push:
     branches: [ main ]
     paths:
-      - .github/workflows/copilot-setup-steps.yml
+      - .github/workflows/copilot-code-review.yml
   pull_request:
     paths:
-      - .github/workflows/copilot-setup-steps.yml
-
-env:
-  DOTNET_VERSION: '9.0.x'
+      - .github/workflows/copilot-code-review.yml
 
 jobs:
   # The job MUST be called `copilot-setup-steps` or it will not be picked up by Copilot.
@@ -31,8 +28,25 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
-        
+
+      # Toolchains mirror the per-language validation workflows so Copilot builds, tests, and
+      # lints with the same versions CI does.
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: dotnet/global.json
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.7.4
+
+      - name: Pre-fetch dependencies
+        run: |
+          (cd dotnet && dotnet restore PlanT.slnx)
+          (cd rust && cargo fetch)

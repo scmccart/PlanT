@@ -13,6 +13,19 @@ use plant_planner::{
 };
 use plant_unification::GroundFact;
 use serde::Deserialize;
+use serde::de::{self, Deserializer, MapAccess, Visitor};
+use std::fmt;
+
+/// Reads an optional list field, treating an explicit JSON `null` exactly like an omitted field
+/// (`corpus/FORMAT.md`: "an explicit `null` for an optional field is treated as omitted").
+/// `#[serde(default)]` alone covers only omission; a bare `Vec` rejects `null`.
+fn null_as_empty<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<Vec<T>>::deserialize(deserializer).map(Option::unwrap_or_default)
+}
 
 /// The top-level scenario JSON shape (`corpus/FORMAT.md`, "Scenario shape").
 #[derive(Debug, Deserialize)]
@@ -20,11 +33,11 @@ use serde::Deserialize;
 pub struct ScenarioDto {
     pub name: Option<String>,
     pub description: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub facts: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub schemas: Vec<Option<SchemaDto>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub goal: Vec<Option<String>>,
     pub options: Option<OptionsDto>,
     pub expect: Option<ExpectDto>,
@@ -35,15 +48,90 @@ pub struct ScenarioDto {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct SchemaDto {
     pub name: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub parameters: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub preconditions: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub add: Vec<Option<String>>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub delete: Vec<Option<String>>,
-    pub cost: Option<f64>,
+    pub cost: Option<CostDto>,
+}
+
+/// A schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): either a plain number (a static
+/// cost, as before this task), or an object naming a registry function
+/// (`{ "fn": "goalVariableBound", ... }`). Deserialization is hand-written rather than
+/// `serde(untagged)`: a derived struct also accepts a JSON sequence, so an untagged enum would
+/// silently read `["goalVariableBound", "?g", 1, 5]` as a cost function. Anything that is neither
+/// a JSON number nor a JSON object is rejected (mirrors `CostDtoJsonConverter.Read` in
+/// `dotnet/tests/PlanT.ScenarioTests/ScenarioLoader.cs`).
+#[derive(Clone, Debug)]
+pub enum CostDto {
+    /// A static cost, unchanged from before this task.
+    Number(f64),
+    /// A named cost function from the fixed registry (`corpus/FORMAT.md`, "The cost function
+    /// registry").
+    Function(CostFunctionDto),
+}
+
+impl<'de> Deserialize<'de> for CostDto {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct CostVisitor;
+
+        impl<'de> Visitor<'de> for CostVisitor {
+            type Value = CostDto;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                formatter.write_str("a cost: a JSON number or a cost function object")
+            }
+
+            fn visit_f64<E: de::Error>(self, value: f64) -> Result<CostDto, E> {
+                Ok(CostDto::Number(value))
+            }
+
+            // Integer literals are still numeric costs; the `as` conversion is intentional.
+            #[allow(clippy::cast_precision_loss)]
+            fn visit_i64<E: de::Error>(self, value: i64) -> Result<CostDto, E> {
+                Ok(CostDto::Number(value as f64))
+            }
+
+            #[allow(clippy::cast_precision_loss)]
+            fn visit_u64<E: de::Error>(self, value: u64) -> Result<CostDto, E> {
+                Ok(CostDto::Number(value as f64))
+            }
+
+            // Only a map reaches `CostFunctionDto`'s derived impl, so its `deny_unknown_fields`
+            // and all-`Option` fields behave exactly as before; sequences never get that far.
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<CostDto, A::Error> {
+                CostFunctionDto::deserialize(de::value::MapAccessDeserializer::new(map))
+                    .map(CostDto::Function)
+            }
+        }
+
+        deserializer.deserialize_any(CostVisitor)
+    }
+}
+
+/// The `cost` object shape naming a registry function. `deny_unknown_fields` rejects any property
+/// beyond these four, per `corpus/FORMAT.md`'s "Malformed files always fail". Every field is
+/// `Option` at the DTO layer, even though all four are required for `goalVariableBound`, so
+/// [`crate::validate`] can report a precise "missing field" message rather than an opaque serde
+/// failure.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CostFunctionDto {
+    /// The registry function's name. The registry currently contains exactly one:
+    /// `"goalVariableBound"`.
+    #[serde(rename = "fn")]
+    pub function: Option<String>,
+    /// The goal variable token (e.g. `"?g"`) `goalVariableBound` resolves through the
+    /// substitution.
+    pub variable: Option<String>,
+    /// The cost returned when `variable` resolves to a variable, not a constant.
+    pub unbound: Option<f64>,
+    /// The cost returned when `variable` resolves to a constant.
+    pub bound: Option<f64>,
 }
 
 /// The `options` object (`corpus/FORMAT.md`, "Options").
@@ -66,6 +154,8 @@ pub struct ExpectDto {
     pub total_cost: Option<f64>,
     pub max_total_cost: Option<f64>,
     pub failure_kind: Option<String>,
+    pub ungrounded_schema: Option<String>,
+    pub ungrounded_symbol: Option<String>,
     pub error_kinds: Option<Vec<Option<String>>>,
 }
 
@@ -110,6 +200,14 @@ pub enum Expectation {
     Failure {
         /// The exact failure kind expected.
         failure_kind: PlanningFailureKind,
+        /// When present, asserted against the failure's `UngroundedStep::schema_name` — only
+        /// meaningful (and only ever populated) alongside
+        /// [`PlanningFailureKind::UngroundPlanStep`].
+        ungrounded_schema: Option<String>,
+        /// When present, asserted against the failure's `UngroundedStep::offending_symbol` —
+        /// only meaningful (and only ever populated) alongside
+        /// [`PlanningFailureKind::UngroundPlanStep`].
+        ungrounded_symbol: Option<String>,
     },
     /// `SchemaSet::create` must fail, its errors carrying at least these
     /// [`SchemaValidationErrorKind`]s.

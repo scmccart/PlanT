@@ -81,21 +81,33 @@ public class PlannerClobberTests
     public void Plan_ConservativeCase_DeleteEffectMerelyUnifiableWithNeededCondition_IsStillPruned()
     {
         // AchieveDone(x)'s delete effect tag(x) has x completely unbound at regress time — no
-        // precondition ever constrains it. The clobber probe unify(tag(x), tag(oak3), θ') always
-        // succeeds (an unbound variable unifies with anything), even though a complete algorithm
-        // tracking disequality could, in principle, leave x free to bind to something other than
-        // oak3 and avoid the conflict. Design decision 4 / docs/designs/planner.md's "Clobber
-        // Check" section: prune-on-unifiable is sound but conservative, and this pins that
-        // documented conservatism as intended behavior rather than a bug to later "fix".
+        // precondition ever constrains its value against the goal. The clobber probe
+        // unify(tag(x), tag(oak3), θ') always succeeds (an unbound variable unifies with
+        // anything), even though a complete algorithm tracking disequality could, in principle,
+        // leave x free to bind to something other than oak3 and avoid the conflict. Design
+        // decision 4 / docs/designs/planner.md's "Clobber Check" section: prune-on-unifiable is
+        // sound but conservative, and this pins that documented conservatism as intended behavior
+        // rather than a bug to later "fix".
+        //
+        // The precondition taggable(?x) exists solely to make ?x bindable under ADR-0005's
+        // bindable-parameter rule — without it, SchemaSet.Create would reject the schema outright
+        // (?x appears in no precondition and no add effect) and the test would never reach the
+        // clobber check it's meant to pin. taggable(oak3) must stay in the initial state so that
+        // precondition is satisfiable: if it weren't, the search would exhaust for that reason
+        // alone, and this test would still pass even with the clobber check removed — silently
+        // pinning nothing.
         var achieveDone = new OperatorSchema(
             "AchieveDone",
             parameters: [new Variable("x")],
-            preconditions: [],
+            preconditions: [new Fact("taggable", new Variable("x"))],
             addList: [new Fact("done")],
             deleteList: [new Fact("tag", new Variable("x"))],
             cost: new StaticCost(new Cost(1)));
         var schemas = CreateSchemas(achieveDone);
-        var initialState = State.From([new GroundFact("tag", Constant.Of("oak3"))]);
+        var initialState = State.From([
+            new GroundFact("tag", Constant.Of("oak3")),
+            new GroundFact("taggable", Constant.Of("oak3")),
+        ]);
         var goal = Goal.Of(new Fact("done"), new Fact("tag", Constant.Of("oak3")));
 
         var result = Planner.Plan(initialState, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);

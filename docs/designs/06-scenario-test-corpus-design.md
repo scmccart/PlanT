@@ -2,6 +2,7 @@
 
 > **Epic**: [`docs/epics/06-scenario-test-corpus.md`](../epics/06-scenario-test-corpus.md)
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-design.md) — corpus format and coverage
 > **Date**: 2026-07-06
 
 Depends on the Epic 04 and 05 designs (Draft): scenario expectations are expressed against the

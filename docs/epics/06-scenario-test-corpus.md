@@ -1,6 +1,7 @@
 # Epic 06 — Scenario Test Corpus
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening.md) — feature Corpus Coverage
 
 Delivers a declarative corpus of planning scenarios that pins down the behaviors the design
 guarantees: planning problems and expected outcomes expressed as data files, discovered and run
