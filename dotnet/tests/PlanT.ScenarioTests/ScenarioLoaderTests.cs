@@ -575,6 +575,69 @@ public class ScenarioLoaderTests
         Assert.Contains("'cost' must be a number or an object", exception.Message, StringComparison.Ordinal);
     }
 
+    // A number outside double's range, or a cost-object value of the wrong JSON type, must surface
+    // as a ScenarioLoadException like every other malformed input — not as the FormatException /
+    // InvalidOperationException Utf8JsonReader.GetDouble/GetString throw, which Parse would not wrap.
+    [Fact]
+    public void Parse_CostNumberOutOfRange_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": 1e400 } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'cost'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectFnNotString_Throws()
+    {
+        var json = ScenarioWithCostObject(""" "fn": 1, "variable": "?g", "unbound": 1, "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'fn'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectBoundNotNumber_Throws()
+    {
+        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": "5" """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'bound'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_CostObjectUnboundOutOfRange_Throws()
+    {
+        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "unbound": 1e400, "bound": 5 """);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'unbound'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_ExpectTotalCostOutOfRange_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan", "totalCost": 1e400 }
+            }
+            """;
+
+        Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+    }
+
     [Fact]
     public void Parse_CostObjectExtraProperty_Throws()
     {

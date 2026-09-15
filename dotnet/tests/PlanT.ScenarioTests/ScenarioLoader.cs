@@ -523,7 +523,7 @@ internal static class ScenarioLoader
         {
             if (reader.TokenType == JsonTokenType.Number)
             {
-                return new CostDto { Number = reader.GetDouble() };
+                return new CostDto { Number = ReadFiniteNumber(ref reader, "'cost'") };
             }
 
             if (reader.TokenType != JsonTokenType.StartObject)
@@ -544,21 +544,24 @@ internal static class ScenarioLoader
                 }
 
                 var propertyName = reader.GetString();
-                reader.Read();
+                if (!reader.Read())
+                {
+                    throw new JsonException($"'cost' object: property '{propertyName}' has no value");
+                }
 
                 switch (propertyName)
                 {
                     case "fn":
-                        fn = reader.GetString();
+                        fn = ReadOptionalString(ref reader, "'cost' object: 'fn'");
                         break;
                     case "variable":
-                        variable = reader.GetString();
+                        variable = ReadOptionalString(ref reader, "'cost' object: 'variable'");
                         break;
                     case "unbound":
-                        unbound = reader.GetDouble();
+                        unbound = ReadFiniteNumber(ref reader, "'cost' object: 'unbound'");
                         break;
                     case "bound":
-                        bound = reader.GetDouble();
+                        bound = ReadFiniteNumber(ref reader, "'cost' object: 'bound'");
                         break;
                     default:
                         throw new JsonException($"'cost' object: unknown property '{propertyName}'");
@@ -570,6 +573,35 @@ internal static class ScenarioLoader
                 Function = new CostFunctionDto { Fn = fn, Variable = variable, Unbound = unbound, Bound = bound },
             };
         }
+
+        // Explicit token-type and range checks rather than bare GetString/GetDouble: those throw
+        // InvalidOperationException on a wrong token type, and GetDouble silently yields ±∞ for an
+        // out-of-range literal like 1e400. Both used to reach a ScenarioLoadException only
+        // indirectly (the serializer's rethrow, or Cost's validation) with a message that never
+        // named the property; this names it.
+        private static double ReadFiniteNumber(ref Utf8JsonReader reader, string context)
+        {
+            if (reader.TokenType != JsonTokenType.Number)
+            {
+                throw new JsonException($"{context} must be a number, not {reader.TokenType}");
+            }
+
+            if (!reader.TryGetDouble(out var value) || !double.IsFinite(value))
+            {
+                throw new JsonException($"{context} is out of range for a finite number");
+            }
+
+            return value;
+        }
+
+        // A JSON null stays null so the "'fn' is required"-style checks downstream report it.
+        private static string? ReadOptionalString(ref Utf8JsonReader reader, string context) =>
+            reader.TokenType switch
+            {
+                JsonTokenType.String => reader.GetString(),
+                JsonTokenType.Null => null,
+                _ => throw new JsonException($"{context} must be a string, not {reader.TokenType}"),
+            };
 
         public override void Write(Utf8JsonWriter writer, CostDto value, JsonSerializerOptions options) =>
             throw new NotSupportedException("Scenario DTOs are read-only; writing is never needed.");
