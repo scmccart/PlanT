@@ -90,15 +90,10 @@ PlanT.Planning.PlanningDiagnostics.PlanLengthBoundPruned.get -> bool
 PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
 PlanT.Planning.PlanningFailure
 PlanT.Planning.PlanningFailure.<Clone>$() -> PlanT.Planning.PlanningFailure!
-PlanT.Planning.PlanningFailure.Deconstruct(out PlanT.Planning.PlanningFailureKind Kind, out PlanT.Planning.PlanningDiagnostics! Diagnostics, out PlanT.Planning.UngroundedStep? Ungrounded) -> void
 PlanT.Planning.PlanningFailure.Diagnostics.get -> PlanT.Planning.PlanningDiagnostics!
-PlanT.Planning.PlanningFailure.Diagnostics.init -> void
 PlanT.Planning.PlanningFailure.Equals(PlanT.Planning.PlanningFailure? other) -> bool
 PlanT.Planning.PlanningFailure.Kind.get -> PlanT.Planning.PlanningFailureKind
-PlanT.Planning.PlanningFailure.Kind.init -> void
-PlanT.Planning.PlanningFailure.PlanningFailure(PlanT.Planning.PlanningFailureKind Kind, PlanT.Planning.PlanningDiagnostics! Diagnostics, PlanT.Planning.UngroundedStep? Ungrounded = null) -> void
 PlanT.Planning.PlanningFailure.Ungrounded.get -> PlanT.Planning.UngroundedStep?
-PlanT.Planning.PlanningFailure.Ungrounded.init -> void
 PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailureKind.Cancelled = 3 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.PlanningFailureKind.IterationLimitReached = 1 -> PlanT.Planning.PlanningFailureKind
@@ -366,10 +361,12 @@ static PlanT.Planning.Heuristics.UnsatisfiedConditionCount(System.Collections.Ge
 static PlanT.Planning.Planner.Plan(PlanT.States.State! initialState, PlanT.Operators.SchemaSet! schemas, PlanT.Goals.Goal! goal, PlanT.Planning.PlannerOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> PlanT.Result<PlanT.Planning.PlanningSuccess!, PlanT.Planning.PlanningFailure!>
 static PlanT.Planning.PlannerOptions.operator !=(PlanT.Planning.PlannerOptions? left, PlanT.Planning.PlannerOptions? right) -> bool
 static PlanT.Planning.PlannerOptions.operator ==(PlanT.Planning.PlannerOptions? left, PlanT.Planning.PlannerOptions? right) -> bool
-static PlanT.Planning.PlanningDiagnostics.operator !=(PlanT.Planning.PlanningDiagnostics? left, PlanT.Planning.PlanningDiagnostics? right) -> bool
-static PlanT.Planning.PlanningDiagnostics.operator ==(PlanT.Planning.PlanningDiagnostics? left, PlanT.Planning.PlanningDiagnostics? right) -> bool
+static PlanT.Planning.PlanningFailure.Of(PlanT.Planning.PlanningFailureKind kind, PlanT.Planning.PlanningDiagnostics! diagnostics) -> PlanT.Planning.PlanningFailure!
+static PlanT.Planning.PlanningFailure.UngroundPlanStep(PlanT.Planning.PlanningDiagnostics! diagnostics, PlanT.Planning.UngroundedStep! ungrounded) -> PlanT.Planning.PlanningFailure!
 static PlanT.Planning.PlanningFailure.operator !=(PlanT.Planning.PlanningFailure? left, PlanT.Planning.PlanningFailure? right) -> bool
 static PlanT.Planning.PlanningFailure.operator ==(PlanT.Planning.PlanningFailure? left, PlanT.Planning.PlanningFailure? right) -> bool
+static PlanT.Planning.PlanningDiagnostics.operator !=(PlanT.Planning.PlanningDiagnostics? left, PlanT.Planning.PlanningDiagnostics? right) -> bool
+static PlanT.Planning.PlanningDiagnostics.operator ==(PlanT.Planning.PlanningDiagnostics? left, PlanT.Planning.PlanningDiagnostics? right) -> bool
 static PlanT.Planning.PlanningSuccess.operator !=(PlanT.Planning.PlanningSuccess? left, PlanT.Planning.PlanningSuccess? right) -> bool
 static PlanT.Planning.PlanningSuccess.operator ==(PlanT.Planning.PlanningSuccess? left, PlanT.Planning.PlanningSuccess? right) -> bool
 static PlanT.Planning.UngroundedStep.operator !=(PlanT.Planning.UngroundedStep? left, PlanT.Planning.UngroundedStep? right) -> bool

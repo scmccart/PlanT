@@ -152,21 +152,21 @@ public static class Planner
             // already-tripped iteration cap.
             if (cancellationToken.IsCancellationRequested)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                     PlanningFailureKind.Cancelled,
                     BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             if (options.MaxIterations is int maxIterations && nodesExpanded >= maxIterations)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                     PlanningFailureKind.IterationLimitReached,
                     BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
 
             if (options.Timeout is TimeSpan timeout && options.TimeProvider.GetElapsedTime(startTimestamp) >= timeout)
             {
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                     PlanningFailureKind.TimeoutReached,
                     BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
             }
@@ -175,7 +175,7 @@ public static class Planner
             {
                 if (firstUngrounded is null)
                 {
-                    return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                    return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
                         PlanningFailureKind.SearchExhausted,
                         BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
                 }
@@ -187,8 +187,7 @@ public static class Planner
                 // partial plan length describe the first skipped solution node (empty open set,
                 // its own step count) rather than best-node tracking, which can tie a solution
                 // node with the regressed node that produced it and keep the latter.
-                return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
-                    PlanningFailureKind.UngroundPlanStep,
+                return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.UngroundPlanStep(
                     BuildDiagnostics(nodesExpanded, closestGoalSet: [], firstUngroundedPlanLength),
                     firstUngrounded));
             }

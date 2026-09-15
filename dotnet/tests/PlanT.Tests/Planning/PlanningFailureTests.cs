@@ -11,12 +11,11 @@ public class PlanningFailureTests
     [InlineData(PlanningFailureKind.IterationLimitReached)]
     [InlineData(PlanningFailureKind.TimeoutReached)]
     [InlineData(PlanningFailureKind.Cancelled)]
-    [InlineData(PlanningFailureKind.UngroundPlanStep)]
-    public void Constructor_RoundTripsKindAndDiagnostics(PlanningFailureKind kind)
+    public void Of_RoundTripsKindAndDiagnostics(PlanningFailureKind kind)
     {
         var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
 
-        var failure = new PlanningFailure(kind, diagnostics);
+        var failure = PlanningFailure.Of(kind, diagnostics);
 
         Assert.Equal(kind, failure.Kind);
         Assert.Equal(diagnostics, failure.Diagnostics);
@@ -24,15 +23,56 @@ public class PlanningFailureTests
     }
 
     [Fact]
-    public void Constructor_UngroundPlanStep_RoundTripsUngrounded()
+    public void UngroundPlanStep_RoundTripsUngrounded()
     {
         var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
         var ungrounded = new UngroundedStep("Explore", "?to");
 
-        var failure = new PlanningFailure(PlanningFailureKind.UngroundPlanStep, diagnostics, ungrounded);
+        var failure = PlanningFailure.UngroundPlanStep(diagnostics, ungrounded);
 
         Assert.Equal(PlanningFailureKind.UngroundPlanStep, failure.Kind);
+        Assert.Equal(diagnostics, failure.Diagnostics);
         Assert.Equal(ungrounded, failure.Ungrounded);
+    }
+
+    // The two illegal pairings. The third route to one — `failure with { Ungrounded = null }` — is
+    // closed at compile time instead (every property is get-only, CS0200), so it has no runtime test.
+    [Fact]
+    public void Of_UngroundPlanStep_ThrowsBecauseThePayloadIsMissing()
+    {
+        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => PlanningFailure.Of(PlanningFailureKind.UngroundPlanStep, diagnostics));
+        Assert.Equal("kind", exception.ParamName);
+    }
+
+    [Fact]
+    public void UngroundPlanStep_NullUngrounded_Throws()
+    {
+        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+
+        Assert.Throws<ArgumentNullException>(() => PlanningFailure.UngroundPlanStep(diagnostics, null!));
+    }
+
+    [Fact]
+    public void NullDiagnostics_Throws()
+    {
+        Assert.Throws<ArgumentNullException>(() => PlanningFailure.Of(PlanningFailureKind.SearchExhausted, null!));
+        Assert.Throws<ArgumentNullException>(
+            () => PlanningFailure.UngroundPlanStep(null!, new UngroundedStep("Explore", "?to")));
+    }
+
+    [Fact]
+    public void With_CopiesEveryField()
+    {
+        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var failure = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?to"));
+
+        var copy = failure with { };
+
+        Assert.Equal(failure, copy);
+        Assert.NotNull(copy.Ungrounded);
     }
 
     [Fact]
@@ -40,8 +80,8 @@ public class PlanningFailureTests
     {
         var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
 
-        var a = new PlanningFailure(PlanningFailureKind.SearchExhausted, diagnostics);
-        var b = new PlanningFailure(PlanningFailureKind.SearchExhausted, diagnostics);
+        var a = PlanningFailure.Of(PlanningFailureKind.SearchExhausted, diagnostics);
+        var b = PlanningFailure.Of(PlanningFailureKind.SearchExhausted, diagnostics);
 
         Assert.Equal(a, b);
     }
@@ -51,9 +91,31 @@ public class PlanningFailureTests
     {
         var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
 
-        var a = new PlanningFailure(PlanningFailureKind.SearchExhausted, diagnostics);
-        var b = new PlanningFailure(PlanningFailureKind.IterationLimitReached, diagnostics);
+        var a = PlanningFailure.Of(PlanningFailureKind.SearchExhausted, diagnostics);
+        var b = PlanningFailure.Of(PlanningFailureKind.IterationLimitReached, diagnostics);
 
         Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void DifferentUngrounded_AreNotEqual()
+    {
+        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+
+        var a = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?to"));
+        var b = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?from"));
+
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void ToString_NamesKindAndUngrounded()
+    {
+        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+
+        var text = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?to")).ToString();
+
+        Assert.Contains("Kind = UngroundPlanStep", text, StringComparison.Ordinal);
+        Assert.Contains("SchemaName = Explore", text, StringComparison.Ordinal);
     }
 }
