@@ -76,6 +76,17 @@ bounded-search exit.
    evidence of a planner bug, and is now understood to be a residual, caller-reachable case of the
    bounded search producing no usable plan, on exactly the same footing as `SearchExhausted` or a
    tripped bound.
+
+   *Amended 2026-09-15, before this ADR's epic merged.* As first written, extraction returned the
+   failure on the first solution node that did not ground. That made the search incomplete: a
+   cheaper unground solution could hide a more expensive groundable plan. Now an unground solution
+   node is skipped like a pruned branch and the search continues. `UngroundPlanStep`, with the first
+   recorded `UngroundedStep`, is returned only when the search exhausts after skipping at least one
+   such node. A tripped bound still reports its own kind, and a groundable plan always wins. This
+   finally makes the "no usable plan" framing above literally true. The ADR is amended in place,
+   not superseded, because the change refines an unmerged decision on the branch that introduced
+   it. A separate ADR would record a decision that never shipped. See the Epic 12 design's
+   use-case amendment.
 3. **Recorded once, binding on every port.** Per [ADR-0004](0004-multi-language-implementations-in-one-repository.md),
    a divergence in algorithm or contract between ports — not merely in language idiom — requires an
    ADR, and both decisions here are exactly that: they change what `SchemaSet::create` accepts and

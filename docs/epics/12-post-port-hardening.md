@@ -19,15 +19,16 @@ Depends on Epics 01–06 and Epic 11.
 
 Rejects, at registration, schemas with a parameter that search can never bind.
 
-- As a user, a schema whose parameter appears only in its add or delete list — never in a
-  precondition — is rejected at registration, because nothing in the world state can ever choose
-  a value for it
+- As a user, a schema whose parameter appears in no precondition and in no add-list fact (for
+  example, only in its delete list) is rejected at registration, because nothing in the search can
+  ever choose a value for it. An add-only parameter, bound by regression, is still accepted
 - As a user, the rejection names the schema, names the unbindable parameter, and states the fix,
   matching the wording style of the existing validation errors
 - As a user, this schema is rejected identically in every implementation: same acceptance
   decision, same diagnostic content
-- As a developer, no schema that passes registration can reach effect extraction with an unbound
-  parameter, so extraction no longer has a failure path for it
+- As a developer, a schema that passes registration but still cannot ground against a specific
+  goal never panics or throws: the planning call reports it as a failure value (see
+  [ADR-0005](../adr/0005-bindable-parameters-and-ungrounded-plan-steps.md))
 - As a developer, the corpus contains cases for the rejection and for the near-miss schemas that
   must still be accepted, so no implementation can pass by over-rejecting
 
@@ -36,7 +37,7 @@ Rejects, at registration, schemas with a parameter that search can never bind.
 Records the validation-rule change as a decision, since it narrows an already-implemented
 contract in every language.
 
-- As a developer, an ADR states the bindable-parameter rule, why the previous rule was
+- As a developer, an ADR ([ADR-0005](../adr/0005-bindable-parameters-and-ungrounded-plan-steps.md)) states the bindable-parameter rule, why the previous rule was
   insufficient, and that it is a deliberate tightening of what registration accepts
 - As a developer, the ADR states the compatibility consequence: schemas that were accepted
   before and would have failed during search are now rejected up front

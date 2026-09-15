@@ -21,7 +21,8 @@
   device `Constant::Str(Symbol)` already uses, with no change to the validated construction path's
   behavior.
 - **Remove avoidable per-operation work from three hot paths** (`SchemaSet::get`, `Substitution`
-  equality, `State::add`), each with a before/after benchmark, and audit the .NET counterparts.
+  equality, `State` bulk construction — retargeted from `State::add`, see the hot-path
+  amendment), each with a before/after benchmark, and audit the .NET counterparts.
 - **Close three corpus-dark behaviors**: the already-satisfied early exit, two-phase cost
   evaluation, and delete-before-add effect ordering.
 
@@ -50,7 +51,7 @@ runtime dependency is added to any crate or project.
 |------------------|-------------------|
 | `rust/crates/plant-unification` (`term`) | `FiniteDouble` newtype; `Constant::Double` payload change |
 | `rust/crates/plant-unification` (`substitution`) | `Substitution` equality de-pessimization |
-| `rust/crates/plant-fact-store` (`state`) | `State::add` bucket-copy reduction |
+| `rust/crates/plant-fact-store` (`state`) | Linear-time `State::from_facts` / `State::apply` (retargeted from `State::add`; see amendment) |
 | `rust/crates/plant-planner` (`schema_set`) | New validation rule; allocation-free `get` |
 | `rust/crates/plant-planner` (`planner`) | Extraction returns `PlanningFailure` instead of `unreachable!` |
 | `rust/crates/plant-planner/tests/corpus/` | Format additions: new error kind, new failure kind, cost registry, diagnostics assertion |
@@ -148,6 +149,38 @@ false. Task 3 therefore **adds** the suite rather than extending one, using the 
 workspace dependency Epic 11 already declared. The epic's headline promise — no caller-constructible
 input panics — is exactly what this test exists to prove, so satisfying the criterion by weakening
 it to example-based tests was rejected.
+
+**Amended during implementation (2026-09-15): an unground solution node no longer ends the
+search.** Steps 3–5 above returned `UngroundPlanStep` on the *first* solution node whose step
+failed to ground. The epic-boundary hunt showed that makes the planner incomplete: with
+`Explore(?x)` at cost 1 and a groundable `VisitKnown(?x)` (precondition `known(?x)`, add
+`visited(?x)`) at cost 5, facts `[hasMap, known(a)]`, and goal `visited(?s)`, the cheaper unground
+`Explore` solution is popped first and the call fails, although swapping the two costs yields the
+plan `[VisitKnown(a)]`. Resolved with the user ("keep searching"):
+
+- A solution node whose extraction fails to ground is **skipped**, exactly like a pruned branch,
+  and the search continues. The first groundable solution popped is returned as the plan.
+- The first `UngroundedStep` encountered (lowest `f`, then insertion order, so deterministic) is
+  recorded. When the queue empties and at least one solution was skipped, the call returns
+  `UngroundPlanStep` carrying that payload; with none skipped it returns `SearchExhausted` as before.
+- A tripped bound (cancellation, iteration limit, timeout) returns its own kind with no payload,
+  even if an unground solution had been skipped. The payload stays exclusive to `UngroundPlanStep`.
+- Diagnostics for `UngroundPlanStep` take nodes expanded and elapsed from exhaustion. The closest
+  goal set and closest partial plan length come from the **first skipped solution node**: an empty
+  goal set, and that node's plan length. That node is the one the payload describes. General
+  best-node tracking can't supply these values: heuristic ties keep a non-solution node, such as
+  `Explore`'s regressed child `[hasMap]`, as "best", which would describe a different node from
+  the one the payload names. Best-node tracking itself is unchanged, so no other failure kind's
+  diagnostics move, and the pre-existing diagnostics tests keep their assertions.
+- `nodesExpanded` still counts at dequeue, before the solution test, in both languages.
+- Cost: this failure now takes as long as exhausting the search, bounded by the host's limits.
+  Ordinary planning pays nothing extra, because the change only touches solution nodes.
+
+The "continue the search" alternative was rejected at design time because it reported plain
+`SearchExhausted` and gave the host no signal. This hybrid keeps that signal, so the rejection no
+longer applies; see Alternatives Considered. `Soundness/unground-solution-keeps-searching.json`
+pins the case above. `Failures/unground-plan-step.json`, where `Explore` is the only route, still
+yields `UngroundPlanStep` naming `Explore` and `?to`. It now does so at exhaustion.
 
 ### Use Case: A corpus scenario pins two-phase cost
 
@@ -303,6 +336,15 @@ returns. The deltas are therefore expressed against the corpus and its format sp
   - WHEN the scenario is run
   - THEN planning fails with kind `ungroundPlanStep` and the failure names schema `Explore` and
     parameter `?to`
+
+  **Requirement** (amended 2026-09-15): An unground solution node SHALL NOT end the search. The
+  planner SHALL return a groundable plan if the search finds one, and SHALL return
+  `ungroundPlanStep` only on exhaustion, after skipping at least one unground solution.
+  - GIVEN `Explore(?x)` (cost 1; precondition `hasMap`, add `visited(?x)`) and `VisitKnown(?x)`
+    (cost 5; precondition `known(?x)`, add `visited(?x)`), facts `[hasMap, known(a)]`, and goal
+    `visited(?s)`
+  - WHEN the scenario is run
+  - THEN the plan is `[VisitKnown(a)]` with total cost 5
 - A schema's `cost` field SHALL accept either a number (as today) or an object
   `{ "fn": "<registry name>" }`.
   **Requirement**: The registry SHALL contain exactly one function, `goalVariableBound`, taking
@@ -365,6 +407,7 @@ builds the same schema and takes the same change, in Task 2's .NET half.
 |---|---|
 | `Validation/unbindable-parameter.json` | The new registration rule, and (via a second schema) that an add-only parameter is still accepted |
 | `Failures/unground-plan-step.json` | The residual plan-time case as a failure value |
+| `Soundness/unground-solution-keeps-searching.json` | A cheaper unground solution does not hide a groundable plan (amended 2026-09-15) |
 | `Bindings/two-phase-cost.json` | Cost re-evaluation under fully ground bindings |
 | `Soundness/delete-before-add.json` | `result = (state − deletes) ∪ adds` ordering, via an overlapping add/delete fact |
 
@@ -387,7 +430,10 @@ builds the same schema and takes the same change, in Task 2's .NET half.
 - **Treating an unground solution node as a non-solution and continuing the search** — considered
   and rejected with the user: it needs no new failure kind and is arguably the most literal
   reading of "that isn't a plan", but it changes the A\* goal test and reports the outcome as an
-  ordinary `SearchExhausted`, leaving the host no signal about *why*.
+  ordinary `SearchExhausted`, leaving the host no signal about *why*. *(Superseded 2026-09-15:
+  returning on the first unground solution proved incomplete, so the adopted behavior is the hybrid
+  in the use-case amendment. It continues the search and still reports `UngroundPlanStep`, with
+  its payload, at exhaustion.)*
 - **Fusing the payload into `PlanningFailureKind` as a data-carrying variant** — rejected for
   cross-language contract stability: the kind is `Copy`, is matched by name by the corpus, and has
   a flat C# enum counterpart. The typed optional payload on `PlanningFailure` keeps the shared

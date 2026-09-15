@@ -40,10 +40,16 @@ pub enum PlanningFailureKind {
     /// found. Per ADR-0002, cancellation of a bounded search is an expected outcome, not a
     /// defect: it exits through this failure value like every other bound.
     Cancelled,
-    /// A solution node was found, but one of its steps could not be fully grounded under the
-    /// final substitution: some parameter, precondition, add fact, or delete fact still resolved
-    /// to a variable rather than a constant. [`PlanningFailure::ungrounded`] names the schema and
-    /// the first offending symbol, in parameters → preconditions → adds → deletes order.
+    /// The open list emptied with no groundable solution, but at least one solution node was
+    /// reached whose steps could not be fully grounded under its final substitution: some
+    /// parameter still resolved to a variable rather than a constant. Such a node is skipped like
+    /// a pruned branch and the search continues, so a groundable solution found later is still
+    /// returned as the plan; this kind is reported only once the search is exhausted.
+    /// [`PlanningFailure::ungrounded`] names the schema and offending symbol from the *first*
+    /// skipped solution node (lowest `f`, then insertion order). A tripped bound reports its own
+    /// kind with no payload, even if a solution node had already been skipped. Its diagnostics
+    /// carry the exhaustion-time counters, with that first skipped solution as the closest node:
+    /// an empty closest goal set and the solution's own plan length.
     ///
     /// Per ADR-0005, this is a residual, caller-reachable outcome of the search — not a defect.
     /// `SchemaSet::create`'s bindable-parameter rule (also ADR-0005) rejects the class of schema
@@ -71,9 +77,9 @@ impl fmt::Display for PlanningFailureKind {
 }
 
 /// Names the schema and the first offending symbol from a [`PlanningFailureKind::UngroundPlanStep`]
-/// failure: a parameter's display form (e.g. `?to`) or a fact's display form (e.g.
-/// `visited(?to)`), whichever was checked first in the parameters → preconditions → adds →
-/// deletes order [`extract_solution`] follows. Private fields plus accessors, matching
+/// failure: in practice always a parameter's display form (e.g. `?to`). The earliest unground
+/// step's preconditions are always ground and parameters are checked first, so a fact form (e.g.
+/// `visited(?to)`) is unreachable — see [`extract_solution`]. Private fields plus accessors, matching
 /// `schema_set::SchemaValidationError`'s pattern.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UngroundedStep {
@@ -386,7 +392,8 @@ impl Search {
 /// exceeds [`PlannerOptions::max_iterations`]
 /// ([`PlanningFailureKind::IterationLimitReached`]), exceeds [`PlannerOptions::timeout`]
 /// ([`PlanningFailureKind::TimeoutReached`]), or exhausts the open list with no solution found
-/// ([`PlanningFailureKind::SearchExhausted`]).
+/// ([`PlanningFailureKind::SearchExhausted`]) or with only unground solutions found
+/// ([`PlanningFailureKind::UngroundPlanStep`]).
 #[must_use = "a planning call's result must be inspected: a failure is a normal, silent-by-default outcome"]
 pub fn plan(
     initial_state: &State,
@@ -438,6 +445,10 @@ pub fn plan(
     };
     search.consider(root, options.heuristic(), initial_state);
 
+    // The first solution node that failed to ground, with its plan length, reported only if the
+    // search exhausts.
+    let mut first_ungrounded: Option<(UngroundedStep, usize)> = None;
+
     loop {
         // Bound checkpoints at the top of every iteration, pinned order: cancellation →
         // iterations → timeout (clock consulted only when a timeout is set) → exhaustion.
@@ -446,40 +457,58 @@ pub fn plan(
         }
 
         let Some(Reverse(entry)) = search.heap.pop() else {
-            return Err(make_failure(
-                PlanningFailureKind::SearchExhausted,
-                &search,
-                options,
-                start,
-            ));
+            return Err(match first_ungrounded {
+                // Exhaustion's counters, but the closest node is the skipped solution itself: an
+                // empty goal set and that solution's own plan length.
+                Some((ungrounded, plan_length)) => {
+                    let mut failure = make_failure(
+                        PlanningFailureKind::UngroundPlanStep,
+                        &search,
+                        options,
+                        start,
+                    );
+                    failure.diagnostics.closest_goal_set = Vec::new();
+                    failure.diagnostics.closest_partial_plan_length = plan_length;
+                    failure.ungrounded = Some(ungrounded);
+                    failure
+                }
+                None => make_failure(
+                    PlanningFailureKind::SearchExhausted,
+                    &search,
+                    options,
+                    start,
+                ),
+            });
         };
         let node = entry.node;
         search.nodes_expanded += 1;
 
         if node.open.is_empty() {
-            // A solution node's own diagnostics: the open (goal) set is empty by definition, and
-            // the closest partial plan length is the solution's own step count — built here,
-            // before extraction runs, so an `UngroundPlanStep` failure carries the same shape of
-            // diagnostics every other failure does (nodes expanded, elapsed) rather than none at
-            // all.
-            let diagnostics = PlanningDiagnostics {
-                nodes_expanded: search.nodes_expanded,
-                elapsed: options.clock().now().duration_since(start),
-                closest_goal_set: Vec::new(),
-                closest_partial_plan_length: node.plan.len(),
-                plan_length_bound_pruned: search.plan_length_bound_pruned,
-            };
-            return match extract_solution(&node, goal, initial_state) {
-                Ok(solution) => Ok(PlanningSuccess {
-                    plan: solution,
-                    diagnostics,
-                }),
-                Err(ungrounded) => Err(PlanningFailure {
-                    kind: PlanningFailureKind::UngroundPlanStep,
-                    diagnostics,
-                    ungrounded: Some(ungrounded),
-                }),
-            };
+            match extract_solution(&node, goal, initial_state) {
+                Ok(solution) => {
+                    // A solution node's own diagnostics: the open (goal) set is empty by
+                    // definition, and the closest partial plan length is the solution's own step
+                    // count.
+                    let diagnostics = PlanningDiagnostics {
+                        nodes_expanded: search.nodes_expanded,
+                        elapsed: options.clock().now().duration_since(start),
+                        closest_goal_set: Vec::new(),
+                        closest_partial_plan_length: node.plan.len(),
+                        plan_length_bound_pruned: search.plan_length_bound_pruned,
+                    };
+                    return Ok(PlanningSuccess {
+                        plan: solution,
+                        diagnostics,
+                    });
+                }
+                // Per ADR-0005's amended Decision 2, an unground solution is skipped like a
+                // pruned branch: a groundable solution may still follow. Only the first is kept
+                // (lowest f, then insertion order), for reporting if the search exhausts.
+                Err(ungrounded) => {
+                    first_ungrounded.get_or_insert((ungrounded, node.plan.len()));
+                    continue;
+                }
+            }
         }
 
         expand_node(
@@ -759,6 +788,12 @@ fn build_functor_arity_counts<'a>(
 // The check runs in parameters → preconditions → adds → deletes order, and stops at the first
 // offending schema and the first offending item within it, so the reported diagnostic is
 // deterministic (`docs/adr/0005`).
+//
+// The fact checks are unreachable in practice and kept only as defense. Steps are checked in
+// execution order. The earliest unground step's preconditions were each resolved against the
+// initial state or closed by an earlier, fully ground step, so they are ground. The
+// unbound-effect-variable rule confines its effect variables to its parameters and precondition
+// variables. Its unground item is therefore always a parameter, and parameters are checked first.
 fn extract_solution(
     node: &SearchNode,
     goal: &Goal,
@@ -1348,6 +1383,50 @@ mod tests {
         assert!(failure.diagnostics().nodes_expanded() >= 1);
         assert_eq!(failure.diagnostics().closest_goal_set().len(), 0);
         assert_eq!(failure.diagnostics().closest_partial_plan_length(), 1);
+    }
+
+    fn visit_known_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "VisitKnown",
+            [var("x")],
+            [fact("known", vec![vterm("x")])],
+            [fact("visited", vec![vterm("x")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(5.0)))
+    }
+
+    #[test]
+    fn a_cheaper_unground_solution_is_skipped_for_a_later_groundable_one() {
+        let state = State::from_facts([gfact("hasMap", &[]), gfact("known", &["a"])]);
+        let schemas = SchemaSet::create([explore_schema(), visit_known_schema()]).unwrap();
+        let goal = Goal::of([fact("visited", vec![vterm("s")])]);
+        let options = PlannerOptions::default();
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+
+        let steps = success.plan().steps();
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].schema_name(), "VisitKnown");
+        assert_eq!(steps[0].arguments(), [Constant::str("a").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(5.0));
+    }
+
+    #[test]
+    fn a_bound_tripped_after_a_skipped_unground_solution_carries_no_payload() {
+        let state = State::from_facts([gfact("hasMap", &[]), gfact("known", &["a"])]);
+        let schemas = SchemaSet::create([explore_schema(), visit_known_schema()]).unwrap();
+        let goal = Goal::of([fact("visited", vec![vterm("s")])]);
+        // Expansions: the root, Explore's regressed child, then Explore's unground solution node,
+        // which is skipped. The limit trips before VisitKnown's child is dequeued.
+        let options = PlannerOptions::default().with_max_iterations(Some(3));
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::IterationLimitReached);
+        assert_eq!(failure.diagnostics().nodes_expanded(), 3);
+        assert!(failure.ungrounded().is_none());
     }
 
     #[test]

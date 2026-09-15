@@ -170,6 +170,26 @@ TypeScript work to close that gap (design Non-Goals).
   measured O(n²) bulk construction is the real defect. See the design's hot-path amendment.)
   Depends on: Task 8
 
+- [x] **Task 11: An unground solution node does not end the search, both languages and corpus**
+  (Added 2026-09-15 from the epic-boundary hunt; see the design's use-case amendment and ADR-0005's
+  amended Decision 2.) Skip a solution node whose extraction fails to ground, record the first
+  `UngroundedStep`, and continue. On exhaustion, return `UngroundPlanStep` with that payload if any
+  node was skipped, else `SearchExhausted`. Bound trips carry no payload. Add
+  `Soundness/unground-solution-keeps-searching.json`. Correct `corpus/FORMAT.md`'s
+  `ungroundedSymbol` text: a fact form is unreachable, because the parameters check fails first.
+  Done: the new scenario returns `[VisitKnown(a)]` in both languages and fails in both when the
+  planner is reverted to fail on the first unground solution. `Failures/unground-plan-step.json`
+  still passes in both, including under that mutation. Every existing test passes unedited.
+  Ordinary planning benchmarks show no regression.
+  Depends on: Task 3
+
+- [x] **Task 12: The Rust corpus runner rejects a non-number, non-object `cost`**
+  (Added 2026-09-15 from the epic-boundary hunt.) Serde's derived struct deserialization accepts a
+  JSON array for the cost object, but .NET's loader rejects it. Reject it in Rust, and pin that
+  rejection with a negative loader test in both languages.
+  Done: `"cost": ["goalVariableBound", "?g", 1, 5]` is a loud validation failure in both runners.
+  Depends on: Task 5
+
 ---
 
 ## Notes

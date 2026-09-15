@@ -7,7 +7,7 @@ namespace PlanT.Planning;
 /// <param name="Kind">Which kind of failure ended the search.</param>
 /// <param name="Diagnostics">How far the search got before failing.</param>
 /// <param name="Ungrounded">
-/// The schema and symbol that failed to ground, when <paramref name="Kind"/> is
+/// The schema and symbol that failed to ground in the first skipped unground solution, when <paramref name="Kind"/> is
 /// <see cref="PlanningFailureKind.UngroundPlanStep"/>. <see langword="null"/> for every other
 /// kind.
 /// </param>

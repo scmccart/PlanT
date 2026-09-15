@@ -27,3 +27,7 @@ harness = false
 [[bench]]
 name = "schema_set_get"
 harness = false
+
+[[bench]]
+name = "plan_domain"
+harness = false

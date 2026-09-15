@@ -138,6 +138,13 @@ public static class Planner
 
         var nodesExpanded = 0;
 
+        // The first solution node whose extraction failed to ground, if any, and that node's step
+        // count. Surfaces only when the queue empties; a tripped bound (cancellation, iteration
+        // limit, timeout) carries no payload even if this is set, because the search stopped
+        // before proving no groundable solution exists.
+        UngroundedStep? firstUngrounded = null;
+        var firstUngroundedPlanLength = 0;
+
         while (true)
         {
             // Checkpoint order (design decision 3 / ADR-0002), pinned: cancellation outranks the
@@ -166,9 +173,24 @@ public static class Planner
 
             if (queue.Count == 0)
             {
+                if (firstUngrounded is null)
+                {
+                    return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
+                        PlanningFailureKind.SearchExhausted,
+                        BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+                }
+
+                // Exhaustion with a skipped unground solution is not proof of absence — a plan
+                // shape reached the goal but could not be instantiated — so it reports
+                // UngroundPlanStep with that first payload instead of SearchExhausted. Nodes
+                // expanded and elapsed are the exhaustion snapshot; the closest goal set and
+                // partial plan length describe the first skipped solution node (empty open set,
+                // its own step count) rather than best-node tracking, which can tie a solution
+                // node with the regressed node that produced it and keep the latter.
                 return Result.Failure<PlanningSuccess, PlanningFailure>(new PlanningFailure(
-                    PlanningFailureKind.SearchExhausted,
-                    BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+                    PlanningFailureKind.UngroundPlanStep,
+                    BuildDiagnostics(nodesExpanded, closestGoalSet: [], firstUngroundedPlanLength),
+                    firstUngrounded));
             }
 
             var node = queue.Dequeue();
@@ -176,19 +198,29 @@ public static class Planner
 
             if (node.Open.IsEmpty)
             {
-                // A solution node's own diagnostics: the open (goal) set is empty by definition,
-                // and the closest partial plan length is the solution's own step count — built
-                // here, before extraction runs, so an UngroundPlanStep failure carries the same
-                // shape of diagnostics every other failure does (nodes expanded, elapsed) rather
-                // than none at all.
-                var solutionDiagnostics = BuildDiagnostics(nodesExpanded, closestGoalSet: [], node.Plan.Count);
-
                 var extraction = ExtractSolution(node, goal, initialState);
-                return extraction.Match(
-                    plan => Result.Success<PlanningSuccess, PlanningFailure>(
-                        new PlanningSuccess(plan, solutionDiagnostics)),
-                    ungrounded => Result.Failure<PlanningSuccess, PlanningFailure>(
-                        new PlanningFailure(PlanningFailureKind.UngroundPlanStep, solutionDiagnostics, ungrounded)));
+                if (extraction.IsSuccess)
+                {
+                    // A solution node's own diagnostics: the open (goal) set is empty by
+                    // definition, and the closest partial plan length is the solution's own step
+                    // count.
+                    return Result.Success<PlanningSuccess, PlanningFailure>(new PlanningSuccess(
+                        extraction.Value,
+                        BuildDiagnostics(nodesExpanded, closestGoalSet: [], node.Plan.Count)));
+                }
+
+                // ADR-0005 (amended Decision 2): an unground solution node is skipped exactly like
+                // a pruned branch, so a costlier but groundable solution still behind it in the
+                // queue can be returned. Only the first payload is kept — the lowest (f, sequence)
+                // unground solution, so the reported diagnostic is deterministic. A solution node
+                // has no open conditions, so there is nothing further to expand from it.
+                if (firstUngrounded is null)
+                {
+                    firstUngrounded = extraction.Error;
+                    firstUngroundedPlanLength = node.Plan.Count;
+                }
+
+                continue;
             }
 
             var condition = SelectCondition(node.Open, stateBuckets, addEffectBuckets);

@@ -91,8 +91,8 @@ across a schema or a goal's conjunction wherever the same name repeats.
 
 The loader constructs each schema's local shape only (non-empty name); it does **not** call
 `SchemaSet.Create` — cross-schema checks (unbound effect variables, duplicate signatures, unused
-parameters) are the runner's job, at plan-time, so that a `schemaRejection` scenario's broken
-schemas still load successfully as data.
+parameters, unbindable parameters) are the runner's job, at plan-time, so that a `schemaRejection`
+scenario's broken schemas still load successfully as data.
 
 ### The cost function registry
 
@@ -155,7 +155,12 @@ schema name, the arguments are the ground arguments in schema-parameter order.
 `ungroundedSchema` and `ungroundedSymbol` are **optional** string fields on `failure`, meaningful
 only alongside `"failureKind": "ungroundPlanStep"`. When present, they are asserted against the
 failure's `UngroundedStep` payload: `ungroundedSchema` against the schema name, `ungroundedSymbol`
-against the first offending parameter's or fact's display form (e.g. `?to`, or `visited(?to)`).
+against the first offending parameter's display form (e.g. `?to`). The offending item is always a
+parameter, never a fact. Steps are checked in execution order. The earliest unground step's
+preconditions were each resolved against the initial state or closed by an earlier, ground step,
+so they are ground. Its effect variables must be parameters or precondition variables, and
+parameters are checked first. `ungroundPlanStep` is reported only once the search is exhausted: an
+unground solution is skipped, and a groundable solution found later is returned as the plan.
 Either may be omitted independently — an omitted field is simply not asserted. Every existing
 `failure` scenario stays valid unedited, since both fields default to absent. Supplying either
 field alongside any `failureKind` other than `"ungroundPlanStep"` is a scenario-validation failure

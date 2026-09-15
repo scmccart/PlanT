@@ -75,6 +75,52 @@ public class PlannerUngroundPlanStepTests
         Assert.Equal(1, result.Error.Diagnostics.ClosestPartialPlanLength);
     }
 
+    // VisitKnown(?x) -- precondition known(?x), add visited(?x) -- achieves the same goal as
+    // Explore but grounds ?x through the initial state. At cost 5 it is costlier than Explore, so
+    // the unground Explore solution is popped first.
+    private static OperatorSchema VisitKnownSchema() =>
+        new(
+            "VisitKnown",
+            parameters: [new Variable("x")],
+            preconditions: [new Fact("known", new Variable("x"))],
+            addList: [new Fact("visited", new Variable("x"))],
+            deleteList: [],
+            cost: new StaticCost(new Cost(5)));
+
+    [Fact]
+    public void Plan_CheaperUngroundSolutionPoppedFirst_KeepsSearchingAndReturnsTheGroundablePlan()
+    {
+        var state = State.From([new GroundFact("hasMap"), new GroundFact("known", Constant.Of("a"))]);
+        var schemas = CreateSchemas(ExploreSchema(), VisitKnownSchema());
+        var goal = Goal.Of(new Fact("visited", new Variable("s")));
+
+        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var step = Assert.Single(result.Value.Plan.Steps);
+        Assert.Equal("VisitKnown", step.SchemaName);
+        Assert.Equal([Constant.Of("a")], step.Arguments);
+        Assert.Equal(5.0, result.Value.Plan.TotalCost.Value);
+    }
+
+    [Fact]
+    public void Plan_IterationLimitAfterASkippedUngroundSolution_ReportsTheBoundWithNoPayload()
+    {
+        var state = State.From([new GroundFact("hasMap"), new GroundFact("known", Constant.Of("a"))]);
+        var schemas = CreateSchemas(ExploreSchema(), VisitKnownSchema());
+        var goal = Goal.Of(new Fact("visited", new Variable("s")));
+
+        // Three expansions: the root, the Explore regress child, and the unground Explore
+        // solution node, which is skipped. The limit then trips before VisitKnown is reached.
+        var options = new PlannerOptions { MaxIterations = 3 };
+
+        var result = Planner.Plan(state, schemas, goal, options, TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(PlanningFailureKind.IterationLimitReached, result.Error.Kind);
+        Assert.Null(result.Error.Ungrounded);
+    }
+
     [Fact]
     public void Plan_NormalSuccessfulPlan_StillReturnsAPlanNotARegression()
     {
