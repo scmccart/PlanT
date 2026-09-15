@@ -37,8 +37,7 @@ public sealed record PlanningDiagnostics
     /// <summary>
     /// Whether any search branch was cut short by <see cref="PlannerOptions.MaxPlanLength"/>. When
     /// <see langword="true"/> alongside <see cref="PlanningFailureKind.SearchExhausted"/>,
-    /// exhaustion may be an artifact of the length cap rather than proof that no plan exists at
-    /// all.
+    /// exhaustion may be an artifact of the length cap rather than of the search space itself.
     /// </summary>
     public bool PlanLengthBoundPruned { get; }
 

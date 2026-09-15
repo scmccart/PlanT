@@ -29,6 +29,12 @@ pub type CostFn = Arc<dyn Fn(&Substitution, &State) -> Cost + Send + Sync>;
 /// [`ActionCost::Static`] is unaffected by this — it ignores both parameters and returns the
 /// same value either time.
 ///
+/// # Panics
+///
+/// The planner calls a `Computed` function synchronously and does not catch panics. A panic inside
+/// the host function propagates out of the planning call. The planner's no-panic guarantee covers
+/// the planner's own code, not host callbacks.
+///
 /// `ActionCost` deliberately has no `PartialEq` impl: a `Computed` variant wraps a `Fn` closure
 /// whose equality is not structurally meaningful, and [`OperatorSchema`]'s equality excludes
 /// `cost` entirely (see its documentation) — so no comparison is ever needed.

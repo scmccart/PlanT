@@ -4,6 +4,15 @@
 //! panics on caller input' property test over the planner"): **no caller-constructible input to
 //! [`plant_planner::plan`] may panic.**
 //!
+//! **Scope of the evidence.** This suite does not prove that promise for every input. It checks the
+//! invariant this epic changed: solution extraction's groundness check returns a failure value
+//! instead of panicking. It checks it over generated domains built from four fixed schema shapes
+//! with static costs only. Two things are outside it. First, a host's `ActionCost::Computed`
+//! callback runs inside the planner, so a panic in it propagates, which is documented on
+//! `ActionCost`. Second, schema shapes beyond the four blueprints are not generated. The panic and
+//! throw sites this epic removed are covered by deletion plus this extraction-path check, not by
+//! the property test alone.
+//!
 //! `plant-planner` had no property-test suite before this test existed (unlike `plant-unification`,
 //! which already had one) — this file is that suite's first member, added by this epic rather than
 //! extending a pre-existing one, per the design's "Amended during implementation" note under this

@@ -28,9 +28,14 @@ use crate::schema_set::SchemaSet;
 /// be able to match completely.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlanningFailureKind {
-    /// The open list emptied with no solution node found: no plan exists for this goal under
-    /// these schemas within the given bounds — reported distinctly from a tripped bound because
-    /// it is (bounds permitting) proof of absence, not merely "not found yet".
+    /// The open list emptied with no solution node found (not even an unground one — see
+    /// [`Self::UngroundPlanStep`]): the planner's reachable search space holds no plan for this
+    /// goal under these schemas within the given bounds. It is reported separately from a tripped
+    /// bound because the search finished rather than stopped early. It is **not** proof that no
+    /// plan exists: regression discharges only the selected condition, and the clobber check is
+    /// conservative, so some solvable goals end here (see Epic 14). A
+    /// [`PlannerOptions::max_plan_length`] cut can also cause it
+    /// ([`PlanningDiagnostics::plan_length_bound_pruned`]).
     SearchExhausted,
     /// [`PlannerOptions::max_iterations`] was reached before a solution node was found.
     IterationLimitReached,
@@ -64,7 +69,7 @@ pub enum PlanningFailureKind {
 impl fmt::Display for PlanningFailureKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let text = match self {
-            Self::SearchExhausted => "search exhausted: no plan exists within the given bounds",
+            Self::SearchExhausted => "search exhausted: no plan found within the given bounds",
             Self::IterationLimitReached => "iteration limit reached before a plan was found",
             Self::TimeoutReached => "timeout reached before a plan was found",
             Self::Cancelled => "cancelled before a plan was found",
@@ -79,7 +84,7 @@ impl fmt::Display for PlanningFailureKind {
 /// Names the schema and the first offending symbol from a [`PlanningFailureKind::UngroundPlanStep`]
 /// failure: in practice always a parameter's display form (e.g. `?to`). The earliest unground
 /// step's preconditions are always ground and parameters are checked first, so a fact form (e.g.
-/// `visited(?to)`) is unreachable — see [`extract_solution`]. Private fields plus accessors, matching
+/// `visited(?to)`) is unreachable. Private fields plus accessors, matching
 /// `schema_set::SchemaValidationError`'s pattern.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UngroundedStep {
@@ -154,7 +159,7 @@ impl PlanningDiagnostics {
 
     /// Whether any search branch was cut short by [`PlannerOptions::max_plan_length`]. When
     /// `true` alongside [`PlanningFailureKind::SearchExhausted`], exhaustion may be an artifact of
-    /// the length cap rather than proof that no plan exists at all.
+    /// the length cap rather than of the search space itself.
     #[must_use]
     pub fn plan_length_bound_pruned(&self) -> bool {
         self.plan_length_bound_pruned

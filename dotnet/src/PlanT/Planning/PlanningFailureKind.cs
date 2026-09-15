@@ -9,9 +9,13 @@ public enum PlanningFailureKind
 {
     /// <summary>
     /// The open list emptied with no solution node found (not even an unground one — see
-    /// <see cref="UngroundPlanStep"/>): no plan exists for this goal under
-    /// these schemas within the given bounds — reported distinctly from a tripped bound because it
-    /// is (bounds permitting) proof of absence, not merely "not found yet".
+    /// <see cref="UngroundPlanStep"/>): the planner's reachable search space holds no plan for this
+    /// goal under these schemas within the given bounds. It is reported separately from a tripped
+    /// bound because the search finished rather than stopped early. It is <b>not</b> proof that no
+    /// plan exists: regression discharges only the selected condition, and the clobber check is
+    /// conservative, so some solvable goals end here (see Epic 14). A cut from
+    /// <see cref="PlannerOptions.MaxPlanLength"/> can also cause it
+    /// (<see cref="PlanningDiagnostics.PlanLengthBoundPruned"/>).
     /// </summary>
     SearchExhausted,
 
