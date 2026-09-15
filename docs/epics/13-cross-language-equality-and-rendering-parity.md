@@ -67,7 +67,8 @@ literal shape.
 Records the equality-contract change as a decision, since it defines a term the shared design
 has used without defining, and narrows an already-implemented .NET behavior.
 
-- As a developer, an ADR states that substitution equality is defined by walked resolution over
+- As a developer, an ADR ([ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md))
+  states that substitution equality is defined by walked resolution over
   the set of bound variables, not by literal one-hop binding shape
 - As a developer, the ADR defines the resolved value of a binding chain that ends in an unbound
   variable as that variable itself, so two chains ending in different unbound variables are

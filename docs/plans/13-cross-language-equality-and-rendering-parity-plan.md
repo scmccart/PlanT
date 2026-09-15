@@ -51,8 +51,8 @@ same way a corpus change does. Nothing in it can break; no task may add TypeScri
 
 ## Task List
 
-- [ ] **Task 1: ADR-0006 and the living-design pointers**
-  Write `docs/adr/0006-substitution-equality-is-walked-resolution.md` in the repo's Nygard shape
+- [x] **Task 1: ADR-0006 and the living-design pointers**
+  Write [`docs/adr/0006-substitution-equality-is-walked-resolution.md`](../adr/0006-substitution-equality-is-walked-resolution.md) in the repo's Nygard shape
   recording the design's three decisions: substitution equality is walked resolution over the set
   of bound variables, with a chain ending in an unbound variable resolving to that variable; the
   prior .NET behavior was a bug because Design 01 said "structural equality" without choosing a

@@ -19,7 +19,7 @@
 - **No performance regression** on either the long-chain path or the planner-typical
   short-substitution path, measured by a new .NET benchmark mirroring Rust's
   `benches/substitution_eq.rs`.
-- **Pin the contract in ADR-0006** and in a shared, language-neutral fixture every
+- **Pin the contract in [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md)** and in a shared, language-neutral fixture every
   implementation's unit tests run.
 - **Render doubles and costs in Rust exactly as .NET does**: plain shortest round-trip decimal
   for magnitudes in `[1e-4, 1e17)` and zero, .NET-style scientific notation (`1E+17`, `1.5E+20`,

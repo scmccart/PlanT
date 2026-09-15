@@ -101,6 +101,19 @@ Goal: log(?any) ∧ at(agent, camp) // some log exists AND agent is home
 
 Goal *selection* is out of scope: per standard GOAP layering, the host application decides *which* goal to pursue; PlanT decides *how*.
 
+### Substitutions and Rendering
+
+A **substitution** is the immutable map of bindings the unifier builds and the planner threads through search; consumers read it through `Walk` (follow a variable's binding chain to a constant or an unbound variable) and `Apply`. What it means for two substitutions to be *equal* is defined by [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md), which every implementation follows and which the shared fixture under `fixtures/unification/` pins; this design does not restate it.
+
+Every implementation renders a finite double — whether a constant or a cost value — the same way, so plan steps, diagnostics, and error messages read identically across ports:
+
+- The digit string is the shortest one that round-trips.
+- Zero, and any magnitude in `[1e-4, 1e17)`, renders as a plain decimal: `4.5`, `0.0001`, `10000000000000000`.
+- Any other magnitude renders in scientific notation with an uppercase `E`, an explicit sign, and an exponent of at least two digits: `1E+17`, `1.5E+20`, `1E-05`, `5E-324`, `1.7976931348623157E+308`.
+- Non-finite values, which only ever appear in rejection messages, render as `NaN`, `Infinity`, and `-Infinity`.
+
+This is .NET's invariant-culture `double.ToString()` form, adopted as the rule for every port so that the output existing hosts already see is unchanged.
+
 ## The Planning Algorithm
 
 ### Search Space
