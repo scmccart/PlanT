@@ -1,14 +1,11 @@
 {
   "name": "unbindable-parameter",
-  "description": "Clean/2 declares parameter ?dirt, which appears only in the delete list (delete: dirty(?dirt)) -- SchemaSet.Create must reject registration with SchemaValidationErrorKind.UnbindableParameter, since regression can never bind it via a precondition or an add-list fact. A second schema, Move/2, is the over-rejection guard: ?to appears only in its add list (the standard STRIPS add-only pattern), which is bindable and must NOT produce an error.",
+  "description": "Clean/2 declares parameter ?dirt, which appears only in the delete list (delete: dirty(?dirt)) -- SchemaSet.Create must reject registration with SchemaValidationErrorKind.UnbindableParameter, since regression can never bind it via a precondition or an add-list fact. The over-rejection guard (an add-only parameter must NOT be rejected) lives in add-only-parameter-accepted.json: a schemaRejection expectation only checks that the listed kinds are present, so it cannot pin that a second schema is accepted.",
   "facts": [],
   "schemas": [
     { "name": "Clean", "parameters": ["?spot", "?dirt"],
       "preconditions": ["at(agent, ?spot)"],
-      "add": ["clean(?spot)"], "delete": ["dirty(?dirt)"] },
-    { "name": "Move", "parameters": ["?from", "?to"],
-      "preconditions": ["at(agent, ?from)"],
-      "add": ["at(agent, ?to)"], "delete": ["at(agent, ?from)"] }
+      "add": ["clean(?spot)"], "delete": ["dirty(?dirt)"] }
   ],
   "goal": [],
   "expect": { "kind": "schemaRejection", "errorKinds": ["unbindableParameter"] }
