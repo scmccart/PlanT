@@ -264,7 +264,8 @@ and its comment states the constraint explicitly.
   - *Hot paths*: existing unit and property tests are the behavior-preservation proof; they must
     pass unchanged, with no test edited to accommodate a representation change.
 - **Integration / corpus tests**: the shared corpus is the parity mechanism. New cases —
-  `Validation/unbindable-parameter.json`, `Failures/unground-plan-step.json`,
+  `Validation/unbindable-parameter.json`, `Validation/add-only-parameter-accepted.json`,
+  `Failures/unground-plan-step.json`, `Soundness/unground-solution-keeps-searching.json`,
   `Bindings/two-phase-cost.json`, `Soundness/delete-before-add.json` — plus the tightened
   `alreadySatisfied` assertion. Both runners must pass the full corpus; a fix landing in one
   language leaves the other red until it lands there too.
@@ -406,7 +407,8 @@ builds the same schema and takes the same change, in Task 2's .NET half.
 
 | File | Pins |
 |---|---|
-| `Validation/unbindable-parameter.json` | The new registration rule, and (via a second schema) that an add-only parameter is still accepted |
+| `Validation/unbindable-parameter.json` | The new registration rule (a delete-only parameter is rejected) |
+| `Validation/add-only-parameter-accepted.json` | An add-only parameter is still accepted and plans. It is split out because a `schemaRejection` expectation can't prove another schema was accepted (amended 2026-09-15) |
 | `Failures/unground-plan-step.json` | The residual plan-time case as a failure value |
 | `Soundness/unground-solution-keeps-searching.json` | A cheaper unground solution does not hide a groundable plan (amended 2026-09-15) |
 | `Bindings/two-phase-cost.json` | Cost re-evaluation under fully ground bindings |

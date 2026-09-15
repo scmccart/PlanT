@@ -74,6 +74,11 @@ TypeScript work to close that gap (design Non-Goals).
   parameter `?dirt`, and the fix; `Move(?from, ?to)` and precondition-only parameters still
   register; a schema breaking this rule and an older rule reports both errors from one call; the
   new corpus case passes in both languages and fails if the new walk is deleted.
+  (Amended 2026-09-15, PR #10 review: the add-only acceptance guard shipped as a separate scenario,
+  `Validation/add-only-parameter-accepted.json`, with a `plan` expectation. A `schemaRejection`
+  expectation only checks that the listed kinds are present, so a second schema inside
+  `unbindable-parameter.json` could not prove that schema was accepted.
+  `unbindable-parameter.json` now holds only `Clean`.)
   Depends on: Task 1
 
 - [x] **Task 3: Ungrounded plan step becomes a failure value, both languages and corpus**
