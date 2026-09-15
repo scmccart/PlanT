@@ -554,6 +554,27 @@ public class ScenarioLoaderTests
         Assert.Contains("boundParameterCount", exception.Message, StringComparison.Ordinal);
     }
 
+    // An array carrying the cost object's values positionally is neither a number nor an object.
+    // Pinned because Serde's derived struct deserialization accepts this shape, so the Rust runner
+    // needed an explicit rejection to match this loader (Epic 12 Task 12).
+    [Fact]
+    public void Parse_CostAsArray_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"],
+                "cost": ["goalVariableBound", "?g", 1, 5] } ],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("'cost' must be a number or an object", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Parse_CostObjectExtraProperty_Throws()
     {

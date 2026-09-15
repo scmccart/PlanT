@@ -522,6 +522,48 @@ fn scenario_cost_object_extra_property_rejected() {
     assert!(err.detail.to_lowercase().contains("malformed json"));
 }
 
+/// Builds a scenario whose single schema's `cost` is the raw JSON `cost_json`, for shapes that are
+/// neither a number nor an object.
+fn scenario_with_raw_cost(cost_json: &str) -> String {
+    format!(
+        r#"{{
+          "name": "t",
+          "facts": [],
+          "schemas": [ {{ "name": "Foo", "preconditions": [], "add": ["done"],
+            "cost": {cost_json} }} ],
+          "goal": [],
+          "expect": {{ "kind": "alreadySatisfied" }}
+        }}"#
+    )
+}
+
+#[test]
+fn scenario_cost_array_rejected_even_when_shaped_like_a_cost_function() {
+    let json = scenario_with_raw_cost(r#"["goalVariableBound", "?g", 1, 5]"#);
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+    assert!(err.detail.contains("cost"));
+}
+
+#[test]
+fn scenario_cost_string_rejected() {
+    let json = scenario_with_raw_cost(r#""5""#);
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+    assert!(err.detail.contains("cost"));
+}
+
+#[test]
+fn scenario_cost_bool_rejected() {
+    let json = scenario_with_raw_cost("true");
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.to_lowercase().contains("malformed json"));
+    assert!(err.detail.contains("cost"));
+}
+
 #[test]
 fn scenario_cost_object_missing_variable_rejected() {
     let json = scenario_with_cost_object(r#""fn": "goalVariableBound", "unbound": 1, "bound": 5"#);

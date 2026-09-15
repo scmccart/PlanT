@@ -13,6 +13,8 @@ use plant_planner::{
 };
 use plant_unification::GroundFact;
 use serde::Deserialize;
+use serde::de::{self, Deserializer, MapAccess, Visitor};
+use std::fmt;
 
 /// The top-level scenario JSON shape (`corpus/FORMAT.md`, "Scenario shape").
 #[derive(Debug, Deserialize)]
@@ -48,17 +50,56 @@ pub struct SchemaDto {
 
 /// A schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): either a plain number (a static
 /// cost, as before this task), or an object naming a registry function
-/// (`{ "fn": "goalVariableBound", ... }`). `serde(untagged)` tries [`Self::Number`] first — a JSON
-/// number can never satisfy [`CostFunctionDto`]'s shape — so every existing numeric-`cost`
-/// scenario keeps parsing exactly as before.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
+/// (`{ "fn": "goalVariableBound", ... }`). Deserialization is hand-written rather than
+/// `serde(untagged)`: a derived struct also accepts a JSON sequence, so an untagged enum would
+/// silently read `["goalVariableBound", "?g", 1, 5]` as a cost function. Anything that is neither
+/// a JSON number nor a JSON object is rejected (mirrors `CostDtoJsonConverter.Read` in
+/// `dotnet/tests/PlanT.ScenarioTests/ScenarioLoader.cs`).
+#[derive(Clone, Debug)]
 pub enum CostDto {
     /// A static cost, unchanged from before this task.
     Number(f64),
     /// A named cost function from the fixed registry (`corpus/FORMAT.md`, "The cost function
     /// registry").
     Function(CostFunctionDto),
+}
+
+impl<'de> Deserialize<'de> for CostDto {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct CostVisitor;
+
+        impl<'de> Visitor<'de> for CostVisitor {
+            type Value = CostDto;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+                formatter.write_str("a cost: a JSON number or a cost function object")
+            }
+
+            fn visit_f64<E: de::Error>(self, value: f64) -> Result<CostDto, E> {
+                Ok(CostDto::Number(value))
+            }
+
+            // Integer literals are still numeric costs; the `as` conversion is intentional.
+            #[allow(clippy::cast_precision_loss)]
+            fn visit_i64<E: de::Error>(self, value: i64) -> Result<CostDto, E> {
+                Ok(CostDto::Number(value as f64))
+            }
+
+            #[allow(clippy::cast_precision_loss)]
+            fn visit_u64<E: de::Error>(self, value: u64) -> Result<CostDto, E> {
+                Ok(CostDto::Number(value as f64))
+            }
+
+            // Only a map reaches `CostFunctionDto`'s derived impl, so its `deny_unknown_fields`
+            // and all-`Option` fields behave exactly as before; sequences never get that far.
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<CostDto, A::Error> {
+                CostFunctionDto::deserialize(de::value::MapAccessDeserializer::new(map))
+                    .map(CostDto::Function)
+            }
+        }
+
+        deserializer.deserialize_any(CostVisitor)
+    }
 }
 
 /// The `cost` object shape naming a registry function. `deny_unknown_fields` rejects any property
