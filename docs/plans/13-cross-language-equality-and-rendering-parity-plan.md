@@ -104,7 +104,7 @@ same way a corpus change does. Nothing in it can break; no task may add TypeScri
   `compare-baselines.cs` treats it as present-on-one-side and reports it informationally; the
   commit message carries the before figures; no entry is added to `budgets.json`.
 
-- [ ] **Task 4: .NET `Substitution` equality by walked resolution, with the fixture wired in**
+- [x] **Task 4: .NET `Substitution` equality by walked resolution, with the fixture wired in**
   Rewrite `Equals` and `GetHashCode` in `dotnet/src/PlanT/Unification/Substitution.cs` per the
   design's algorithm: same `Count`, then for every bound variable the other side binds it and the
   two `Walk` results are equal; below `ResolutionCacheThreshold` (initially 32) walk directly,

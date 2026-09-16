@@ -148,6 +148,17 @@ public bool Equals(Substitution? other)
 - **Acyclicity is preserved by construction.** `Bind` is `internal` and only ever called with an
   already-walked (unbound) variable, so every chain is finite; no cycle guard is needed in either
   path.
+- *Amended 2026-09-16 (Task 4 findings).* (1) The short path skips the walk when the two raw
+  bindings for a key are identical: a shared constant walks to itself, and a shared variable is
+  either a key on both sides (key sets are identical whenever the loop completes with equal
+  counts) and compared on its own turn, or a key on neither and hence the same unbound terminal.
+  This keeps `Equals` on identical maps at exactly the lookups it always cost. (2) `GetHashCode`
+  has no such shortcut — a hash consistent with walked equality must hash resolved values — so
+  hashing a *chained* substitution costs its chain depth in lookups. Five one-hop bindings, the
+  planner-typical shape, cost what they did before; the benchmark's 5-frame chain measured
+  roughly 220 ns against 150–190 ns pre-fix, and no lower threshold helps (below 5 the memoized
+  path allocates and is slower). No planner path hashes substitutions, so this is a host-facing
+  cost, accepted and recorded here rather than traded for a weaker hash.
 
 #### The Rust double formatter
 

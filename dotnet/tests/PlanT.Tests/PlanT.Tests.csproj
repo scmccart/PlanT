@@ -25,6 +25,10 @@
          directory too. -->
     <Content Include="..\..\..\corpus\**\*.json" Link="Corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\benchmarks\baselines\budgets.json" Link="baselines\budgets.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Epic 13 Task 4: the shared, language-neutral fixtures (fixtures/README.md) are linked the
+         same way, under SharedFixtures so they cannot collide with this project's own Fixtures
+         source folder. -->
+    <Content Include="..\..\..\fixtures\**\*.json" Link="SharedFixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
