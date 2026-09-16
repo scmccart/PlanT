@@ -145,7 +145,7 @@ same way a corpus change does. Nothing in it can break; no task may add TypeScri
   clean.
   Depends on: Task 1
 
-- [ ] **Task 6: Rust `Cost` and `CostError` rendering**
+- [x] **Task 6: Rust `Cost` and `CostError` rendering**
   Route `Display for Cost` and `CostError::Invalid`'s message in
   `rust/crates/plant-planner/src/cost.rs` through `plant_unification::fmt_double`. Add unit tests
   in `cost.rs` for `Cost` at `7.0` → `7` and `1e17` → `1E+17`, and for `CostError::Invalid`
