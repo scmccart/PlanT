@@ -111,6 +111,7 @@ Every implementation renders a finite double — whether a constant or a cost va
 - Zero, and any magnitude in `[1e-4, 1e17)`, renders as a plain decimal: `4.5`, `0.0001`, `10000000000000000`.
 - Any other magnitude renders in scientific notation with an uppercase `E`, an explicit sign, and an exponent of at least two digits: `1E+17`, `1.5E+20`, `1E-05`, `5E-324`, `1.7976931348623157E+308`.
 - Non-finite values, which only ever appear in rejection messages, render as `NaN`, `Infinity`, and `-Infinity`.
+- Exact decimal ties (the value's exact expansion has one digit more than the shortest round-trip form, and that digit is 5) round to even, as .NET does. Known residual: at a few binade boundaries (2⁻²⁵ and 2⁻⁹⁵⁸ are the known cases) .NET 10 emits a string that does not parse back to the value; every port keeps the round-tripping digits there, so those values differ from .NET by one trailing digit.
 
 This is .NET's invariant-culture `double.ToString()` form, adopted as the rule for every port so that the output existing hosts already see is unchanged.
 

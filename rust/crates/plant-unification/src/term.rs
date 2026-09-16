@@ -87,7 +87,9 @@ impl FiniteDouble {
 /// otherwise `1.5E+20` / `1E-05` style, and `NaN` / `Infinity` / `-Infinity` when non-finite.
 ///
 /// The exponent is read from Rust's `LowerExp` output rather than computed with `log10`, which
-/// would misclassify values on either side of a power of ten.
+/// would misclassify values on either side of a power of ten. Exact decimal ties — where the
+/// value's exact expansion has one digit more than the shortest round-trip form and that digit is
+/// 5 — are rounded to even to match .NET, rather than up as Rust's `{}` and `{:e}` do.
 ///
 /// # Examples
 ///
@@ -122,22 +124,127 @@ pub fn fmt_double(value: f64, f: &mut fmt::Formatter<'_>) -> fmt::Result {
     if value == 0.0 {
         return write!(f, "0");
     }
-    // Shortest round-trip mantissa and decimal exponent, e.g. "1.5e20" or "9.99e-5". `LowerExp`
-    // always emits `<mantissa>e<integer>` for a finite non-zero f64; the fallbacks below are
-    // unreachable and exist only so this function has no panic path.
-    let sci = format!("{value:e}");
-    let parsed = sci
-        .split_once('e')
-        .and_then(|(mantissa, exponent)| Some((mantissa, exponent.parse::<i32>().ok()?)));
-    let Some((mantissa, exponent)) = parsed else {
+    let abs = value.abs();
+    // Shortest round-trip digits and decimal exponent, e.g. "1.5e20" or "9.99e-5". `LowerExp`
+    // always emits `<mantissa>e<integer>` for a finite non-zero f64 with no leading or trailing
+    // zeros; the fallback below is unreachable and exists only so this function has no panic path.
+    let Some((digits, exponent)) = shortest_digits(abs) else {
         return write!(f, "{value}");
     };
+    let (digits, exponent) = round_tie_to_even(abs, digits, exponent);
+    if value < 0.0 {
+        write!(f, "-")?;
+    }
+    let (head, tail) = digits.split_at(1);
     if exponent >= 17 || exponent <= -5 {
         let sign = if exponent < 0 { '-' } else { '+' };
-        write!(f, "{mantissa}E{sign}{:02}", exponent.abs())
-    } else {
-        write!(f, "{value}")
+        let point = if tail.is_empty() { "" } else { "." };
+        return write!(f, "{head}{point}{tail}E{sign}{:02}", exponent.abs());
     }
+    // Plain decimal: place the point after `exponent + 1` digits, padding with zeros as needed.
+    // This reproduces `{}` byte for byte for every non-tie value.
+    if exponent < 0 {
+        let zeros = usize::try_from(-exponent - 1).unwrap_or(0);
+        write!(f, "0.{}{digits}", "0".repeat(zeros))
+    } else {
+        let point = usize::try_from(exponent).unwrap_or(0) + 1;
+        if point < digits.len() {
+            let (int, frac) = digits.split_at(point);
+            write!(f, "{int}.{frac}")
+        } else {
+            write!(f, "{digits}{}", "0".repeat(point - digits.len()))
+        }
+    }
+}
+
+/// Rust's shortest round-trip digit string (no `.`, no leading or trailing zeros) and decimal
+/// exponent for a finite, non-zero, non-negative `abs`, read from `LowerExp` output.
+fn shortest_digits(abs: f64) -> Option<(String, i32)> {
+    let sci = format!("{abs:e}");
+    let (mantissa, exponent) = sci.split_once('e')?;
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((digits, exponent.parse().ok()?))
+}
+
+/// Corrects Rust's round-half-up shortest digits to .NET's round-half-even on exact decimal
+/// ties. A tie is when `abs` is exactly `(D * 10 ± 5) * 10^(exponent - n)` for the `n`-digit
+/// `D` Rust produced; .NET then picks the even one of `D` and `D ∓ 1`. Non-ties (and anything
+/// the exact integer arithmetic cannot settle) pass through unchanged.
+fn round_tie_to_even(abs: f64, digits: String, exponent: i32) -> (String, i32) {
+    let Some((even, exponent)) = even_tie_neighbour(abs, &digits, exponent) else {
+        return (digits, exponent);
+    };
+    let mut corrected = even.to_string();
+    let trimmed = corrected.trim_end_matches('0').len().max(1);
+    corrected.truncate(trimmed);
+    (corrected, exponent)
+}
+
+/// Returns the even `n`-digit neighbour (and the possibly carried exponent) when `abs` is an
+/// exact tie that Rust resolved to the odd neighbour; `None` when there is nothing to correct.
+fn even_tie_neighbour(abs: f64, digits: &str, exponent: i32) -> Option<(u128, i32)> {
+    let n = digits.len();
+    let d: u128 = digits.parse().ok()?;
+    if d % 2 == 0 {
+        // Rust's choice is already the even neighbour, tie or not.
+        return None;
+    }
+    // Decompose `abs` into `m * 2^e` with `m` odd.
+    let bits = abs.to_bits();
+    let fraction = bits & ((1_u64 << 52) - 1);
+    let biased = i32::try_from((bits >> 52) & 0x7ff).ok()?;
+    let (mantissa, e) = if biased == 0 {
+        (fraction, -1074)
+    } else {
+        (fraction | (1_u64 << 52), biased - 1075)
+    };
+    if mantissa == 0 {
+        return None;
+    }
+    let shift = i32::try_from(mantissa.trailing_zeros()).ok()?;
+    let mantissa = u128::from(mantissa >> shift);
+    let e = e + shift;
+    if e >= 0 {
+        // An integer: no fractional 5 to tie on.
+        return None;
+    }
+    // `abs = mantissa / 2^k` exactly, with exactly `k` decimal fraction digits. A midpoint
+    // `mid * 10^(exponent - n)` has `n - exponent` fraction digits; the counts must agree.
+    let k = -e;
+    if k > 40 || i32::try_from(n).ok()? - exponent != k {
+        return None;
+    }
+    let scaled = mantissa.checked_mul(5_u128.checked_pow(u32::try_from(k).ok()?)?)?;
+    let ten_d = d.checked_mul(10)?;
+    let (even, exponent) = if scaled == ten_d.checked_sub(5)? {
+        // Rust rounded up from the midpoint; the even neighbour is one below.
+        let even = d.checked_sub(1)?;
+        if even < 10_u128.checked_pow(u32::try_from(n).ok()? - 1)? {
+            return None;
+        }
+        (even, exponent)
+    } else if scaled == ten_d.checked_add(5)? {
+        // Rust rounded down from the midpoint; the even neighbour is one above.
+        let even = d.checked_add(1)?;
+        if even == 10_u128.checked_pow(u32::try_from(n).ok()?)? {
+            (1, exponent.checked_add(1)?)
+        } else {
+            (even, exponent)
+        }
+    } else {
+        return None;
+    };
+    // The midpoint test is necessary but not sufficient: at a binade boundary the ULP below is
+    // half the ULP above, so the decimal midpoint can sit exactly on `abs` while the even
+    // neighbour parses to the double just below. Only a candidate that round-trips is a real
+    // tie for .NET to break; Rust's own digits always round-trip.
+    let even_digits = even.to_string();
+    let scale = exponent.checked_sub(i32::try_from(even_digits.len()).ok()? - 1)?;
+    let parsed: f64 = format!("{even_digits}e{scale}").parse().ok()?;
+    (parsed.to_bits() == abs.to_bits()).then_some((even, exponent))
 }
 
 /// A ground (variable-free) value: a string, an integer, a floating-point number, or a boolean.
@@ -560,6 +667,9 @@ mod tests {
 
     /// Every pair is pinned against .NET 10's `double.ToString(InvariantCulture)` output,
     /// probed on 2026-09-15 (design 13, "The Rust double formatter" and "Testing Approach").
+    // The tie rows are written as their exact decimal expansions (which is what makes them
+    // ties); clippy would rather see the shortest round-trip form, which hides the point.
+    #[allow(clippy::excessive_precision)]
     #[test]
     fn fmt_double_matches_dotnet_invariant_rendering() {
         let cases: &[(f64, &str)] = &[
@@ -594,6 +704,19 @@ mod tests {
             (f64::NAN, "NaN"),
             (f64::INFINITY, "Infinity"),
             (f64::NEG_INFINITY, "-Infinity"),
+            // Exact decimal ties: the shortest round-trip form drops one digit from the exact
+            // expansion and that digit is 5. .NET rounds to even; Rust's `{}` rounds up.
+            (1_750_923_475_895.156_25, "1750923475895.1562"),
+            (-1_750_923_475_895.156_25, "-1750923475895.1562"),
+            (209_501_324_577_037.125, "209501324577037.12"),
+            (34_621_547_989_664.562_5, "34621547989664.562"),
+            // A tie whose even neighbour is the rounded-up one (…16.875 -> …16.88).
+            (239_151_396_479_516.875, "239151396479516.88"),
+            // A binade boundary: the decimal midpoint test alone would call this a tie, but the
+            // "even" neighbour does not round-trip (the ULP below is half the ULP above), so
+            // Rust's digits stand.
+            (2_f64.powi(-24), "5.960464477539063E-08"),
+            (-(2_f64.powi(-24)), "-5.960464477539063E-08"),
         ];
         for (value, expected) in cases {
             assert_eq!(
