@@ -1,7 +1,7 @@
 # Epic 13 — Cross-Language Equality and Rendering Parity: Technical Design
 
 > **Epic**: [`docs/epics/13-cross-language-equality-and-rendering-parity.md`](../epics/13-cross-language-equality-and-rendering-parity.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-09-15
 > **Supersedes**: [`docs/designs/01-unification-engine-design.md`](01-unification-engine-design.md) (the `Substitution` "structural equality" contract — this design defines it as walked resolution and changes .NET's `Equals`/`GetHashCode` to match), [`docs/designs/02-fact-store-design.md`](02-fact-store-design.md) (`QueryMatch.Bindings` equality follows the same redefinition), [`docs/designs/11-rust-port-design.md`](11-rust-port-design.md) (`Cost`'s `Display` and `CostError`'s message text), [`docs/designs/12-post-port-hardening-design.md`](12-post-port-hardening-design.md) (`Constant::Double`'s `Display` — Design 12 owns the `FiniteDouble` representation; its equality, ordering, and hashing are untouched here, only its rendering changes)
 

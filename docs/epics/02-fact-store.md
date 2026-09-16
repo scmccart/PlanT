@@ -1,6 +1,7 @@
 # Epic 02 — Fact Store and Immutable State
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity.md) — feature Indexed Pattern Queries (query-match bindings equality)
 
 Delivers the Prolog-style fact store: PlanT's single state and query engine. A state is an
 immutable set of ground facts under the closed-world assumption, and querying it *is*

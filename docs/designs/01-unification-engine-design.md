@@ -2,6 +2,7 @@
 
 > **Epic**: [`docs/epics/01-unification-engine.md`](../epics/01-unification-engine.md)
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-design.md) — the `Substitution` equality contract
 > **Date**: 2026-07-04
 
 ---

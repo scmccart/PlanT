@@ -1,6 +1,6 @@
 # Epic 13 — Cross-Language Equality and Rendering Parity
 
-> **Status**: Approved
+> **Status**: Implemented
 > **Supersedes**: [Epic 01 — Unification Engine](01-unification-engine.md) — feature
 >   Substitutions and Most General Unifier
 > **Supersedes**: [Epic 02 — Fact Store and Immutable State](02-fact-store.md) — feature

@@ -1,6 +1,7 @@
 # Epic 01 — Unification Engine
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity.md) — feature Substitutions and Most General Unifier (the substitution equality contract)
 
 Delivers the term model and unification machinery that every other layer of PlanT is built on.
 Per ADR-0001, one unification engine serves both the fact store's queries and the planner's

@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/13-cross-language-equality-and-rendering-parity.md`](../epics/13-cross-language-equality-and-rendering-parity.md)
 > **Design**: [`docs/designs/13-cross-language-equality-and-rendering-parity-design.md`](../designs/13-cross-language-equality-and-rendering-parity-design.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/01-unification-engine-plan.md`](01-unification-engine-plan.md) (the `Substitution` equality contract), [`docs/plans/02-fact-store-plan.md`](02-fact-store-plan.md) (`QueryMatch.Bindings` equality), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (`Cost` and `CostError` rendering), [`docs/plans/12-post-port-hardening-plan.md`](12-post-port-hardening-plan.md) (`Constant::Double` rendering)
 
 ---
