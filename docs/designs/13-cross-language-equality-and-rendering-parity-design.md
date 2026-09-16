@@ -56,7 +56,7 @@
 |------------------|-------------------|
 | `dotnet/src/PlanT` — `PlanT.Unification.Substitution` | `Equals`, `GetHashCode` redefined over walked resolution; new private resolution cache for long chains. No public signature changes. |
 | `dotnet/tests/PlanT.Tests` — `Unification/` | New walked-resolution unit tests; new fixture-driven test reading `fixtures/unification/substitution-equality.json` (linked into the test output like the corpus). |
-| `dotnet/benchmarks/PlanT.Benchmarks` | New `SubstitutionEqualityBenchmarks` (long chain and short substitution, `Equals` and `GetHashCode`), registered in `Program.cs`. |
+| `dotnet/benchmarks/PlanT.Benchmarks` | New `SubstitutionEqualityBenchmarks` (long chain and short substitution, `Equals` and `GetHashCode`), registered in `Program.cs`; new `NoNodesExpandedAttribute`, honored by `NodesExpandedDiagnoser` (amendment 2026-09-16). |
 | `rust/crates/plant-unification` — `term` | New public `fmt_double` formatter; `Constant::Double`'s `Display` and `TermError::NonFiniteDouble`'s message route through it. |
 | `rust/crates/plant-unification` — `tests/` | New fixture-driven integration test reading the same shared fixture through the crate's public `unify_terms`. |
 | `rust/crates/plant-planner` — `cost` | `Display for Cost` and `CostError::Invalid`'s message route through `fmt_double` (the planner already depends on the unification crate; layering is unchanged). |
@@ -80,7 +80,8 @@ substitutions** — ADR-0006 records this. Rust's public surface gains one funct
 | Type | Kind | Project / Module | Purpose |
 |------|------|------------------|---------|
 | `fmt_double(value: f64, f: &mut fmt::Formatter<'_>) -> fmt::Result` | public free function | `plant_unification::term` (re-exported at crate root) | Writes `value` exactly as .NET's `double.ToString(CultureInfo.InvariantCulture)` would. The one rendering rule for every `f64` PlanT prints. |
-| `SubstitutionEqualityBenchmarks` | BenchmarkDotNet class | `PlanT.Benchmarks` | `[Params(5, 2000)] ChainLength`; benchmarks `Equals` and `GetHashCode` over two independently built chains of that length. |
+| `SubstitutionEqualityBenchmarks` | BenchmarkDotNet class | `PlanT.Benchmarks` | `[Params(5, 2000)] ChainLength`; benchmarks `Equals` and `GetHashCode` over two independently built chains of that length. Carries `[NoNodesExpanded]`. |
+| `NoNodesExpandedAttribute` | class-level attribute | `PlanT.Benchmarks` | Marks a benchmark class that runs no planner and therefore records no nodes-expanded value; `NodesExpandedDiagnoser` yields no metric for its cases instead of throwing, and `NodesExpandedColumn` renders `N/A`. *(Amendment 2026-09-16, see Testing Approach.)* |
 | `fixtures/unification/substitution-equality.json` | data file | repo root | Cases of two binding sequences and an `equal` verdict (format below). |
 | `fixtures/README.md` | document | repo root | The fixture format contract and the list of required case names. |
 
@@ -283,11 +284,19 @@ pub fn fmt_double(value: f64, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 - **.NET fixture test** (`SubstitutionEqualityFixtureTests`): one theory row per case, plus the
   required-names assertion.
 - **.NET benchmark**: `SubstitutionEqualityBenchmarks`, joined into the single JSON artifact by
-  the existing config. The nodes-expanded column shows `N/A` for it (the column already handles
-  non-planning benchmarks) and `compare-baselines.cs` reports a benchmark present on one side
-  informationally, so adding it cannot fail the baseline gate. Before/after figures for both
-  chain lengths go in the implementing commit's message; no budget entry, per Design 09's
-  planning-only budgets.
+  the existing config. The nodes-expanded column shows `N/A` for it and `compare-baselines.cs`
+  reports a benchmark present on one side informationally, so adding it cannot fail the
+  baseline gate. Before/after figures for both chain lengths go in the implementing commit's
+  message; no budget entry, per Design 09's planning-only budgets.
+  *Amended 2026-09-16 (design conflict found by Task 3):* this design originally claimed the
+  column "already handles non-planning benchmarks". The column does render `N/A`, but
+  `NodesExpandedDiagnoser.ProcessResults` throws for any case with no recorded value — Design
+  09's deliberate loud failure for a planning benchmark whose `[GlobalSetup]` forgot to record.
+  The joined run therefore crashed on the first `SubstitutionEqualityBenchmarks` case. Smallest
+  resolution preserving both intents: a class-level `[NoNodesExpanded]` marker attribute; the
+  diagnoser yields no metric for cases of a marked class and keeps throwing for every unmarked
+  one, so Design 09's protection is unchanged for planning benchmarks. `compare-baselines.cs`
+  never reads the metric, so a missing metric cannot affect the baseline comparison.
 - **Rust unit tests** (`term.rs`): `fmt_double` at `1e16`, `9.999999999999998e16`, `1e17`,
   `1.5e20`, `f64::MAX`, `1e-4`, `9.99e-5`, `1e-5`, `f64::MIN_POSITIVE`, `5e-324`, `0.0`,
   `-1e17`, `-0.5`, `0.1 + 0.2`, `123.456`, and `NaN`, `+∞`, `-∞` as `NaN`, `Infinity`,

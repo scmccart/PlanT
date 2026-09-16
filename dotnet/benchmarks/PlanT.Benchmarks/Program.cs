@@ -17,5 +17,6 @@ BenchmarkSwitcher
         typeof(CandidateOrderingBenchmarks),
         typeof(CostFunctionBenchmarks),
         typeof(FailureLatencyBenchmarks),
+        typeof(SubstitutionEqualityBenchmarks),
     ])
     .RunAllJoined(BenchmarkConfig.Create(), args);

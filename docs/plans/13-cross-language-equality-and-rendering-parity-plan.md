@@ -91,7 +91,7 @@ same way a corpus change does. Nothing in it can break; no task may add TypeScri
   required-names assertion, then is restored; all four workflows list `fixtures/**`.
   Depends on: Task 1
 
-- [ ] **Task 3: `SubstitutionEqualityBenchmarks` and the pre-fix figures**
+- [x] **Task 3: `SubstitutionEqualityBenchmarks` and the pre-fix figures**
   Add `dotnet/benchmarks/PlanT.Benchmarks/SubstitutionEqualityBenchmarks.cs` with
   `[Params(5, 2000)] ChainLength`, building two independent chains `?v0 ↦ ?v1 ↦ … ↦ tail`
   through `Unifier.Unify` oldest-first (as `benches/substitution_eq.rs` does, and for the same
