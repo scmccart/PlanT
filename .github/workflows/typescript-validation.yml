@@ -7,12 +7,14 @@ on:
     paths:
       - 'typescript/**'
       - 'corpus/**'
+      - 'fixtures/**'
       - '.github/workflows/typescript-validation.yml'
   push:
     branches: [ main ]
     paths:
       - 'typescript/**'
       - 'corpus/**'
+      - 'fixtures/**'
       - '.github/workflows/typescript-validation.yml'
 
 # Ensure only one workflow runs per ref to prevent resource contention

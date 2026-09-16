@@ -68,7 +68,7 @@ same way a corpus change does. Nothing in it can break; no task may add TypeScri
   plan reference ADR-0006; `planner.md` contains the new subsection with the thresholds `1e-4` and
   `1e17` and the exponent style; `CLAUDE.md` names `fixtures/` alongside `docs/` and `corpus/`.
 
-- [ ] **Task 2: The `fixtures/` root folder, the Rust fixture test, and CI path filters**
+- [x] **Task 2: The `fixtures/` root folder, the Rust fixture test, and CI path filters**
   Create `fixtures/README.md` stating the format contract from the design (a case is a name, two
   binding sequences of explicitly typed `{variable, term}` entries, and an `equal` verdict; each
   side is built by unifying the entries in order from the empty substitution through the public

@@ -7,6 +7,7 @@ on:
     paths:
       - 'dotnet/**'
       - 'corpus/**'
+      - 'fixtures/**'
       - '.github/workflows/dotnet-validation.yml'
   workflow_dispatch:
 
