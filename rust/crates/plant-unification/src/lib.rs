@@ -35,5 +35,5 @@ pub mod unify;
 pub use fact::{Fact, GroundFact};
 pub use rename::Renaming;
 pub use substitution::Substitution;
-pub use term::{Constant, FiniteDouble, Symbol, Term, TermError, Variable};
+pub use term::{Constant, FiniteDouble, Symbol, Term, TermError, Variable, fmt_double};
 pub use unify::{unify_facts, unify_terms};

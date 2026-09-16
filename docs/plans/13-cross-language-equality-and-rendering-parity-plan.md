@@ -128,7 +128,7 @@ same way a corpus change does. Nothing in it can break; no task may add TypeScri
   beyond noise; `dotnet format --verify-no-changes` is clean.
   Depends on: Task 2, Task 3
 
-- [ ] **Task 5: Rust `fmt_double` and constant rendering**
+- [x] **Task 5: Rust `fmt_double` and constant rendering**
   Add `pub fn fmt_double(value: f64, f: &mut fmt::Formatter<'_>) -> fmt::Result` to
   `rust/crates/plant-unification/src/term.rs` and re-export it at the crate root, implementing the
   design's algorithm exactly: `NaN` / `Infinity` / `-Infinity` for non-finite input; `0` for zero;

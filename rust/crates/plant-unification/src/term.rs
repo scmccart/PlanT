@@ -81,6 +81,65 @@ impl FiniteDouble {
     }
 }
 
+/// Writes `value` exactly as .NET's `double.ToString(CultureInfo.InvariantCulture)` renders it —
+/// the cross-language rendering rule in `docs/designs/planner.md` ("Substitutions and
+/// Rendering"): plain shortest round-trip decimal for zero and magnitudes in `[1e-4, 1e17)`,
+/// otherwise `1.5E+20` / `1E-05` style, and `NaN` / `Infinity` / `-Infinity` when non-finite.
+///
+/// The exponent is read from Rust's `LowerExp` output rather than computed with `log10`, which
+/// would misclassify values on either side of a power of ten.
+///
+/// # Examples
+///
+/// ```
+/// use std::fmt;
+/// use plant_unification::fmt_double;
+///
+/// struct Rendered(f64);
+///
+/// impl fmt::Display for Rendered {
+///     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+///         fmt_double(self.0, f)
+///     }
+/// }
+///
+/// assert_eq!(Rendered(1.5e20).to_string(), "1.5E+20");
+/// assert_eq!(Rendered(0.00001).to_string(), "1E-05");
+/// assert_eq!(Rendered(4.5).to_string(), "4.5");
+/// assert_eq!(Rendered(f64::NEG_INFINITY).to_string(), "-Infinity");
+/// ```
+///
+/// # Errors
+///
+/// Returns the underlying formatter's error, if any.
+pub fn fmt_double(value: f64, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    if value.is_nan() {
+        return write!(f, "NaN");
+    }
+    if value.is_infinite() {
+        return write!(f, "{}", if value > 0.0 { "Infinity" } else { "-Infinity" });
+    }
+    if value == 0.0 {
+        return write!(f, "0");
+    }
+    // Shortest round-trip mantissa and decimal exponent, e.g. "1.5e20" or "9.99e-5". `LowerExp`
+    // always emits `<mantissa>e<integer>` for a finite non-zero f64; the fallbacks below are
+    // unreachable and exist only so this function has no panic path.
+    let sci = format!("{value:e}");
+    let parsed = sci
+        .split_once('e')
+        .and_then(|(mantissa, exponent)| Some((mantissa, exponent.parse::<i32>().ok()?)));
+    let Some((mantissa, exponent)) = parsed else {
+        return write!(f, "{value}");
+    };
+    if exponent >= 17 || exponent <= -5 {
+        let sign = if exponent < 0 { '-' } else { '+' };
+        write!(f, "{mantissa}E{sign}{:02}", exponent.abs())
+    } else {
+        write!(f, "{value}")
+    }
+}
+
 /// A ground (variable-free) value: a string, an integer, a floating-point number, or a boolean.
 ///
 /// Cross-variant comparisons are never equal and never coerce: `Long(1)`, `Double(1.0)`, and
@@ -185,7 +244,7 @@ impl fmt::Display for Constant {
         match self {
             Self::Str(s) => write!(f, "{s}"),
             Self::Long(l) => write!(f, "{l}"),
-            Self::Double(d) => write!(f, "{}", d.0),
+            Self::Double(d) => fmt_double(d.0, f),
             Self::Bool(b) => write!(f, "{b}"),
         }
     }
@@ -310,7 +369,8 @@ impl fmt::Display for TermError {
                 "symbol must be non-empty and not all whitespace, got {value:?}"
             ),
             Self::NonFiniteDouble { value } => {
-                write!(f, "double constant must be finite, got {value}")
+                write!(f, "double constant must be finite, got ")?;
+                fmt_double(*value, f)
             }
         }
     }
@@ -479,13 +539,94 @@ mod tests {
     #[test]
     fn double_constant_error_names_the_offending_value() {
         let err = Constant::double(f64::INFINITY).unwrap_err();
-        assert!(err.to_string().contains("inf"));
+        assert!(err.to_string().contains("Infinity"));
     }
 
     #[test]
     fn from_i64_and_bool_are_infallible() {
         assert_eq!(Constant::from(42_i64), Constant::Long(42));
         assert_eq!(Constant::from(true), Constant::Bool(true));
+    }
+
+    // --- fmt_double ---
+
+    struct Rendered(f64);
+
+    impl fmt::Display for Rendered {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            fmt_double(self.0, f)
+        }
+    }
+
+    /// Every pair is pinned against .NET 10's `double.ToString(InvariantCulture)` output,
+    /// probed on 2026-09-15 (design 13, "The Rust double formatter" and "Testing Approach").
+    #[test]
+    fn fmt_double_matches_dotnet_invariant_rendering() {
+        let cases: &[(f64, &str)] = &[
+            (1e16, "10000000000000000"),
+            (9.999_999_999_999_998e16, "99999999999999980"),
+            (1e17, "1E+17"),
+            (1.5e20, "1.5E+20"),
+            (1.234_567_890_123_456_8e20, "1.2345678901234568E+20"),
+            (f64::MAX, "1.7976931348623157E+308"),
+            (0.001, "0.001"),
+            (0.0001, "0.0001"),
+            (0.00012, "0.00012"),
+            (9.99e-5, "9.99E-05"),
+            (1e-5, "1E-05"),
+            (1.234e-5, "1.234E-05"),
+            (1e-7, "1E-07"),
+            (2.225_073_858_507_201_4e-308, "2.2250738585072014E-308"),
+            (5e-324, "5E-324"),
+            (0.0, "0"),
+            (-1e17, "-1E+17"),
+            (-1e-5, "-1E-05"),
+            (-0.5, "-0.5"),
+            (123.456, "123.456"),
+            (4.5, "4.5"),
+            (0.1 + 0.2, "0.30000000000000004"),
+            (1.0 / 3.0, "0.3333333333333333"),
+            (123_456_789_012_345.67, "123456789012345.67"),
+            (9_007_199_254_740_992.0, "9007199254740992"),
+            (100.0, "100"),
+            (1e22, "1E+22"),
+            (1e23, "1E+23"),
+            (f64::NAN, "NaN"),
+            (f64::INFINITY, "Infinity"),
+            (f64::NEG_INFINITY, "-Infinity"),
+        ];
+        for (value, expected) in cases {
+            assert_eq!(
+                Rendered(*value).to_string(),
+                *expected,
+                "fmt_double({value:?}) rendered differently from .NET"
+            );
+        }
+    }
+
+    /// `Constant::Double` renders through `fmt_double`: the design's three scenarios (large
+    /// constant in a plan step, small constant, everyday value unchanged).
+    #[test]
+    fn double_constant_display_routes_through_fmt_double() {
+        assert_eq!(Constant::double(1.5e20).unwrap().to_string(), "1.5E+20");
+        assert_eq!(Constant::double(0.00001).unwrap().to_string(), "1E-05");
+        assert_eq!(Constant::double(4.5).unwrap().to_string(), "4.5");
+    }
+
+    #[test]
+    fn non_finite_double_error_message_renders_value_like_dotnet() {
+        assert_eq!(
+            Constant::double(f64::NAN).unwrap_err().to_string(),
+            "double constant must be finite, got NaN"
+        );
+        assert_eq!(
+            Constant::double(f64::INFINITY).unwrap_err().to_string(),
+            "double constant must be finite, got Infinity"
+        );
+        assert_eq!(
+            Constant::double(f64::NEG_INFINITY).unwrap_err().to_string(),
+            "double constant must be finite, got -Infinity"
+        );
     }
 
     // --- Constant: Display ---
