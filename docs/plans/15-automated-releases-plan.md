@@ -110,7 +110,7 @@ to inspect; live verification is the Rollout Checklist.
   `cargo package --workspace --locked` produces three verified `.crate` files at 0.1.0 and the
   packaged `plant-planner` manifest shows `=0.1.0` requirements on its siblings.
 
-- [ ] **Task 4: TypeScript builds an npm package**
+- [x] **Task 4: TypeScript builds an npm package**
   Add `"name": "@scmccart/plant"`, `"version": "0.1.0"`, and `"exports": "./src/mod.ts"` to
   `typescript/deno.json`; add `src/mod.ts` exporting the `unification`, `factStore`, and `planner`
   namespaces; add `build_npm.ts` (dnt, entry `./src/mod.ts`, ESM only, no shims, type-check on,

@@ -55,3 +55,6 @@ jobs:
 
       - name: Run lint
         run: deno lint
+
+      - name: Build npm package
+        run: deno run -A build_npm.ts
