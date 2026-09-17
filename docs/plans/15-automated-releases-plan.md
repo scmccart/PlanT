@@ -90,7 +90,7 @@ to inspect; live verification is the Rollout Checklist.
   default `Revert "…"` title, and `check-title` satisfies the `CONTRIBUTING.md` scenarios
   *Invalid title* and *Scoped title*.
 
-- [ ] **Task 2: .NET declares its version once**
+- [x] **Task 2: .NET declares its version once**
   Move `<VersionPrefix>0.1.0</VersionPrefix>` into `dotnet/Directory.Build.props` and delete it
   from the three csproj files. In `dotnet-validation.yml`, add a step that fails, naming the file,
   if any project under `dotnet/src` declares `Version`, `VersionPrefix`, or `PackageVersion`; and

@@ -47,7 +47,29 @@ jobs:
         with:
           # Fetch full history for better diff analysis
           fetch-depth: 0
-          
+
+      - name: Check for version overrides
+        run: |
+          # Every package takes its version from dotnet/Directory.Build.props (Epic 15). A project
+          # that declares its own version would ship out of step with the rest of the release, so
+          # this fails the build and names the file rather than letting a silent override through.
+          # The file list goes straight from `find` into `grep` via -exec: piping it through
+          # `xargs` would word-split a path containing a space and let the override through.
+          if [ "$(find src -name '*.csproj' | wc -l)" -eq 0 ]; then
+            echo "::error::No .csproj files found under dotnet/src - the version override check is looking in the wrong place."
+            exit 1
+          fi
+          offenders=$(find src -name '*.csproj' -exec grep -lE '<(Version|VersionPrefix|PackageVersion)([[:space:]]|>|/)' {} + | sort || true)
+          if [ -n "$offenders" ]; then
+            echo "$offenders" | while IFS= read -r file; do
+              echo "::error file=dotnet/$file::dotnet/$file declares its own version; the only .NET version declaration is dotnet/Directory.Build.props."
+              echo "Version override in dotnet/$file:"
+              grep -nE '<(Version|VersionPrefix|PackageVersion)([[:space:]]|>|/)' "$file"
+            done
+            exit 1
+          fi
+          echo "No project under dotnet/src declares its own version."
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
@@ -206,9 +228,24 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           
+      - name: Read version declaration
+        id: version
+        run: |
+          # dotnet/Directory.Build.props is the single .NET version declaration (Epic 15); reading
+          # it through MSBuild rather than matching text keeps this step in line with whatever the
+          # release tool writes there. An empty read means the declaration moved or broke, which
+          # would otherwise produce packages with no version prefix at all.
+          VERSION_PREFIX="$(dotnet msbuild Directory.Build.props -getProperty:VersionPrefix)"
+          if [ -z "$VERSION_PREFIX" ]; then
+            echo "::error file=dotnet/Directory.Build.props::Could not read VersionPrefix from dotnet/Directory.Build.props."
+            exit 1
+          fi
+          echo "Version prefix: $VERSION_PREFIX"
+          echo "version-prefix=$VERSION_PREFIX" >> "$GITHUB_OUTPUT"
+
       - name: Restore dependencies
         run: dotnet restore ${{ env.SOLUTION_PATH }}
-        
+
       - name: Create prerelease package
         run: |
           # Generate a unique prerelease version using PR number and short SHA
@@ -257,7 +294,7 @@ jobs:
             Prerelease versions of these packages have been published to GitHub Packages!
 
             **Packages**: `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files`
-            **Version**: `0.1.0-pr${{ github.event.number }}-${{ github.sha }}` (first 7 chars)
+            **Version**: `${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-${{ github.sha }}` (first 7 chars)
 
             ### To test this prerelease:
 
@@ -268,9 +305,9 @@ jobs:
 
             2. Install whichever package(s) you need:
                ```bash
-               dotnet add package PlanT --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
-               dotnet add package PlanT.Storage --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
-               dotnet add package PlanT.Storage.Files --version "0.1.0-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT.Storage --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package PlanT.Storage.Files --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
                ```
 
       - name: Upload package artifacts

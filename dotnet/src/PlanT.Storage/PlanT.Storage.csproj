@@ -6,7 +6,6 @@
 
   <PropertyGroup Label="Package">
     <PackageId>PlanT.Storage</PackageId>
-    <VersionPrefix>0.1.0</VersionPrefix>
     <Description>Storage port for PlanT: the IStateStore contract, the documented state serialization format, and the in-memory reference implementation. Zero package dependencies.</Description>
     <PackageTags>planning;goap;strips;ai;game-ai;storage;persistence</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
