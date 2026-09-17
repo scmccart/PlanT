@@ -1,6 +1,5 @@
 using System.Linq;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 using PlanT.ScenarioTests;
 using PlanT.Terms;
@@ -116,7 +115,7 @@ public class SubstitutionEqualityFixtureTests
             Assert.True(entry.Term is not null, $"case '{caseName}', {side}[{index}]: 'term' is missing");
 
             var variable = new Variable(entry.Variable);
-            var term = ToTerm(caseName, side, index, entry.Term);
+            var term = ToTerm(caseName, side, index, entry.Term.Value);
             var extended = Unifier.Unify(variable, term, theta);
             Assert.True(
                 extended is not null,
@@ -127,45 +126,32 @@ public class SubstitutionEqualityFixtureTests
         return theta;
     }
 
-    /// <summary>An explicitly typed term (<c>fixtures/README.md</c>, "Entry shape"): exactly one of the five keys.</summary>
-    private static Term ToTerm(string caseName, string side, int index, TermDto dto)
+    /// <summary>
+    /// An explicitly typed term (<c>fixtures/README.md</c>, "Entry shape"): an object with exactly
+    /// one of the five keys, whose value has the key's type. Read from the raw element rather than
+    /// a typed DTO so that a JSON <c>null</c> or a value of the wrong kind is rejected instead of
+    /// being mistaken for an absent key — the shape serde's tagged enum enforces in the Rust runner.
+    /// </summary>
+    private static Term ToTerm(string caseName, string side, int index, JsonElement dto)
     {
-        var populated = 0;
-        Term? term = null;
-
-        if (dto.Variable is not null)
-        {
-            populated++;
-            term = new Variable(dto.Variable);
-        }
-
-        if (dto.StringValue is not null)
-        {
-            populated++;
-            term = Constant.Of(dto.StringValue);
-        }
-
-        if (dto.LongValue is { } longValue)
-        {
-            populated++;
-            term = Constant.Of(longValue);
-        }
-
-        if (dto.DoubleValue is { } doubleValue)
-        {
-            populated++;
-            term = Constant.Of(doubleValue);
-        }
-
-        if (dto.BoolValue is { } boolValue)
-        {
-            populated++;
-            term = Constant.Of(boolValue);
-        }
-
+        var where = $"case '{caseName}', {side}[{index}]";
         Assert.True(
-            populated == 1 && term is not null,
-            $"case '{caseName}', {side}[{index}]: a term must have exactly one of variable/string/long/double/bool, found {populated}");
+            dto.ValueKind == JsonValueKind.Object && dto.EnumerateObject().Count() == 1,
+            $"{where}: a term must be an object with exactly one of variable/string/long/double/bool");
+
+        var property = dto.EnumerateObject().Single();
+        var value = property.Value;
+        Term? term = property.Name switch
+        {
+            "variable" when value.ValueKind == JsonValueKind.String => new Variable(value.GetString()!),
+            "string" when value.ValueKind == JsonValueKind.String => Constant.Of(value.GetString()!),
+            "long" when value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var longValue) => Constant.Of(longValue),
+            "double" when value.ValueKind == JsonValueKind.Number => Constant.Of(value.GetDouble()),
+            "bool" when value.ValueKind is JsonValueKind.True or JsonValueKind.False => Constant.Of(value.GetBoolean()),
+            _ => null,
+        };
+
+        Assert.True(term is not null, $"{where}: term key '{property.Name}' has no {property.Name}-typed value ({value.ValueKind})");
         return term;
     }
 
@@ -189,23 +175,6 @@ public class SubstitutionEqualityFixtureTests
     {
         public string? Variable { get; set; }
 
-        public TermDto? Term { get; set; }
-    }
-
-    private sealed class TermDto
-    {
-        public string? Variable { get; set; }
-
-        [JsonPropertyName("string")]
-        public string? StringValue { get; set; }
-
-        [JsonPropertyName("long")]
-        public long? LongValue { get; set; }
-
-        [JsonPropertyName("double")]
-        public double? DoubleValue { get; set; }
-
-        [JsonPropertyName("bool")]
-        public bool? BoolValue { get; set; }
+        public JsonElement? Term { get; set; }
     }
 }

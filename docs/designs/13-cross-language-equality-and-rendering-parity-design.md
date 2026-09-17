@@ -66,7 +66,8 @@
 | `.github/workflows/dotnet-ci.yml`, `dotnet-validation.yml`, `rust-validation.yml`, `typescript-validation.yml` | `fixtures/**` added to each path filter, mirroring `corpus/**`. |
 | `CLAUDE.md` | Repository Layout gains the `fixtures/` line; the "only shared inputs are `docs/` and `corpus/`" sentence is amended. |
 
-Cross-cutting: no new package dependencies in either language. The .NET change is
+Cross-cutting: no new runtime dependencies in either language (the Rust fixture test adds
+`serde` and `serde_json` to the unification crate as dev-dependencies only). The .NET change is
 binary-compatible (no signature changes) but **behavior-changing for consumers keyed on
 substitutions** — ADR-0006 records this. Rust's public surface gains one function
 (`plant_unification::fmt_double`); nothing is removed.
