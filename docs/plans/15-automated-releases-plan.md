@@ -72,7 +72,7 @@ to inspect; live verification is the Rollout Checklist.
 
 ## Task List
 
-- [ ] **Task 1: Release tool skeleton and the PR title check**
+- [x] **Task 1: Release tool skeleton and the PR title check**
   Create `tools/release/` (own `deno.json` with the same fmt/lint settings as `typescript/`,
   `main.ts`, `src/core/`, `src/shell/`, `tests/`) with `core/result.ts` (`Result<T>`),
   `core/errors.ts` (`ReleaseError`, starting with `InvalidTitle` and `InvalidVersion`),
