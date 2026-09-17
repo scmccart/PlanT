@@ -48,10 +48,18 @@ public sealed class NodesExpandedDiagnoser : IDiagnoser
     /// <inheritdoc/>
     public IEnumerable<Metric> ProcessResults(DiagnoserResults results)
     {
+        // A class marked [NoNodesExpanded] runs no planner (Epic 13's SubstitutionEqualityBenchmarks)
+        // and legitimately has no data: yield no metric, and the column renders N/A.
+        if (results.BenchmarkCase.Descriptor.Type.IsDefined(typeof(NoNodesExpandedAttribute), inherit: false))
+        {
+            yield break;
+        }
+
         // Design's Error Handling Strategy: fail loudly rather than silently omitting the metric.
-        // Every benchmark class's [GlobalSetup] unconditionally calls NodesExpandedColumn.Record
-        // (after a successful probe, or throws before reaching it) for every case it runs, so a
-        // miss here means that contract broke, not that the case legitimately has no data.
+        // Every unmarked benchmark class's [GlobalSetup] unconditionally calls
+        // NodesExpandedColumn.Record (after a successful probe, or throws before reaching it) for
+        // every case it runs, so a miss here means that contract broke, not that the case
+        // legitimately has no data.
         if (!NodesExpandedColumn.TryGetNodesExpanded(results.BenchmarkCase, out var nodesExpanded))
         {
             throw new InvalidOperationException(

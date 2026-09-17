@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/02-fact-store.md`](../epics/02-fact-store.md)
 > **Design**: [`docs/designs/02-fact-store-design.md`](../designs/02-fact-store-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-plan.md) — `QueryMatch.Bindings` equality
 
 ---
 

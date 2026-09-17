@@ -7,12 +7,14 @@ on:
     paths:
       - 'rust/**'
       - 'corpus/**'
+      - 'fixtures/**'
       - '.github/workflows/rust-validation.yml'
   push:
     branches: [ main ]
     paths:
       - 'rust/**'
       - 'corpus/**'
+      - 'fixtures/**'
       - '.github/workflows/rust-validation.yml'
 
 # Ensure only one workflow runs per ref to prevent resource contention

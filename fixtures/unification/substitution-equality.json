@@ -1,0 +1,749 @@
+{
+  "cases": [
+    {
+      "name": "different-shape-same-resolution",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "variable": "y"
+          }
+        },
+        {
+          "variable": "y",
+          "term": {
+            "string": "a"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "y",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "x",
+          "term": {
+            "variable": "y"
+          }
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "same-bindings-different-order",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "y",
+          "term": {
+            "string": "b"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "y",
+          "term": {
+            "string": "b"
+          }
+        },
+        {
+          "variable": "x",
+          "term": {
+            "string": "a"
+          }
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "different-variable-sets",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "y",
+          "term": {
+            "string": "b"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "x",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "z",
+          "term": {
+            "string": "b"
+          }
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "unbound-terminals-differ",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "variable": "y"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "x",
+          "term": {
+            "variable": "z"
+          }
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "bound-versus-empty",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "variable": "y"
+          }
+        }
+      ],
+      "right": [],
+      "equal": false
+    },
+    {
+      "name": "long-chain-different-shapes",
+      "left": [
+        {
+          "variable": "v0",
+          "term": {
+            "variable": "v1"
+          }
+        },
+        {
+          "variable": "v1",
+          "term": {
+            "variable": "v2"
+          }
+        },
+        {
+          "variable": "v2",
+          "term": {
+            "variable": "v3"
+          }
+        },
+        {
+          "variable": "v3",
+          "term": {
+            "variable": "v4"
+          }
+        },
+        {
+          "variable": "v4",
+          "term": {
+            "variable": "v5"
+          }
+        },
+        {
+          "variable": "v5",
+          "term": {
+            "variable": "v6"
+          }
+        },
+        {
+          "variable": "v6",
+          "term": {
+            "variable": "v7"
+          }
+        },
+        {
+          "variable": "v7",
+          "term": {
+            "variable": "v8"
+          }
+        },
+        {
+          "variable": "v8",
+          "term": {
+            "variable": "v9"
+          }
+        },
+        {
+          "variable": "v9",
+          "term": {
+            "variable": "v10"
+          }
+        },
+        {
+          "variable": "v10",
+          "term": {
+            "variable": "v11"
+          }
+        },
+        {
+          "variable": "v11",
+          "term": {
+            "variable": "v12"
+          }
+        },
+        {
+          "variable": "v12",
+          "term": {
+            "variable": "v13"
+          }
+        },
+        {
+          "variable": "v13",
+          "term": {
+            "variable": "v14"
+          }
+        },
+        {
+          "variable": "v14",
+          "term": {
+            "variable": "v15"
+          }
+        },
+        {
+          "variable": "v15",
+          "term": {
+            "variable": "v16"
+          }
+        },
+        {
+          "variable": "v16",
+          "term": {
+            "variable": "v17"
+          }
+        },
+        {
+          "variable": "v17",
+          "term": {
+            "variable": "v18"
+          }
+        },
+        {
+          "variable": "v18",
+          "term": {
+            "variable": "v19"
+          }
+        },
+        {
+          "variable": "v19",
+          "term": {
+            "variable": "v20"
+          }
+        },
+        {
+          "variable": "v20",
+          "term": {
+            "variable": "v21"
+          }
+        },
+        {
+          "variable": "v21",
+          "term": {
+            "variable": "v22"
+          }
+        },
+        {
+          "variable": "v22",
+          "term": {
+            "variable": "v23"
+          }
+        },
+        {
+          "variable": "v23",
+          "term": {
+            "variable": "v24"
+          }
+        },
+        {
+          "variable": "v24",
+          "term": {
+            "variable": "v25"
+          }
+        },
+        {
+          "variable": "v25",
+          "term": {
+            "variable": "v26"
+          }
+        },
+        {
+          "variable": "v26",
+          "term": {
+            "variable": "v27"
+          }
+        },
+        {
+          "variable": "v27",
+          "term": {
+            "variable": "v28"
+          }
+        },
+        {
+          "variable": "v28",
+          "term": {
+            "variable": "v29"
+          }
+        },
+        {
+          "variable": "v29",
+          "term": {
+            "variable": "v30"
+          }
+        },
+        {
+          "variable": "v30",
+          "term": {
+            "variable": "v31"
+          }
+        },
+        {
+          "variable": "v31",
+          "term": {
+            "variable": "v32"
+          }
+        },
+        {
+          "variable": "v32",
+          "term": {
+            "variable": "v33"
+          }
+        },
+        {
+          "variable": "v33",
+          "term": {
+            "variable": "v34"
+          }
+        },
+        {
+          "variable": "v34",
+          "term": {
+            "variable": "v35"
+          }
+        },
+        {
+          "variable": "v35",
+          "term": {
+            "variable": "v36"
+          }
+        },
+        {
+          "variable": "v36",
+          "term": {
+            "variable": "v37"
+          }
+        },
+        {
+          "variable": "v37",
+          "term": {
+            "variable": "v38"
+          }
+        },
+        {
+          "variable": "v38",
+          "term": {
+            "variable": "v39"
+          }
+        },
+        {
+          "variable": "v39",
+          "term": {
+            "string": "a"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "v0",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v1",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v2",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v3",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v4",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v5",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v6",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v7",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v8",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v9",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v10",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v11",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v12",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v13",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v14",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v15",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v16",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v17",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v18",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v19",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v20",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v21",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v22",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v23",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v24",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v25",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v26",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v27",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v28",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v29",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v30",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v31",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v32",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v33",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v34",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v35",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v36",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v37",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v38",
+          "term": {
+            "string": "a"
+          }
+        },
+        {
+          "variable": "v39",
+          "term": {
+            "string": "a"
+          }
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "different-constants",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "string": "a"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "x",
+          "term": {
+            "string": "b"
+          }
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "same-unbound-terminal-through-different-chains",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "variable": "z"
+          }
+        },
+        {
+          "variable": "y",
+          "term": {
+            "variable": "z"
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "x",
+          "term": {
+            "variable": "y"
+          }
+        },
+        {
+          "variable": "y",
+          "term": {
+            "variable": "z"
+          }
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "typed-constants-agree",
+      "left": [
+        {
+          "variable": "n",
+          "term": {
+            "variable": "m"
+          }
+        },
+        {
+          "variable": "m",
+          "term": {
+            "long": 42
+          }
+        },
+        {
+          "variable": "d",
+          "term": {
+            "double": 4.5
+          }
+        },
+        {
+          "variable": "b",
+          "term": {
+            "bool": true
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "m",
+          "term": {
+            "long": 42
+          }
+        },
+        {
+          "variable": "n",
+          "term": {
+            "variable": "m"
+          }
+        },
+        {
+          "variable": "b",
+          "term": {
+            "bool": true
+          }
+        },
+        {
+          "variable": "d",
+          "term": {
+            "double": 4.5
+          }
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "long-versus-double-differ",
+      "left": [
+        {
+          "variable": "x",
+          "term": {
+            "long": 42
+          }
+        }
+      ],
+      "right": [
+        {
+          "variable": "x",
+          "term": {
+            "double": 42.0
+          }
+        }
+      ],
+      "equal": false
+    }
+  ]
+}

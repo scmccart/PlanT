@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/12-post-port-hardening.md`](../epics/12-post-port-hardening.md)
 > **Design**: [`docs/designs/12-post-port-hardening-design.md`](../designs/12-post-port-hardening-design.md)
 > **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-plan.md) — `Constant::Double` rendering
 > **Supersedes**: [`docs/plans/03-operator-schemas-and-goals-plan.md`](03-operator-schemas-and-goals-plan.md) (registration validation), [`docs/plans/06-scenario-test-corpus-plan.md`](06-scenario-test-corpus-plan.md) (corpus format and coverage), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (the `Constant::Double` representation and the three marked hot paths)
 
 ---

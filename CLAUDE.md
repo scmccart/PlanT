@@ -41,7 +41,7 @@ Reason about planner behavior by executing, not by speculating in prose:
 
 ## Architecture Constraints
 
-Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/` and `corpus/`.
+Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/`, `corpus/`, and `fixtures/`.
 
 Code architecture follows the three reference patterns, translated into each language's own idiom:
 
@@ -60,6 +60,7 @@ One repository hosts every implementation:
 - `rust/` — Cargo workspace with the complete Epic 01–06 port: `crates/plant-unification`, `crates/plant-fact-store`, `crates/plant-planner`, mirroring the C# layering, plus a corpus conformance test harness passing the full shared scenario corpus. Packaging/publishing, persistent storage, and benchmarking analogs (the Epic 07–09 equivalents) remain future epics.
 - `typescript/` — Deno skeleton: `src/unification`, `src/fact_store`, `src/planner`, `tests/`. Awaiting its port epic.
 - `corpus/` — the shared scenario corpus (`FORMAT.md` plus `Bindings/`, `Domains/`, `Failures/`, `Soundness/`, `Validation/`), the single behavioral truth every language's tests run against.
+- `fixtures/` — shared, language-neutral unit-test data below the scenario level (`README.md` plus `unification/`), pinning contracts such as substitution equality (ADR-0006); every language's unit tests consume it.
 - `docs/` — the shared design contract (ADRs, design docs, epics, plans, theory references) at the repo root, read by all three implementations.
 
 ## Build, Test, Format
@@ -93,7 +94,7 @@ deno fmt --check
 deno lint
 ```
 
-Per-language CI (`.github/workflows/dotnet-*.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**` and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` change triggers all three.
+Per-language CI (`.github/workflows/dotnet-*.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**`, `fixtures/**`, and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` or `fixtures/` change triggers all three.
 
 ## Agent Routing
 

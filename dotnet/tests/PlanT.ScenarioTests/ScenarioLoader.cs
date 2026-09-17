@@ -23,8 +23,9 @@ internal static class ScenarioLoader
     // ignored — a silently-dropped field would be a coverage hole nobody notices. Case-sensitive
     // camelCase matches every property name in the design's JSON example exactly. A duplicate
     // property is rejected too, rather than letting the last value win, which matches serde's
-    // derived deserialization in the Rust runner.
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    // derived deserialization in the Rust runner. Shared with the fixture tests in PlanT.Tests,
+    // whose JSON follows the same rules.
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = false,

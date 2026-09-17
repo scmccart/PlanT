@@ -227,4 +227,99 @@ public class SubstitutionTests
     {
         Assert.Equal(Substitution.Empty, Substitution.Empty);
     }
+
+    // --- Walked-resolution equality (ADR-0006, Epic 13) ---
+
+    [Fact]
+    public void DifferentChainShapes_SameResolution_AreEqualWithSameHash()
+    {
+        var x = new Variable("x");
+        var y = new Variable("y");
+        var a = Constant.Of("a");
+
+        // Built through the unifier, as the fixture does: the shape is a consequence of order.
+        // {?x ↦ ?y, ?y ↦ a}
+        var chained = Unifier.Unify(y, a, Unifier.Unify(x, y, Substitution.Empty)!)!;
+        // {?x ↦ a, ?y ↦ a}
+        var direct = Unifier.Unify(x, y, Unifier.Unify(y, a, Substitution.Empty)!)!;
+
+        Assert.Equal(chained, direct);
+        Assert.Equal(chained.GetHashCode(), direct.GetHashCode());
+        Assert.True(chained == direct);
+    }
+
+    [Fact]
+    public void ChainsEndingInDifferentUnboundVariables_AreNotEqual()
+    {
+        var x = new Variable("x");
+
+        var toY = Substitution.Empty.Bind(x, new Variable("y"));
+        var toZ = Substitution.Empty.Bind(x, new Variable("z"));
+
+        Assert.NotEqual(toY, toZ);
+        Assert.True(toY != toZ);
+    }
+
+    [Fact]
+    public void BoundVariable_VersusEmpty_AreNotEqual()
+    {
+        var bound = Substitution.Empty.Bind(new Variable("x"), new Variable("y"));
+
+        Assert.NotEqual(bound, Substitution.Empty);
+        Assert.NotEqual(Substitution.Empty, bound);
+    }
+
+    [Fact]
+    public void DifferentVariableSets_AreNotEqual()
+    {
+        var a = Constant.Of("a");
+
+        var bindsX = Substitution.Empty.Bind(new Variable("x"), a);
+        var bindsY = Substitution.Empty.Bind(new Variable("y"), a);
+
+        Assert.NotEqual(bindsX, bindsY);
+    }
+
+    [Fact]
+    public void AboveTheMemoizationThreshold_SingleChainAndDirectBindings_AreEqualWithSameHash()
+    {
+        var (chain, direct) = BuildLongShapes(length: 40, terminal: Constant.Of("a"));
+
+        Assert.Equal(chain, direct);
+        Assert.Equal(direct, chain);
+        Assert.Equal(chain.GetHashCode(), direct.GetHashCode());
+    }
+
+    [Fact]
+    public void AboveTheMemoizationThreshold_DifferingOnlyAtTheLastFrame_AreNotEqual()
+    {
+        var (chainToA, _) = BuildLongShapes(length: 40, terminal: Constant.Of("a"));
+        var (chainToB, _) = BuildLongShapes(length: 40, terminal: Constant.Of("b"));
+
+        // Identical chains except ?v39's own binding, yet every one of the forty keys resolves to a
+        // on one side and b on the other — the memoized pass must see the difference through the
+        // shared prefix.
+        Assert.NotEqual(chainToA, chainToB);
+        Assert.NotEqual(chainToB, chainToA);
+    }
+
+    /// <summary>
+    /// Builds the two shapes the fixture's <c>long-chain-different-shapes</c> case uses, at a size
+    /// above <c>Substitution.ResolutionCacheThreshold</c> so both take the memoized path: one side
+    /// the single chain <c>?v0 ↦ ?v1 ↦ … ↦ terminal</c>, the other every <c>?vi ↦ terminal</c>.
+    /// </summary>
+    private static (Substitution Chain, Substitution Direct) BuildLongShapes(int length, Constant terminal)
+    {
+        var variables = Enumerable.Range(0, length).Select(static i => new Variable($"v{i}")).ToArray();
+
+        var chain = Substitution.Empty;
+        var direct = Substitution.Empty;
+        for (var i = 0; i < length; i++)
+        {
+            chain = chain.Bind(variables[i], i + 1 < length ? variables[i + 1] : terminal);
+            direct = direct.Bind(variables[i], terminal);
+        }
+
+        return (chain, direct);
+    }
 }

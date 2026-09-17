@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/11-rust-port.md`](../epics/11-rust-port.md)
 > **Status**: Implemented
 > **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-design.md) — the `Constant::Double` representation and the three marked hot paths
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-design.md) — `Cost` and `CostError` rendering
 > **Date**: 2026-08-02
 
 ---

@@ -4,6 +4,7 @@
 > **Design**: [`docs/designs/11-rust-port-design.md`](../designs/11-rust-port-design.md)
 > **Status**: Implemented
 > **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-plan.md) — the `Constant::Double` representation and the three marked hot paths
+> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-plan.md) — `Cost` and `CostError` rendering
 
 ---
 

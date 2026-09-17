@@ -7,6 +7,8 @@
 
 use std::fmt;
 
+use plant_unification::fmt_double;
+
 /// A validated cost amount: always finite and non-negative.
 ///
 /// `Cost` is `Copy` — it is a single validated `f64`, cheap to pass by value everywhere the A*
@@ -77,7 +79,7 @@ impl std::hash::Hash for Cost {
 
 impl fmt::Display for Cost {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
+        fmt_double(self.0, f)
     }
 }
 
@@ -117,10 +119,9 @@ impl fmt::Display for CostError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Invalid { value } => {
-                write!(
-                    f,
-                    "cost value must be finite and non-negative; got '{value}'"
-                )
+                write!(f, "cost value must be finite and non-negative; got '")?;
+                fmt_double(*value, f)?;
+                write!(f, "'")
             }
         }
     }
@@ -284,5 +285,24 @@ mod tests {
     #[test]
     fn display_renders_the_value() {
         assert_eq!(Cost::new(4.5).unwrap().to_string(), "4.5");
+    }
+
+    // --- rendering parity with .NET (routes through `fmt_double`) ---
+
+    #[test]
+    fn display_renders_values_in_dotnet_form() {
+        for (value, expected) in [(7.0, "7"), (1e17, "1E+17")] {
+            assert_eq!(Cost::new(value).unwrap().to_string(), expected);
+        }
+    }
+
+    #[test]
+    fn invalid_error_message_renders_rejected_value_in_dotnet_form() {
+        for (value, expected) in [(-1.0, "-1"), (f64::NAN, "NaN"), (f64::INFINITY, "Infinity")] {
+            assert_eq!(
+                Cost::new(value).unwrap_err().to_string(),
+                format!("cost value must be finite and non-negative; got '{expected}'")
+            );
+        }
     }
 }
