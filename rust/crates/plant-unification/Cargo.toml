@@ -3,7 +3,9 @@ name = "plant-unification"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Unification engine over flat terms: the shared core of PlanT's fact store and planner."
 
 [lints]
 workspace = true

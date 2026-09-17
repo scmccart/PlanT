@@ -100,7 +100,7 @@ to inspect; live verification is the Rollout Checklist.
   `VersionPrefix` (`versioning.md` scenario *Override added*) and passes on the real tree, and the
   prerelease step's version expression matches scenario *PR prerelease*.
 
-- [ ] **Task 3: Rust workspace packages cleanly**
+- [x] **Task 3: Rust workspace packages cleanly**
   In `rust/Cargo.toml` drop `publish = false`, add `license` and `repository` to
   `[workspace.package]`, and add `plant-unification` and `plant-fact-store` to
   `[workspace.dependencies]` with `path` and `version = "=0.1.0"`. In each crate, remove

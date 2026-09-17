@@ -45,13 +45,16 @@ jobs:
           components: rustfmt, clippy
 
       - name: Build workspace
-        run: cargo build --workspace
+        run: cargo build --workspace --locked
 
       - name: Run tests
-        run: cargo test --workspace
+        run: cargo test --workspace --locked
 
       - name: Run clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Check formatting
         run: cargo fmt --all --check
+
+      - name: Package crates
+        run: cargo package --workspace --locked

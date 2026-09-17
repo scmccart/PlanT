@@ -10,7 +10,8 @@ members = [
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-publish = false
+license = "MIT"
+repository = "https://github.com/scmccart/PlanT"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -20,6 +21,8 @@ missing_docs = "warn"
 pedantic = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
+plant-unification = { path = "crates/plant-unification", version = "=0.1.0" }
+plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libtest-mimic = "0.7"
