@@ -62,8 +62,13 @@ so nothing in it can break, and no task may add TypeScript work.
 nodes-expanded count may exceed the figure the design's Performance Budget records for it —
 `survival-agent` 164, `blocks-world-sussman` 12, `blocks-world-stack` 9,
 `standardize-apart-collision` 7, and its Task 1 baseline for every other scenario. Sussman's
-11 → 12 is the one rise the design sanctions; anything beyond these figures is a regression. This is
-a Done criterion of the tasks that change behavior, and the subject of Task 8.
+11 → 12 is the one rise the design sanctions; anything beyond these figures is a regression.
+
+**One sanctioned transient**: the discharge rule alone, with positional selection still in place,
+puts `blocks-world-sussman` at **13**; the consumer-first selection rule brings it to 12. Tasks 2
+and 4 are therefore held to 13 for that one scenario, and the figures above bind in full from
+Tasks 3 and 5 onward. Every other scenario holds to the figures above throughout. This is a Done
+criterion of the tasks that change behavior, and the subject of Task 8.
 
 ---
 
@@ -101,7 +106,8 @@ a Done criterion of the tasks that change behavior, and the subject of Task 8.
   destroy the only plan"); the `Refresh(?x)` domain with goal `[q(a), p(a)]` returns the single-step
   plan `Refresh(a)` at cost 1 ("An instance that re-adds what it deletes is not pruned"); every
   existing corpus scenario passes with its current expectation, and none exceeds the node-count
-  figures in Verification Gates.
+  figures in Verification Gates, reading `blocks-world-sussman` against the sanctioned transient
+  of 13 rather than 12.
 
 - [ ] **Task 3: Rust — consumer-first selection, the opt-in option, and canonical diagnostics**
   Replace positional tie-breaking with the design's rule: among conditions tied for the fewest
@@ -119,7 +125,8 @@ a Done criterion of the tasks that change behavior, and the subject of Task 8.
   ("The option recovers a plan the default rule misses"); a bound-tripped failure reports the same
   `closest_goal_set` for both goal orders ("Two goal orders produce identical diagnostics"); the
   tables are built once per call, not per node; every existing corpus scenario passes with its
-  current expectation and none exceeds the node-count figures in Verification Gates.
+  current expectation and none exceeds the node-count figures in Verification Gates, including
+  `blocks-world-sussman` at 12 — the transient Task 2 allowed is closed by this task.
 
 - [ ] **Task 4: .NET — the discharge rule, the clobber inputs, and the canonical condition order**
   Mirror Task 2 in `PlanT.Planning.Planner`: the same canonical order over `Fact`, the same free
@@ -132,7 +139,8 @@ a Done criterion of the tasks that change behavior, and the subject of Task 8.
   Depends on: Task 2
   Done: the four Task 2 Done criteria hold identically in .NET; `PlannerGuidanceTests`' `AchieveBoth`
   case asserts a single-step, cost-1 plan; every corpus scenario passes with its current expectation
-  and none exceeds the node-count figures in Verification Gates. Any scenario whose plan does change may change only to a cheaper
+  and none exceeds the node-count figures in Verification Gates, reading `blocks-world-sussman`
+  against the sanctioned transient of 13 rather than 12. Any scenario whose plan does change may change only to a cheaper
   valid plan, or to a different equally-cheap valid plan, and the change is written into that
   scenario's description with its reason (design Open Question 3).
 
