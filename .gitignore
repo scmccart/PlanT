@@ -15,6 +15,10 @@ typescript/npm/
 .claude/*
 !.claude/agents/
 
+# The same local state appears under a language folder (or any other subdirectory)
+# whenever a session's shell has run from there; never checked in
+**/.claude/*
+
 # Claude Code sandbox mount masks — device nodes visible only inside agent
 # sessions, never real files; ignored so session git status stays clean
 /.bash_profile
@@ -27,3 +31,6 @@ typescript/npm/
 /.ripgreprc
 /.zprofile
 /.zshrc
+
+# ...and the same mount mask under any subdirectory a session has run from
+**/.mcp.json

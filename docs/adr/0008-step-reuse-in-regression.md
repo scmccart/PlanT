@@ -1,0 +1,181 @@
+# 8. Step reuse in regression, with reuse-aware condition selection
+
+Date: 2026-09-17
+
+## Status
+
+Proposed
+
+## Context
+
+PlanT's planner is a lifted regressive A\* search over goal sets ([ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md)).
+A regress move unifies one selected open condition with an operator's add effect, replaces that
+condition with the operator's preconditions, and prepends the instance to the plan. Two properties
+of that move, both from the shared design and therefore present in every port, make the planner
+fail on problems it should solve.
+
+**A regress discharges only the selected condition.** If the chosen instance's add list also
+achieves another open condition, that other condition survives and must be achieved again, by a
+second instance. In the woodcutter domain — `GetAxe` (cost 2), `ChopLog(?tree)` (cost 4; adds
+`log(?tree)` and `felled(?tree)`, deletes `mature(?tree)`), `MakeFirewood(?log)` (cost 1), with 20
+mature trees — the goal `[hasFirewood, felled(tree7)]` returns `SearchExhausted` after three node
+expansions, measured against the Rust implementation. The three-step plan
+`GetAxe, ChopLog(tree7), MakeFirewood(tree7)` is valid and unreachable: `ChopLog(tree7)` achieves
+both `log(?log)` and `felled(tree7)`, but only one of them is discharged, so a second `ChopLog` is
+forced and the clobber check — correctly — prunes it, because its delete `mature(?tree)` unifies
+with the protected `mature(tree7)`.
+
+**Which condition is selected decides whether reuse can fire at all.** The first-regressed
+condition's achiever becomes the *last* step of the plan. Selection is fewest-candidates-first with
+ties broken toward the first condition in the open list, so the order a host writes its goal in
+decides the answer: `[hasFirewood, felled(tree7)]` and `[felled(tree7), hasFirewood]` are the same
+goal, and only one of them can reach the three-step plan. A guarantee that depends on goal-list
+order is not a guarantee.
+
+The existing design acknowledged the first property only indirectly — a heuristic footnote about
+`h` being "not strictly admissible when one operator achieves several conditions at once", and a
+.NET test comment about the planner not "recognizing reuse". The corpus pinned neither case.
+
+Changing how a regress transforms a search node is an algorithm change, which under
+[ADR-0004](0004-multi-language-implementations-in-one-repository.md) must be decided once for every
+implementation rather than per port. The design work is
+[Epic 14's design](../designs/14-regression-completeness-step-reuse-design.md); every claim below
+was measured by running the rules against the Rust implementation rather than argued in prose, per
+the repository's think-in-code rule.
+
+The alternatives weighed, each rejected on evidence:
+
+1. **Greedy discharge** — discharge every open condition the instance's add list unifies with, in
+   one child. Simplest and cheapest, and it *introduces a new completeness loss*: with `Make(?y)`
+   adding `p(?y)` and `q(?y)`, precondition `ready(?y)`, a state holding `ready(b)` and `q(a)`, the
+   goal `[p(?x), q(a)]` goes from returning `Make(b)` to `SearchExhausted`, because discharging
+   `q(a)` forces `?y ↦ a`.
+2. **Forced-only discharge** — discharge only where unification adds no bindings. Safe and free,
+   but it does not recover the motivating case: the discharge that matters binds `?t ↦ tree7`, so
+   `[hasFirewood, felled(tree7)]` still exhausts at three nodes.
+3. **A canonical tie-break with no reuse awareness** — makes selection a function of the open set,
+   so goal order stops mattering, but recovers nothing: `felled(tree7)` sorts before `hasFirewood`
+   and both orders then exhaust at five nodes. Order-independent failure is still failure.
+4. **Branching over every tied condition, by default** — recovers strictly more than any
+   single-choice rule, and costs 164 → 6,653 nodes expanded on the corpus's `survival-agent`
+   domain, 11 → 395 on `blocks-world-sussman`, and 0.01 s → 0.15 s on the release-mode corpus
+   suite. That fails the performance ruling this epic is held to.
+5. **Branching over every open condition, tied or not** — a one-condition goal went from 6 to 66
+   nodes, a variable goal from 3 to 295, and two existing corpus scenarios failed outright.
+
+## Decision
+
+**1. A regress discharges every open condition the chosen operator instance achieves.** When
+regressing selected condition `c` through add effect `e` of a standardized-apart instance, with
+`θ′ = unify(c, e, θ)`, the planner walks the remaining open conditions in the canonical order below
+and, for a condition `c′` and an add effect `e′` of that same instance with
+`θ″ = unify(c′, e′, θ′) ≠ FAILURE`:
+
+- if `θ″ = θ′` under [ADR-0006](0006-substitution-equality-is-walked-resolution.md) walked-resolution
+  equality — the discharge introduces no bindings — `c′` is discharged with **no branch**. This is
+  free and strictly dominating: the substitution is unchanged and the child's open set is a subset
+  of the alternative's, so every plan reachable without the discharge is reachable with it at no
+  greater cost;
+- otherwise the discharge binds something and may be the wrong choice, so the planner **forks**:
+  one continuation discharges `c′` under `θ″`, one leaves it open under `θ′`. A condition that
+  unifies with several add effects under different bindings forks once per effect.
+
+Today's search tree is therefore a subset of the new one: the discharge rule can only add reachable
+plans, never remove one.
+
+**2. The clobber check is probed against `(open − selected − discharged) ∪ protected`, under the
+substitution that results from every discharge.** A delete effect is not probed against a condition
+the same instance adds, because within one action the add wins (`result = (state − deletes) ∪ adds`);
+and a more-bound substitution produces fewer false unifications, so the check prunes strictly less
+without becoming any less sound.
+
+**3. Condition selection is a function of the open conditions, the initial state, and the schemas —
+never of their order.** Among the conditions tied for the fewest candidates, the planner prefers one
+whose achievers' *preconditions* are supplied by another tied condition's achievers' *add lists* —
+regress the consumer first, so the supplier is regressed later and can discharge both. The relation
+is computed at the `(functor, arity)` level, never by unification, from two tables built once per
+`Plan` call: `needs[k]`, the precondition keys of every schema whose add list contains `k`, and
+`supplies[k]`, those schemas' add keys. Remaining ties fall through to the canonical order.
+
+**4. The canonical condition order is structural, not textual**: functor by Unicode scalar value;
+then arity; then arguments left to right, constants before variables, constants by kind tag in the
+term model's variant order (string, long, double, boolean) then by value — strings by scalar value,
+longs numerically, doubles by numeric value with `-0.0` equal to `0.0` — and variables by name then
+standardize-apart generation. A rendering-based comparison is specifically rejected: .NET's ordinal
+string comparison is UTF-16 code-unit order and Rust's is code-point order, and they disagree above
+the BMP, which is the class of divergence [ADR-0006](0006-substitution-equality-is-walked-resolution.md)
+and Epic 13 exist to prevent.
+
+**5. Tied-condition branching is available per call, and off by default.** `PlannerOptions` gains
+`BranchOverTiedConditions` (C#), `branch_over_tied_conditions` (Rust), `branchOverTiedConditions`
+(corpus `options`), a boolean defaulting to `false`. Set, it expands every tied-best condition
+instead of one, recovering plans the default rule's heuristic cannot see, at a cost the host
+chooses.
+
+**6. `PlanningDiagnostics.closestGoalSet` is reported in the canonical order**, so permuting a
+goal's conditions changes neither the plan, nor its cost, nor the diagnostics.
+
+**7. Soundness is not weakened.** Every returned plan still simulates to the goal from the initial
+state, and the corpus runner checks exactly that for every `plan` expectation it evaluates.
+
+**8. Conservative-prune losses are knowingly left in place.** A delete effect that is merely
+*unifiable* with a needed condition still prunes the branch, so a solvable goal can still return
+`SearchExhausted` — the woodcutter goal `[hasFirewood, mature(tree7)]` does, although chopping any
+other tree achieves it. [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md)
+owns that loss and the disequality constraints that would lift it; ADR-0001's Deferred list keeps
+the entry, now pointing at that epic.
+
+**9. The performance ruling this decision is held to**: no regression in the common case, where the
+common case is every workload the benchmark suites measure today **plus nodes expanded on every
+corpus scenario**. The node-count gate is not a nicety — every existing benchmark goal is a single
+condition, so the benchmarks alone did not see the cost of alternative 4. Measured under this
+decision's rules: `survival-agent` 164 → 164, `blocks-world-sussman` 11 → 12,
+`blocks-world-stack` 9 → 9, and the full 442-test Rust suite passes unchanged.
+
+**10. This decision binds every implementation.** .NET and Rust implement it identically, judged by
+the shared scenario corpus; the TypeScript port inherits it as part of the contract it must satisfy,
+including the `branchOverTiedConditions` option in the corpus format.
+
+## Consequences
+
+**Positive:**
+
+- Plans that reuse a step are reachable: `[hasFirewood, felled(tree7)]` returns
+  `GetAxe, ChopLog(tree7), MakeFirewood(tree7)` at cost 7 in 7 node expansions, where it returned
+  `SearchExhausted` before.
+- Some existing goals get *cheaper* plans, because a shared precondition is now achieved once:
+  `[felled(tree1), felled(tree2)]` goes from a four-step cost-12 plan with two `GetAxe` steps to a
+  three-step cost-10 plan with one.
+- A reused step is one entry in the plan, so it is charged once in `g` and once in the reported
+  total cost with no special casing.
+- The answer no longer depends on the order a host writes its goal conditions in — plan, cost, and
+  diagnostics alike.
+- The completeness boundary is now stated and pinned rather than inferred: the corpus carries both
+  the recovered plans and the losses that remain, each scenario saying which rule it pins.
+
+**Negative / risks:**
+
+- **Behavior change for existing consumers.** Goals that returned a plan may return a different,
+  cheaper one. Under [ADR-0007](0007-shared-minor-versions-with-per-language-patch-releases.md) this
+  is a minor bump in both languages, and a `0.x` host pinning an exact plan will see it. The rule
+  for the corpus: a scenario's plan may change only to a cheaper valid plan, or to a different
+  equally-cheap valid plan, and the change is recorded in that scenario's description with its
+  reason.
+- **The selection rule is a heuristic, not a proof.** It swaps one heuristic for another: it
+  recovers what positional tie-breaking missed, and could in principle miss a case positional
+  tie-breaking happened to hit. The whole existing suite passing is evidence that nothing pinned is
+  lost — it is not a completeness argument, and this record does not present it as one.
+- **The default rule has a reachable limit.** When the consumer/supplier relation is more than one
+  regression deep, the rule cannot see it: a woodcutter variant where `MakeFirewood` needs a plank
+  and `MakePlank` needs a log returns `SearchExhausted` by default and a cost-8 plan with
+  `branchOverTiedConditions` set, at 62 nodes. Both outcomes are pinned in the corpus so the limit
+  is a documented contract rather than a surprise.
+- **One more public option to carry**, in three surfaces (C#, Rust, corpus format), plus both
+  corpus runners, which reject unknown `options` properties and must learn this one.
+- **Branching factor.** A binding-introducing discharge doubles a branch, and the option, when set,
+  multiplies expansions by the number of tied conditions — 40× on `survival-agent`. The default
+  path is measured at parity; the option's cost is the host's to accept, and the guide states it.
+- **Heuristic admissibility is no better, and its caveat changes reason.** `h` counts open
+  conditions unsatisfiable in the initial state; with step reuse one instance may discharge several
+  of them, so `h` still overestimates and plans remain near-optimal rather than provably optimal.
+  The design now states that reason instead of implying it.
