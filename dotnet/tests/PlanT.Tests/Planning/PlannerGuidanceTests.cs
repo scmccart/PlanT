@@ -72,11 +72,14 @@ public class PlannerGuidanceTests
     public void Plan_DefaultHeuristicNonAdmissibleCase_OneOperatorAchievingTwoConditions_StillPlans()
     {
         // AchieveBoth's add list satisfies BOTH goal conditions at once, so the true cost to solve
-        // this problem is 1 operator application — but UnsatisfiedConditionCount counts 2 open
-        // conditions up front (an overestimate relative to what a single shared instance could
-        // do), pinning docs/designs/planner.md's documented non-admissibility. The search still
-        // finds a sound plan; it is simply not the theoretically cheapest one, because regression
-        // treats each open condition as a separate resolution target rather than recognizing reuse.
+        // this problem is 1 operator application — and, since Epic 14 (ADR-0008 decision 1), the
+        // planner now recognizes that reuse: a regress move discharges every open condition the
+        // chosen instance's add list achieves, not only the selected one, so the single
+        // AchieveBoth application discharges both A and B in the same node. The heuristic is
+        // still not strictly admissible (it counts 2 open conditions up front, an overestimate
+        // relative to what one shared instance can do — docs/designs/planner.md's documented
+        // non-admissibility) but the search no longer pays for that overestimate here: it finds
+        // the actually-cheapest plan, one step at cost 1, not merely a sound one.
         var achieveBoth = new OperatorSchema(
             "AchieveBoth", parameters: [], preconditions: [], addList: [new Fact("A"), new Fact("B")], deleteList: [],
             cost: new StaticCost(new Cost(1)));
@@ -86,8 +89,11 @@ public class PlannerGuidanceTests
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        PlanAssertions.AssertPlanIsSound(State.Empty, result.Value.Plan);
-        Assert.All(result.Value.Plan.Steps, step => Assert.Equal("AchieveBoth", step.SchemaName));
+        var plan = result.Value.Plan;
+        PlanAssertions.AssertPlanIsSound(State.Empty, plan);
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal("AchieveBoth", step.SchemaName);
+        Assert.Equal(new Cost(1), plan.TotalCost);
     }
 
     [Fact]

@@ -128,7 +128,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   current expectation and none exceeds the node-count figures in Verification Gates, including
   `blocks-world-sussman` at 12 — the transient Task 2 allowed is closed by this task.
 
-- [ ] **Task 4: .NET — the discharge rule, the clobber inputs, and the canonical condition order**
+- [x] **Task 4: .NET — the discharge rule, the clobber inputs, and the canonical condition order**
   Mirror Task 2 in `PlanT.Planning.Planner`: the same canonical order over `Fact`, the same free
   versus forked discharge enumeration, the same clobber-check inputs. Rewrite
   `PlannerGuidanceTests.Plan_DefaultHeuristicNonAdmissibleCase_OneOperatorAchievingTwoConditions_StillPlans`,

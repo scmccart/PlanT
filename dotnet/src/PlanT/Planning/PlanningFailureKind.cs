@@ -12,8 +12,9 @@ public enum PlanningFailureKind
     /// <see cref="UngroundPlanStep"/>): the planner's reachable search space holds no plan for this
     /// goal under these schemas within the given bounds. It is reported separately from a tripped
     /// bound because the search finished rather than stopped early. It is <b>not</b> proof that no
-    /// plan exists: regression discharges only the selected condition, and the clobber check is
-    /// conservative, so some solvable goals end here (see Epic 14). A cut from
+    /// plan exists: the clobber check is conservative — a delete effect merely <i>unifiable</i>
+    /// with a needed condition still prunes the branch — so some solvable goals end here (see
+    /// Epic 14 / Epic 16). A cut from
     /// <see cref="PlannerOptions.MaxPlanLength"/> can also cause it
     /// (<see cref="PlanningDiagnostics.PlanLengthBoundPruned"/>).
     /// </summary>
