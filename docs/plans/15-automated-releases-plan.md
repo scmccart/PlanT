@@ -134,7 +134,7 @@ to inspect; live verification is the Rollout Checklist.
   there (design scenario *Rust lockfile*).
   Depends on: Task 1, Task 2, Task 3, Task 4
 
-- [ ] **Task 6: Release policy — `affected`, `levelOf`, `plan`**
+- [x] **Task 6: Release policy — `affected`, `levelOf`, `plan`**
   Add `core/policy.ts` with `Level`, `Commit`, `Released`, `LanguageRelease`, `ReleasePlan`,
   `affected`, `levelOf`, and `plan`, and `MinorMismatch` in `ReleaseError`, exactly as the
   design's algorithm steps 1–8 state. Done when table tests reproduce these `releasing.md`
