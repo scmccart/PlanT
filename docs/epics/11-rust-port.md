@@ -3,6 +3,7 @@
 > **Status**: Implemented
 > **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening.md) — features Unification Engine, Idiomatic Rust Surface
 > **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity.md) — features Unification Engine, Operator Schemas and Goals, Plan Values and Execution Support (double and cost rendering)
+> **Superseded in part by**: [Epic 14 — Regression Completeness: Step Reuse](14-regression-completeness-step-reuse.md) — feature Regressive Planner
 
 Ports the PlanT library to Rust: the unification engine, fact store, operator schemas and goals,
 regressive planner, and plan values land in the `rust/` Cargo workspace bootstrapped by Epic 10,

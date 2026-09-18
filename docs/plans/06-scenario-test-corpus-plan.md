@@ -4,6 +4,7 @@
 > **Design**: [`docs/designs/06-scenario-test-corpus-design.md`](../designs/06-scenario-test-corpus-design.md)
 > **Status**: Implemented
 > **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-plan.md) — corpus format and coverage
+> **Superseded in part by**: [`docs/plans/14-regression-completeness-step-reuse-plan.md`](14-regression-completeness-step-reuse-plan.md) — corpus coverage of regression completeness and the `options` grammar
 
 ---
 

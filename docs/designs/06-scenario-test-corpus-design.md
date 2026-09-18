@@ -4,6 +4,7 @@
 > **Status**: Implemented
 > **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-design.md) — corpus format and coverage
 > **Date**: 2026-07-06
+> **Superseded in part by**: [`docs/designs/14-regression-completeness-step-reuse-design.md`](14-regression-completeness-step-reuse-design.md) — corpus coverage of regression completeness, and the `options` grammar
 
 Depends on the Epic 04 and 05 designs (Draft): scenario expectations are expressed against the
 planner's `Result<PlanningSuccess, PlanningFailure>` surface and verified through `Plan.Simulate`.

@@ -185,6 +185,25 @@ micro-domain no host resembles; it is not accepted as understood. Worth recordin
 this next: the forest speed-up was real from the start and was entirely masked by the eager table
 cost.
 
+**Amendment, 2026-09-18 (what is actually enforced).** A whole-epic audit found decisions 9 and 10
+claim more enforcement than exists, and this records the truth rather than leaving the stronger
+reading standing. Decision 9's "nodes expanded on every corpus scenario" was a discipline this epic
+applied by hand at every commit — it is not an automated regression test. `corpus/FORMAT.md` has no
+nodes-expanded expectation field; the Rust runner only prints counts behind
+`PLANT_REPORT_NODES_EXPANDED`, and .NET's only automated performance check is the BenchmarkDotNet
+baseline comparison, which covers the benchmark workloads rather than the corpus. A future change
+that inflated node counts on a corpus scenario would not fail any gate. Decision 10's cross-language
+binding is correspondingly narrower than its sentence implies: the shared corpus genuinely binds the
+two implementations on exact-plan identity (most new scenarios assert exact steps) and on soundness
+(every `plan` expectation is simulated by both runners), but it cannot bind them where it
+deliberately under-specifies — property-matched expectations permit different equally-cheap plans —
+and three requirements the design assigns to mirrored unit tests rather than corpus data
+(`Make(?y)`, `Refresh(?x)`, and the diagnostics-permutation case) are cross-checked only by each
+language's own hand-written test. Making the node-count gate real would mean adding a
+nodes-expanded expectation to the corpus grammar, which is a `FORMAT.md` change and a decision of
+its own; it would also give `discharge-duplicate-effects` a way to pin what it currently only
+exercises. Recorded here as future scope, not done.
+
 **10. This decision binds every implementation.** .NET and Rust implement it identically, judged by
 the shared scenario corpus; the TypeScript port inherits it as part of the contract it must satisfy,
 including the `branchOverTiedConditions` option in the corpus format.

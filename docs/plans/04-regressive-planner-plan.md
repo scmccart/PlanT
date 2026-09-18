@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/04-regressive-planner.md`](../epics/04-regressive-planner.md)
 > **Design**: [`docs/designs/04-regressive-planner-design.md`](../designs/04-regressive-planner-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/plans/14-regression-completeness-step-reuse-plan.md`](14-regression-completeness-step-reuse-plan.md) — the regress move's clobber inputs and condition selection
 
 ---
 

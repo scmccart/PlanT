@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/14-regression-completeness-step-reuse.md`](../epics/14-regression-completeness-step-reuse.md)
 > **Design**: [`docs/designs/14-regression-completeness-step-reuse-design.md`](../designs/14-regression-completeness-step-reuse-design.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/04-regressive-planner-plan.md`](04-regressive-planner-plan.md) (the regress move's clobber inputs and condition selection), [`docs/plans/06-scenario-test-corpus-plan.md`](06-scenario-test-corpus-plan.md) (corpus coverage of regression completeness and the `options` grammar), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (the Rust planner's regress move and condition selection)
 
 ---
