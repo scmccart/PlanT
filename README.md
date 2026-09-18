@@ -21,30 +21,54 @@ PlanT is a multi-language library: one design, implemented per language. See
 - [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth
   every language's test suite runs against.
 
-The rest of this README covers the .NET package, PlanT's only released distribution today.
+The rest of this README covers the .NET package, the most complete implementation; the Rust and
+TypeScript packages have their own install instructions in [`rust/README.md`](rust/README.md) and
+[`typescript/README.md`](typescript/README.md).
 
 ## Support statement
 
 - **.NET**: `net10.0` only for v1. PlanT uses C# 14 and current BCL surface (`TimeProvider`,
   collection-expression-friendly `ImmutableArray`); an older target framework is a non-breaking
   addition we can make later if there's demand, not a redesign.
-- **Versioning**: SemVer 2.0, currently pre-1.0 — see [`docs/guide/versioning.md`](docs/guide/versioning.md)
-  for exactly what that means for you before 1.0.0 ships.
+- **Versioning**: SemVer 2.0, currently pre-1.0. Each language carries its own version and all
+  three share MAJOR.MINOR: **`X.Y` is comparable across languages — patch numbers are not.** See
+  [`docs/guide/versioning.md`](docs/guide/versioning.md).
 
 ## Install
 
-PlanT's v1 distribution channel is **GitHub Packages** (NuGet.org is deferred until the library is
-ready for public adoption). Add the package source once:
+PlanT's v1 distribution channel is **GitHub Packages**, for every language (nuget.org, crates.io,
+and npmjs.com are deferred until the library is ready for public adoption). GitHub Packages
+requires authentication even for a public repository, so the NuGet and npm feeds need a GitHub
+personal access token with the `read:packages` scope; the Rust crates are not on a feed at all and
+need no token.
+
+| Language | Channel | Instructions |
+|----------|---------|--------------|
+| .NET | GitHub Packages NuGet feed | below |
+| Rust | `.crate` files on the Rust GitHub Release, or a git dependency on the release tag | [`rust/README.md`](rust/README.md) |
+| TypeScript | GitHub Packages npm feed (`@scmccart/plant`) | [`typescript/README.md`](typescript/README.md) |
+
+### .NET
+
+Add the package source once, authenticating with your GitHub username and token:
 
 ```bash
-dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" --name "GitHub"
+dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
+  --name "GitHub" \
+  --username "<your-github-username>" \
+  --password "<a-token-with-read:packages>" \
+  --store-password-in-clear-text
 ```
 
-Then add the package:
+Then add the packages you need — `PlanT` is the planner; `PlanT.Storage` and `PlanT.Storage.Files`
+are the persistence port and its file-system adapter, and always ship at the same version:
 
 ```bash
 dotnet add package PlanT
 ```
+
+Every .NET release also attaches its `.nupkg` and `.snupkg` files to its GitHub Release
+(`dotnet-vX.Y.Z`).
 
 ## Quick start
 
@@ -105,7 +129,16 @@ Start to finish, from installing the package to a full simulate/validate executi
   unification) for readers who want the "why," not just the "how."
 - [`docs/adr/`](docs/adr/) and [`docs/designs/planner.md`](docs/designs/planner.md) — the
   architecture decisions and the authoritative design behind this implementation.
-- [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy.
+- [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
+  versions on a shared MAJOR.MINOR.
+- [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover
+  a failed one.
+
+## Contributing
+
+PR titles are checked Conventional Commits, and the title you write decides which languages
+release and at what version. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a pull
+request.
 
 ## License
 

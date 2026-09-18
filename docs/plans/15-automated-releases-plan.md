@@ -204,7 +204,7 @@ to inspect; live verification is the Rollout Checklist.
   triggers on `v*` tags (scenario *Old tag-push path is gone*).
   Depends on: Task 2, Task 3, Task 4, Task 9
 
-- [ ] **Task 11: Contributor, maintainer, and consumer documentation**
+- [x] **Task 11: Contributor, maintainer, and consumer documentation**
   Write `CONTRIBUTING.md` (title format, types and their bumps, how paths decide which languages
   release, scopes, how to title a revert by its effect) and `docs/guide/releasing.md` (how a
   release is cut, how shared MAJOR.MINOR is kept and refused, both recovery procedures, and the
