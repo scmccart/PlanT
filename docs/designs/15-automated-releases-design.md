@@ -276,10 +276,32 @@ into the tagged version when GitHub collapses queued runs.
   published. Re-run the failed job; any later push also retries, because `detect` still reports the
   version.
 - **Real failure before the tag** (the release commit itself cannot pass its gates — unlikely,
-  since the release PR passed the same gates): revert the release commit with a `chore: …` title
-  (which releases nothing and returns every declaration to its released version), merge the fix,
-  and let a fresh release PR appear that lists the fix. The tag is never placed on a commit other
-  than a reviewed release commit, so the tagged code and its changelog always agree.
+  since the release PR passed the same gates). Which repair is correct depends on whether any
+  language tagged, because the per-language jobs are independent and a multi-language release
+  fails in part far more often than as a whole:
+  - *No language tagged*: revert the release commit with a `chore: …` title (which releases
+    nothing and returns every declaration to its released version), merge the fix, and let a fresh
+    release PR appear that lists the fix.
+  - *Some language tagged*: roll forward — set every declaration to the highest already-tagged
+    version and merge that, so the language that did not tag releases and catches up. Do **not**
+    revert: the revert would put every declaration below a published tag, which is exactly the
+    `DeclarationDrift` state, and since every release job needs `detect`, no automated run would
+    succeed again — including the merge of the fix.
+  - *Already reverted after a language tagged*: revert the revert. The revert removed the
+    changelog sections as well as the version bumps, so nudging declarations forward from here
+    does not recover: moving one gives `MinorMismatch`, moving all three gives `NotesMissing` at
+    the notes gate. Restoring the release commit's content — declarations and changelog sections
+    together — lets the untagged language release and catch up.
+
+  Either way the tag is never placed on a commit other than a reviewed release commit, so the
+  tagged code and its changelog always agree.
+
+  *(Amended after implementation, following the branch-level review. The original text prescribed
+  the revert unconditionally, on the premise that a release fails as a unit. It does not: the
+  three release jobs run independently. Verified — after the unconditional revert, `detect`
+  reports `DeclarationDrift` on every subsequent push and the repository cannot release again;
+  after rolling forward, it reports exactly the untagged language as pending and the release
+  completes.)*
 - **Failed after the tag** (registry push failed): run `release.yml` manually
   (`workflow_dispatch`, inputs `language` and `version`). It checks out the existing tag, repeats
   gates → package → smoke, uploads assets with `gh release upload --clobber`, and publishes with

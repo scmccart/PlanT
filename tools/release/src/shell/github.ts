@@ -15,6 +15,38 @@ import type { GitHub, PullRequest, PullRequestContent } from "./ports.ts";
 const PR_URL_PATTERN = /\/pull\/(\d+)\s*$/;
 
 /**
+ * The pull requests `gh pr list --json number,title` answered with.
+ *
+ * `gh` exiting 0 is not a promise about its stdout: a warning, a broken pager, or a future change
+ * of shape can reach it. Everything that is not the expected list — text that does not parse, a
+ * `null`, an object, an entry missing a field — is a {@linkcode ProcessFailure} naming what was
+ * actually printed, because anything else escapes the CLI's fatal form as a raw stack.
+ */
+function parsePullRequests(output: string): readonly PullRequest[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(output);
+  } catch {
+    throw new ProcessFailure(`gh pr list printed no JSON: ${output.trim()}`);
+  }
+
+  if (!Array.isArray(parsed) || !parsed.every(isPullRequest)) {
+    throw new ProcessFailure(`gh pr list printed no pull request list: ${output.trim()}`);
+  }
+  // Rebuilt rather than passed through, so nothing else `gh` chose to print rides along.
+  return parsed.map((found) => ({ number: found.number, title: found.title }));
+}
+
+/** Whether one parsed entry is the pull request the release flow reads back. */
+function isPullRequest(value: unknown): value is PullRequest {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const found = value as Partial<PullRequest>;
+  return typeof found.number === "number" && typeof found.title === "string";
+}
+
+/**
  * The pull-request side of `gh`, authenticated with `token` and — when `repository` is given, as
  * `$GITHUB_REPOSITORY` supplies it in a workflow — scoped to that repository rather than to
  * whatever remote the current directory has.
@@ -80,15 +112,8 @@ export function createGitHub(token: string, repository?: string): GitHub {
         "--json",
         "number,title",
       );
-      // `gh` exiting 0 is not a promise that its stdout parses: a warning or a broken pager can
-      // reach it. A `SyntaxError` here would escape the CLI's fatal form as a raw stack.
-      let found: PullRequest[];
-      try {
-        found = JSON.parse(output) as PullRequest[];
-      } catch {
-        throw new ProcessFailure(`gh pr list printed no JSON: ${output.trim()}`);
-      }
-      return found.length === 0 ? null : { number: found[0].number, title: found[0].title };
+      const found = parsePullRequests(output);
+      return found.length === 0 ? null : found[0];
     },
 
     async createPullRequest(content: PullRequestContent): Promise<PullRequest> {

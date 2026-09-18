@@ -111,7 +111,8 @@ release PR can never be swept, unlisted, into the tagged version.
 | TypeScript | `typescript-vX.Y.Z` | "PlanT for TypeScript X.Y.Z" | `@scmccart/plant` to the GitHub Packages npm feed, after an `npm view` check |
 
 Each release's notes are that language's changelog section for that version, so the changelog and
-the release can never disagree.
+the release can never disagree — which is also why recovery from a partial failure rolls forward
+rather than reverting a section a published release already quotes.
 
 Languages not in the release keep their version, their tags, and their published packages exactly
 as they were.
@@ -134,7 +135,10 @@ workflow fails with:
 ::error::Languages disagree on MAJOR.MINOR: dotnet 0.3.1, rust 0.4.0, typescript 0.3.2; correct rust to 0.3.x
 ```
 
-The fix is to correct the outlying declaration on `main` and let the next push re-plan.
+The fix is to correct the outlying declaration on `main` and let the next push re-plan — but never
+to a version *below* one that has already been released, which is a different refusal
+(`DeclarationDrift`) and a harder one to leave. See
+[Recovering a failed release](#recovering-a-failed-release).
 
 ## Failures you can meet
 
@@ -143,7 +147,7 @@ Every one of these is a message on a failed run, not a partial release.
 | Failure | What happened | What to do |
 |---------|---------------|------------|
 | `Invalid PR title …` | A PR title does not parse. Only the title check raises this; an unparsable subject already on `main` is simply a commit that releases nothing. | Edit the title. |
-| `Languages disagree on MAJOR.MINOR …` | Released or declared versions have split. | Correct the named declaration on `main`. |
+| `Languages disagree on MAJOR.MINOR …` | Released or declared versions have split — a hand-edited declaration, or a release where one language tagged and another did not. | Correct the named declaration on `main`, upwards: set it to the MAJOR.MINOR the others are on and let that language release and catch up. Never below an already-released version — see [Recovering a failed release](#recovering-a-failed-release). |
 | `<language> declares X, which is not a legal next version after Y …` | A declaration went backwards, skipped a step, or was hand-edited. | Restore it to the released version, or to a legal successor. |
 | `No <language> version declaration in <file>` | The version element is missing from a declaration file. | Put it back; the file is listed in [`versioning.md`](versioning.md). |
 | `No <language>/CHANGELOG.md section for X.Y.Z` | A version was bumped without the release PR, so there are no notes to release with. Raised before any build. | Revert the hand bump and let the tool produce the release PR. |
@@ -152,18 +156,70 @@ Every one of these is a message on a failed run, not a partial release.
 
 ## Recovering a failed release
 
-There are three cases, and which one you are in depends on whether the tag exists.
+There are three cases, and which one you are in depends on whether the tag exists. The middle case
+splits further on whether *any* language tagged, and on whether the release commit has already
+been reverted — so read it to the end before acting.
 
 **A transient failure before the tag** — a flaky gate, a runner fault. Nothing was tagged and
 nothing was published. Re-run the failed job. Any later push to `main` also retries on its own:
 the version is still declared and still untagged, so the tool still reports it as pending.
 
-**A real failure before the tag** — the release commit itself cannot pass its gates. This is
-unlikely, because the release PR passed the same gates. Do not patch the release commit. Revert it
-with a `chore:` title (retitle GitHub's default `Revert "…"`, which does not parse); that releases
-nothing and returns every declaration to its released version. Merge the real fix, and a fresh
-release PR appears listing it. A tag is then only ever placed on a reviewed release commit, so the
-tagged code and its changelog always agree.
+**A real failure before the tag** — the release commit itself cannot pass a language's gates. This
+is unlikely, because the release PR passed the same gates. Do not patch the release commit. What
+to do next depends on whether *any* language already tagged, and the two answers are opposites, so
+check first:
+
+```bash
+git fetch --tags && git tag --list 'dotnet-v0.2.0' 'rust-v0.2.0' 'typescript-v0.2.0'
+```
+
+(using the version the release PR was cutting). The release jobs are independent, so a `feat` that
+releases all three languages normally fails *partially*: two tag and publish, one does not.
+
+***No language tagged.*** Nothing is published and nothing is addressable. Revert the release
+commit with a `chore:` title (retitle GitHub's default `Revert "…"`, which does not parse); that
+releases nothing and returns every declaration to its released version. Merge the real fix, and a
+fresh release PR appears listing it.
+
+***Some language tagged.*** **Do not revert.** Those tags and their packages are public and cannot
+be withdrawn, and a revert would put every declaration *below* a released version — the
+`DeclarationDrift` state, which fails `detect` on every subsequent push to `main` and so stops
+every release job and the release PR alike, with the feed still holding the version you just
+un-declared. It would also delete a changelog section that a published GitHub Release already
+quotes.
+
+Roll forward instead. The tagged versions stand; the lagging language catches up to them:
+
+1. Land one commit that fixes the gate failure **and brings every language's version declaration
+   to the highest already-tagged version** — for the languages that tagged, that is where they
+   already are; for the lagging language, it is the re-declaration that makes `detect` release at
+   *this* commit instead of the original release commit.
+2. On merge, `detect` reports exactly the language that did not tag — `["typescript-v0.2.0"]` —
+   its job runs at the new commit, and the tags converge.
+
+Nothing is deleted, nothing is re-published, and every tag still points at a commit whose changelog
+section is that release's notes.
+
+***Already reverted, after some language tagged.*** Reverting is the instinctive move, and it is
+what someone working from memory does, so this state is worth knowing even though it should be
+rare. Rolling forward does **not** get you out of it, because the revert removed the changelog
+sections along with the version bumps. Nudging declarations from here fails either way:
+
+- move only the lagging language's declaration →
+  `::error::Languages disagree on MAJOR.MINOR: dotnet 0.1.0, rust 0.1.0, typescript 0.2.0`;
+- move all three → `detect` is satisfied and reports the lagging language pending, and the release
+  then stops at its first gate with `::error::No typescript/CHANGELOG.md section for 0.2.0`. That
+  is the notes gate working: it refuses to tag a version that has no notes.
+
+**Revert the revert.** Put the release commit's content back in full — all three version
+declarations *and* the changelog sections the revert deleted. With those restored, `detect` is
+clean, `notes` succeeds, and the language that never tagged releases and catches up, exactly as in
+the roll-forward case above. Carry the gate fix in the same commit.
+
+In every one of these sub-states, until the lagging language tags, the languages' *released*
+versions disagree on MAJOR.MINOR, so the release PR job refuses with
+`Languages disagree on MAJOR.MINOR …` on each push. That is the expected reading of the state, not
+a second fault: it clears when the lagging language's release lands.
 
 **A failure after the tag** — the tag and GitHub Release exist but the registry push failed. **Do
 not press re-run**: the automatic path would try to create a release that already exists and fail.
