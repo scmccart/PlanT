@@ -339,6 +339,16 @@ because selection no longer reads the goal's order.
   | `Domains/reuse-beyond-selection-default.json` | case K's four-schema domain, option omitted | `failureKind: searchExhausted` — pins the default rule's stated limit |
   | `Domains/reuse-beyond-selection-branching.json` | same domain, `"branchOverTiedConditions": true` | `steps: [GetAxe, ChopLog(tree0), MakePlank(tree0), MakeFirewood(tree0)]`, `totalCost: 8` — pins what the option buys |
   | `Soundness/clobber-prune-survives-step-reuse.json` | 20 trees, `[hasFirewood, mature(tree7)]` | `failureKind: searchExhausted`, description naming Epic 16 — solvable, still lost to conservative pruning |
+  | `Soundness/discharge-free-and-binding-effects.json` | `Act(?y)`: `add = [selectedFact, p(a), p(?y)]`, `delete = [d(?y)]`; open also needs `d(c)` | a plan — pins that a free match does not suppress the binding alternative (ADR-0008 decision 1's counterexample) |
+  | `Soundness/selection-destroyers-first.json` and `…-reversed-goal.json` | state `{s, m}`; `MakeZed` (pre `s`, adds `zed`, deletes `m`); `MakeAlpha` (pre `m`, adds `alpha`); goals `[zed, alpha]` and `[alpha, zed]` | `steps: [MakeAlpha, MakeZed]`, `totalCost: 2` in both — pins destroyers-first and its order-independence |
+  | `Soundness/discharge-duplicate-effects.json` | a schema whose two add effects yield the same substitution for one remaining condition | the correct plan — pins the outcome cross-language |
+
+  The last four pin defects this epic actually shipped and had to fix, each of which the corpus
+  as it stood could not see; they are cross-language contracts precisely because a future port can
+  reintroduce any of them and otherwise pass. One limit is worth stating rather than discovering:
+  the duplicate-effect scenario pins the *plan*, not the branch collapse, because corpus
+  expectations carry no nodes-expanded field. Node counts remain covered by the reporting switch
+  Task 1 added and by this plan's gate, not by the corpus grammar.
 
 - **Regression**: the whole existing corpus must pass unchanged — the spike shows it does in Rust.
   The rule where it does not (resolved Open Question 3): a scenario's plan may change only to a

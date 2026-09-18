@@ -153,7 +153,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   the new entry recorded in `PublicAPI.Unshipped.txt`; `dotnet build PlanT.slnx` is warning-free
   under `TreatWarningsAsErrors`.
 
-- [ ] **Task 6: The corpus — the `branchOverTiedConditions` option, both runners, and eight scenarios**
+- [x] **Task 6: The corpus — the `branchOverTiedConditions` option, both runners, and eight scenarios**
   Add `branchOverTiedConditions` (boolean, default `false`) to `corpus/FORMAT.md`'s Options table and
   teach both runners to accept it, since both reject unknown `options` properties today. Add the
   design's eight scenarios: `Domains/woodcutter-step-reuse.json`,

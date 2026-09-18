@@ -1,0 +1,12 @@
+{
+  "name": "selection-destroyers-first-reversed-goal",
+  "description": "PINS THAT DESTROYERS-FIRST IS ORDER-INDEPENDENT (ADR-0008 decision 3's amendment, combined with decision 3's order-independence requirement). The twin of selection-destroyers-first.json with the goal's two conditions swapped: [alpha, zed] instead of [zed, alpha]. A tie-break that depended on WHERE a condition sits in the goal list rather than on the destroys/needs relationship between achievers would pick a DIFFERENT plan for this file than for its twin -- exactly the failure mode ADR-0008 decision 3 rules out ('a deterministic tie-break that picks the destroyed side does so for every goal order, losing cases positional tie-breaking found for some'). Because selection here is a function of the open condition SET (never its order), this file must return the identical plan and cost as selection-destroyers-first.json: MakeAlpha, MakeZed at cost 2. See that file's description for why the destroyers-first mechanism itself is necessary.",
+  "facts": ["s", "m"],
+  "schemas": [
+    { "name": "MakeZed", "preconditions": ["s"], "add": ["zed"], "delete": ["m"], "cost": 1 },
+    { "name": "MakeAlpha", "preconditions": ["m"], "add": ["alpha"], "cost": 1 }
+  ],
+  "goal": ["alpha", "zed"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["MakeAlpha", "MakeZed"], "totalCost": 2 }
+}

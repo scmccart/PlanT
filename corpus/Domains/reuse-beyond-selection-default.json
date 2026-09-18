@@ -1,0 +1,18 @@
+{
+  "name": "reuse-beyond-selection-default",
+  "description": "PINS THE DEFAULT SELECTION RULE'S STATED LIMIT (ADR-0008 decision 3, 'The rule is a heuristic with a stated limit'; design 'What the spike measured', case K). GetAxe (cost 2) unlocks ChopLog(?tree) (cost 4; adds log(?tree)/felled(?tree), deletes mature(?tree)), whose log(?tree) then unlocks MakePlank(?log) (cost 1; adds plank(?log)), whose plank(?log) then unlocks MakeFirewood(?plank) (cost 1; adds hasFirewood) -- the reuse opportunity (one ChopLog(tree0) feeding both felled(tree0) and, two regressions later, hasFirewood) is real, but it sits two hops away through log/plank, not one. The default consumer-first score only looks at whether one tied condition's achiever supplies ANOTHER tied condition's achiever's precondition DIRECTLY (functor/arity level, one hop). Here neither felled(tree0)'s achiever (ChopLog) nor hasFirewood's achiever (MakeFirewood) supplies the other's precondition directly -- the link runs through plank, an intermediate predicate neither achiever's own precondition or add list mentions -- so the consumer-first score is 0/0 for both and the canonical fallback commits to felled(tree0) first, forcing ChopLog(tree0) and protecting mature(tree0) before the plank chain is ever reached. Every later attempt to chop tree0 again for the plank/firewood route is then pruned by the conservative clobber check against that protected mature(tree0), and only mature(tree0) exists (a single-tree state, matching the design's case K measurement), so there is no other tree to fall back to. This searchExhausted verdict is JOINTLY OWNED by the selection heuristic and the clobber check, not by the selection limit alone -- measured by ablation: disabling only the clobber check, with the selection limit untouched, flips this scenario from searchExhausted to a RETURNED PLAN, GetAxe -> ChopLog(tree0) -> MakePlank(tree0) -> MakeFirewood(tree0) -> GetAxe -> ChopLog(tree0). That plan is not merely a different outcome, it is UNSOUND: it chops tree0 twice, and the second ChopLog(tree0) needs mature(tree0) as a precondition, which the first ChopLog(tree0) already deleted. So the clobber check is not scenery here, dutifully producing the outcome the description credits to selection -- it is load-bearing for SOUNDNESS in this domain, the one thing standing between the selection heuristic's blind spot and an actually-invalid plan. This is a genuine, documented incompleteness of the default heuristic, not a bug: searchExhausted is the only possible outcome with the option left off and the clobber check in place.",
+  "facts": ["mature(tree0)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakePlank", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["plank(?log)"], "cost": 1 },
+    { "name": "MakeFirewood", "parameters": ["?plank"],
+      "preconditions": ["plank(?plank)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "felled(tree0)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+}

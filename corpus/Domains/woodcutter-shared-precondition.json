@@ -1,0 +1,22 @@
+{
+  "name": "woodcutter-shared-precondition",
+  "description": "PINS A FREE (NO-NEW-BINDING) DISCHARGE ACROSS TWO INDEPENDENT ACHIEVERS (ADR-0008 decision 1's dominance case; design 'A reused step is charged once'). felled(tree1) and felled(tree2) each need their own ChopLog instance -- they are not the same fact, so one chop cannot satisfy both the way woodcutter-step-reuse.json's single instance does -- but both ChopLog instances need hasAxe, and GetAxe's regression is a free discharge (it adds no bindings) the moment either chop's hasAxe precondition is reached, so only ONE GetAxe should ever appear in the plan. Before this discharge rule, hasAxe would be regressed and re-satisfied independently for each chop, producing a 4-step, cost-12 plan with two GetAxe steps. This scenario is property-matched (length and totalCost only, not exact steps) because tree1 and tree2's two ChopLog instances are genuinely interchangeable -- the search may order them either way -- and an exact-steps assertion would pin an arbitrary tie-break instead of the discharge behavior this file exists to pin.",
+  "facts": [
+    "mature(tree0)", "mature(tree1)", "mature(tree2)", "mature(tree3)", "mature(tree4)",
+    "mature(tree5)", "mature(tree6)", "mature(tree7)", "mature(tree8)", "mature(tree9)",
+    "mature(tree10)", "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)",
+    "mature(tree15)", "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)",
+    "axeAvailable"
+  ],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["felled(tree1)", "felled(tree2)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 3, "totalCost": 10 }
+}

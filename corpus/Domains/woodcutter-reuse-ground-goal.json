@@ -1,0 +1,22 @@
+{
+  "name": "woodcutter-reuse-ground-goal",
+  "description": "PINS THE NARROWER GROUND CASE (ADR-0008 decision 1). Both goal conditions -- log(tree7) and felled(tree7) -- are already ground effects of the SAME ChopLog(tree7) instance, so this is the simplest possible reuse: no MakeFirewood step is even needed. A second, independent ChopLog instance would have to be clobbered anyway (its delete mature(?tree) would unify with the protected mature(tree7)), so the two-step plan below is the only sound outcome; anything longer would mean the discharge rule failed to recognize that one instance already satisfies both conditions. 20 trees keep this file's fixture identical to its siblings rather than special-casing a single-tree state, so the same domain constant is reused across the woodcutter scenario family.",
+  "facts": [
+    "mature(tree0)", "mature(tree1)", "mature(tree2)", "mature(tree3)", "mature(tree4)",
+    "mature(tree5)", "mature(tree6)", "mature(tree7)", "mature(tree8)", "mature(tree9)",
+    "mature(tree10)", "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)",
+    "mature(tree15)", "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)",
+    "axeAvailable"
+  ],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["log(tree7)", "felled(tree7)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree7)"], "totalCost": 6 }
+}

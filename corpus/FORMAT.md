@@ -139,6 +139,7 @@ it stays a stable identity a cost function can close over meaningfully across bo
 | `maxIterations` | integer | `20000` | `PlannerOptions.MaxIterations` |
 | `timeoutMs` | integer | unbounded | `PlannerOptions.Timeout` (milliseconds) |
 | `maxPlanLength` | integer | unbounded | `PlannerOptions.MaxPlanLength` |
+| `branchOverTiedConditions` | boolean | `false` | `PlannerOptions.BranchOverTiedConditions` (`branch_over_tied_conditions` in Rust) — expands every open condition tied for the fewest candidates instead of one; see ADR-0008 decision 5. |
 
 Omitting `options` entirely, or omitting any one of its fields, uses that field's library default
 — the corpus therefore also pins default behavior. `timeoutMs` scenarios are discouraged (see

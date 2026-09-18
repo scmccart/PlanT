@@ -141,6 +141,7 @@ pub struct OptionsDto {
     pub max_iterations: Option<i64>,
     pub timeout_ms: Option<i64>,
     pub max_plan_length: Option<i64>,
+    pub branch_over_tied_conditions: Option<bool>,
 }
 
 /// The `expect` object, before `kind` discriminates its shape (`corpus/FORMAT.md`, "Expectation
