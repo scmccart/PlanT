@@ -6,7 +6,7 @@
  * annotation built from {@linkcode describe}.
  */
 
-import { type Language, LANGUAGES } from "./language.ts";
+import { type Language, LANGUAGE_INFO, LANGUAGES } from "./language.ts";
 import type { Version } from "./version.ts";
 
 /** An expected failure of the release tool. */
@@ -34,6 +34,13 @@ export type ReleaseError =
     readonly language: Language;
     /** The file the expected element is absent from, relative to the repository root. */
     readonly file: string;
+  }
+  | {
+    readonly kind: "NotesMissing";
+    /** The language whose changelog carries no section for the version about to be tagged. */
+    readonly language: Language;
+    /** The version with no notes — one bumped by hand rather than by the release PR. */
+    readonly version: Version;
   };
 
 /** Renders an error as the single line the shell puts in its `::error::` annotation. */
@@ -49,6 +56,10 @@ export function describe(error: ReleaseError): string {
       }`;
     case "DeclarationMissing":
       return `No ${error.language} version declaration in ${error.file}`;
+    case "NotesMissing":
+      return `No ${LANGUAGE_INFO[error.language].changelogPath} section for ${
+        render(error.version)
+      }`;
   }
 }
 

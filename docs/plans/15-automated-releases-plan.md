@@ -145,7 +145,7 @@ to inspect; live verification is the Rollout Checklist.
   versions.
   Depends on: Task 1
 
-- [ ] **Task 7: Changelog text, PublicAPI move, and PR body**
+- [x] **Task 7: Changelog text, PublicAPI move, and PR body**
   Add `core/changelog.ts` (`renderChangelogSection` with groups Breaking Changes, Features, Fixes,
   Performance, Dependencies, each entry `subject (#pr)` linked to the PR, and the fixed
   alignment-only sentence; `prependChangelog`; `extractSection`), `core/public_api.ts`
