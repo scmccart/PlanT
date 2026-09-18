@@ -22,7 +22,10 @@ public sealed record PlanningDiagnostics
     /// The open (not-yet-accounted-for) condition set of the best node seen — lowest heuristic
     /// estimate, ties broken by lowest total cost so far. Empty on success, since a solution
     /// node's open set is empty by definition; on failure, the closer this is to the original
-    /// goal's conditions, the less progress the search made.
+    /// goal's conditions, the less progress the search made. When constructed by
+    /// <see cref="Planner.Plan"/>, this is reported in the canonical condition order (see
+    /// <c>ConditionOrder.CompareConditions</c>), so two goal orders' diagnostics compare identical
+    /// even though the returned plan and cost already did.
     /// </summary>
     public ImmutableArray<Fact> ClosestGoalSet { get; }
 

@@ -13,9 +13,9 @@ namespace PlanT.Planning;
 /// order, while Rust's <c>str</c> ordering is Unicode scalar value (code point) order, and the two
 /// disagree above the BMP — exactly the class of cross-language divergence ADR-0006 and Epic 13
 /// exist to prevent. This helper lives in the planner layer, not <c>PlanT.Terms</c> or
-/// <c>PlanT.Unification</c>: ordering is a planner concern (only the discharge enumeration, and
-/// from Task 5 condition selection, consume it), and the lower layers must not gain a dependency
-/// on how their consumer orders things.
+/// <c>PlanT.Unification</c>: ordering is a planner concern (the discharge enumeration, condition
+/// selection, and diagnostics reporting all consume it), and the lower layers must not gain a
+/// dependency on how their consumer orders things.
 /// </summary>
 internal static class ConditionOrder
 {

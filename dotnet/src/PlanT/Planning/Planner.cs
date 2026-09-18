@@ -82,10 +82,12 @@ public static class Planner
                 new PlanningSuccess(new Plans.Plan([], goal, new Cost(0)), fastPathDiagnostics));
         }
 
-        // One O(n) pass each, computed once for the whole search (design decision 5's condition
-        // selection is an upper-bound estimate, not an exact unification count).
-        var stateBuckets = BuildFunctorArityCounts(initialState.Facts);
-        var addEffectBuckets = BuildFunctorArityCounts(schemas.Schemas.SelectMany(static schema => schema.AddList));
+        // One O(n) pass each, computed once for the whole search: fewest-candidates-first
+        // condition selection is an upper-bound estimate, not an exact unification count.
+        // SelectionTables additionally carries the needs/supplies relation the consumer-first
+        // tie-break reads and the destroys relation the destroyers-first tie-break reads — also
+        // one pass, never rebuilt per node (design "The default selection rule").
+        var tables = BuildSelectionTables(initialState, schemas);
 
         var sequence = 0L;
         var root = new SearchNode(
@@ -113,11 +115,14 @@ public static class Planner
         // flag means "no plan within the cap", not "provably no plan at all".
         var planLengthBoundPruned = false;
 
+        // Design "Diagnostics do not leak goal order": sorted into the canonical order at the one
+        // reporting boundary, so two goal orders' ClosestGoalSet compare element-for-element
+        // identical even though bestOpen is tracked unsorted in Consider below.
         PlanningDiagnostics BuildDiagnostics(int expanded, IEnumerable<Fact> closestGoalSet, int closestPartialPlanLength) =>
             new(
                 expanded,
                 options.TimeProvider.GetElapsedTime(startTimestamp),
-                closestGoalSet,
+                closestGoalSet.OrderBy(static fact => fact, Comparer<Fact>.Create(ConditionOrder.CompareConditions)),
                 closestPartialPlanLength,
                 planLengthBoundPruned);
 
@@ -223,30 +228,37 @@ public static class Planner
                 continue;
             }
 
-            var condition = SelectCondition(node.Open, stateBuckets, addEffectBuckets);
-            var openWithoutCondition = node.Open.Remove(condition);
-
-            // Move 1: RESOLVE against the initial state — the condition moves open → protected.
-            foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
+            // Tied-best open condition(s): one by default (the consumer-first / destroyers-first
+            // rule), every tied-best one when PlannerOptions.BranchOverTiedConditions is set. Each
+            // selected condition branches on both the RESOLVE move (against the initial state)
+            // and the REGRESS move (through every schema).
+            foreach (var conditionIndex in SelectConditions(node.Open, tables, options.BranchOverTiedConditions))
             {
-                Consider(node with
-                {
-                    Open = openWithoutCondition,
-                    Protected = node.Protected.Add(condition),
-                    Theta = match.Bindings,
-                });
-            }
+                var condition = node.Open[conditionIndex];
+                var openWithoutCondition = node.Open.RemoveAt(conditionIndex);
 
-            // Move 2: REGRESS through an operator whose add list achieves the condition.
-            RegressMove(
-                node,
-                condition,
-                openWithoutCondition,
-                initialState,
-                schemas,
-                options,
-                reportPlanLengthBoundPruned: () => planLengthBoundPruned = true,
-                Consider);
+                // Move 1: RESOLVE against the initial state — the condition moves open → protected.
+                foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
+                {
+                    Consider(node with
+                    {
+                        Open = openWithoutCondition,
+                        Protected = node.Protected.Add(condition),
+                        Theta = match.Bindings,
+                    });
+                }
+
+                // Move 2: REGRESS through an operator whose add list achieves the condition.
+                RegressMove(
+                    node,
+                    condition,
+                    openWithoutCondition,
+                    initialState,
+                    schemas,
+                    options,
+                    reportPlanLengthBoundPruned: () => planLengthBoundPruned = true,
+                    Consider);
+            }
         }
     }
 
@@ -324,35 +336,196 @@ public static class Planner
         }
     }
 
-    // Fewest-candidates-first (design decision 5): the candidate count for a condition is an
-    // upper bound — the size of its functor/arity bucket in the initial state plus the number of
-    // add effects sharing that functor/arity across all schemas — never an exact unification
-    // count, which would run the very unifications this selection exists to avoid. Functor and
-    // arity are invariant under substitution (only argument identity can change), so the counts
-    // computed once at call start from the raw schema/state shapes stay valid for every node; no
-    // per-node re-application of θ is needed. Ties keep the earliest condition in open, which is
-    // deterministic without adding another ordering knob.
-    private static Fact SelectCondition(
-        ImmutableList<Fact> open,
-        IReadOnlyDictionary<(string Functor, int Arity), int> stateBuckets,
-        IReadOnlyDictionary<(string Functor, int Arity), int> addEffectBuckets)
+    // The per-Plan-call selection tables (ADR-0008 decisions 3 and 4; design "The default
+    // selection rule (consumers before suppliers)"): the existing fewest-candidates-first buckets,
+    // plus the needs/supplies/destroys relations the consumer-first and destroyers-first
+    // tie-breaks read. All five are built in one pass each over the schema set / initial state at
+    // the top of Plan, never rebuilt per node.
+    internal sealed record SelectionTables(
+        IReadOnlyDictionary<(string Functor, int Arity), int> StateBuckets,
+        IReadOnlyDictionary<(string Functor, int Arity), int> AddEffectBuckets,
+        IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> Needs,
+        IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> Supplies,
+        IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> Destroys);
+
+    private static (string Functor, int Arity) ConditionKey(Fact fact) => (fact.Functor, fact.Arguments.Length);
+
+    internal static SelectionTables BuildSelectionTables(State initialState, SchemaSet schemas)
     {
-        var bestIndex = 0;
-        var bestCount = int.MaxValue;
+        var stateBuckets = BuildFunctorArityCounts(initialState.Facts);
+        var addEffectBuckets = BuildFunctorArityCounts(schemas.Schemas.SelectMany(static schema => schema.AddList));
 
-        for (var i = 0; i < open.Count; i++)
+        var needs = new Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>>();
+        var supplies = new Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>>();
+        var destroys = new Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>>();
+
+        foreach (var schema in schemas.Schemas)
         {
-            var key = (open[i].Functor, open[i].Arguments.Length);
-            var count = stateBuckets.GetValueOrDefault(key) + addEffectBuckets.GetValueOrDefault(key);
+            var preconditionKeys = schema.Preconditions.Select(ConditionKey).ToHashSet();
+            var addKeys = schema.AddList.Select(ConditionKey).ToHashSet();
+            var deleteKeys = schema.DeleteList.Select(ConditionKey).ToHashSet();
 
-            if (count < bestCount)
+            foreach (var key in addKeys)
             {
-                bestCount = count;
-                bestIndex = i;
+                AddToTable(needs, key, preconditionKeys);
+                AddToTable(supplies, key, addKeys);
+                AddToTable(destroys, key, deleteKeys);
             }
         }
 
-        return open[bestIndex];
+        return new SelectionTables(stateBuckets, addEffectBuckets, needs, supplies, destroys);
+
+        static void AddToTable(
+            Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> table,
+            (string Functor, int Arity) key,
+            HashSet<(string Functor, int Arity)> values)
+        {
+            if (!table.TryGetValue(key, out var set))
+            {
+                set = [];
+                table[key] = set;
+            }
+
+            set.UnionWith(values);
+        }
+    }
+
+    // Scores `index` against the rest of `pool` (by INDEX, not by key — two conditions in `pool`
+    // can share a functor/arity key and are still separate alternatives): the size of the
+    // intersection between `index`'s own-table entry and the union of every OTHER pool member's
+    // other-table entry. Shared by the consumer-first score (own = needs, other = supplies) and
+    // the destroyers-first score (own = destroys, other = needs) — both are the same
+    // set-intersection shape over a different pair of tables and a different pool, per the
+    // design.
+    private static int TieBreakScore(
+        ImmutableList<Fact> open,
+        List<int> pool,
+        int index,
+        IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> own,
+        IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> other)
+    {
+        if (!own.TryGetValue(ConditionKey(open[index]), out var ownSet))
+        {
+            return 0;
+        }
+
+        var unionOfOthers = new HashSet<(string Functor, int Arity)>();
+        foreach (var candidate in pool)
+        {
+            if (candidate == index)
+            {
+                continue;
+            }
+
+            if (other.TryGetValue(ConditionKey(open[candidate]), out var otherSet))
+            {
+                unionOfOthers.UnionWith(otherSet);
+            }
+        }
+
+        return ownSet.Count(unionOfOthers.Contains);
+    }
+
+    // Narrows `pool` to the subset scoring highest under `scoreOf`, breaking a score tie by
+    // nothing (the caller narrows further, or falls through to canonical order) — this is the
+    // "still tied on that score" set the design's next rule operates on, not a single winner.
+    private static List<int> NarrowToBestScoring(List<int> pool, Func<int, int> scoreOf)
+    {
+        var best = pool.Count == 0 ? 0 : pool.Max(scoreOf);
+        return pool.Where(index => scoreOf(index) == best).ToList();
+    }
+
+    // The final canonical pick among a (possibly singleton) surviving set: the smallest under
+    // ConditionOrder.CompareConditions, by index — never by original position in open. Ties are
+    // kept at their first-encountered index (matching Rust's Iterator::min_by, which returns the
+    // FIRST minimal element).
+    private static int CanonicalWinner(ImmutableList<Fact> open, List<int> pool)
+    {
+        var winner = pool[0];
+        for (var i = 1; i < pool.Count; i++)
+        {
+            if (ConditionOrder.CompareConditions(open[pool[i]], open[winner]) < 0)
+            {
+                winner = pool[i];
+            }
+        }
+
+        return winner;
+    }
+
+    // Fewest-candidates-first, then consumer-first, then destroyers-first, then canonical
+    // (ADR-0008 decisions 3 and 4; design "The default selection rule"): default returns the
+    // single winner among the conditions tied for the minimum count; with `branch` set, returns
+    // every tied-best condition instead, iterated in canonical order (the destroyers-first rule
+    // does not apply to branching — every tied-best condition is expanded regardless of score, so
+    // the sub-order among them affects only push order, never the search outcome). Selection is a
+    // function of `open`, `tables` (itself a function only of the initial state and the schemas),
+    // and `branch` — never of the order conditions happen to occupy in `open` — so permuting a
+    // goal's conditions cannot change the outcome (design "Condition selection does not depend on
+    // goal order").
+    internal static List<int> SelectConditions(ImmutableList<Fact> open, SelectionTables tables, bool branch)
+    {
+        // The candidate count for a condition is an upper bound — the size of its functor/arity
+        // bucket in the initial state plus the number of add effects sharing that functor/arity
+        // across all schemas — never an exact unification count, which would run the very
+        // unifications this selection exists to avoid. Functor and arity are invariant under
+        // substitution (only argument identity can change), so counts computed once at call start
+        // from the raw schema/state shapes stay valid for every node.
+        var counts = new int[open.Count];
+        for (var i = 0; i < open.Count; i++)
+        {
+            var key = ConditionKey(open[i]);
+            counts[i] = tables.StateBuckets.GetValueOrDefault(key) + tables.AddEffectBuckets.GetValueOrDefault(key);
+        }
+
+        var bestCount = counts.Length == 0 ? 0 : counts.Min();
+        var tied = new List<int>();
+        for (var i = 0; i < open.Count; i++)
+        {
+            if (counts[i] == bestCount)
+            {
+                tied.Add(i);
+            }
+        }
+
+        if (tied.Count <= 1)
+        {
+            return tied;
+        }
+
+        if (branch)
+        {
+            return tied
+                .OrderBy(index => index, Comparer<int>.Create((a, b) => ConditionOrder.CompareConditions(open[a], open[b])))
+                .ToList();
+        }
+
+        // Consumer-first: score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }| over
+        // the fewest-candidates-tied set. Highest score wins; conditions still tied on this score
+        // are narrowed further below rather than settled immediately.
+        var consumerTied = NarrowToBestScoring(tied, index => TieBreakScore(open, tied, index, tables.Needs, tables.Supplies));
+
+        if (consumerTied.Count == 1)
+        {
+            return consumerTied;
+        }
+
+        // Destroyers first, so they land last (design "Destroyers first, so they land last" /
+        // ADR-0008 decision 3): among conditions still tied on the consumer score, prefer one
+        // whose achievers' DELETE keys intersect another (still-tied) condition's achievers'
+        // PRECONDITION keys — destroyScore(c) = |destroys[k(c)] ∩ ⋃ { needs[k(c′)] : c′ ∈
+        // consumerTied, c′ ≠ c} |. The pool for "another tied condition" here is consumerTied (the
+        // set this rule is resolving), matching the consumer-first rule's own pattern of scoring
+        // within the set being decided, not the wider fewest-candidates set. Regressing the
+        // destroyer first makes its achiever the LAST plan step (regress prepends), so its
+        // deletes can no longer clobber a condition still needed later in backward search —
+        // without this, a deterministic tie-break can pick the destroyed side for every goal
+        // order and lose a plan the old positional rule found for SOME orders (the {s, m} /
+        // MakeZed / MakeAlpha counterexample).
+        var destroyerTied = NarrowToBestScoring(
+            consumerTied, index => TieBreakScore(open, consumerTied, index, tables.Destroys, tables.Needs));
+
+        return [CanonicalWinner(open, destroyerTied)];
     }
 
     // The clobber check (design decision 4; docs/designs/planner.md's "The Clobber Check"): each

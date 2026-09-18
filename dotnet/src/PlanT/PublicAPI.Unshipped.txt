@@ -65,6 +65,8 @@ PlanT.Planning.Heuristics
 PlanT.Planning.Planner
 PlanT.Planning.PlannerOptions
 PlanT.Planning.PlannerOptions.<Clone>$() -> PlanT.Planning.PlannerOptions!
+PlanT.Planning.PlannerOptions.BranchOverTiedConditions.get -> bool
+PlanT.Planning.PlannerOptions.BranchOverTiedConditions.init -> void
 PlanT.Planning.PlannerOptions.CandidateOrdering.get -> System.Collections.Generic.IComparer<PlanT.Terms.GroundFact!>?
 PlanT.Planning.PlannerOptions.CandidateOrdering.init -> void
 PlanT.Planning.PlannerOptions.Equals(PlanT.Planning.PlannerOptions? other) -> bool

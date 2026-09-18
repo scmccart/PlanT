@@ -51,10 +51,9 @@ public class PlannerStepReuseTests
     }
 
     // NOTE: order-independence of the returned plan (design Spec Deltas, "Condition selection does
-    // not depend on goal order") is NOT pinned here — it depends on the reuse-aware selection rule
-    // (ADR-0008 decision 3), which is Task 5's scope. With selection untouched, the reversed goal
-    // `[felled(tree7), hasFirewood]` still exhausts under the current earliest-index tie-break,
-    // exactly as the design's "Canonical tie-break with no reuse awareness" alternative measured.
+    // not depend on goal order") is now pinned by PlannerSelectionTests
+    // (Plan_ReversedWoodcutterGoal_ReturnsTheSamePlanCostAndNodeCount), which exercises the
+    // reuse-aware selection rule Task 5 landed (ADR-0008 decision 3).
 
     [Fact]
     public void Plan_GroundGoalTwoConditionsSameChop_ReturnsTwoStepsAtCostSix()

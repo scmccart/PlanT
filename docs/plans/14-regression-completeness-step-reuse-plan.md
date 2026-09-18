@@ -144,7 +144,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   valid plan, or to a different equally-cheap valid plan, and the change is written into that
   scenario's description with its reason (design Open Question 3).
 
-- [ ] **Task 5: .NET — consumer-first selection, `BranchOverTiedConditions`, and canonical diagnostics**
+- [x] **Task 5: .NET — consumer-first selection, `BranchOverTiedConditions`, and canonical diagnostics**
   Mirror Task 3 in .NET: the same selection rule and per-call tables, `PlannerOptions.BranchOverTiedConditions`
   as an init-only `bool` defaulting to `false`, and `PlanningDiagnostics.ClosestGoalSet` reported in
   the canonical order. Add the new option to `dotnet/src/PlanT/PublicAPI.Unshipped.txt`.
