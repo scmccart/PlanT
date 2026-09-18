@@ -186,7 +186,7 @@ to inspect; live verification is the Rollout Checklist.
   an `Err` plan pushes nothing.
   Depends on: Task 8
 
-- [ ] **Task 10: `release.yml` replaces `dotnet-release.yml`**
+- [x] **Task 10: `release.yml` replaces `dotnet-release.yml`**
   Add `.github/workflows/release.yml`: triggers `push` to `main` and `workflow_dispatch`
   (`language`, `version`); concurrency group `release`, never cancelled; permissions
   `contents: write`, `packages: write`. Jobs: `detect`; `release-dotnet`, `release-rust`,
