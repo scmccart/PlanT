@@ -6,6 +6,8 @@
  * annotation built from {@linkcode describe}.
  */
 
+import type { Language } from "./language.ts";
+
 /** An expected failure of the release tool. */
 export type ReleaseError =
   | {
@@ -19,6 +21,13 @@ export type ReleaseError =
     readonly kind: "InvalidVersion";
     /** The text that is not a plain `X.Y.Z` version. */
     readonly text: string;
+  }
+  | {
+    readonly kind: "DeclarationMissing";
+    /** The language whose version declaration, or one of its mirrors, is incomplete. */
+    readonly language: Language;
+    /** The file the expected element is absent from, relative to the repository root. */
+    readonly file: string;
   };
 
 /** Renders an error as the single line the shell puts in its `::error::` annotation. */
@@ -28,5 +37,7 @@ export function describe(error: ReleaseError): string {
       return `Invalid PR title "${error.text}": ${error.reason}`;
     case "InvalidVersion":
       return `Invalid version "${error.text}": expected a plain X.Y.Z version`;
+    case "DeclarationMissing":
+      return `No ${error.language} version declaration in ${error.file}`;
   }
 }

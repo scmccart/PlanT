@@ -1,0 +1,366 @@
+import { assert, assertEquals } from "@std/assert";
+import {
+  readDenoVersion,
+  readDotnetVersion,
+  readRustVersion,
+  RUST_LOCK_FILE,
+  setDenoVersion,
+  setDotnetVersion,
+  setRustLockVersion,
+  setRustVersion,
+} from "../src/core/declarations.ts";
+import { LANGUAGE_INFO } from "../src/core/language.ts";
+import { bumpMinor, type Version } from "../src/core/version.ts";
+import type { Result } from "../src/core/result.ts";
+import type { ReleaseError } from "../src/core/errors.ts";
+
+const repoRoot = new URL("../../..", import.meta.url).pathname;
+
+/** The real file's text, which every "only the version changed" test edits a copy of. */
+async function readRepositoryText(path: string): Promise<string> {
+  return await Deno.readTextFile(`${repoRoot}${path}`);
+}
+
+function format(version: Version): string {
+  return `${version.major}.${version.minor}.${version.patch}`;
+}
+
+/** Unwraps a success, failing the test with the error when there is none. */
+function value<T>(result: Result<T>, label: string): T {
+  assert(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
+  return result.value;
+}
+
+/** The indices of the lines that differ, after asserting the two texts have the same line count. */
+function changedLines(before: string, after: string): readonly number[] {
+  const left = before.split("\n");
+  const right = after.split("\n");
+  assertEquals(right.length, left.length, "an edit must not add or remove lines");
+
+  const changed: number[] = [];
+  for (let index = 0; index < left.length; index++) {
+    if (left[index] !== right[index]) {
+      changed.push(index);
+    }
+  }
+  return changed;
+}
+
+/** The index of the single line matching `pattern`. */
+function lineIndex(text: string, pattern: RegExp): number {
+  const lines = text.split("\n");
+  const matches = lines.flatMap((line, index) => (pattern.test(line) ? [index] : []));
+  assertEquals(matches.length, 1, `expected exactly one line matching ${pattern}`);
+  return matches[0];
+}
+
+Deno.test("readers parse the real declaration files", async () => {
+  const dotnet = readDotnetVersion(await readRepositoryText(LANGUAGE_INFO.dotnet.declarationFile));
+  const rust = readRustVersion(await readRepositoryText(LANGUAGE_INFO.rust.declarationFile));
+  const deno = readDenoVersion(await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile));
+
+  for (const [label, result] of [["dotnet", dotnet], ["rust", rust], ["deno", deno]] as const) {
+    const version = value(result, label);
+    assertEquals(typeof version.major, "number", label);
+  }
+});
+
+Deno.test("setDotnetVersion changes only the VersionPrefix token", async () => {
+  const before = await readRepositoryText(LANGUAGE_INFO.dotnet.declarationFile);
+  const current = value(readDotnetVersion(before), "readDotnetVersion");
+  const target = bumpMinor(current);
+
+  const after = value(setDotnetVersion(before, target), "setDotnetVersion");
+
+  const expected = lineIndex(before, /<VersionPrefix>/);
+  assertEquals(changedLines(before, after), [expected]);
+  assertEquals(
+    after.split("\n")[expected],
+    before.split("\n")[expected].replace(format(current), format(target)),
+  );
+  assertEquals(value(readDotnetVersion(after), "readDotnetVersion"), target);
+  // The comment above the element mentions VersionPrefix by name; it must survive untouched.
+  assert(after.includes("no project under src/ may declare its own Version"));
+});
+
+Deno.test("setRustVersion changes the workspace version and both sibling requirements only", async () => {
+  const before = await readRepositoryText(LANGUAGE_INFO.rust.declarationFile);
+  const current = value(readRustVersion(before), "readRustVersion");
+  const target = bumpMinor(current);
+
+  const after = value(setRustVersion(before, target), "setRustVersion");
+
+  const expected = [
+    lineIndex(before, /^version = /),
+    lineIndex(before, /^plant-unification = /),
+    lineIndex(before, /^plant-fact-store = /),
+  ].sort((left, right) => left - right);
+  assertEquals(changedLines(before, after), expected);
+
+  const lines = after.split("\n");
+  assertEquals(lines[expected[0]], `version = "${format(target)}"`);
+  assert(
+    lines.includes(
+      `plant-unification = { path = "crates/plant-unification", version = "=${format(target)}" }`,
+    ),
+    "the plant-unification requirement should be exact at the new version",
+  );
+  assert(
+    lines.includes(
+      `plant-fact-store = { path = "crates/plant-fact-store", version = "=${format(target)}" }`,
+    ),
+    "the plant-fact-store requirement should be exact at the new version",
+  );
+
+  // Neighbouring keys that also end in `version`, and every third-party requirement, are untouched.
+  for (
+    const untouched of [
+      `rust-version = "1.85"`,
+      `serde = { version = "1", features = ["derive"] }`,
+      `serde_json = "1"`,
+      `libtest-mimic = "0.7"`,
+      `proptest = "1"`,
+      `criterion = "0.5"`,
+    ]
+  ) {
+    assert(lines.includes(untouched), `${untouched} should be untouched`);
+  }
+
+  assertEquals(value(readRustVersion(after), "readRustVersion"), target);
+});
+
+Deno.test("setRustLockVersion changes only the three workspace crates' version lines", async () => {
+  const before = await readRepositoryText(RUST_LOCK_FILE);
+  const current = value(readRustVersion(await readRepositoryText("rust/Cargo.toml")), "read");
+  const target = bumpMinor(current);
+
+  const after = value(setRustLockVersion(before, target), "setRustLockVersion");
+
+  const lines = before.split("\n");
+  const expected = ["plant-fact-store", "plant-planner", "plant-unification"]
+    .map((crate) => lines.indexOf(`name = "${crate}"`) + 1)
+    .sort((left, right) => left - right);
+  assert(expected.every((index) => index > 0), "every workspace crate should be in the lockfile");
+  assertEquals(changedLines(before, after), expected);
+
+  for (const index of expected) {
+    assertEquals(after.split("\n")[index], `version = "${format(target)}"`);
+  }
+  // The lockfile's own format version on line 3 is not a package version.
+  assertEquals(after.split("\n")[2], `version = 4`);
+});
+
+Deno.test("setDenoVersion changes only the version token", async () => {
+  const before = await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile);
+  const current = value(readDenoVersion(before), "readDenoVersion");
+  const target = bumpMinor(current);
+
+  const after = value(setDenoVersion(before, target), "setDenoVersion");
+
+  const expected = lineIndex(before, /"version"/);
+  assertEquals(changedLines(before, after), [expected]);
+  assertEquals(after.split("\n")[expected], `  "version": "${format(target)}",`);
+  assertEquals(value(readDenoVersion(after), "readDenoVersion"), target);
+});
+
+const bumped: Version = { major: 9, minor: 9, patch: 9 };
+
+const DOTNET_FILE = LANGUAGE_INFO.dotnet.declarationFile;
+const RUST_FILE = LANGUAGE_INFO.rust.declarationFile;
+const DENO_FILE = LANGUAGE_INFO.typescript.declarationFile;
+
+/** One way a real declaration file can be missing the element an editor needs. */
+interface MissingCase {
+  readonly label: string;
+  /** The real file whose text the case damages. */
+  readonly path: string;
+  /** Removes or breaks the expected element, leaving the rest of the file alone. */
+  readonly damage: (text: string) => string;
+  readonly expected: ReleaseError;
+  readonly read?: (text: string) => Result<unknown>;
+  readonly set: (text: string) => Result<string>;
+}
+
+const missingCases: readonly MissingCase[] = [
+  {
+    label: "no <VersionPrefix> element",
+    path: DOTNET_FILE,
+    damage: (text) => text.replace(/[ \t]*<VersionPrefix>[^\n]*\n/, ""),
+    expected: { kind: "DeclarationMissing", language: "dotnet", file: DOTNET_FILE },
+    read: readDotnetVersion,
+    set: (text) => setDotnetVersion(text, bumped),
+  },
+  {
+    label: "no [workspace.package] version",
+    path: RUST_FILE,
+    damage: (text) => text.replace(/\nversion = "[^"]*"/, ""),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    read: readRustVersion,
+    set: (text) => setRustVersion(text, bumped),
+  },
+  {
+    label: "no [workspace.package] table",
+    path: RUST_FILE,
+    damage: (text) => text.replace("[workspace.package]\n", ""),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    read: readRustVersion,
+    set: (text) => setRustVersion(text, bumped),
+  },
+  {
+    label: "a sibling requirement without a version",
+    path: RUST_FILE,
+    damage: (text) =>
+      text.replace(
+        `plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.0" }`,
+        `plant-fact-store = { path = "crates/plant-fact-store" }`,
+      ),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    set: (text) => setRustVersion(text, bumped),
+  },
+  {
+    label: "a sibling requirement absent altogether",
+    path: RUST_FILE,
+    damage: (text) => text.replace(/\nplant-unification = [^\n]*/, ""),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    set: (text) => setRustVersion(text, bumped),
+  },
+  {
+    label: "a crate absent from the lockfile",
+    path: RUST_LOCK_FILE,
+    damage: (text) => text.replace(`name = "plant-planner"\n`, `name = "plant-planner-x"\n`),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
+    set: (text) => setRustLockVersion(text, bumped),
+  },
+  {
+    label: "no version key in deno.json",
+    path: DENO_FILE,
+    damage: (text) => text.replace(/[ \t]*"version": "[^"]*",\n/, ""),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: DENO_FILE },
+    read: readDenoVersion,
+    set: (text) => setDenoVersion(text, bumped),
+  },
+  {
+    label: "deno.json that is not valid JSON",
+    path: DENO_FILE,
+    damage: (text) => text.replace("{", ""),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: DENO_FILE },
+    read: readDenoVersion,
+    set: (text) => setDenoVersion(text, bumped),
+  },
+];
+
+Deno.test("every editor fails with DeclarationMissing when the element is absent", async () => {
+  for (const { label, path, damage, expected, read, set } of missingCases) {
+    const text = damage(await readRepositoryText(path));
+
+    if (read !== undefined) {
+      const result = read(text);
+      assert(!result.ok, `reading ${label} should fail`);
+      assertEquals(result.error, expected, `reading ${label}`);
+    }
+
+    const result = set(text);
+    assert(!result.ok, `setting with ${label} should fail`);
+    assertEquals(result.error, expected, `setting with ${label}`);
+  }
+});
+
+/** A `deno.json` whose top-level `"version"` is not the first thing that looks like one. */
+interface AwkwardCase {
+  readonly label: string;
+  readonly before: string;
+  readonly after: string;
+}
+
+// The top-level key is located structurally, so nothing earlier in the file can stand in for it.
+const awkwardCases: readonly AwkwardCase[] = [
+  {
+    label: "a nested version holding the same value",
+    before: `{
+  "name": "@scmccart/plant",
+  "compilerOptions": { "version": "0.1.0" },
+  "version": "0.1.0"
+}`,
+    after: `{
+  "name": "@scmccart/plant",
+  "compilerOptions": { "version": "0.1.0" },
+  "version": "0.2.0"
+}`,
+  },
+  {
+    label: "a nested version holding a different value",
+    before: `{
+  "imports": { "version": "9.9.9" },
+  "version": "0.1.0"
+}`,
+    after: `{
+  "imports": { "version": "9.9.9" },
+  "version": "0.2.0"
+}`,
+  },
+  {
+    label: "braces inside an earlier string value",
+    before: `{
+  "description": "uses {braces} and a } brace",
+  "version": "0.1.0"
+}`,
+    after: `{
+  "description": "uses {braces} and a } brace",
+  "version": "0.2.0"
+}`,
+  },
+  {
+    label: "an escaped quote inside an earlier string value",
+    before: `{
+  "description": "a \\" quote and { a brace",
+  "version": "0.1.0"
+}`,
+    after: `{
+  "description": "a \\" quote and { a brace",
+  "version": "0.2.0"
+}`,
+  },
+  {
+    label: "a current token holding a regex metacharacter",
+    before: `{
+  "version": "1.0.0+build"
+}`,
+    after: `{
+  "version": "0.2.0"
+}`,
+  },
+  {
+    label: "an array of objects before the declaration",
+    before: `{
+  "workspace": [{ "version": "0.1.0" }],
+  "version": "0.1.0"
+}`,
+    after: `{
+  "workspace": [{ "version": "0.1.0" }],
+  "version": "0.2.0"
+}`,
+  },
+];
+
+Deno.test("setDenoVersion edits the top-level version and nothing else", () => {
+  for (const { label, before, after } of awkwardCases) {
+    const result = setDenoVersion(before, { major: 0, minor: 2, patch: 0 });
+    assert(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
+    assertEquals(result.value, after, label);
+  }
+});
+
+Deno.test("setDenoVersion fails when only a nested version exists", () => {
+  const text = `{
+  "compilerOptions": { "version": "0.1.0" }
+}`;
+
+  const result = setDenoVersion(text, { major: 0, minor: 2, patch: 0 });
+
+  assert(!result.ok, "a nested version is not a declaration");
+  assertEquals(result.error, {
+    kind: "DeclarationMissing",
+    language: "typescript",
+    file: DENO_FILE,
+  });
+});

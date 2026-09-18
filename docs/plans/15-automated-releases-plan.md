@@ -121,7 +121,7 @@ to inspect; live verification is the Rollout Checklist.
   `npm/esm/mod.js`, `npm/esm/mod.d.ts`, and a `package.json` named `@scmccart/plant` at 0.1.0, and
   a Node process can `import` the packed tarball from a temp project.
 
-- [ ] **Task 5: Declaration editors and the repository conformance test**
+- [x] **Task 5: Declaration editors and the repository conformance test**
   Add `core/declarations.ts`: `readDotnetVersion`/`setDotnetVersion` (`<VersionPrefix>` in
   `Directory.Build.props`), `readRustVersion`/`setRustVersion` (`[workspace.package] version` plus
   the two `=X.Y.Z` sibling requirements in the same file), `setRustLockVersion` (the three crates'
