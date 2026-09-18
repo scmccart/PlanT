@@ -11,7 +11,15 @@
 import { type Language, LANGUAGE_INFO, LANGUAGES } from "./language.ts";
 import type { Released } from "./policy.ts";
 import { err, ok, type Result } from "./result.ts";
-import { bumpMajor, bumpMinor, bumpPatch, parse, sameMinor, type Version } from "./version.ts";
+import {
+  bumpMajor,
+  bumpMinor,
+  bumpPatch,
+  format,
+  parse,
+  sameMinor,
+  type Version,
+} from "./version.ts";
 
 /** The tag every language's first automated release succeeds, and the version it stands for. */
 export const INITIAL_REF = "v0.1.0";
@@ -143,11 +151,6 @@ export function manualTag(
 /** The three versions a declaration may legally hold after a given release. */
 export function legalNext(released: Version): readonly Version[] {
   return [bumpPatch(released), bumpMinor(released), bumpMajor(released)];
-}
-
-/** Renders a version as the plain `X.Y.Z` token tags and declarations carry. */
-function format(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
 }
 
 /** Whether two versions are the same release. */

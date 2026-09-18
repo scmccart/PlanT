@@ -18,7 +18,7 @@ import { type Language, LANGUAGE_INFO } from "../core/language.ts";
 import type { Commit } from "../core/policy.ts";
 import type { Result } from "../core/result.ts";
 import { parseTitle } from "../core/title.ts";
-import type { Version } from "../core/version.ts";
+import { format, type Version } from "../core/version.ts";
 import type { Git } from "./ports.ts";
 
 /**
@@ -138,9 +138,7 @@ export function createGit(repository: string): Git {
       return null;
     }
     const version = READERS[language](text);
-    return version.ok
-      ? `${version.value.major}.${version.value.minor}.${version.value.patch}`
-      : null;
+    return version.ok ? format(version.value) : null;
   }
 
   async function fileAt(ref: string, path: string): Promise<string | null> {

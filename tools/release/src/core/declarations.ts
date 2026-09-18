@@ -12,7 +12,7 @@
 
 import { type Language, LANGUAGE_INFO } from "./language.ts";
 import { err, ok, type Result } from "./result.ts";
-import { parse, type Version } from "./version.ts";
+import { format, parse, type Version } from "./version.ts";
 
 /** The Rust lockfile, which mirrors `rust/Cargo.toml`'s version but is not a declaration itself. */
 export const RUST_LOCK_FILE = "rust/Cargo.lock";
@@ -32,11 +32,6 @@ interface Edit {
   readonly start: number;
   readonly end: number;
   readonly text: string;
-}
-
-/** Renders a version as the plain `X.Y.Z` token every declaration file holds. */
-function format(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
 }
 
 /** The span of a capture group. The pattern must carry the `d` flag. */

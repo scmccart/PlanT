@@ -7,15 +7,13 @@
  */
 
 import { extractSection } from "../core/changelog.ts";
-import { detect, manualTag, type PendingTag, resolveReleased, tagFor } from "../core/detect.ts";
-import { describe, type ReleaseError } from "../core/errors.ts";
+import { detect, manualTag, type PendingTag, tagFor } from "../core/detect.ts";
 import { type Language, LANGUAGE_INFO, LANGUAGES } from "../core/language.ts";
-import { plan } from "../core/policy.ts";
-import type { Commit, CommitsByLanguage, Released } from "../core/policy.ts";
 import { renderPrBody } from "../core/pr_body.ts";
 import type { Result } from "../core/result.ts";
-import { parse as parseVersion, type Version } from "../core/version.ts";
+import { format, parse as parseVersion, type Version } from "../core/version.ts";
 import type { Git } from "./ports.ts";
+import { computePlan, fail, resolve } from "./repository.ts";
 
 /** The `$GITHUB_OUTPUT` name the release workflow reads the pending tags from. */
 export const PENDING_OUTPUT = "pending";
@@ -38,29 +36,9 @@ interface PendingTagJson {
   readonly sha: string;
 }
 
-/** Prints an expected failure the way GitHub surfaces it, and gives the process its exit code. */
-function fail(error: ReleaseError, write: (line: string) => void): number {
-  write(`::error::${describe(error)}`);
-  return 1;
-}
-
-/** Renders a version as the plain `X.Y.Z` token. */
-function format(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
-}
-
 /** The language a command-line argument names, or `null`. */
 function parseLanguage(text: string): Language | null {
   return LANGUAGES.find((language) => language === text) ?? null;
-}
-
-/** Each language's last release, from the tags the repository carries. */
-async function resolve(git: Git): Promise<Result<Released>> {
-  const tagNames = {} as Record<Language, readonly string[]>;
-  for (const language of LANGUAGES) {
-    tagNames[language] = await git.tags(LANGUAGE_INFO[language].tagPrefix);
-  }
-  return resolveReleased(tagNames);
 }
 
 /** Each language's declared version at `HEAD`. */
@@ -83,17 +61,7 @@ export async function runPlan(
   git: Git,
   write: (line: string) => void = console.log,
 ): Promise<number> {
-  const released = await resolve(git);
-  if (!released.ok) {
-    return fail(released.error, write);
-  }
-
-  const commits = {} as Record<Language, readonly Commit[]>;
-  for (const language of LANGUAGES) {
-    commits[language] = await git.commitsAfter(released.value[language].ref);
-  }
-
-  const computed = plan(released.value, commits as CommitsByLanguage);
+  const computed = await computePlan(git);
   if (!computed.ok) {
     return fail(computed.error, write);
   }

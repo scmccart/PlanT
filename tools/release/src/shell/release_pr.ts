@@ -21,16 +21,15 @@ import {
   setRustLockVersion,
   setRustVersion,
 } from "../core/declarations.ts";
-import { resolveReleased } from "../core/detect.ts";
-import { describe, type ReleaseError } from "../core/errors.ts";
-import { type Language, LANGUAGE_INFO, LANGUAGES } from "../core/language.ts";
-import { type Commit, type CommitsByLanguage, plan, type ReleasePlan } from "../core/policy.ts";
+import { type Language, LANGUAGE_INFO } from "../core/language.ts";
+import type { ReleasePlan } from "../core/policy.ts";
 import { renderPrBody } from "../core/pr_body.ts";
 import { shipPublicApi } from "../core/public_api.ts";
 import type { Result } from "../core/result.ts";
-import type { Version } from "../core/version.ts";
+import { format, type Version } from "../core/version.ts";
 import { ProcessFailure } from "./git.ts";
 import type { Git, GitHub, PullRequestContent } from "./ports.ts";
+import { computePlan, fail } from "./repository.ts";
 
 /** The branch the release commit is force-pushed to, and the one release PR's head. */
 export const RELEASE_BRANCH = "release/next";
@@ -137,20 +136,9 @@ export function releaseTitle(computed: ReleasePlan): string {
   return `chore: release ${languages.join(", ")}`;
 }
 
-/** Renders a version as the plain `X.Y.Z` token. */
-function format(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
-}
-
 /** Hides a token that reached a command line, so a failure message can be printed verbatim. */
 export function redact(text: string): string {
   return text.replace(/\/\/[^/@\s]*@/g, "//***@");
-}
-
-/** Prints an expected failure the way GitHub surfaces it, and gives the process its exit code. */
-function fail(error: ReleaseError, write: (line: string) => void): number {
-  write(`::error::${describe(error)}`);
-  return 1;
 }
 
 /**
@@ -187,15 +175,6 @@ async function runGit(
     );
   }
   return decoder.decode(result.stdout);
-}
-
-/** Each language's last release, from the tags the repository carries. */
-async function resolve(git: Git) {
-  const tagNames = {} as Record<Language, readonly string[]>;
-  for (const language of LANGUAGES) {
-    tagNames[language] = await git.tags(LANGUAGE_INFO[language].tagPrefix);
-  }
-  return resolveReleased(tagNames);
 }
 
 /**
@@ -382,17 +361,7 @@ export async function runReleasePr(
   options: ReleasePrOptions,
   write: (line: string) => void = console.log,
 ): Promise<number> {
-  const released = await resolve(git);
-  if (!released.ok) {
-    return fail(released.error, write);
-  }
-
-  const commits = {} as Record<Language, readonly Commit[]>;
-  for (const language of LANGUAGES) {
-    commits[language] = await git.commitsAfter(released.value[language].ref);
-  }
-
-  const computed = plan(released.value, commits as CommitsByLanguage);
+  const computed = await computePlan(git);
   if (!computed.ok) {
     return fail(computed.error, write);
   }

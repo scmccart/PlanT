@@ -6,8 +6,9 @@
  * from the same rendered notes.
  */
 
-import { formatVersion, renderChangelogNotes } from "./changelog.ts";
+import { renderChangelogNotes } from "./changelog.ts";
 import type { LanguageRelease, ReleasePlan } from "./policy.ts";
+import { format } from "./version.ts";
 
 /** The body of an empty plan's PR. The shell closes such a PR rather than opening one. */
 const NOTHING_TO_RELEASE = "No language is releasing.\n";
@@ -27,12 +28,12 @@ export function renderPrBody(plan: ReleasePlan): string {
     ...plan.releases.map(row),
   ].join("\n");
   const sections = plan.releases.map((release) =>
-    `## ${release.language} ${formatVersion(release.to)}\n\n${renderChangelogNotes(release)}`
+    `## ${release.language} ${format(release.to)}\n\n${renderChangelogNotes(release)}`
   );
   return `${table}\n\n${sections.join("\n")}`;
 }
 
 /** One language's row: its name and the versions it moves between. */
 function row(release: LanguageRelease): string {
-  return `| ${release.language} | ${formatVersion(release.from)} | ${formatVersion(release.to)} |`;
+  return `| ${release.language} | ${format(release.from)} | ${format(release.to)} |`;
 }

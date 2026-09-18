@@ -11,7 +11,7 @@
 import type { Language } from "./language.ts";
 import { type Commit, type LanguageRelease, levelOf } from "./policy.ts";
 import { err, ok, type Result } from "./result.ts";
-import type { Version } from "./version.ts";
+import { format, type Version } from "./version.ts";
 
 /** This repository, the only place a changelog entry ever links to. */
 export const REPOSITORY_URL = "https://github.com/scmccart/PlanT";
@@ -44,17 +44,12 @@ function isType(type: "feat" | "fix" | "perf" | "deps"): (commit: Commit) => boo
 /** Matches a section heading and captures its version. */
 const HEADING_PATTERN = /^## (\d+\.\d+\.\d+)(?: |$)/;
 
-/** Renders a version as the plain `X.Y.Z` token headings and tables use. */
-export function formatVersion(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
-}
-
 /**
  * One release's changelog section: a `## X.Y.Z - <date>` heading over its notes. `date` is the
  * release date as `YYYY-MM-DD`; the core has no clock, so the shell supplies it.
  */
 export function renderChangelogSection(release: LanguageRelease, date: string): string {
-  return `## ${formatVersion(release.to)} - ${date}\n\n${renderChangelogNotes(release)}`;
+  return `## ${format(release.to)} - ${date}\n\n${renderChangelogNotes(release)}`;
 }
 
 /**
@@ -118,7 +113,7 @@ export function extractSection(
   language: Language,
 ): Result<string> {
   const lines = changelog.split("\n");
-  const wanted = formatVersion(version);
+  const wanted = format(version);
   const start = lines.findIndex((line) => HEADING_PATTERN.exec(line)?.[1] === wanted);
   if (start === -1) {
     return err({ kind: "NotesMissing", language, version });

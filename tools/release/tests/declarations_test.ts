@@ -10,7 +10,7 @@ import {
   setRustVersion,
 } from "../src/core/declarations.ts";
 import { LANGUAGE_INFO } from "../src/core/language.ts";
-import { bumpMinor, type Version } from "../src/core/version.ts";
+import { bumpMinor, format, type Version } from "../src/core/version.ts";
 import type { Result } from "../src/core/result.ts";
 import type { ReleaseError } from "../src/core/errors.ts";
 
@@ -19,10 +19,6 @@ const repoRoot = new URL("../../..", import.meta.url).pathname;
 /** The real file's text, which every "only the version changed" test edits a copy of. */
 async function readRepositoryText(path: string): Promise<string> {
   return await Deno.readTextFile(`${repoRoot}${path}`);
-}
-
-function format(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
 }
 
 /** Unwraps a success, failing the test with the error when there is none. */

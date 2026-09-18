@@ -44,3 +44,8 @@ export function bumpMajor(version: Version): Version {
 export function sameMinor(left: Version, right: Version): boolean {
   return left.major === right.major && left.minor === right.minor;
 }
+
+/** Renders a version as the plain `X.Y.Z` token tags, declarations, and headings carry. */
+export function format(version: Version): string {
+  return `${version.major}.${version.minor}.${version.patch}`;
+}

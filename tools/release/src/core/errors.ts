@@ -7,7 +7,7 @@
  */
 
 import { type Language, LANGUAGE_INFO, LANGUAGES } from "./language.ts";
-import { bumpMajor, bumpMinor, bumpPatch, type Version } from "./version.ts";
+import { bumpMajor, bumpMinor, bumpPatch, format, type Version } from "./version.ts";
 
 /** An expected failure of the release tool. */
 export type ReleaseError =
@@ -82,29 +82,29 @@ export function describe(error: ReleaseError): string {
     case "DeclarationMissing":
       return `No ${error.language} version declaration in ${error.file}`;
     case "DeclarationDrift":
-      return `${error.language} declares ${render(error.declared)}, which is not a legal next ` +
-        `version after ${render(error.released)}: expected ${render(bumpPatch(error.released))}, ${
-          render(bumpMinor(error.released))
-        }, or ${render(bumpMajor(error.released))}`;
+      return `${error.language} declares ${format(error.declared)}, which is not a legal next ` +
+        `version after ${format(error.released)}: expected ${format(bumpPatch(error.released))}, ${
+          format(bumpMinor(error.released))
+        }, or ${format(bumpMajor(error.released))}`;
     case "NoReleaseCommit":
-      return `${error.language} declares ${render(error.declared)} but no first-parent commit ` +
-        `between ${error.tag} (which claims ${render(error.tagged)}) and HEAD changed that ` +
+      return `${error.language} declares ${format(error.declared)} but no first-parent commit ` +
+        `between ${error.tag} (which claims ${format(error.tagged)}) and HEAD changed that ` +
         `declaration, so there is no commit to release at: ${error.tag} and the branch disagree ` +
         `about history. Re-cut ${error.tag} at the commit that declared ${
-          render(error.tagged)
+          format(error.tagged)
         }, or correct ${LANGUAGE_INFO[error.language].declarationFile}`;
     case "TagNotFound":
       return `No tag ${error.tag}: that version was never released`;
     case "NotesMissing":
       return `No ${LANGUAGE_INFO[error.language].changelogPath} section for ${
-        render(error.version)
+        format(error.version)
       }`;
   }
 }
 
 /** `dotnet 0.3.1, rust 0.4.0, typescript 0.3.2` — every language's version, in the usual order. */
 function listVersions(versions: Readonly<Record<Language, Version>>): string {
-  return LANGUAGES.map((language) => `${language} ${render(versions[language])}`).join(", ");
+  return LANGUAGES.map((language) => `${language} ${format(versions[language])}`).join(", ");
 }
 
 /**
@@ -131,9 +131,4 @@ function correction(versions: Readonly<Record<Language, Version>>): string {
 /** `X.Y` of a version. */
 function minorOf(version: Version): string {
   return `${version.major}.${version.minor}`;
-}
-
-/** `X.Y.Z` of a version. */
-function render(version: Version): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
 }
