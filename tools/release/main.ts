@@ -9,6 +9,8 @@
 import { runCheckTitle } from "./src/shell/check_title.ts";
 import { runDetect, runNotes, runPlan } from "./src/shell/commands.ts";
 import { createGit, ProcessFailure } from "./src/shell/git.ts";
+import { createGitHub } from "./src/shell/github.ts";
+import { runReleasePr } from "./src/shell/release_pr.ts";
 
 const USAGE = [
   "usage: main.ts <command>",
@@ -16,6 +18,7 @@ const USAGE = [
   "  plan                                     print the release plan; touches nothing",
   "  detect [--language L --version X.Y.Z]    print the pending tags as JSON",
   "  notes <language> <version>               print that version's changelog section",
+  "  release-pr                               push the release branch and open or update the PR",
 ].join("\n");
 
 /** The only form `detect` accepts beyond no arguments at all. */
@@ -53,6 +56,11 @@ function detectOptions(args: readonly string[]): { language?: string; version?: 
   return options;
 }
 
+/** Today as `YYYY-MM-DD`, in UTC: the date the changelog sections carry. */
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 /** Dispatches one command and returns its exit code. */
 export async function run(args: readonly string[]): Promise<number> {
   const [command, ...rest] = args;
@@ -77,6 +85,17 @@ export async function run(args: readonly string[]): Promise<number> {
         return 2;
       }
       return await runNotes(git(), language, version);
+    }
+    case "release-pr": {
+      // The only command that writes. Its token is the one secret the tool reads, and it is used
+      // for nothing but the release branch's push and the release PR itself.
+      const token = Deno.env.get("RELEASE_PR_TOKEN");
+      const repository = Deno.cwd();
+      return await runReleasePr(
+        createGit(repository),
+        createGitHub(token ?? "", Deno.env.get("GITHUB_REPOSITORY")),
+        { repository, token, date: today() },
+      );
     }
     default:
       console.log(USAGE);

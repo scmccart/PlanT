@@ -172,7 +172,7 @@ to inspect; live verification is the Rollout Checklist.
   a repository with only `v0.1.0` and non-conventional subjects yields an empty plan.
   Depends on: Task 5, Task 6, Task 7
 
-- [ ] **Task 9: The `release-pr` command**
+- [x] **Task 9: The `release-pr` command**
   Add the real `GitHub` adapter over `gh` and the `release-pr` command: compute the plan; on an
   empty plan close any open release PR; otherwise, from a fresh checkout of `main`, apply version
   edits with Rust mirrors, prepend changelog sections, run `shipPublicApi` on all three .NET
