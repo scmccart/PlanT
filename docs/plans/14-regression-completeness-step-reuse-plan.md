@@ -175,7 +175,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   `corpus/FORMAT.md` — Options); `corpus/FORMAT.md`'s Options table lists the field with its
   default; the TypeScript gates still pass.
 
-- [ ] **Task 7: The stated boundary — planner design, guide, and ADR-0008 accepted**
+- [x] **Task 7: The stated boundary — planner design, guide, and ADR-0008 accepted**
   Update `docs/designs/planner.md` per the design's Spec Deltas: the regression rule with the
   woodcutter example, the selection rule and its heuristic limit, the clobber check's new inputs,
   the restated admissibility caveat naming step reuse, the canonical-order definition, the

@@ -4,7 +4,7 @@ Date: 2026-09-17
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -144,8 +144,8 @@ state, and the corpus runner checks exactly that for every `plan` expectation it
 *unifiable* with a needed condition still prunes the branch, so a solvable goal can still return
 `SearchExhausted` — the woodcutter goal `[hasFirewood, mature(tree7)]` does, although chopping any
 other tree achieves it. [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md)
-owns that loss and the disequality constraints that would lift it; ADR-0001's Deferred list keeps
-the entry, now pointing at that epic.
+owns that loss and the disequality constraints that would lift it; [`docs/designs/planner.md`](../designs/planner.md)'s
+Deferred list keeps the entry, now pointing at that epic.
 
 **9. The performance ruling this decision is held to**: no regression in the common case, where the
 common case is every workload the benchmark suites measure today **plus nodes expanded on every
