@@ -156,7 +156,7 @@ to inspect; live verification is the Rollout Checklist.
   `*REMOVED*` lines, empty Unshipped, and header preservation (scenario *Unshipped entries*).
   Depends on: Task 6
 
-- [ ] **Task 8: `detect`, the git shell, and the read-only commands**
+- [x] **Task 8: `detect`, the git shell, and the read-only commands**
   Add `core/detect.ts` (`PendingTag`, `detect`, `DeclarationDrift`), `shell/ports.ts` (`Git`,
   `GitHub`), and the real `Git` adapter: newest `<language>-vX.Y.Z` tag per language with the
   `v0.1.0` fallback, first-parent commits after a ref with their file lists and bodies, and the

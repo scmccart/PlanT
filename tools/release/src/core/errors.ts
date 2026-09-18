@@ -7,7 +7,7 @@
  */
 
 import { type Language, LANGUAGE_INFO, LANGUAGES } from "./language.ts";
-import type { Version } from "./version.ts";
+import { bumpMajor, bumpMinor, bumpPatch, type Version } from "./version.ts";
 
 /** An expected failure of the release tool. */
 export type ReleaseError =
@@ -36,6 +36,31 @@ export type ReleaseError =
     readonly file: string;
   }
   | {
+    readonly kind: "DeclarationDrift";
+    /** The language whose declared version is not a legal successor of its last release. */
+    readonly language: Language;
+    /** That language's last released version. */
+    readonly released: Version;
+    /** The version its declaration holds: gone backwards, skipped, or hand-edited. */
+    readonly declared: Version;
+  }
+  | {
+    readonly kind: "NoReleaseCommit";
+    /** The language whose release ref and branch disagree about history. */
+    readonly language: Language;
+    /** The ref naming the last release. */
+    readonly tag: string;
+    /** The version that ref's name claims. */
+    readonly tagged: Version;
+    /** The version the declaration holds, unchanged by any first-parent commit since that ref. */
+    readonly declared: Version;
+  }
+  | {
+    readonly kind: "TagNotFound";
+    /** The `<language>-vX.Y.Z` tag a manual run asked for, which was never created. */
+    readonly tag: string;
+  }
+  | {
     readonly kind: "NotesMissing";
     /** The language whose changelog carries no section for the version about to be tagged. */
     readonly language: Language;
@@ -56,6 +81,20 @@ export function describe(error: ReleaseError): string {
       }`;
     case "DeclarationMissing":
       return `No ${error.language} version declaration in ${error.file}`;
+    case "DeclarationDrift":
+      return `${error.language} declares ${render(error.declared)}, which is not a legal next ` +
+        `version after ${render(error.released)}: expected ${render(bumpPatch(error.released))}, ${
+          render(bumpMinor(error.released))
+        }, or ${render(bumpMajor(error.released))}`;
+    case "NoReleaseCommit":
+      return `${error.language} declares ${render(error.declared)} but no first-parent commit ` +
+        `between ${error.tag} (which claims ${render(error.tagged)}) and HEAD changed that ` +
+        `declaration, so there is no commit to release at: ${error.tag} and the branch disagree ` +
+        `about history. Re-cut ${error.tag} at the commit that declared ${
+          render(error.tagged)
+        }, or correct ${LANGUAGE_INFO[error.language].declarationFile}`;
+    case "TagNotFound":
+      return `No tag ${error.tag}: that version was never released`;
     case "NotesMissing":
       return `No ${LANGUAGE_INFO[error.language].changelogPath} section for ${
         render(error.version)
