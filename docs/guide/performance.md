@@ -11,7 +11,7 @@ signal.
 
 ## How to read these numbers
 
-Two runs are cited throughout:
+Three runs are cited throughout:
 
 - **Hosted CI baseline** — `dotnet/benchmarks/baselines/benchmark-baseline.json`, produced on a
   `ubuntu-latest` GitHub Actions runner (AMD EPYC 7763, 2 logical cores), CI run
@@ -20,9 +20,18 @@ Two runs are cited throughout:
   dispatch against.
 - **Local reference machine** — a laptop-class dev machine (Windows 11, Intel Core i7-10875H
   @2.30GHz, 8 physical / 16 logical cores), artifact
-  `BenchmarkRun-joined-2026-07-07-16-37-14-report-full.json`. Used for the three lever
+  `BenchmarkRun-joined-2026-07-07-16-37-14-report-full.json`. Used for the first three lever
   demonstrations below, which are not yet part of the committed baseline (see
   [Two-tier regression policy](#two-tier-regression-policy)).
+- **Sandbox reference machine** — the development sandbox this epic (14) was implemented and
+  measured in (Linux, AMD Ryzen 7 8745HS, 8 physical / 16 logical cores, BenchmarkDotNet v0.15.8,
+  .NET 10.0.10). Its out-of-process toolchain cannot build BenchmarkDotNet's generated harness
+  here, so every figure from this machine is measured **in-process** (`-i`) with a `ShortRun`
+  job (`IterationCount=3, LaunchCount=1, WarmupCount=3`) — lower-confidence than the other two
+  runs' out-of-process, longer jobs, and not comparable to either of them on wall-clock or
+  allocation. Used for the fourth lever below and for confirming this epic moved no
+  `NodesExpanded` figure elsewhere on this page (`NodesExpanded` is exact across machines; the
+  in-process caveat doesn't apply to it).
 
 Per the design's Non-Goals, wall-clock and allocation numbers are **not** cross-machine promises —
 report the *shape* (growth curves, before/after ratios), not an absolute number you should expect
@@ -183,6 +192,66 @@ retry with a relaxed goal) than pay to fully confirm a goal is unreachable. Tuto
 "raise the budget or simplify the domain," never "this goal is impossible" — only
 `SearchExhausted` with no length-bound pruning means that.
 
+[Epic 14](../epics/14-regression-completeness-step-reuse.md) re-checked this table's
+`NodesExpanded` column against the current planner, since that epic changed exactly the kind of
+search behavior (condition selection, step reuse) that could move it: both figures, 211 and 20,
+are unchanged.
+
+### Lever 4: multi-condition goals (discharge enumeration and the selection scan)
+
+Every benchmark above — and every benchmark that predates Epic 14 — plans toward a single-condition
+goal. None of them can exercise what a multi-condition goal costs: discharge enumeration (checking,
+at every regress move, whether the chosen operator instance's add effects also satisfy *other* open
+conditions) and the consumer-first selection scan (choosing among tied-best open conditions by
+whether one's achievers supply another's precondition), both specified in
+[ADR-0008](../adr/0008-step-reuse-in-regression.md) and `docs/designs/planner.md`.
+`MultiConditionBenchmarks.Plan` closes that gap: the woodcutter domain (`GetAxe`, `ChopLog(?tree)`,
+`MakeFirewood(?tree)`) over 20 mature trees, goal `[hasFirewood, felled(tree7)]` — the same case
+ADR-0008 calls "one chop serves two goal conditions," where `ChopLog(tree7)` discharges both
+conditions in one step.
+
+Measured on the sandbox reference machine (in-process, `ShortRun`; see
+[How to read these numbers](#how-to-read-these-numbers) — not comparable to the hosted CI or
+Windows reference figures above), before and after this epic's step-reuse rules landed:
+
+| Variant | Mean time | NodesExpanded | Result |
+|---|---|---|---|
+| Before Epic 14 (positional selection, no discharge) | 7.19 µs | 3 | `SearchExhausted` |
+| After Epic 14 (default options) | 20.32 µs | 7 | plan, cost 7 (`GetAxe, ChopLog(tree7), MakeFirewood(tree7)`) |
+
+Before this epic, this goal was simply unreachable — the planner gave up after 3 nodes because
+regressing `ChopLog(tree7)` only ever discharged the one condition it was selected for, never the
+second condition its own add effects already satisfied. After, discharge enumeration finds the
+7-node, cost-7 plan directly. The ~2.8x time increase alongside the node increase is expected and
+is not a regression: this is a previously-`SearchExhausted` goal now doing the additional work of
+actually finding a plan, not the same search taking longer.
+
+### What `BranchOverTiedConditions` costs
+
+The default selection rule (consumer-first among tied-best open conditions, falling through to a
+canonical order) sees a reuse opportunity only one regression deep — [ADR-0008](../adr/0008-step-reuse-in-regression.md)
+decision 8 and `docs/designs/planner.md`'s completeness boundary both name this limit.
+`PlannerOptions.BranchOverTiedConditions` (Rust: `PlannerOptions::branch_over_tied_conditions`)
+recovers those goals by expanding *every* tied-best condition instead of one — at a node-count cost
+the host should see before turning it on. With the option unset, `NodesExpanded` for every corpus
+scenario holds at or below the figures the epic's Verification Gates commit to; with it set:
+
+| Scenario | Off | On | Multiplier |
+|---|---|---|---|
+| `Domains/survival-agent` | 164 | 6,653 | ~40.6x |
+| `Domains/blocks-world-sussman` | 12 | 395 | ~32.9x |
+
+Both figures are re-measured here against the current Rust planner (not copied from the design
+doc) and land exactly on the numbers `docs/designs/14-regression-completeness-step-reuse-design.md`
+recorded from its own spike, so the design's projection held once implemented. The multiplier is
+domain-shaped, not fixed — it grows with how many conditions are tied for fewest candidates at each
+node, which is why survival-agent (many similarly-easy open conditions) pays more than sussman. The
+corpus scenario `Domains/reuse-beyond-selection-branching.json` pins the option's *purpose* (a
+goal the default rule cannot reach becomes reachable at 62 nodes) identically in both .NET and
+Rust, which is the cross-language evidence that the cost and the capability are the same feature in
+both ports. Turn this on only for a goal you've confirmed needs it — not as a default-on setting —
+and expect to pay roughly one to two orders of magnitude more search for it.
+
 ## Memory behavior
 
 `GameScenarioBenchmarks.Plan` (`[MemoryDiagnoser]`, hosted CI baseline run 28894999606) allocates
@@ -240,7 +309,7 @@ JSON artifact against the committed
 [`dotnet/benchmarks/baselines/benchmark-baseline.json`](../../dotnet/benchmarks/baselines/benchmark-baseline.json).
 A **regression is >50% slower mean time or >30% more allocation on any benchmark** — deliberately
 generous, because hosted-runner noise is real and tier 1 already catches the subtle stuff. A
-benchmark present on only one side of the comparison (like the three new lever pairs above, until
+benchmark present on only one side of the comparison (like the lever demonstrations above, until
 the baseline is next refreshed) is reported informationally and never counts as a breach. A breach
 fails the run and opens a GitHub issue naming the offending benchmarks.
 
@@ -259,3 +328,7 @@ commit the new `benchmark-baseline.json` in the PR that explains the legitimate 
 - [`docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md`](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) —
   the architecture choice (weaker heuristic, in exchange for simplicity) the plan-length curve
   measures the cost of.
+- [`docs/adr/0008-step-reuse-in-regression.md`](../adr/0008-step-reuse-in-regression.md) and
+  [`docs/designs/14-regression-completeness-step-reuse-design.md`](../designs/14-regression-completeness-step-reuse-design.md) —
+  the discharge and consumer-first selection rules the fourth lever and `BranchOverTiedConditions`
+  measure the cost of.

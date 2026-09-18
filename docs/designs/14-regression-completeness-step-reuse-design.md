@@ -374,6 +374,13 @@ one that caught the cost of tied-condition branching. Every one of those benchma
 single condition, so the benchmarks alone would not have caught it; the corpus node counts are
 therefore part of the gate, not a nicety.
 
+**Measured at implementation (2026-09-18).** Node counts held: nothing exceeds its figure and both
+languages agree exactly. .NET's suite shows no regression. Rust's `plan_domain` split: the 20-tree forest is ~20–25% faster, the three-schema worked trace
+slower by a fixed per-call cost measured at between +26% and +55% in two separate back-to-back
+sessions — this box's variance on identical code is itself ~1.5×, so that range is the honest
+precision available. See ADR-0008's amendment: the relations tables are now built lazily and are
+confirmed *not* the residual's cause, and the residual itself has not been profiled.
+
 The ruling: with the option off, no corpus scenario's node count may rise beyond the measured
 baseline (survival-agent 164, blocks-world-sussman 11 → 12, blocks-world-stack 9, standardize-apart
 collision 7), and no benchmark may regress beyond its noise band. With the option on, the cost is

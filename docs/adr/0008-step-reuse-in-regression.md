@@ -154,6 +154,34 @@ condition, so the benchmarks alone did not see the cost of alternative 4. Measur
 decision's rules: `survival-agent` 164 → 164, `blocks-world-sussman` 11 → 12,
 `blocks-world-stack` 9 → 9, and the full 442-test Rust suite passes unchanged.
 
+**Amendment, 2026-09-18 (measured at implementation).** Decision 9's ruling was written before the
+rules were built; this records what they actually cost. Corpus node counts held everywhere: no
+scenario exceeds its figure, and .NET and Rust agree exactly on all 34 planner-calling scenarios.
+The .NET benchmark suite shows no regression (`GameScenarioBenchmarks` 2.38 → 2.15 ms, node counts
+unchanged). Rust's `plan_domain` suite moved in both directions: the 20-tree forest workload is consistently
+**faster** (measured at ~20–25% across sessions), while the three-schema worked trace is **slower**
+by a fixed per-call cost. Two independent back-to-back measurement sessions on the same machine put
+that at +26% (21.2 → 26.8 µs) and +55% (26.5 → 41 µs) respectively; the same HEAD code measured
+26.8 µs in one session and 41 µs in the other, so this box's session-to-session variance is itself
+~1.5×, and the honest statement is that the residual is *somewhere in that range* on the smallest
+workload either suite contains. Benchmark figures here are comparable only within one back-to-back
+session, never across them.
+
+The first implementation was far worse — roughly 3× on that workload — because the
+`needs`/`supplies`/`destroys` relations were built eagerly on every call while their only reader is
+never invoked on a domain with no ties; they are now built lazily, once, on first use. That
+diagnosis is confirmed: instrumentation shows zero relation-table builds on this workload, so the
+lazy tables are *not* the residual's cause.
+
+What the residual *is* has not been profiled, and this record does not claim otherwise. Candidates,
+for whoever takes it up: allocation inherent to discharging every condition an instance achieves
+(which this design requires and which could only be removed by changing what the planner computes),
+and the `String`-keyed bucket tables plus per-node key construction (which this design does *not*
+require and could in principle be made cheaper). The cost is accepted as measured on a three-schema
+micro-domain no host resembles; it is not accepted as understood. Worth recording for whoever tunes
+this next: the forest speed-up was real from the start and was entirely masked by the eager table
+cost.
+
 **10. This decision binds every implementation.** .NET and Rust implement it identically, judged by
 the shared scenario corpus; the TypeScript port inherits it as part of the contract it must satisfy,
 including the `branchOverTiedConditions` option in the corpus format.

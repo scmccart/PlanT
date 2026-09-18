@@ -192,7 +192,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   tutorial 04 lists `BranchOverTiedConditions`; ADR-0008 reads `Accepted`; `docs/reference/` is
   untouched.
 
-- [ ] **Task 8: The performance gate and the published numbers**
+- [x] **Task 8: The performance gate and the published numbers**
   Re-run both benchmark suites and both corpus runners' nodes-expanded counts, and compare them
   against Task 1's baseline with the option unset. Update any published figure the change moves in
   `docs/guide/performance.md` — its `FailureLatencyBenchmarks` table reports a `NodesExpanded` value

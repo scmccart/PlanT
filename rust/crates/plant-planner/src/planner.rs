@@ -5,6 +5,7 @@
 //! piece of search state (the open list, the node sequence counter, the elapsed-time clock) is
 //! local to one call, so concurrent calls need no locking.
 
+use std::cell::OnceCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 use std::collections::{HashMap, HashSet};
@@ -432,10 +433,12 @@ pub fn plan(
         });
     }
 
-    // One O(n) pass each, computed once for the whole search: fewest-candidates-first condition
-    // selection is an upper-bound estimate, not an exact unification count. `SelectionTables`
-    // additionally carries the `needs`/`supplies` relation Task 3's consumer-first tie-break
-    // reads — also one pass, never rebuilt per node (design "The default selection rule").
+    // The candidate-count buckets are one O(n) pass each, computed once for the whole search:
+    // fewest-candidates-first condition selection is an upper-bound estimate, not an exact
+    // unification count. `SelectionTables` additionally carries the `needs`/`supplies`/
+    // `destroys` relations the consumer-first and destroyers-first tie-breaks read — built
+    // lazily, at most once per call, the first time a tie-break actually needs them (see
+    // `SelectionTables`'s doc comment).
     let tables = build_selection_tables(initial_state, schemas);
 
     let mut search = Search {
@@ -680,25 +683,29 @@ fn regress_move(
 
             for branch in enumerate_discharges(&standardized, &theta_prime, open_without_condition)
             {
-                let discharged: HashSet<usize> = branch.discharged.iter().copied().collect();
-
+                // `branch.discharged` is at most a handful of indices (one per remaining open
+                // condition this instance's add list achieves) — a linear `contains` scan over
+                // the `Vec` `enumerate_discharges` already built is cheaper here than hashing
+                // into a fresh `HashSet` for a set this small, and containment doesn't care about
+                // order, so this is behavior-identical to the `HashSet` it replaces.
+                //
                 // The open conditions this instance did NOT discharge — `open − selected −
                 // discharged`, by original position so a duplicate fact in `open` is not
                 // over-removed.
                 let kept: Vec<Fact> = open_without_condition
                     .iter()
                     .enumerate()
-                    .filter(|(index, _)| !discharged.contains(index))
+                    .filter(|(index, _)| !branch.discharged.contains(index))
                     .map(|(_, fact)| fact.clone())
                     .collect();
 
-                let mut needed_conditions = kept.clone();
-                needed_conditions.extend(node.protected.iter().cloned());
-
-                // Clobber check: probe unifications are discarded, never merged into θ.
+                // Clobber check: probe unifications are discarded, never merged into θ. The
+                // conditions the plan still depends on are `kept ∪ protected`, passed as two
+                // slices rather than built into one `Vec` first (see `clobbers`'s doc comment).
                 if clobbers(
                     standardized.delete_list(),
-                    &needed_conditions,
+                    &kept,
+                    &node.protected,
                     &branch.theta,
                 ) {
                     continue;
@@ -930,27 +937,54 @@ fn compare_constants(a: &Constant, b: &Constant) -> std::cmp::Ordering {
 }
 
 // The per-`plan`-call selection tables (ADR-0008 decisions 3 and 4; design "The default
-// selection rule (consumers before suppliers)"): the existing fewest-candidates-first buckets,
-// plus the `needs`/`supplies`/`destroys` relations the consumer-first and destroyers-first
-// tie-breaks read. All five are built in one pass each over the schema set / initial state at
-// the top of `plan`, never rebuilt per node — the design calls this out explicitly ("Building
-// the tables is one pass over the schema set; scoring a node is set intersection over the tied
-// conditions only") because the prototype that re-scanned every schema at every node is exactly
-// the shape this epic must not land on.
-struct SelectionTables {
+// selection rule (consumers before suppliers)"): the fewest-candidates-first buckets, plus the
+// `needs`/`supplies`/`destroys` relations the consumer-first and destroyers-first tie-breaks
+// read.
+//
+// The buckets are cheap (one O(n) pass over ground facts / add effects, no cross product) and
+// are read on every `select_conditions` call, so they are built eagerly, right here.
+//
+// The relations are a different shape: building them is an O(schemas × its own lists) pass with
+// a `String`-keyed `HashMap<_, HashSet<_>>` per relation, and — per this task's own measurement —
+// noticeably more expensive in situ than an isolated micro-benchmark of the same code suggested
+// (≈9 µs isolated vs. ≈35 µs of the full `plan` call on the benchmark corpus's `plan_domain`
+// "worked trace" workload; `#[inline(never)]` ruled out inlining/codegen bloat as the cause, so
+// the isolated number is simply optimistic about real allocator/cache behavior). They are read
+// ONLY from `tie_break_score`, which `select_conditions` calls ONLY when more than one condition
+// ties for fewest-candidates-first — a tie is the exception, not the rule (the woodcutter
+// benchmark domain never ties at all: `tie_break_score` is called zero times across either
+// workload). Building them unconditionally therefore pays a real, measured, per-`plan`-call cost
+// for search domains that never need the answer, which is exactly the regression ADR-0008
+// decision 9 rules out ("no regression in the common case").
+//
+// So the relations are lazy: computed at most once per `plan` call, the first time any tie-break
+// actually needs them, cached in a `OnceCell` for every subsequent tie in the same call. This is
+// still "one pass over the schema set, never rebuilt per node" — the design's actual constraint —
+// just deferred to first use instead of paid unconditionally. `OnceCell` here is a call-local
+// memo on a type that never escapes `plan`, not the kind of ambient interior mutability the
+// functional-core rule is written against (see CLAUDE.md's "no IO, no ambient state, no interior
+// mutability leaking into the core"); it is scoped exactly like the closures already used
+// elsewhere in this file to avoid recomputation within one call.
+struct SelectionTables<'a> {
     // The candidate-count buckets `select_conditions` uses for the fewest-candidates-first cut:
     // how many facts/add-effects share a given (functor, arity) key.
     state_buckets: HashMap<(String, usize), usize>,
     add_effect_buckets: HashMap<(String, usize), usize>,
-    // `needs[k]` = every precondition key of every schema whose add list contains key `k`.
+    // The schema set the (possibly not-yet-built) relations below are computed from.
+    schemas: &'a SchemaSet,
+    // Lazily built on the first tie-break that needs any of the three relations below.
+    relations: OnceCell<Relations>,
+}
+
+// `needs[k]` = every precondition key of every schema whose add list contains key `k`.
+// `supplies[k]` = every add-list key of those same schemas.
+// `destroys[k]` = every delete-list key of every schema whose add list contains key `k` —
+// supports the destroyers-first tie-break (design "Destroyers first, so they land last"): the
+// FIRST-regressed condition's achiever becomes the LAST plan step, so regressing a destroyer
+// first puts it last, where its deletes can no longer clobber what the plan still needs.
+struct Relations {
     needs: HashMap<(String, usize), HashSet<(String, usize)>>,
-    // `supplies[k]` = every add-list key of those same schemas.
     supplies: HashMap<(String, usize), HashSet<(String, usize)>>,
-    // `destroys[k]` = every delete-list key of every schema whose add list contains key `k` —
-    // supports the destroyers-first tie-break (design "Destroyers first, so they land last"):
-    // the FIRST-regressed condition's achiever becomes the LAST plan step, so regressing a
-    // destroyer first puts it last, where its deletes can no longer clobber what the plan still
-    // needs.
     destroys: HashMap<(String, usize), HashSet<(String, usize)>>,
 }
 
@@ -958,11 +992,15 @@ fn condition_key(fact: &Fact) -> (String, usize) {
     (fact.functor().to_string(), fact.arity())
 }
 
-fn build_selection_tables(initial_state: &State, schemas: &SchemaSet) -> SelectionTables {
-    let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
-    let add_effect_buckets =
-        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+impl SelectionTables<'_> {
+    // Builds `needs`/`supplies`/`destroys` together in one pass over the schema set, the first
+    // time any of the three is needed, and caches the result for the rest of this `plan` call.
+    fn relations(&self) -> &Relations {
+        self.relations.get_or_init(|| build_relations(self.schemas))
+    }
+}
 
+fn build_relations(schemas: &SchemaSet) -> Relations {
     let mut needs: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
     let mut supplies: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
     let mut destroys: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
@@ -991,12 +1029,26 @@ fn build_selection_tables(initial_state: &State, schemas: &SchemaSet) -> Selecti
         }
     }
 
-    SelectionTables {
-        state_buckets,
-        add_effect_buckets,
+    Relations {
         needs,
         supplies,
         destroys,
+    }
+}
+
+fn build_selection_tables<'a>(
+    initial_state: &State,
+    schemas: &'a SchemaSet,
+) -> SelectionTables<'a> {
+    let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
+    let add_effect_buckets =
+        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+
+    SelectionTables {
+        state_buckets,
+        add_effect_buckets,
+        schemas,
+        relations: OnceCell::new(),
     }
 }
 
@@ -1096,9 +1148,12 @@ fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> V
 
     // Consumer-first: `score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }|` over
     // the fewest-candidates-tied set. Highest score wins; conditions still tied on this score are
-    // narrowed further below rather than settled immediately.
+    // narrowed further below rather than settled immediately. `tables.relations()` is where the
+    // needs/supplies/destroys build actually happens — lazily, and only because there IS a tie
+    // here to break.
+    let relations = tables.relations();
     let consumer_tied = narrow_to_best_scoring(&tied, |index| {
-        tie_break_score(open, &tied, index, &tables.needs, &tables.supplies)
+        tie_break_score(open, &tied, index, &relations.needs, &relations.supplies)
     });
 
     if consumer_tied.len() == 1 {
@@ -1117,7 +1172,13 @@ fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> V
     // can pick the destroyed side for every goal order and lose a plan the old positional rule
     // found for SOME orders (the `{s, m}` / `MakeZed` / `MakeAlpha` counterexample).
     let destroyer_tied = narrow_to_best_scoring(&consumer_tied, |index| {
-        tie_break_score(open, &consumer_tied, index, &tables.destroys, &tables.needs)
+        tie_break_score(
+            open,
+            &consumer_tied,
+            index,
+            &relations.destroys,
+            &relations.needs,
+        )
     });
 
     vec![canonical_winner(open, &destroyer_tied)]
@@ -1130,10 +1191,13 @@ fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> V
 // Any single hit prunes the whole branch. This is sound but conservative by design: a delete
 // effect that is merely unifiable with a needed condition is rejected even if the two would
 // ultimately bind to different objects.
-fn clobbers(delete_list: &[Fact], needed_conditions: &[Fact], theta: &Substitution) -> bool {
+// `needed_conditions` is `kept ∪ protected`, taken as two slices rather than one pre-joined `Vec`
+// — the caller has both halves already and chaining them here avoids cloning `kept` into a fresh
+// `Vec` on every branch just to hand this function one contiguous slice.
+fn clobbers(delete_list: &[Fact], kept: &[Fact], protected: &[Fact], theta: &Substitution) -> bool {
     delete_list.iter().any(|delete| {
-        needed_conditions
-            .iter()
+        kept.iter()
+            .chain(protected.iter())
             .any(|needed| unify_facts(delete, needed, theta).is_some())
     })
 }
