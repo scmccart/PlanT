@@ -6,7 +6,6 @@
 
   <PropertyGroup Label="Package">
     <PackageId>PlanT.Storage.Files</PackageId>
-    <VersionPrefix>0.1.0</VersionPrefix>
     <Description>The file-system adapter for PlanT.Storage: FileStateStore, a durable, single-writer, crash-safe JSON file store implementing IStateStore. References PlanT.Storage only.</Description>
     <PackageTags>planning;goap;strips;ai;game-ai;storage;persistence;filesystem</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

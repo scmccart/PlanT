@@ -1,6 +1,10 @@
 {
+  "name": "@scmccart/plant",
+  "version": "0.1.0",
+  "exports": "./src/mod.ts",
+  "exclude": ["npm/"],
   "tasks": {
-    "check": "deno check src/ tests/",
+    "check": "deno check build_npm.ts src/ tests/",
     "test": "deno test",
     "fmt": "deno fmt",
     "lint": "deno lint"
@@ -10,12 +14,12 @@
     "indentWidth": 2,
     "singleQuote": false,
     "semiColons": true,
-    "include": ["src/", "tests/"]
+    "include": ["build_npm.ts", "src/", "tests/"]
   },
   "lint": {
     "rules": {
       "tags": ["recommended"]
     },
-    "include": ["src/", "tests/"]
+    "include": ["build_npm.ts", "src/", "tests/"]
   }
 }

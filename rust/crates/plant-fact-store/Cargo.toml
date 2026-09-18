@@ -3,13 +3,15 @@ name = "plant-fact-store"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Prolog-style fact store and immutable fact-set states for PlanT."
 
 [lints]
 workspace = true
 
 [dependencies]
-plant-unification = { path = "../plant-unification" }
+plant-unification.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true

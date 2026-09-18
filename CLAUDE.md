@@ -62,10 +62,11 @@ One repository hosts every implementation:
 - `corpus/` — the shared scenario corpus (`FORMAT.md` plus `Bindings/`, `Domains/`, `Failures/`, `Soundness/`, `Validation/`), the single behavioral truth every language's tests run against.
 - `fixtures/` — shared, language-neutral unit-test data below the scenario level (`README.md` plus `unification/`), pinning contracts such as substitution equality (ADR-0006); every language's unit tests consume it.
 - `docs/` — the shared design contract (ADRs, design docs, epics, plans, theory references) at the repo root, read by all three implementations.
+- `tools/` — repository-level tooling, the one root-level code folder: `tools/release/` (Deno) is the release tool. It lives at the root because it reads all three language folders and the shared version declarations, which no language folder may do.
 
 ## Build, Test, Format
 
-Each language builds, tests, and formats from its own folder; none of these commands run from the repo root.
+Each language builds, tests, and formats from its own folder; none of these commands run from the repo root. The release tool under `tools/release/` builds from its own folder the same way.
 
 **.NET** (from `dotnet/`) — C# 14 on .NET 10 (`global.json` pins SDK 10.0.301), `TreatWarningsAsErrors`, `latest-recommended` analyzers, artifacts output layout (`artifacts/` not per-project `bin/obj`), central package versions in `Directory.Packages.props` (add `<PackageVersion>` there, version-less `<PackageReference>` in the csproj).
 
@@ -94,12 +95,21 @@ deno fmt --check
 deno lint
 ```
 
-Per-language CI (`.github/workflows/dotnet-*.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**`, `fixtures/**`, and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` or `fixtures/` change triggers all three.
+**Release tool** (from `tools/release/`, Deno):
+
+```bash
+deno check
+deno test --allow-read --allow-write --allow-run --allow-env
+deno fmt --check
+deno lint
+```
+
+Per-language CI (`.github/workflows/dotnet-*.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**`, `fixtures/**`, and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` or `fixtures/` change triggers all three. `release-tool-validation.yml` does the same for `tools/release/**` plus the three version-declaration files the tool reads.
 
 ## Agent Routing
 
 - **csharp-engineer / csharp-tester** — `dotnet/` production code and tests respectively.
 - **rust-engineer / rust-tester** — `rust/` production code and tests respectively.
-- **typescript-engineer / typescript-tester** — `typescript/` production code and tests respectively.
+- **typescript-engineer / typescript-tester** — `typescript/` and `tools/release/` production code and tests respectively.
 - **logician** — formal inspection of algorithm properties (unification correctness, search soundness/completeness, heuristic admissibility, termination), independent of language.
 - **software-architect** — ADRs, epic/design/plan documents, and cross-language design parity; the arbiter of whether a divergence between ports needs a new ADR.

@@ -2,6 +2,7 @@
 
 > **Epic**: [`docs/epics/07-dotnet-packaging-and-docs.md`](../epics/07-dotnet-packaging-and-docs.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/designs/15-automated-releases-design.md`](15-automated-releases-design.md) — the NuGet Distribution scope only: per-project `VersionPrefix`, the `v*` tag-push `release.yml` flow in "Release flow" and "Use Case: Release 0.2.0", the manual `PublicAPI` move, and the "What triggers 1.0.0" policy. Package metadata, SourceLink, the PublicAPI analyzers, the smoke test's content, the examples, and the guides are untouched.
 > **Date**: 2026-07-06
 
 Depends on Epics 01–05 being the shipped surface. Unlike the core epics this one is mostly

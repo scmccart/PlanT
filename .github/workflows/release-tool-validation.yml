@@ -1,0 +1,60 @@
+name: Release Tool Validation
+
+# Trigger on pull requests targeting main branch and on pushes to main. The three
+# version-declaration files are included because the tool's suite asserts they parse and agree.
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'tools/release/**'
+      - 'dotnet/Directory.Build.props'
+      - 'rust/Cargo.toml'
+      - 'typescript/deno.json'
+      - '.github/workflows/release-tool-validation.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'tools/release/**'
+      - 'dotnet/Directory.Build.props'
+      - 'rust/Cargo.toml'
+      - 'typescript/deno.json'
+      - '.github/workflows/release-tool-validation.yml'
+
+# Ensure only one workflow runs per ref to prevent resource contention
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Set minimal permissions following principle of least privilege
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tools/release
+
+jobs:
+  validate:
+    name: Check, Test & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.7.4
+
+      - name: Type-check
+        run: deno check
+
+      - name: Run tests
+        run: deno test --allow-read --allow-write --allow-run --allow-env
+
+      - name: Check formatting
+        run: deno fmt --check
+
+      - name: Run lint
+        run: deno lint
