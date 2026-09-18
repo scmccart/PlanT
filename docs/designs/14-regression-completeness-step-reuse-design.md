@@ -172,7 +172,13 @@ Rust's is code-point order — they disagree above the BMP):
    by standardize-apart generation.
 
 Two conditions that compare equal under this order are structurally identical, so their relative
-order cannot be observed.
+order cannot be observed. One .NET-only wrinkle makes that an obligation rather than a given: a C#
+`string` can hold an unpaired surrogate, which `EnumerateRunes` maps to U+FFFD, so two distinct
+strings of lone surrogates would compare equal on scalar values alone. Rust's `&str` cannot
+represent such a string at all, so no input either port shares can reach the case; .NET therefore
+adds an ordinal tie-break after the scalar-value comparison, which is inert for every string Rust
+can represent and restores a total order for the ones it cannot. Divergence in idiom, not in
+behavior (ADR-0004).
 
 ### The default selection rule (consumers before suppliers)
 
@@ -188,9 +194,22 @@ counts and do not express it. Two tables keyed by `(functor, arity)`:
 - `supplies[k]` — every add-list key of those same schemas.
 
 Per node, for a tied condition `c` with key `k(c)`:
-`score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }|`, highest score wins, ties fall
-through to the canonical order. Building the tables is one pass over the schema set; scoring a node
-is set intersection over the tied conditions only.
+`score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }|`, highest score wins. Building
+the tables is one pass over the schema set; scoring a node is set intersection over the tied
+conditions only.
+
+**Destroyers first, so they land last.** Conditions still tied on that score are separated by a
+second rule before the canonical order is consulted: prefer a condition whose achievers' *delete*
+keys intersect another tied condition's achievers' *precondition* keys. A third table,
+`destroys[k]` — the delete-list keys of every schema whose add list contains `k` — supports it,
+built in the same pass. The rule exists because the first-regressed condition's achiever becomes
+the **last** plan step: regressing the destroyer first puts it last, where its deletes can no longer
+harm anything the plan still needs. Without it, a deterministic tie-break can pick the destroyed
+side for every goal order and lose a plan the old positional rule found for some orders — measured
+on a state `{s, m}` with `MakeZed` (pre `s`, adds `zed`, deletes `m`) and `MakeAlpha` (pre `m`, adds
+`alpha`): the goal `[zed, alpha]` must return the cost-2 plan `MakeAlpha, MakeZed`, and selecting
+`alpha` first makes it unreachable. Conditions tied after this rule too fall through to the
+canonical order.
 
 In the woodcutter node `{hasFirewood, felled(tree7)}` both conditions tie at one candidate;
 `hasFirewood`'s achiever `MakeFirewood` needs `log/1`, which `felled/1`'s achiever `ChopLog`
@@ -267,8 +286,24 @@ because selection no longer reads the goal's order.
 - **Error production boundaries**: unchanged. Bounds and cancellation are still polled at the
   per-expansion checkpoint (ADR-0002); the extra children a node can now produce are ordinary queue
   entries, counted by `nodesExpanded` exactly as today's are.
-- **User-visible failures**: unchanged in shape. A goal that used to exhaust may now succeed; a goal
-  that used to succeed still does. `SearchExhausted` keeps its meaning — "no plan under these rules
+- **User-visible failures**: unchanged in shape. A goal that used to exhaust may now succeed. The
+  converse does **not** hold, and it is this epic's sharpest edge: because the new selection rule is
+  deterministic, a goal whose success under positional tie-breaking depended on the order its
+  conditions happened to be written in can now fail for *every* order. Measured on this epic's own
+  woodcutter domain, the three-condition goal `[hasFirewood, felled(tree7), hasAxe]` succeeded in 3
+  of its 6 orderings before and fails in all 6 under the default rule, while
+  `BranchOverTiedConditions` recovers it in all 6. The structural reason is that the first-regressed
+  condition's achiever becomes the *last* plan step, so a rule that selects a condition whose
+  achiever deletes what another tied condition's achiever needs places the destroyer first rather
+  than last. Neither tie-break rescues that particular goal, and provably so: its three conditions
+  tie at one candidate, `hasFirewood` and `felled` tie again at consumer score 1 — `ChopLog` really
+  does need `hasAxe`, which the third condition supplies — and both then score 0 on destroys, so
+  the canonical order settles it. The underlying blocker is not selection at all but the
+  conservative clobber check, which prunes a second `ChopLog` whose fresh tree variable is merely
+  *unifiable* with the bound `tree7`; lifting that is
+  [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md)'s scope, and once it is
+  lifted the goal succeeds regardless of which condition selection picks first. Selection trades one heuristic for another (see Non-Goals); it is not a superset of the
+  old behavior. `SearchExhausted` keeps its meaning — "no plan under these rules
   and bounds" — and the guide's text on what it does *not* prove gains the conservative-clobber
   caveat that survives this epic, plus the note that `BranchOverTiedConditions` widens the search.
 - **Corpus loader errors**: both runners reject unknown `options` properties today, so both must

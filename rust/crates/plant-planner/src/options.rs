@@ -94,6 +94,7 @@ pub struct PlannerOptions {
     candidate_ordering: Option<CandidateOrdering>,
     clock: Arc<dyn Clock>,
     cancellation: CancellationToken,
+    branch_over_tied_conditions: bool,
 }
 
 impl PlannerOptions {
@@ -197,6 +198,27 @@ impl PlannerOptions {
         self.cancellation = cancellation;
         self
     }
+
+    /// Whether condition selection expands every condition tied for the fewest candidates,
+    /// instead of the single consumer-first winner. Defaults to `false`.
+    ///
+    /// Per ADR-0008 decision 5, this is a heuristic-widening opt-in, not a completeness
+    /// guarantee: it recovers cases the default consumer-first rule cannot see (the reuse
+    /// opportunity is more than one regression deep — the `docs/designs/planner.md`
+    /// two-regressions-deep example), at a cost the host chooses to pay. The design's measured
+    /// figures: turning this on moves `survival-agent` from 164 to 6,653 nodes expanded and
+    /// `blocks-world-sussman` from 12 to 395 — do not enable it on a hot path without measuring.
+    #[must_use]
+    pub fn branch_over_tied_conditions(&self) -> bool {
+        self.branch_over_tied_conditions
+    }
+
+    /// Returns a copy of this options value with [`Self::branch_over_tied_conditions`] replaced.
+    #[must_use]
+    pub fn with_branch_over_tied_conditions(mut self, branch_over_tied_conditions: bool) -> Self {
+        self.branch_over_tied_conditions = branch_over_tied_conditions;
+        self
+    }
 }
 
 impl Default for PlannerOptions {
@@ -209,6 +231,7 @@ impl Default for PlannerOptions {
             candidate_ordering: None,
             clock: Arc::new(SystemClock),
             cancellation: CancellationToken::default(),
+            branch_over_tied_conditions: false,
         }
     }
 }
@@ -223,6 +246,10 @@ impl fmt::Debug for PlannerOptions {
             .field("candidate_ordering", &self.candidate_ordering.is_some())
             .field("clock", &"<dyn Clock>")
             .field("cancellation", &self.cancellation.is_cancelled())
+            .field(
+                "branch_over_tied_conditions",
+                &self.branch_over_tied_conditions,
+            )
             .finish()
     }
 }
@@ -266,6 +293,11 @@ mod tests {
     #[test]
     fn default_cancellation_is_not_cancelled() {
         assert!(!PlannerOptions::default().cancellation().is_cancelled());
+    }
+
+    #[test]
+    fn default_branch_over_tied_conditions_is_false() {
+        assert!(!PlannerOptions::default().branch_over_tied_conditions());
     }
 
     #[test]
@@ -335,15 +367,23 @@ mod tests {
     }
 
     #[test]
+    fn with_branch_over_tied_conditions_replaces_the_default() {
+        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+        assert!(options.branch_over_tied_conditions());
+    }
+
+    #[test]
     fn setters_chain_fluently() {
         let options = PlannerOptions::default()
             .with_max_iterations(Some(1))
             .with_timeout(Some(Duration::from_secs(1)))
-            .with_max_plan_length(Some(1));
+            .with_max_plan_length(Some(1))
+            .with_branch_over_tied_conditions(true);
 
         assert_eq!(options.max_iterations(), Some(1));
         assert_eq!(options.timeout(), Some(Duration::from_secs(1)));
         assert_eq!(options.max_plan_length(), Some(1));
+        assert!(options.branch_over_tied_conditions());
     }
 
     // --- CancellationToken ---

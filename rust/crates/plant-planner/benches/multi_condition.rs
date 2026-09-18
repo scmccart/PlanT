@@ -1,19 +1,19 @@
 //! Epic 14 Task 1's multi-condition-goal workload (`docs/plans/14-regression-completeness-step-reuse-plan.md`,
 //! `docs/designs/14-regression-completeness-step-reuse-design.md`): `plan_domain.rs`'s goal is a
 //! single condition (`[hasFirewood]`), so it cannot exercise discharge enumeration or the
-//! tied-condition selection scan the epic's regress-move change adds. This bench plans the same
-//! woodcutter domain toward the design's own two-condition goal `[hasFirewood, felled(tree7)]`
-//! over the 20-tree forest — the design's motivating case, and the twin of the .NET
-//! `MultiConditionBenchmarks` class.
+//! tied-condition selection scan the epic's regress-move and selection changes add. This bench
+//! plans the same woodcutter domain toward the design's own two-condition goal
+//! `[hasFirewood, felled(tree7)]` over the 20-tree forest — the design's motivating case, and the
+//! twin of the .NET `MultiConditionBenchmarks` class.
 //!
-//! Under the CURRENT (pre-epic) planner this goal is unsolvable: a single regress move discharges
-//! only the one condition it was selected for, so no instance ever reaches an empty open set, and
-//! the design's spike measured this exact case exhausting in 3 nodes. That is the expected outcome
-//! for a benchmark of today's code (see the plan's Task 1 notes: "today returns `SearchExhausted`
-//! — that's fine and expected. Do not 'fix' it."), so — unlike `plan_domain.rs`'s `.expect(...)` —
-//! this bench does not assert success; it only exercises the call end to end and lets criterion
-//! time whichever `Result` variant comes back. Once the epic's discharge rule lands this bench
-//! starts measuring a real plan instead, with no code change required.
+//! Since Epic 14 Task 2 (the discharge rule) and Task 3 (consumer-first selection) landed, this
+//! goal is reachable: `ChopLog(tree7)` discharges both `felled(tree7)` and the `log(?log)`
+//! precondition `MakeFirewood` needs, so the planner returns
+//! `GetAxe, ChopLog(tree7), MakeFirewood(tree7)` at cost 7 (the design's "What the spike
+//! measured" table, case B). This bench does not assert which side of the `Result` comes back —
+//! unlike `plan_domain.rs`'s `.expect(...)` — because it exists to let criterion time the call end
+//! to end regardless of outcome, and because a benchmark of a bounded search should not itself be
+//! a correctness assertion; `planner.rs`'s unit tests and the corpus already cover that.
 #![allow(missing_docs)] // criterion_group!/criterion_main! expand to undocumented items.
 
 use criterion::{Criterion, black_box, criterion_group, criterion_main};
@@ -86,8 +86,10 @@ fn bench_multi_condition(c: &mut Criterion) {
     let options = PlannerOptions::default().with_max_iterations(Some(10_000));
 
     // The design's motivating case: two open conditions, one operator instance (`ChopLog(tree7)`)
-    // achieves both. Today's planner cannot discharge more than the selected condition per
-    // regress move, so this returns `SearchExhausted` — see the module doc.
+    // achieves both. Since Epic 14 Task 2/3 landed, a regress move discharges every open
+    // condition the instance's add list achieves and the consumer-first selection rule picks
+    // `hasFirewood` before `felled(tree7)` regardless of goal order, so this now returns a real
+    // plan (`GetAxe, ChopLog(tree7), MakeFirewood(tree7)` at cost 7) instead of exhausting.
     let goal = Goal::of([
         vfact("hasFirewood", &[]),
         gfact("felled", &["tree7"]).into(),

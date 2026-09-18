@@ -143,7 +143,9 @@ impl PlanningDiagnostics {
     /// The open (not-yet-accounted-for) condition set of the best node seen — lowest heuristic
     /// estimate, ties broken by lowest total cost so far. Empty on success, since a solution
     /// node's open set is empty by definition; on failure, the closer this is to the original
-    /// goal's conditions, the less progress the search made.
+    /// goal's conditions, the less progress the search made. Reported in the canonical condition
+    /// order (see `compare_conditions`), so two goal orders' diagnostics compare identical even
+    /// though the returned plan and cost already did.
     #[must_use]
     pub fn closest_goal_set(&self) -> &[Fact] {
         &self.closest_goal_set
@@ -374,10 +376,16 @@ impl Search {
     }
 
     fn diagnostics(&self, elapsed: Duration) -> PlanningDiagnostics {
+        // Design "Diagnostics do not leak goal order": sorted into the canonical order at the
+        // one reporting boundary, so two goal orders' `closest_goal_set` compare
+        // element-for-element identical even though `best_open` was recorded unsorted.
+        let mut closest_goal_set = self.best_open.clone();
+        closest_goal_set.sort_by(compare_conditions);
+
         PlanningDiagnostics {
             nodes_expanded: self.nodes_expanded,
             elapsed,
-            closest_goal_set: self.best_open.clone(),
+            closest_goal_set,
             closest_partial_plan_length: self.best_plan_length,
             plan_length_bound_pruned: self.plan_length_bound_pruned,
         }
@@ -425,10 +433,10 @@ pub fn plan(
     }
 
     // One O(n) pass each, computed once for the whole search: fewest-candidates-first condition
-    // selection is an upper-bound estimate, not an exact unification count.
-    let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
-    let add_effect_buckets =
-        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+    // selection is an upper-bound estimate, not an exact unification count. `SelectionTables`
+    // additionally carries the `needs`/`supplies` relation Task 3's consumer-first tie-break
+    // reads — also one pass, never rebuilt per node (design "The default selection rule").
+    let tables = build_selection_tables(initial_state, schemas);
 
     let mut search = Search {
         heap: BinaryHeap::new(),
@@ -517,15 +525,7 @@ pub fn plan(
             }
         }
 
-        expand_node(
-            &node,
-            initial_state,
-            schemas,
-            options,
-            &state_buckets,
-            &add_effect_buckets,
-            &mut search,
-        );
+        expand_node(&node, initial_state, schemas, options, &tables, &mut search);
     }
 }
 
@@ -583,43 +583,44 @@ fn make_failure(
     }
 }
 
-// One node's expansion: select the fewest-candidates-first open condition, then branch on both
-// the RESOLVE move (against the initial state) and the REGRESS move (through every schema),
-// pushing every legal child onto `search`'s open list.
-#[allow(clippy::too_many_arguments)] // each parameter is a genuinely independent piece of
-// call-local search state (the node, the two static lookup tables, the mutable search state);
-// bundling them into a struct would only relocate this list, not shorten it.
+// One node's expansion: select the tied-best open condition(s) — one by default (the
+// consumer-first rule), every tied-best one when `PlannerOptions::branch_over_tied_conditions` is
+// set — then branch each selected condition on both the RESOLVE move (against the initial state)
+// and the REGRESS move (through every schema), pushing every legal child onto `search`'s open
+// list.
 fn expand_node(
     node: &SearchNode,
     initial_state: &State,
     schemas: &SchemaSet,
     options: &PlannerOptions,
-    state_buckets: &HashMap<(String, usize), usize>,
-    add_effect_buckets: &HashMap<(String, usize), usize>,
+    tables: &SelectionTables,
     search: &mut Search,
 ) {
-    let condition_index = select_condition(&node.open, state_buckets, add_effect_buckets);
-    let condition = node.open[condition_index].clone();
-    let mut open_without_condition = node.open.clone();
-    open_without_condition.remove(condition_index);
+    for condition_index in
+        select_conditions(&node.open, tables, options.branch_over_tied_conditions())
+    {
+        let condition = node.open[condition_index].clone();
+        let mut open_without_condition = node.open.clone();
+        open_without_condition.remove(condition_index);
 
-    resolve_move(
-        node,
-        &condition,
-        &open_without_condition,
-        initial_state,
-        options,
-        search,
-    );
-    regress_move(
-        node,
-        &condition,
-        &open_without_condition,
-        initial_state,
-        schemas,
-        options,
-        search,
-    );
+        resolve_move(
+            node,
+            &condition,
+            &open_without_condition,
+            initial_state,
+            options,
+            search,
+        );
+        regress_move(
+            node,
+            &condition,
+            &open_without_condition,
+            initial_state,
+            schemas,
+            options,
+            search,
+        );
+    }
 }
 
 // Move 1: RESOLVE against the initial state — the condition moves open → protected.
@@ -654,7 +655,10 @@ fn resolve_move(
 // `(open − selected − discharged) ∪ protected` under that branch's post-discharge substitution —
 // it varies by schema, add effect, AND discharge branch now, so it can no longer be hoisted out of
 // the inner loops the way the pre-Epic-14 version hoisted it.
-#[allow(clippy::too_many_arguments)] // see `expand_node`.
+#[allow(clippy::too_many_arguments)] // each parameter is a genuinely independent piece of
+// call-local search state (the node, the selected condition, the remaining open conditions, the
+// initial state, the schemas, the options, and the mutable search state); bundling them into a
+// struct would only relocate this list, not shorten it.
 fn regress_move(
     node: &SearchNode,
     condition: &Fact,
@@ -862,8 +866,8 @@ fn enumerate_discharges(
 // is needed to get that part of the rule right.
 //
 // This helper lives in the planner crate, not `plant_unification`: ordering is a planner concern
-// (only the discharge enumeration and, from Task 3, condition selection need it), and the unifier
-// is a lower layer that must not gain a dependency on how its consumer orders things.
+// (the discharge enumeration, condition selection, and diagnostics reporting all need it), and
+// the unifier is a lower layer that must not gain a dependency on how its consumer orders things.
 fn compare_conditions(a: &Fact, b: &Fact) -> std::cmp::Ordering {
     a.functor()
         .cmp(b.functor())
@@ -925,34 +929,198 @@ fn compare_constants(a: &Constant, b: &Constant) -> std::cmp::Ordering {
     }
 }
 
-// Fewest-candidates-first: the candidate count for a condition is an upper bound — the size of
-// its functor/arity bucket in the initial state plus the number of add effects sharing that
-// functor/arity across all schemas — never an exact unification count, which would run the very
-// unifications this selection exists to avoid. Functor and arity are invariant under
-// substitution (only argument identity can change), so the counts computed once at call start
-// from the raw schema/state shapes stay valid for every node; no per-node re-application of θ is
-// needed. Ties keep the earliest condition in `open`, deterministic without adding another
-// ordering knob.
-fn select_condition(
-    open: &[Fact],
-    state_buckets: &HashMap<(String, usize), usize>,
-    add_effect_buckets: &HashMap<(String, usize), usize>,
-) -> usize {
-    let mut best_index = 0;
-    let mut best_count = usize::MAX;
+// The per-`plan`-call selection tables (ADR-0008 decisions 3 and 4; design "The default
+// selection rule (consumers before suppliers)"): the existing fewest-candidates-first buckets,
+// plus the `needs`/`supplies`/`destroys` relations the consumer-first and destroyers-first
+// tie-breaks read. All five are built in one pass each over the schema set / initial state at
+// the top of `plan`, never rebuilt per node — the design calls this out explicitly ("Building
+// the tables is one pass over the schema set; scoring a node is set intersection over the tied
+// conditions only") because the prototype that re-scanned every schema at every node is exactly
+// the shape this epic must not land on.
+struct SelectionTables {
+    // The candidate-count buckets `select_conditions` uses for the fewest-candidates-first cut:
+    // how many facts/add-effects share a given (functor, arity) key.
+    state_buckets: HashMap<(String, usize), usize>,
+    add_effect_buckets: HashMap<(String, usize), usize>,
+    // `needs[k]` = every precondition key of every schema whose add list contains key `k`.
+    needs: HashMap<(String, usize), HashSet<(String, usize)>>,
+    // `supplies[k]` = every add-list key of those same schemas.
+    supplies: HashMap<(String, usize), HashSet<(String, usize)>>,
+    // `destroys[k]` = every delete-list key of every schema whose add list contains key `k` —
+    // supports the destroyers-first tie-break (design "Destroyers first, so they land last"):
+    // the FIRST-regressed condition's achiever becomes the LAST plan step, so regressing a
+    // destroyer first puts it last, where its deletes can no longer clobber what the plan still
+    // needs.
+    destroys: HashMap<(String, usize), HashSet<(String, usize)>>,
+}
 
-    for (index, condition) in open.iter().enumerate() {
-        let key = (condition.functor().to_string(), condition.arity());
-        let count = state_buckets.get(&key).copied().unwrap_or(0)
-            + add_effect_buckets.get(&key).copied().unwrap_or(0);
+fn condition_key(fact: &Fact) -> (String, usize) {
+    (fact.functor().to_string(), fact.arity())
+}
 
-        if count < best_count {
-            best_count = count;
-            best_index = index;
+fn build_selection_tables(initial_state: &State, schemas: &SchemaSet) -> SelectionTables {
+    let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
+    let add_effect_buckets =
+        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+
+    let mut needs: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
+    let mut supplies: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
+    let mut destroys: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
+
+    for schema in schemas.schemas() {
+        let precondition_keys: HashSet<(String, usize)> =
+            schema.preconditions().iter().map(condition_key).collect();
+        let add_keys: HashSet<(String, usize)> =
+            schema.add_list().iter().map(condition_key).collect();
+        let delete_keys: HashSet<(String, usize)> =
+            schema.delete_list().iter().map(condition_key).collect();
+
+        for key in &add_keys {
+            needs
+                .entry(key.clone())
+                .or_default()
+                .extend(precondition_keys.iter().cloned());
+            supplies
+                .entry(key.clone())
+                .or_default()
+                .extend(add_keys.iter().cloned());
+            destroys
+                .entry(key.clone())
+                .or_default()
+                .extend(delete_keys.iter().cloned());
         }
     }
 
-    best_index
+    SelectionTables {
+        state_buckets,
+        add_effect_buckets,
+        needs,
+        supplies,
+        destroys,
+    }
+}
+
+// Scores `index` against the rest of `pool` (by INDEX, not by key — two conditions in `pool` can
+// share a functor/arity key and are still separate alternatives): the size of the intersection
+// between `index`'s own-table entry and the union of every OTHER pool member's other-table
+// entry. Shared by the consumer-first score (`own = needs`, `other = supplies`) and the
+// destroyers-first score (`own = destroys`, `other = needs`) — both are the same set-intersection
+// shape over a different pair of tables and a different pool, per the design.
+fn tie_break_score(
+    open: &[Fact],
+    pool: &[usize],
+    index: usize,
+    own: &HashMap<(String, usize), HashSet<(String, usize)>>,
+    other: &HashMap<(String, usize), HashSet<(String, usize)>>,
+) -> usize {
+    let key = condition_key(&open[index]);
+    let Some(own_set) = own.get(&key) else {
+        return 0;
+    };
+
+    let mut union_of_others: HashSet<&(String, usize)> = HashSet::new();
+    for &candidate in pool {
+        if candidate == index {
+            continue;
+        }
+        let candidate_key = condition_key(&open[candidate]);
+        if let Some(other_set) = other.get(&candidate_key) {
+            union_of_others.extend(other_set.iter());
+        }
+    }
+
+    own_set
+        .iter()
+        .filter(|item| union_of_others.contains(item))
+        .count()
+}
+
+// Narrows `pool` to the subset scoring highest under `score_of`, breaking a score tie by nothing
+// (the caller narrows further, or falls through to `compare_conditions`) — this is the "still
+// tied on that score" set the design's next rule operates on, not a single winner.
+fn narrow_to_best_scoring(pool: &[usize], score_of: impl Fn(usize) -> usize) -> Vec<usize> {
+    let best = pool.iter().copied().map(&score_of).max().unwrap_or(0);
+    pool.iter()
+        .copied()
+        .filter(|&index| score_of(index) == best)
+        .collect()
+}
+
+// The final canonical pick among a (possibly singleton) surviving set: the smallest under
+// `compare_conditions`, by index — never by original position in `open`.
+fn canonical_winner(open: &[Fact], pool: &[usize]) -> usize {
+    *pool
+        .iter()
+        .min_by(|&&a, &&b| compare_conditions(&open[a], &open[b]))
+        .expect("pool is never empty: `select_conditions` returns early for `tied.len() <= 1`")
+}
+
+// Fewest-candidates-first, then consumer-first, then destroyers-first, then canonical (ADR-0008
+// decisions 3 and 4; design "The default selection rule"): default returns the single winner
+// among the conditions tied for the minimum count; with `branch` set, returns every tied-best
+// condition instead, iterated in canonical order (the destroyers-first rule does not apply to
+// branching — every tied-best condition is expanded regardless of score, so the sub-order among
+// them affects only push order, never the search outcome). Selection is a function of `open`,
+// `tables` (itself a function only of the initial state and the schemas), and `branch` — never
+// of the order conditions happen to occupy in `open` — so permuting a goal's conditions cannot
+// change the outcome (design "Condition selection does not depend on goal order").
+fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> Vec<usize> {
+    // The candidate count for a condition is an upper bound — the size of its functor/arity
+    // bucket in the initial state plus the number of add effects sharing that functor/arity
+    // across all schemas — never an exact unification count, which would run the very
+    // unifications this selection exists to avoid. Functor and arity are invariant under
+    // substitution (only argument identity can change), so counts computed once at call start
+    // from the raw schema/state shapes stay valid for every node.
+    let counts: Vec<usize> = open
+        .iter()
+        .map(|condition| {
+            let key = condition_key(condition);
+            tables.state_buckets.get(&key).copied().unwrap_or(0)
+                + tables.add_effect_buckets.get(&key).copied().unwrap_or(0)
+        })
+        .collect();
+
+    let best_count = counts.iter().copied().min().unwrap_or(0);
+    let mut tied: Vec<usize> = (0..open.len())
+        .filter(|&index| counts[index] == best_count)
+        .collect();
+
+    if tied.len() <= 1 {
+        return tied;
+    }
+
+    if branch {
+        tied.sort_by(|&a, &b| compare_conditions(&open[a], &open[b]));
+        return tied;
+    }
+
+    // Consumer-first: `score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }|` over
+    // the fewest-candidates-tied set. Highest score wins; conditions still tied on this score are
+    // narrowed further below rather than settled immediately.
+    let consumer_tied = narrow_to_best_scoring(&tied, |index| {
+        tie_break_score(open, &tied, index, &tables.needs, &tables.supplies)
+    });
+
+    if consumer_tied.len() == 1 {
+        return consumer_tied;
+    }
+
+    // Destroyers first, so they land last (design "Destroyers first, so they land last" /
+    // ADR-0008 decision 3): among conditions still tied on the consumer score, prefer one whose
+    // achievers' DELETE keys intersect another (still-tied) condition's achievers' PRECONDITION
+    // keys — `destroy_score(c) = |destroys[k(c)] ∩ ⋃ { needs[k(c′)] : c′ ∈ consumer_tied, c′ ≠
+    // c} |`. The pool for "another tied condition" here is `consumer_tied` (the set this rule is
+    // resolving), matching the consumer-first rule's own pattern of scoring within the set being
+    // decided, not the wider fewest-candidates set. Regressing the destroyer first makes its
+    // achiever the LAST plan step (regress prepends), so its deletes can no longer clobber a
+    // condition still needed later in backward search — without this, a deterministic tie-break
+    // can pick the destroyed side for every goal order and lose a plan the old positional rule
+    // found for SOME orders (the `{s, m}` / `MakeZed` / `MakeAlpha` counterexample).
+    let destroyer_tied = narrow_to_best_scoring(&consumer_tied, |index| {
+        tie_break_score(open, &consumer_tied, index, &tables.destroys, &tables.needs)
+    });
+
+    vec![canonical_winner(open, &destroyer_tied)]
 }
 
 // The clobber check (docs/designs/planner.md's "The Clobber Check"): each delete effect of the
@@ -2269,6 +2437,359 @@ mod tests {
         let bmp = fact("\u{FF00}", vec![]);
         let above_bmp = fact("\u{1F600}", vec![]);
         assert_eq!(compare_conditions(&bmp, &above_bmp), Ordering::Less);
+    }
+
+    // --- Task 3: consumer-first selection, the opt-in option, canonical diagnostics (ADR-0008
+    // decisions 3, 4, 5, 6) ---
+
+    #[test]
+    fn select_conditions_default_picks_the_consumer_regardless_of_goal_order() {
+        // Design "The default selection rule": both conditions tie at one candidate;
+        // `hasFirewood`'s achiever `MakeFirewood` needs `log/1`, which `felled(tree7)`'s achiever
+        // `ChopLog` supplies, so `hasFirewood` (the consumer) is regressed first — by INDEX, not
+        // by value, so the winner tracks whichever position `hasFirewood` occupies.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let tables = build_selection_tables(&state, &schemas);
+
+        let forward = [
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ];
+        assert_eq!(select_conditions(&forward, &tables, false), vec![0]);
+
+        let reversed = [
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ];
+        assert_eq!(select_conditions(&reversed, &tables, false), vec![1]);
+    }
+
+    #[test]
+    fn select_conditions_branching_returns_every_tied_condition_in_canonical_order() {
+        // With the option set, both tied conditions are returned, sorted into the canonical
+        // order (`compare_conditions`) — not by score, and not by original position. Canonically,
+        // "felled" < "hasFirewood" (functor comparison), so `felled(tree7)` sorts first no matter
+        // which position it started at.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let tables = build_selection_tables(&state, &schemas);
+
+        let forward = [
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ];
+        assert_eq!(select_conditions(&forward, &tables, true), vec![1, 0]);
+
+        let reversed = [
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ];
+        assert_eq!(select_conditions(&reversed, &tables, true), vec![0, 1]);
+    }
+
+    #[test]
+    fn reversed_woodcutter_goal_returns_the_same_plan_cost_and_node_count() {
+        // Design Spec Deltas, "A reversed goal returns the same plan": selection is a function of
+        // the open SET, never of the order a host wrote the goal in.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let options = PlannerOptions::default();
+
+        let forward_goal = Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ]);
+        let reversed_goal = Goal::of([
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ]);
+
+        let forward = plan(&state, &schemas, &forward_goal, &options).expect("expected a plan");
+        let reversed = plan(&state, &schemas, &reversed_goal, &options).expect("expected a plan");
+
+        // `Plan`'s own structural equality embeds the goal, which differs by construction here
+        // (that IS the point of the test), so the steps — not the whole `Plan` value — are what
+        // must match to prove "the same plan": `PlanStep` has structural equality, used the same
+        // way elsewhere in this module.
+        assert_eq!(forward.plan().steps(), reversed.plan().steps());
+        assert_eq!(forward.plan().total_cost(), reversed.plan().total_cost());
+        assert_eq!(
+            forward.diagnostics().nodes_expanded(),
+            reversed.diagnostics().nodes_expanded()
+        );
+    }
+
+    #[test]
+    fn bound_tripped_failure_reports_closest_goal_set_in_canonical_order_for_both_goal_orders() {
+        // Design Spec Deltas, "Two goal orders produce identical diagnostics": a search that
+        // trips a bound before any expansion reports the root's open set — the goal's own
+        // conditions — sorted into the canonical order, so two goal orders read identically.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let options = PlannerOptions::default().with_max_iterations(Some(0));
+
+        let forward_goal = Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ]);
+        let reversed_goal = Goal::of([
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ]);
+
+        let forward =
+            plan(&state, &schemas, &forward_goal, &options).expect_err("expected a failure");
+        let reversed =
+            plan(&state, &schemas, &reversed_goal, &options).expect_err("expected a failure");
+
+        assert_eq!(
+            forward.diagnostics().closest_goal_set(),
+            reversed.diagnostics().closest_goal_set()
+        );
+        assert_eq!(
+            forward.diagnostics().closest_goal_set(),
+            [
+                fact("felled", vec![cterm("tree7")]),
+                fact("hasFirewood", vec![]),
+            ]
+        );
+    }
+
+    // --- the two-regressions-deep domain (design "What the spike measured", case K) ---
+
+    fn make_plank_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakePlank",
+            [var("log")],
+            [fact("log", vec![vterm("log")])],
+            [fact("plank", vec![vterm("log")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn make_firewood_from_plank_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakeFirewood",
+            [var("plank")],
+            [fact("plank", vec![vterm("plank")])],
+            [fact("hasFirewood", vec![])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn two_regressions_deep_schemas() -> SchemaSet {
+        SchemaSet::create([
+            get_axe_schema(),
+            chop_log_schema(),
+            make_plank_schema(),
+            make_firewood_from_plank_schema(),
+        ])
+        .unwrap()
+    }
+
+    fn two_regressions_deep_state() -> State {
+        State::from_facts([gfact("axeAvailable", &[]), gfact("mature", &["tree0"])])
+    }
+
+    fn two_regressions_deep_goal() -> Goal {
+        Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree0")]),
+        ])
+    }
+
+    #[test]
+    fn the_default_rule_cannot_see_a_reuse_opportunity_two_regressions_deep() {
+        // Design Spec Deltas, "The rule is a heuristic with a stated limit": neither tied
+        // condition's achiever supplies the other's precondition directly (the connection runs
+        // through `log/1`, two regressions away), so the consumer-first score is 0/0 and the
+        // canonical fallback picks `felled(tree0)` first, which forces `ChopLog(tree0)` and
+        // protects `mature(tree0)` before `log(?log)` is ever reached — clobbering every later
+        // attempt to chop again for the plank chain.
+        let state = two_regressions_deep_state();
+        let schemas = two_regressions_deep_schemas();
+        let goal = two_regressions_deep_goal();
+        let options = PlannerOptions::default();
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
+        // `SearchExhausted` alone does not discriminate this rule from positional tie-breaking —
+        // both reach the same failure kind here. The design's "What the spike measured" table
+        // pins the figure that DOES discriminate: case K reads 6 nodes under step-reuse-only
+        // (positional tie-breaking) and 7 under step-reuse plus the default (consumer-first)
+        // selection rule.
+        assert_eq!(failure.diagnostics().nodes_expanded(), 7);
+    }
+
+    #[test]
+    fn the_option_recovers_the_plan_the_default_rule_misses() {
+        // Design Spec Deltas, "The option recovers a plan the default rule misses".
+        let state = two_regressions_deep_state();
+        let schemas = two_regressions_deep_schemas();
+        let goal = two_regressions_deep_goal();
+        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["GetAxe", "ChopLog", "MakePlank", "MakeFirewood"]);
+        assert_eq!(steps[1].arguments(), [Constant::str("tree0").unwrap()]);
+        assert_eq!(steps[2].arguments(), [Constant::str("tree0").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(8.0));
+    }
+
+    // --- Destroyers-first tie-break (ADR-0008 decision 3 amendment; design "Destroyers first,
+    // so they land last") ---
+
+    // State `{s, m}`; `MakeZed` (pre `s`, adds `zed`, deletes `m`); `MakeAlpha` (pre `m`, adds
+    // `alpha`). Both `zed` and `alpha` tie at one candidate and score 0 under the consumer-first
+    // rule (no reuse relationship exists between them), so without a further tie-break the
+    // canonical comparator alone would pick `alpha` ("alpha" < "zed") for EVERY goal order. The
+    // FIRST-regressed condition's achiever becomes the LAST plan step (regress prepends), so
+    // picking `alpha` first makes `MakeAlpha` the last step — but `MakeAlpha` needs `m`, and the
+    // earlier `MakeZed` step (needed for `zed`) deletes `m`, so that route always clobbers.
+    // Destroyers-first breaks the tie the other way: `MakeZed`'s achiever deletes `m`, which
+    // `MakeAlpha`'s achiever needs as a precondition, so `zed` is preferred and regressed first,
+    // making `MakeZed` the LAST step — `MakeAlpha, MakeZed` at cost 2.
+    fn make_zed_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakeZed",
+            [],
+            [fact("s", vec![])],
+            [fact("zed", vec![])],
+            [fact("m", vec![])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn make_alpha_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakeAlpha",
+            [],
+            [fact("m", vec![])],
+            [fact("alpha", vec![])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn zed_alpha_schemas() -> SchemaSet {
+        SchemaSet::create([make_zed_schema(), make_alpha_schema()]).unwrap()
+    }
+
+    fn zed_alpha_state() -> State {
+        State::from_facts([gfact("s", &[]), gfact("m", &[])])
+    }
+
+    #[test]
+    fn destroyers_first_recovers_the_zed_alpha_plan_for_both_goal_orders() {
+        let state = zed_alpha_state();
+        let schemas = zed_alpha_schemas();
+        let options = PlannerOptions::default();
+
+        for goal_conditions in [
+            vec![fact("zed", vec![]), fact("alpha", vec![])],
+            vec![fact("alpha", vec![]), fact("zed", vec![])],
+        ] {
+            let goal = Goal::of(goal_conditions.clone());
+            let success = plan(&state, &schemas, &goal, &options).unwrap_or_else(|failure| {
+                panic!("expected a plan for {goal_conditions:?}: {failure}")
+            });
+
+            let names: Vec<&str> = success
+                .plan()
+                .steps()
+                .iter()
+                .map(PlanStep::schema_name)
+                .collect();
+            assert_eq!(
+                names,
+                ["MakeAlpha", "MakeZed"],
+                "goal order {goal_conditions:?}"
+            );
+            assert_eq!(success.plan().total_cost(), cost(2.0));
+        }
+    }
+
+    #[test]
+    fn woodcutter_three_condition_goal_is_order_independent_across_all_six_permutations() {
+        // Design "Error Handling Strategy" / "User-visible failures" is explicit that this
+        // three-condition goal is NOT recovered by the default rule even with destroyers-first:
+        // a genuine three-way tie at the root (`hasFirewood`, `felled(tree7)`, and `hasAxe` all
+        // tie at one candidate) gives `felled` and `hasFirewood` an EQUAL consumer score (each
+        // picks up credit from `hasAxe` being a third tied condition) and an equal destroy score
+        // (0/0 — neither's achiever deletes what the other's achiever needs), so the canonical
+        // fallback commits to `felled` first for every order, which forces a second,
+        // independent `ChopLog` instance for `hasFirewood`'s `log/1` need that the conservative
+        // clobber check then prunes. The design states plainly: "the three-condition goal ...
+        // succeeded in 3 of its 6 orderings before and fails in all 6 under the default rule,
+        // while `BranchOverTiedConditions` recovers it in all 6." This test therefore exercises
+        // the OPTION, which is what the design actually guarantees order-independent recovery
+        // for here — not the default, which only guarantees order-independent FAILURE for this
+        // specific three-way tie (still a real property: deterministic is strictly better than
+        // "succeeds for some orders, fails for others", even though it isn't a plan).
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+
+        let conditions = [
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasAxe", vec![]),
+        ];
+
+        let permutations: [[usize; 3]; 6] = [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ];
+
+        let mut reference: Option<(Vec<PlanStep>, Cost, u64)> = None;
+
+        for permutation in permutations {
+            let goal = Goal::of(permutation.iter().map(|&index| conditions[index].clone()));
+            let success = plan(&state, &schemas, &goal, &options).unwrap_or_else(|failure| {
+                panic!("expected a plan for order {permutation:?}: {failure}")
+            });
+
+            let steps = success.plan().steps().to_vec();
+            let total_cost = success.plan().total_cost();
+            let nodes_expanded = success.diagnostics().nodes_expanded();
+
+            match &reference {
+                None => reference = Some((steps, total_cost, nodes_expanded)),
+                Some((reference_steps, reference_cost, reference_nodes)) => {
+                    assert_eq!(&steps, reference_steps, "order {permutation:?}");
+                    assert_eq!(total_cost, *reference_cost, "order {permutation:?}");
+                    assert_eq!(nodes_expanded, *reference_nodes, "order {permutation:?}");
+                }
+            }
+        }
+
+        // Node count is pinned to whatever this rule actually measures (25, with branching
+        // exploring the whole three-way tie at the root) rather than case A's 7 — the option
+        // trades node count for the wider recovery, exactly as the design's Performance Budget
+        // says it will; the identical-across-all-six-orders assertions above are the property
+        // that matters, not this specific figure.
+        let (steps, total_cost, nodes_expanded) = reference.expect("six permutations ran");
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["GetAxe", "ChopLog", "MakeFirewood"]);
+        assert_eq!(steps[1].arguments(), [Constant::str("tree7").unwrap()]);
+        assert_eq!(steps[2].arguments(), [Constant::str("tree7").unwrap()]);
+        assert_eq!(total_cost, cost(7.0));
+        assert_eq!(nodes_expanded, 25);
     }
 
     // --- send + sync ---

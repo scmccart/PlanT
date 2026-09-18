@@ -104,7 +104,20 @@ whose achievers' *preconditions* are supplied by another tied condition's achiev
 regress the consumer first, so the supplier is regressed later and can discharge both. The relation
 is computed at the `(functor, arity)` level, never by unification, from two tables built once per
 `Plan` call: `needs[k]`, the precondition keys of every schema whose add list contains `k`, and
-`supplies[k]`, those schemas' add keys. Remaining ties fall through to the canonical order.
+`supplies[k]`, those schemas' add keys. Conditions still tied on that score are then separated by a
+**destroyers-first** rule, supported by a third table `destroys[k]` (the delete keys of the same
+schemas): prefer a condition whose achievers' deletes intersect another tied condition's achievers'
+preconditions. Because the first-regressed condition's achiever becomes the last plan step,
+regressing the destroyer first places it last, where its deletes can no longer clobber what the
+plan still needs. Omitting this rule costs plans: a deterministic tie-break that picks the destroyed
+side does so for every goal order, losing cases positional tie-breaking found for some — state
+`{s, m}`, `MakeZed` (pre `s`, adds `zed`, deletes `m`), `MakeAlpha` (pre `m`, adds `alpha`), goal
+`[zed, alpha]`, whose cost-2 plan `MakeAlpha, MakeZed` is unreachable if `alpha` is selected first.
+Remaining ties fall through to the canonical order. The rule is a discriminator, not a guarantee:
+where both stages score equally — as on the woodcutter goal `[hasFirewood, felled(tree7), hasAxe]`,
+whose two surviving conditions tie at consumer score 1 and destroy score 0 — the canonical order
+decides and may decide wrongly. That case's blocker is conservative clobber pruning rather than
+selection, and Epic 16 owns it.
 
 **4. The canonical condition order is structural, not textual**: functor by Unicode scalar value;
 then arity; then arguments left to right, constants before variables, constants by kind tag in the

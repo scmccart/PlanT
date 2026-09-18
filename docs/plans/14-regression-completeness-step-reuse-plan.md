@@ -109,7 +109,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   figures in Verification Gates, reading `blocks-world-sussman` against the sanctioned transient
   of 13 rather than 12.
 
-- [ ] **Task 3: Rust — consumer-first selection, the opt-in option, and canonical diagnostics**
+- [x] **Task 3: Rust — consumer-first selection, the opt-in option, and canonical diagnostics**
   Replace positional tie-breaking with the design's rule: among conditions tied for the fewest
   candidates, prefer one whose achievers' preconditions are supplied by another tied condition's
   achievers' add effects, using `needs`/`supplies` tables keyed by `(functor, arity)` and built once
