@@ -131,7 +131,7 @@ public class PlannerStepReuseTests
     public void Plan_AForcedBindingDoesNotDestroyTheOnlyPlan()
     {
         var state = State.From([new GroundFact("ready", Constant.Of("b")), new GroundFact("q", Constant.Of("a"))]);
-        var schemas = CreateSchemas(MakeSchema());
+        var schemas = PlanAssertions.CreateSchemas(MakeSchema());
         var goal = Goal.Of(new Fact("p", new Variable("x")), new Fact("q", Constant.Of("a")));
 
         var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
@@ -158,7 +158,7 @@ public class PlannerStepReuseTests
     [Fact]
     public void Plan_AnInstanceThatReAddsWhatItDeletesIsNotPruned()
     {
-        var schemas = CreateSchemas(RefreshSchema());
+        var schemas = PlanAssertions.CreateSchemas(RefreshSchema());
         var goal = Goal.Of(new Fact("q", Constant.Of("a")), new Fact("p", Constant.Of("a")));
 
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
@@ -197,14 +197,6 @@ public class PlannerStepReuseTests
         return children;
     }
 
-    private static SchemaSet CreateSchemas(params OperatorSchema[] schemas)
-    {
-        var result = SchemaSet.Create(schemas);
-        return result.IsSuccess
-            ? result.Value
-            : throw new InvalidOperationException(
-                $"Test schema set failed validation: {string.Join("; ", result.Error.Select(static e => e.Message))}");
-    }
 
     private static SearchNode NodeWithOpen(params Fact[] open) => new(
         Open: ImmutableList.CreateRange(open),
@@ -223,7 +215,7 @@ public class PlannerStepReuseTests
         // would produce two children ([ready(?y)] discharged, [p(a), ready(?y)] not discharged);
         // Make has no delete list for the not-discharged branch's clobber check to prune, ruling
         // out a clobber-driven collapse as the explanation for one child.
-        var schemas = CreateSchemas(MakeSchema());
+        var schemas = PlanAssertions.CreateSchemas(MakeSchema());
         var condition = new Fact("q", Constant.Of("a"));
         var openWithoutCondition = ImmutableList.Create(new Fact("p", Constant.Of("a")));
         var node = NodeWithOpen(condition, openWithoutCondition[0]);
@@ -243,7 +235,7 @@ public class PlannerStepReuseTests
         // but only by ALSO binding ?x ↦ a — a new binding, so this must fork: one child discharges
         // p(?x) (open drops to just the precondition), one leaves it open (open keeps p(?x)
         // alongside the precondition).
-        var schemas = CreateSchemas(MakeSchema());
+        var schemas = PlanAssertions.CreateSchemas(MakeSchema());
         var condition = new Fact("q", Constant.Of("a"));
         var openWithoutCondition = ImmutableList.Create(new Fact("p", new Variable("x")));
         var node = NodeWithOpen(new Fact("p", new Variable("x")), condition);
@@ -280,7 +272,7 @@ public class PlannerStepReuseTests
     [Fact]
     public void RegressMove_BindingIntroducingMatchSurvivesEvenWhenAFreeMatchExistsForTheSameCondition()
     {
-        var schemas = CreateSchemas(ActSchema());
+        var schemas = PlanAssertions.CreateSchemas(ActSchema());
         var condition = new Fact("selectedFact");
         var openWithoutCondition = ImmutableList.Create(
             new Fact("p", Constant.Of("a")),
@@ -315,7 +307,7 @@ public class PlannerStepReuseTests
     [Fact]
     public void RegressMove_ConditionMatchingTwoBindingEffects_ForksOncePerEffectPlusNotDischargedBranch()
     {
-        var schemas = CreateSchemas(ActTwoBindersSchema());
+        var schemas = PlanAssertions.CreateSchemas(ActTwoBindersSchema());
         var condition = new Fact("selectedFact");
         var openWithoutCondition = ImmutableList.Create(new Fact("p", Constant.Of("a")));
         var node = NodeWithOpen(condition, openWithoutCondition[0]);
@@ -343,7 +335,7 @@ public class PlannerStepReuseTests
     [Fact]
     public void RegressMove_DuplicateBranchesFromDifferentEffectsProducingTheSameSubstitution_Collapse()
     {
-        var schemas = CreateSchemas(DupProbeSchema());
+        var schemas = PlanAssertions.CreateSchemas(DupProbeSchema());
         var condition = new Fact("sel");
         var openWithoutCondition = ImmutableList.Create(
             new Fact("p", Constant.Of("a")),

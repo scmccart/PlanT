@@ -286,6 +286,14 @@ public static class Planner
         Action reportPlanLengthBoundPruned,
         Action<SearchNode> consider)
     {
+        // The canonical-order walk EnumerateDischarges needs is a function of
+        // `openWithoutCondition` alone (design "Expanding a node" step 4.1) — invariant across
+        // every (schema, add effect) pair below, so it is computed once per selected condition
+        // here rather than re-sorted inside the innermost loop.
+        var canonicalOrder = Enumerable.Range(0, openWithoutCondition.Count).ToList();
+        canonicalOrder.Sort((a, b) =>
+            ConditionOrder.CompareConditions(openWithoutCondition[a], openWithoutCondition[b]));
+
         foreach (var schema in schemas.Schemas)
         {
             var standardized = schema.StandardizeApart();
@@ -297,15 +305,18 @@ public static class Planner
                     continue;
                 }
 
-                foreach (var branch in EnumerateDischarges(standardized, thetaPrime, openWithoutCondition))
+                foreach (var branch in EnumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithoutCondition))
                 {
-                    var discharged = branch.Discharged.ToHashSet();
-
                     // The open conditions this instance did NOT discharge — open − selected −
                     // discharged — by original position, so a duplicate fact in `open` is
                     // never over-removed just because one occurrence was discharged.
+                    // `branch.Discharged` is at most a handful of indices (one per remaining open
+                    // condition this instance's add list achieves), so a linear Contains scan
+                    // over the small, duplicate-free ImmutableList is cheaper than hashing into a
+                    // fresh HashSet for a set this small (mirrors the Rust port's
+                    // `enumerate_discharges`).
                     var kept = ImmutableList.CreateRange(
-                        openWithoutCondition.Where((_, index) => !discharged.Contains(index)));
+                        openWithoutCondition.Where((_, index) => !branch.Discharged.Contains(index)));
 
                     var neededConditions = kept.AddRange(node.Protected);
 
@@ -337,13 +348,38 @@ public static class Planner
     }
 
     // The per-Plan-call selection tables (ADR-0008 decisions 3 and 4; design "The default
-    // selection rule (consumers before suppliers)"): the existing fewest-candidates-first buckets,
-    // plus the needs/supplies/destroys relations the consumer-first and destroyers-first
-    // tie-breaks read. All five are built in one pass each over the schema set / initial state at
-    // the top of Plan, never rebuilt per node.
-    internal sealed record SelectionTables(
-        IReadOnlyDictionary<(string Functor, int Arity), int> StateBuckets,
-        IReadOnlyDictionary<(string Functor, int Arity), int> AddEffectBuckets,
+    // selection rule (consumers before suppliers)"): the fewest-candidates-first buckets, built
+    // eagerly (one cheap O(n) pass each, read on every SelectConditions call), plus the
+    // needs/supplies/destroys relations the consumer-first and destroyers-first tie-breaks read.
+    //
+    // The relations are a different shape: an O(schemas × its own lists) pass building three
+    // Dictionary<_, HashSet<_>> tables, read ONLY from TieBreakScore, which SelectConditions calls
+    // ONLY when more than one condition ties for fewest-candidates-first — a tie is the exception,
+    // not the rule. Building them unconditionally pays a real per-call cost for search domains
+    // that never need the answer (the regression the Rust port's `SelectionTables` closed via
+    // `OnceCell` — see planner.rs), so this mirrors that fix: computed at most once per Plan call,
+    // the first time a tie-break actually needs them, cached for every subsequent tie in the same
+    // call. Plain nullable-field memoization (not Lazy<T>) is enough because a SelectionTables
+    // instance never escapes one single-threaded Plan call and needs no thread safety.
+    internal sealed class SelectionTables(
+        IReadOnlyDictionary<(string Functor, int Arity), int> stateBuckets,
+        IReadOnlyDictionary<(string Functor, int Arity), int> addEffectBuckets,
+        SchemaSet schemas)
+    {
+        private Relations? relations;
+
+        public IReadOnlyDictionary<(string Functor, int Arity), int> StateBuckets { get; } = stateBuckets;
+
+        public IReadOnlyDictionary<(string Functor, int Arity), int> AddEffectBuckets { get; } = addEffectBuckets;
+
+        public Relations Relations => relations ??= BuildRelations(schemas);
+    }
+
+    // needs[k] = every precondition key of every schema whose add list contains key k.
+    // supplies[k] = every add-list key of those same schemas.
+    // destroys[k] = every delete-list key of every schema whose add list contains key k —
+    // supports the destroyers-first tie-break (design "Destroyers first, so they land last").
+    internal sealed record Relations(
         IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> Needs,
         IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> Supplies,
         IReadOnlyDictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> Destroys);
@@ -355,6 +391,11 @@ public static class Planner
         var stateBuckets = BuildFunctorArityCounts(initialState.Facts);
         var addEffectBuckets = BuildFunctorArityCounts(schemas.Schemas.SelectMany(static schema => schema.AddList));
 
+        return new SelectionTables(stateBuckets, addEffectBuckets, schemas);
+    }
+
+    private static Relations BuildRelations(SchemaSet schemas)
+    {
         var needs = new Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>>();
         var supplies = new Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>>();
         var destroys = new Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>>();
@@ -373,7 +414,7 @@ public static class Planner
             }
         }
 
-        return new SelectionTables(stateBuckets, addEffectBuckets, needs, supplies, destroys);
+        return new Relations(needs, supplies, destroys);
 
         static void AddToTable(
             Dictionary<(string Functor, int Arity), HashSet<(string Functor, int Arity)>> table,
@@ -431,8 +472,12 @@ public static class Planner
     // "still tied on that score" set the design's next rule operates on, not a single winner.
     private static List<int> NarrowToBestScoring(List<int> pool, Func<int, int> scoreOf)
     {
-        var best = pool.Count == 0 ? 0 : pool.Max(scoreOf);
-        return pool.Where(index => scoreOf(index) == best).ToList();
+        // Scored once per pool element (not twice — once to find the max, again to filter):
+        // scoreOf is TieBreakScore, which itself rebuilds a union-of-others set per call, so
+        // evaluating it twice per element would double the tie-break work for no benefit.
+        var scores = pool.Select(scoreOf).ToArray();
+        var best = scores.Length == 0 ? 0 : scores.Max();
+        return pool.Where((_, i) => scores[i] == best).ToList();
     }
 
     // The final canonical pick among a (possibly singleton) surviving set: the smallest under
@@ -503,7 +548,8 @@ public static class Planner
         // Consumer-first: score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }| over
         // the fewest-candidates-tied set. Highest score wins; conditions still tied on this score
         // are narrowed further below rather than settled immediately.
-        var consumerTied = NarrowToBestScoring(tied, index => TieBreakScore(open, tied, index, tables.Needs, tables.Supplies));
+        var relations = tables.Relations;
+        var consumerTied = NarrowToBestScoring(tied, index => TieBreakScore(open, tied, index, relations.Needs, relations.Supplies));
 
         if (consumerTied.Count == 1)
         {
@@ -523,7 +569,7 @@ public static class Planner
         // order and lose a plan the old positional rule found for SOME orders (the {s, m} /
         // MakeZed / MakeAlpha counterexample).
         var destroyerTied = NarrowToBestScoring(
-            consumerTied, index => TieBreakScore(open, consumerTied, index, tables.Destroys, tables.Needs));
+            consumerTied, index => TieBreakScore(open, consumerTied, index, relations.Destroys, relations.Needs));
 
         return [CanonicalWinner(open, destroyerTied)];
     }
@@ -576,13 +622,16 @@ public static class Planner
     // not a free match was also found. Where NO match is free, the not-discharged branch is
     // retained too, which is what keeps `[p(?x), q(a)]` reachable (design Spec Deltas, "A forced
     // binding does not destroy the only plan").
+    // Takes the canonical-order index list precomputed by the caller (RegressMove): that order
+    // depends only on `openWithoutCondition`, which is fixed for the whole regress move, so
+    // RegressMove computes it once per selected condition instead of once per (schema, add
+    // effect) pair.
     internal static List<DischargeBranch> EnumerateDischarges(
-        OperatorSchema standardized, Substitution thetaPrime, ImmutableList<Fact> openWithoutCondition)
+        List<int> canonicalOrder,
+        OperatorSchema standardized,
+        Substitution thetaPrime,
+        ImmutableList<Fact> openWithoutCondition)
     {
-        var canonicalOrder = Enumerable.Range(0, openWithoutCondition.Count).ToList();
-        canonicalOrder.Sort((a, b) =>
-            ConditionOrder.CompareConditions(openWithoutCondition[a], openWithoutCondition[b]));
-
         var branches = new List<DischargeBranch> { new(thetaPrime, ImmutableList<int>.Empty) };
 
         foreach (var index in canonicalOrder)
@@ -626,6 +675,11 @@ public static class Planner
                     }
                 }
 
+                // NOTE: push order here is load-bearing, not cosmetic — the SearchNode's tie-break
+                // Sequence is assigned at the order Consider sees each branch in, so reordering
+                // these pushes (even to a logically-equivalent form) changes which node wins an f
+                // tie and can change NodesExpanded. Keep the free-branch push (when present) ahead
+                // of the binding-match pushes; only the free-vs-not-discharged tail differs.
                 if (freeMatch is not null)
                 {
                     // The free discharge dominates the not-discharged alternative alone (same

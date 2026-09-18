@@ -171,7 +171,10 @@ The first implementation was far worse — roughly 3× on that workload — beca
 `needs`/`supplies`/`destroys` relations were built eagerly on every call while their only reader is
 never invoked on a domain with no ties; they are now built lazily, once, on first use. That
 diagnosis is confirmed: instrumentation shows zero relation-table builds on this workload, so the
-lazy tables are *not* the residual's cause.
+lazy tables are *not* the residual's cause. Both implementations build them lazily — the fix landed
+first in Rust, where the smallest benchmark exposed the cost, and was carried to .NET during the
+epic's simplify pass once the asymmetry was noticed. .NET's own suite could not have caught it: its
+smallest workload is milliseconds, where a fixed cost of this size is under half a percent.
 
 What the residual *is* has not been profiled, and this record does not claim otherwise. Candidates,
 for whoever takes it up: allocation inherent to discharging every condition an instance achieves

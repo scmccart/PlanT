@@ -136,7 +136,7 @@ public class PlannerSelectionTests
         deleteList: [],
         cost: new StaticCost(new Cost(1)));
 
-    private static SchemaSet TwoRegressionsDeepSchemas() => CreateSchemas(
+    private static SchemaSet TwoRegressionsDeepSchemas() => PlanAssertions.CreateSchemas(
         WoodcutterDomain.GetAxe, WoodcutterDomain.ChopLog, MakePlankSchema(), MakeFirewoodFromPlankSchema());
 
     private static Goal TwoRegressionsDeepGoal() =>
@@ -209,7 +209,7 @@ public class PlannerSelectionTests
         deleteList: [],
         cost: new StaticCost(new Cost(1)));
 
-    private static SchemaSet ZedAlphaSchemas() => CreateSchemas(MakeZedSchema(), MakeAlphaSchema());
+    private static SchemaSet ZedAlphaSchemas() => PlanAssertions.CreateSchemas(MakeZedSchema(), MakeAlphaSchema());
 
     private static State ZedAlphaState() => State.From([new GroundFact("s"), new GroundFact("m")]);
 
@@ -296,12 +296,4 @@ public class PlannerSelectionTests
         Assert.Equal(25, nodesExpanded);
     }
 
-    private static SchemaSet CreateSchemas(params OperatorSchema[] schemas)
-    {
-        var result = SchemaSet.Create(schemas);
-        return result.IsSuccess
-            ? result.Value
-            : throw new InvalidOperationException(
-                $"Test schema set failed validation: {string.Join("; ", result.Error.Select(static e => e.Message))}");
-    }
 }

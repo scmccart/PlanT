@@ -31,15 +31,6 @@ public class PlannerGuidanceTests
     private static readonly IComparer<GroundFact> PreferBirch7 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(a.ToString(), b.ToString()));
 
-    private static SchemaSet CreateSchemas(params OperatorSchema[] schemas)
-    {
-        var result = SchemaSet.Create(schemas);
-        return result.IsSuccess
-            ? result.Value
-            : throw new InvalidOperationException(
-                $"Test schema set failed validation: {string.Join("; ", result.Error.Select(static e => e.Message))}");
-    }
-
     [Fact]
     public void Plan_ConstantZeroHeuristic_FindsTheSamePlanButChangesExpansionCount()
     {
@@ -83,7 +74,7 @@ public class PlannerGuidanceTests
         var achieveBoth = new OperatorSchema(
             "AchieveBoth", parameters: [], preconditions: [], addList: [new Fact("A"), new Fact("B")], deleteList: [],
             cost: new StaticCost(new Cost(1)));
-        var schemas = CreateSchemas(achieveBoth);
+        var schemas = PlanAssertions.CreateSchemas(achieveBoth);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
@@ -145,7 +136,7 @@ public class PlannerGuidanceTests
         var expensive = new OperatorSchema(
             "Expensive", parameters: [], preconditions: [], addList: [new Fact("X")], deleteList: [],
             cost: new StaticCost(new Cost(10)));
-        var schemas = CreateSchemas(cheap, expensive);
+        var schemas = PlanAssertions.CreateSchemas(cheap, expensive);
         var goal = Goal.Of(new Fact("X"));
 
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
@@ -184,7 +175,7 @@ public class PlannerGuidanceTests
         var chop = new OperatorSchema(
             "Chop", parameters: [tree], preconditions: [new Fact("mature", tree)], addList: [new Fact("log", tree)],
             deleteList: [], cost: computedCost);
-        var schemas = CreateSchemas(chop);
+        var schemas = PlanAssertions.CreateSchemas(chop);
         var initialState = State.From(
             [new GroundFact("mature", Constant.Of("oak3")), new GroundFact("mature", Constant.Of("birch7"))]);
         var goal = Goal.Of(new Fact("log", g));
@@ -212,7 +203,7 @@ public class PlannerGuidanceTests
     {
         var schemaA = new OperatorSchema("SchemaA", parameters: [], preconditions: [], addList: [new Fact("A")], deleteList: []);
         var schemaB = new OperatorSchema("SchemaB", parameters: [], preconditions: [], addList: [new Fact("B")], deleteList: []);
-        var schemas = CreateSchemas(schemaA, schemaB);
+        var schemas = PlanAssertions.CreateSchemas(schemaA, schemaB);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);

@@ -671,6 +671,15 @@ fn regress_move(
     options: &PlannerOptions,
     search: &mut Search,
 ) {
+    // The canonical-order walk `enumerate_discharges` needs is a function of
+    // `open_without_condition` alone (design "Expanding a node" step 4.1) — invariant across
+    // every (schema, add effect) pair below, so it is computed once per selected condition here
+    // rather than re-sorted inside the innermost loop.
+    let mut canonical_order: Vec<usize> = (0..open_without_condition.len()).collect();
+    canonical_order.sort_by(|&a, &b| {
+        compare_conditions(&open_without_condition[a], &open_without_condition[b])
+    });
+
     for schema in schemas.schemas() {
         // standardize_apart ONCE per (node, schema) expansion — every add-list effect below
         // shares this one fresh-variable copy.
@@ -681,8 +690,12 @@ fn regress_move(
                 continue;
             };
 
-            for branch in enumerate_discharges(&standardized, &theta_prime, open_without_condition)
-            {
+            for branch in enumerate_discharges(
+                &canonical_order,
+                &standardized,
+                &theta_prime,
+                open_without_condition,
+            ) {
                 // `branch.discharged` is at most a handful of indices (one per remaining open
                 // condition this instance's add list achieves) — a linear `contains` scan over
                 // the `Vec` `enumerate_discharges` already built is cheaper here than hashing
@@ -773,21 +786,17 @@ struct DischargeBranch {
 // the not-discharged branch is retained too, which is what keeps `[p(?x), q(a)]` reachable (design
 // Spec Deltas, "A forced binding does not destroy the only plan").
 fn enumerate_discharges(
+    canonical_order: &[usize],
     standardized: &OperatorSchema,
     theta_prime: &Substitution,
     open_without_condition: &[Fact],
 ) -> Vec<DischargeBranch> {
-    let mut canonical_order: Vec<usize> = (0..open_without_condition.len()).collect();
-    canonical_order.sort_by(|&a, &b| {
-        compare_conditions(&open_without_condition[a], &open_without_condition[b])
-    });
-
     let mut branches = vec![DischargeBranch {
         theta: theta_prime.clone(),
         discharged: Vec::new(),
     }];
 
-    for &index in &canonical_order {
+    for &index in canonical_order {
         let remaining_condition = &open_without_condition[index];
         let mut next_branches = Vec::with_capacity(branches.len());
 
@@ -830,6 +839,12 @@ fn enumerate_discharges(
                 }
             }
 
+            // NOTE: push order here is load-bearing, not cosmetic — `search.next_sequence()`
+            // assigns each branch's tie-break sequence number at the order `consider` sees it in,
+            // so reordering these pushes (even to a logically-equivalent form) changes which node
+            // wins an `f`-tie and can change `nodes_expanded`. Keep the free-branch push (when
+            // present) ahead of the binding-match pushes; only the free-vs-not-discharged tail
+            // differs between the two arms.
             if let Some(theta) = free_match {
                 // The free discharge dominates the not-discharged alternative alone (same
                 // substitution, strictly smaller open set), so that one branch is not emitted —
@@ -1091,10 +1106,16 @@ fn tie_break_score(
 // (the caller narrows further, or falls through to `compare_conditions`) — this is the "still
 // tied on that score" set the design's next rule operates on, not a single winner.
 fn narrow_to_best_scoring(pool: &[usize], score_of: impl Fn(usize) -> usize) -> Vec<usize> {
-    let best = pool.iter().copied().map(&score_of).max().unwrap_or(0);
+    // Scored once per pool element (not twice — once to find the max, again to filter):
+    // `score_of` is `tie_break_score`, which itself rebuilds a union-of-others set per call, so
+    // evaluating it twice per element would double the tie-break work for no benefit.
+    let scores: Vec<usize> = pool.iter().copied().map(&score_of).collect();
+    let best = scores.iter().copied().max().unwrap_or(0);
     pool.iter()
         .copied()
-        .filter(|&index| score_of(index) == best)
+        .zip(scores)
+        .filter(|&(_, score)| score == best)
+        .map(|(index, _)| index)
         .collect()
 }
 
