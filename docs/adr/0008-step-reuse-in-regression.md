@@ -75,7 +75,16 @@ and, for a condition `c′` and an add effect `e′` of that same instance with
   equality — the discharge introduces no bindings — `c′` is discharged with **no branch**. This is
   free and strictly dominating: the substitution is unchanged and the child's open set is a subset
   of the alternative's, so every plan reachable without the discharge is reachable with it at no
-  greater cost;
+  greater cost. The dominance is over the not-discharged alternative alone. It does **not** extend
+  to a binding-introducing discharge of the same `c′` through a different add effect, and a planner
+  that stopped at the first free match would lose plans: because the clobber check probes the
+  substitution as it stands (decision 2) rather than as it could later become, the free branch is
+  the least-bound and so the most exposed to conservative pruning. A schema whose add list holds
+  both `p(a)` and `p(?y)`, deleting `d(?y)`, demonstrates it — discharging `p(a)` for free leaves
+  `?y` unbound, so the probe `unify(d(?y), d(c))` prunes the branch, while the bound alternative
+  `?y ↦ a` makes the same probe fail and survives. Adding an add effect would then *reduce* the set
+  of reachable plans, contradicting the monotonicity below. A free match therefore suppresses only
+  the not-discharged fork for `c′`; every other add effect that unifies with `c′` still forks;
 - otherwise the discharge binds something and may be the wrong choice, so the planner **forks**:
   one continuation discharges `c′` under `θ″`, one leaves it open under `θ′`. A condition that
   unifies with several add effects under different bindings forks once per effect.

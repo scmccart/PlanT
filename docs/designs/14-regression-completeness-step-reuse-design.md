@@ -220,7 +220,13 @@ regressions deep, the rule cannot see it, and only the opt-in branching recovers
       - if `θ″ = θ′` (no new binding, under ADR-0006 walked-resolution equality), discharge `c′`
         with no branch. It is free and strictly dominating: the substitution is unchanged and the
         child's open set is a subset of the alternative's, so every plan reachable without the
-        discharge is reachable with it at no greater cost;
+        discharge is reachable with it at no greater cost. This dominance is over the
+        *not-discharged* alternative only, and it does **not** extend to a binding-introducing
+        discharge of that same `c′` through a different add effect: the free branch is the
+        least-bound of the alternatives, so it is the one most exposed to the clobber check's
+        conservative pruning, which probes the substitution as it stands rather than as it could
+        later become. A free match therefore removes the not-discharged fork for `c′` and nothing
+        else — every other add effect that unifies with `c′` still forks its own branch;
       - otherwise the discharge binds something and may be the wrong choice: **fork** — one
         continuation discharges `c′` under `θ″`, one leaves it open under `θ′`. A condition that
         unifies with several add effects under different bindings forks once per effect.

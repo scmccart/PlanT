@@ -89,7 +89,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
   the environment variable is set and are silent otherwise; the commit message carries the baseline
   table; no production file changes and no test outcome changes.
 
-- [ ] **Task 2: Rust — the discharge rule, the clobber inputs, and the canonical condition order**
+- [x] **Task 2: Rust — the discharge rule, the clobber inputs, and the canonical condition order**
   Implement the design's canonical condition order (structural: functor by Unicode scalar value,
   arity, then arguments with constants before variables, constants by variant order then value with
   `-0.0` equal to `0.0`, variables by name then generation) and the discharge enumeration on the
