@@ -2730,6 +2730,151 @@ mod tests {
         assert_eq!(success.plan().total_cost(), cost(8.0));
     }
 
+    // --- the fuzz-found boundary: selection loses a plan every goal order used to reach
+    // (ADR-0008 decision 3's stated limit, measured post-Epic-14 by ~62,000-domain differential
+    // fuzzing at a loss rate of 3/17,362 domains, ~0.02%) ---
+
+    fn fuzz_s0_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S0",
+            [var("x0")],
+            [],
+            [
+                fact("r", vec![vterm("x0")]),
+                fact("r", vec![]),
+                fact("t", vec![vterm("x0")]),
+            ],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s1_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S1",
+            [var("x0")],
+            [fact("r", vec![vterm("x0")])],
+            [fact("p", vec![vterm("x0")]), fact("q", vec![cterm("a")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s2_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S2",
+            [],
+            [fact("t", vec![cterm("b")]), fact("q", vec![cterm("b")])],
+            [fact("r", vec![]), fact("r", vec![cterm("a")])],
+            [fact("t", vec![])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s3_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S3",
+            [],
+            [],
+            [fact("p", vec![]), fact("q", vec![cterm("b")])],
+            [fact("t", vec![cterm("c")])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s4_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S4",
+            [],
+            [fact("t", vec![cterm("a")])],
+            [fact("p", vec![]), fact("t", vec![cterm("a")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_boundary_schemas() -> SchemaSet {
+        SchemaSet::create([
+            fuzz_s0_schema(),
+            fuzz_s1_schema(),
+            fuzz_s2_schema(),
+            fuzz_s3_schema(),
+            fuzz_s4_schema(),
+        ])
+        .unwrap()
+    }
+
+    fn fuzz_boundary_state() -> State {
+        State::from_facts([gfact("q", &[])])
+    }
+
+    fn fuzz_boundary_goal() -> Goal {
+        Goal::of([
+            fact("r", vec![]),
+            fact("q", vec![]),
+            fact("t", vec![vterm("g0")]),
+        ])
+    }
+
+    #[test]
+    fn the_default_rule_loses_a_plan_every_pre_epic_goal_order_found() {
+        // Mirrors corpus/Domains/selection-loses-order-independent-plan.json (see that file's
+        // description for the full mechanism). `S0(?x0)` has no preconditions and an unconstrained
+        // parameter, so it can discharge both open conditions `r` and `t(?g0)` at once through a
+        // purely self-referential unification (`?x0` aliased to the equally free `?g0`, never to a
+        // ground constant) — and the default rule's deterministic selection commits to exactly
+        // that discharge. The groundable alternative (regress `t(?g0)` through `S4`'s ground add
+        // `t(a)`, then let a single `S0(a)` discharge `r` and the now-ground `t(a)` for free) sits
+        // in the same search tree, but the default rule's single-choice order never steers onto
+        // it. `MaxPlanLength` is load-bearing here, not incidental: without it, `S0`'s
+        // unconstrained parameter lets the default rule's search spawn an unbounded stream of
+        // structurally-fresh instances and never empties its frontier (measured:
+        // `IterationLimitReached`, not exhausted, from 2,000 through 50,000 iterations). Bounding
+        // plan length at 6 prunes those branches at depth and lets the search actually exhaust, in
+        // 15 node expansions.
+        let state = fuzz_boundary_state();
+        let schemas = fuzz_boundary_schemas();
+        let goal = fuzz_boundary_goal();
+        let options = PlannerOptions::default().with_max_plan_length(Some(6));
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::UngroundPlanStep);
+        assert_eq!(failure.diagnostics().nodes_expanded(), 15);
+    }
+
+    #[test]
+    fn the_option_recovers_a_plan_cheaper_than_any_pre_epic_goal_order_found() {
+        // Mirrors corpus/Domains/selection-loses-order-independent-plan-branching.json.
+        // `branch_over_tied_conditions` expands every tied-best condition instead of committing to
+        // the default rule's single choice, so the branch that regresses `t(?g0)` through `S4`'s
+        // ground add `t(a)` — binding `?g0 = a` and letting a single `S0(a)` discharge both `r`
+        // and the now-ground `t(a)` for free — is explored too, and is found first: `S0(a), S4` at
+        // cost 2. That plan is cheaper than the pre-epic (positional-tie-break) planner ever found
+        // for this domain across any of the six goal-order permutations, because the pre-epic
+        // planner never discharged `r` and `t(?g0)` through the same instance at all.
+        let state = fuzz_boundary_state();
+        let schemas = fuzz_boundary_schemas();
+        let goal = fuzz_boundary_goal();
+        let options = PlannerOptions::default()
+            .with_max_plan_length(Some(6))
+            .with_branch_over_tied_conditions(true);
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["S0", "S4"]);
+        assert_eq!(steps[0].arguments(), [Constant::str("a").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(2.0));
+        assert_eq!(success.diagnostics().nodes_expanded(), 8);
+    }
+
     // --- Destroyers-first tie-break (ADR-0008 decision 3 amendment; design "Destroyers first,
     // so they land last") ---
 

@@ -181,6 +181,116 @@ public class PlannerSelectionTests
         Assert.Equal(new Cost(8), plan.TotalCost);
     }
 
+    // --- the fuzz-found boundary: selection loses a plan every goal order used to reach
+    // (ADR-0008 decision 3's stated limit, measured post-Epic-14 by ~62,000-domain differential
+    // fuzzing at a loss rate of 3/17,362 domains, ~0.02%) ---
+
+    private static readonly Variable FuzzX0 = new("x0");
+    private static readonly Variable FuzzG0 = new("g0");
+
+    private static OperatorSchema FuzzS0Schema() => new(
+        "S0",
+        parameters: [FuzzX0],
+        preconditions: [],
+        addList: [new Fact("r", FuzzX0), new Fact("r"), new Fact("t", FuzzX0)],
+        deleteList: [],
+        cost: new StaticCost(new Cost(1)));
+
+    private static OperatorSchema FuzzS1Schema() => new(
+        "S1",
+        parameters: [FuzzX0],
+        preconditions: [new Fact("r", FuzzX0)],
+        addList: [new Fact("p", FuzzX0), new Fact("q", Constant.Of("a"))],
+        deleteList: [],
+        cost: new StaticCost(new Cost(1)));
+
+    private static OperatorSchema FuzzS2Schema() => new(
+        "S2",
+        parameters: [],
+        preconditions: [new Fact("t", Constant.Of("b")), new Fact("q", Constant.Of("b"))],
+        addList: [new Fact("r"), new Fact("r", Constant.Of("a"))],
+        deleteList: [new Fact("t")],
+        cost: new StaticCost(new Cost(1)));
+
+    private static OperatorSchema FuzzS3Schema() => new(
+        "S3",
+        parameters: [],
+        preconditions: [],
+        addList: [new Fact("p"), new Fact("q", Constant.Of("b"))],
+        deleteList: [new Fact("t", Constant.Of("c"))],
+        cost: new StaticCost(new Cost(1)));
+
+    private static OperatorSchema FuzzS4Schema() => new(
+        "S4",
+        parameters: [],
+        preconditions: [new Fact("t", Constant.Of("a"))],
+        addList: [new Fact("p"), new Fact("t", Constant.Of("a"))],
+        deleteList: [],
+        cost: new StaticCost(new Cost(1)));
+
+    private static SchemaSet FuzzBoundarySchemas() => PlanAssertions.CreateSchemas(
+        FuzzS0Schema(), FuzzS1Schema(), FuzzS2Schema(), FuzzS3Schema(), FuzzS4Schema());
+
+    private static State FuzzBoundaryState() => State.From([new GroundFact("q")]);
+
+    private static Goal FuzzBoundaryGoal() =>
+        Goal.Of(new Fact("r"), new Fact("q"), new Fact("t", FuzzG0));
+
+    [Fact]
+    public void Plan_TheDefaultRuleLosesAPlanEveryPreEpicGoalOrderFound()
+    {
+        // Mirrors corpus/Domains/selection-loses-order-independent-plan.json (see that file's
+        // description for the full mechanism). S0(?x0) has no preconditions and an unconstrained
+        // parameter, so it can discharge both open conditions r and t(?g0) at once through a
+        // purely self-referential unification (?x0 aliased to the equally free ?g0, never to a
+        // ground constant) — and the default rule's deterministic selection commits to exactly
+        // that discharge. The groundable alternative (regress t(?g0) through S4's ground add
+        // t(a), then let a single S0(a) discharge r and the now-ground t(a) for free) sits in the
+        // same search tree, but the default rule's single-choice order never steers onto it.
+        // MaxPlanLength is load-bearing here, not incidental: without it, S0's unconstrained
+        // parameter lets the default rule's search spawn an unbounded stream of structurally-fresh
+        // instances and never empties its frontier (measured: IterationLimitReached, not
+        // exhausted, from 2,000 through 50,000 iterations). Bounding plan length at 6 prunes those
+        // branches at depth and lets the search actually exhaust, in 15 node expansions.
+        var schemas = FuzzBoundarySchemas();
+        var goal = FuzzBoundaryGoal();
+        var options = new PlannerOptions { MaxPlanLength = 6 };
+
+        var result = Planner.Plan(
+            FuzzBoundaryState(), schemas, goal, options, TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(PlanningFailureKind.UngroundPlanStep, result.Error.Kind);
+        Assert.Equal(15, result.Error.Diagnostics.NodesExpanded);
+    }
+
+    [Fact]
+    public void Plan_TheOptionRecoversAPlanCheaperThanAnyPreEpicGoalOrderFound()
+    {
+        // Mirrors corpus/Domains/selection-loses-order-independent-plan-branching.json.
+        // BranchOverTiedConditions expands every tied-best condition instead of committing to the
+        // default rule's single choice, so the branch that regresses t(?g0) through S4's ground
+        // add t(a) — binding ?g0 = a and letting a single S0(a) discharge both r and the now-ground
+        // t(a) for free — is explored too, and is found first: S0(a), S4 at cost 2. That plan is
+        // cheaper than the pre-epic (positional-tie-break) planner ever found for this domain
+        // across any of the six goal-order permutations, because the pre-epic planner never
+        // discharged r and t(?g0) through the same instance at all.
+        var schemas = FuzzBoundarySchemas();
+        var goal = FuzzBoundaryGoal();
+        var options = new PlannerOptions { MaxPlanLength = 6, BranchOverTiedConditions = true };
+
+        var result = Planner.Plan(
+            FuzzBoundaryState(), schemas, goal, options, TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var plan = result.Value.Plan;
+
+        Assert.Equal(["S0", "S4"], plan.Steps.Select(static step => step.SchemaName));
+        Assert.Equal(Constant.Of("a"), Assert.Single(plan.Steps[0].Arguments));
+        Assert.Equal(new Cost(2), plan.TotalCost);
+        Assert.Equal(8, result.Value.Diagnostics.NodesExpanded);
+    }
+
     // --- destroyers-first tie-break (ADR-0008 decision 3 amendment) ---
 
     // State {s, m}; MakeZed (pre s, adds zed, deletes m); MakeAlpha (pre m, adds alpha). Both zed
