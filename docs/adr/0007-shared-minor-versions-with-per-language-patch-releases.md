@@ -70,7 +70,7 @@ merges a release pull request.
 1. **PR titles are the commit messages that matter.** Every PR title must follow
    [Conventional Commits](https://www.conventionalcommits.org). A CI check validates the title on
    every PR. `main` accepts squash merges only, and the squash commit takes the PR title as its
-   message. `fix:` and dependency updates are patch-level changes, `feat:` is a minor change, and
+   message. `fix:`, `perf:`, and dependency updates are patch-level changes, `feat:` is a minor change, and
    `!` or a `BREAKING CHANGE:` footer is a major change. Other types (`docs`, `test`, `ci`, `chore`,
    and so on) never cause a release on their own.
 2. **Every package in a language shares that language's version.** All .NET packages (`PlanT`,

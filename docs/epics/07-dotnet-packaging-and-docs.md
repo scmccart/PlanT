@@ -1,6 +1,8 @@
 # Epic 07 — .NET Packaging, Examples, and Documentation
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 15 — Automated Releases](15-automated-releases.md) — the feature
+>   NuGet Distribution. The learning path, worked domains, and API reference are untouched.
 
 Delivers the .NET distribution and learning path: a NuGet package a developer can install and
 get to a first working plan in minutes, backed by worked example domains and reference

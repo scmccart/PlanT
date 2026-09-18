@@ -1,7 +1,7 @@
 # Epic 15 — Automated Releases: Technical Design
 
 > **Epic**: [`docs/epics/15-automated-releases.md`](../epics/15-automated-releases.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-09-17
 > **Supersedes**: [`docs/designs/07-dotnet-packaging-and-docs-design.md`](07-dotnet-packaging-and-docs-design.md) (the NuGet Distribution scope only: per-project `VersionPrefix`, the `v*` tag-push `release.yml` flow in "Release flow" and "Use Case: Release 0.2.0", the manual `PublicAPI` move, and the "What triggers 1.0.0" policy. Package metadata, SourceLink, the PublicAPI analyzers, the smoke test's content, the examples, and the guides are untouched.)
 
@@ -312,12 +312,23 @@ Failures are values in the core; the shell turns an `Err` into a non-zero exit p
   - `DeclarationMissing {language, file}` — the version element is absent from the declaration
     file.
   - `TagNotFound {tag}` — a manual run asked for a version that was never tagged.
+  - `NoReleaseCommit {language, tag, tagged, declared}` — a language's declared version differs
+    from its released one, but no first-parent commit between the release ref and `HEAD` changed
+    that declaration, so there is no commit to release at. The release ref and the branch disagree
+    about history: a tag cut against a commit whose declaration already held another version, or a
+    branch reset behind its own release tag. *(Added during implementation. `detect` step 4 assumes
+    a pending language has a commit that made it pending; that assumption is reachable-false from
+    an operator action, and without this case the core threw instead of returning a value.)*
   - `NotesMissing {language, version}` — the language's `CHANGELOG.md` has no section for the
     version about to be tagged (a version bumped by hand rather than by the release PR). Raised by
     `notes`, which the release job runs before its gates, so nothing is tagged.
   - `InvalidVersion {text}` — a tag or declaration is not plain `X.Y.Z`.
-- **Error production boundaries**: all of the above are created in the core. The shell adds only
-  process failures (`git`/`gh` non-zero exit), surfaced verbatim and fatal.
+- **Error production boundaries**: all of the above are created in the core. The shell adds process
+  failures (`git`/`gh` exiting non-zero, or a binary that cannot be spawned at all), surfaced
+  verbatim and fatal, and its own operational failures — a missing `RELEASE_PR_TOKEN`, a
+  `$GITHUB_OUTPUT` path it cannot write, a command line it cannot parse. Every one of them is
+  reported the same way a core `Err` is: a non-zero exit with a `::error::` annotation, never an
+  uncaught exception.
 - **User-visible failures**: the failed check on a PR (`InvalidTitle`), or a failed `release.yml`
   run whose annotation carries the message. A refused release changes nothing: no branch push, no
   tag, no publish.

@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/15-automated-releases.md`](../epics/15-automated-releases.md)
 > **Design**: [`docs/designs/15-automated-releases-design.md`](../designs/15-automated-releases-design.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/07-dotnet-packaging-and-docs-plan.md`](07-dotnet-packaging-and-docs-plan.md) (the NuGet Distribution scope only: per-project versions, the `v*` tag-push release workflow, and the manual release checklist)
 
 ---

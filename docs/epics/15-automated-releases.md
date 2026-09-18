@@ -1,6 +1,6 @@
 # Epic 15 — Automated Releases
 
-> **Status**: Approved
+> **Status**: Implemented
 > **Supersedes**: [Epic 07 — .NET Packaging, Examples, and Documentation](07-dotnet-packaging-and-docs.md)
 >   — feature NuGet Distribution
 

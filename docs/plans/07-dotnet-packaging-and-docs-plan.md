@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/07-dotnet-packaging-and-docs.md`](../epics/07-dotnet-packaging-and-docs.md)
 > **Design**: [`docs/designs/07-dotnet-packaging-and-docs-design.md`](../designs/07-dotnet-packaging-and-docs-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/plans/15-automated-releases-plan.md`](15-automated-releases-plan.md) — the NuGet Distribution scope only: per-project versions, the `v*` tag-push release workflow, and the manual release checklist.
 
 ---
 
