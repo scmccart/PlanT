@@ -33,3 +33,7 @@ harness = false
 [[bench]]
 name = "plan_domain"
 harness = false
+
+[[bench]]
+name = "multi_condition"
+harness = false

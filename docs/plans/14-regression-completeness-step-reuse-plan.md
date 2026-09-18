@@ -74,7 +74,7 @@ criterion of the tasks that change behavior, and the subject of Task 8.
 
 ## Task List
 
-- [ ] **Task 1: Multi-condition benchmark workloads and the node-count baseline**
+- [x] **Task 1: Multi-condition benchmark workloads and the node-count baseline**
   Add one multi-condition-goal workload to each benchmark suite: a `PlanT.Benchmarks` benchmark
   registered in `Program.cs`, and a criterion benchmark in `rust/crates/plant-planner/benches`.
   Both use a goal of at least two conditions over a domain where one operator instance achieves

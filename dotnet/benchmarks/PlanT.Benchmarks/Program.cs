@@ -14,6 +14,7 @@ BenchmarkSwitcher
         typeof(CandidateFanoutBenchmarks),
         typeof(PlanLengthBenchmarks),
         typeof(GameScenarioBenchmarks),
+        typeof(MultiConditionBenchmarks),
         typeof(CandidateOrderingBenchmarks),
         typeof(CostFunctionBenchmarks),
         typeof(FailureLatencyBenchmarks),
