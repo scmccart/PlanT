@@ -1,0 +1,12 @@
+{
+  "name": "discharge-free-and-binding-effects",
+  "description": "PINS ADR-0008 DECISION 1's COUNTEREXAMPLE AGAINST STOPPING AT THE FIRST FREE MATCH. Act(?y) has add = [selectedFact, p(a), p(?y)] and delete = [d(?y)], no preconditions. Regressing selectedFact through Act's literal selectedFact effect leaves ?y unbound and the discharge scan then considers the remaining open condition p(a) against Act's OTHER two add effects: the literal p(a) discharges it for FREE (unify(p(a), p(a)) introduces no binding), while the variable p(?y) discharges it by BINDING ?y to a -- two different substitutions from two different effects matching the SAME condition. If the planner stopped at the first free match and never explored the binding alternative, only the free branch would exist, and there ?y stays unbound, so Act's delete d(?y) is probed against the goal's protected d(c) as d(?y) -- still unifiable with anything, including d(c) -- and the clobber check prunes it: zero surviving branches, searchExhausted, even though the fact d(c) is never actually touched by any GROUND instantiation of Act other than Act(c) itself. The bound alternative (?y = a, from discharging p(?y) instead of settling for the free match) makes the same probe unify(d(a), d(c)) fail outright, since a and c are different constants, so that branch survives untouched and is sound. d(c) is a required fact, not a bystander: nothing in this domain adds a d/1 fact, so d(c) can only be satisfied by already holding in the initial state, and it is exactly the fact whose predicate collides with Act's delete list -- the FORMAT.md authoring trap this scenario deliberately sits on, in order to pin the rule that resolves it rather than accidentally dodging it.",
+  "facts": ["d(c)"],
+  "schemas": [
+    { "name": "Act", "parameters": ["?y"],
+      "add": ["selectedFact", "p(a)", "p(?y)"], "delete": ["d(?y)"], "cost": 1 }
+  ],
+  "goal": ["selectedFact", "p(a)", "d(c)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["Act(a)"], "totalCost": 1 }
+}

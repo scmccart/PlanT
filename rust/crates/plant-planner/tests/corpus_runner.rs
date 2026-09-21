@@ -169,6 +169,8 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
         &scenario.options,
     );
 
+    report_nodes_expanded(label, &plan_result);
+
     match &scenario.expectation {
         Expectation::AlreadySatisfied => check_already_satisfied(label, plan_result),
         Expectation::Failure {
@@ -200,6 +202,25 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
             unreachable!("SchemaRejection is handled before schema registration runs")
         }
     }
+}
+
+/// Task 1's baseline-measurement hook (epic 14 plan): prints `nodesExpanded` for `label` when the
+/// `PLANT_REPORT_NODES_EXPANDED` environment variable is set to anything at all, and is silent
+/// otherwise so an ordinary `cargo test` run is unchanged. Covers both outcomes a scenario with a
+/// planner call can produce — `PlanningSuccess` and `PlanningFailure` both carry
+/// `diagnostics().nodes_expanded()` — so a scenario whose expectation is `SchemaRejection` (no
+/// planner call at all) is the only kind never reported; `check_scenario` returns before this is
+/// ever reached for that case.
+fn report_nodes_expanded(label: &str, plan_result: &Result<PlanningSuccess, PlanningFailure>) {
+    if std::env::var_os("PLANT_REPORT_NODES_EXPANDED").is_none() {
+        return;
+    }
+
+    let nodes_expanded = match plan_result {
+        Ok(success) => success.diagnostics().nodes_expanded(),
+        Err(failure) => failure.diagnostics().nodes_expanded(),
+    };
+    println!("nodesExpanded: {label} = {nodes_expanded}");
 }
 
 fn check_schema_rejection(

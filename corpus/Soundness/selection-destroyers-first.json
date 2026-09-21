@@ -1,0 +1,12 @@
+{
+  "name": "selection-destroyers-first",
+  "description": "PINS THE DESTROYERS-FIRST TIE-BREAK (ADR-0008 decision 3's amendment; docs/adr/0008-step-reuse-in-regression.md decision 3). zed and alpha each have exactly one achiever and neither achiever's precondition is supplied by the other's add list, so the consumer-first score is 0/0 for both -- a tie the canonical structural comparator alone would break toward 'alpha' (it sorts before 'zed'), regressing alpha FIRST. Because the first-regressed condition's achiever becomes the LAST step of the plan (regress prepends), regressing alpha first would make MakeAlpha the last step -- but MakeAlpha needs m as a precondition, and the only way to reach zed is MakeZed, whose add list deletes m. Put alpha last and MakeZed necessarily comes before it in the plan, deleting the m that MakeAlpha's own step still needs, and the clobber check correctly prunes that route: SearchExhausted, even though state {s, m} plainly supports doing MakeAlpha before MakeZed's precondition s is even touched. Destroyers-first breaks the remaining tie the other way: MakeZed's achiever DESTROYS (deletes) m, which MakeAlpha's achiever NEEDS as a precondition, so zed -- the destroyer's condition -- is regressed first, placing MakeZed LAST in the plan, where its delete of m can no longer clobber anything the plan still needs. m and s are both required initial facts: s is MakeZed's sole precondition (without it, zed is unreachable and the goal fails for an unrelated reason), and m is what makes the destroyers-first tie-break observable at all -- without m already true, MakeAlpha's precondition would itself need regressing and the tie this scenario targets would never arise as stated.",
+  "facts": ["s", "m"],
+  "schemas": [
+    { "name": "MakeZed", "preconditions": ["s"], "add": ["zed"], "delete": ["m"], "cost": 1 },
+    { "name": "MakeAlpha", "preconditions": ["m"], "add": ["alpha"], "cost": 1 }
+  ],
+  "goal": ["zed", "alpha"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["MakeAlpha", "MakeZed"], "totalCost": 2 }
+}

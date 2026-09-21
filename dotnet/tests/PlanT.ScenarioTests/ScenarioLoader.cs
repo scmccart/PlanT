@@ -392,6 +392,11 @@ internal static class ScenarioLoader
             options = options with { MaxPlanLength = maxPlanLength };
         }
 
+        if (dto.BranchOverTiedConditions is bool branchOverTiedConditions)
+        {
+            options = options with { BranchOverTiedConditions = branchOverTiedConditions };
+        }
+
         return options;
     }
 
@@ -658,6 +663,8 @@ internal static class ScenarioLoader
         public int? TimeoutMs { get; set; }
 
         public int? MaxPlanLength { get; set; }
+
+        public bool? BranchOverTiedConditions { get; set; }
     }
 
     private sealed class ExpectDto

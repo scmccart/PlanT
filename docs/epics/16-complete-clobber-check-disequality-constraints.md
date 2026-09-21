@@ -152,7 +152,24 @@ Lands the change in both existing implementations, judged by the corpus and the 
 - Whether constraints participate in node identity for the purpose of detecting repeated states,
   and what that costs.
 - Whether the condition-selection rule Epic 14 settled still holds once the check is complete,
-  given that Epic 14 chose it with conservative pruning in force.
+  given that Epic 14 chose it with conservative pruning in force. There is measured data to start
+  from: a differential fuzz over ~62,000 random domains at the close of Epic 14 put the default
+  rule's loss rate at **3 in 17,362 domains (~0.02%)** — the first quantification of a limit that
+  epic could only state qualitatively. Two of the three are the disclosed shape (the pre-epic
+  planner succeeded for some goal orders and not others). The third is sharper and is pinned in the
+  corpus as `Domains/selection-loses-order-independent-plan.json` and its `-branching` twin: the
+  pre-epic planner solved that domain for **every** goal order, the post-epic default returns
+  `ungroundPlanStep`, and `branchOverTiedConditions` recovers it with a *cheaper* plan than the
+  pre-epic planner ever found. Worth checking during this epic's design whether a complete clobber
+  check changes that case — note its mechanism is selection reach rather than clobber conservatism,
+  so it may well survive disequality constraints untouched. If it does, this epic should say so
+  rather than leave the reader to assume completeness work fixed it.
+- Whether this epic wants a nodes-expanded expectation in `corpus/FORMAT.md`. Epic 14's ADR-0008
+  amendment records that its node-count "gate" was hand discipline rather than an automated check,
+  and that adding such a field would both make the gate real and give
+  `Soundness/discharge-duplicate-effects.json` a way to pin what it currently only exercises. This
+  epic changes pruning, so node counts across the corpus will move — which makes it the natural
+  place to decide whether they should be pinned.
 - How much of the cost can be kept off the path of domains that never record a constraint, given
   the no-regression-in-the-common-case ruling.
 - Whether any solvable problem remains unreachable after this change, and if so whether that

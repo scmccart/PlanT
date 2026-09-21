@@ -1,3 +1,4 @@
+using PlanT.Operators;
 using PlanT.Plans;
 using PlanT.States;
 
@@ -13,10 +14,22 @@ namespace PlanT.Tests.Planning;
 /// (<c>Validate(s).IsValid</c> ⟺ <c>Simulate(s)</c> succeeds and the goal holds in its
 /// <see cref="SimulationTrace.Final"/>); <see cref="AssertPlanIsSound"/> calls it on every sound
 /// plan, so every existing call site across the suite exercises the property mechanically,
-/// without each test needing to ask for it explicitly.
+/// without each test needing to ask for it explicitly. <see cref="CreateSchemas"/> is the
+/// throw-on-failure <see cref="SchemaSet.Create"/> wrapper every Planning test needs to turn a
+/// handful of <see cref="OperatorSchema"/> literals into a validated set — shared here instead of
+/// re-declared per test class.
 /// </summary>
 internal static class PlanAssertions
 {
+    public static SchemaSet CreateSchemas(params OperatorSchema[] schemas)
+    {
+        var result = SchemaSet.Create(schemas);
+        return result.IsSuccess
+            ? result.Value
+            : throw new InvalidOperationException(
+                $"Test schema set failed validation: {string.Join("; ", result.Error.Select(static e => e.Message))}");
+    }
+
     public static void AssertPlanIsSound(State initialState, Plan plan)
     {
         ArgumentNullException.ThrowIfNull(initialState);

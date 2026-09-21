@@ -5,9 +5,10 @@
 //! piece of search state (the open list, the node sequence counter, the elapsed-time clock) is
 //! local to one call, so concurrent calls need no locking.
 
+use std::cell::OnceCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::time::{Duration, Instant};
 
@@ -32,8 +33,9 @@ pub enum PlanningFailureKind {
     /// [`Self::UngroundPlanStep`]): the planner's reachable search space holds no plan for this
     /// goal under these schemas within the given bounds. It is reported separately from a tripped
     /// bound because the search finished rather than stopped early. It is **not** proof that no
-    /// plan exists: regression discharges only the selected condition, and the clobber check is
-    /// conservative, so some solvable goals end here (see Epic 14). A
+    /// plan exists: the clobber check is conservative — a delete effect merely *unifiable* with a
+    /// needed condition still prunes the branch — so some solvable goals end here (see Epic 14 /
+    /// Epic 16). A
     /// [`PlannerOptions::max_plan_length`] cut can also cause it
     /// ([`PlanningDiagnostics::plan_length_bound_pruned`]).
     SearchExhausted,
@@ -142,7 +144,9 @@ impl PlanningDiagnostics {
     /// The open (not-yet-accounted-for) condition set of the best node seen — lowest heuristic
     /// estimate, ties broken by lowest total cost so far. Empty on success, since a solution
     /// node's open set is empty by definition; on failure, the closer this is to the original
-    /// goal's conditions, the less progress the search made.
+    /// goal's conditions, the less progress the search made. Reported in the canonical condition
+    /// order (see `compare_conditions`), so two goal orders' diagnostics compare identical even
+    /// though the returned plan and cost already did.
     #[must_use]
     pub fn closest_goal_set(&self) -> &[Fact] {
         &self.closest_goal_set
@@ -373,10 +377,16 @@ impl Search {
     }
 
     fn diagnostics(&self, elapsed: Duration) -> PlanningDiagnostics {
+        // Design "Diagnostics do not leak goal order": sorted into the canonical order at the
+        // one reporting boundary, so two goal orders' `closest_goal_set` compare
+        // element-for-element identical even though `best_open` was recorded unsorted.
+        let mut closest_goal_set = self.best_open.clone();
+        closest_goal_set.sort_by(compare_conditions);
+
         PlanningDiagnostics {
             nodes_expanded: self.nodes_expanded,
             elapsed,
-            closest_goal_set: self.best_open.clone(),
+            closest_goal_set,
             closest_partial_plan_length: self.best_plan_length,
             plan_length_bound_pruned: self.plan_length_bound_pruned,
         }
@@ -423,11 +433,13 @@ pub fn plan(
         });
     }
 
-    // One O(n) pass each, computed once for the whole search: fewest-candidates-first condition
-    // selection is an upper-bound estimate, not an exact unification count.
-    let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
-    let add_effect_buckets =
-        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+    // The candidate-count buckets are one O(n) pass each, computed once for the whole search:
+    // fewest-candidates-first condition selection is an upper-bound estimate, not an exact
+    // unification count. `SelectionTables` additionally carries the `needs`/`supplies`/
+    // `destroys` relations the consumer-first and destroyers-first tie-breaks read — built
+    // lazily, at most once per call, the first time a tie-break actually needs them (see
+    // `SelectionTables`'s doc comment).
+    let tables = build_selection_tables(initial_state, schemas);
 
     let mut search = Search {
         heap: BinaryHeap::new(),
@@ -516,15 +528,7 @@ pub fn plan(
             }
         }
 
-        expand_node(
-            &node,
-            initial_state,
-            schemas,
-            options,
-            &state_buckets,
-            &add_effect_buckets,
-            &mut search,
-        );
+        expand_node(&node, initial_state, schemas, options, &tables, &mut search);
     }
 }
 
@@ -582,43 +586,44 @@ fn make_failure(
     }
 }
 
-// One node's expansion: select the fewest-candidates-first open condition, then branch on both
-// the RESOLVE move (against the initial state) and the REGRESS move (through every schema),
-// pushing every legal child onto `search`'s open list.
-#[allow(clippy::too_many_arguments)] // each parameter is a genuinely independent piece of
-// call-local search state (the node, the two static lookup tables, the mutable search state);
-// bundling them into a struct would only relocate this list, not shorten it.
+// One node's expansion: select the tied-best open condition(s) — one by default (the
+// consumer-first rule), every tied-best one when `PlannerOptions::branch_over_tied_conditions` is
+// set — then branch each selected condition on both the RESOLVE move (against the initial state)
+// and the REGRESS move (through every schema), pushing every legal child onto `search`'s open
+// list.
 fn expand_node(
     node: &SearchNode,
     initial_state: &State,
     schemas: &SchemaSet,
     options: &PlannerOptions,
-    state_buckets: &HashMap<(String, usize), usize>,
-    add_effect_buckets: &HashMap<(String, usize), usize>,
+    tables: &SelectionTables,
     search: &mut Search,
 ) {
-    let condition_index = select_condition(&node.open, state_buckets, add_effect_buckets);
-    let condition = node.open[condition_index].clone();
-    let mut open_without_condition = node.open.clone();
-    open_without_condition.remove(condition_index);
+    for condition_index in
+        select_conditions(&node.open, tables, options.branch_over_tied_conditions())
+    {
+        let condition = node.open[condition_index].clone();
+        let mut open_without_condition = node.open.clone();
+        open_without_condition.remove(condition_index);
 
-    resolve_move(
-        node,
-        &condition,
-        &open_without_condition,
-        initial_state,
-        options,
-        search,
-    );
-    regress_move(
-        node,
-        &condition,
-        &open_without_condition,
-        initial_state,
-        schemas,
-        options,
-        search,
-    );
+        resolve_move(
+            node,
+            &condition,
+            &open_without_condition,
+            initial_state,
+            options,
+            search,
+        );
+        regress_move(
+            node,
+            &condition,
+            &open_without_condition,
+            initial_state,
+            schemas,
+            options,
+            search,
+        );
+    }
 }
 
 // Move 1: RESOLVE against the initial state — the condition moves open → protected.
@@ -645,11 +650,18 @@ fn resolve_move(
     }
 }
 
-// Move 2: REGRESS through an operator whose add list achieves the condition. The clobber check is
-// against the conditions the rest of the plan still depends on — (open − c) ∪ protected — which
-// does not vary by schema or add effect, so it is computed once per node here rather than inside
-// the inner loops.
-#[allow(clippy::too_many_arguments)] // see `expand_node`.
+// Move 2: REGRESS through an operator whose add list achieves the condition. Per ADR-0008 decision
+// 1, a regress discharges every open condition the chosen instance's add list achieves, not only
+// the selected one — `enumerate_discharges` walks the remaining open conditions in the canonical
+// order and produces one branch per reachable (substitution, discharged-set) pair. The clobber
+// check (decision 2) is therefore run per branch, against
+// `(open − selected − discharged) ∪ protected` under that branch's post-discharge substitution —
+// it varies by schema, add effect, AND discharge branch now, so it can no longer be hoisted out of
+// the inner loops the way the pre-Epic-14 version hoisted it.
+#[allow(clippy::too_many_arguments)] // each parameter is a genuinely independent piece of
+// call-local search state (the node, the selected condition, the remaining open conditions, the
+// initial state, the schemas, the options, and the mutable search state); bundling them into a
+// struct would only relocate this list, not shorten it.
 fn regress_move(
     node: &SearchNode,
     condition: &Fact,
@@ -659,8 +671,14 @@ fn regress_move(
     options: &PlannerOptions,
     search: &mut Search,
 ) {
-    let mut needed_conditions = open_without_condition.to_vec();
-    needed_conditions.extend(node.protected.iter().cloned());
+    // The canonical-order walk `enumerate_discharges` needs is a function of
+    // `open_without_condition` alone (design "Expanding a node" step 4.1) — invariant across
+    // every (schema, add effect) pair below, so it is computed once per selected condition here
+    // rather than re-sorted inside the innermost loop.
+    let mut canonical_order: Vec<usize> = (0..open_without_condition.len()).collect();
+    canonical_order.sort_by(|&a, &b| {
+        compare_conditions(&open_without_condition[a], &open_without_condition[b])
+    });
 
     for schema in schemas.schemas() {
         // standardize_apart ONCE per (node, schema) expansion — every add-list effect below
@@ -672,75 +690,519 @@ fn regress_move(
                 continue;
             };
 
-            // Clobber check: probe unifications are discarded, never merged into θ′.
-            if clobbers(standardized.delete_list(), &needed_conditions, &theta_prime) {
-                continue;
-            }
+            for branch in enumerate_discharges(
+                &canonical_order,
+                &standardized,
+                &theta_prime,
+                open_without_condition,
+            ) {
+                // `branch.discharged` is at most a handful of indices (one per remaining open
+                // condition this instance's add list achieves) — a linear `contains` scan over
+                // the `Vec` `enumerate_discharges` already built is cheaper here than hashing
+                // into a fresh `HashSet` for a set this small, and containment doesn't care about
+                // order, so this is behavior-identical to the `HashSet` it replaces.
+                //
+                // The open conditions this instance did NOT discharge — `open − selected −
+                // discharged`, by original position so a duplicate fact in `open` is not
+                // over-removed.
+                let kept: Vec<Fact> = open_without_condition
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| !branch.discharged.contains(index))
+                    .map(|(_, fact)| fact.clone())
+                    .collect();
 
-            // MaxPlanLength prunes the branch rather than aborting the call: a plan of exactly the
-            // cap length is legal, so the check is on the length the child WOULD have, one step
-            // longer than its parent.
-            if let Some(max_plan_length) = options.max_plan_length() {
-                if node.plan.len() + 1 > max_plan_length {
-                    search.plan_length_bound_pruned = true;
+                // Clobber check: probe unifications are discarded, never merged into θ. The
+                // conditions the plan still depends on are `kept ∪ protected`, passed as two
+                // slices rather than built into one `Vec` first (see `clobbers`'s doc comment).
+                if clobbers(
+                    standardized.delete_list(),
+                    &kept,
+                    &node.protected,
+                    &branch.theta,
+                ) {
                     continue;
                 }
+
+                // MaxPlanLength prunes the branch rather than aborting the call: a plan of exactly
+                // the cap length is legal, so the check is on the length the child WOULD have, one
+                // step longer than its parent.
+                if let Some(max_plan_length) = options.max_plan_length() {
+                    if node.plan.len() + 1 > max_plan_length {
+                        search.plan_length_bound_pruned = true;
+                        continue;
+                    }
+                }
+
+                let mut open = kept;
+                open.extend(standardized.preconditions().iter().cloned());
+
+                let mut child_plan = Vec::with_capacity(node.plan.len() + 1);
+                child_plan.push(standardized.clone());
+                child_plan.extend(node.plan.iter().cloned());
+
+                let g = node.g
+                    + standardized
+                        .cost()
+                        .evaluate(&branch.theta, initial_state)
+                        .value();
+
+                let child = SearchNode {
+                    open,
+                    protected: node.protected.clone(),
+                    theta: branch.theta,
+                    plan: child_plan,
+                    g,
+                    sequence: search.next_sequence(),
+                };
+                search.consider(child, options.heuristic(), initial_state);
             }
-
-            let mut open = open_without_condition.to_vec();
-            open.extend(standardized.preconditions().iter().cloned());
-
-            let mut child_plan = Vec::with_capacity(node.plan.len() + 1);
-            child_plan.push(standardized.clone());
-            child_plan.extend(node.plan.iter().cloned());
-
-            let g = node.g
-                + standardized
-                    .cost()
-                    .evaluate(&theta_prime, initial_state)
-                    .value();
-
-            let child = SearchNode {
-                open,
-                protected: node.protected.clone(),
-                theta: theta_prime,
-                plan: child_plan,
-                g,
-                sequence: search.next_sequence(),
-            };
-            search.consider(child, options.heuristic(), initial_state);
         }
     }
 }
 
-// Fewest-candidates-first: the candidate count for a condition is an upper bound — the size of
-// its functor/arity bucket in the initial state plus the number of add effects sharing that
-// functor/arity across all schemas — never an exact unification count, which would run the very
-// unifications this selection exists to avoid. Functor and arity are invariant under
-// substitution (only argument identity can change), so the counts computed once at call start
-// from the raw schema/state shapes stay valid for every node; no per-node re-application of θ is
-// needed. Ties keep the earliest condition in `open`, deterministic without adding another
-// ordering knob.
-fn select_condition(
-    open: &[Fact],
-    state_buckets: &HashMap<(String, usize), usize>,
-    add_effect_buckets: &HashMap<(String, usize), usize>,
-) -> usize {
-    let mut best_index = 0;
-    let mut best_count = usize::MAX;
+// One discharge outcome: the substitution after every discharge folded into this branch, and the
+// original `open_without_condition` positions it discharges (positions, not fact values, so a
+// duplicate fact elsewhere in `open` is never over-removed).
+struct DischargeBranch {
+    theta: Substitution,
+    discharged: Vec<usize>,
+}
 
-    for (index, condition) in open.iter().enumerate() {
-        let key = (condition.functor().to_string(), condition.arity());
-        let count = state_buckets.get(&key).copied().unwrap_or(0)
-            + add_effect_buckets.get(&key).copied().unwrap_or(0);
+// ADR-0008 decision 1 (amended) / design "Expanding a node" step 4.1: walk the remaining open
+// conditions in the canonical order, carrying a substitution, and fork only where a discharge
+// would introduce a binding. `standardized`'s add list is the same one `theta_prime` was already
+// unified against for the selected condition; this enumerates what else that same instance
+// achieves.
+//
+// A free match (θ″ = θ, per `Substitution`'s ADR-0006 walked-resolution equality) suppresses only
+// the not-discharged branch for that condition — it does NOT dominate a binding-introducing
+// discharge of the same condition through a different add effect. Early-exiting on the first free
+// match is unsound: the clobber check probes the substitution as it stands, so the free branch,
+// being the least-bound, is the most exposed to conservative pruning, and adding an add effect
+// could then reduce the reachable plan set. Every add effect of the instance that unifies with the
+// condition is therefore evaluated, and every binding-introducing one forks its own branch — one
+// per effect, per the design — whether or not a free match was also found. Where NO match is free,
+// the not-discharged branch is retained too, which is what keeps `[p(?x), q(a)]` reachable (design
+// Spec Deltas, "A forced binding does not destroy the only plan").
+fn enumerate_discharges(
+    canonical_order: &[usize],
+    standardized: &OperatorSchema,
+    theta_prime: &Substitution,
+    open_without_condition: &[Fact],
+) -> Vec<DischargeBranch> {
+    let mut branches = vec![DischargeBranch {
+        theta: theta_prime.clone(),
+        discharged: Vec::new(),
+    }];
 
-        if count < best_count {
-            best_count = count;
-            best_index = index;
+    for &index in canonical_order {
+        let remaining_condition = &open_without_condition[index];
+        let mut next_branches = Vec::with_capacity(branches.len());
+
+        for branch in branches {
+            // Evaluate EVERY add effect that unifies with `remaining_condition` — no early exit.
+            // ADR-0008 decision 1 (amended): a free match's dominance is over the not-discharged
+            // alternative alone, not over a binding-introducing discharge of the same condition
+            // through a DIFFERENT add effect. Stopping at the first free match can lose plans: the
+            // clobber check probes the substitution as it stands, so the free branch — being the
+            // least-bound of the alternatives — is the most exposed to conservative pruning. A
+            // schema whose add list holds both `p(a)` and `p(?y)`, deleting `d(?y)`, demonstrates
+            // it: discharging `p(a)` for free leaves `?y` unbound, so a needed `d(?y)`/`d(c)`
+            // probe prunes the branch, while the bound alternative `?y ↦ a` makes the same probe
+            // fail and survives. Every binding-introducing effect therefore still forks its own
+            // branch even once a free match is found.
+            let mut free_match: Option<Substitution> = None;
+            let mut binding_matches: Vec<Substitution> = Vec::new();
+
+            for effect in standardized.add_list() {
+                let Some(theta_double_prime) =
+                    unify_facts(remaining_condition, effect, &branch.theta)
+                else {
+                    continue;
+                };
+                if theta_double_prime == branch.theta {
+                    free_match.get_or_insert(theta_double_prime);
+                } else if !binding_matches.contains(&theta_double_prime) {
+                    // Two different add effects can still produce the SAME resulting
+                    // substitution (e.g. once an earlier discharge has already bound `?y`,
+                    // unifying the remaining condition against `p(a)` and against `p(?y)` yields
+                    // an identical θ). ADR-0008 decision 1 forks "once per effect" meaning once
+                    // per distinct alternative — two forks holding the same `(theta, discharged)`
+                    // are the same branch counted twice, not two alternatives, and would inflate
+                    // the very node counts the epic is gated on (`Substitution`'s `PartialEq` is
+                    // ADR-0006 walked-resolution equality, the same test the free-match check
+                    // above already relies on). The candidate lists here are tiny in practice (the
+                    // design measured 0 or 1 binding-introducing matches), so a linear scan is the
+                    // right shape — no index, no cap.
+                    binding_matches.push(theta_double_prime);
+                }
+            }
+
+            // NOTE: push order here is load-bearing, not cosmetic — `search.next_sequence()`
+            // assigns each branch's tie-break sequence number at the order `consider` sees it in,
+            // so reordering these pushes (even to a logically-equivalent form) changes which node
+            // wins an `f`-tie and can change `nodes_expanded`. Keep the free-branch push (when
+            // present) ahead of the binding-match pushes; only the free-vs-not-discharged tail
+            // differs between the two arms.
+            if let Some(theta) = free_match {
+                // The free discharge dominates the not-discharged alternative alone (same
+                // substitution, strictly smaller open set), so that one branch is not emitted —
+                // but every binding-introducing match still forks its own branch alongside it.
+                let mut discharged = branch.discharged.clone();
+                discharged.push(index);
+                next_branches.push(DischargeBranch { theta, discharged });
+
+                for theta in binding_matches {
+                    let mut discharged = branch.discharged.clone();
+                    discharged.push(index);
+                    next_branches.push(DischargeBranch { theta, discharged });
+                }
+            } else {
+                for theta in binding_matches {
+                    let mut discharged = branch.discharged.clone();
+                    discharged.push(index);
+                    next_branches.push(DischargeBranch { theta, discharged });
+                }
+                next_branches.push(branch);
+            }
+        }
+
+        branches = next_branches;
+    }
+
+    branches
+}
+
+// --- The canonical condition order (ADR-0008 decision 4; design "The canonical condition order")
+// ---
+//
+// Structural, never rendering-based: a rendering comparison would reimport the Epic 13 divergence
+// (.NET's ordinal string comparison is UTF-16 code-unit order, Rust's is code-point order — they
+// disagree above the BMP). Order: functor by Unicode scalar value; then arity; then arguments left
+// to right, constants before variables, constants by `Constant`'s own variant order (`Str`, `Long`,
+// `Double`, `Bool`) then by value (`Double` numerically, with `-0.0` equal to `0.0` because
+// `FiniteDouble::new` already normalizes it — see `plant_unification::term`), and variables by name
+// then standardize-apart generation. Rust's `str` ordering already compares by Unicode scalar
+// value: for valid UTF-8, byte-wise comparison agrees with code-point comparison, so no extra work
+// is needed to get that part of the rule right.
+//
+// This helper lives in the planner crate, not `plant_unification`: ordering is a planner concern
+// (the discharge enumeration, condition selection, and diagnostics reporting all need it), and
+// the unifier is a lower layer that must not gain a dependency on how its consumer orders things.
+fn compare_conditions(a: &Fact, b: &Fact) -> std::cmp::Ordering {
+    a.functor()
+        .cmp(b.functor())
+        .then_with(|| a.arity().cmp(&b.arity()))
+        .then_with(|| compare_term_slices(a.args(), b.args()))
+}
+
+fn compare_term_slices(a: &[Term], b: &[Term]) -> std::cmp::Ordering {
+    a.iter()
+        .zip(b.iter())
+        .map(|(x, y)| compare_terms(x, y))
+        .find(|ordering| *ordering != std::cmp::Ordering::Equal)
+        .unwrap_or_else(|| a.len().cmp(&b.len()))
+}
+
+fn compare_terms(a: &Term, b: &Term) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    match (a, b) {
+        (Term::Constant(_), Term::Variable(_)) => Ordering::Less,
+        (Term::Variable(_), Term::Constant(_)) => Ordering::Greater,
+        (Term::Constant(x), Term::Constant(y)) => compare_constants(x, y),
+        (Term::Variable(x), Term::Variable(y)) => x
+            .name()
+            .cmp(y.name())
+            .then_with(|| x.generation().cmp(&y.generation())),
+    }
+}
+
+fn compare_constants(a: &Constant, b: &Constant) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+
+    // `Constant`'s own variant order: string, long, double, boolean.
+    fn variant_rank(constant: &Constant) -> u8 {
+        match constant {
+            Constant::Str(_) => 0,
+            Constant::Long(_) => 1,
+            Constant::Double(_) => 2,
+            Constant::Bool(_) => 3,
         }
     }
 
-    best_index
+    let rank_order = variant_rank(a).cmp(&variant_rank(b));
+    if rank_order != Ordering::Equal {
+        return rank_order;
+    }
+
+    match (a, b) {
+        (Constant::Str(x), Constant::Str(y)) => (**x).cmp(&**y),
+        (Constant::Long(x), Constant::Long(y)) => x.cmp(y),
+        // `FiniteDouble::new` normalizes `-0.0` to `0.0` at construction, so ordinary numeric
+        // comparison already treats them as equal — no separate special case is needed here.
+        // `FiniteDouble` is finite by construction, so `partial_cmp` never returns `None`; the
+        // fallback exists only so this function has no panic path.
+        (Constant::Double(x), Constant::Double(y)) => {
+            x.get().partial_cmp(&y.get()).unwrap_or(Ordering::Equal)
+        }
+        (Constant::Bool(x), Constant::Bool(y)) => x.cmp(y), // `false` < `true`, matching the rule.
+        _ => unreachable!("variant_rank agreed above; the same-variant match is exhaustive"),
+    }
+}
+
+// The per-`plan`-call selection tables (ADR-0008 decisions 3 and 4; design "The default
+// selection rule (consumers before suppliers)"): the fewest-candidates-first buckets, plus the
+// `needs`/`supplies`/`destroys` relations the consumer-first and destroyers-first tie-breaks
+// read.
+//
+// The buckets are cheap (one O(n) pass over ground facts / add effects, no cross product) and
+// are read on every `select_conditions` call, so they are built eagerly, right here.
+//
+// The relations are a different shape: building them is an O(schemas × its own lists) pass with
+// a `String`-keyed `HashMap<_, HashSet<_>>` per relation, and — per this task's own measurement —
+// noticeably more expensive in situ than an isolated micro-benchmark of the same code suggested
+// (≈9 µs isolated vs. ≈35 µs of the full `plan` call on the benchmark corpus's `plan_domain`
+// "worked trace" workload; `#[inline(never)]` ruled out inlining/codegen bloat as the cause, so
+// the isolated number is simply optimistic about real allocator/cache behavior). They are read
+// ONLY from `tie_break_score`, which `select_conditions` calls ONLY when more than one condition
+// ties for fewest-candidates-first — a tie is the exception, not the rule (the woodcutter
+// benchmark domain never ties at all: `tie_break_score` is called zero times across either
+// workload). Building them unconditionally therefore pays a real, measured, per-`plan`-call cost
+// for search domains that never need the answer, which is exactly the regression ADR-0008
+// decision 9 rules out ("no regression in the common case").
+//
+// So the relations are lazy: computed at most once per `plan` call, the first time any tie-break
+// actually needs them, cached in a `OnceCell` for every subsequent tie in the same call. This is
+// still "one pass over the schema set, never rebuilt per node" — the design's actual constraint —
+// just deferred to first use instead of paid unconditionally. `OnceCell` here is a call-local
+// memo on a type that never escapes `plan`, not the kind of ambient interior mutability the
+// functional-core rule is written against (see CLAUDE.md's "no IO, no ambient state, no interior
+// mutability leaking into the core"); it is scoped exactly like the closures already used
+// elsewhere in this file to avoid recomputation within one call.
+struct SelectionTables<'a> {
+    // The candidate-count buckets `select_conditions` uses for the fewest-candidates-first cut:
+    // how many facts/add-effects share a given (functor, arity) key.
+    state_buckets: HashMap<(String, usize), usize>,
+    add_effect_buckets: HashMap<(String, usize), usize>,
+    // The schema set the (possibly not-yet-built) relations below are computed from.
+    schemas: &'a SchemaSet,
+    // Lazily built on the first tie-break that needs any of the three relations below.
+    relations: OnceCell<Relations>,
+}
+
+// `needs[k]` = every precondition key of every schema whose add list contains key `k`.
+// `supplies[k]` = every add-list key of those same schemas.
+// `destroys[k]` = every delete-list key of every schema whose add list contains key `k` —
+// supports the destroyers-first tie-break (design "Destroyers first, so they land last"): the
+// FIRST-regressed condition's achiever becomes the LAST plan step, so regressing a destroyer
+// first puts it last, where its deletes can no longer clobber what the plan still needs.
+struct Relations {
+    needs: HashMap<(String, usize), HashSet<(String, usize)>>,
+    supplies: HashMap<(String, usize), HashSet<(String, usize)>>,
+    destroys: HashMap<(String, usize), HashSet<(String, usize)>>,
+}
+
+fn condition_key(fact: &Fact) -> (String, usize) {
+    (fact.functor().to_string(), fact.arity())
+}
+
+impl SelectionTables<'_> {
+    // Builds `needs`/`supplies`/`destroys` together in one pass over the schema set, the first
+    // time any of the three is needed, and caches the result for the rest of this `plan` call.
+    fn relations(&self) -> &Relations {
+        self.relations.get_or_init(|| build_relations(self.schemas))
+    }
+}
+
+fn build_relations(schemas: &SchemaSet) -> Relations {
+    let mut needs: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
+    let mut supplies: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
+    let mut destroys: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
+
+    for schema in schemas.schemas() {
+        let precondition_keys: HashSet<(String, usize)> =
+            schema.preconditions().iter().map(condition_key).collect();
+        let add_keys: HashSet<(String, usize)> =
+            schema.add_list().iter().map(condition_key).collect();
+        let delete_keys: HashSet<(String, usize)> =
+            schema.delete_list().iter().map(condition_key).collect();
+
+        for key in &add_keys {
+            needs
+                .entry(key.clone())
+                .or_default()
+                .extend(precondition_keys.iter().cloned());
+            supplies
+                .entry(key.clone())
+                .or_default()
+                .extend(add_keys.iter().cloned());
+            destroys
+                .entry(key.clone())
+                .or_default()
+                .extend(delete_keys.iter().cloned());
+        }
+    }
+
+    Relations {
+        needs,
+        supplies,
+        destroys,
+    }
+}
+
+fn build_selection_tables<'a>(
+    initial_state: &State,
+    schemas: &'a SchemaSet,
+) -> SelectionTables<'a> {
+    let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
+    let add_effect_buckets =
+        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+
+    SelectionTables {
+        state_buckets,
+        add_effect_buckets,
+        schemas,
+        relations: OnceCell::new(),
+    }
+}
+
+// Scores `index` against the rest of `pool` (by INDEX, not by key — two conditions in `pool` can
+// share a functor/arity key and are still separate alternatives): the size of the intersection
+// between `index`'s own-table entry and the union of every OTHER pool member's other-table
+// entry. Shared by the consumer-first score (`own = needs`, `other = supplies`) and the
+// destroyers-first score (`own = destroys`, `other = needs`) — both are the same set-intersection
+// shape over a different pair of tables and a different pool, per the design.
+fn tie_break_score(
+    open: &[Fact],
+    pool: &[usize],
+    index: usize,
+    own: &HashMap<(String, usize), HashSet<(String, usize)>>,
+    other: &HashMap<(String, usize), HashSet<(String, usize)>>,
+) -> usize {
+    let key = condition_key(&open[index]);
+    let Some(own_set) = own.get(&key) else {
+        return 0;
+    };
+
+    let mut union_of_others: HashSet<&(String, usize)> = HashSet::new();
+    for &candidate in pool {
+        if candidate == index {
+            continue;
+        }
+        let candidate_key = condition_key(&open[candidate]);
+        if let Some(other_set) = other.get(&candidate_key) {
+            union_of_others.extend(other_set.iter());
+        }
+    }
+
+    own_set
+        .iter()
+        .filter(|item| union_of_others.contains(item))
+        .count()
+}
+
+// Narrows `pool` to the subset scoring highest under `score_of`, breaking a score tie by nothing
+// (the caller narrows further, or falls through to `compare_conditions`) — this is the "still
+// tied on that score" set the design's next rule operates on, not a single winner.
+fn narrow_to_best_scoring(pool: &[usize], score_of: impl Fn(usize) -> usize) -> Vec<usize> {
+    // Scored once per pool element (not twice — once to find the max, again to filter):
+    // `score_of` is `tie_break_score`, which itself rebuilds a union-of-others set per call, so
+    // evaluating it twice per element would double the tie-break work for no benefit.
+    let scores: Vec<usize> = pool.iter().copied().map(&score_of).collect();
+    let best = scores.iter().copied().max().unwrap_or(0);
+    pool.iter()
+        .copied()
+        .zip(scores)
+        .filter(|&(_, score)| score == best)
+        .map(|(index, _)| index)
+        .collect()
+}
+
+// The final canonical pick among a (possibly singleton) surviving set: the smallest under
+// `compare_conditions`, by index — never by original position in `open`.
+fn canonical_winner(open: &[Fact], pool: &[usize]) -> usize {
+    *pool
+        .iter()
+        .min_by(|&&a, &&b| compare_conditions(&open[a], &open[b]))
+        .expect("pool is never empty: `select_conditions` returns early for `tied.len() <= 1`")
+}
+
+// Fewest-candidates-first, then consumer-first, then destroyers-first, then canonical (ADR-0008
+// decisions 3 and 4; design "The default selection rule"): default returns the single winner
+// among the conditions tied for the minimum count; with `branch` set, returns every tied-best
+// condition instead, iterated in canonical order (the destroyers-first rule does not apply to
+// branching — every tied-best condition is expanded regardless of score, so the sub-order among
+// them affects only push order, never the search outcome). Selection is a function of `open`,
+// `tables` (itself a function only of the initial state and the schemas), and `branch` — never
+// of the order conditions happen to occupy in `open` — so permuting a goal's conditions cannot
+// change the outcome (design "Condition selection does not depend on goal order").
+fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> Vec<usize> {
+    // The candidate count for a condition is an upper bound — the size of its functor/arity
+    // bucket in the initial state plus the number of add effects sharing that functor/arity
+    // across all schemas — never an exact unification count, which would run the very
+    // unifications this selection exists to avoid. Functor and arity are invariant under
+    // substitution (only argument identity can change), so counts computed once at call start
+    // from the raw schema/state shapes stay valid for every node.
+    let counts: Vec<usize> = open
+        .iter()
+        .map(|condition| {
+            let key = condition_key(condition);
+            tables.state_buckets.get(&key).copied().unwrap_or(0)
+                + tables.add_effect_buckets.get(&key).copied().unwrap_or(0)
+        })
+        .collect();
+
+    let best_count = counts.iter().copied().min().unwrap_or(0);
+    let mut tied: Vec<usize> = (0..open.len())
+        .filter(|&index| counts[index] == best_count)
+        .collect();
+
+    if tied.len() <= 1 {
+        return tied;
+    }
+
+    if branch {
+        tied.sort_by(|&a, &b| compare_conditions(&open[a], &open[b]));
+        return tied;
+    }
+
+    // Consumer-first: `score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }|` over
+    // the fewest-candidates-tied set. Highest score wins; conditions still tied on this score are
+    // narrowed further below rather than settled immediately. `tables.relations()` is where the
+    // needs/supplies/destroys build actually happens — lazily, and only because there IS a tie
+    // here to break.
+    let relations = tables.relations();
+    let consumer_tied = narrow_to_best_scoring(&tied, |index| {
+        tie_break_score(open, &tied, index, &relations.needs, &relations.supplies)
+    });
+
+    if consumer_tied.len() == 1 {
+        return consumer_tied;
+    }
+
+    // Destroyers first, so they land last (design "Destroyers first, so they land last" /
+    // ADR-0008 decision 3): among conditions still tied on the consumer score, prefer one whose
+    // achievers' DELETE keys intersect another (still-tied) condition's achievers' PRECONDITION
+    // keys — `destroy_score(c) = |destroys[k(c)] ∩ ⋃ { needs[k(c′)] : c′ ∈ consumer_tied, c′ ≠
+    // c} |`. The pool for "another tied condition" here is `consumer_tied` (the set this rule is
+    // resolving), matching the consumer-first rule's own pattern of scoring within the set being
+    // decided, not the wider fewest-candidates set. Regressing the destroyer first makes its
+    // achiever the LAST plan step (regress prepends), so its deletes can no longer clobber a
+    // condition still needed later in backward search — without this, a deterministic tie-break
+    // can pick the destroyed side for every goal order and lose a plan the old positional rule
+    // found for SOME orders (the `{s, m}` / `MakeZed` / `MakeAlpha` counterexample).
+    let destroyer_tied = narrow_to_best_scoring(&consumer_tied, |index| {
+        tie_break_score(
+            open,
+            &consumer_tied,
+            index,
+            &relations.destroys,
+            &relations.needs,
+        )
+    });
+
+    vec![canonical_winner(open, &destroyer_tied)]
 }
 
 // The clobber check (docs/designs/planner.md's "The Clobber Check"): each delete effect of the
@@ -750,10 +1212,13 @@ fn select_condition(
 // Any single hit prunes the whole branch. This is sound but conservative by design: a delete
 // effect that is merely unifiable with a needed condition is rejected even if the two would
 // ultimately bind to different objects.
-fn clobbers(delete_list: &[Fact], needed_conditions: &[Fact], theta: &Substitution) -> bool {
+// `needed_conditions` is `kept ∪ protected`, taken as two slices rather than one pre-joined `Vec`
+// — the caller has both halves already and chaining them here avoids cloning `kept` into a fresh
+// `Vec` on every branch just to hand this function one contiguous slice.
+fn clobbers(delete_list: &[Fact], kept: &[Fact], protected: &[Fact], theta: &Substitution) -> bool {
     delete_list.iter().any(|delete| {
-        needed_conditions
-            .iter()
+        kept.iter()
+            .chain(protected.iter())
             .any(|needed| unify_facts(delete, needed, theta).is_some())
     })
 }
@@ -1457,6 +1922,1104 @@ mod tests {
 
         assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
         assert!(failure.ungrounded().is_none());
+    }
+
+    // --- Epic 14: step reuse in regression (ADR-0008) ---
+
+    // A 20-mature-tree woodcutter state, per the design's "What the spike measured" table:
+    // `GetAxe` (2), `ChopLog(?tree)` (4; adds `log`/`felled`, deletes `mature`), `MakeFirewood`
+    // (1), with `mature(tree0)` .. `mature(tree19)` and `axeAvailable`.
+    fn woodcutter_20_tree_state() -> State {
+        let mut facts: Vec<GroundFact> = (0..20)
+            .map(|i| gfact("mature", &[&format!("tree{i}")]))
+            .collect();
+        facts.push(gfact("axeAvailable", &[]));
+        State::from_facts(facts)
+    }
+
+    #[test]
+    fn one_chop_serves_two_goal_conditions() {
+        // Design Spec Deltas, "One chop serves two goal conditions": `ChopLog(tree7)` achieves
+        // both `log(?log)` (which `MakeFirewood` needs) and the ground `felled(tree7)`, so a
+        // regress that discharges both makes the three-step plan reachable where the
+        // pre-Epic-14 planner (discharging only the selected condition) returned
+        // `SearchExhausted` after 3 expansions.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let goal = Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ]);
+        let options = PlannerOptions::default();
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+
+        let names: Vec<&str> = success
+            .plan()
+            .steps()
+            .iter()
+            .map(PlanStep::schema_name)
+            .collect();
+        assert_eq!(names, ["GetAxe", "ChopLog", "MakeFirewood"]);
+        assert_eq!(
+            success.plan().steps()[1].arguments(),
+            [Constant::str("tree7").unwrap()]
+        );
+        assert_eq!(
+            success.plan().steps()[2].arguments(),
+            [Constant::str("tree7").unwrap()]
+        );
+        assert_eq!(success.plan().total_cost(), cost(7.0));
+    }
+
+    #[test]
+    fn a_reused_step_is_charged_once() {
+        // Design Spec Deltas, "A reused step is charged once": the two chops share the single
+        // `GetAxe` that unlocks both, instead of each regressing its own copy (cost 12, two
+        // `GetAxe` steps, under the pre-Epic-14 planner).
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let goal = Goal::of([
+            fact("felled", vec![cterm("tree1")]),
+            fact("felled", vec![cterm("tree2")]),
+        ]);
+        let options = PlannerOptions::default();
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        assert_eq!(steps.len(), 3);
+        assert_eq!(success.plan().total_cost(), cost(10.0));
+
+        let get_axe_count = steps
+            .iter()
+            .filter(|step| step.schema_name() == "GetAxe")
+            .count();
+        assert_eq!(get_axe_count, 1);
+
+        let mut chopped: Vec<String> = steps
+            .iter()
+            .filter(|step| step.schema_name() == "ChopLog")
+            .map(|step| step.arguments()[0].to_string())
+            .collect();
+        chopped.sort();
+        assert_eq!(chopped, ["tree1".to_string(), "tree2".to_string()]);
+    }
+
+    // A schema whose add list binds a shared variable two different ways: `Make(?y)` with
+    // precondition `ready(?y)`, adding `p(?y)` and `q(?y)`. Design Spec Deltas, "A forced binding
+    // does not destroy the only plan" — greedy (unconditional) discharge would force `?y ↦ a`
+    // from `q(a)` and lose the only route to `p(?x)`; the fork keeps it.
+    fn make_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "Make",
+            [var("y")],
+            [fact("ready", vec![vterm("y")])],
+            [fact("p", vec![vterm("y")]), fact("q", vec![vterm("y")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    #[test]
+    fn a_forced_binding_does_not_destroy_the_only_plan() {
+        let state = State::from_facts([gfact("ready", &["b"]), gfact("q", &["a"])]);
+        let schemas = SchemaSet::create([make_schema()]).unwrap();
+        let goal = Goal::of([fact("p", vec![vterm("x")]), fact("q", vec![cterm("a")])]);
+        let options = PlannerOptions::default();
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].schema_name(), "Make");
+        assert_eq!(steps[0].arguments(), [Constant::str("b").unwrap()]);
+    }
+
+    // `Refresh(?x)` has no preconditions, adds `p(?x)` and `q(?x)`, and deletes `p(?x)` — within
+    // one action the add wins (`result = (state − deletes) ∪ adds`), so the clobber check must
+    // not probe deletes against a condition this same instance discharges. Design Spec Deltas,
+    // "An instance that re-adds what it deletes is not pruned".
+    fn refresh_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "Refresh",
+            [var("x")],
+            [],
+            [fact("p", vec![vterm("x")]), fact("q", vec![vterm("x")])],
+            [fact("p", vec![vterm("x")])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    #[test]
+    fn an_instance_that_re_adds_what_it_deletes_is_not_pruned() {
+        let state = State::empty();
+        let schemas = SchemaSet::create([refresh_schema()]).unwrap();
+        let goal = Goal::of([fact("q", vec![cterm("a")]), fact("p", vec![cterm("a")])]);
+        let options = PlannerOptions::default();
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].schema_name(), "Refresh");
+        assert_eq!(steps[0].arguments(), [Constant::str("a").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(1.0));
+    }
+
+    // --- discharge mechanics: direct `regress_move` probes ---
+
+    // Drains every node `regress_move` pushes, in FIFO order (matching the heap's own tie-break),
+    // without touching `Search`'s diagnostics bookkeeping — these tests care only about which
+    // children a regress move produces, not about `f`/`h` ordering.
+    fn run_regress_move(
+        node: &SearchNode,
+        condition: &Fact,
+        open_without_condition: &[Fact],
+        initial_state: &State,
+        schemas: &SchemaSet,
+        options: &PlannerOptions,
+    ) -> Vec<SearchNode> {
+        let mut search = Search {
+            heap: BinaryHeap::new(),
+            sequence: 0,
+            nodes_expanded: 0,
+            plan_length_bound_pruned: false,
+            best_open: Vec::new(),
+            best_plan_length: 0,
+            best_h: f64::INFINITY,
+            best_f: f64::INFINITY,
+        };
+        regress_move(
+            node,
+            condition,
+            open_without_condition,
+            initial_state,
+            schemas,
+            options,
+            &mut search,
+        );
+        let mut nodes = Vec::new();
+        while let Some(Reverse(entry)) = search.heap.pop() {
+            nodes.push(entry.node);
+        }
+        nodes
+    }
+
+    #[test]
+    fn a_free_discharge_produces_one_child_not_two() {
+        // Selected condition `q(a)` regressed through `Make(?y)` (no deletes) binds `?y ↦ a`; the
+        // remaining open condition `p(a)` then unifies with `Make`'s own `p(?y)` effect under that
+        // SAME binding — no new binding, so it is a free, no-branch discharge. This is the case
+        // the design calls "free and strictly dominating": an always-fork rule would produce two
+        // children (`[ready(?y)]` discharged, `[p(a), ready(?y)]` not discharged); this regress
+        // move must produce exactly one, since `Make` has no delete list for the not-discharged
+        // branch's clobber check to prune, ruling out a clobber-driven collapse to one child as
+        // the explanation.
+        let schemas = SchemaSet::create([make_schema()]).unwrap();
+        let node = SearchNode {
+            open: vec![fact("q", vec![cterm("a")]), fact("p", vec![cterm("a")])],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let condition = fact("q", vec![cterm("a")]);
+        let open_without_condition = [fact("p", vec![cterm("a")])];
+        let state = State::empty();
+        let options = PlannerOptions::default();
+
+        let children = run_regress_move(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &schemas,
+            &options,
+        );
+
+        assert_eq!(
+            children.len(),
+            1,
+            "expected exactly one child from a free discharge"
+        );
+        assert_eq!(children[0].open.len(), 1);
+        assert_eq!(children[0].open[0].functor(), "ready");
+    }
+
+    #[test]
+    fn a_binding_introducing_discharge_keeps_a_reachable_not_discharged_branch() {
+        // Selected condition `q(a)` regressed through `Make(?y)` binds `?y ↦ a`; the remaining
+        // open condition `p(?x)` then unifies with `Make`'s `p(?y)` effect (i.e. `p(a)`) under
+        // that binding, but only by ALSO binding `?x ↦ a` — a new binding, so this must fork:
+        // one child discharges `p(?x)` (its open drops to just the precondition), one leaves it
+        // open (its open keeps `p(?x)` alongside the precondition) — the case that greedy
+        // discharge loses (design Spec Deltas, "A forced binding does not destroy the only
+        // plan").
+        let schemas = SchemaSet::create([make_schema()]).unwrap();
+        let node = SearchNode {
+            open: vec![fact("p", vec![vterm("x")]), fact("q", vec![cterm("a")])],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let condition = fact("q", vec![cterm("a")]);
+        let open_without_condition = [fact("p", vec![vterm("x")])];
+        let state = State::empty();
+        let options = PlannerOptions::default();
+
+        let children = run_regress_move(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &schemas,
+            &options,
+        );
+
+        assert_eq!(
+            children.len(),
+            2,
+            "expected both the discharged and the not-discharged branch"
+        );
+
+        let discharged = children
+            .iter()
+            .find(|child| !child.open.iter().any(|f| f.functor() == "p"))
+            .expect("expected a branch that discharged p(?x)");
+        assert_eq!(discharged.open.len(), 1);
+        assert_eq!(discharged.open[0].functor(), "ready");
+
+        let not_discharged = children
+            .iter()
+            .find(|child| child.open.iter().any(|f| f.functor() == "p"))
+            .expect("expected a branch that left p(?x) open");
+        assert_eq!(not_discharged.open.len(), 2);
+        assert!(
+            not_discharged
+                .open
+                .iter()
+                .any(|f| f.functor() == "p" && f.arity() == 1)
+        );
+        assert!(
+            not_discharged
+                .open
+                .iter()
+                .any(|f| f.functor() == "ready" && f.arity() == 1)
+        );
+    }
+
+    // `Act(?y)` — no preconditions, `add = [selectedFact, p(a), p(?y)]`, `delete = [d(?y)]` — is
+    // ADR-0008 decision 1's amended counterexample against stopping at the first free match: `p(a)`
+    // is a free match for a remaining `p(a)` condition (no new binding), but `p(?y)` is a
+    // binding-introducing match for the SAME condition. If the free match suppressed evaluating
+    // `p(?y)` (the pre-fix `break`), the only surviving branch would leave `?y` unbound, and the
+    // clobber probe `unify(d(?y), d(c))` against a needed `d(c)` would prune it — zero children,
+    // even though the bound alternative `?y ↦ a` makes that same probe fail and survive.
+    fn act_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "Act",
+            [var("y")],
+            [],
+            [
+                fact("selectedFact", vec![]),
+                fact("p", vec![cterm("a")]),
+                fact("p", vec![vterm("y")]),
+            ],
+            [fact("d", vec![vterm("y")])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    #[test]
+    fn a_binding_introducing_match_survives_even_when_a_free_match_exists_for_the_same_condition() {
+        // ADR-0008 decision 1 (amended): "A free match therefore suppresses only the
+        // not-discharged fork for `c′`; every other add effect that unifies with `c′` still
+        // forks." Discharging `p(a)` for free (θ unchanged) leaves `?y` unbound, so the needed
+        // `d(c)` condition clobbers that branch; only the branch that ALSO took the
+        // binding-introducing `p(?y)` match (binding `?y ↦ a`) survives the clobber check. Exactly
+        // one child must remain, carrying that binding.
+        let schemas = SchemaSet::create([act_schema()]).unwrap();
+        let node = SearchNode {
+            open: vec![
+                fact("selectedFact", vec![]),
+                fact("p", vec![cterm("a")]),
+                fact("d", vec![cterm("c")]),
+            ],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let condition = fact("selectedFact", vec![]);
+        let open_without_condition = [fact("p", vec![cterm("a")]), fact("d", vec![cterm("c")])];
+        let state = State::empty();
+        let options = PlannerOptions::default();
+
+        let children = run_regress_move(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &schemas,
+            &options,
+        );
+
+        assert_eq!(
+            children.len(),
+            1,
+            "expected exactly one surviving child: the binding-introducing discharge, not the \
+             free one, which the clobber check prunes"
+        );
+        // The surviving child discharged `p(a)` (it is not in the open set) but kept `d(c)`,
+        // which the clobber probe needed the `?y ↦ a` binding to survive.
+        assert!(!children[0].open.iter().any(|f| f.functor() == "p"));
+        assert!(children[0].open.iter().any(|f| f.functor() == "d"));
+    }
+
+    // A schema whose add list holds two DIFFERENT-variable effects that both bind a remaining
+    // condition (no free match among them): ADR-0008 decision 1's "A condition that unifies with
+    // several add effects under different bindings forks once per effect."
+    fn act_two_binders_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "ActTwoBinders",
+            [var("y"), var("z")],
+            [],
+            [
+                fact("selectedFact", vec![]),
+                fact("p", vec![vterm("y")]),
+                fact("p", vec![vterm("z")]),
+            ],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    #[test]
+    fn a_condition_matching_two_binding_effects_forks_once_per_effect_plus_the_not_discharged_branch()
+     {
+        let schemas = SchemaSet::create([act_two_binders_schema()]).unwrap();
+        let node = SearchNode {
+            open: vec![fact("selectedFact", vec![]), fact("p", vec![cterm("a")])],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let condition = fact("selectedFact", vec![]);
+        let open_without_condition = [fact("p", vec![cterm("a")])];
+        let state = State::empty();
+        let options = PlannerOptions::default();
+
+        let children = run_regress_move(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &schemas,
+            &options,
+        );
+
+        // No match here is free (`?y` and `?z` are both unbound, so either binding introduces a
+        // new binding), so both binding branches fork AND the not-discharged branch is retained:
+        // three children total.
+        assert_eq!(children.len(), 3);
+
+        let discharged_count = children
+            .iter()
+            .filter(|child| !child.open.iter().any(|f| f.functor() == "p"))
+            .count();
+        assert_eq!(
+            discharged_count, 2,
+            "expected one discharged child per binding effect"
+        );
+
+        let not_discharged_count = children
+            .iter()
+            .filter(|child| child.open.iter().any(|f| f.functor() == "p"))
+            .count();
+        assert_eq!(
+            not_discharged_count, 1,
+            "expected the not-discharged branch retained"
+        );
+    }
+
+    // `DupProbe(?y)` — no preconditions, `add = [sel, p(a), p(?y)]`, no deletes — demonstrates
+    // that two DIFFERENT add effects can still produce the SAME resulting substitution: once an
+    // earlier discharge has bound `?y ↦ a`, `p(a)` and `p(?y)` are the same fact, so unifying
+    // either against a later `p(?x)` condition yields an identical θ. ADR-0008 decision 1 forks
+    // "once per effect" meaning once per distinct alternative; two forks holding the same
+    // `(theta, discharged)` pair are one alternative counted twice, which inflates node counts for
+    // no additional reachable plan.
+    fn dup_probe_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "DupProbe",
+            [var("y")],
+            [],
+            [
+                fact("sel", vec![]),
+                fact("p", vec![cterm("a")]),
+                fact("p", vec![vterm("y")]),
+            ],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    #[test]
+    fn duplicate_branches_from_different_effects_producing_the_same_substitution_are_collapsed() {
+        let schemas = SchemaSet::create([dup_probe_schema()]).unwrap();
+        let node = SearchNode {
+            open: vec![
+                fact("sel", vec![]),
+                fact("p", vec![cterm("a")]),
+                fact("p", vec![vterm("x")]),
+            ],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let condition = fact("sel", vec![]);
+        let open_without_condition = [fact("p", vec![cterm("a")]), fact("p", vec![vterm("x")])];
+        let state = State::empty();
+        let options = PlannerOptions::default();
+
+        let children = run_regress_move(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &schemas,
+            &options,
+        );
+
+        // Without the dedupe, the branch that already bound `?y ↦ a` (from discharging `p(a)`
+        // for free) would fork identically through both `p(a)` and `p(?y)` against the remaining
+        // `p(?x)` condition, producing 6 children with one pair structurally identical. With the
+        // dedupe, that pair collapses to one: 5.
+        assert_eq!(
+            children.len(),
+            5,
+            "expected the two identical branches (via p(a) and p(?y), once ?y is bound) to \
+             collapse into one"
+        );
+
+        // No two children may hold the exact same (open, substitution) pair — a duplicate branch
+        // reaches no plan a single copy does not already reach, so it can only inflate node
+        // counts.
+        for i in 0..children.len() {
+            for j in (i + 1)..children.len() {
+                let duplicate =
+                    children[i].open == children[j].open && children[i].theta == children[j].theta;
+                assert!(
+                    !duplicate,
+                    "children {i} and {j} are structurally identical branches"
+                );
+            }
+        }
+    }
+
+    // --- the canonical condition order (ADR-0008 decision 4) ---
+    //
+    // The order is not cosmetic: it decides which remaining condition `enumerate_discharges`
+    // walks first when several share a variable, which decides which unifications are checked
+    // against which accumulated substitution first — so a second port must reproduce it exactly,
+    // not merely "some deterministic order", to reach the same discharge branches (and therefore
+    // the same node counts) the corpus pins.
+
+    #[test]
+    fn constants_sort_before_variables() {
+        use std::cmp::Ordering;
+        let with_constant = fact("f", vec![cterm("a")]);
+        let with_variable = fact("f", vec![vterm("x")]);
+        assert_eq!(
+            compare_conditions(&with_constant, &with_variable),
+            Ordering::Less
+        );
+        assert_eq!(
+            compare_conditions(&with_variable, &with_constant),
+            Ordering::Greater
+        );
+    }
+
+    #[test]
+    fn constants_sort_by_variant_order_str_long_double_bool_before_value() {
+        use std::cmp::Ordering;
+        // The `Str` value "z" still sorts before the `Long` value 1: variant tag dominates value.
+        let str_fact = fact("f", vec![Term::Constant(Constant::str("z").unwrap())]);
+        let long_fact = fact("f", vec![Term::Constant(Constant::from(1_i64))]);
+        let double_fact = fact("f", vec![Term::Constant(Constant::double(0.0).unwrap())]);
+        let bool_fact = fact("f", vec![Term::Constant(Constant::from(false))]);
+
+        assert_eq!(compare_conditions(&str_fact, &long_fact), Ordering::Less);
+        assert_eq!(compare_conditions(&long_fact, &double_fact), Ordering::Less);
+        assert_eq!(compare_conditions(&double_fact, &bool_fact), Ordering::Less);
+    }
+
+    #[test]
+    fn negative_and_positive_zero_doubles_compare_equal() {
+        use std::cmp::Ordering;
+        // `FiniteDouble::new` already normalizes `-0.0` to `0.0` at construction, so ordinary
+        // numeric comparison here needs no separate special case to honor the design's
+        // "`-0.0` equal to `0.0`" rule.
+        let negative_zero = fact("f", vec![Term::Constant(Constant::double(-0.0).unwrap())]);
+        let positive_zero = fact("f", vec![Term::Constant(Constant::double(0.0).unwrap())]);
+        assert_eq!(
+            compare_conditions(&negative_zero, &positive_zero),
+            Ordering::Equal
+        );
+    }
+
+    #[test]
+    fn booleans_sort_false_before_true() {
+        use std::cmp::Ordering;
+        let false_fact = fact("f", vec![Term::Constant(Constant::from(false))]);
+        let true_fact = fact("f", vec![Term::Constant(Constant::from(true))]);
+        assert_eq!(compare_conditions(&false_fact, &true_fact), Ordering::Less);
+    }
+
+    #[test]
+    fn same_named_variables_sort_by_standardize_apart_generation() {
+        use std::cmp::Ordering;
+        // `make_schema()`'s `?y` is generation 0; standardizing it apart mints a fresh generation
+        // (>0) for the SAME name, and the canonical order must break the tie by generation, not
+        // treat the two as equal (they are different variables).
+        let generation_zero = make_schema().preconditions()[0].clone();
+        let generation_one = make_schema().standardize_apart().preconditions()[0].clone();
+
+        assert_eq!(generation_zero.functor(), generation_one.functor());
+        assert_eq!(
+            compare_conditions(&generation_zero, &generation_one),
+            Ordering::Less
+        );
+        assert_eq!(
+            compare_conditions(&generation_one, &generation_zero),
+            Ordering::Greater
+        );
+    }
+
+    #[test]
+    fn functor_order_is_code_point_not_utf16_code_unit() {
+        use std::cmp::Ordering;
+        // U+FF00 (a BMP character) and U+1F600 (above the BMP, encoded as a UTF-16 surrogate
+        // pair starting at U+D83D): by Unicode SCALAR value, U+FF00 (0xFF00) < U+1F600
+        // (0x1F600), so the canonical order must say `Less`. Under .NET's ordinal (UTF-16
+        // code-unit) comparison, U+1F600's leading surrogate 0xD83D is less than 0xFF00, which
+        // would say `Greater` — the exact divergence ADR-0008 decision 4 and Epic 13 exist to
+        // rule out.
+        let bmp = fact("\u{FF00}", vec![]);
+        let above_bmp = fact("\u{1F600}", vec![]);
+        assert_eq!(compare_conditions(&bmp, &above_bmp), Ordering::Less);
+    }
+
+    // --- Task 3: consumer-first selection, the opt-in option, canonical diagnostics (ADR-0008
+    // decisions 3, 4, 5, 6) ---
+
+    #[test]
+    fn select_conditions_default_picks_the_consumer_regardless_of_goal_order() {
+        // Design "The default selection rule": both conditions tie at one candidate;
+        // `hasFirewood`'s achiever `MakeFirewood` needs `log/1`, which `felled(tree7)`'s achiever
+        // `ChopLog` supplies, so `hasFirewood` (the consumer) is regressed first — by INDEX, not
+        // by value, so the winner tracks whichever position `hasFirewood` occupies.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let tables = build_selection_tables(&state, &schemas);
+
+        let forward = [
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ];
+        assert_eq!(select_conditions(&forward, &tables, false), vec![0]);
+
+        let reversed = [
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ];
+        assert_eq!(select_conditions(&reversed, &tables, false), vec![1]);
+    }
+
+    #[test]
+    fn select_conditions_branching_returns_every_tied_condition_in_canonical_order() {
+        // With the option set, both tied conditions are returned, sorted into the canonical
+        // order (`compare_conditions`) — not by score, and not by original position. Canonically,
+        // "felled" < "hasFirewood" (functor comparison), so `felled(tree7)` sorts first no matter
+        // which position it started at.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let tables = build_selection_tables(&state, &schemas);
+
+        let forward = [
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ];
+        assert_eq!(select_conditions(&forward, &tables, true), vec![1, 0]);
+
+        let reversed = [
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ];
+        assert_eq!(select_conditions(&reversed, &tables, true), vec![0, 1]);
+    }
+
+    #[test]
+    fn reversed_woodcutter_goal_returns_the_same_plan_cost_and_node_count() {
+        // Design Spec Deltas, "A reversed goal returns the same plan": selection is a function of
+        // the open SET, never of the order a host wrote the goal in.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let options = PlannerOptions::default();
+
+        let forward_goal = Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ]);
+        let reversed_goal = Goal::of([
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ]);
+
+        let forward = plan(&state, &schemas, &forward_goal, &options).expect("expected a plan");
+        let reversed = plan(&state, &schemas, &reversed_goal, &options).expect("expected a plan");
+
+        // `Plan`'s own structural equality embeds the goal, which differs by construction here
+        // (that IS the point of the test), so the steps — not the whole `Plan` value — are what
+        // must match to prove "the same plan": `PlanStep` has structural equality, used the same
+        // way elsewhere in this module.
+        assert_eq!(forward.plan().steps(), reversed.plan().steps());
+        assert_eq!(forward.plan().total_cost(), reversed.plan().total_cost());
+        assert_eq!(
+            forward.diagnostics().nodes_expanded(),
+            reversed.diagnostics().nodes_expanded()
+        );
+    }
+
+    #[test]
+    fn bound_tripped_failure_reports_closest_goal_set_in_canonical_order_for_both_goal_orders() {
+        // Design Spec Deltas, "Two goal orders produce identical diagnostics": a search that
+        // trips a bound before any expansion reports the root's open set — the goal's own
+        // conditions — sorted into the canonical order, so two goal orders read identically.
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let options = PlannerOptions::default().with_max_iterations(Some(0));
+
+        let forward_goal = Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+        ]);
+        let reversed_goal = Goal::of([
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasFirewood", vec![]),
+        ]);
+
+        let forward =
+            plan(&state, &schemas, &forward_goal, &options).expect_err("expected a failure");
+        let reversed =
+            plan(&state, &schemas, &reversed_goal, &options).expect_err("expected a failure");
+
+        assert_eq!(
+            forward.diagnostics().closest_goal_set(),
+            reversed.diagnostics().closest_goal_set()
+        );
+        assert_eq!(
+            forward.diagnostics().closest_goal_set(),
+            [
+                fact("felled", vec![cterm("tree7")]),
+                fact("hasFirewood", vec![]),
+            ]
+        );
+    }
+
+    // --- the two-regressions-deep domain (design "What the spike measured", case K) ---
+
+    fn make_plank_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakePlank",
+            [var("log")],
+            [fact("log", vec![vterm("log")])],
+            [fact("plank", vec![vterm("log")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn make_firewood_from_plank_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakeFirewood",
+            [var("plank")],
+            [fact("plank", vec![vterm("plank")])],
+            [fact("hasFirewood", vec![])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn two_regressions_deep_schemas() -> SchemaSet {
+        SchemaSet::create([
+            get_axe_schema(),
+            chop_log_schema(),
+            make_plank_schema(),
+            make_firewood_from_plank_schema(),
+        ])
+        .unwrap()
+    }
+
+    fn two_regressions_deep_state() -> State {
+        State::from_facts([gfact("axeAvailable", &[]), gfact("mature", &["tree0"])])
+    }
+
+    fn two_regressions_deep_goal() -> Goal {
+        Goal::of([
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree0")]),
+        ])
+    }
+
+    #[test]
+    fn the_default_rule_cannot_see_a_reuse_opportunity_two_regressions_deep() {
+        // Design Spec Deltas, "The rule is a heuristic with a stated limit": neither tied
+        // condition's achiever supplies the other's precondition directly (the connection runs
+        // through `log/1`, two regressions away), so the consumer-first score is 0/0 and the
+        // canonical fallback picks `felled(tree0)` first, which forces `ChopLog(tree0)` and
+        // protects `mature(tree0)` before `log(?log)` is ever reached — clobbering every later
+        // attempt to chop again for the plank chain.
+        let state = two_regressions_deep_state();
+        let schemas = two_regressions_deep_schemas();
+        let goal = two_regressions_deep_goal();
+        let options = PlannerOptions::default();
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
+        // `SearchExhausted` alone does not discriminate this rule from positional tie-breaking —
+        // both reach the same failure kind here. The design's "What the spike measured" table
+        // pins the figure that DOES discriminate: case K reads 6 nodes under step-reuse-only
+        // (positional tie-breaking) and 7 under step-reuse plus the default (consumer-first)
+        // selection rule.
+        assert_eq!(failure.diagnostics().nodes_expanded(), 7);
+    }
+
+    #[test]
+    fn the_option_recovers_the_plan_the_default_rule_misses() {
+        // Design Spec Deltas, "The option recovers a plan the default rule misses".
+        let state = two_regressions_deep_state();
+        let schemas = two_regressions_deep_schemas();
+        let goal = two_regressions_deep_goal();
+        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["GetAxe", "ChopLog", "MakePlank", "MakeFirewood"]);
+        assert_eq!(steps[1].arguments(), [Constant::str("tree0").unwrap()]);
+        assert_eq!(steps[2].arguments(), [Constant::str("tree0").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(8.0));
+    }
+
+    // --- the fuzz-found boundary: selection loses a plan every goal order used to reach
+    // (ADR-0008 decision 3's stated limit, measured post-Epic-14 by ~62,000-domain differential
+    // fuzzing at a loss rate of 3/17,362 domains, ~0.02%) ---
+
+    fn fuzz_s0_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S0",
+            [var("x0")],
+            [],
+            [
+                fact("r", vec![vterm("x0")]),
+                fact("r", vec![]),
+                fact("t", vec![vterm("x0")]),
+            ],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s1_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S1",
+            [var("x0")],
+            [fact("r", vec![vterm("x0")])],
+            [fact("p", vec![vterm("x0")]), fact("q", vec![cterm("a")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s2_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S2",
+            [],
+            [fact("t", vec![cterm("b")]), fact("q", vec![cterm("b")])],
+            [fact("r", vec![]), fact("r", vec![cterm("a")])],
+            [fact("t", vec![])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s3_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S3",
+            [],
+            [],
+            [fact("p", vec![]), fact("q", vec![cterm("b")])],
+            [fact("t", vec![cterm("c")])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_s4_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "S4",
+            [],
+            [fact("t", vec![cterm("a")])],
+            [fact("p", vec![]), fact("t", vec![cterm("a")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn fuzz_boundary_schemas() -> SchemaSet {
+        SchemaSet::create([
+            fuzz_s0_schema(),
+            fuzz_s1_schema(),
+            fuzz_s2_schema(),
+            fuzz_s3_schema(),
+            fuzz_s4_schema(),
+        ])
+        .unwrap()
+    }
+
+    fn fuzz_boundary_state() -> State {
+        State::from_facts([gfact("q", &[])])
+    }
+
+    fn fuzz_boundary_goal() -> Goal {
+        Goal::of([
+            fact("r", vec![]),
+            fact("q", vec![]),
+            fact("t", vec![vterm("g0")]),
+        ])
+    }
+
+    #[test]
+    fn the_default_rule_loses_a_plan_every_pre_epic_goal_order_found() {
+        // Mirrors corpus/Domains/selection-loses-order-independent-plan.json (see that file's
+        // description for the full mechanism). `S0(?x0)` has no preconditions and an unconstrained
+        // parameter, so it can discharge both open conditions `r` and `t(?g0)` at once through a
+        // purely self-referential unification (`?x0` aliased to the equally free `?g0`, never to a
+        // ground constant) — and the default rule's deterministic selection commits to exactly
+        // that discharge. The groundable alternative (regress `t(?g0)` through `S4`'s ground add
+        // `t(a)`, then let a single `S0(a)` discharge `r` and the now-ground `t(a)` for free) sits
+        // in the same search tree, but the default rule's single-choice order never steers onto
+        // it. `MaxPlanLength` is load-bearing here, not incidental: without it, `S0`'s
+        // unconstrained parameter lets the default rule's search spawn an unbounded stream of
+        // structurally-fresh instances and never empties its frontier (measured:
+        // `IterationLimitReached`, not exhausted, from 2,000 through 50,000 iterations). Bounding
+        // plan length at 6 prunes those branches at depth and lets the search actually exhaust, in
+        // 15 node expansions.
+        let state = fuzz_boundary_state();
+        let schemas = fuzz_boundary_schemas();
+        let goal = fuzz_boundary_goal();
+        let options = PlannerOptions::default().with_max_plan_length(Some(6));
+
+        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+        assert_eq!(failure.kind(), PlanningFailureKind::UngroundPlanStep);
+        assert_eq!(failure.diagnostics().nodes_expanded(), 15);
+    }
+
+    #[test]
+    fn the_option_recovers_a_plan_cheaper_than_any_pre_epic_goal_order_found() {
+        // Mirrors corpus/Domains/selection-loses-order-independent-plan-branching.json.
+        // `branch_over_tied_conditions` expands every tied-best condition instead of committing to
+        // the default rule's single choice, so the branch that regresses `t(?g0)` through `S4`'s
+        // ground add `t(a)` — binding `?g0 = a` and letting a single `S0(a)` discharge both `r`
+        // and the now-ground `t(a)` for free — is explored too, and is found first: `S0(a), S4` at
+        // cost 2. That plan is cheaper than the pre-epic (positional-tie-break) planner ever found
+        // for this domain across any of the six goal-order permutations, because the pre-epic
+        // planner never discharged `r` and `t(?g0)` through the same instance at all.
+        let state = fuzz_boundary_state();
+        let schemas = fuzz_boundary_schemas();
+        let goal = fuzz_boundary_goal();
+        let options = PlannerOptions::default()
+            .with_max_plan_length(Some(6))
+            .with_branch_over_tied_conditions(true);
+
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
+
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["S0", "S4"]);
+        assert_eq!(steps[0].arguments(), [Constant::str("a").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(2.0));
+        assert_eq!(success.diagnostics().nodes_expanded(), 8);
+    }
+
+    // --- Destroyers-first tie-break (ADR-0008 decision 3 amendment; design "Destroyers first,
+    // so they land last") ---
+
+    // State `{s, m}`; `MakeZed` (pre `s`, adds `zed`, deletes `m`); `MakeAlpha` (pre `m`, adds
+    // `alpha`). Both `zed` and `alpha` tie at one candidate and score 0 under the consumer-first
+    // rule (no reuse relationship exists between them), so without a further tie-break the
+    // canonical comparator alone would pick `alpha` ("alpha" < "zed") for EVERY goal order. The
+    // FIRST-regressed condition's achiever becomes the LAST plan step (regress prepends), so
+    // picking `alpha` first makes `MakeAlpha` the last step — but `MakeAlpha` needs `m`, and the
+    // earlier `MakeZed` step (needed for `zed`) deletes `m`, so that route always clobbers.
+    // Destroyers-first breaks the tie the other way: `MakeZed`'s achiever deletes `m`, which
+    // `MakeAlpha`'s achiever needs as a precondition, so `zed` is preferred and regressed first,
+    // making `MakeZed` the LAST step — `MakeAlpha, MakeZed` at cost 2.
+    fn make_zed_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakeZed",
+            [],
+            [fact("s", vec![])],
+            [fact("zed", vec![])],
+            [fact("m", vec![])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn make_alpha_schema() -> OperatorSchema {
+        OperatorSchema::new(
+            "MakeAlpha",
+            [],
+            [fact("m", vec![])],
+            [fact("alpha", vec![])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(1.0)))
+    }
+
+    fn zed_alpha_schemas() -> SchemaSet {
+        SchemaSet::create([make_zed_schema(), make_alpha_schema()]).unwrap()
+    }
+
+    fn zed_alpha_state() -> State {
+        State::from_facts([gfact("s", &[]), gfact("m", &[])])
+    }
+
+    #[test]
+    fn destroyers_first_recovers_the_zed_alpha_plan_for_both_goal_orders() {
+        let state = zed_alpha_state();
+        let schemas = zed_alpha_schemas();
+        let options = PlannerOptions::default();
+
+        for goal_conditions in [
+            vec![fact("zed", vec![]), fact("alpha", vec![])],
+            vec![fact("alpha", vec![]), fact("zed", vec![])],
+        ] {
+            let goal = Goal::of(goal_conditions.clone());
+            let success = plan(&state, &schemas, &goal, &options).unwrap_or_else(|failure| {
+                panic!("expected a plan for {goal_conditions:?}: {failure}")
+            });
+
+            let names: Vec<&str> = success
+                .plan()
+                .steps()
+                .iter()
+                .map(PlanStep::schema_name)
+                .collect();
+            assert_eq!(
+                names,
+                ["MakeAlpha", "MakeZed"],
+                "goal order {goal_conditions:?}"
+            );
+            assert_eq!(success.plan().total_cost(), cost(2.0));
+        }
+    }
+
+    #[test]
+    fn woodcutter_three_condition_goal_is_order_independent_across_all_six_permutations() {
+        // Design "Error Handling Strategy" / "User-visible failures" is explicit that this
+        // three-condition goal is NOT recovered by the default rule even with destroyers-first:
+        // a genuine three-way tie at the root (`hasFirewood`, `felled(tree7)`, and `hasAxe` all
+        // tie at one candidate) gives `felled` and `hasFirewood` an EQUAL consumer score (each
+        // picks up credit from `hasAxe` being a third tied condition) and an equal destroy score
+        // (0/0 — neither's achiever deletes what the other's achiever needs), so the canonical
+        // fallback commits to `felled` first for every order, which forces a second,
+        // independent `ChopLog` instance for `hasFirewood`'s `log/1` need that the conservative
+        // clobber check then prunes. The design states plainly: "the three-condition goal ...
+        // succeeded in 3 of its 6 orderings before and fails in all 6 under the default rule,
+        // while `BranchOverTiedConditions` recovers it in all 6." This test therefore exercises
+        // the OPTION, which is what the design actually guarantees order-independent recovery
+        // for here — not the default, which only guarantees order-independent FAILURE for this
+        // specific three-way tie (still a real property: deterministic is strictly better than
+        // "succeeds for some orders, fails for others", even though it isn't a plan).
+        let state = woodcutter_20_tree_state();
+        let schemas = firewood_schemas();
+        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+
+        let conditions = [
+            fact("hasFirewood", vec![]),
+            fact("felled", vec![cterm("tree7")]),
+            fact("hasAxe", vec![]),
+        ];
+
+        let permutations: [[usize; 3]; 6] = [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ];
+
+        let mut reference: Option<(Vec<PlanStep>, Cost, u64)> = None;
+
+        for permutation in permutations {
+            let goal = Goal::of(permutation.iter().map(|&index| conditions[index].clone()));
+            let success = plan(&state, &schemas, &goal, &options).unwrap_or_else(|failure| {
+                panic!("expected a plan for order {permutation:?}: {failure}")
+            });
+
+            let steps = success.plan().steps().to_vec();
+            let total_cost = success.plan().total_cost();
+            let nodes_expanded = success.diagnostics().nodes_expanded();
+
+            match &reference {
+                None => reference = Some((steps, total_cost, nodes_expanded)),
+                Some((reference_steps, reference_cost, reference_nodes)) => {
+                    assert_eq!(&steps, reference_steps, "order {permutation:?}");
+                    assert_eq!(total_cost, *reference_cost, "order {permutation:?}");
+                    assert_eq!(nodes_expanded, *reference_nodes, "order {permutation:?}");
+                }
+            }
+        }
+
+        // Node count is pinned to whatever this rule actually measures (25, with branching
+        // exploring the whole three-way tie at the root) rather than case A's 7 — the option
+        // trades node count for the wider recovery, exactly as the design's Performance Budget
+        // says it will; the identical-across-all-six-orders assertions above are the property
+        // that matters, not this specific figure.
+        let (steps, total_cost, nodes_expanded) = reference.expect("six permutations ran");
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["GetAxe", "ChopLog", "MakeFirewood"]);
+        assert_eq!(steps[1].arguments(), [Constant::str("tree7").unwrap()]);
+        assert_eq!(steps[2].arguments(), [Constant::str("tree7").unwrap()]);
+        assert_eq!(total_cost, cost(7.0));
+        assert_eq!(nodes_expanded, 25);
     }
 
     // --- send + sync ---

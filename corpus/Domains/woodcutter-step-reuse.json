@@ -1,0 +1,22 @@
+{
+  "name": "woodcutter-step-reuse",
+  "description": "PINS EPIC 14's MOTIVATING CASE (ADR-0008 decision 1; docs/designs/14-regression-completeness-step-reuse-design.md, 'One chop serves two goal conditions'). ChopLog(?tree) adds both log(?tree) (which MakeFirewood consumes) and felled(?tree) (a goal condition in its own right) while deleting mature(?tree). A regress that discharges only the condition it was selected for forces a SECOND ChopLog instance to satisfy the other, and that second instance's delete mature(?tree) unifies with the protected mature(tree7) the first instance already committed to -- so the pre-Epic-14 planner returns searchExhausted after 3 node expansions even though the sound 3-step plan below always existed. Discharging every condition the chosen instance's add list achieves (not just the selected one) is what makes ChopLog(tree7) alone satisfy both felled(tree7) and (transitively, via log(tree7)) hasFirewood, without a second chop. 20 mature trees make the domain realistic (candidate fan-out matters to the search) rather than a single-instance toy; tree7 is unremarkable -- any tree would do, and is pinned only so the expected plan is exact rather than a property match.",
+  "facts": [
+    "mature(tree0)", "mature(tree1)", "mature(tree2)", "mature(tree3)", "mature(tree4)",
+    "mature(tree5)", "mature(tree6)", "mature(tree7)", "mature(tree8)", "mature(tree9)",
+    "mature(tree10)", "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)",
+    "mature(tree15)", "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)",
+    "axeAvailable"
+  ],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "felled(tree7)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree7)", "MakeFirewood(tree7)"], "totalCost": 7 }
+}

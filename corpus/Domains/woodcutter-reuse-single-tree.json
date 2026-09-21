@@ -1,0 +1,16 @@
+{
+  "name": "woodcutter-reuse-single-tree",
+  "description": "PINS THAT THE STATE, NOT THE GOAL, CAN FORCE THE SINGLE INSTANCE. Only mature(tree0) exists -- there is no forest to pick a different tree from -- so unlike woodcutter-step-reuse.json (where 20 candidate trees exist and the planner must still choose to reuse ChopLog(tree7) rather than merely happening to have no alternative), this scenario isolates step reuse from candidate abundance: even with exactly one achiever available, the discharge rule must still recognize that ChopLog(tree0) satisfies both felled(tree0) and (via log(tree0)) hasFirewood in one instance, rather than exhausting because the sole achiever's mature(tree0) precondition looks 'already spent' after the first attempted use. axeAvailable is the only other fact; without it GetAxe is unreachable and the goal is unconditionally unsolvable, so it is load-bearing, not incidental.",
+  "facts": ["mature(tree0)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "felled(tree0)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree0)", "MakeFirewood(tree0)"], "totalCost": 7 }
+}

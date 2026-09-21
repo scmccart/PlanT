@@ -1,0 +1,18 @@
+{
+  "name": "reuse-beyond-selection-branching",
+  "description": "PINS WHAT branchOverTiedConditions BUYS (ADR-0008 decision 5; design 'The option recovers a plan the default rule misses'). Same domain and goal as reuse-beyond-selection-default.json, which the default selection rule cannot solve because the reuse link between felled(tree0) and hasFirewood runs two regressions deep (through log then plank) rather than one hop the consumer-first score can see -- see that file's description for the full mechanism. With branchOverTiedConditions set to true, the planner expands EVERY condition tied for the fewest candidates instead of committing to the canonical fallback's single choice, so the branch that regresses hasFirewood (via MakeFirewood, MakePlank, ChopLog(tree0)) before felled(tree0) ever protects mature(tree0) is explored alongside the branch that exhausts, and the search finds the 4-step plan below. This scenario exists specifically to demonstrate that turning the option on is what changes the outcome, not a different domain or goal -- the option's cost (branching every tie, not just this one) is the tradeoff ADR-0008 decision 5 documents as host-chosen rather than default-on.",
+  "facts": ["mature(tree0)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakePlank", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["plank(?log)"], "cost": 1 },
+    { "name": "MakeFirewood", "parameters": ["?plank"],
+      "preconditions": ["plank(?plank)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "felled(tree0)"],
+  "options": { "maxIterations": 10000, "branchOverTiedConditions": true },
+  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree0)", "MakePlank(tree0)", "MakeFirewood(tree0)"], "totalCost": 8 }
+}

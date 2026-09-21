@@ -1,6 +1,7 @@
 # Epic 04 — Regressive Planner
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 14 — Regression Completeness: Step Reuse](14-regression-completeness-step-reuse.md) — features Backward Plan Search, Plan Soundness Under Interference
 
 Delivers the planner itself: lifted backward A* search that regresses goals through operator
 effects via unification, bounded by per-invocation performance controls, and failing gracefully

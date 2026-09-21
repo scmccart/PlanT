@@ -97,17 +97,44 @@ concern (standard GOAP layering — see
 Two behaviors surprise new modelers enough to call out explicitly here, rather than let you
 discover them mid-project.
 
-**Clobber conservatism.** When the planner considers an operator to achieve one condition, it
-checks whether that operator's delete list would destroy any *other* condition the plan still
-needs. That check is conservative: it prunes the branch if the delete effect is merely *unifiable*
-with a needed condition, even if — with full information — they'd never actually collide. A goal
-condition that shares a predicate with some schema's delete list can therefore find every route to
-it pruned, and the search reports `SearchExhausted` for a goal that "obviously" should be
-reachable. See [`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)
-for the mechanism, and
-[`corpus/FORMAT.md`](../../corpus/FORMAT.md#authoring-warning-goals-that-share-a-predicate-with-a-delete-list)
-for the authoring warning and a pinned example
-([`Corpus/Soundness/clobber-conservative-prune.json`](../../corpus/Soundness/clobber-conservative-prune.json)).
+**A surprising `SearchExhausted`.** Before assuming a multi-condition goal is unreachable, know
+what the planner already does for you, and what can still stop it. The planner reuses a step when
+one action's effects achieve several of your goal's conditions at once — chopping one log can
+satisfy both "have firewood" and "that tree is felled" in a single `ChopLog` — and the order you
+write your goal's conditions in never changes the returned plan, its cost, or the diagnostics you
+get back. If a goal still comes back `SearchExhausted` with no length-bound pruning, there are two
+remaining causes, both explained in full in
+[`docs/designs/planner.md`](../designs/planner.md):
+
+- **Clobber conservatism.** When the planner considers an operator to achieve one condition, it
+  checks whether that operator's delete list would destroy any *other* condition the plan still
+  needs. That check is conservative: it prunes the branch if the delete effect is merely
+  *unifiable* with a needed condition, even if — with full information — they'd never actually
+  collide. A goal condition that shares a predicate with some schema's delete list can therefore
+  find every route to it pruned. This is the more common cause, and it is deliberately not fixed
+  yet — completely fixing it needs disequality constraints, which is
+  [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md)'s scope. See
+  [`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check) and
+  § Completeness Boundary for the mechanism, and
+  [`corpus/FORMAT.md`](../../corpus/FORMAT.md#authoring-warning-goals-that-share-a-predicate-with-a-delete-list)
+  for the authoring warning and two pinned examples:
+  [`corpus/Soundness/clobber-conservative-prune.json`](../../corpus/Soundness/clobber-conservative-prune.json)
+  and, specifically for a goal that step reuse cannot recover,
+  [`corpus/Soundness/clobber-prune-survives-step-reuse.json`](../../corpus/Soundness/clobber-prune-survives-step-reuse.json).
+- **Selection-rule reach.** Which condition the planner regresses first among several equally good
+  candidates is decided by a heuristic (consumer-first, then destroyers-first, then a fixed
+  structural order — see
+  [`docs/designs/planner.md` § Heuristic and Ordering](../designs/planner.md#heuristic-and-ordering)).
+  It is a heuristic, not a guarantee: where the opportunity to reuse a step is more than one
+  regression deep, the default rule cannot see it and reports `SearchExhausted`
+  ([`corpus/Domains/reuse-beyond-selection-default.json`](../../corpus/Domains/reuse-beyond-selection-default.json)).
+  Setting `PlannerOptions.BranchOverTiedConditions` (`branchOverTiedConditions` in the corpus)
+  widens the search to recover such cases
+  ([`corpus/Domains/reuse-beyond-selection-branching.json`](../../corpus/Domains/reuse-beyond-selection-branching.json)),
+  at a real cost you should know before flipping it on for every call: measured on the shared
+  corpus, it takes the `survival-agent` domain from 164 to 6,653 nodes expanded and
+  `blocks-world-sussman` from 12 to 395. Prefer trying it per call on a goal that exhausted, not as
+  a default.
 
 **Unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
 trees, for instance), the store's default candidate enumeration does not promise a stable order

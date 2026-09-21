@@ -16,6 +16,7 @@ public sealed record PlannerOptions
     public int? MaxIterations { get; init; } = 20_000;
     public TimeSpan? Timeout { get; init; }
     public int? MaxPlanLength { get; init; }
+    public bool BranchOverTiedConditions { get; init; }
     // ...
 }
 ```
@@ -28,6 +29,16 @@ public sealed record PlannerOptions
 - **`MaxPlanLength`** — caps how many operators a candidate plan may reach before that branch is
   pruned, guarding against runaway regressions in a domain with cycles. `null` (the default) means
   unbounded.
+- **`BranchOverTiedConditions`** — off by default (`false`). The planner normally picks one open
+  condition to regress next among several equally good candidates, using a heuristic (consumer-first,
+  then destroyers-first — see
+  [`docs/designs/planner.md` § Heuristic and Ordering](../../designs/planner.md#heuristic-and-ordering)).
+  That heuristic has a reach limit: when the opportunity to reuse one action for two goal conditions
+  is more than one regression deep, it cannot see it, and the call reports `SearchExhausted` where a
+  plan exists. Setting `BranchOverTiedConditions` to `true` expands *every* tied-best condition
+  instead of one, recovering such plans — at a real, measured cost: on the shared corpus it takes
+  `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 12 to 395. Try it
+  on a specific call whose goal exhausted, not as a blanket default.
 
 Exceeding any bound is graceful: the planner returns a failure carrying `PlanningDiagnostics`
 rather than throwing. Cooperative cancellation (a host-supplied `CancellationToken`) exits the

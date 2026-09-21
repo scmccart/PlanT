@@ -45,6 +45,8 @@ internal static class ExpectationChecker
 
         var planResult = Planner.Plan(scenario.InitialState, schemaResult.Value, scenario.Goal, scenario.Options);
 
+        ReportNodesExpanded(scenarioLabel, planResult);
+
         switch (scenario.Expectation)
         {
             case ExpectAlreadySatisfied:
@@ -60,6 +62,30 @@ internal static class ExpectationChecker
                 throw new NotSupportedException(
                     $"Scenario '{scenarioLabel}': unknown expectation type '{scenario.Expectation.GetType()}'.");
         }
+    }
+
+    /// <summary>
+    /// Task 1's baseline-measurement hook (epic 14 plan): prints <c>nodesExpanded</c> for
+    /// <paramref name="scenarioLabel"/> when the <c>PLANT_REPORT_NODES_EXPANDED</c> environment
+    /// variable is set to anything at all, and is silent otherwise so an ordinary test run is
+    /// unchanged. Covers both outcomes a scenario with a planner call can produce - both
+    /// <see cref="PlanningSuccess"/> and <see cref="PlanningFailure"/> carry
+    /// <c>Diagnostics.NodesExpanded</c> - so a scenario whose expectation is
+    /// <see cref="ExpectSchemaRejection"/> (no planner call at all) is the only kind never
+    /// reported; <see cref="Check"/> returns before this is ever reached for that case.
+    /// </summary>
+    private static void ReportNodesExpanded(string scenarioLabel, Result<PlanningSuccess, PlanningFailure> planResult)
+    {
+        if (Environment.GetEnvironmentVariable("PLANT_REPORT_NODES_EXPANDED") is null)
+        {
+            return;
+        }
+
+        var nodesExpanded = planResult.IsSuccess
+            ? planResult.Value.Diagnostics.NodesExpanded
+            : planResult.Error.Diagnostics.NodesExpanded;
+
+        Console.WriteLine($"nodesExpanded: {scenarioLabel} = {nodesExpanded}");
     }
 
     private static void CheckSchemaRejection(

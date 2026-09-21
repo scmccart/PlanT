@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/04-regressive-planner.md`](../epics/04-regressive-planner.md)
 > **Status**: Implemented
 > **Date**: 2026-07-06
+> **Superseded in part by**: [`docs/designs/14-regression-completeness-step-reuse-design.md`](14-regression-completeness-step-reuse-design.md) — decision 4's clobber-check inputs and decision 5's condition selection
 
 ---
 

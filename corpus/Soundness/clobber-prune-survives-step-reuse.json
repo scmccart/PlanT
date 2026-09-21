@@ -1,0 +1,22 @@
+{
+  "name": "clobber-prune-survives-step-reuse",
+  "description": "PINS THAT STEP REUSE DOES NOT RECOVER A CONSERVATIVE-CLOBBER LOSS -- Epic 16's motivating case (ADR-0008 decision 8; docs/designs/14-regression-completeness-step-reuse-design.md's completeness-boundary requirement; docs/adr/0008-step-reuse-in-regression.md decision 8). The goal [hasFirewood, mature(tree7)] is solvable: chopping ANY tree other than tree7 (e.g. GetAxe, ChopLog(tree3), MakeFirewood(tree3)) satisfies hasFirewood while never touching mature(tree7), which is already true and needs no action at all. But ChopLog's delete effect mature(?tree) is only PROBED against the still-unbound protected condition mature(tree7) at regress time -- the clobber check rejects the branch the instant its delete list is merely unifiable with a needed condition, whether or not ?tree would ultimately bind to some OTHER tree -- so every route through ChopLog is pruned before the search ever learns that tree3 (or any tree but tree7) would have been safe. This is precisely the FORMAT.md authoring warning ('goals that share a predicate with a delete list') made real, and it is deliberately NOT fixed by Epic 14's discharge/selection changes: those changes recover reuse WITHIN a surviving branch, but this case has no surviving branch to reuse a step in, because every ChopLog instance is pruned outright. Lifting this loss requires disequality constraints (the clobber probe would need to know ?tree != tree7 is possible), which is out of scope here and is exactly Epic 16's charter. 20 trees (rather than fewer) keep this file sharing WoodcutterDomain's fixture shape with its siblings and make the 'any other tree would do' claim concrete -- there genuinely are 19 safe alternatives, all equally pruned. Measured by ablation: disabling the clobber check turns this into a returned plan chopping ChopLog(tree14) specifically -- but tree14 is only the search's tie-break artifact among 19 equally-valid alternatives, not part of what this scenario claims; any other tree would have served just as well, and a different candidate ordering would pick a different one. That is precisely why this scenario pins a failureKind rather than a plan expectation: an exact-steps assertion here would silently start pinning an arbitrary tie-break instead of the conservative-clobber loss the scenario exists to document, and would be the wrong thing for a future reader to 'fix' this into.",
+  "facts": [
+    "mature(tree0)", "mature(tree1)", "mature(tree2)", "mature(tree3)", "mature(tree4)",
+    "mature(tree5)", "mature(tree6)", "mature(tree7)", "mature(tree8)", "mature(tree9)",
+    "mature(tree10)", "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)",
+    "mature(tree15)", "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)",
+    "axeAvailable"
+  ],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "mature(tree7)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+}

@@ -36,4 +36,19 @@ public sealed record PlannerOptions
     /// exercised without waiting in real time.
     /// </summary>
     public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
+
+    /// <summary>
+    /// Whether condition selection expands every condition tied for the fewest candidates,
+    /// instead of the single consumer-first winner. Defaults to <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// Per ADR-0008 decision 5, this is a heuristic-widening opt-in, not a completeness
+    /// guarantee: it recovers cases the default consumer-first rule cannot see (the reuse
+    /// opportunity is more than one regression deep — the docs/designs/planner.md
+    /// two-regressions-deep example), at a cost the host chooses to pay. The design's measured
+    /// figures: turning this on moves <c>survival-agent</c> from 164 to 6,653 nodes expanded and
+    /// <c>blocks-world-sussman</c> from 12 to 395 — do not enable it on a hot path without
+    /// measuring.
+    /// </remarks>
+    public bool BranchOverTiedConditions { get; init; }
 }

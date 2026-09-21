@@ -5,6 +5,7 @@
 > **Superseded in part by**: [Epic 12 — Post-Port Correctness and Hardening](12-post-port-hardening-design.md) — the `Constant::Double` representation and the three marked hot paths
 > **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-design.md) — `Cost` and `CostError` rendering
 > **Date**: 2026-08-02
+> **Superseded in part by**: [`docs/designs/14-regression-completeness-step-reuse-design.md`](14-regression-completeness-step-reuse-design.md) — the Rust planner's regress move, condition selection, and options type
 
 ---
 

@@ -428,6 +428,10 @@ fn build_options(path: &str, dto: Option<OptionsDto>) -> Result<PlannerOptions, 
         )?)),
         None => options,
     };
+    let options = match dto.branch_over_tied_conditions {
+        Some(value) => options.with_branch_over_tied_conditions(value),
+        None => options,
+    };
 
     Ok(options)
 }

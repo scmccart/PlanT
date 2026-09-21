@@ -13,6 +13,13 @@ typescript/npm/
 
 # Claude Code local state — track only agent definitions
 .claude/*
+
+# The same local state appears under a language folder (or any other subdirectory)
+# whenever a session's shell has run from there; never checked in
+**/.claude/*
+
+# Re-include the repo-root agent definitions; this must follow both patterns above,
+# because the last matching pattern wins and `**/.claude/*` also matches the root
 !.claude/agents/
 
 # Claude Code sandbox mount masks — device nodes visible only inside agent
@@ -27,3 +34,6 @@ typescript/npm/
 /.ripgreprc
 /.zprofile
 /.zshrc
+
+# ...and the same mount mask under any subdirectory a session has run from
+**/.mcp.json
