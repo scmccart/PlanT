@@ -6,7 +6,6 @@
 > **Supersedes**: [Epic 06 — Scenario Test Corpus](06-scenario-test-corpus.md) — feature Corpus
 >   Coverage
 > **Supersedes**: [Epic 11 — Rust Port](11-rust-port.md) — feature Regressive Planner
-> **Superseded in part by**: [Epic 16 — Complete Clobber Check Through Disequality Constraints](16-complete-clobber-check-disequality-constraints.md) — features Corpus Pins for the Recovered Plans, Documented Completeness Boundary
 
 Closes the first of two completeness gaps in the regressive planner: a solvable problem fails
 with `SearchExhausted` even though a valid plan exists. The woodcutter domain shows it. The

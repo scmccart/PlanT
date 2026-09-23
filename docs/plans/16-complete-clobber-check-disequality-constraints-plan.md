@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/16-complete-clobber-check-disequality-constraints.md`](../epics/16-complete-clobber-check-disequality-constraints.md)
 > **Design**: [`docs/designs/16-complete-clobber-check-disequality-constraints-design.md`](../designs/16-complete-clobber-check-disequality-constraints-design.md)
-> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/04-regressive-planner-plan.md`](04-regressive-planner-plan.md) (the clobber check), [`docs/plans/06-scenario-test-corpus-plan.md`](06-scenario-test-corpus-plan.md) (corpus coverage of the clobber check, and the `expect` grammar), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (the Rust planner's clobber check), [`docs/plans/14-regression-completeness-step-reuse-plan.md`](14-regression-completeness-step-reuse-plan.md) (its completeness-boundary text and the corpus pins that name Epic 16)
 
 ---
