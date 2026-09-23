@@ -323,11 +323,18 @@ boundary, not scope.** The design pins it, and a future epic can take it up.
   malformed on `schemaRejection`.
 - **Ordering invariance, checked by the runner.** Rust's default enumeration is hash-ordered, so a
   count could depend on candidate order and pass or fail by luck. For every scenario with a
-  `nodesExpanded` pin, both runners plan three times: with the default ordering, with an ordering
-  ascending in the canonical term order, and with that ordering reversed. All three must equal the
-  pin. A pin that fails this is a scenario bug, in the same sense as `FORMAT.md`'s existing rule
-  about ordering-sensitive scenarios. The plan-shape expectations (`steps`, `length`, cost) are
-  still checked only under the default ordering.
+  `nodesExpanded` pin, both runners plan under four kinds of candidate ordering: the default, the
+  canonical term order ascending, that order reversed, and **eight seeded shuffles** of the
+  candidate list. All must report the pinned count. A pin that fails this is a scenario bug, in the
+  same sense as `FORMAT.md`'s existing rule about ordering-sensitive scenarios. The plan-shape
+  expectations (`steps`, `length`, cost) are still checked only under the default ordering.
+- **The shuffle is reproducible by construction.** Each runner seeds its shuffles from the
+  scenario's own name, so a given scenario draws the same permutations on every run of that
+  runner, and a failure message names the seed and prints the permutation that disagreed. The
+  shuffle needs no cross-language agreement: each runner may use its own PRNG, because the
+  requirement is that the count holds under *every* ordering, so it is legitimate — and useful —
+  for the two languages to probe different permutations. `FORMAT.md` states that a pin means
+  "invariant under candidate ordering", not "invariant under this list of orderings".
 - **Which scenarios get a pin.** Every planner-running scenario whose count passes the
   invariance check. Where one does not pass, its description says so and it carries no pin. The
   pins record the post-epic counts from "What the spike measured", re-measured in both languages.
@@ -394,11 +401,13 @@ boundary, not scope.** The design pins it, and a future epic can take it up.
     - .NET: `PlannerClobberTests.Plan_ConservativeCase_…` and its mirrors in
       `PlannerSelectionTests` and `PlanValidateTests`.
 - **Differential fuzz (Rust, new, `#[ignore]` by default).** The spike's harness is committed as
-  `rust/crates/plant-planner/tests/differential_fuzz.rs`. It checks brute-force ground truth over
-  seeded random domains and asserts zero unsound plans. It runs in the implementation task and on
-  demand, not in CI. This is flagged as an addition beyond the epic's text: it is how the
-  soundness and no-regression claims were measured, and keeping it avoids losing it the way Epic
-  14's fuzz was lost.
+  `rust/crates/plant-planner/tests/differential_fuzz.rs` (user-approved, 2026-09-22, beyond the
+  epic's literal text). It generates seeded random domains, computes ground truth with a
+  brute-force forward search, and asserts zero unsound plans and no regression against a
+  conservative-probe build. `#[ignore]` keeps it out of `cargo test` and therefore out of CI; the
+  implementation task runs it explicitly, and its seeds and counts are recorded in ADR-0009.
+  Committing it is deliberate: Epic 14's equivalent fuzz was never committed and its 62,000-domain
+  result cannot be reproduced today.
 - **Performance.** Rust criterion and .NET BenchmarkDotNet, back-to-back in one session against
   the pre-change commit, per ADR-0009's ruling (Open Question 1).
 
@@ -492,12 +501,19 @@ grounds. The example becomes the `Act(?y)` case from this design.
 ##### Requirement: Optional node-count pin
 A scenario's `plan`, `failure`, or `alreadySatisfied` expectation MAY carry an integer
 `nodesExpanded`, and runners SHALL fail the scenario unless the planner reports exactly that count
-under the default, ascending, and descending candidate orderings.
+under every candidate ordering the runner tries: at minimum the default, the canonical order
+ascending, that order reversed, and eight shuffles seeded from the scenario's name.
 
 ###### Scenario: Ordering-sensitive pin rejected
 - GIVEN a scenario whose count differs under the reversed ordering
 - WHEN a runner executes it
 - THEN the scenario fails and the message names the ordering that disagreed
+
+###### Scenario: A failing shuffle is reproducible
+- GIVEN a scenario whose count differs under one seeded shuffle
+- WHEN a runner executes it
+- THEN the scenario fails and the message prints the seed and the permutation that disagreed, and
+  re-running the runner reproduces the same failure
 
 #### REMOVED Requirements
 
@@ -569,6 +585,6 @@ Records:
 
 | # | Question | Status |
 |---|----------|--------|
-| 1 | **Performance ruling.** The epic requires "no regression in the common case". Workloads that record no constraint are flat within noise. The multi-condition workload records constraints and costs about 13–19% more in Rust, all of it attributable to the branches that now survive. Proposed ruling for ADR-0009: no regression beyond noise on workloads that record no constraint, measured back-to-back in one session; on constraint-recording workloads, the extra cost is the price of the recovered branches, so it is measured and recorded in the ADR, not gated. The alternative is to hold those workloads to a fixed ceiling such as +25%. | Open |
-| 2 | **Invariance orderings.** The runner checks pins under default, ascending, and descending canonical order. Is that enough, or should it also use a seeded shuffle? Three fixed orderings keep runs deterministic. A shuffle catches more but makes a failure harder to reproduce. Proposed: three fixed orderings. | Open |
-| 3 | **The fuzz harness in the repo.** It is committed as an `#[ignore]` Rust test, which is beyond the epic's literal text. Keep it, or leave it out? Proposed: keep it. | Open |
+| 1 | **Performance ruling.** The epic requires "no regression in the common case". | **Resolved** (user, 2026-09-22): ADR-0009 gates workloads that record no constraint — no regression beyond noise, measured back-to-back in one session against the pre-change commit. On constraint-recording workloads the extra cost is the price of the recovered branches: measured and recorded in the ADR, not capped. The Rust multi-condition figure (13–19%) is the first such record. |
+| 2 | **Invariance orderings for `nodesExpanded` pins.** | **Resolved** (user, 2026-09-22): the three fixed orderings *plus* a seeded shuffle. A fixed seed is reproducible, so a shuffle costs nothing in diagnosability as long as the seed is deterministic and reported — see "The `nodesExpanded` expectation". |
+| 3 | **The fuzz harness in the repo.** | **Resolved** (user, 2026-09-22): commit it, as an opt-in Rust test excluded from CI. |
