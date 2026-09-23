@@ -198,7 +198,7 @@ invariance check. A pin may change only in a commit that explains the change.
   - Every scenario left without a pin says so in its description, with the ordering that
     disagreed.
 
-- [ ] **Task 5: The differential fuzz harness, committed and opt-in**
+- [x] **Task 5: The differential fuzz harness, committed and opt-in**
   Commit the spike's harness as `rust/crates/plant-planner/tests/differential_fuzz.rs`, marked
   `#[ignore]` so `cargo test` and CI skip it. It generates seeded random domains over constants
   `{a, b, c}`, computes ground truth by brute-force forward search up to 5 steps, and uses only the
