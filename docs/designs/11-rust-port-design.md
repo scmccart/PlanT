@@ -6,6 +6,7 @@
 > **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-design.md) — `Cost` and `CostError` rendering
 > **Date**: 2026-08-02
 > **Superseded in part by**: [`docs/designs/14-regression-completeness-step-reuse-design.md`](14-regression-completeness-step-reuse-design.md) — the Rust planner's regress move, condition selection, and options type
+> **Superseded in part by**: [`docs/designs/16-complete-clobber-check-disequality-constraints-design.md`](16-complete-clobber-check-disequality-constraints-design.md) — the Rust planner's clobber check
 
 ---
 

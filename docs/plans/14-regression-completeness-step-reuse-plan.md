@@ -4,6 +4,7 @@
 > **Design**: [`docs/designs/14-regression-completeness-step-reuse-design.md`](../designs/14-regression-completeness-step-reuse-design.md)
 > **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/04-regressive-planner-plan.md`](04-regressive-planner-plan.md) (the regress move's clobber inputs and condition selection), [`docs/plans/06-scenario-test-corpus-plan.md`](06-scenario-test-corpus-plan.md) (corpus coverage of regression completeness and the `options` grammar), [`docs/plans/11-rust-port-plan.md`](11-rust-port-plan.md) (the Rust planner's regress move and condition selection)
+> **Superseded in part by**: [`docs/plans/16-complete-clobber-check-disequality-constraints-plan.md`](16-complete-clobber-check-disequality-constraints-plan.md) — the completeness-boundary text and the corpus pins that name Epic 16
 
 ---
 
