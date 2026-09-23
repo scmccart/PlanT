@@ -1377,14 +1377,30 @@ enum ClobberProbe {
 
 // Probes `deleted` against `needed` under `theta`, discarding whatever substitution a successful
 // unification would produce — the probe never merges into the real search state, which is exactly
-// what keeps a clobber check from silently altering θ. `unify_facts` returns `Some(theta)`
-// unchanged (`Substitution`'s ADR-0006 walked-resolution equality) exactly when the two facts
-// already denote the same fact under `theta` with no further binding needed — the same
-// free-match-vs-binding-match test `enumerate_discharges` already relies on.
+// what keeps a clobber check from silently altering θ.
+//
+// "Already identical, no new binding needed" is tested by comparing binding COUNTS
+// (`unified.len() == theta.len()`) rather than full `Substitution` equality. This is sound only
+// because `unify_facts`/`unify_terms` (`plant_unification::unify`) never REBINDS an
+// already-bound variable — the only two call sites that ever extend the substitution are
+// `unify_terms`'s `(Term::Variable(var_a), _) => Some(theta.bind(var_a.clone(), walked_b))` and
+// its symmetric partner, and in both, `var_a`/`var_b` is the result of `theta.walk(..)` on that
+// side, which by construction (`walk`'s `while let Term::Variable(variable) = &current`) only
+// ever stops at an unbound variable or a constant — never at an already-bound one. So every call
+// either returns `theta` unchanged (the `Term::Variable(a), Term::Variable(b) if var_a == var_b`
+// arm, or the `Term::Constant` equal-values arm — both `Some(theta.clone())`) or `theta` extended
+// by exactly one binding of a variable `walk` just proved free. `unify_facts` threads this
+// argument-by-argument, so its result's binding count can only ever be `theta`'s own count plus
+// the number of arguments that added a fresh binding — never fewer, and never a rebinding of one
+// already there. `Substitution::len()` (`crates/plant-unification/src/substitution.rs`) counts
+// distinct bound variables, so an unchanged count after a successful unification is exactly "no
+// new binding was added" — the same fact `unified == *theta` established, at the cost of two
+// single-pass counts instead of `PartialEq`'s walked-resolution comparison (`eq_small`'s O(n²)
+// scan below `SMALL_CHAIN_THRESHOLD`, or `resolved_bindings`'s two `HashMap` builds above it).
 fn probe_clobber(deleted: &Fact, needed: &Fact, theta: &Substitution) -> ClobberProbe {
     match unify_facts(deleted, needed, theta) {
         None => ClobberProbe::NoClobber,
-        Some(unified) if unified == *theta => ClobberProbe::Prune,
+        Some(unified) if unified.len() == theta.len() => ClobberProbe::Prune,
         Some(_) => ClobberProbe::Constrain(Nogood {
             deleted: deleted.clone(),
             needed: needed.clone(),
@@ -1432,16 +1448,58 @@ fn probe_clobbers(
 // carries exactly the pending ones, in the same order, ready to become the child's `Nogoods` —
 // settled ones are silently dropped and never checked again on this branch (rule 3, monotonicity:
 // once two facts fail to unify, no further growth of θ can make them unify again).
+// Amendment, 2026-09-23 (branch review: duplicate nogoods) / design "Checking": a child's pending
+// list keeps at most one nogood per equivalence class, where two nogoods are equivalent under θ
+// when their facts walk to identical terms, `Deleted` with `Deleted` and `Needed` with `Needed`.
+// The earlier one in walk order is kept and every later equivalent one is dropped — without this,
+// a regress chain that survives under nogoods can re-record the same constraint (in different,
+// not-yet-walked variables) once per chain step, so the list grows quadratically with depth
+// (`C(k, 2)` pairs by step `k`); with it, the list grows linearly, since one nogood per
+// equivalence class can never exceed one per chain step.
+//
+// Representation: `seen` holds each KEPT pending nogood's two facts already walked through
+// `theta` (`Substitution::apply_fact`), and a later nogood is checked against it by walking
+// its own facts the same way and testing membership — cheap and correct because `apply_fact`
+// fully resolves every argument to its final term under `theta` (a constant, or the
+// representative unbound variable at the end of its chain), so two nogoods walk-equal here
+// exactly when the design's equivalence condition holds. Storing nogoods themselves in
+// already-walked form instead (skipping the extra `seen` set) was considered and rejected:
+// rule 3's soundness argument is that a nogood's own two facts, unwalked, denote a fixed pair
+// whose relationship to θ can only tighten as θ grows — pre-walking would freeze a stale
+// snapshot that a later, larger θ could no longer be checked against correctly at the next move.
+//
+// `seen` is a `HashSet`, not a `Vec` scanned with `contains`: `Fact` already implements `Hash`
+// (`crates/plant-unification/src/fact.rs`, hashing functor and args to match its structural
+// `PartialEq`/`Eq`), so `(Fact, Fact)` gets `Hash`/`Eq` for free from std's blanket tuple impls —
+// no new trait impl on a `plant_unification` type is needed. A `Vec`-scanned `seen` makes every
+// candidate's dedup check O(current pending length), so one `check_nogoods` call over a list of
+// length k costs O(k²) even though the list itself is now only O(k) long; `HashSet` lookup and
+// insertion are O(1) amortized, making the call O(k) again, matching the list it produces. The
+// dominant saving over the pre-amendment behavior is bounding the pending list to O(k) at all
+// (the amendment above) — this `HashSet` choice only removes a smaller, secondary O(k) factor
+// stacked on top of that, rather than being the main fix itself. Kept anyway: it is free,
+// correctness-preserving, and closes the O(k²)-per-call gap outright rather than leaving it as
+// an unexplained residual. Figures are recorded in ADR-0009, not here.
 fn check_nogoods(
     nogoods: impl IntoIterator<Item = Nogood>,
     theta: &Substitution,
 ) -> Option<Vec<Nogood>> {
     let mut pending = Vec::new();
+    let mut seen: HashSet<(Fact, Fact)> = HashSet::new();
     for nogood in nogoods {
         match probe_clobber(&nogood.deleted, &nogood.needed, theta) {
             ClobberProbe::Prune => return None,
             ClobberProbe::NoClobber => {}
-            ClobberProbe::Constrain(_) => pending.push(nogood),
+            ClobberProbe::Constrain(_) => {
+                let walked = (
+                    theta.apply_fact(&nogood.deleted),
+                    theta.apply_fact(&nogood.needed),
+                );
+                if !seen.insert(walked) {
+                    continue;
+                }
+                pending.push(nogood);
+            }
         }
     }
     Some(pending)
@@ -3499,6 +3557,214 @@ mod tests {
         assert_eq!(pending.len(), 1, "the settled nogood must be dropped");
         assert_eq!(pending[0].deleted, pending_source.deleted);
         assert_eq!(pending[0].needed, pending_source.needed);
+    }
+
+    #[test]
+    fn check_nogoods_drops_a_duplicate_but_keeps_a_non_equivalent_nogood() {
+        // Amendment, 2026-09-23 (branch review: duplicate nogoods): a child's pending list keeps
+        // at most one nogood per equivalence class — two nogoods are equivalent under θ when
+        // `Deleted` walks to the same term as `Deleted` and `Needed` walks to the same term as
+        // `Needed`. `?y` is aliased to `?x` here (`?y ↦ ?x`, `?x` itself still free), so
+        // `p(?x)`/`p(q)` and `p(?y)`/`p(q)` walk to the identical pair `(p(?x), p(q))` — a
+        // duplicate that must be dropped, keeping the FIRST (walk-order) occurrence. `p(?z)`/`p(q)`
+        // walks to `(p(?z), p(q))`, a different pair, and must survive untouched.
+        let a = match probe_clobber(
+            &fact("p", vec![vterm("x")]),
+            &fact("p", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let b_duplicate_of_a = match probe_clobber(
+            &fact("p", vec![vterm("y")]),
+            &fact("p", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let c_not_equivalent = match probe_clobber(
+            &fact("p", vec![vterm("z")]),
+            &fact("p", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+
+        // Alias `?y` to `?x`; `?x` and `?z` stay free and distinct.
+        let theta = unify_terms(&vterm("y"), &vterm("x"), &Substitution::EMPTY).unwrap();
+
+        let pending = check_nogoods(
+            [a.clone(), b_duplicate_of_a, c_not_equivalent.clone()],
+            &theta,
+        )
+        .expect("none of these are violated under this theta");
+
+        assert_eq!(
+            pending.len(),
+            2,
+            "the duplicate must be dropped, the first occurrence and the non-equivalent one kept"
+        );
+        assert_eq!(
+            pending[0].deleted, a.deleted,
+            "the FIRST occurrence is kept, not the second"
+        );
+        assert_eq!(pending[0].needed, a.needed);
+        assert_eq!(pending[1].deleted, c_not_equivalent.deleted);
+        assert_eq!(pending[1].needed, c_not_equivalent.needed);
+    }
+
+    #[test]
+    fn check_nogoods_keeps_every_nogood_when_none_are_equivalent() {
+        // Three pairwise non-equivalent nogoods (different predicates entirely) must all survive
+        // — the dedup must never drop a nogood that has no equivalent earlier in the list.
+        let make = |functor: &str, var_name: &str| match probe_clobber(
+            &fact(functor, vec![vterm(var_name)]),
+            &fact(functor, vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let nogoods = vec![make("p", "x"), make("r", "y"), make("s", "z")];
+
+        let pending = check_nogoods(nogoods.clone(), &Substitution::EMPTY)
+            .expect("none of these are violated under the empty theta");
+
+        assert_eq!(
+            pending.len(),
+            3,
+            "no two of these are equivalent, so none may be dropped"
+        );
+        for (kept, original) in pending.iter().zip(nogoods.iter()) {
+            assert_eq!(kept.deleted, original.deleted);
+            assert_eq!(kept.needed, original.needed);
+        }
+    }
+
+    // The branch-review chain domain (docs/designs/16-…-design.md's "Amendment, 2026-09-23
+    // (branch review: duplicate nogoods)"; corpus/Soundness/nogood-chain-stays-bounded.json):
+    // `S0` (no preconditions) adds `p2(a)` and `p0(b)`; `S2(?x)` needs `p0(?x)` and `p2(?z)`, adds
+    // `p2(?z)`, and deletes `p0(?z)` and `p2(?x)`. Regressing `p2(c)` through `S2` binds `?z ↦ c`
+    // and records `Nogood(p2(?x), p2(c))`; each further regress step through `S2` for the newly
+    // open `p0(?x)` deletes another `p2` fact and needs the still-open `p2(?x)` from the PREVIOUS
+    // step, so without the dedup the same constraint (once its variables are walked to the current
+    // step's fresh names) is re-recorded once per chain step, and the list grows as `C(k, 2)`. This
+    // domain is unsolvable, so the search never finds a plan; it is bounded by `MaxIterations`
+    // alone to keep the test itself bounded.
+    fn nogood_chain_schemas() -> SchemaSet {
+        let s0 = OperatorSchema::new(
+            "S0",
+            [],
+            [],
+            [fact("p2", vec![cterm("a")]), fact("p0", vec![cterm("b")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(2.0)));
+        let s2 = OperatorSchema::new(
+            "S2",
+            [var("x")],
+            [fact("p0", vec![vterm("x")]), fact("p2", vec![vterm("z")])],
+            [fact("p2", vec![vterm("z")])],
+            [fact("p0", vec![vterm("z")]), fact("p2", vec![vterm("x")])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(2.0)));
+        SchemaSet::create([s0, s2]).unwrap()
+    }
+
+    fn nogood_chain_state() -> State {
+        State::from_facts([
+            gfact("p0", &["b"]),
+            gfact("p0", &["c"]),
+            gfact("p2", &["b"]),
+        ])
+    }
+
+    #[test]
+    fn nogood_chain_pending_lists_stay_linear_not_quadratic_in_depth() {
+        // Reimplements the bare minimum of `plan`'s loop (as `run_resolve_move`/`run_regress_move`
+        // already do at smaller scale) so the test can read each popped node's own pending-nogood
+        // count via `Search::take_nogoods` — a diagnostic `plan`'s public return value does not
+        // expose. 60 pops is deep enough to separate a linear pending list from a quadratic one
+        // by a wide margin (see the assertions below) while keeping the test itself fast.
+        const POP_BOUND: u64 = 60;
+        let state = nogood_chain_state();
+        let schemas = nogood_chain_schemas();
+        let goal = Goal::of([fact("p2", vec![cterm("c")])]);
+        let options = PlannerOptions::default();
+        let tables = build_selection_tables(&state, &schemas);
+
+        let mut search = Search {
+            heap: BinaryHeap::new(),
+            sequence: 0,
+            nodes_expanded: 0,
+            plan_length_bound_pruned: false,
+            best_open: goal.conditions().to_vec(),
+            best_plan_length: 0,
+            best_h: f64::INFINITY,
+            best_f: f64::INFINITY,
+            nogood_ledger: HashMap::new(),
+        };
+        let root = SearchNode {
+            open: goal.conditions().to_vec(),
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: search.next_sequence(),
+        };
+        search.consider(root, options.heuristic(), &state);
+
+        let mut max_pending = 0usize;
+        let mut pops = 0u64;
+        while pops < POP_BOUND {
+            let Some(Reverse(entry)) = search.heap.pop() else {
+                break;
+            };
+            pops += 1;
+            let node = entry.node;
+            let node_nogoods = search.take_nogoods(node.sequence);
+            max_pending = max_pending.max(node_nogoods.len());
+            if node.open.is_empty() {
+                // This domain is unsolvable (no groundable solution exists), but a defensive
+                // bound keeps this test from ever looping past POP_BOUND regardless.
+                continue;
+            }
+            expand_node(
+                &node,
+                &state,
+                &schemas,
+                &options,
+                &tables,
+                &mut search,
+                &node_nogoods,
+            );
+        }
+
+        // Measured on this domain at POP_BOUND = 60 (re-run to confirm before writing this bound,
+        // not guessed): the largest pending list seen across the run is 58 — one nogood recorded
+        // per chain step, roughly, since each `S2` regress step re-derives what would otherwise be
+        // an equivalent constraint to the previous step's, and the dedup collapses it to the
+        // earlier occurrence. `max_pending <= POP_BOUND` pins that shape (linear, slope ~1) without
+        // being fragile to a harmless off-by-one shift in exactly which node holds the longest
+        // list. The real target this guards against is `C(POP_BOUND, 2)` = 1,770 — the pre-fix
+        // quadratic shape — so the second assertion checks `max_pending` is nowhere near that
+        // order of magnitude, not just under the loose linear ceiling.
+        assert!(
+            max_pending as u64 <= POP_BOUND,
+            "largest pending nogood list across {POP_BOUND} pops was {max_pending}, which is not \
+             linear in the pop count — dedup regressed back toward quadratic growth"
+        );
+        let quadratic_shape = POP_BOUND * (POP_BOUND - 1) / 2; // C(POP_BOUND, 2) = 1,770
+        assert!(
+            (max_pending as u64) * 4 < quadratic_shape,
+            "max_pending={max_pending} is too close to the quadratic shape C({POP_BOUND}, 2) = \
+             {quadratic_shape} for this to be confidently linear rather than quadratic"
+        );
     }
 
     // See `run_regress_move`'s doc comment: pairs each surviving child with its nogoods pulled

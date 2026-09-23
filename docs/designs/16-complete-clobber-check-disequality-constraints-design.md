@@ -236,6 +236,20 @@ These are the normative rules. `planner.md` gains them verbatim in substance.
 6. **No constraint, no change.** With an empty list, rule 2 is a no-op. A problem that never
    records a nogood expands the same nodes in the same order as today.
 
+**Amendment, 2026-09-23 (branch review: duplicate nogoods).** A child's pending list keeps at most
+one nogood per equivalence class. Two nogoods are equivalent under the child's substitution θ when
+their facts walk to identical terms under θ, `Deleted` with `Deleted` and `Needed` with `Needed`.
+Rule 2 therefore drops a pending nogood that is equivalent to one already kept earlier in walk
+order, and keeps the earlier one. This changes no result and no `nodesExpanded`. θ only grows,
+and a nogood's outcome under any extension of θ depends only on its facts walked under θ, so
+equivalent nogoods are violated, settled, or pending together. Without the rule, a regress chain
+that survives under nogoods can re-record the same constraint once per chain step, so the lists
+grow quadratically with depth. The branch review measured a two-schema unsolvable goal that
+exhausted after 2 nodes before this epic taking 61 s for 160 nodes in Rust, and effectively
+never returning under default options. With the rule, the lists grow linearly. A surviving chain
+can still make a search deeper than the conservative check did. `MaxIterations`, `Timeout`, and
+`MaxPlanLength` bound it, and ADR-0009 records the cost.
+
 ---
 
 ## Data Flow / Sequence

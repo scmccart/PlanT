@@ -624,18 +624,26 @@ public static class Planner
     //
     // Probes `deleted` against `needed` under `theta`, discarding whatever substitution a
     // successful unification would produce — the probe never merges into the real search state,
-    // which is exactly what keeps a clobber check from silently altering θ. `Unifier.Unify`
-    // returns a substitution structurally equal to `theta` (Substitution's ADR-0006
-    // walked-resolution equality) exactly when the two facts already denote the same fact under
-    // `theta` with no further binding needed — the same free-match-vs-binding-match test
-    // EnumerateDischarges already relies on.
+    // which is exactly what keeps a clobber check from silently altering θ.
+    //
+    // "Identical under theta" (no further binding needed) is tested as `unified.Count ==
+    // theta.Count` rather than full ADR-0006 structural equality — cheaper than walking every
+    // binding, and exact given two invariants read directly off this codebase: `Substitution.Bind`
+    // is called "only with an already-walked (unbound) variable" (its own doc comment), so every
+    // bind inserts a genuinely new dictionary key and Count strictly increases; and the Fact-level
+    // `Unifier.Unify` threads one `current` substitution through each argument pair, reassigning it
+    // to exactly what the term-level `Unify` returns — which is the SAME substitution reference,
+    // unmodified, whenever the two walked terms already match, and a freshly bound one otherwise.
+    // So `unified`'s Count can only exceed `theta`'s when at least one argument pair needed a new
+    // binding, and equals it exactly when none did — the same free-match-vs-binding-match test
+    // EnumerateDischarges already relies on, just read off Count instead of walking bindings.
     internal static ClobberProbe ProbeClobber(Fact deleted, Fact needed, Substitution theta)
     {
         var unified = Unifier.Unify(deleted, needed, theta);
         return unified switch
         {
             null => ClobberProbe.NoClobber.Instance,
-            _ when unified.Equals(theta) => ClobberProbe.Prune.Instance,
+            _ when unified.Count == theta.Count => ClobberProbe.Prune.Instance,
             _ => new ClobberProbe.Constrain(new Nogood(deleted, needed)),
         };
     }
@@ -681,9 +689,23 @@ public static class Planner
     // settled ones are silently dropped and never checked again on this branch (rule 3,
     // monotonicity: once two facts fail to unify, no further growth of θ can make them unify
     // again).
+    //
+    // Amendment (branch review, 2026-09-23; design "The constraint rules"): a child's pending list
+    // keeps at most one nogood per equivalence class. Two nogoods are equivalent under `theta` when
+    // `Deleted` walks to the same term as `Deleted` and `Needed` walks to the same term as `Needed`
+    // — `theta.Apply(fact)` (Substitution's own "full replacement" method) IS that walk, so
+    // structural Fact equality on the applied pair is the equivalence test. Only the first
+    // occurrence in walk order is kept; later equivalents are dropped, same as a settled nogood.
+    // Without this, a regress chain that survives under nogoods re-records the same constraint once
+    // per chain step and the pending list grows as C(k, 2) with chain depth k — the branch review's
+    // motivating regression. This changes no result and no nodesExpanded: θ only grows, and a
+    // nogood's outcome under any extension of θ depends only on its facts walked under θ, so
+    // equivalent nogoods are violated, settled, or pending together — keeping one of an equivalence
+    // class is exactly as constraining as keeping all of it.
     internal static ImmutableList<Nogood>? CheckNogoods(IEnumerable<Nogood> nogoods, Substitution theta)
     {
         var pending = ImmutableList.CreateBuilder<Nogood>();
+        var seen = new HashSet<(Fact Deleted, Fact Needed)>();
         foreach (var nogood in nogoods)
         {
             switch (ProbeClobber(nogood.Deleted, nogood.Needed, theta))
@@ -693,7 +715,11 @@ public static class Planner
                 case ClobberProbe.Prune:
                     return null;
                 case ClobberProbe.Constrain:
-                    pending.Add(nogood);
+                    if (seen.Add((theta.Apply(nogood.Deleted), theta.Apply(nogood.Needed))))
+                    {
+                        pending.Add(nogood);
+                    }
+
                     break;
             }
         }
