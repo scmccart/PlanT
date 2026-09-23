@@ -823,6 +823,7 @@ fn scenario_failure_expectation_ungrounded_schema_and_symbol_parsed_when_present
             failure_kind,
             ungrounded_schema,
             ungrounded_symbol,
+            nodes_expanded: _,
         } => {
             assert_eq!(failure_kind, PlanningFailureKind::UngroundPlanStep);
             assert_eq!(ungrounded_schema.as_deref(), Some("Explore"));
@@ -851,6 +852,7 @@ fn scenario_failure_expectation_ungrounded_fields_absent_yield_no_assertion() {
             failure_kind,
             ungrounded_schema,
             ungrounded_symbol,
+            nodes_expanded: _,
         } => {
             assert_eq!(failure_kind, PlanningFailureKind::UngroundPlanStep);
             assert_eq!(ungrounded_schema, None);
@@ -1024,6 +1026,7 @@ fn scenario_full_example_maps_facts_schemas_goal_options_and_expectation() {
             length,
             total_cost,
             max_total_cost,
+            nodes_expanded: _,
         } => {
             let steps = steps.expect("expected steps to be present");
             assert_eq!(

@@ -158,6 +158,10 @@ pub struct ExpectDto {
     pub ungrounded_schema: Option<String>,
     pub ungrounded_symbol: Option<String>,
     pub error_kinds: Option<Vec<Option<String>>>,
+    /// The optional node-count pin (`corpus/FORMAT.md`, "Optional node-count pin"). Legal only on
+    /// `plan` and `failure` expectations; [`crate::validate`] rejects it on `alreadySatisfied` and
+    /// `schemaRejection`, and rejects a negative value.
+    pub nodes_expanded: Option<i64>,
 }
 
 /// One fully parsed and validated scenario file: the domain to plan over (`initial_state`,
@@ -194,6 +198,9 @@ pub enum Expectation {
         total_cost: Option<Cost>,
         /// The maximum acceptable total cost, if pinned.
         max_total_cost: Option<Cost>,
+        /// The optional node-count pin, checked under all eleven orderings
+        /// `corpus/FORMAT.md`'s "Optional node-count pin" specifies.
+        nodes_expanded: Option<u64>,
     },
     /// The goal already holds in the initial state; the planner must return the empty plan.
     AlreadySatisfied,
@@ -209,6 +216,9 @@ pub enum Expectation {
         /// only meaningful (and only ever populated) alongside
         /// [`PlanningFailureKind::UngroundPlanStep`].
         ungrounded_symbol: Option<String>,
+        /// The optional node-count pin, checked under all eleven orderings
+        /// `corpus/FORMAT.md`'s "Optional node-count pin" specifies.
+        nodes_expanded: Option<u64>,
     },
     /// `SchemaSet::create` must fail, its errors carrying at least these
     /// [`SchemaValidationErrorKind`]s.

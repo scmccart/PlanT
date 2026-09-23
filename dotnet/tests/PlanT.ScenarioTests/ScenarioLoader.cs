@@ -410,11 +410,42 @@ internal static class ScenarioLoader
         return dto.Kind switch
         {
             "plan" => BuildExpectPlan(path, dto),
-            "alreadySatisfied" => new ExpectAlreadySatisfied(),
+            "alreadySatisfied" => BuildExpectAlreadySatisfied(path, dto),
             "failure" => BuildExpectFailure(path, dto),
             "schemaRejection" => BuildExpectSchemaRejection(path, dto),
             _ => throw new ScenarioLoadException(path, $"unknown expectation kind '{dto.Kind}'"),
         };
+    }
+
+    /// <summary>
+    /// <c>nodesExpanded</c> is malformed on <c>alreadySatisfied</c> (which already asserts zero
+    /// nodes by definition — the only value the field could legally carry there adds nothing) and
+    /// on <c>schemaRejection</c> (which never calls the planner at all) — corpus/FORMAT.md,
+    /// "Optional node-count pin".
+    /// </summary>
+    private static ExpectAlreadySatisfied BuildExpectAlreadySatisfied(string path, ExpectDto dto)
+    {
+        RejectNodesExpanded(path, "alreadySatisfied", dto.NodesExpanded);
+        return new ExpectAlreadySatisfied();
+    }
+
+    private static void RejectNodesExpanded(string path, string kind, int? nodesExpanded)
+    {
+        if (nodesExpanded is not null)
+        {
+            throw new ScenarioLoadException(
+                path, $"'nodesExpanded' is not meaningful alongside expect.kind '{kind}'");
+        }
+    }
+
+    private static int? ParseNonNegativeNodesExpanded(string path, int? nodesExpanded)
+    {
+        if (nodesExpanded is int value && value < 0)
+        {
+            throw new ScenarioLoadException(path, $"expect.nodesExpanded: {value} must be non-negative");
+        }
+
+        return nodesExpanded;
     }
 
     private static ExpectPlan BuildExpectPlan(string path, ExpectDto dto)
@@ -432,7 +463,9 @@ internal static class ScenarioLoader
                 path, "expect.kind 'plan' requires at least one of 'steps', 'length', 'totalCost', or 'maxTotalCost'");
         }
 
-        return new ExpectPlan(steps, dto.Length, totalCost, maxTotalCost);
+        var nodesExpanded = ParseNonNegativeNodesExpanded(path, dto.NodesExpanded);
+
+        return new ExpectPlan(steps, dto.Length, totalCost, maxTotalCost, nodesExpanded);
     }
 
     private static ExpectPlanningFailure BuildExpectFailure(string path, ExpectDto dto)
@@ -463,11 +496,15 @@ internal static class ScenarioLoader
                 "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside failureKind 'ungroundPlanStep'");
         }
 
-        return new ExpectPlanningFailure(failureKind, dto.UngroundedSchema, dto.UngroundedSymbol);
+        var nodesExpanded = ParseNonNegativeNodesExpanded(path, dto.NodesExpanded);
+
+        return new ExpectPlanningFailure(failureKind, dto.UngroundedSchema, dto.UngroundedSymbol, nodesExpanded);
     }
 
     private static ExpectSchemaRejection BuildExpectSchemaRejection(string path, ExpectDto dto)
     {
+        RejectNodesExpanded(path, "schemaRejection", dto.NodesExpanded);
+
         if (dto.ErrorKinds is null || dto.ErrorKinds.Length == 0)
         {
             throw new ScenarioLoadException(path, "expect.kind 'schemaRejection' requires a non-empty 'errorKinds'");
@@ -686,5 +723,15 @@ internal static class ScenarioLoader
         public string? UngroundedSymbol { get; set; }
 
         public string?[]? ErrorKinds { get; set; }
+
+        /// <summary>
+        /// The optional node-count pin (corpus/FORMAT.md, "Optional node-count pin"). Legal only
+        /// on <c>plan</c> and <c>failure</c> expectations; <see cref="BuildExpectation"/> rejects
+        /// it on <c>alreadySatisfied</c> and <c>schemaRejection</c>, and rejects a negative value.
+        /// A non-integer JSON value (e.g. <c>4.5</c>) fails to deserialize into this <c>int?</c>
+        /// field, surfacing as a "malformed JSON" <see cref="ScenarioLoadException"/> exactly like
+        /// the existing <see cref="Length"/> field.
+        /// </summary>
+        public int? NodesExpanded { get; set; }
     }
 }

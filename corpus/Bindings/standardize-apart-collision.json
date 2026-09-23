@@ -9,5 +9,5 @@
   ],
   "goal": ["processed(partA)", "processed(partB)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "length": 2, "totalCost": 2 }
+  "expect": { "kind": "plan", "length": 2, "totalCost": 2, "nodesExpanded": 7 }
 }

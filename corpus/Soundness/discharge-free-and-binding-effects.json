@@ -8,5 +8,5 @@
   ],
   "goal": ["selectedFact", "p(a)", "d(c)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "steps": ["Act(a)"], "totalCost": 1 }
+  "expect": { "kind": "plan", "steps": ["Act(a)"], "totalCost": 1, "nodesExpanded": 3 }
 }

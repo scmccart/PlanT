@@ -10,5 +10,5 @@
   ],
   "goal": ["log(?g)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "length": 1, "totalCost": 5 }
+  "expect": { "kind": "plan", "length": 1, "totalCost": 5, "nodesExpanded": 3 }
 }

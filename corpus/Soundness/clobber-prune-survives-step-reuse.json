@@ -18,5 +18,5 @@
   ],
   "goal": ["hasFirewood", "mature(tree7)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 2 }
 }

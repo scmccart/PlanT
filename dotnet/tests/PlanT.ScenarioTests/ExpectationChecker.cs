@@ -47,6 +47,15 @@ internal static class ExpectationChecker
 
         ReportNodesExpanded(scenarioLabel, planResult);
 
+        // Captured before planResult's success/failure branches are inspected below: the
+        // "default" ordering case is this very run, so the invariance check (when a
+        // nodesExpanded pin is present) re-plans under the other ten orderings only — eleven
+        // planning runs total per pinned scenario, matching the design's "The cost is eleven
+        // planning runs per pinned scenario", not twelve.
+        var defaultNodesExpanded = planResult.IsSuccess
+            ? planResult.Value.Diagnostics.NodesExpanded
+            : planResult.Error.Diagnostics.NodesExpanded;
+
         switch (scenario.Expectation)
         {
             case ExpectAlreadySatisfied:
@@ -54,14 +63,52 @@ internal static class ExpectationChecker
                 break;
             case ExpectPlanningFailure expectFailure:
                 CheckPlanningFailure(scenarioLabel, expectFailure, planResult);
+                if (expectFailure.NodesExpanded is int expectedFailureNodes)
+                {
+                    CheckNodesExpandedInvariant(
+                        scenarioLabel, scenario, schemaResult.Value, expectedFailureNodes, defaultNodesExpanded);
+                }
+
                 break;
             case ExpectPlan expectPlan:
                 CheckPlan(scenarioLabel, expectPlan, planResult, scenario);
+                if (expectPlan.NodesExpanded is int expectedPlanNodes)
+                {
+                    CheckNodesExpandedInvariant(
+                        scenarioLabel, scenario, schemaResult.Value, expectedPlanNodes, defaultNodesExpanded);
+                }
+
                 break;
             default:
                 throw new NotSupportedException(
                     $"Scenario '{scenarioLabel}': unknown expectation type '{scenario.Expectation.GetType()}'.");
         }
+    }
+
+    /// <summary>
+    /// Checks a <c>nodesExpanded</c> pin under all eleven orderings corpus/FORMAT.md's "Optional
+    /// node-count pin" specifies (the default, canonical ascending, canonical reversed, and eight
+    /// seeded shuffles) — a scenario whose pinned count depends on candidate order is a scenario
+    /// bug, caught here rather than left to luck (design "The <c>nodesExpanded</c> expectation").
+    /// <paramref name="defaultNodesExpanded"/> is the count <see cref="Check"/> already measured
+    /// for the default ordering, reused here instead of re-planning under it a second time.
+    /// </summary>
+    private static void CheckNodesExpandedInvariant(
+        string scenarioLabel, Scenario scenario, SchemaSet schemas, int expected, int defaultNodesExpanded)
+    {
+        var cases = NodesExpandedInvariance.BuildCases(scenario.InitialState.Facts, scenario.Name);
+
+        NodesExpandedInvariance.CheckAllOrderings(scenarioLabel, expected, cases, @case =>
+        {
+            if (@case.Ordering is null)
+            {
+                return defaultNodesExpanded;
+            }
+
+            var options = scenario.Options with { CandidateOrdering = @case.Ordering };
+            var result = Planner.Plan(scenario.InitialState, schemas, scenario.Goal, options);
+            return result.IsSuccess ? result.Value.Diagnostics.NodesExpanded : result.Error.Diagnostics.NodesExpanded;
+        });
     }
 
     /// <summary>

@@ -11,5 +11,5 @@
   ],
   "goal": ["r", "q", "t(?g0)"],
   "options": { "maxIterations": 3000, "maxPlanLength": 6 },
-  "expect": { "kind": "failure", "failureKind": "ungroundPlanStep" }
+  "expect": { "kind": "failure", "failureKind": "ungroundPlanStep", "nodesExpanded": 15 }
 }

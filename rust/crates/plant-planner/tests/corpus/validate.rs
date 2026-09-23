@@ -471,14 +471,38 @@ fn build_expectation(path: &str, dto: Option<ExpectDto>) -> Result<Expectation, 
 
     match dto.kind.as_deref().unwrap_or_default() {
         "plan" => build_expect_plan(path, dto),
-        "alreadySatisfied" => Ok(Expectation::AlreadySatisfied),
+        "alreadySatisfied" => {
+            reject_nodes_expanded(path, "alreadySatisfied", dto.nodes_expanded)?;
+            Ok(Expectation::AlreadySatisfied)
+        }
         "failure" => build_expect_failure(path, &dto),
-        "schemaRejection" => build_expect_schema_rejection(path, dto),
+        "schemaRejection" => {
+            reject_nodes_expanded(path, "schemaRejection", dto.nodes_expanded)?;
+            build_expect_schema_rejection(path, dto)
+        }
         other => Err(ScenarioLoadError::new(
             path,
             format!("unknown expectation kind '{other}'"),
         )),
     }
+}
+
+/// `nodesExpanded` is malformed on `alreadySatisfied` (which already asserts zero nodes by
+/// definition — the only value the field could legally carry there adds nothing) and on
+/// `schemaRejection` (which never calls the planner at all) — `corpus/FORMAT.md`, "Optional
+/// node-count pin".
+fn reject_nodes_expanded(
+    path: &str,
+    kind: &str,
+    nodes_expanded: Option<i64>,
+) -> Result<(), ScenarioLoadError> {
+    if nodes_expanded.is_some() {
+        return Err(ScenarioLoadError::new(
+            path,
+            format!("'nodesExpanded' is not meaningful alongside expect.kind '{kind}'"),
+        ));
+    }
+    Ok(())
 }
 
 fn build_expect_plan(path: &str, dto: ExpectDto) -> Result<Expectation, ScenarioLoadError> {
@@ -497,6 +521,10 @@ fn build_expect_plan(path: &str, dto: ExpectDto) -> Result<Expectation, Scenario
         .length
         .map(|value| non_negative_usize(path, "expect.length", value))
         .transpose()?;
+    let nodes_expanded = dto
+        .nodes_expanded
+        .map(|value| non_negative_u64(path, "expect.nodesExpanded", value))
+        .transpose()?;
 
     if steps.is_none() && length.is_none() && total_cost.is_none() && max_total_cost.is_none() {
         return Err(ScenarioLoadError::new(
@@ -510,6 +538,7 @@ fn build_expect_plan(path: &str, dto: ExpectDto) -> Result<Expectation, Scenario
         length,
         total_cost,
         max_total_cost,
+        nodes_expanded,
     })
 }
 
@@ -551,10 +580,16 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         ));
     }
 
+    let nodes_expanded = dto
+        .nodes_expanded
+        .map(|value| non_negative_u64(path, "expect.nodesExpanded", value))
+        .transpose()?;
+
     Ok(Expectation::Failure {
         failure_kind,
         ungrounded_schema: dto.ungrounded_schema.clone(),
         ungrounded_symbol: dto.ungrounded_symbol.clone(),
+        nodes_expanded,
     })
 }
 

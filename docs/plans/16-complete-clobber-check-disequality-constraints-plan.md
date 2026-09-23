@@ -92,7 +92,7 @@ invariance check. A pin may change only in a commit that explains the change.
     and Rust.
   - No code, test, or corpus file changes.
 
-- [ ] **Task 2: The `nodesExpanded` expectation, both runners, and pre-change pins**
+- [x] **Task 2: The `nodesExpanded` expectation, both runners, and pre-change pins**
   Add the optional `nodesExpanded` field to `corpus/FORMAT.md` and to both runners' `Expectation`
   models, on `plan` and `failure` expectations only. Implement the eleven orderings from the
   design's "The `nodesExpanded` expectation": the default, canonical order ascending, that order

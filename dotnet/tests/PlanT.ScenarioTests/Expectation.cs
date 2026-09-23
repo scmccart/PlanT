@@ -32,7 +32,8 @@ internal sealed record ExpectPlan(
     ImmutableArray<GroundFact>? Steps,
     int? Length,
     Cost? TotalCost,
-    Cost? MaxTotalCost) : Expectation;
+    Cost? MaxTotalCost,
+    int? NodesExpanded = null) : Expectation;
 
 /// <summary>The goal already holds in the initial state: the planner must return the empty plan.</summary>
 internal sealed record ExpectAlreadySatisfied : Expectation;
@@ -44,7 +45,10 @@ internal sealed record ExpectAlreadySatisfied : Expectation;
 /// ever populated by the loader, alongside <see cref="PlanningFailureKind.UngroundPlanStep"/>.
 /// </summary>
 internal sealed record ExpectPlanningFailure(
-    PlanningFailureKind FailureKind, string? UngroundedSchema = null, string? UngroundedSymbol = null) : Expectation;
+    PlanningFailureKind FailureKind,
+    string? UngroundedSchema = null,
+    string? UngroundedSymbol = null,
+    int? NodesExpanded = null) : Expectation;
 
 /// <summary>
 /// <see cref="SchemaSet.Create"/> must fail, its errors carrying at least these

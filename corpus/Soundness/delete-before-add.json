@@ -7,5 +7,5 @@
   ],
   "goal": ["permitValid"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "steps": ["RenewPermit"], "totalCost": 3 }
+  "expect": { "kind": "plan", "steps": ["RenewPermit"], "totalCost": 3, "nodesExpanded": 3 }
 }

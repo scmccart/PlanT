@@ -22,7 +22,7 @@ mod corpus;
 
 use std::path::{Path, PathBuf};
 
-use corpus::validate::load_scenario_file;
+use corpus::validate::{load_scenario_file, load_scenario_str};
 
 /// Mirrors `corpus_runner.rs::collect_scenario_files_into`: walks `dir` recursively, collecting
 /// every `*.json` file without inspecting its contents.
@@ -181,5 +181,101 @@ fn a_malformed_file_alongside_valid_files_is_individually_enumerated_and_fails()
     assert!(
         load_scenario_file(&bad_path).is_err(),
         "the malformed file must fail on its own, regardless of its well-formed sibling"
+    );
+}
+
+// ============================================================================
+// Task 16, Task 2: nodesExpanded loader rejection (corpus/FORMAT.md, "Optional node-count pin")
+// ============================================================================
+
+// `nodesExpanded` deserializes as `Option<i64>` (`model::ExpectDto::nodes_expanded`), so a
+// non-integer JSON value (`4.5`) is rejected at the serde layer itself — a type-shape rejection,
+// not a custom validation rule — exactly like the existing `length`/`maxIterations` fields.
+#[test]
+fn non_integer_nodes_expanded_is_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "plan", "length": 0, "nodesExpanded": 4.5 }
+    }
+    "#;
+
+    let result = load_scenario_str("t.json", "t", json);
+    assert!(
+        result.is_err(),
+        "expected a non-integer nodesExpanded to fail loading, got {result:?}"
+    );
+}
+
+#[test]
+fn negative_nodes_expanded_is_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "plan", "length": 0, "nodesExpanded": -1 }
+    }
+    "#;
+
+    let result = load_scenario_str("t.json", "t", json);
+    let message = result
+        .expect_err("expected a negative nodesExpanded to fail loading")
+        .to_string();
+    assert!(
+        message.contains("must be non-negative"),
+        "expected the rejection to name the non-negative rule, got: {message}"
+    );
+}
+
+#[test]
+fn nodes_expanded_on_already_satisfied_is_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "alreadySatisfied", "nodesExpanded": 0 }
+    }
+    "#;
+
+    let result = load_scenario_str("t.json", "t", json);
+    let message = result
+        .expect_err("expected nodesExpanded on an alreadySatisfied expectation to fail loading")
+        .to_string();
+    assert!(
+        message.contains("not meaningful alongside expect.kind 'alreadySatisfied'"),
+        "expected the rejection to name the offending expectation kind, got: {message}"
+    );
+}
+
+#[test]
+fn nodes_expanded_on_schema_rejection_is_rejected() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": {
+        "kind": "schemaRejection",
+        "errorKinds": ["unboundEffectVariable"],
+        "nodesExpanded": 3
+      }
+    }
+    "#;
+
+    let result = load_scenario_str("t.json", "t", json);
+    let message = result
+        .expect_err("expected nodesExpanded on a schemaRejection expectation to fail loading")
+        .to_string();
+    assert!(
+        message.contains("not meaningful alongside expect.kind 'schemaRejection'"),
+        "expected the rejection to name the offending expectation kind, got: {message}"
     );
 }

@@ -15,5 +15,5 @@
   ],
   "goal": ["on(a, b)", "on(b, c)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "length": 3, "totalCost": 3 }
+  "expect": { "kind": "plan", "length": 3, "totalCost": 3, "nodesExpanded": 12 }
 }

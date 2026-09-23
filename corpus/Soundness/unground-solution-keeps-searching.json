@@ -15,6 +15,7 @@
   "expect": {
     "kind": "plan",
     "steps": ["VisitKnown(a)"],
-    "totalCost": 5
+    "totalCost": 5,
+    "nodesExpanded": 5
   }
 }
