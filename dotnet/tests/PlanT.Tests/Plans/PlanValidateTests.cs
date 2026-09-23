@@ -69,10 +69,12 @@ public class PlanValidateTests
         // "dayIsSunny" is a bystander fact: present in s0, named in the goal, but touched by no
         // schema's precondition/add/delete list at all. That is deliberate — a goal condition
         // sharing a predicate with a schema's delete list (e.g. mature/1, which ChopLog deletes
-        // generically as mature(?tree)) would make the clobber check conservatively reject the
-        // regress branch entirely (an unbound ?tree unifies with anything), so no plan would ever
-        // be found for such a goal. A condition wholly unrelated to every schema is what isolates
-        // "the goal itself drifted" from "the clobber check would have refused this plan".
+        // generically as mature(?tree)) would entangle the returned plan's shape with the clobber
+        // check's constraint machinery (ADR-0009): the regress branch would survive under a
+        // Nogood rather than being rejected outright, but which tree the search settles on, and
+        // therefore which plan Validate is exercised against, would then depend on that
+        // machinery too. A condition wholly unrelated to every schema is what isolates "the goal
+        // itself drifted" from "the clobber check shaped this plan".
         var initialState = FirewoodDomain.InitialState.Add(new GroundFact("dayIsSunny"));
         var goal = Goal.Of(new Fact("hasFirewood"), new Fact("dayIsSunny"));
         var plan = PlanFirewood(initialState, goal);

@@ -121,7 +121,7 @@ invariance check. A pin may change only in a commit that explains the change.
   - Every pin added equals the Task 1 baseline for that scenario, in both languages.
   - No production file changes.
 
-- [ ] **Task 3: The complete clobber check in Rust and .NET, with the flipped and moved pins**
+- [x] **Task 3: The complete clobber check in Rust and .NET, with the flipped and moved pins**
   Implement the design's constraint rules 1–6 in `rust/crates/plant-planner/src/planner.rs` and
   `dotnet/src/PlanT/Planning`. Add `Nogood` (a private fact pair) and the three-way `ClobberProbe`.
   `SearchNode` carries `Nogoods`, and the root starts empty. The resolve move checks the parent's

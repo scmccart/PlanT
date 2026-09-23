@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 
 using PlanT.Goals;
@@ -6,6 +7,7 @@ using PlanT.Planning;
 using PlanT.States;
 using PlanT.Terms;
 using PlanT.Tests.Fixtures;
+using PlanT.Unification;
 
 using Xunit;
 
@@ -80,22 +82,27 @@ public class PlannerClobberTests
     [Fact]
     public void Plan_ConservativeCase_DeleteEffectMerelyUnifiableWithNeededCondition_IsStillPruned()
     {
-        // AchieveDone(x)'s delete effect tag(x) has x completely unbound at regress time — no
-        // precondition ever constrains its value against the goal. The clobber probe
-        // unify(tag(x), tag(oak3), θ') always succeeds (an unbound variable unifies with
-        // anything), even though a complete algorithm tracking disequality could, in principle,
-        // leave x free to bind to something other than oak3 and avoid the conflict. Design
-        // decision 4 / docs/designs/planner.md's "Clobber Check" section: prune-on-unifiable is
-        // sound but conservative, and this pins that documented conservatism as intended behavior
-        // rather than a bug to later "fix".
+        // Mirrors corpus/Soundness/clobber-conservative-prune.json (ADR-0009;
+        // docs/designs/planner.md's "The Clobber Check", "Violated at resolve"): AchieveDone(?x)'s
+        // delete effect tag(?x) has x completely unbound at regress time — no precondition ever
+        // constrains its value against the goal. Under the complete check the probe
+        // unify(tag(?x), tag(oak3)) merely unifies — it does not force the branch to prune
+        // outright — and the search records Nogood(tag(?x), tag(oak3)) and lets the branch
+        // survive. But taggable(?x) has exactly one candidate, taggable(oak3), so the only resolve
+        // for it binds ?x ↦ oak3, which makes the nogood's two facts identical (tag(oak3) and
+        // tag(oak3)) — rule 2 catches this VIOLATION and the child carrying that binding is not
+        // pushed. The name is kept (this test still pins the case that used to demonstrate the
+        // conservative check's prune-on-unifiable rule) even though the mechanism it now
+        // demonstrates is constraint enforcement, not conservatism: the outcome is the same
+        // SearchExhausted, but for a different, sounder reason.
         //
         // The precondition taggable(?x) exists solely to make ?x bindable under ADR-0005's
-        // bindable-parameter rule — without it, SchemaSet.Create would reject the schema outright
-        // (?x appears in no precondition and no add effect) and the test would never reach the
-        // clobber check it's meant to pin. taggable(oak3) must stay in the initial state so that
-        // precondition is satisfiable: if it weren't, the search would exhaust for that reason
-        // alone, and this test would still pass even with the clobber check removed — silently
-        // pinning nothing.
+        // bindable-parameter rule and to supply that single forcing resolve — without it,
+        // SchemaSet.Create would reject the schema outright (?x appears in no precondition and no
+        // add effect) and the test would never reach the clobber check it's meant to pin.
+        // taggable(oak3) must stay in the initial state so that precondition is satisfiable: if it
+        // weren't, the search would exhaust for that reason alone, and this test would still pass
+        // even with the clobber check removed entirely — silently pinning nothing.
         var achieveDone = new OperatorSchema(
             "AchieveDone",
             parameters: [new Variable("x")],
@@ -176,5 +183,234 @@ public class PlannerClobberTests
         {
             Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
         }
+    }
+
+    // --- the complete clobber check (ADR-0009; docs/designs/planner.md's "The Clobber Check") ---
+    // unit tests for the probe, rule 2's checking, and the invariants Task 3's Done criteria name
+    // directly: the probe's three outcomes on zero-, one-, and two-argument facts; rule 2's three
+    // outcomes including a var-var nogood; settled nogoods dropped from the child; a violated
+    // child consuming no sequence number (both moves); and the pending-at-solution assertion.
+
+    [Fact]
+    public void ProbeClobber_ZeroArgumentFacts_AllThreeOutcomes()
+    {
+        // Zero-argument facts: unification never needs a binding, so "unifies but not identical"
+        // (Constrain) is unreachable here — only NoClobber (different functor) and Prune (same
+        // functor) are possible.
+        var theta = Substitution.Empty;
+
+        Assert.IsType<ClobberProbe.NoClobber>(Planner.ProbeClobber(new Fact("d"), new Fact("e"), theta));
+        Assert.IsType<ClobberProbe.Prune>(Planner.ProbeClobber(new Fact("d"), new Fact("d"), theta));
+    }
+
+    [Fact]
+    public void ProbeClobber_OneArgumentFacts_AllThreeOutcomes()
+    {
+        var theta = Substitution.Empty;
+
+        // NoClobber: the two constants can never be the same fact.
+        Assert.IsType<ClobberProbe.NoClobber>(
+            Planner.ProbeClobber(new Fact("d", Constant.Of("a")), new Fact("d", Constant.Of("b")), theta));
+
+        // Prune: already the same fact, no binding needed.
+        Assert.IsType<ClobberProbe.Prune>(
+            Planner.ProbeClobber(new Fact("d", Constant.Of("a")), new Fact("d", Constant.Of("a")), theta));
+
+        // Constrain: unifiable only by binding the still-free ?x.
+        var outcome = Assert.IsType<ClobberProbe.Constrain>(
+            Planner.ProbeClobber(new Fact("d", new Variable("x")), new Fact("d", Constant.Of("a")), theta));
+        Assert.Equal(new Fact("d", new Variable("x")), outcome.Nogood.Deleted);
+        Assert.Equal(new Fact("d", Constant.Of("a")), outcome.Nogood.Needed);
+    }
+
+    [Fact]
+    public void ProbeClobber_TwoArgumentFacts_AllThreeOutcomes()
+    {
+        var theta = Substitution.Empty;
+
+        // NoClobber: the second argument can never be the same constant.
+        Assert.IsType<ClobberProbe.NoClobber>(
+            Planner.ProbeClobber(
+                new Fact("p", Constant.Of("a"), Constant.Of("b")),
+                new Fact("p", Constant.Of("a"), Constant.Of("c")),
+                theta));
+
+        // Prune: already the same fact in both arguments.
+        Assert.IsType<ClobberProbe.Prune>(
+            Planner.ProbeClobber(
+                new Fact("p", Constant.Of("a"), Constant.Of("b")),
+                new Fact("p", Constant.Of("a"), Constant.Of("b")),
+                theta));
+
+        // Constrain: unifiable only by binding both ?x and ?y — the design's multi-argument case
+        // (link(a, b) / link(a, c) / Cut(?x, ?y)): a genuine multi-argument clobber must forbid
+        // the WHOLE unifier, not two separate per-argument disequalities, or it would over-prune
+        // Cut(a, c).
+        Assert.IsType<ClobberProbe.Constrain>(
+            Planner.ProbeClobber(
+                new Fact("p", new Variable("x"), new Variable("y")),
+                new Fact("p", Constant.Of("a"), Constant.Of("b")),
+                theta));
+    }
+
+    [Fact]
+    public void CheckNogoods_VarVarNogood_IsViolatedByALaterBindingThatAliasesThem()
+    {
+        // p(?a) vs p(?b) unify only by aliasing ?a and ?b to each other — under the empty
+        // substitution that is a Constrain, not a Prune, because no binding is forced YET.
+        var outcome = Assert.IsType<ClobberProbe.Constrain>(
+            Planner.ProbeClobber(new Fact("p", new Variable("a")), new Fact("p", new Variable("b")), Substitution.Empty));
+        var nogood = outcome.Nogood;
+
+        // Settled: a substitution binding both to DIFFERENT ground constants can never alias them.
+        var settledTheta = Unifier.Unify(new Variable("a"), Constant.Of("x"), Substitution.Empty)!;
+        settledTheta = Unifier.Unify(new Variable("b"), Constant.Of("y"), settledTheta)!;
+        var settled = Planner.CheckNogoods([nogood], settledTheta);
+        Assert.NotNull(settled);
+        Assert.Empty(settled);
+
+        // Pending: a substitution that leaves both free still carries the nogood.
+        var pending = Planner.CheckNogoods([nogood], Substitution.Empty);
+        Assert.NotNull(pending);
+        Assert.Single(pending);
+
+        // Violated: a later binding ?a ↦ ?b makes p(?a) and p(?b) walk to the same term.
+        var violatingTheta = Unifier.Unify(new Variable("a"), new Variable("b"), Substitution.Empty)!;
+        Assert.Null(Planner.CheckNogoods([nogood], violatingTheta));
+    }
+
+    [Fact]
+    public void CheckNogoods_DropsASettledNogoodButKeepsAPendingOne()
+    {
+        // Two nogoods on the same list: one settles (its two facts can never unify again once ?x
+        // is ground), one stays pending (its variable is still free). Only the pending one should
+        // survive in the returned list, in order.
+        var settledSource = Assert.IsType<ClobberProbe.Constrain>(
+            Planner.ProbeClobber(new Fact("d", new Variable("x")), new Fact("d", Constant.Of("q")), Substitution.Empty)).Nogood;
+        var pendingSource = Assert.IsType<ClobberProbe.Constrain>(
+            Planner.ProbeClobber(new Fact("e", new Variable("y")), new Fact("e", Constant.Of("r")), Substitution.Empty)).Nogood;
+
+        // Bind ?x to something other than q, which settles the first nogood; leave ?y free, which
+        // keeps the second pending.
+        var theta = Unifier.Unify(new Variable("x"), Constant.Of("not-q"), Substitution.Empty)!;
+
+        var pending = Planner.CheckNogoods([settledSource, pendingSource], theta);
+        Assert.NotNull(pending);
+        var single = Assert.Single(pending);
+        Assert.Equal(pendingSource, single);
+    }
+
+    private static List<SearchNode> RunResolveMove(
+        SearchNode node,
+        Fact condition,
+        ImmutableList<Fact> openWithoutCondition,
+        State initialState,
+        PlannerOptions? options = null)
+    {
+        var children = new List<SearchNode>();
+        var sequence = 0L;
+        Planner.ResolveMove(
+            node,
+            condition,
+            openWithoutCondition,
+            initialState,
+            options ?? new PlannerOptions(),
+            candidate => children.Add(candidate with { Sequence = sequence++ }));
+        return children;
+    }
+
+    private static List<SearchNode> RunRegressMove(
+        SearchNode node,
+        Fact condition,
+        ImmutableList<Fact> openWithoutCondition,
+        State initialState,
+        SchemaSet schemas,
+        PlannerOptions? options = null)
+    {
+        var children = new List<SearchNode>();
+        var sequence = 0L;
+        Planner.RegressMove(
+            node,
+            condition,
+            openWithoutCondition,
+            initialState,
+            schemas,
+            options ?? new PlannerOptions(),
+            reportPlanLengthBoundPruned: static () => { },
+            candidate => children.Add(candidate with { Sequence = sequence++ }));
+        return children;
+    }
+
+    [Fact]
+    public void AViolatedResolveChild_ConsumesNoSequenceNumber()
+    {
+        // Node carries a nogood d(?x) ≠ d(a), as a prior regress move would have recorded it.
+        // Resolving d(?x) against three candidates in a fixed order — d(a) (violates: identical
+        // to the nogood), d(b), d(c) (both settle it) — must push exactly two children, and their
+        // sequence numbers must be consecutive from the starting counter with no gap for the
+        // skipped, violated candidate.
+        var nogood = Assert.IsType<ClobberProbe.Constrain>(
+            Planner.ProbeClobber(new Fact("d", new Variable("x")), new Fact("d", Constant.Of("a")), Substitution.Empty)).Nogood;
+        var node = new SearchNode(
+            Open: ImmutableList.Create(new Fact("d", new Variable("x"))),
+            Protected: ImmutableList<Fact>.Empty,
+            Theta: Substitution.Empty,
+            Plan: ImmutableList<OperatorSchema>.Empty,
+            Nogoods: ImmutableList.Create(nogood),
+            G: 0,
+            Sequence: 0);
+        var condition = new Fact("d", new Variable("x"));
+        var openWithoutCondition = ImmutableList<Fact>.Empty;
+        var initialState = State.From([
+            new GroundFact("d", Constant.Of("a")),
+            new GroundFact("d", Constant.Of("b")),
+            new GroundFact("d", Constant.Of("c")),
+        ]);
+        var ascendingByDisplay = Comparer<GroundFact>.Create(
+            static (a, b) => string.CompareOrdinal(a.ToString(), b.ToString()));
+        var options = new PlannerOptions { CandidateOrdering = ascendingByDisplay };
+
+        var children = RunResolveMove(node, condition, openWithoutCondition, initialState, options);
+
+        Assert.Equal(2, children.Count);
+        Assert.Equal([0L, 1L], children.Select(static child => child.Sequence));
+        // Both surviving children settled the nogood (bound ?x to something other than a), so
+        // neither carries it forward.
+        Assert.All(children, static child => Assert.Empty(child.Nogoods));
+    }
+
+    [Fact]
+    public void AViolatedRegressChild_AlsoConsumesNoSequenceNumber()
+    {
+        // Mirror of the resolve-side test above, but for RegressMove's own check (design
+        // "Expanding a node" step 3.2): the branch's post-discharge θ″ already forces a parent
+        // nogood to be identical, so the regressed child must not be pushed and must not consume a
+        // sequence number either. Act (no preconditions) always matches; only the parent's own
+        // already-identical nogood decides whether it violates.
+        var actGroundSchema = new OperatorSchema(
+            "Act", parameters: [], preconditions: [], addList: [new Fact("achieved")], deleteList: [],
+            cost: new StaticCost(new Cost(1)));
+
+        // Parent already carries a nogood that is identical under the EMPTY substitution
+        // (d(a) vs d(a)) — an already-violated nogood is not realistic output of rule 1 (a Prune
+        // never becomes a Nogood), but rule 2 must treat it as such wherever it is found, which is
+        // exactly what this test isolates without needing a second schema to manufacture the
+        // violation via regress.
+        var nogood = new Nogood(new Fact("d", Constant.Of("a")), new Fact("d", Constant.Of("a")));
+        var node = new SearchNode(
+            Open: ImmutableList.Create(new Fact("wants")),
+            Protected: ImmutableList<Fact>.Empty,
+            Theta: Substitution.Empty,
+            Plan: ImmutableList<OperatorSchema>.Empty,
+            Nogoods: ImmutableList.Create(nogood),
+            G: 0,
+            Sequence: 0);
+        var schemas = CreateSchemas(actGroundSchema);
+        var condition = new Fact("wants");
+        var openWithoutCondition = ImmutableList<Fact>.Empty;
+
+        var children = RunRegressMove(node, condition, openWithoutCondition, State.Empty, schemas);
+
+        Assert.Empty(children);
     }
 }

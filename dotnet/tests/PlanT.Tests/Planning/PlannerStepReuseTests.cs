@@ -203,6 +203,7 @@ public class PlannerStepReuseTests
         Protected: ImmutableList<Fact>.Empty,
         Theta: Substitution.Empty,
         Plan: ImmutableList<OperatorSchema>.Empty,
+        Nogoods: ImmutableList<Nogood>.Empty,
         G: 0,
         Sequence: 0);
 
@@ -257,10 +258,14 @@ public class PlannerStepReuseTests
     // Act(?y) — no preconditions, add = [selectedFact, p(a), p(?y)], delete = [d(?y)] — is
     // ADR-0008 decision 1's amended counterexample against stopping at the first free match: p(a)
     // is a free match for a remaining p(a) condition (no new binding), but p(?y) is a
-    // binding-introducing match for the SAME condition. If the free match suppressed evaluating
-    // p(?y), the only surviving branch would leave ?y unbound, and the clobber probe
-    // unify(d(?y), d(c)) against a needed d(c) would prune it — zero children — even though the
-    // bound alternative ?y ↦ a makes that same probe fail and survive.
+    // binding-introducing match for the SAME condition. Under the complete clobber check
+    // (ADR-0009), a delete effect that is merely unifiable with a needed condition no longer
+    // prunes the branch outright — it survives under a Nogood instead — so BOTH forks now
+    // survive: discharging p(a) for free leaves ?y unbound, and the probe unify(d(?y), d(c))
+    // merely unifies (no new binding forces it), so that branch is constrained by
+    // Nogood(d(?y), d(c)) rather than pruned; the binding-introducing p(?y) match (binding
+    // ?y ↦ a) makes d(?y) walk to d(a), which does not unify with the needed d(c) at all, so that
+    // branch is clobber-free forever.
     private static OperatorSchema ActSchema() => new(
         "Act",
         parameters: [new Variable("y")],
@@ -281,16 +286,23 @@ public class PlannerStepReuseTests
 
         var children = RunRegressMove(node, condition, openWithoutCondition, State.Empty, schemas);
 
-        Assert.Single(
-            children.Where(child => !child.Open.Any(f => f.Functor == "p")),
-            child => child.Open.Any(f => f.Functor == "d"));
+        // Expected two surviving children: the free discharge (constrained by a Nogood) and the
+        // binding-introducing discharge (permanently clobber-free).
+        Assert.Equal(2, children.Count);
 
-        // Exactly one child survives at all: the free discharge is clobbered (d(?y) unifies with
-        // the still-open d(c) while ?y is unbound); only the binding-introducing discharge
-        // (?y ↦ a) makes that probe fail and survives.
-        Assert.Single(children);
-        Assert.DoesNotContain(children[0].Open, f => f.Functor == "p");
-        Assert.Contains(children[0].Open, f => f.Functor == "d");
+        // Both children discharged p(a) (it is not in the open set) but kept d(c) open — the
+        // clobber check no longer removes the free branch from the frontier, it constrains it.
+        Assert.All(children, child =>
+        {
+            Assert.DoesNotContain(child.Open, f => f.Functor == "p");
+            Assert.Contains(child.Open, f => f.Functor == "d");
+        });
+
+        // Exactly one child carries a pending nogood (the free branch: ?y is still unbound, so
+        // d(?y) vs d(c) remains merely unifiable); the other's binding already rules out ever
+        // colliding, so it carries none.
+        var pendingCounts = children.Select(child => child.Nogoods.Count).OrderBy(count => count).ToArray();
+        Assert.Equal([0, 1], pendingCounts);
     }
 
     // ActTwoBinders(?y, ?z) — add = [selectedFact, p(?y), p(?z)] — a condition matching two

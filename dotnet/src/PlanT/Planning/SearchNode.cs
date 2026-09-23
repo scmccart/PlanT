@@ -12,7 +12,8 @@ namespace PlanT.Planning;
 /// directly against the initial state (<see cref="Protected"/>), the substitution accumulated so
 /// far, the pending plan of standardized-apart operator instances in execution order (regression
 /// discovers actions goal-first, so each is prepended as it is found — see
-/// <see cref="Planner"/>), the accumulated cost <c>g</c>, and a FIFO sequence number.
+/// <see cref="Planner"/>), the accumulated cost <c>g</c>, a FIFO sequence number, and the branch's
+/// still-pending <see cref="Nogood"/>s (ADR-0009; docs/designs/planner.md's "The Clobber Check").
 /// </summary>
 /// <remarks>
 /// <see cref="Open"/> and <see cref="Protected"/> hold conditions unsubstituted — <c>θ</c> is
@@ -24,12 +25,17 @@ namespace PlanT.Planning;
 /// separate "pending step" wrapper type is needed. <see cref="Sequence"/> breaks ties between
 /// nodes with equal <c>f = g + h</c> in the search's <see cref="PriorityQueue{TElement,TPriority}"/>,
 /// making search order — and therefore the returned plan — deterministic for identical inputs
-/// (design decision 1).
+/// (design decision 1). <see cref="Nogoods"/> is the branch's disequality constraints, each
+/// forbidding a delete effect and a needed condition from ever denoting the same fact (rule 2 of
+/// "The constraint rules"); it holds only <i>pending</i> nogoods — one settled (no longer able to
+/// unify) is dropped for good and never re-checked. The root starts with an empty list (rule 6: a
+/// problem that never records a constraint expands exactly as it did before Epic 16).
 /// </remarks>
 internal sealed record SearchNode(
     ImmutableList<Fact> Open,
     ImmutableList<Fact> Protected,
     Substitution Theta,
     ImmutableList<OperatorSchema> Plan,
+    ImmutableList<Nogood> Nogoods,
     double G,
     long Sequence);
