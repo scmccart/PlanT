@@ -37,7 +37,7 @@ public sealed record PlannerOptions
   is more than one regression deep, it cannot see it, and the call reports `SearchExhausted` where a
   plan exists. Setting `BranchOverTiedConditions` to `true` expands *every* tied-best condition
   instead of one, recovering such plans — at a real, measured cost: on the shared corpus it takes
-  `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 12 to 395. Try it
+  `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. Try it
   on a specific call whose goal exhausted, not as a blanket default.
 
 Exceeding any bound is graceful: the planner returns a failure carrying `PlanningDiagnostics`

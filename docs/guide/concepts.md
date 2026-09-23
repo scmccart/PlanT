@@ -129,7 +129,7 @@ length-bound pruning, there are three remaining causes, all explained in full in
   ([`corpus/Domains/reuse-beyond-selection-branching.json`](../../corpus/Domains/reuse-beyond-selection-branching.json)),
   at a real cost you should know before flipping it on for every call: measured on the shared
   corpus, it takes the `survival-agent` domain from 164 to 6,653 nodes expanded and
-  `blocks-world-sussman` from 12 to 395. It can also be the difference between a plan and its
+  `blocks-world-sussman` from 17 to 730. It can also be the difference between a plan and its
   cheaper twin rather than between a plan and none: the woodcutter three-condition goal returns a
   cost-13 plan by default and a cost-7 plan under branching
   ([`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json),

@@ -239,13 +239,21 @@ scenario holds at or below the figures the epic's Verification Gates commit to; 
 | Scenario | Off | On | Multiplier |
 |---|---|---|---|
 | `Domains/survival-agent` | 164 | 6,653 | ~40.6x |
-| `Domains/blocks-world-sussman` | 12 | 395 | ~32.9x |
+| `Domains/blocks-world-sussman` | 17 | 730 | ~42.9x |
 
-Both figures are re-measured here against the current Rust planner (not copied from the design
-doc) and land exactly on the numbers `docs/designs/14-regression-completeness-step-reuse-design.md`
-recorded from its own spike, so the design's projection held once implemented. The multiplier is
-domain-shaped, not fixed — it grows with how many conditions are tied for fewest candidates at each
-node, which is why survival-agent (many similarly-easy open conditions) pays more than sussman. The
+Both figures are re-measured here against the current Rust planner (not copied from any design
+doc). `survival-agent` lands exactly on the numbers `docs/designs/14-regression-completeness-step-reuse-design.md`
+recorded from its own spike, unchanged since — its clobber structure is deliberately collision-free
+(see the corpus scenario's own description), so [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md)'s
+complete clobber check has nothing to constrain there. `blocks-world-sussman`'s figures moved from
+the Epic 14 design's 12/395: ADR-0009's complete check no longer prunes a branch merely because
+`on(?x, ?y)`'s delete is unifiable with a needed `on` condition, so both the off (12 → 17) and on
+(395 → 730) node counts rose — the same `on(?x, ?y)`-vs-`on` clobber that moved the off value in
+[Task 3's corpus pin](../adr/0009-complete-clobber-check-through-nogoods.md) also feeds every
+tied-branch copy the option explores. The multiplier is domain-shaped, not fixed — it grows with how
+many conditions are tied for fewest candidates at each node, which is why survival-agent (many
+similarly-easy open conditions) still pays a comparable order of magnitude to sussman even though
+sussman's own branching cost grew under this epic. The
 corpus scenario `Domains/reuse-beyond-selection-branching.json` pins the option's *purpose* (a
 goal the default rule cannot reach becomes reachable at 62 nodes) identically in both .NET and
 Rust, which is the cross-language evidence that the cost and the capability are the same feature in
@@ -286,7 +294,7 @@ its last measured value:
 | `firewood-choice` | 7 |
 | `kettle-boiling` | 7 |
 | `blocks-world-stack` | 10 |
-| `blocks-world-sussman` | 13 |
+| `blocks-world-sussman` | 19 |
 | `fact-count-midpoint` | 5 |
 | `schema-count-midpoint` | 4 |
 | `candidate-fanout-midpoint` | 4 |

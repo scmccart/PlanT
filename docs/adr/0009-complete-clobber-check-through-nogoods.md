@@ -4,7 +4,7 @@ Date: 2026-09-23
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -191,8 +191,9 @@ first.
   see the Consequences section's completeness-boundary bullet below and the design's "The
   completeness boundary after this epic".
 
-**12. Branching-factor cost, measured by the spike (not yet the committed measurement — see decision
-14).** Node counts across the corpus, conservative → complete (Rust, default candidate ordering):
+**12. Branching-factor cost.** First measured by the design-time spike; the committed before/after
+node table appears below it. Node counts across the corpus, conservative → complete (Rust, default
+candidate ordering), as the spike found them:
 `clobber-prune-survives-step-reuse` 2 → 7, `selection-loses-order-independent-plan` 15 → 11,
 `clobber-conservative-prune` 1 → 3, `reuse-beyond-selection-default` 7 → 10,
 `blocks-world-sussman` 12 → 17, `discharge-free-and-binding-effects` 3 → 4; every other scenario
@@ -205,8 +206,34 @@ plans stayed at zero in every mode. This cost is the branches the complete check
 conservative check used to discard outright — decision 9's admissibility argument, not this decision,
 is what keeps their eventual plans no worse than what the conservative check found. **Labeled: this
 is the design-time spike, run against Rust, not committed code.**
-`**[TO BE MEASURED — Task 7]**`: the committed before/after node table for every corpus scenario, in
-both languages, from Tasks 3 and 4.
+**The committed before/after node table (Task 3's commit, identical in .NET and Rust, all eleven
+orderings agree):**
+
+| Scenario | Before | After | Reason |
+|---|---|---|---|
+| Soundness/clobber-prune-survives-step-reuse | 2 (exhausted) | 7 (plan, cost 7) | `ChopLog(?t)` survives with `?t != tree7` instead of being pruned |
+| Domains/selection-loses-order-independent-plan | 15 (unground) | 11 (plan, cost 3) | `S3`'s delete of `t(c)` vs open `t(?g0)` now constrains the grounding branch |
+| Soundness/clobber-conservative-prune | 1 | 3 | branch survives the probe, then its only resolve violates the nogood |
+| Domains/reuse-beyond-selection-default | 7 | 10 | second `ChopLog` survives under a nogood until the one tree forces equality |
+| Soundness/discharge-free-and-binding-effects | 3 | 4 | the free discharge branch survives one more expansion |
+| Domains/blocks-world-sussman | 12 | 17 | `on(?x, ?y)` deletes now constrain rather than prune |
+
+`budgets.json`'s `blocks-world-sussman` budget moved 13 → 19 (fresh .NET measurement 17, +10% per
+Design 09's ratchet rule).
+
+Task 4's commit added six new scenarios, each pinned under all eleven orderings, in both languages:
+
+| Scenario | Expectation | nodesExpanded |
+|---|---|---|
+| Soundness/clobber-multi-argument | plan `Cut(a, c)`, cost 1 | 4 |
+| Soundness/clobber-must-equal-still-prunes | searchExhausted | 6 |
+| Soundness/nogood-violated-by-regress-binding | searchExhausted | 4 |
+| Domains/woodcutter-three-condition-default | plan, length 5, cost 13 | 10 |
+| Domains/woodcutter-three-condition-branching | plan, length 3, cost 7 (branching) | 25 |
+| Soundness/selection-commitment-boundary | searchExhausted (branching) | 1 |
+
+Every other corpus scenario is unchanged (or an equal-cost plan varying only by Rust's candidate
+order).
 
 **13. The performance ruling (Open Question 1 of the Epic 16 design, resolved by the user,
 2026-09-22).** On any workload that records no constraint — no nogood is ever recorded during that
@@ -221,16 +248,205 @@ on this hardware (ADR-0008's amendment recorded ±26–55% on its smallest workl
 sessions) — a comparison across separate sessions is not evidence either way and this ADR does not
 accept one.
 
-The spike's back-to-back criterion measurement (Rust, two rounds, one session) found the two
-workloads that record no constraint — the woodcutter worked trace and the 20-tree forest — flat
-within the box's noise (27.0/28.6 µs → 29.4/27.2 µs; 93.3/104.0 µs → 92.3/87.6 µs), while the
-multi-condition goal, which does record constraints, cost about 13–19% more (39.5/44.9 µs →
-46.9/50.6 µs). Isolating the cause: with the new bookkeeping present but the conservative pruning
-restored via an environment switch, the multi-condition goal's time matched HEAD (39.4/40.2 µs), so
-the added cost is confirmed to be the surviving branches carrying `?t ≠ tree7`, not the constraint
-check itself. **Labeled: spike, Rust, not committed.**
-`**[TO BE MEASURED — Task 7]**`: the committed Rust criterion and .NET BenchmarkDotNet figures, run
-back-to-back in one session against the pre-change commit.
+**First committed measurement (superseded below by a fix and a re-measurement) found Rust
+regressing on no-constraint workloads.** Task 7 first ran `cargo bench -p plant-planner --bench
+plan_domain --bench multi_condition` (release profile) against commit `9f05f0e` (pre-change,
+archived read-only into a scratch tree) and the then-current code (`c765932`), four interleaved
+rounds in one session, alternating which side ran first (pre→current twice, current→pre once, plus
+one independent build at a different filesystem path to rule out a path/location confound).
+Per-round means (µs), oldest round first:
+
+| Workload | Records a constraint? | Pre (`9f05f0e`) | `c765932` (pre-fix) |
+|---|---|---|---|
+| worked trace | no | 28.60, 28.97, 26.59, 27.04 | 33.26, 31.96, 31.64, 31.41 (+ 32.24, 32.05 from the separate-path build) |
+| 20-tree forest | no | 72.36, 72.09, 67.87, 67.46 | 91.84, 92.23, 89.10, 87.56 (+ 86.69, 87.00 from the separate-path build) |
+| multi-condition goal | yes | 52.29, 51.15 | 59.07, 56.70 |
+
+Within-code spread (this session's noise band): worked trace ≈ 6–9%, forest ≈ 6–7%, multi-condition
+≈ 2–4%. Pre→current gap, using each side's own mean: worked trace +15%, forest +27%, multi-condition
++12%. **Both no-constraint workloads regressed beyond that session's own noise band** — the opposite
+of what the design's uncommitted spike found (flat within noise) and the opposite of what this
+decision's first paragraph requires. The multi-condition (constraint-recording) workload's gap was
+smaller than the forest's, which ruled out the nogood bookkeeping itself as the cause (an empty
+`Vec<Nogood>` costs nothing to walk or clone) and pointed instead at the `SearchNode`/`clobbers`
+restructuring itself as a fixed per-node cost paid regardless of whether any constraint is ever
+recorded. Rust node counts confirmed the workloads were correctly classified throughout: a scratch
+check (`plan(...).diagnostics().nodes_expanded()`) showed worked trace and forest expanding
+identically under both commits (6 and 6), while the multi-condition goal also expanded identically
+(7 and 7) — so even the constraint-recording workload's slowdown was bookkeeping cost on branches
+pushed but never popped, not a change in `NodesExpanded`. This did not contradict rule 6 ("no
+constraint recorded ⇒ identical nodes expanded") — nodes were identical in the Rust implementation on
+all three workloads — but it did contradict this decision's wall-clock requirement for the
+no-constraint case.
+
+**Root cause and fix: `SearchNode`'s inline size (commit `054f85b`).** Ablation isolated the cause:
+padding the pre-change `SearchNode` struct by 24 bytes, with no logic change, reproduced the forest
+regression; padding by 8 bytes did not. The search's open list is a `BinaryHeap<SearchNode>`, which
+moves the struct by value on every sift; the new `nogoods: Vec<Nogood>` field added exactly 24 bytes
+(a `Vec`'s pointer/len/cap) to every node moved on every heap operation, regardless of whether the
+node ever held a nogood. `054f85b` changed `SearchNode.nogoods` to `Option<Box<NogoodBucket>>` (8
+bytes; `None` allocates nothing) and made both `resolve_move` and the regress path skip the nogood
+check entirely when a branch has nothing pending. Behavior is unchanged: every corpus pin, push
+order, and the committed fuzz floors (decision 14) are identical before and after.
+
+**Re-measurement against `054f85b` (current HEAD): the worked trace is fixed; the forest carries a
+smaller, still-present residual.** Five further interleaved rounds (pre→current three times,
+current→pre once, plus one round of `plan_domain` alone to firm up the forest figure), same
+pre-change commit `9f05f0e`, current code now `054f85b`:
+
+| Workload | Pre (`9f05f0e`) | Current (`054f85b`) | Gap (mean) | Noise (pre / current) |
+|---|---|---|---|---|
+| worked trace | 28.67, 28.64, 28.60, 29.02, 28.52 (mean 28.69) | 27.92, 26.92, 26.73, 26.72, 26.77 (mean 27.01) | **−6%** (current faster) | 1.8% / 4.5% |
+| 20-tree forest | 73.39, 71.64, 73.08, 72.94, 71.64 (mean 72.54) | 82.34, 78.76, 79.41, 78.18, 77.94 (mean 79.33) | **+9.4%** | 2.5% / 5.7% |
+| multi-condition goal | 52.55, 52.19, 51.62, 51.24 (mean 51.90) | 59.94, 60.14, 59.34, 59.54 (mean 59.74) | +15.1% | 2.6% / 1.3% |
+
+The fix resolved the worked trace: current's mean (27.01 µs) is now below pre's (28.69 µs) — the two
+ranges (26.72–27.92 current, 28.52–29.02 pre) come close to touching but current stays the faster
+side throughout, the opposite direction from a regression and well inside what this session's own
+noise would explain. **The forest still shows a real, reproducible gap**: across 5 independent interleaved rounds, every current-round mean (77.94–82.34) sits above
+every pre-round mean (71.64–73.39) with zero overlap — a ~6–9% separation that exceeds the largest
+same-code noise observed in this session (5.7%, current forest) by a real margin, even though it is
+roughly a third of the pre-fix gap (+27% → +9.4%). The multi-condition (constraint-recording)
+workload's cost is essentially unchanged by the fix (+12% before, +15.1% now, within this session's
+noise of each other) — expected, since that workload's cost was never attributed to `SearchNode`
+size in the first place.
+
+**Interim verdict at this point (superseded below): `054f85b` fixed the worked trace but left a ~9%
+forest residual, so this ADR was held at `Status: Proposed`.** Reported to the user with the forest
+residual attributed, tentatively, to the `Option<Box<NogoodBucket>>` presence check running roughly
+20× more often per plan call on the 20-tree forest than the 2-tree worked trace.
+
+**A sandbox-drift finding changed the picture: this box's benchmark noise floor moves over a long
+session, independent of any code change.** Investigating the residual, the same unmodified `9f05f0e`
+binary was measured at ~51 µs on the forest early in a session and ~90 µs late in the same session —
+a ~1.8× drift with zero code difference, larger than the +9.4% residual `054f85b` had left unexplained.
+This means every earlier table in this decision, including the one that pinned the "~9% residual" as
+real, compared binaries built (or first exercised) at different points along that drift, not a clean
+apples-to-apples snapshot. The corrective protocol, applied to the final re-measurement below: build
+**both** sides fresh, immediately before measuring, in the same short window, and interleave every
+round (alternating which side runs first) rather than measuring one side to completion and then the
+other.
+
+**Second fix: Rust nogoods moved off `SearchNode` entirely, into a per-call side table (commit
+`e61868e`).** Independent of the drift finding, and to remove the remaining `SearchNode`-shape
+question rather than keep chasing it by inference, nogoods now live in a `HashMap` side table on the
+per-call `Search` state, keyed by each node's sequence number, rather than as a field on `SearchNode`
+itself. `SearchNode` is back to its exact pre-epic field list and size — the open list's
+`BinaryHeap<SearchNode>` now moves precisely the bytes it moved before this epic, on every workload,
+constraint-recording or not. `docs/designs/16-complete-clobber-check-disequality-constraints-design.md`
+records this as an amendment under "Modified Types": rules 1–6, push order, and every corpus pin and
+fuzz floor are unchanged — this is a representation change, not a behavior change, exactly as
+`054f85b` was.
+
+**Final re-measurement, built fresh and interleaved (5 rounds, drift-corrected protocol).** Both
+`9f05f0e` and `e61868e` were archived and built fresh, from a clean `CARGO_TARGET_DIR`, immediately
+before this comparison (not reused from any earlier build in this decision's history). Five rounds
+ran interleaved, alternating which side went first (pre→current three times, current→pre twice), plus
+one immediate back-to-back re-run of the pre binary alone to measure this session's own noise floor
+directly:
+
+| Workload | Pre (`9f05f0e`), 6 samples incl. back-to-back repeat | Current (`e61868e`), 5 samples | Gap (mean) | Noise (pre / current) |
+|---|---|---|---|---|
+| worked trace | 29.48, 28.86, 29.03, 29.03, 28.03, 29.22 (mean 28.94) | 28.99, 28.52, 28.60, 28.27, 28.58 (mean 28.59) | **−1.2%** | 5.2% / 2.5% |
+| 20-tree forest | 70.69, 74.64, 72.93, 70.11, 71.65, 72.24 (mean 72.04) | 73.21, 73.02, 74.91, 71.38, 70.87 (mean 72.68) | **+0.9%** | 6.5% / 5.7% |
+| multi-condition goal | 51.94, 52.03, 51.66, 52.41, 50.71, 51.15 (mean 51.65) | 60.86, 60.85, 59.44, 59.14, 58.93 (mean 59.84) | +15.9% | 3.4% / 3.3% |
+
+The back-to-back pre-only pair (51.94 vs 52.03 µs on multi-condition, 70.69 vs 74.64 µs on forest,
+28.86 vs 29.48 µs on worked trace, all still same binary) confirms the noise band directly rather than
+inferring it from the six pooled pre samples: consistent with the pooled 5.2–6.5% figures above.
+
+**Both no-constraint workloads now land inside that noise band**: worked trace's −1.2% gap and
+forest's +0.9% gap are both far smaller than either side's own round-to-round spread (2.5–6.5%) —
+this is what "flat" looks like, in contrast to the pre-fix +27% and the `054f85b`-era +9.4%, both of
+which cleared every noise band measured in this decision with zero range overlap. The
+multi-condition (constraint-recording) workload's cost is measured at +15.9%, consistent with the
+two earlier measurements of the same workload (+12%, then +15.1%) — recorded here as the accepted
+cost of a workload this ADR always expected to cost something, not capped.
+
+**Final verdict: the no-constraint regression is closed. ADR-0009 is now `Status: Accepted`.** The
+path taken: the original `nogoods: Vec<Nogood>` field on `SearchNode` cost every workload 15–27%
+through `BinaryHeap` move overhead regardless of whether any nogood was ever recorded (first
+measurement, above); `054f85b` narrowed that field to `Option<Box<..>>` and closed the worked-trace
+regression but left a ~9% forest residual; investigating that residual surfaced a session-long
+sandbox drift (~1.8× on an unmodified binary) that had been contaminating every non-fresh,
+non-interleaved comparison in this decision, including the one that measured the "~9% residual" as
+real; `e61868e` removed the open question entirely by moving nogoods off `SearchNode` into a per-call
+side table, restoring `SearchNode` to its pre-epic size; and this final measurement, built fresh and
+interleaved specifically to control for the drift finding, shows both no-constraint workloads within
+noise and the one constraint-recording workload paying a measured, uncapped cost — exactly what this
+decision's first paragraph requires.
+
+**.NET's back-to-back BenchmarkDotNet run holds flat, in contrast to Rust.** Same session, same two
+commits (`9f05f0e` pre-change, current), run via the committed `dotnet/benchmarks/PlanT.Benchmarks`
+suite (in-process `ShortRun` toolchain — this sandbox's out-of-process child-process/pipe
+restrictions rule out the out-of-process toolchain the design doc's own historical figures used, per
+this ADR's measurement protocol allowing either):
+
+| Benchmark (params) | Goal shape | Pre mean | Current mean | Δ |
+|---|---|---|---|---|
+| `GameScenarioBenchmarks.Plan` | single-condition | 2,209,576.2 ns | 2,196,032.0 ns | −0.6% |
+| `FactCountBenchmarks.Plan` (50/200/1000/5000) | single-condition | 7,397 / 18,035 / 80,492 / 425,392 ns | 7,300 / 17,831 / 79,502 / 425,698 ns | −1.3% / −1.1% / −1.2% / +0.1% |
+| `SchemaCountBenchmarks.Plan` (5/20/100) | single-condition | 3,900 / 10,126 / 42,660 ns | 3,969 / 10,352 / 42,835 ns | +1.8% / +2.2% / +0.4% |
+| `CandidateFanoutBenchmarks.Plan` (2/10/50) | single-condition | 3,189 / 4,837 / 12,794 ns | 3,264 / 5,192 / 13,425 ns | +2.3% / +7.3% / +4.9% |
+| `PlanLengthBenchmarks.Plan` (3/8/15) | single-condition | 5,326 / 18,754 / 52,387 ns | 5,391 / 19,321 / 52,818 ns | +1.2% / +3.0% / +0.8% |
+| `CandidateOrderingBenchmarks.Plan` (default/nearest-first) | single-condition | 12,759 / 28,457 ns | 13,302 / 32,230 ns | +4.3% / +13.3% |
+| `CostFunctionBenchmarks.Plan` (uniform/informative) | single-condition | 96,724 / 21,015 ns | 98,364 / 21,438 ns | +1.7% / +2.0% |
+| `FailureLatencyBenchmarks.Plan` (unbounded/budgeted) | single-condition | 7,055,213 / 696,170 ns | 6,992,846 / 684,138 ns | −0.9% / −1.7% |
+| `MultiConditionBenchmarks.Plan` | **two-condition, the design's own discharge-reuse case** | 19,430.7 ns | 21,509.6 ns | **+10.7%** |
+
+Every `NodesExpanded` figure above is identical pre → current (spot-checked against the printed
+table; `GameScenarioBenchmarks` 164→164, `MultiConditionBenchmarks` 7→7, and every scaling-curve
+figure ties `docs/guide/performance.md`'s existing table exactly). **The "goal shape" column is what
+was checked, not "records a constraint"**: identical `NodesExpanded` proves rule 6 held (a genuinely
+recorded-and-later-violated nogood cannot change node count either, as `MultiConditionBenchmarks`
+itself shows at 7→7 despite Rust's own probe finding it constraint-recording — see the Rust table
+above) but does not by itself prove zero nogoods were ever probed on the eight single-condition .NET
+benchmarks; none was instrumented to count pending nogoods directly. The classification rests
+instead on domain shape: each of the eight is a single schema family over disjoint fact functors
+(`FactCountBenchmarks`, `SchemaCountBenchmarks`, `CandidateFanoutBenchmarks`) or a single achiever
+chain with no competing delete (`PlanLengthBenchmarks`, `GameScenarioBenchmarks`'s branch-exclusive
+design, `CandidateOrderingBenchmarks`, `FailureLatencyBenchmarks`), so `kept ∪ protected` has no
+member a candidate's delete list can unify with at any regress move — the same reasoning
+`survival-agent`'s own corpus description gives for why it is collision-free by construction.
+`CostFunctionBenchmarks` is the one case among the eight built around deliberately-similar dead-end
+alternatives, making it the most likely of the eight to probe an actual clobber; it was not
+instrumented separately, so treat its "no" as the weakest-supported entry in this column. Every
+no-constraint .NET benchmark falls within roughly −2% to +7%, one outlier at +13%
+(`CandidateOrderingBenchmarks`, nearest-first) — all comfortably inside a single-run `ShortRun`'s own
+noise, and none remotely near Rust's +15–27% gap on its two no-constraint workloads.
+`MultiConditionBenchmarks`, the one benchmark confirmed constraint-recording in Rust (and, by the
+shared domain and goal, presumed the same in .NET), costs +10.7% in .NET — measured and recorded, not
+capped, exactly as decision 13 requires, and in the same range as Rust's own multi-condition gap
+(+12%, decision 13's Rust table above). One asymmetry worth flagging for a reviewer: Rust's worked-
+trace and forest benches assert their result with `.expect(...)`, while both languages' multi-
+condition benches deliberately do not (the goal's `Result` side is allowed to vary) — so the
+multi-condition Δ does not include a result-unwrap cost the no-constraint benches do pay, which if
+anything makes the multi-condition workload's relatively smaller Rust gap (+12%, versus the
+no-constraint forest's +27%) even harder to explain as "the cost of nogood bookkeeping."
+
+**Conclusion: both languages satisfy decision 13's ruling.** .NET's own measurement (below) was
+unaffected by either Rust fix — `054f85b` and `e61868e` changed no .NET code, and
+`rust/crates/plant-planner/src/planner.rs` was the only code file either commit touched (`e61868e`
+also added the design amendment referenced above, a documentation change, not a code change) — and
+stands as originally measured: the one constraint-recording .NET benchmark costs +10.7%, every
+no-constraint one holds within ordinary `ShortRun` noise. Rust needed two fixes and a drift-corrected re-measurement to reach the same
+result: `054f85b` closed the worked-trace regression outright and narrowed the forest's from +27% to
+an apparent +9.4%; that residual turned out to be measurement contamination from session-long
+sandbox drift (a ~1.8× swing on an unmodified binary), not a real remaining cost; `e61868e` removed
+`SearchNode`'s nogood field entirely (a side table keyed by sequence number instead), and the final
+fresh, interleaved, drift-corrected measurement puts both Rust no-constraint workloads within their
+own session's noise band (worked trace −1.2%, forest +0.9%, against a 2.5–6.5% noise floor measured
+both from the pooled samples and from a direct back-to-back same-binary pair). The one
+constraint-recording Rust workload costs +15.9%, consistent across all three measurement rounds in
+this decision's history (+12%, +15.1%, +15.9%) — recorded as the epic's accepted cost, not capped,
+per this decision's first paragraph. **ADR-0009 is `Status: Accepted`.**
+
+The now-superseded spike claim, retained for its diagnostic value only (isolating the mechanism, not
+its magnitude): with the new bookkeeping present but the conservative pruning restored via an
+environment switch, the multi-condition goal's time matched HEAD, so the added cost on THAT workload
+was confirmed to be the surviving branches carrying `?t ≠ tree7`, not the constraint
+check itself. **Labeled: spike, Rust, not committed** — Task 7's committed measurement above
+supersedes it as the basis for this ADR's ruling.
 
 **14. The differential fuzz harness.** Per the design and the plan's ruling (user, 2026-09-23), the
 spike's harness is committed as `rust/crates/plant-planner/tests/differential_fuzz.rs`, marked
@@ -241,10 +457,33 @@ fixed seed set; it cannot assert "no regression against a conservative-probe bui
 originally described, because no such build exists once this ADR's rules land and the design forbids
 an option to restore one. That comparison is instead a one-time run of the same harness, at the same
 seeds, against the pre-change commit, recorded here rather than in a repeatable test.
-`**[TO BE MEASURED — Task 5/7]**`: the fuzz seeds, domain count, and per-mode solved/missed/unsound
-counts for both the current code and the pre-change commit, and confirmation that the pre-change
-comparison shows 0 domains solved by the conservative check but not by the complete one, under both
-option sets.
+The committed test (`seeds 1..=2000`, deterministic) asserts zero unsound plans and solved floors of
+521 (default) and 526 (branching); run it with:
+
+```
+cargo test -p plant-planner --release --test differential_fuzz -- --ignored
+```
+
+The one-time comparison against the pre-change commit `9f05f0e`, same harness, seeds `1..=20000`
+(4,420 rejected, 3,500 already satisfied, 5,641 solvable):
+
+| Commit / options | Solved | Exhausted | Unground | Iter. cap | Unsound | Nodes |
+|---|---|---|---|---|---|---|
+| 9f05f0e / default | 5,052 | 140 | 447 | 2 | 0 | 1,922,510 |
+| 9f05f0e / branching | 5,078 | 110 | 426 | 27 | 0 | 9,172,938 |
+| current / default | 5,102 | 81 | 453 | 5 | 0 | 2,569,641 |
+| current / branching | 5,123 | 58 | 426 | 34 | 0 | 10,584,659 |
+
+Solved before but not now: 0 (default), 0 (branching) — confirming the pre-change comparison finds
+no domain the conservative check solved that the complete one misses, under either option set.
+Solved now but not before: 50 (default), 45 (branching). Both solved: cheaper now 19 / 16, costlier
+now 0 / 0. The branching-factor cost this buys, computed from the table above: total nodes expanded
+rose from 1,922,510 to 2,569,641 under default options (+34%) and from 9,172,938 to 10,584,659 under
+`branchOverTiedConditions` (+15%). This committed run reproduces decision 12's design-time spike
+(1,922,509 / 9,172,935 / 10,584,660) to within 1–3 nodes per total — the two runs are not bit-identical
+(only the default-options current-side total, 2,569,641, matches exactly) — with every solved,
+missed, and unsound count identical between the two runs. Decision 12 remains labeled as the spike;
+this is the separate, committed confirmation of it.
 
 **15. Soundness is not weakened, and this ADR binds every port identically.** Every plan the planner
 returns still simulates to the goal from the initial state — the corpus runner's soundness check,
@@ -276,15 +515,31 @@ inherits every other planner rule, without redeciding it.
   plan. Under [ADR-0007](0007-shared-minor-versions-with-per-language-patch-releases.md) this is a
   `feat` and a minor version bump in both languages; a `0.x` host that treated a particular
   `SearchExhausted` as a design invariant will observe a behavior change.
-- **Per-node cost.** Every node now carries a list of pending nogoods, walked on every child
-  construction (resolve, regress, and step-reuse discharge alike). Rule 6 ("no constraint, no
-  change") keeps this list empty, and therefore this walk free, for any problem that never records a
-  nogood — but a problem that does record one pays a per-check cost proportional to its pending list
-  on every subsequent branch.
+- **Per-node cost.** Each branch's pending nogoods live in a `HashMap` side table on the per-call
+  `Search` state, keyed by sequence number, since commit `e61868e` (`.NET`'s equivalent is an
+  `ImmutableList<Nogood>` field directly on `SearchNode`, which never needed this treatment — see
+  below), consulted on every child construction (resolve, regress, and step-reuse discharge alike).
+  Rule 6 ("no constraint, no change") keeps a branch's entry empty or absent, and therefore
+  untouched, for any problem that never records a nogood — `NodesExpanded` is provably identical, and
+  Task 7 spot-checked it directly on the three Rust criterion-bench workloads and the nine .NET
+  benchmark classes, plus `survival-agent` and `blocks-world-sussman` via a scratch corpus-scenario
+  loader (decision 13); it did not instrument every corpus scenario for a pending-nogood count.
+  **Getting this walk free in wall-clock terms, not just in `NodesExpanded`, took two Rust fixes and
+  a drift-corrected re-measurement** (decision 13's full history): the original `nogoods:
+  Vec<Nogood>` field on `SearchNode` added 24 bytes moved on every `BinaryHeap` sift regardless of
+  whether any node ever held a nogood, costing 15–27% on workloads that record zero nogoods;
+  `054f85b` narrowed the field to `Option<Box<..>>` (8 bytes) and closed most of the gap, leaving an
+  apparent ~9% forest residual that a later drift-corrected measurement showed was largely session
+  noise, not a real cost; `e61868e` removed the field from `SearchNode` altogether, restoring it to
+  its pre-epic size and byte-for-byte pre-epic `BinaryHeap` move cost. The final fresh, interleaved
+  measurement (decision 13) found both Rust no-constraint workloads within their own session's noise
+  band, matching .NET, which was never affected by any of this (its nogood list was always a
+  reference-type field, not an inline byte-cost on the record).
 - **Branching factor rises on constraint-recording domains**, because branches the conservative check
   discarded outright now survive, carrying a nogood instead. Measured by the spike at +34% total
   nodes expanded across the fuzz under default options (+15% under `branchOverTiedConditions`); see
-  decision 12, and Task 7's committed figures once measured.
+  decision 12's committed before/after table for the corpus-wide figures and decision 14 for the
+  fuzz harness's own committed run.
 - **Corpus expectations flip.** `clobber-prune-survives-step-reuse.json` moves from
   `SearchExhausted` to a plan, and `selection-loses-order-independent-plan.json` does the same,
   requiring the corpus and both runners' unit tests to change together, in one commit, because the

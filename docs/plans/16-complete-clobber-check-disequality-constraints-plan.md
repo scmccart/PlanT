@@ -243,7 +243,7 @@ invariance check. A pin may change only in a commit that explains the change.
   - `docs/reference/` is untouched. The design adds no general theory text, so the epic's
     conditional reference bullet delivers nothing here.
 
-- [ ] **Task 7: The performance ruling, the recorded figures, and ADR-0009 accepted**
+- [x] **Task 7: The performance ruling, the recorded figures, and ADR-0009 accepted**
   Run the Rust criterion suite and the .NET BenchmarkDotNet suite back-to-back in one session,
   against the pre-change commit and the current code, per Open Question 1's ruling. Fill ADR-0009's
   placeholders with the measured benchmark figures, the before-and-after node table from Tasks 3

@@ -371,7 +371,7 @@ PlannerOptions:
 
 Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoint and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
 
-`branchOverTiedConditions` is off by default because its cost is not one a host should pay unknowingly: measured on the shared corpus, turning it on takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 12 to 395. It recovers plans the default selection rule's heuristic cannot see (see "Heuristic and Ordering" above) at that cost, which the host chooses to pay per call.
+`branchOverTiedConditions` is off by default because its cost is not one a host should pay unknowingly: measured on the shared corpus, turning it on takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. It recovers plans the default selection rule's heuristic cannot see (see "Heuristic and Ordering" above) at that cost, which the host chooses to pay per call.
 
 ## Completeness Boundary
 
