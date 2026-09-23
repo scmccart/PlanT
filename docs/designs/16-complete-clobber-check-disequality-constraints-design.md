@@ -188,6 +188,17 @@ type. It is never shown to users, never rendered, and never part of diagnostics.
 | `Planner.Clobbers` / `clobbers` | Returns *prune* or *the nogoods to add*, instead of `bool` | Three-way probe |
 | Corpus `Expectation` model (both runners) | `plan` and `failure` expectations gain optional `NodesExpanded` | The node-count pin |
 
+**Amendment, 2026-09-23 (implementation, Rust representation).** In Rust, a branch's nogoods do
+not live on `SearchNode`. They live in a side table on the per-call search state, keyed by the
+node's sequence number: a child's pending list is recorded when the child is pushed, and taken
+once when the node is popped. .NET keeps `Nogoods` on its `SearchNode` as designed. The reason is
+measured: Rust's `BinaryHeap` moves `SearchNode` by value on every sift, and any inline growth of
+the struct slowed workloads that never record a nogood, against Open Question 1's ruling. The
+side table keeps `SearchNode` at its pre-epic size. Rules 1–6, push order, and every
+`nodesExpanded` count are unchanged, so this is a difference in how each language carries
+per-branch state, not in the algorithm. Under ADR-0004 it needs no ADR. The measurements are
+recorded in ADR-0009 decision 13.
+
 ### The constraint rules
 
 These are the normative rules. `planner.md` gains them verbatim in substance.
