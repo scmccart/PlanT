@@ -1,0 +1,13 @@
+{
+  "name": "selection-commitment-boundary",
+  "description": "PINS COMPLETENESS BOUNDARY CLASS 3, SELECTION COMMITMENT, WHICH THE COMPLETE CLOBBER CHECK DOES NOT CLOSE AND branchOverTiedConditions DOES NOT EITHER (ADR-0009; docs/designs/planner.md's completeness boundary, class 3; design 'The completeness boundary after this epic', minimal case verbatim). Mark(?x) adds marked(?x) and deletes ready; PrepA and PrepB each add ready with no precondition. The goal [marked(a), ready] is solvable -- Mark(a), PrepA is a sound two-step plan, PrepA run before Mark(a) so Mark(a)'s own delete of ready never touches the goal's own ready condition -- but the planner never finds it, with or without branching. marked(a) has exactly one candidate achiever (Mark(a)) while ready has two (PrepA, PrepB), so marked(a) is always selected FIRST regardless of branchOverTiedConditions, because the two are never tied on candidate count. Selecting marked(a) first makes Mark(a) the LAST step of the eventual plan (regression builds the plan backward from the goal), and Mark(a) deletes ready -- the goal's OTHER condition -- so the clobber probe finds delete effect ready identical to the still-open, already-ground goal condition ready (there is no unbound variable anywhere in this pair to make it merely unifiable) and correctly prunes the only route through Mark(a). This is a genuine must-equal clobber, not a bug: no branch through Mark(a) selected first could ever be sound, because Mark(a) run last always destroys the goal's ready. The plan Mark(a), PrepA needs Mark(a) run BEFORE PrepA, which requires selecting ready first, not marked(a) -- and nothing in the default rule or branchOverTiedConditions ever selects ready first here, since the two conditions are never tied. searchExhausted is therefore the only possible outcome under both option sets. Ablation (design Testing Approach): removing PrepB leaves ready with exactly one candidate (PrepA), tying it with marked(a)'s one candidate; branchOverTiedConditions then explores both selection orders, including ready first, and RETURNS Mark(a), PrepA -- proving that what fails this scenario is selection commitment (which condition is chosen first), not the clobber check (which prunes correctly in both the two- and three-schema versions).",
+  "facts": [],
+  "schemas": [
+    { "name": "Mark", "parameters": ["?x"], "add": ["marked(?x)"], "delete": ["ready"], "cost": 1 },
+    { "name": "PrepA", "add": ["ready"], "cost": 1 },
+    { "name": "PrepB", "add": ["ready"], "cost": 1 }
+  ],
+  "goal": ["marked(a)", "ready"],
+  "options": { "maxIterations": 10000, "branchOverTiedConditions": true },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 1 }
+}

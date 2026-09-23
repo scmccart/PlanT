@@ -167,7 +167,7 @@ invariance check. A pin may change only in a commit that explains the change.
   - `SearchEffortTests` passes against the re-baselined `budgets.json`.
   - No condition-selection code changes.
 
-- [ ] **Task 4: New corpus coverage and the description sweep**
+- [x] **Task 4: New corpus coverage and the description sweep**
   Add the design's six new scenarios: `Soundness/clobber-multi-argument.json`,
   `Soundness/clobber-must-equal-still-prunes.json`,
   `Soundness/nogood-violated-by-regress-binding.json` (the four-schema domain from the design,

@@ -1,0 +1,13 @@
+{
+  "name": "clobber-multi-argument",
+  "description": "PINS THAT A MULTI-ARGUMENT NOGOOD FORBIDS ONLY THE SAME FACT, NOT ANY BINDING THAT MATCHES ONE ARGUMENT (ADR-0009; docs/designs/planner.md's Clobber Check, 'A multi-argument clobber forbids only the same fact'; design 'What the spike measured'). Cut(?x, ?y) needs link(?x, ?y), adds done, and deletes link(?x, ?y) -- a single two-argument delete effect. Both link(a, b) and link(a, c) are facts, so Cut has two candidate resolutions for the open condition link(?x, ?y), and the goal also protects link(a, b) directly. Regressing Cut records the pair as ONE constraint over the whole unifier -- Nogood(link(?x, ?y), link(a, b)) -- not as two independent per-argument disequalities ?x != a and ?y != b. The resolve that binds ?x = a, ?y = c makes the deleted fact link(a, c), which is NOT identical to the protected link(a, b) (the second argument differs), so the nogood settles and the branch survives, returning Cut(a, c) at cost 1. The resolve that binds ?x = a, ?y = b would make the deleted fact identical to the protected one and is correctly the one binding this constraint forbids. Ablation (design Testing Approach): storing the pair as two separate per-argument disequalities instead of one whole-unifier constraint would treat Cut(a, c) as violating '?x != a' the moment ?x binds to a, regardless of ?y -- since every resolution of link(?x, ?y) here shares ?x = a, EVERY candidate would then be rejected and the search would return searchExhausted, even though Cut(a, c) is a perfectly sound plan that never touches link(a, b) at all.",
+  "facts": ["link(a, b)", "link(a, c)"],
+  "schemas": [
+    { "name": "Cut", "parameters": ["?x", "?y"],
+      "preconditions": ["link(?x, ?y)"],
+      "add": ["done"], "delete": ["link(?x, ?y)"], "cost": 1 }
+  ],
+  "goal": ["done", "link(a, b)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["Cut(a, c)"], "totalCost": 1, "nodesExpanded": 4 }
+}
