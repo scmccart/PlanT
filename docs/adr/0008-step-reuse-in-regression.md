@@ -208,6 +208,25 @@ exercises. Recorded here as future scope, not done.
 the shared scenario corpus; the TypeScript port inherits it as part of the contract it must satisfy,
 including the `branchOverTiedConditions` option in the corpus format.
 
+**Amendment, 2026-09-23 (decision 3's closing sentence, half right).** Decision 3 says of the
+woodcutter goal `[hasFirewood, felled(tree7), hasAxe]` — whose two surviving conditions tie at
+consumer score 1 and destroy score 0 — that "that case's blocker is conservative clobber pruning
+rather than selection, and Epic 16 owns it." [Epic 16's design](../designs/16-complete-clobber-check-disequality-constraints-design.md)
+measured this and found it half right. With the complete clobber check
+([ADR-0009](0009-complete-clobber-check-through-nogoods.md)) and default options, the goal now
+succeeds in all six goal orders (10 nodes each), returning the five-step, cost-13 plan
+`GetAxe, ChopLog(t), MakeFirewood(t), GetAxe, ChopLog(tree7)` for some tree `t ≠ tree7`. So
+conservative clobber pruning was indeed *a* blocker, and lifting it does recover *a* plan for every
+order, exactly as decision 3 predicted. But the cost-7 optimum
+(`GetAxe, ChopLog(tree7), MakeFirewood(tree7)`) is not reached by the complete check alone: it still
+requires `branchOverTiedConditions` (25 nodes). Once the clobber check stops over-pruning, the
+canonical tie-break between the two equally-scored conditions is what stands between the default
+rule and the cheaper plan — the tie-break among tied conditions, i.e. tied-selection reach, which
+`branchOverTiedConditions` recovers. Conservative pruning blocked *a* plan; tied-selection reach
+blocks the *optimum*. Recorded here, in the same change as ADR-0009, so no accepted ADR is left asserting
+something Epic 16 disproved. Decision 8's disposition (the loss itself, and the disequality
+constraints that lift it) is unchanged by this amendment; see ADR-0009 for that.
+
 ## Consequences
 
 **Positive:**

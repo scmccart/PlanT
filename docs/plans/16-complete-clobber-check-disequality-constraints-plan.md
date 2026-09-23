@@ -72,7 +72,7 @@ invariance check. A pin may change only in a commit that explains the change.
 
 ## Task List
 
-- [ ] **Task 1: ADR-0009 drafted, ADR-0008 amended, and the pre-change node baseline**
+- [x] **Task 1: ADR-0009 drafted, ADR-0008 amended, and the pre-change node baseline**
   Write `docs/adr/0009-complete-clobber-check-through-nogoods.md` as `Status: Proposed`, covering
   every item in the design's Spec Deltas entry for it: the departure from ADR-0001 and the Deferred
   list; fact-pair nogoods; the recording and checking rules; monotonicity as the soundness argument;
