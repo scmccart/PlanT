@@ -1613,6 +1613,13 @@ mod tests {
     use crate::options::{CancellationToken, Clock, PlannerOptions};
     use crate::schema::ActionCost;
 
+    /// Drops the per-child nogoods `run_regress_move`/`run_regress_move_with_parent_nogoods`
+    /// return alongside each `SearchNode`, for the tests here that only care about the resulting
+    /// nodes.
+    fn nodes_only(children: Vec<(SearchNode, Vec<Nogood>)>) -> Vec<SearchNode> {
+        children.into_iter().map(|(node, _)| node).collect()
+    }
+
     fn var(name: &str) -> Variable {
         Variable::new(name).unwrap()
     }
@@ -2403,17 +2410,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children: Vec<SearchNode> = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        )
-        .into_iter()
-        .map(|(node, _)| node)
-        .collect();
+        ));
 
         assert_eq!(
             children.len(),
@@ -2447,17 +2451,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children: Vec<SearchNode> = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        )
-        .into_iter()
-        .map(|(node, _)| node)
-        .collect();
+        ));
 
         assert_eq!(
             children.len(),
@@ -2618,17 +2619,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children: Vec<SearchNode> = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        )
-        .into_iter()
-        .map(|(node, _)| node)
-        .collect();
+        ));
 
         // No match here is free (`?y` and `?z` are both unbound, so either binding introduces a
         // new binding), so both binding branches fork AND the not-discharged branch is retained:
@@ -2697,17 +2695,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children: Vec<SearchNode> = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        )
-        .into_iter()
-        .map(|(node, _)| node)
-        .collect();
+        ));
 
         // Without the dedupe, the branch that already bound `?y ↦ a` (from discharging `p(a)`
         // for free) would fork identically through both `p(a)` and `p(?y)` against the remaining
@@ -3645,7 +3640,7 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children: Vec<SearchNode> = run_regress_move_with_parent_nogoods(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move_with_parent_nogoods(
             &node,
             &condition,
             &open_without_condition,
@@ -3653,10 +3648,7 @@ mod tests {
             &schemas,
             &options,
             &[nogood],
-        )
-        .into_iter()
-        .map(|(node, _)| node)
-        .collect();
+        ));
 
         assert!(
             children.is_empty(),

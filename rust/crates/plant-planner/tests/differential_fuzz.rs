@@ -537,7 +537,7 @@ fn fuzz_option_set(seeds: &[u64], branch: bool) -> (u64, u64) {
             brute_force,
         };
         match run(&truth, &state, &set, &goal, branch) {
-            Outcome::Solved { sound, .. } => {
+            Outcome::Solved { sound } => {
                 if brute_force.is_some() {
                     solved += 1;
                 }

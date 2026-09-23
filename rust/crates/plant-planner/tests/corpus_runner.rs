@@ -196,16 +196,13 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
                 ungrounded_symbol.as_deref(),
                 plan_result,
             )?;
-            match nodes_expanded {
-                Some(expected) => check_nodes_expanded_invariant(
-                    label,
-                    scenario,
-                    &schemas,
-                    *expected,
-                    default_nodes_expanded,
-                ),
-                None => Ok(()),
-            }
+            check_optional_nodes_expanded_invariant(
+                label,
+                scenario,
+                &schemas,
+                *nodes_expanded,
+                default_nodes_expanded,
+            )
         }
         Expectation::Plan {
             steps,
@@ -223,20 +220,39 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
                 *max_total_cost,
                 plan_result,
             )?;
-            match nodes_expanded {
-                Some(expected) => check_nodes_expanded_invariant(
-                    label,
-                    scenario,
-                    &schemas,
-                    *expected,
-                    default_nodes_expanded,
-                ),
-                None => Ok(()),
-            }
+            check_optional_nodes_expanded_invariant(
+                label,
+                scenario,
+                &schemas,
+                *nodes_expanded,
+                default_nodes_expanded,
+            )
         }
         Expectation::SchemaRejection { .. } => {
             unreachable!("SchemaRejection is handled before schema registration runs")
         }
+    }
+}
+
+/// Runs [`check_nodes_expanded_invariant`] when a `nodesExpanded` pin is present, otherwise
+/// succeeds trivially. Shared by the `Failure` and `Plan` expectation arms of `check_scenario`,
+/// which both carry an optional pin checked the same way.
+fn check_optional_nodes_expanded_invariant(
+    label: &str,
+    scenario: &Scenario,
+    schemas: &SchemaSet,
+    nodes_expanded: Option<u64>,
+    default_nodes_expanded: u64,
+) -> Result<(), String> {
+    match nodes_expanded {
+        Some(expected) => check_nodes_expanded_invariant(
+            label,
+            scenario,
+            schemas,
+            expected,
+            default_nodes_expanded,
+        ),
+        None => Ok(()),
     }
 }
 

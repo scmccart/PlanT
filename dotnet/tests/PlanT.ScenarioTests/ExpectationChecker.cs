@@ -63,25 +63,32 @@ internal static class ExpectationChecker
                 break;
             case ExpectPlanningFailure expectFailure:
                 CheckPlanningFailure(scenarioLabel, expectFailure, planResult);
-                if (expectFailure.NodesExpanded is int expectedFailureNodes)
-                {
-                    CheckNodesExpandedInvariant(
-                        scenarioLabel, scenario, schemaResult.Value, expectedFailureNodes, defaultNodesExpanded);
-                }
-
+                CheckOptionalNodesExpandedInvariant(
+                    scenarioLabel, scenario, schemaResult.Value, expectFailure.NodesExpanded, defaultNodesExpanded);
                 break;
             case ExpectPlan expectPlan:
                 CheckPlan(scenarioLabel, expectPlan, planResult, scenario);
-                if (expectPlan.NodesExpanded is int expectedPlanNodes)
-                {
-                    CheckNodesExpandedInvariant(
-                        scenarioLabel, scenario, schemaResult.Value, expectedPlanNodes, defaultNodesExpanded);
-                }
-
+                CheckOptionalNodesExpandedInvariant(
+                    scenarioLabel, scenario, schemaResult.Value, expectPlan.NodesExpanded, defaultNodesExpanded);
                 break;
             default:
                 throw new NotSupportedException(
                     $"Scenario '{scenarioLabel}': unknown expectation type '{scenario.Expectation.GetType()}'.");
+        }
+    }
+
+    /// <summary>
+    /// Runs <see cref="CheckNodesExpandedInvariant"/> when <paramref name="nodesExpanded"/> carries
+    /// a pin, otherwise does nothing. Shared by the <see cref="ExpectPlanningFailure"/> and
+    /// <see cref="ExpectPlan"/> branches of <see cref="Check"/>, which both carry an optional pin
+    /// checked the same way.
+    /// </summary>
+    private static void CheckOptionalNodesExpandedInvariant(
+        string scenarioLabel, Scenario scenario, SchemaSet schemas, int? nodesExpanded, int defaultNodesExpanded)
+    {
+        if (nodesExpanded is int expected)
+        {
+            CheckNodesExpandedInvariant(scenarioLabel, scenario, schemas, expected, defaultNodesExpanded);
         }
     }
 
