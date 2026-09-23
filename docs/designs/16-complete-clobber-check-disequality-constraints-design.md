@@ -45,8 +45,9 @@
   identical across every repeat run of the spike, but that is an observation over a handful of
   runs, not a proof — which is why the `nodesExpanded` pins are checked under eleven orderings
   rather than trusted. This predates the epic, and `corpus/FORMAT.md` already makes
-  ordering-sensitive scenarios a scenario bug. This design only makes sure the new `nodesExpanded` pins are not ordering-sensitive
-  (see "The `nodesExpanded` expectation"). Stable default enumeration is follow-up scope.
+  ordering-sensitive scenarios a scenario bug. This design only makes sure the new `nodesExpanded`
+  pins are not ordering-sensitive (see "The `nodesExpanded` expectation"). Stable default
+  enumeration is follow-up scope.
 - **The TypeScript port.** It inherits the contract through the planner design and the corpus.
 - **Closing the planner design's other implementability gaps** (ADR-0005 content, two schema
   validation rules, the already-satisfied fast path). This design does make the clobber check and
@@ -331,22 +332,41 @@ boundary, not scope.** The design pins it, and a future epic can take it up.
   in the same sense as `FORMAT.md`'s existing rule about ordering-sensitive scenarios. The
   plan-shape expectations (`steps`, `length`, cost) are still checked only under the default
   ordering.
+- **A shuffle permutes the whole initial state once, not a query's candidate list.** The seam a
+  runner has is a *global total order over facts* (next bullet); a comparer is handed two facts and
+  never sees a candidate list, so a per-query permutation is not expressible through it. So each
+  shuffle permutes the scenario's initial-state fact list, taken in the canonical fact order, and
+  the comparer orders any two facts by their positions in that permutation. Every query then draws
+  its candidates in an order induced by one global permutation. `j` below indexes the state's
+  facts, never a query's candidates.
 - **The eight shuffles are part of the shared contract, not per-runner draws.** `FORMAT.md`
-  specifies the derivation exactly, and both runners implement it identically: seed
-  `s₀ = FNV-1a-64` over the scenario's file-relative path in UTF-8; for shuffle `i` in `0..8`,
-  `sᵢ = s₀ xor (i + 1) · 0x9E3779B97F4A7C15`, advanced by xorshift64\*; the permutation is a
-  Fisher–Yates walk from the end of the candidate list, drawing `sᵢ mod (j + 1)` at each step.
-  Every constant is in `FORMAT.md` so a third port reproduces it. The alternative — each runner
-  drawing its own permutations — was rejected: it would let a scenario pass in .NET and fail in
-  Rust with a failure the .NET side cannot reproduce, which is exactly the language-specific
-  divergence ADR-0004 and Epic 13 exist to prevent, and it would make the pinned set of scenarios
-  a function of which permutations happened to be drawn. A failure message names the shuffle index
-  and prints its permutation.
+  specifies the derivation constant by constant, and both runners implement it identically:
+  - seed `s₀ = FNV-1a-64` (offset basis `0xCBF29CE484222325`, prime `0x100000001B3`) over the
+    scenario's `name` field in UTF-8;
+  - for shuffle `i` in `0..8`, `sᵢ = s₀ xor ((i + 1) · 0x9E3779B97F4A7C15)`, wrapping;
+  - if that value is `0`, it is replaced by `0x9E3779B97F4A7C15`, because xorshift64 has `0` as a
+    fixed point and would otherwise emit zeros forever and degenerate the shuffle to the identity;
+  - the generator is xorshift64\*: `s ^= s >> 12; s ^= s << 25; s ^= s >> 27`, all on `u64` with
+    wrapping shifts, and the output is `s · 0x2545F4914F6CDD1D`, wrapping. The state is **advanced
+    once per Fisher–Yates step**, and that step's *output* — not the seed — supplies its draw;
+  - the permutation is a Fisher–Yates walk from the end: for `j` from `len − 1` down to `1`, swap
+    element `j` with element `output mod (j + 1)`.
+
+  The alternative — each runner drawing its own permutations — was rejected: it would let a
+  scenario pass in .NET and fail in Rust with a failure the .NET side cannot reproduce, which is
+  exactly the language-specific divergence ADR-0004 and Epic 13 exist to prevent, and it would make
+  the pinned set of scenarios a function of which permutations happened to be drawn. A failure
+  message names the shuffle index and prints its permutation.
+- **Renaming a pinned scenario re-draws its shuffles.** The seed is the `name` field, which is what
+  a failure message reports, rather than the file path — this epic moves scenarios between
+  `Soundness/` and `Domains/`, and an editorial move should not silently redraw eight permutations.
+  A rename still redraws them, so `FORMAT.md` states that renaming a pinned scenario is a
+  pin-revalidation event: re-run it and confirm the count before committing the rename.
 - **No new API is needed to impose an ordering.** Both implementations already take a host
   candidate ordering: `PlannerOptions.CandidateOrdering` (`IComparer<GroundFact>?`) in .NET and
   `PlannerOptions::with_candidate_ordering` / `plant_fact_store::CandidateOrdering` in Rust. A
-  shuffle is a comparer keyed on the shuffle's permutation index for each fact, so the runners use
-  the existing seam and "no public type changes" still holds.
+  shuffle is a comparer keyed on each fact's index in that shuffle's state permutation, so the
+  runners use the existing seam and "no public type changes" still holds.
 - **The cost is eleven planning runs per pinned scenario**, accepted deliberately. The corpus's
   planner-calling scenarios run in roughly 0.01–0.15 s each today, so the suite stays well inside
   a normal `dotnet test` / `cargo test`. If that ceases to hold, the shuffle count is the dial to
@@ -545,6 +565,12 @@ eight seeded shuffles whose derivation `FORMAT.md` states constant by constant.
 - GIVEN a scenario whose count differs under the reversed ordering
 - WHEN a runner executes it
 - THEN the scenario fails and the message names the ordering that disagreed
+
+###### Scenario: Renaming a pinned scenario revalidates it
+- GIVEN a scenario carrying `nodesExpanded`
+- WHEN its `name` changes
+- THEN its shuffles are drawn from the new name, and the pin must be re-run and confirmed before
+  the rename is committed
 
 ###### Scenario: A failing shuffle is reproducible in both languages
 - GIVEN a scenario whose count differs under one seeded shuffle
