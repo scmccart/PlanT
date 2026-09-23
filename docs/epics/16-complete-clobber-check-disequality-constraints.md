@@ -1,6 +1,6 @@
 # Epic 16 — Complete Clobber Check Through Disequality Constraints
 
-> **Status**: Approved
+> **Status**: Implemented
 > **Supersedes**: [Epic 04 — Regressive Planner](04-regressive-planner.md) — feature Plan
 >   Soundness Under Interference
 > **Supersedes**: [Epic 06 — Scenario Test Corpus](06-scenario-test-corpus.md) — feature Corpus
