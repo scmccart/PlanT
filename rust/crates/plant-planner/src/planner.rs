@@ -270,18 +270,42 @@ impl PlanningSuccess {
 // deterministic for identical inputs. `nogoods` is the branch's disequality constraints, each
 // forbidding a delete effect and a needed condition from ever denoting the same fact (rule 2 of
 // "The constraint rules"); it holds only *pending* nogoods — one settled (no longer able to
-// unify) is dropped for good, never re-checked. The root starts with an empty list (rule 6: a
-// problem that never records a constraint expands exactly as it did before this epic).
+// unify) is dropped for good, never re-checked. The root starts with none (rule 6: a problem that
+// never records a constraint expands exactly as it did before this epic).
+//
+// `Option<Box<NogoodBucket>>`, not `Vec<Nogood>`, is deliberate and load-bearing for performance,
+// not merely stylistic: `SearchNode` sits inline inside every `HeapEntry` the search's
+// `BinaryHeap` moves during every sift, so its own size multiplies by however many nodes are live
+// on the heap at once. A plain `Vec<Nogood>` field is 24 bytes even when empty (three words:
+// pointer, length, capacity) and empty is the overwhelmingly common case — the ADR-0009 spike
+// measured most workloads recording no constraint at all (rule 6). Measured on this benchmark
+// suite (back-to-back, criterion, one session): growing `SearchNode` by 24 bytes this way cost
+// +52% on `plan woodcutter forest (20 trees)` even though the field is never populated on that
+// domain, while an 8-byte growth measured flat against the pre-epic baseline (see the epic's
+// performance-ruling note in ADR-0009). `Option<Box<NogoodBucket>>` is exactly 8 bytes (a
+// niche-optimized pointer: `Box`'s pointer is guaranteed non-null, so `None` costs nothing extra
+// and needs no allocation) and keeps `SearchNode` at its pre-epic size class for every branch that
+// never records a constraint. `pack_nogoods`/`nogoods_slice` below are the sole conversion points;
+// nothing else needs to know the field isn't a plain `Vec`.
 #[derive(Clone)]
 struct SearchNode {
     open: Vec<Fact>,
     protected: Vec<Fact>,
     theta: Substitution,
     plan: Vec<OperatorSchema>,
-    nogoods: Vec<Nogood>,
+    nogoods: Option<Box<NogoodBucket>>,
     g: f64,
     sequence: u64,
 }
+
+// A one-field wrapper around `Vec<Nogood>`, existing solely so it can be boxed without tripping
+// clippy's `box_collection` lint (which correctly warns that boxing a `Vec` directly is usually
+// pointless, since `Vec` already heap-allocates its contents) — here the box is not about the
+// contents, it is about shrinking `SearchNode`'s own inline size down to a single pointer for the
+// field (see `SearchNode`'s doc comment). A user-defined wrapper is a plain struct to that lint,
+// not a recognized collection type, so it does not fire.
+#[derive(Clone, Debug, Default)]
+struct NogoodBucket(Vec<Nogood>);
 
 // `f` and `sequence` alone, so the heap can order without cloning/inspecting the whole node.
 #[derive(Clone, Copy, Debug)]
@@ -471,7 +495,7 @@ pub fn plan(
         protected: Vec::new(),
         theta: Substitution::EMPTY,
         plan: Vec::new(),
-        nogoods: Vec::new(),
+        nogoods: None,
         g: 0.0,
         sequence: search.next_sequence(),
     };
@@ -656,10 +680,11 @@ fn resolve_move(
 ) {
     for query_match in initial_state.matches(condition, &node.theta, options.candidate_ordering()) {
         let theta_prime = query_match.bindings;
-        let Some(pending) = check_nogoods(node.nogoods.iter().cloned(), &theta_prime) else {
+        let pending = match check_resolve_nogoods(node.nogoods.as_deref(), &theta_prime) {
             // Violated: `theta_prime` makes some parent nogood identical. Not pushed, no
             // sequence number consumed.
-            continue;
+            NogoodCheck::Violated => continue,
+            NogoodCheck::Passed(pending) => pending,
         };
         let mut protected = node.protected.clone();
         protected.push(condition.clone());
@@ -760,11 +785,13 @@ fn regress_move(
                 // plan-length check, so `plan_length_bound_pruned` is set only for a branch that
                 // was otherwise valid, never for one a constraint already rules out. A violated
                 // child is not pushed and consumes no sequence number.
-                let Some(pending) = check_nogoods(
-                    node.nogoods.iter().cloned().chain(new_nogoods),
+                let pending = match check_regress_nogoods(
+                    node.nogoods.as_deref(),
+                    new_nogoods,
                     &branch.theta,
-                ) else {
-                    continue;
+                ) {
+                    NogoodCheck::Violated => continue,
+                    NogoodCheck::Passed(pending) => pending,
                 };
 
                 // MaxPlanLength prunes the branch rather than aborting the call: a plan of exactly
@@ -1364,6 +1391,73 @@ fn check_nogoods(
     Some(pending)
 }
 
+// The sole conversion point from a plain pending list to `SearchNode`'s compact 8-byte
+// representation (see `SearchNode`'s doc comment for why the representation matters): `None` for
+// empty, so the overwhelmingly common "no constraint" branch costs nothing beyond the 8-byte
+// pointer already in the struct; `Some` only when a branch actually carries one.
+fn pack_nogoods(pending: Vec<Nogood>) -> Option<Box<NogoodBucket>> {
+    if pending.is_empty() {
+        None
+    } else {
+        Some(Box::new(NogoodBucket(pending)))
+    }
+}
+
+// Borrows a node's nogoods as a plain slice regardless of the packed representation's state —
+// every read site (the debug-only solution assertion, tests, diagnostics) goes through this
+// rather than matching on `Option<&NogoodBucket>` directly. Takes `Option<&NogoodBucket>`, not
+// `&Option<Box<NogoodBucket>>>` (`.as_deref()` at the call site), per the usual Rust API guidance
+// for `Option`-shaped fields.
+fn nogoods_slice(nogoods: Option<&NogoodBucket>) -> &[Nogood] {
+    nogoods.map_or(&[], |bucket| bucket.0.as_slice())
+}
+
+// The two outer states rule 2's checking functions can return, kept as a named enum rather than
+// `Option<Option<_>>` (which the same information would otherwise need — `Violated` and "not
+// violated, nothing pending" are both a kind of "no constraint", but they mean different things to
+// the caller: one is `continue`, the other is a value to store).
+enum NogoodCheck {
+    /// A parent (or newly recorded) nogood is identical under this move's substitution. The
+    /// caller's child is not pushed and consumes no sequence number.
+    Violated,
+    /// Not violated; the pending list to carry forward, already packed.
+    Passed(Option<Box<NogoodBucket>>),
+}
+
+// Rule 2 (checking) for a RESOLVE move: resolve introduces no new nogoods of its own (rule 1 only
+// fires on a regress move's delete list), so this is just the parent's nogoods walked under the
+// resolve's θ′. Short-circuits to `Passed(None)` — not violated, nothing pending — without ever
+// calling `check_nogoods` when the parent carries none, which is the overwhelmingly common case
+// (rule 6).
+fn check_resolve_nogoods(parent: Option<&NogoodBucket>, theta_prime: &Substitution) -> NogoodCheck {
+    let Some(existing) = parent else {
+        return NogoodCheck::Passed(None);
+    };
+    match check_nogoods(existing.0.iter().cloned(), theta_prime) {
+        None => NogoodCheck::Violated,
+        Some(pending) => NogoodCheck::Passed(pack_nogoods(pending)),
+    }
+}
+
+// Rule 2 (checking) for a REGRESS move: the parent's nogoods followed by this move's newly
+// recorded ones (design "Expanding a node" step 3.2). Short-circuits the same way when both the
+// parent and this move's own recording are empty — again the common case for any problem that
+// never records a constraint.
+fn check_regress_nogoods(
+    parent: Option<&NogoodBucket>,
+    new_nogoods: Vec<Nogood>,
+    theta: &Substitution,
+) -> NogoodCheck {
+    if parent.is_none() && new_nogoods.is_empty() {
+        return NogoodCheck::Passed(None);
+    }
+    let existing = parent.iter().flat_map(|bucket| bucket.0.iter().cloned());
+    match check_nogoods(existing.chain(new_nogoods), theta) {
+        None => NogoodCheck::Violated,
+        Some(pending) => NogoodCheck::Passed(pack_nogoods(pending)),
+    }
+}
+
 fn build_functor_arity_counts_ground<'a>(
     facts: impl Iterator<Item = &'a GroundFact>,
 ) -> HashMap<(String, usize), usize> {
@@ -1459,10 +1553,10 @@ fn extract_solution(
     // reachable outcome — a pending nogood here would mean rule 2 let a violating child through —
     // so it costs nothing in release builds (ADR-0002's bug-versus-`PlanningFailure` boundary).
     debug_assert!(
-        node.nogoods.is_empty(),
+        nogoods_slice(node.nogoods.as_deref()).is_empty(),
         "planner bug: a groundable solution carries {} pending nogood(s); rule 2 should have \
          caught the violation before this node was ever pushed",
-        node.nogoods.len()
+        nogoods_slice(node.nogoods.as_deref()).len()
     );
 
     Ok(Plan::new(steps, goal.clone(), total_cost))
@@ -2279,7 +2373,7 @@ mod tests {
             theta: Substitution::EMPTY,
             plan: Vec::new(),
             g: 0.0,
-            nogoods: Vec::new(),
+            nogoods: None,
             sequence: 0,
         };
         let condition = fact("q", vec![cterm("a")]);
@@ -2321,7 +2415,7 @@ mod tests {
             theta: Substitution::EMPTY,
             plan: Vec::new(),
             g: 0.0,
-            nogoods: Vec::new(),
+            nogoods: None,
             sequence: 0,
         };
         let condition = fact("q", vec![cterm("a")]);
@@ -2416,7 +2510,7 @@ mod tests {
             theta: Substitution::EMPTY,
             plan: Vec::new(),
             g: 0.0,
-            nogoods: Vec::new(),
+            nogoods: None,
             sequence: 0,
         };
         let condition = fact("selectedFact", vec![]);
@@ -2448,7 +2542,10 @@ mod tests {
         // Exactly one child carries a pending nogood (the free branch: `?y` is still unbound, so
         // `d(?y)` vs `d(c)` remains merely unifiable); the other's binding already rules out ever
         // colliding, so it carries none.
-        let pending_counts: Vec<usize> = children.iter().map(|c| c.nogoods.len()).collect();
+        let pending_counts: Vec<usize> = children
+            .iter()
+            .map(|c| nogoods_slice(c.nogoods.as_deref()).len())
+            .collect();
         assert_eq!(
             pending_counts.iter().filter(|&&n| n == 1).count(),
             1,
@@ -2490,7 +2587,7 @@ mod tests {
             theta: Substitution::EMPTY,
             plan: Vec::new(),
             g: 0.0,
-            nogoods: Vec::new(),
+            nogoods: None,
             sequence: 0,
         };
         let condition = fact("selectedFact", vec![]);
@@ -2567,7 +2664,7 @@ mod tests {
             theta: Substitution::EMPTY,
             plan: Vec::new(),
             g: 0.0,
-            nogoods: Vec::new(),
+            nogoods: None,
             sequence: 0,
         };
         let condition = fact("sel", vec![]);
@@ -3434,7 +3531,7 @@ mod tests {
             protected: Vec::new(),
             theta: Substitution::EMPTY,
             plan: Vec::new(),
-            nogoods: vec![nogood],
+            nogoods: Some(Box::new(NogoodBucket(vec![nogood]))),
             g: 0.0,
             sequence: 0,
         };
@@ -3461,7 +3558,7 @@ mod tests {
         // Both surviving children settled the nogood (bound `?x` to something other than `a`), so
         // neither carries it forward.
         for child in &children {
-            assert!(child.nogoods.is_empty());
+            assert!(nogoods_slice(child.nogoods.as_deref()).is_empty());
         }
     }
 
@@ -3493,7 +3590,7 @@ mod tests {
             protected: Vec::new(),
             theta: Substitution::EMPTY,
             plan: Vec::new(),
-            nogoods: vec![nogood],
+            nogoods: Some(Box::new(NogoodBucket(vec![nogood]))),
             g: 0.0,
             sequence: 0,
         };
@@ -3537,10 +3634,10 @@ mod tests {
             protected: Vec::new(),
             theta: Substitution::EMPTY,
             plan: vec![schema],
-            nogoods: vec![Nogood {
+            nogoods: Some(Box::new(NogoodBucket(vec![Nogood {
                 deleted: fact("d", vec![cterm("a")]),
                 needed: fact("d", vec![cterm("b")]),
-            }],
+            }]))),
             g: 0.0,
             sequence: 0,
         };
