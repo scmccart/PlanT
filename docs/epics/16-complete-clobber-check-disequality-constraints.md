@@ -243,8 +243,11 @@ Lands the change in both existing implementations, judged by the corpus and the 
   is pinned as `Domains/selection-loses-order-independent-plan.json` and its `-branching` twin.
   The pre-epic planner solved it for **every** goal order, the post-epic default returns
   `ungroundPlanStep`, and `branchOverTiedConditions` recovers it with a cheaper plan than the
-  pre-epic planner ever found. Its mechanism is selection reach, not clobber conservatism, so it
-  may survive constraints untouched.
+  pre-epic planner ever found. **Measured during design (2026-09-21) and settled:** the mechanism
+  was not selection reach alone. `S3` deletes `t(c)`, which unifies with the open `t(?g0)`, so the
+  conservative check pruned the branch that grounds the plan, and the complete check returns
+  `S0(b), S3, S2` at cost 3. The scenario flips to a plan expectation; the branching twin keeps its
+  cheaper cost-2 plan. See the design's "What the spike measured".
 - Whether this epic adds a nodes-expanded expectation to `corpus/FORMAT.md`. The ADR-0008
   amendment records that Epic 14's node-count gate was hand discipline, not an automated check.
   A corpus field would make the gate real and give `Soundness/discharge-duplicate-effects.json` a

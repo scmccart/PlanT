@@ -41,9 +41,11 @@
   behaviors would need two boundary descriptions and double the corpus.
 - **Deterministic tie-breaking among equal candidates in Rust.** Rust's fact store enumerates each
   functor bucket in `HashSet` order, so equal-cost plans vary between runs (for example,
-  `Bindings/existential-goal.json` returns `Process(partA)` or `Process(partB)`). Node counts do not
-  vary. This predates the epic, and `corpus/FORMAT.md` already makes ordering-sensitive scenarios a
-  scenario bug. This design only makes sure the new `nodesExpanded` pins are not ordering-sensitive
+  `Bindings/existential-goal.json` returns `Process(partA)` or `Process(partB)`). Node counts were
+  identical across every repeat run of the spike, but that is an observation over a handful of
+  runs, not a proof — which is why the `nodesExpanded` pins are checked under eleven orderings
+  rather than trusted. This predates the epic, and `corpus/FORMAT.md` already makes
+  ordering-sensitive scenarios a scenario bug. This design only makes sure the new `nodesExpanded` pins are not ordering-sensitive
   (see "The `nodesExpanded` expectation"). Stable default enumeration is follow-up scope.
 - **The TypeScript port.** It inherits the contract through the planner design and the corpus.
 - **Closing the planner design's other implementability gaps** (ADR-0005 content, two schema
@@ -154,7 +156,7 @@ planner concept built from existing unification calls.
 | `corpus/FORMAT.md` | `nodesExpanded` field; the delete-list authoring warning rewritten |
 | `dotnet/tests/PlanT.ScenarioTests`, `rust/crates/plant-planner/tests/corpus*` | Load and check `nodesExpanded`, including the ordering-invariance check |
 | `dotnet/tests/PlanT.Tests`, planner unit tests in both languages | Tests pinning conservatism are rewritten; new constraint unit tests |
-| `dotnet/benchmarks/baselines/budgets.json` | `blocks-world-sussman` re-baselined (12 → 17 nodes measured in Rust) |
+| `dotnet/benchmarks/baselines/budgets.json` | `blocks-world-sussman` re-baselined. Rust measured 12 → 17, over the current budget of 13, but the new budget is set from a fresh .NET measurement per Design 09's ratchet rule — transcribing Rust's count would let a genuine .NET divergence hide inside the budget's 10% headroom |
 | `docs/designs/planner.md`, `docs/guide/concepts.md`, `docs/adr/0009-*.md` | Contract text |
 
 No public type changes. The corpus `expect` grammar gains one optional field, so every existing
@@ -183,7 +185,7 @@ type. It is never shown to users, never rendered, and never part of diagnostics.
 |------|--------|--------|
 | `SearchNode` (both) | Gains `Nogoods`: `ImmutableList<Nogood>` / `Vec<Nogood>`; the root starts empty | Constraints are per-branch state |
 | `Planner.Clobbers` / `clobbers` | Returns *prune* or *the nogoods to add*, instead of `bool` | Three-way probe |
-| Corpus `Expectation` model (both runners) | `plan`, `failure`, and `alreadySatisfied` expectations gain optional `NodesExpanded` | The node-count pin |
+| Corpus `Expectation` model (both runners) | `plan` and `failure` expectations gain optional `NodesExpanded` | The node-count pin |
 
 ### The constraint rules
 
@@ -316,25 +318,39 @@ boundary, not scope.** The design pins it, and a future epic can take it up.
 
 ## The `nodesExpanded` expectation
 
-- **Grammar.** `plan`, `failure`, and `alreadySatisfied` expectations accept an optional integer
-  `nodesExpanded` of 0 or more. When present, the runner asserts
-  `diagnostics.nodesExpanded == nodesExpanded` exactly. `alreadySatisfied` keeps its built-in
-  zero-node assertion, and a `nodesExpanded` other than `0` on it is a load error. The field is
-  malformed on `schemaRejection`.
+- **Grammar.** `plan` and `failure` expectations accept an optional integer `nodesExpanded` of 0
+  or more. When present, the runner asserts `diagnostics.nodesExpanded == nodesExpanded` exactly.
+  The field is malformed on `alreadySatisfied` and on `schemaRejection`: `alreadySatisfied`
+  already asserts zero nodes by definition, so the only value the field could legally carry there
+  is the one that adds nothing.
 - **Ordering invariance, checked by the runner.** Rust's default enumeration is hash-ordered, so a
   count could depend on candidate order and pass or fail by luck. For every scenario with a
-  `nodesExpanded` pin, both runners plan under four kinds of candidate ordering: the default, the
+  `nodesExpanded` pin, both runners plan under eleven candidate orderings: the default, the
   canonical term order ascending, that order reversed, and **eight seeded shuffles** of the
-  candidate list. All must report the pinned count. A pin that fails this is a scenario bug, in the
-  same sense as `FORMAT.md`'s existing rule about ordering-sensitive scenarios. The plan-shape
-  expectations (`steps`, `length`, cost) are still checked only under the default ordering.
-- **The shuffle is reproducible by construction.** Each runner seeds its shuffles from the
-  scenario's own name, so a given scenario draws the same permutations on every run of that
-  runner, and a failure message names the seed and prints the permutation that disagreed. The
-  shuffle needs no cross-language agreement: each runner may use its own PRNG, because the
-  requirement is that the count holds under *every* ordering, so it is legitimate — and useful —
-  for the two languages to probe different permutations. `FORMAT.md` states that a pin means
-  "invariant under candidate ordering", not "invariant under this list of orderings".
+  candidate list. All eleven must report the pinned count. A pin that fails this is a scenario bug,
+  in the same sense as `FORMAT.md`'s existing rule about ordering-sensitive scenarios. The
+  plan-shape expectations (`steps`, `length`, cost) are still checked only under the default
+  ordering.
+- **The eight shuffles are part of the shared contract, not per-runner draws.** `FORMAT.md`
+  specifies the derivation exactly, and both runners implement it identically: seed
+  `s₀ = FNV-1a-64` over the scenario's file-relative path in UTF-8; for shuffle `i` in `0..8`,
+  `sᵢ = s₀ xor (i + 1) · 0x9E3779B97F4A7C15`, advanced by xorshift64\*; the permutation is a
+  Fisher–Yates walk from the end of the candidate list, drawing `sᵢ mod (j + 1)` at each step.
+  Every constant is in `FORMAT.md` so a third port reproduces it. The alternative — each runner
+  drawing its own permutations — was rejected: it would let a scenario pass in .NET and fail in
+  Rust with a failure the .NET side cannot reproduce, which is exactly the language-specific
+  divergence ADR-0004 and Epic 13 exist to prevent, and it would make the pinned set of scenarios
+  a function of which permutations happened to be drawn. A failure message names the shuffle index
+  and prints its permutation.
+- **No new API is needed to impose an ordering.** Both implementations already take a host
+  candidate ordering: `PlannerOptions.CandidateOrdering` (`IComparer<GroundFact>?`) in .NET and
+  `PlannerOptions::with_candidate_ordering` / `plant_fact_store::CandidateOrdering` in Rust. A
+  shuffle is a comparer keyed on the shuffle's permutation index for each fact, so the runners use
+  the existing seam and "no public type changes" still holds.
+- **The cost is eleven planning runs per pinned scenario**, accepted deliberately. The corpus's
+  planner-calling scenarios run in roughly 0.01–0.15 s each today, so the suite stays well inside
+  a normal `dotnet test` / `cargo test`. If that ceases to hold, the shuffle count is the dial to
+  turn, and the three fixed orderings are the floor.
 - **Which scenarios get a pin.** Every planner-running scenario whose count passes the
   invariance check. Where one does not pass, its description says so and it carries no pin. The
   pins record the post-epic counts from "What the spike measured", re-measured in both languages.
@@ -361,8 +377,8 @@ boundary, not scope.** The design pins it, and a future epic can take it up.
 - **User-visible failures:** fewer `SearchExhausted` results on solvable goals. `SearchExhausted`
   keeps its meaning of "no plan under these rules and bounds". Its documentation drops "the clobber
   check is conservative" and names the three boundary classes instead.
-- **Corpus loader errors:** both runners reject a non-integer or negative `nodesExpanded`, a
-  `nodesExpanded` on `schemaRejection`, and a non-zero `nodesExpanded` on `alreadySatisfied`.
+- **Corpus loader errors:** both runners reject a non-integer or negative `nodesExpanded`, and a
+  `nodesExpanded` on `alreadySatisfied` or `schemaRejection`.
 
 ---
 
@@ -378,15 +394,36 @@ boundary, not scope.** The design pins it, and a future epic can take it up.
   | `Soundness/clobber-conservative-prune.json` (re-aimed) | `searchExhausted`, description rewritten | record but never check → unsound `AchieveDone(oak3)`, caught by the runner's soundness check |
   | `Soundness/clobber-multi-argument.json` (new, the `Cut` domain) | plan, `steps: ["Cut(a, c)"]`, `totalCost: 1` | store the pair as separate disequalities → `SearchExhausted` |
   | `Soundness/clobber-must-equal-still-prunes.json` (new: one tree, goal `[hasFirewood, mature(tree0)]`) | `searchExhausted` | record but never check → unsound `ChopLog(tree0)` plan |
-  | `Soundness/nogood-violated-by-regress-binding.json` (new: `AchieveDone(?x)` needs `ready(?x)`, only `Prep` adds `ready(oak3)`, goal `[done, tag(oak3)]`) | `searchExhausted` | check only at resolve → unsound `Prep, AchieveDone(oak3)` |
+  | `Soundness/nogood-violated-by-regress-binding.json` (new; domain below) | `searchExhausted`, `nodesExpanded: 4` | check only at resolve → unsound `Prep, AchieveDone(oak3)`, caught by the runner's soundness simulation (measured) |
   | `Domains/selection-loses-order-independent-plan.json` (flip) | plan, `length: 3`, `totalCost: 3`; description corrects Epic 14's attribution | conservative probe → `UngroundPlanStep` |
   | `Domains/woodcutter-three-condition-default.json` (new) | plan, `length: 5`, `totalCost: 13` | conservative probe → `SearchExhausted` |
   | `Domains/woodcutter-three-condition-branching.json` (new) | plan, `length: 3`, `totalCost: 7`, `branchOverTiedConditions` | (pins that the optimum still needs branching) |
   | `Soundness/selection-commitment-boundary.json` (new, the `Mark`/`PrepA`/`PrepB` domain, with `branchOverTiedConditions`) | `searchExhausted`; the description names boundary class 3 | remove `PrepB` → a plan (proves the loss is selection commitment, not the check) |
-  | `Domains/reuse-beyond-selection-default.json` | unchanged expectation; description re-attributes the loss to a genuine must-equal clobber | — |
+  | `Domains/reuse-beyond-selection-default.json` | unchanged expectation; the description keeps its joint attribution (selection's two-hop reach limit *and* the clobber check) and its unsoundness ablation, and says only that the surviving prune is now a must-equal clobber | — |
   | `Soundness/delete-before-add.json` and every other description that mentions conservatism | descriptions corrected | — |
 
   Plus `nodesExpanded` on every scenario that passes the invariance check.
+
+  `nogood-violated-by-regress-binding`'s domain, and why it takes four schemas rather than two:
+
+  ```json
+  {"facts": ["tag(oak3)"],
+   "schemas": [
+     {"name":"AchieveDone","parameters":["?x"],"preconditions":["ready(?x)"],"add":["done"],"delete":["tag(?x)"],"cost":1},
+     {"name":"Prep","add":["ready(oak3)"],"cost":1},
+     {"name":"Other","preconditions":["never"],"add":["done"],"cost":1}],
+   "goal": ["done", "tag(oak3)"]}
+  ```
+
+  `Other` exists only to give `done/0` two achievers, so `tag(oak3)` (one candidate) is selected
+  first and **resolves to protected** before `done` is regressed. That is what makes the ablation
+  discriminate: the nogood's needed side is already protected when `Prep` binds `?x ↦ oak3`, so no
+  later resolve can re-expose the violation. Without `Other`, `ready(?x)` is regressed first and
+  the still-open `tag(oak3)` is resolved afterwards, where a resolve-only check catches the
+  violation anyway — measured: that two-schema version returns `searchExhausted` under both the
+  full check and the resolve-only ablation, so it pins nothing. `Other` regresses to the open
+  condition `never`, which no fact and no add effect supplies, so it contributes no sound
+  alternative.
 - **Unit tests (both languages).**
   - The probe's three outcomes on one-, two-, and zero-argument facts.
   - Rule 2's three outcomes, including a var–var nogood (`p(?a)` vs `p(?b)`) violated by a later
@@ -499,21 +536,21 @@ grounds. The example becomes the `Act(?y)` case from this design.
 #### ADDED Requirements
 
 ##### Requirement: Optional node-count pin
-A scenario's `plan`, `failure`, or `alreadySatisfied` expectation MAY carry an integer
-`nodesExpanded`, and runners SHALL fail the scenario unless the planner reports exactly that count
-under every candidate ordering the runner tries: at minimum the default, the canonical order
-ascending, that order reversed, and eight shuffles seeded from the scenario's name.
+A scenario's `plan` or `failure` expectation MAY carry an integer `nodesExpanded`, and runners
+SHALL fail the scenario unless the planner reports exactly that count under all eleven orderings
+this document specifies: the default, the canonical order ascending, that order reversed, and the
+eight seeded shuffles whose derivation `FORMAT.md` states constant by constant.
 
 ###### Scenario: Ordering-sensitive pin rejected
 - GIVEN a scenario whose count differs under the reversed ordering
 - WHEN a runner executes it
 - THEN the scenario fails and the message names the ordering that disagreed
 
-###### Scenario: A failing shuffle is reproducible
+###### Scenario: A failing shuffle is reproducible in both languages
 - GIVEN a scenario whose count differs under one seeded shuffle
-- WHEN a runner executes it
-- THEN the scenario fails and the message prints the seed and the permutation that disagreed, and
-  re-running the runner reproduces the same failure
+- WHEN either runner executes it
+- THEN the scenario fails, the message names the shuffle index and prints its permutation, and the
+  other language's runner fails on the same shuffle index
 
 #### REMOVED Requirements
 
@@ -548,6 +585,13 @@ Records:
 - the relation to ADR-0005 (the bindable-parameter rule stands: nogoods bind nothing, so a
   delete-only parameter is still unbindable) and to ADR-0008 (it discharges decision 8; decision
   1's binding fork is kept, with the measured reason);
+- **an amendment to ADR-0008 decision 3.** That decision says of the woodcutter goal
+  `[hasFirewood, felled(tree7), hasAxe]` that "that case's blocker is conservative clobber pruning
+  rather than selection, and Epic 16 owns it". The measurement says that is half right: the
+  complete check makes the goal succeed in all six orders, but at cost 13, and the cost-7 optimum
+  still needs `branchOverTiedConditions` — so selection is the blocker for the optimum. ADR-0008
+  gains an amendment recording that, in the same change, so no accepted ADR is left asserting
+  something this epic disproved;
 - the performance ruling from Open Question 1, and the measurement protocol (back-to-back runs in
   one session).
 
@@ -586,5 +630,5 @@ Records:
 | # | Question | Status |
 |---|----------|--------|
 | 1 | **Performance ruling.** The epic requires "no regression in the common case". | **Resolved** (user, 2026-09-22): ADR-0009 gates workloads that record no constraint — no regression beyond noise, measured back-to-back in one session against the pre-change commit. On constraint-recording workloads the extra cost is the price of the recovered branches: measured and recorded in the ADR, not capped. The Rust multi-condition figure (13–19%) is the first such record. |
-| 2 | **Invariance orderings for `nodesExpanded` pins.** | **Resolved** (user, 2026-09-22): the three fixed orderings *plus* a seeded shuffle. A fixed seed is reproducible, so a shuffle costs nothing in diagnosability as long as the seed is deterministic and reported — see "The `nodesExpanded` expectation". |
+| 2 | **Invariance orderings for `nodesExpanded` pins.** | **Resolved** (user, 2026-09-22; refined after review, 2026-09-23): the three fixed orderings *plus* eight seeded shuffles. A fixed seed is reproducible, so a shuffle costs nothing in diagnosability. Review then showed that per-runner PRNGs would make a scenario pass in one language and fail in the other, so `FORMAT.md` specifies the shuffle derivation constant by constant and both runners probe the identical eleven orderings — see "The `nodesExpanded` expectation". |
 | 3 | **The fuzz harness in the repo.** | **Resolved** (user, 2026-09-22): commit it, as an opt-in Rust test excluded from CI. |
