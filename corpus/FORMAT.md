@@ -298,21 +298,14 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   `timeoutReached` failure kind is instead pinned by Epic 04's unit tests using a fake
   `TimeProvider`. Avoid authoring `failure`/`timeoutReached` scenarios here.
 
-## Authoring warning: goals that share a predicate with a delete list
+## A solvable goal can still exhaust
 
-From implementation experience while populating the corpus: **a goal condition that shares a
-predicate with any schema's delete list — even via an unbound variable on a different operator —
-will often exhaust under the conservative clobber check.** The clobber check rejects a candidate
-regress move whenever one of its delete effects is merely *unifiable* with a condition the plan
-still depends on, whether or not the two would ultimately bind to the same object. If your goal
-(or an intermediate protected condition) uses a predicate that some schema's delete list also
-uses, the search can find every such regress branch pruned, and fail to find a plan that
-intuitively "obviously" exists.
-
-If you want to pin this behavior, author it deliberately as a `failure`/`searchExhausted` case (or
-restructure the domain so it does not depend on the pruned branch) — do not expect a "plan" case
-sharing a predicate this way to pass by accident. Facts and predicates that are **bystanders** —
-unrelated to every schema's delete list — are safe material for protected conditions and goals.
+The clobber check no longer prunes a regress move merely because a delete effect shares a predicate
+with a needed condition — since Epic 16 (ADR-0009), it prunes only when the two are forced to
+denote the same fact, and otherwise records a constraint. A `searchExhausted` result on a goal that
+looks solvable can still happen, but not for that reason: see
+[`docs/designs/planner.md` § Completeness Boundary](../docs/designs/planner.md#completeness-boundary)
+for the three remaining classes and their corpus pins.
 
 ## Loader design notes (why some things work the way they do)
 

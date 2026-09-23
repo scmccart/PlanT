@@ -217,7 +217,7 @@ invariance check. A pin may change only in a commit that explains the change.
   - The pre-change comparison shows 0 domains solved by the conservative check but not by the
     complete one, with default options and with `branchOverTiedConditions`.
 
-- [ ] **Task 6: The contract documents**
+- [x] **Task 6: The contract documents**
   Apply the design's Spec Deltas to the prose. In `docs/designs/planner.md`: rewrite the Clobber
   Check in terms of nogoods (recording, checking at resolve, regress, and discharge, standardize-
   apart, monotonicity); add the "Push order" subsection with the text of the design's "Expanding a
