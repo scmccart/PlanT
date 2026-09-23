@@ -241,6 +241,9 @@ plan call — this ADR requires no regression in the common case, beyond the ses
 measurement noise. On a workload that does record a constraint, the additional cost is the price of
 the branches the complete check keeps alive and is measured and recorded here, not capped: the epic
 does not require the complete check to be free, only that domains untouched by it stay untouched.
+The figures below are measured on fixed-depth benchmark workloads; a branch that survives many
+regress steps carries a per-node cost that grows with depth, which these figures do not by
+themselves characterize — see the 2026-09-23 amendment below.
 Measurement protocol: both language's benchmark suites (Rust criterion, .NET BenchmarkDotNet) are
 run back-to-back in one session, against the pre-change commit and the current code, because
 benchmark figures on identical code have been observed to vary up to about 1.9× session to session
@@ -493,6 +496,93 @@ Rust implement decisions 2 through 6 identically, judged by the shared scenario 
 TypeScript port inherits this contract as part of the corpus and the planner design, the same way it
 inherits every other planner rule, without redeciding it.
 
+## Amendment (2026-09-23): duplicate nogoods found in branch review
+
+A branch-level review of Epic 16, after acceptance above, found that a regress chain surviving
+under nogoods re-recorded an equivalent constraint at every step: a branch `k` steps deep carried
+as many as `C(k, 2)` pending nogoods, and each child construction's rule-2 walk over them did
+correspondingly more work. On a small, deliberately unsolvable two-schema domain (facts `p0(b)`,
+`p0(c)`, `p2(b)`; `S0` adds `p2(a)`, `p0(b)`; `S2(?x)` needs `p0(?x)`, `p2(?z)`, adds `p2(?z)`,
+deletes `p0(?z)` and `p2(?x)`; goal `p2(c)`) that exhausted after 2 nodes before Epic 16, this
+epic's own complete check let the branch survive under nogoods and made pending-list growth
+quadratic in depth. The user ruled to fix it within the epic rather than defer it.
+
+**The fix: Rule 2 keeps at most one nogood per equivalence class, the first in walk order.** Two
+nogoods are equivalent under the child's substitution θ when their `Deleted` facts walk to
+identical terms under θ and their `Needed` facts walk to identical terms under θ. Rule 2 now drops
+a pending nogood equivalent to one already kept earlier in walk order. This is sound for the same
+reason rule 4's monotonicity argument is: θ only grows, and a nogood's outcome under any extension
+of θ depends only on its facts walked under that extension of θ — so two nogoods equivalent under
+the current θ are violated, settled, or pending together under every extension of θ. Dropping the
+duplicate therefore changes no branch's eventual outcome: no result and no `nodesExpanded` changes,
+in either language. In both implementations the probe's "identical under θ" test is a binding-count
+comparison, exact because unification only ever adds bindings to unbound variables — this is an
+implementation detail of the probe, not part of the contract; the contract is the walk-to-identical-
+terms definition above. `docs/designs/planner.md`'s Clobber Check and pseudocode carry this rule
+verbatim, and `corpus/Soundness/nogood-chain-stays-bounded.json` pins it, in both languages.
+
+**Measured figures (this sandbox, 2026-09-23; illustrative, not portable — the same caveat decision
+13's benchmark figures carry).** The branch review's first measurement, before any fix, found the
+same domain's pending-list growth directly: Rust release, 40/80/160 nodes at 0.26 s / 4.9 s / 61 s;
+.NET Release, 40/80/160/320/640 nodes at 0.10 / 0.24 / 0.71 / 4.4 / 34 s; pending lists at `C(k, 2)`
+in both. Neither figure is compared across languages or across N, since the two languages were run
+on different N grids; each is quoted as its own file recorded it.
+
+Rust, release, comparing with vs. without the dedup rule (both sides already carry the binding-count
+identity check):
+
+| N | with dedup | without | ratio |
+|---|---|---|---|
+| 40 | 22–31 ms | 60–65 ms | ~2.4–2.8x |
+| 60 | 88.4 ms | 599.9 ms | ~6.8x |
+| 100 | 436.0 ms | 4.26 s | ~9.8x |
+| 200 | 2.56 s | 53.5 s | ~20.9x |
+| 400 | 15.2 s | 448.0 s | ~29.5x |
+
+A Vec-scan identity check costs about the same as a `HashSet` lookup (N=200: 2.72 s vs. 2.56 s;
+N=400: 15.52 s vs. 15.22 s — a 2–6% difference either way). A diagnostic pass-through that does no
+nogood work at all took 1.04 s at N=200, meaning roughly 59% of the remaining (with-dedup) cost at
+that N is rule 2's own O(k) walk and roughly 41% is per-node bookkeeping unrelated to the walk.
+Under default options (`maxIterations` 20,000, no timeout), the Rust build did not return within
+290 s across two attempts, even with the dedup rule applied — dedup bounds the *growth rate* of the
+per-node cost, not the number of nodes a chain like this can make the search visit.
+
+.NET, Release, with the dedup rule:
+
+| MaxIterations | elapsed | pending nogoods at deepest | open at deepest |
+|---|---|---|---|
+| 60 | 16 ms | 59 | 61 |
+| 150 | 123 ms | 149 | 151 |
+| 300 | 1.79 s | 299 | 301 |
+| 600 | 8.05 s | 599 | 601 |
+
+Without the dedup rule, 60 iterations alone produced 1,770 pending nogoods (`C(60, 2)`). Default
+`MaxIterations` (20,000) extrapolates, from this table's growth rate, to roughly 2–2.5 hours in
+.NET — the two languages are not compared to each other here beyond both being unacceptably slow
+under default options; only .NET's own figure is extrapolated to an hours-scale estimate.
+
+**Residual cost after the fix is depth-dependent, not fixed.** In this domain, `open` grows by one
+condition per regress step (`S2` consumes one precondition and adds two), so each node's clobber
+probe and rule-2 walk are O(depth), and total work across a chain `k` steps deep is O(depth²) even
+with dedup — dedup removes the *quadratic-in-k* blowup from re-recording equivalent nogoods, not
+the O(depth) per-node walk cost inherent in carrying one nogood per still-live constraint down an
+ever-deepening chain. Only `MaxIterations`, `Timeout`, and `MaxPlanLength` bound the resulting
+search, because neither implementation performs cycle detection (decision 8 above; this predates
+Epic 16 and this amendment, and is deferred by decision, not fixed here). **Host guidance:** a host
+modeling a domain where operators can regress without bound should set a `Timeout` or
+`MaxPlanLength`, not rely on `MaxIterations` alone, since a chain like this can make each iteration
+itself progressively more expensive even under the dedup rule.
+
+This amendment does not revise decisions 1–15 above or the Consequences below; it records a defect
+found and fixed within Epic 16's own branch review, before the epic closed, and the cost this
+domain shape carries irrespective of the fix. Where the "Per-node cost" and "Branching-factor cost"
+consequences below quote a fixed-depth benchmark figure (`+15.9%` in Rust, `+10.7%` in .NET, both on
+`MultiConditionBenchmarks`/`multi_condition`, a two-condition goal with no unbounded regress chain),
+those figures measure a workload of fixed, shallow depth — they do not characterize the
+depth-dependent per-node cost this amendment records on a domain like
+`nogood-chain-stays-bounded.json`, where the relevant quantity is not a percentage over one
+depth but growth with depth itself.
+
 ## Consequences
 
 **Positive:**
@@ -534,12 +624,21 @@ inherits every other planner rule, without redeciding it.
   its pre-epic size and byte-for-byte pre-epic `BinaryHeap` move cost. The final fresh, interleaved
   measurement (decision 13) found both Rust no-constraint workloads within their own session's noise
   band, matching .NET, which was never affected by any of this (its nogood list was always a
-  reference-type field, not an inline byte-cost on the record).
+  reference-type field, not an inline byte-cost on the record). This is the cost on the fixed-depth
+  benchmark workloads decision 13 measured (`+15.9%` Rust, `+10.7%` .NET, both on the two-condition
+  `multi_condition`/`MultiConditionBenchmarks` case); it is not the whole cost on every
+  constraint-recording shape. On a branch that survives many regress steps rather than one, rule 2's
+  walk over the pending list is itself O(depth) per node, so the per-node cost of consulting the
+  side table grows with how far the branch has regressed, not just with whether it has recorded a
+  constraint at all — see the 2026-09-23 amendment above.
 - **Branching factor rises on constraint-recording domains**, because branches the conservative check
   discarded outright now survive, carrying a nogood instead. Measured by the spike at +34% total
   nodes expanded across the fuzz under default options (+15% under `branchOverTiedConditions`); see
   decision 12's committed before/after table for the corpus-wide figures and decision 14 for the
-  fuzz harness's own committed run.
+  fuzz harness's own committed run. That fuzz floor is on domains up to 5 plan steps; it does not
+  characterize an unsolvable domain with an unboundedly deep regress chain, where surviving branches
+  can make the search go deeper than the conservative check ever reached — see the 2026-09-23
+  amendment above.
 - **Corpus expectations flip.** `clobber-prune-survives-step-reuse.json` moves from
   `SearchExhausted` to a plan, and `selection-loses-order-independent-plan.json` does the same,
   requiring the corpus and both runners' unit tests to change together, in one commit, because the

@@ -197,6 +197,13 @@ retry with a relaxed goal) than pay to fully confirm a goal is unreachable. Tuto
 search behavior (condition selection, step reuse) that could move it: both figures, 211 and 20,
 are unchanged.
 
+On a domain where operators can regress without bound, an unsolvable goal can search far deeper
+than this table's 211-node example: the complete clobber check ([ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md))
+lets a branch survive under a recorded constraint rather than pruning it outright, so the search can
+go on regressing where a more conservative check would have stopped it sooner. Set a `Timeout` or
+`MaxPlanLength` for domains that may regress indefinitely, rather than relying on `MaxIterations`
+alone.
+
 ### Lever 4: multi-condition goals (discharge enumeration and the selection scan)
 
 Every benchmark above — and every benchmark that predates Epic 14 — plans toward a single-condition

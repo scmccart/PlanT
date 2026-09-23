@@ -105,7 +105,10 @@ write your goal's conditions in never changes the returned plan, its cost, or th
 get back. The clobber check no longer exhausts a goal merely because a delete effect shares a
 predicate with a needed condition: it prunes a branch only when the two are forced to be the same
 fact, and otherwise lets the branch survive under a constraint (see
-[`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)). If a
+[`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)) — which
+also means a branch can be searched deeper than the old conservative check would have let it go. On
+a domain where operators can regress without bound, set a `Timeout` or `MaxPlanLength` rather than
+relying on `MaxIterations` alone. If a
 goal still comes back `SearchExhausted` (or, for the first cause below, `UngroundPlanStep`) with no
 length-bound pruning, there are three remaining causes, all explained in full in
 [`docs/designs/planner.md` § Completeness Boundary](../designs/planner.md#completeness-boundary):

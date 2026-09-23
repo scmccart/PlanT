@@ -228,6 +228,25 @@ A **nogood** is a pair of facts, `Nogood(deleted, needed)` — the negated most 
 
    The child's nogood list is the pending ones, in walk order. A child that is not pushed consumes no push-order sequence number (see Push order below).
 
+   **Duplicate-dropping.** The pending list keeps at most one nogood per equivalence class. Two
+   nogoods are **equivalent under θ** when their `Deleted` facts walk to identical terms under θ and
+   their `Needed` facts walk to identical terms under θ. When rule 2 finds a pending nogood
+   equivalent to one already kept earlier in walk order, it drops the later one and keeps the first.
+   This is safe because θ only grows and a nogood's outcome under any extension of θ depends only on
+   its facts walked under that extension — so two nogoods equivalent under the current θ are
+   violated, settled, or pending together under every extension of θ, and dropping the duplicate
+   changes no branch's eventual outcome. No result and no `nodesExpanded` changes. Without this
+   rule, a regress chain that survives under nogoods can re-record an equivalent constraint at every
+   step, so a branch `k` steps deep can carry as many as `C(k, 2)` nogoods and each check over them
+   does quadratically more work with depth; with it, the list — and the work to walk it — grows
+   linearly with depth instead.
+   [`corpus/Soundness/nogood-chain-stays-bounded.json`](../../corpus/Soundness/nogood-chain-stays-bounded.json)
+   pins the dedup rule's node count, not its wall-clock behavior: the rule changes no result and no
+   `nodesExpanded`, so the scenario reaches its `maxIterations` cap at exactly the same node count —
+   40 — in every language, with or without the rule. What differs is the work each of those 40 nodes
+   does: without the rule, the same run does quadratically more work per node as the chain deepens
+   (ADR-0009's 2026-09-23 amendment has the measured figures).
+
 3. **Monotonicity is what makes this sound.** A branch's substitution only grows. Once two facts fail to unify, no extension can make them unify, and once they are identical, every extension keeps them identical. So "settled" and "violated" are permanent, and checking at each child's construction catches every violation at the first substitution that exhibits it.
 
 4. **At a solution.** A groundable solution has every step's parameters, preconditions, adds, and deletes ground (ADR-0005's check). Every nogood's deleted fact is a step's delete fact, and so is ground; every needed fact was an open or protected condition, later resolved against a ground fact or discharged by a ground add, so it is ground too. A groundable solution therefore carries no pending nogood — a defect check in debug builds, never a `PlanningFailure`. An unground solution is skipped exactly as today.
@@ -276,7 +295,9 @@ plan(s0, schemas, goal, options):
       for fact in s0.candidates(c):                  // via functor index
         θ' ← unify(c, fact, n.θ)
         if θ' ≠ FAILURE:
-          pending ← checkNogoods(n.nogoods, θ')       // rule 2: drop settled, bail on any violated
+          pending ← checkNogoods(n.nogoods, θ')       // rule 2: drop settled and duplicates
+                                                       // (equivalent under θ, keep first in walk
+                                                       // order), bail on any violated
           if pending ≠ VIOLATED:
             push(open, n with { open − c, protected + c, θ', nogoods: pending })
 
@@ -293,7 +314,10 @@ plan(s0, schemas, goal, options):
           for (θ'', discharged) in dischargeSets(n.open − c, o, θ'):
             probe ← clobberProbe(o.delete, (n.open − c − discharged) ∪ n.protected, θ'')  // rule 1
             if probe = PRUNE:                                        continue
-            pending ← checkNogoods(n.nogoods ++ probe.newNogoods, θ'')                    // rule 2
+            pending ← checkNogoods(n.nogoods ++ probe.newNogoods, θ'')  // rule 2: drop settled and
+                                                                         // duplicates (equivalent
+                                                                         // under θ, keep first),
+                                                                         // bail on any violated
             if pending = VIOLATED:                                   continue
             if planLengthExceeded(n.plan, options.maxPlanLength):    continue             // prune, flag diagnostics
             push(open, Node(
@@ -370,6 +394,17 @@ PlannerOptions:
 ```
 
 Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoint and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
+
+A branch that survives under a nogood (see The Clobber Check above) can make the search go deeper
+than the conservative check did, because it is no longer pruned outright. On an unsolvable domain
+whose operators let a regress chain extend indefinitely, search cost grows superlinearly with
+depth even with duplicate nogoods dropped, because the search keeps regressing deeper regardless of
+the per-node bookkeeping's own growth rate. Only `maxIterations`, `timeout`, and `maxPlanLength`
+bound such a chain — PlanT has no cycle detection, a limitation that predates this behavior and is
+deferred by decision, not newly introduced by it.
+[`corpus/Soundness/nogood-chain-stays-bounded.json`](../../corpus/Soundness/nogood-chain-stays-bounded.json)
+pins an unsolvable domain with such a chain, bounded only by `maxIterations`. A host modeling a
+domain where operators can regress without bound should set a `timeout` or `maxPlanLength`.
 
 `branchOverTiedConditions` is off by default because its cost is not one a host should pay unknowingly: measured on the shared corpus, turning it on takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. It recovers plans the default selection rule's heuristic cannot see (see "Heuristic and Ordering" above) at that cost, which the host chooses to pay per call.
 
