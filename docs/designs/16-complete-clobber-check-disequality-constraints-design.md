@@ -1,7 +1,7 @@
 # Epic 16 — Complete Clobber Check Through Disequality Constraints: Technical Design
 
 > **Epic**: [`docs/epics/16-complete-clobber-check-disequality-constraints.md`](../epics/16-complete-clobber-check-disequality-constraints.md)
-> **Status**: Draft <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-09-21
 > **Supersedes**: [`docs/designs/04-regressive-planner-design.md`](04-regressive-planner-design.md) (decision 4, the clobber check), [`docs/designs/06-scenario-test-corpus-design.md`](06-scenario-test-corpus-design.md) (corpus coverage of the clobber check, and the `expect` grammar), [`docs/designs/11-rust-port-design.md`](11-rust-port-design.md) (the Rust planner's clobber check mirrors the change), [`docs/designs/14-regression-completeness-step-reuse-design.md`](14-regression-completeness-step-reuse-design.md) (its completeness-boundary requirement and the corpus pins that name Epic 16)
 
