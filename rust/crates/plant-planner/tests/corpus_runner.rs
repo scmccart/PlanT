@@ -14,6 +14,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use corpus::model::{Expectation, Scenario};
+use corpus::ordering::{check_all_orderings, ordering_cases};
 use corpus::validate::load_scenario_file;
 use libtest_mimic::{Arguments, Failed, Trial};
 use plant_planner::{
@@ -171,37 +172,120 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
 
     report_nodes_expanded(label, &plan_result);
 
+    // Captured before `plan_result` is consumed below: the "default" ordering case is this very
+    // run, so the invariance check (when a `nodesExpanded` pin is present) re-plans under the
+    // other ten orderings only — eleven planning runs total per pinned scenario, matching the
+    // design's "The cost is eleven planning runs per pinned scenario", not twelve.
+    let default_nodes_expanded = match &plan_result {
+        Ok(success) => success.diagnostics().nodes_expanded(),
+        Err(failure) => failure.diagnostics().nodes_expanded(),
+    };
+
     match &scenario.expectation {
         Expectation::AlreadySatisfied => check_already_satisfied(label, plan_result),
         Expectation::Failure {
             failure_kind,
             ungrounded_schema,
             ungrounded_symbol,
-        } => check_planning_failure(
-            label,
-            *failure_kind,
-            ungrounded_schema.as_deref(),
-            ungrounded_symbol.as_deref(),
-            plan_result,
-        ),
+            nodes_expanded,
+        } => {
+            check_planning_failure(
+                label,
+                *failure_kind,
+                ungrounded_schema.as_deref(),
+                ungrounded_symbol.as_deref(),
+                plan_result,
+            )?;
+            check_optional_nodes_expanded_invariant(
+                label,
+                scenario,
+                &schemas,
+                *nodes_expanded,
+                default_nodes_expanded,
+            )
+        }
         Expectation::Plan {
             steps,
             length,
             total_cost,
             max_total_cost,
-        } => check_plan(
-            label,
-            scenario,
-            steps.as_deref(),
-            *length,
-            *total_cost,
-            *max_total_cost,
-            plan_result,
-        ),
+            nodes_expanded,
+        } => {
+            check_plan(
+                label,
+                scenario,
+                steps.as_deref(),
+                *length,
+                *total_cost,
+                *max_total_cost,
+                plan_result,
+            )?;
+            check_optional_nodes_expanded_invariant(
+                label,
+                scenario,
+                &schemas,
+                *nodes_expanded,
+                default_nodes_expanded,
+            )
+        }
         Expectation::SchemaRejection { .. } => {
             unreachable!("SchemaRejection is handled before schema registration runs")
         }
     }
+}
+
+/// Runs [`check_nodes_expanded_invariant`] when a `nodesExpanded` pin is present, otherwise
+/// succeeds trivially. Shared by the `Failure` and `Plan` expectation arms of `check_scenario`,
+/// which both carry an optional pin checked the same way.
+fn check_optional_nodes_expanded_invariant(
+    label: &str,
+    scenario: &Scenario,
+    schemas: &SchemaSet,
+    nodes_expanded: Option<u64>,
+    default_nodes_expanded: u64,
+) -> Result<(), String> {
+    match nodes_expanded {
+        Some(expected) => check_nodes_expanded_invariant(
+            label,
+            scenario,
+            schemas,
+            expected,
+            default_nodes_expanded,
+        ),
+        None => Ok(()),
+    }
+}
+
+/// Checks a `nodesExpanded` pin under all eleven orderings `corpus/FORMAT.md`'s "Optional
+/// node-count pin" specifies (the default, canonical ascending, canonical reversed, and eight
+/// seeded shuffles) — a scenario whose pinned count depends on candidate order is a scenario bug,
+/// caught here rather than left to luck (design "The `nodesExpanded` expectation").
+/// `default_nodes_expanded` is the count `check_scenario` already measured for the default
+/// ordering, reused here instead of re-planning under it a second time.
+fn check_nodes_expanded_invariant(
+    label: &str,
+    scenario: &Scenario,
+    schemas: &SchemaSet,
+    expected: u64,
+    default_nodes_expanded: u64,
+) -> Result<(), String> {
+    let cases = ordering_cases(&scenario.initial_state, &scenario.name);
+    check_all_orderings(label, expected, &cases, |case| {
+        if case.ordering.is_none() {
+            return default_nodes_expanded;
+        }
+
+        let options = scenario
+            .options
+            .clone()
+            .with_candidate_ordering(case.ordering.clone());
+        let result =
+            plant_planner::plan(&scenario.initial_state, schemas, &scenario.goal, &options);
+        match &result {
+            Ok(success) => success.diagnostics().nodes_expanded(),
+            Err(failure) => failure.diagnostics().nodes_expanded(),
+        }
+    })
 }
 
 /// Task 1's baseline-measurement hook (epic 14 plan): prints `nodesExpanded` for `label` when the

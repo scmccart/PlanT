@@ -11,5 +11,5 @@
   ],
   "goal": ["r", "q", "t(?g0)"],
   "options": { "maxIterations": 3000, "maxPlanLength": 6, "branchOverTiedConditions": true },
-  "expect": { "kind": "plan", "steps": ["S0(a)", "S4"], "totalCost": 2 }
+  "expect": { "kind": "plan", "steps": ["S0(a)", "S4"], "totalCost": 2, "nodesExpanded": 8 }
 }

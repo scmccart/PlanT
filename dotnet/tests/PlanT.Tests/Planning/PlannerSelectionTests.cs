@@ -149,8 +149,17 @@ public class PlannerSelectionTests
         // condition's achiever supplies the other's precondition directly (the connection runs
         // through log/1, two regressions away), so the consumer-first score is 0/0 and the
         // canonical fallback picks felled(tree0) first, which forces ChopLog(tree0) and protects
-        // mature(tree0) before log(?log) is ever reached — clobbering every later attempt to chop
-        // again for the plank chain.
+        // mature(tree0) before log(?log) is ever reached. Under the complete clobber check
+        // (ADR-0009), the branch that regresses ChopLog again for the plank chain is no longer
+        // pruned outright by the merely-unifiable mature(?tree) vs the protected mature(tree0) —
+        // it survives under a Nogood and is only eliminated once ?tree is forced to tree0, which
+        // costs extra node expansions before the search exhausts (selection commitment, not the
+        // clobber check, is what still loses this plan: see PlanningFailureKind.SearchExhausted's
+        // documentation). The design's "What the spike measured" table pins the figure that
+        // discriminates this rule from positional tie-breaking: 6 nodes under step-reuse-only
+        // (positional tie-breaking, not tested by this file) and 10 under step-reuse plus the
+        // default (consumer-first) selection rule, now that the complete check lets more branches
+        // survive to be counted.
         var schemas = TwoRegressionsDeepSchemas();
         var goal = TwoRegressionsDeepGoal();
 
@@ -159,7 +168,7 @@ public class PlannerSelectionTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
-        Assert.Equal(7, result.Error.Diagnostics.NodesExpanded);
+        Assert.Equal(10, result.Error.Diagnostics.NodesExpanded);
     }
 
     [Fact]
@@ -240,18 +249,22 @@ public class PlannerSelectionTests
     public void Plan_TheDefaultRuleLosesAPlanEveryPreEpicGoalOrderFound()
     {
         // Mirrors corpus/Domains/selection-loses-order-independent-plan.json (see that file's
-        // description for the full mechanism). S0(?x0) has no preconditions and an unconstrained
-        // parameter, so it can discharge both open conditions r and t(?g0) at once through a
-        // purely self-referential unification (?x0 aliased to the equally free ?g0, never to a
-        // ground constant) — and the default rule's deterministic selection commits to exactly
-        // that discharge. The groundable alternative (regress t(?g0) through S4's ground add
-        // t(a), then let a single S0(a) discharge r and the now-ground t(a) for free) sits in the
-        // same search tree, but the default rule's single-choice order never steers onto it.
-        // MaxPlanLength is load-bearing here, not incidental: without it, S0's unconstrained
-        // parameter lets the default rule's search spawn an unbounded stream of structurally-fresh
-        // instances and never empties its frontier (measured: IterationLimitReached, not
-        // exhausted, from 2,000 through 50,000 iterations). Bounding plan length at 6 prunes those
-        // branches at depth and lets the search actually exhaust, in 15 node expansions.
+        // description for the full mechanism, corrected under ADR-0009). S0(?x0) has no
+        // preconditions and an unconstrained parameter, so it can discharge both open conditions r
+        // and t(?g0) at once through a purely self-referential unification (?x0 aliased to the
+        // equally free ?g0, never to a ground constant), and the default rule's deterministic
+        // selection commits to exactly that discharge first. Before this epic that unground
+        // candidate was the ONLY solution node the search reached before exhausting: S3 deletes
+        // t(c), which unifies with the still-open t(?g0), and the conservative clobber check
+        // pruned the branch that would have grounded the plan. Under the complete check that
+        // branch survives instead, constrained by Nogood(t(c), t(?g0)), and the resolve that later
+        // binds ?g0 ↦ b settles it (t(c) vs t(b) no longer unify) rather than violating it — so the
+        // search finds the groundable plan S0(b), S3, S2 at cost 3 before it would have exhausted.
+        // MaxPlanLength is still load-bearing, not incidental: without it, S0's unconstrained
+        // parameter lets the search spawn an unbounded stream of structurally-fresh instances and
+        // never empties its frontier (measured pre-epic: IterationLimitReached, not exhausted,
+        // from 2,000 through 50,000 iterations). Bounding plan length at 6 still keeps that
+        // unbounded branch in check.
         var schemas = FuzzBoundarySchemas();
         var goal = FuzzBoundaryGoal();
         var options = new PlannerOptions { MaxPlanLength = 6 };
@@ -259,9 +272,13 @@ public class PlannerSelectionTests
         var result = Planner.Plan(
             FuzzBoundaryState(), schemas, goal, options, TestContext.Current.CancellationToken);
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(PlanningFailureKind.UngroundPlanStep, result.Error.Kind);
-        Assert.Equal(15, result.Error.Diagnostics.NodesExpanded);
+        Assert.True(result.IsSuccess);
+        var plan = result.Value.Plan;
+
+        Assert.Equal(["S0", "S3", "S2"], plan.Steps.Select(static step => step.SchemaName));
+        Assert.Equal(Constant.Of("b"), Assert.Single(plan.Steps[0].Arguments));
+        Assert.Equal(new Cost(3), plan.TotalCost);
+        Assert.Equal(11, result.Value.Diagnostics.NodesExpanded);
     }
 
     [Fact]
@@ -349,13 +366,21 @@ public class PlannerSelectionTests
     [Fact]
     public void Plan_WoodcutterThreeConditionGoalIsOrderIndependentAcrossAllSixPermutationsWithBranching()
     {
-        // Design "Error Handling Strategy" / "User-visible failures" is explicit that this
-        // three-condition goal is NOT recovered by the default rule even with destroyers-first: a
-        // genuine three-way tie at the root (hasFirewood, felled(tree7), and hasAxe all tie at one
-        // candidate) gives felled and hasFirewood an EQUAL consumer score and an equal destroy
-        // score, so the canonical fallback commits to felled first for every order, which forces a
-        // second, independent ChopLog instance the conservative clobber check then prunes.
-        // BranchOverTiedConditions recovers it in all six orderings instead.
+        // A genuine three-way tie at the root (hasFirewood, felled(tree7), and hasAxe all tie at
+        // one candidate) gives felled and hasFirewood an EQUAL consumer score (each picks up
+        // credit from hasAxe being a third tied condition) and an equal destroy score, so the
+        // canonical fallback commits to felled first for every order, which forces a second,
+        // independent ChopLog instance for hasFirewood's log/1 need. Under ADR-0009's complete
+        // clobber check that second instance's delete effect no longer prunes the branch outright
+        // — it survives under a Nogood instead — so the default rule ALSO now succeeds in every
+        // order (design "Cases handed over by Epic 14": cost 13, 10 nodes, in all six orders),
+        // where it used to exhaust in all six. BranchOverTiedConditions still finds the cheaper
+        // cost-7 plan this test pins, because it explores the whole three-way tie at the root
+        // instead of committing to felled first — the design corrects the Heuristic and Ordering
+        // paragraph to state exactly this: default options give cost 13 in all six orders, and
+        // branching gives cost 7. This test exercises the OPTION, to pin the cheaper,
+        // order-independent plan branching finds; it says nothing against the default rule also
+        // succeeding here now.
         var options = new PlannerOptions { BranchOverTiedConditions = true };
         var conditions = new[]
         {

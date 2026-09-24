@@ -33,9 +33,17 @@ pub enum PlanningFailureKind {
     /// [`Self::UngroundPlanStep`]): the planner's reachable search space holds no plan for this
     /// goal under these schemas within the given bounds. It is reported separately from a tripped
     /// bound because the search finished rather than stopped early. It is **not** proof that no
-    /// plan exists: the clobber check is conservative — a delete effect merely *unifiable* with a
-    /// needed condition still prunes the branch — so some solvable goals end here (see Epic 14 /
-    /// Epic 16). A
+    /// plan exists: since ADR-0009, the clobber check itself is complete — it prunes a branch only
+    /// when a delete effect and a needed condition *must* denote the same fact, and otherwise
+    /// survives the branch under a constraint (a `Nogood`) — so a solvable goal can still end here
+    /// for one of three remaining reasons (docs/designs/planner.md, "Completeness Boundary"):
+    /// (1) every solution node the search reaches leaves a parameter unbound and the planner does
+    /// not pick a constant (ADR-0005); (2) the default, single-choice condition-selection rule
+    /// commits to a tied condition that does not lead to a plan, where
+    /// [`PlannerOptions::branch_over_tied_conditions`] can recover it; or (3) selection commitment
+    /// — the selected condition's achiever becomes the *last* step of the partial plan, and when
+    /// its achiever's delete must equal another goal condition, the plan that achieves that other
+    /// condition last is never generated, and no tie-break option changes it (Epic 16). A
     /// [`PlannerOptions::max_plan_length`] cut can also cause it
     /// ([`PlanningDiagnostics::plan_length_bound_pruned`]).
     SearchExhausted,
@@ -259,6 +267,18 @@ impl PlanningSuccess {
 // grounding solution extraction performs. `sequence` breaks ties between nodes with equal
 // `f = g + h` in the open list, making search order — and therefore the returned plan —
 // deterministic for identical inputs.
+//
+// Deliberately UNCHANGED from before ADR-0009: this struct carries no `Nogood` field. A branch's
+// pending nogoods (ADR-0009; docs/designs/planner.md's "The Clobber Check") live instead in
+// `Search::nogood_ledger`, an O(1) side table keyed by `sequence` — see that field's doc comment
+// for the lookup cost and for why the ledger exists at all. `SearchNode` is moved by value on
+// every `BinaryHeap` sift (it sits inline inside every `HeapEntry` the heap reorders), so its own
+// size multiplies by however many nodes are live on the heap at once. A plain 24-byte `Vec<Nogood>`
+// field here measurably slowed no-constraint workloads; smaller inline representations gave
+// inconclusive results under this environment's measurement drift (see ADR-0009 for the figures).
+// Keeping `SearchNode` at exactly its pre-epic size removes the question rather than resolving it,
+// which is why no `Nogood`-carrying field lives here at all, regardless of how compactly it could
+// be represented.
 #[derive(Clone)]
 struct SearchNode {
     open: Vec<Fact>,
@@ -342,6 +362,21 @@ struct Search {
     best_plan_length: usize,
     best_h: f64,
     best_f: f64,
+    // ADR-0009's `Nogood`s, keyed by the `SearchNode::sequence` that carries them, rather than a
+    // field on `SearchNode` itself (see that struct's doc comment for the measured reason).
+    // `HashMap`, not a flat `Vec`, so a lookup is O(1) rather than O(ledger size): a linear scan
+    // would make every expansion on a constraint-recording search cost O(nodes ever pushed with a
+    // pending nogood), quadratic overall as that count grows — measured as a real cost, not a
+    // theoretical one (the release differential-fuzz run visibly slowed with the `Vec` version).
+    // `HashMap::new()` does not allocate, so the overwhelmingly common case (rule 6, "no
+    // constraint, no change") leaves this at its empty, zero-allocation state for the whole
+    // search. `take_nogoods` removes an entry the one time its node is popped from the open list
+    // (a node is popped exactly once — the main loop either extracts it as a solution or expands
+    // it, never both, and never twice), which keeps the map's live size bounded by nodes currently
+    // ON the heap with a pending nogood, not every node ever pushed. `nogoods_for` (a
+    // non-removing, read-only lookup) exists only for tests that need to inspect what a move
+    // recorded without consuming it.
+    nogood_ledger: HashMap<u64, Vec<Nogood>>,
 }
 
 impl Search {
@@ -349,6 +384,32 @@ impl Search {
         let sequence = self.sequence;
         self.sequence += 1;
         sequence
+    }
+
+    // Records `sequence`'s pending nogoods, if any — a no-op for the empty case, so a problem that
+    // never records a constraint never inserts into the map at all (rule 6).
+    fn record_nogoods(&mut self, sequence: u64, nogoods: Vec<Nogood>) {
+        if !nogoods.is_empty() {
+            self.nogood_ledger.insert(sequence, nogoods);
+        }
+    }
+
+    // Removes and returns the nogoods carried by the node with this sequence number, or an empty
+    // `Vec` if it never recorded any — which is every node's answer on a problem that never
+    // records a constraint, making this a single `HashMap` probe that finds nothing in the
+    // overwhelmingly common case. Called exactly once per node, at the point the main loop pops it
+    // (whether it is then extracted as a solution or expanded) — see the field's doc comment for
+    // why removing here keeps the map's live size bounded.
+    fn take_nogoods(&mut self, sequence: u64) -> Vec<Nogood> {
+        self.nogood_ledger.remove(&sequence).unwrap_or_default()
+    }
+
+    // A non-removing, read-only lookup for tests that need to inspect what a move recorded on a
+    // child without consuming the entry the way `take_nogoods` does. Production code never calls
+    // this — every node's nogoods are read exactly once, via `take_nogoods`, when it is popped.
+    #[cfg(test)]
+    fn nogoods_for(&self, sequence: u64) -> &[Nogood] {
+        self.nogood_ledger.get(&sequence).map_or(&[], Vec::as_slice)
     }
 
     #[allow(clippy::float_cmp)] // mirrors the C# `h == bestH` tie-break exactly; heuristics never
@@ -450,6 +511,7 @@ pub fn plan(
         best_plan_length: 0,
         best_h: f64::INFINITY,
         best_f: f64::INFINITY,
+        nogood_ledger: HashMap::new(),
     };
 
     let root = SearchNode {
@@ -499,9 +561,12 @@ pub fn plan(
         };
         let node = entry.node;
         search.nodes_expanded += 1;
+        // A node is popped exactly once — this is the single point that reads (and removes) its
+        // nogoods, whichever way it is about to be processed below.
+        let node_nogoods = search.take_nogoods(node.sequence);
 
         if node.open.is_empty() {
-            match extract_solution(&node, goal, initial_state) {
+            match extract_solution(&node, goal, initial_state, &node_nogoods) {
                 Ok(solution) => {
                     // A solution node's own diagnostics: the open (goal) set is empty by
                     // definition, and the closest partial plan length is the solution's own step
@@ -528,7 +593,15 @@ pub fn plan(
             }
         }
 
-        expand_node(&node, initial_state, schemas, options, &tables, &mut search);
+        expand_node(
+            &node,
+            initial_state,
+            schemas,
+            options,
+            &tables,
+            &mut search,
+            &node_nogoods,
+        );
     }
 }
 
@@ -591,6 +664,8 @@ fn make_failure(
 // set — then branch each selected condition on both the RESOLVE move (against the initial state)
 // and the REGRESS move (through every schema), pushing every legal child onto `search`'s open
 // list.
+#[allow(clippy::too_many_arguments)] // see `regress_move`'s identical justification: each
+// parameter is a genuinely independent piece of call-local search state.
 fn expand_node(
     node: &SearchNode,
     initial_state: &State,
@@ -598,6 +673,7 @@ fn expand_node(
     options: &PlannerOptions,
     tables: &SelectionTables,
     search: &mut Search,
+    existing_nogoods: &[Nogood],
 ) {
     for condition_index in
         select_conditions(&node.open, tables, options.branch_over_tied_conditions())
@@ -613,6 +689,7 @@ fn expand_node(
             initial_state,
             options,
             search,
+            existing_nogoods,
         );
         regress_move(
             node,
@@ -622,11 +699,16 @@ fn expand_node(
             schemas,
             options,
             search,
+            existing_nogoods,
         );
     }
 }
 
-// Move 1: RESOLVE against the initial state — the condition moves open → protected.
+// Move 1: RESOLVE against the initial state — the condition moves open → protected. A resolve
+// introduces no new nogoods of its own (rule 1 only fires on a regress move's delete list); it
+// only ever narrows θ, so rule 2 checks the parent's nogoods alone under the resolve's θ′ (design
+// "Expanding a node" step 2). A violated child is not pushed and — critically — consumes no
+// sequence number, so the check must run before `search.next_sequence()` is called.
 fn resolve_move(
     node: &SearchNode,
     condition: &Fact,
@@ -634,17 +716,35 @@ fn resolve_move(
     initial_state: &State,
     options: &PlannerOptions,
     search: &mut Search,
+    existing_nogoods: &[Nogood],
 ) {
     for query_match in initial_state.matches(condition, &node.theta, options.candidate_ordering()) {
+        let theta_prime = query_match.bindings;
+        // Rule 2 (checking): resolve introduces no new nogoods of its own (rule 1 only fires on a
+        // regress move's delete list), so this is just the parent's nogoods walked under the
+        // resolve's θ′ (design "Expanding a node" step 2). Short-circuits without calling
+        // `check_nogoods` at all when the parent carries none — the overwhelmingly common case
+        // (rule 6). A violated child is not pushed and — critically — consumes no sequence
+        // number, so the check must run before `search.next_sequence()` is called.
+        let pending = if existing_nogoods.is_empty() {
+            Vec::new()
+        } else {
+            match check_nogoods(existing_nogoods.iter().cloned(), &theta_prime) {
+                None => continue,
+                Some(pending) => pending,
+            }
+        };
         let mut protected = node.protected.clone();
         protected.push(condition.clone());
+        let sequence = search.next_sequence();
+        search.record_nogoods(sequence, pending);
         let child = SearchNode {
             open: open_without_condition.to_vec(),
             protected,
-            theta: query_match.bindings,
+            theta: theta_prime,
             plan: node.plan.clone(),
             g: node.g,
-            sequence: search.next_sequence(),
+            sequence,
         };
         search.consider(child, options.heuristic(), initial_state);
     }
@@ -670,6 +770,7 @@ fn regress_move(
     schemas: &SchemaSet,
     options: &PlannerOptions,
     search: &mut Search,
+    existing_nogoods: &[Nogood],
 ) {
     // The canonical-order walk `enumerate_discharges` needs is a function of
     // `open_without_condition` alone (design "Expanding a node" step 4.1) — invariant across
@@ -712,17 +813,41 @@ fn regress_move(
                     .map(|(_, fact)| fact.clone())
                     .collect();
 
-                // Clobber check: probe unifications are discarded, never merged into θ. The
-                // conditions the plan still depends on are `kept ∪ protected`, passed as two
-                // slices rather than built into one `Vec` first (see `clobbers`'s doc comment).
-                if clobbers(
+                // Clobber check, step 3.1 (rule 1, recording): probe unifications are discarded,
+                // never merged into θ. The conditions the plan still depends on are
+                // `kept ∪ protected`, passed as two slices rather than built into one `Vec` first
+                // (see `probe_clobbers`'s doc comment). A must-equal hit prunes the branch
+                // outright; anything merely unifiable is collected as a new `Nogood` instead of
+                // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
+                // constrained).
+                let new_nogoods = match probe_clobbers(
                     standardized.delete_list(),
                     &kept,
                     &node.protected,
                     &branch.theta,
                 ) {
-                    continue;
-                }
+                    ClobberOutcome::Prune => continue,
+                    ClobberOutcome::Nogoods(new_nogoods) => new_nogoods,
+                };
+
+                // Step 3.2 (rule 2, checking): the parent's nogoods, then this move's newly
+                // recorded ones, in that order, under the branch's post-discharge θ″ — before the
+                // plan-length check, so `plan_length_bound_pruned` is set only for a branch that
+                // was otherwise valid, never for one a constraint already rules out. A violated
+                // child is not pushed and consumes no sequence number. Short-circuits without
+                // calling `check_nogoods` when both the parent and this move's own recording are
+                // empty — again the common case for any problem that never records a constraint.
+                let pending = if existing_nogoods.is_empty() && new_nogoods.is_empty() {
+                    Vec::new()
+                } else {
+                    match check_nogoods(
+                        existing_nogoods.iter().cloned().chain(new_nogoods),
+                        &branch.theta,
+                    ) {
+                        None => continue,
+                        Some(pending) => pending,
+                    }
+                };
 
                 // MaxPlanLength prunes the branch rather than aborting the call: a plan of exactly
                 // the cap length is legal, so the check is on the length the child WOULD have, one
@@ -747,13 +872,15 @@ fn regress_move(
                         .evaluate(&branch.theta, initial_state)
                         .value();
 
+                let sequence = search.next_sequence();
+                search.record_nogoods(sequence, pending);
                 let child = SearchNode {
                     open,
                     protected: node.protected.clone(),
                     theta: branch.theta,
                     plan: child_plan,
                     g,
-                    sequence: search.next_sequence(),
+                    sequence,
                 };
                 search.consider(child, options.heuristic(), initial_state);
             }
@@ -778,13 +905,18 @@ struct DischargeBranch {
 // A free match (θ″ = θ, per `Substitution`'s ADR-0006 walked-resolution equality) suppresses only
 // the not-discharged branch for that condition — it does NOT dominate a binding-introducing
 // discharge of the same condition through a different add effect. Early-exiting on the first free
-// match is unsound: the clobber check probes the substitution as it stands, so the free branch,
-// being the least-bound, is the most exposed to conservative pruning, and adding an add effect
-// could then reduce the reachable plan set. Every add effect of the instance that unifies with the
-// condition is therefore evaluated, and every binding-introducing one forks its own branch — one
-// per effect, per the design — whether or not a free match was also found. Where NO match is free,
-// the not-discharged branch is retained too, which is what keeps `[p(?x), q(a)]` reachable (design
-// Spec Deltas, "A forced binding does not destroy the only plan").
+// match is unsound even under the complete clobber check (ADR-0009): the free branch is no longer
+// PRUNED by a clobber probe the way it was before this epic (a merely-unifiable delete now
+// survives under a `Nogood` instead), but it can still end UNGROUND, and only a binding-
+// introducing fork of the same condition grounds the plan. Minimal case (design "What the spike
+// measured", "Is the free-match binding fork still needed?"): schema `Act(?y)` adds `g`, `p(a)`,
+// `p(?y)`; goal `[g, p(a)]`. The free discharge through `p(a)` leaves `?y` unbound forever; only
+// the fork through `p(?y)` grounds the plan as `Act(a)`. Every add effect of the instance that
+// unifies with the condition is therefore evaluated, and every binding-introducing one forks its
+// own branch — one per effect, per the design — whether or not a free match was also found. Where
+// NO match is free, the not-discharged branch is retained too, which is what keeps
+// `[p(?x), q(a)]` reachable (design Spec Deltas, "A forced binding does not destroy the only
+// plan").
 fn enumerate_discharges(
     canonical_order: &[usize],
     standardized: &OperatorSchema,
@@ -804,14 +936,14 @@ fn enumerate_discharges(
             // Evaluate EVERY add effect that unifies with `remaining_condition` — no early exit.
             // ADR-0008 decision 1 (amended): a free match's dominance is over the not-discharged
             // alternative alone, not over a binding-introducing discharge of the same condition
-            // through a DIFFERENT add effect. Stopping at the first free match can lose plans: the
-            // clobber check probes the substitution as it stands, so the free branch — being the
-            // least-bound of the alternatives — is the most exposed to conservative pruning. A
-            // schema whose add list holds both `p(a)` and `p(?y)`, deleting `d(?y)`, demonstrates
-            // it: discharging `p(a)` for free leaves `?y` unbound, so a needed `d(?y)`/`d(c)`
-            // probe prunes the branch, while the bound alternative `?y ↦ a` makes the same probe
-            // fail and survives. Every binding-introducing effect therefore still forks its own
-            // branch even once a free match is found.
+            // through a DIFFERENT add effect. Stopping at the first free match can still lose
+            // plans under the complete check (ADR-0009): the free branch is no longer pruned by a
+            // merely-unifiable clobber probe, but it can leave a parameter unbound forever, where
+            // only a binding-introducing alternative grounds the plan. A schema whose add list
+            // holds both `p(a)` and `p(?y)` demonstrates it (the `Act(?y)` case above): discharging
+            // `p(a)` for free leaves `?y` unbound, so the plan is skipped as unground, while the
+            // bound alternative `?y ↦ a` grounds it. Every binding-introducing effect therefore
+            // still forks its own branch even once a free match is found.
             let mut free_match: Option<Substitution> = None;
             let mut binding_matches: Vec<Substitution> = Vec::new();
 
@@ -1205,22 +1337,171 @@ fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> V
     vec![canonical_winner(open, &destroyer_tied)]
 }
 
-// The clobber check (docs/designs/planner.md's "The Clobber Check"): each delete effect of the
-// candidate operator is unified against every condition the plan still depends on, as a probe
-// only — the substitution a successful probe would produce is discarded here, never merged into
-// θ′, which is exactly what keeps a clobber check from silently altering the real search state.
-// Any single hit prunes the whole branch. This is sound but conservative by design: a delete
-// effect that is merely unifiable with a needed condition is rejected even if the two would
-// ultimately bind to different objects.
-// `needed_conditions` is `kept ∪ protected`, taken as two slices rather than one pre-joined `Vec`
-// — the caller has both halves already and chaining them here avoids cloning `kept` into a fresh
-// `Vec` on every branch just to hand this function one contiguous slice.
-fn clobbers(delete_list: &[Fact], kept: &[Fact], protected: &[Fact], theta: &Substitution) -> bool {
-    delete_list.iter().any(|delete| {
-        kept.iter()
-            .chain(protected.iter())
-            .any(|needed| unify_facts(delete, needed, theta).is_some())
-    })
+// --- The complete clobber check (ADR-0009; docs/designs/planner.md's "The Clobber Check") ---
+//
+// A private constraint: `deleted` and `needed` were once probed together and found merely
+// unifiable, not identical. The pair itself *is* the negated most-general-unifier — they are
+// forbidden from ever denoting the same fact under the branch's substitution — so a multi-argument
+// clobber needs no separate per-argument disequality clause; `Deleted` and `Needed` are identical
+// under θ exactly when every argument of their mgu holds. Never shown to a host: not rendered, not
+// part of any diagnostic. Recorded only after `standardizeApart`, from already-fresh instance
+// variables and node-scope conditions (rule 5), so no further renaming step is needed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Nogood {
+    deleted: Fact,
+    needed: Fact,
+}
+
+/// The outcome of probing one delete effect against one needed condition under a substitution
+/// (design "New Types"). The same probe answers both of the constraint rules: rule 1 (recording,
+/// called with the branch's own θ) and rule 2 (checking, called with a child's θ against an
+/// existing `Nogood`'s two facts) — the underlying question, "are these two facts unifiable, and
+/// if so, are they already identical", is identical in both places.
+#[derive(Debug)]
+enum ClobberProbe {
+    /// `deleted` and `needed` do not unify under `theta`. Monotonicity (rule 3) makes this
+    /// permanent: θ only grows, so two facts that fail to unify now never will. Recording: no
+    /// constraint is needed. Checking: the nogood is **settled** and dropped for good.
+    NoClobber,
+    /// `deleted` and `needed` are already the same fact under `theta` — the unification that
+    /// proves it adds no new binding. Recording: the delete effect *must* clobber this condition,
+    /// so the branch is pruned outright. Checking: the constraint is **violated**, so the child is
+    /// not pushed.
+    Prune,
+    /// `deleted` and `needed` unify, but only by adding bindings `theta` does not yet hold — they
+    /// merely *might* become the same fact if the substitution grows further. Recording: the
+    /// branch survives, carrying the returned `Nogood` forbidding that. Checking: the constraint
+    /// is **pending** and is kept, unchanged, for the child.
+    Constrain(Nogood),
+}
+
+// Probes `deleted` against `needed` under `theta`, discarding whatever substitution a successful
+// unification would produce — the probe never merges into the real search state, which is exactly
+// what keeps a clobber check from silently altering θ.
+//
+// "Already identical, no new binding needed" is tested with `Substitution::shares_chain_with`, an
+// O(1) identity check (`Arc::ptr_eq` on the chain head, `plant_unification::Substitution`) — not
+// `Substitution`'s `PartialEq` (`crates/plant-unification/src/substitution.rs`'s `eq_small`, O(n²)
+// below `SMALL_CHAIN_THRESHOLD`, or `resolved_bindings`'s two `HashMap` builds above it, and not
+// even `len()`, itself an O(n) walk that allocates a `HashSet` to count distinct bound variables).
+// This is sound because `unify_facts`/`unify_terms` (`plant_unification::unify`) never REBINDS an
+// already-bound variable — the only two call sites that ever extend the substitution are
+// `unify_terms`'s `(Term::Variable(var_a), _) => Some(theta.bind(var_a.clone(), walked_b))` and
+// its symmetric partner, and in both, `var_a`/`var_b` is the result of `theta.walk(..)` on that
+// side, which by construction (`walk`'s `while let Term::Variable(variable) = &current`) only
+// ever stops at an unbound variable or a constant — never at an already-bound one. So every
+// no-new-binding path returns `theta.clone()` unchanged (the `Term::Variable(a), Term::Variable(b)
+// if var_a == var_b` arm, or the `Term::Constant` equal-values arm), which shares theta's own
+// `Arc` chain head (`Substitution` derives `Clone`; cloning an `Arc` bumps its refcount rather than
+// copying the chain) — while every binding path returns `theta.bind(..)`, which always allocates a
+// *new* head, so it can never share a chain with `theta`. `shares_chain_with` is exactly this
+// distinction, at the cost of one pointer comparison instead of walking anything.
+fn probe_clobber(deleted: &Fact, needed: &Fact, theta: &Substitution) -> ClobberProbe {
+    match unify_facts(deleted, needed, theta) {
+        None => ClobberProbe::NoClobber,
+        Some(unified) if unified.shares_chain_with(theta) => ClobberProbe::Prune,
+        Some(_) => ClobberProbe::Constrain(Nogood {
+            deleted: deleted.clone(),
+            needed: needed.clone(),
+        }),
+    }
+}
+
+// Rule 1 (recording): each delete effect of the candidate operator instance is probed against
+// every condition the plan still depends on — `kept ∪ protected`, taken as two slices rather than
+// one pre-joined `Vec`, since the caller has both halves already and chaining them here avoids
+// cloning `kept` into a fresh `Vec` on every branch just to hand this function one contiguous
+// slice. Any single `Prune` hit prunes the whole branch outright (a genuine clobber still prunes:
+// design Spec Deltas, "A genuine clobber still prunes"). Otherwise every `Constrain` hit is
+// collected, in delete-list order × (kept, then protected) order, as the design's "Expanding a
+// node" step 3.1 specifies — that order is the push order and therefore load-bearing for
+// `nodesExpanded`.
+enum ClobberOutcome {
+    Prune,
+    Nogoods(Vec<Nogood>),
+}
+
+fn probe_clobbers(
+    delete_list: &[Fact],
+    kept: &[Fact],
+    protected: &[Fact],
+    theta: &Substitution,
+) -> ClobberOutcome {
+    let mut nogoods = Vec::new();
+    for delete in delete_list {
+        for needed in kept.iter().chain(protected.iter()) {
+            match probe_clobber(delete, needed, theta) {
+                ClobberProbe::NoClobber => {}
+                ClobberProbe::Prune => return ClobberOutcome::Prune,
+                ClobberProbe::Constrain(nogood) => nogoods.push(nogood),
+            }
+        }
+    }
+    ClobberOutcome::Nogoods(nogoods)
+}
+
+// Rule 2 (checking): walks `nogoods` in order under `theta` — the parent's nogoods followed by any
+// this move just recorded, per the design's "Expanding a node". `None` means the walk hit a
+// violated constraint and the child that would carry it is not pushed and consumes no sequence
+// number (the caller must check for `None` *before* calling `search.next_sequence()`); `Some`
+// carries exactly the pending ones, in the same order, ready to become the child's `Nogoods` —
+// settled ones are silently dropped and never checked again on this branch (rule 3, monotonicity:
+// once two facts fail to unify, no further growth of θ can make them unify again).
+// Amendment, 2026-09-23 (branch review: duplicate nogoods) / design "Checking": a child's pending
+// list keeps at most one nogood per equivalence class, where two nogoods are equivalent under θ
+// when their facts walk to identical terms, `Deleted` with `Deleted` and `Needed` with `Needed`.
+// The earlier one in walk order is kept and every later equivalent one is dropped — without this,
+// a regress chain that survives under nogoods can re-record the same constraint (in different,
+// not-yet-walked variables) once per chain step, so the list grows quadratically with depth
+// (`C(k, 2)` pairs by step `k`); with it, the list grows linearly, since one nogood per
+// equivalence class can never exceed one per chain step.
+//
+// Representation: `seen` holds each KEPT pending nogood's two facts already walked through
+// `theta` (`Substitution::apply_fact`), and a later nogood is checked against it by walking
+// its own facts the same way and testing membership — cheap and correct because `apply_fact`
+// fully resolves every argument to its final term under `theta` (a constant, or the
+// representative unbound variable at the end of its chain), so two nogoods walk-equal here
+// exactly when the design's equivalence condition holds. Storing nogoods themselves in
+// already-walked form instead (skipping the extra `seen` set) was considered and rejected:
+// rule 3's soundness argument is that a nogood's own two facts, unwalked, denote a fixed pair
+// whose relationship to θ can only tighten as θ grows — pre-walking would freeze a stale
+// snapshot that a later, larger θ could no longer be checked against correctly at the next move.
+//
+// `seen` is a `HashSet`, not a `Vec` scanned with `contains`: `Fact` already implements `Hash`
+// (`crates/plant-unification/src/fact.rs`, hashing functor and args to match its structural
+// `PartialEq`/`Eq`), so `(Fact, Fact)` gets `Hash`/`Eq` for free from std's blanket tuple impls —
+// no new trait impl on a `plant_unification` type is needed. A `Vec`-scanned `seen` makes every
+// candidate's dedup check O(current pending length), so one `check_nogoods` call over a list of
+// length k costs O(k²) even though the list itself is now only O(k) long; `HashSet` lookup and
+// insertion are O(1) amortized, making the call O(k) again, matching the list it produces. The
+// dominant saving over the pre-amendment behavior is bounding the pending list to O(k) at all
+// (the amendment above) — this `HashSet` choice only removes a smaller, secondary O(k) factor
+// stacked on top of that, rather than being the main fix itself. Kept anyway: it is free,
+// correctness-preserving, and closes the O(k²)-per-call gap outright rather than leaving it as
+// an unexplained residual. Figures are recorded in ADR-0009, not here.
+fn check_nogoods(
+    nogoods: impl IntoIterator<Item = Nogood>,
+    theta: &Substitution,
+) -> Option<Vec<Nogood>> {
+    let mut pending = Vec::new();
+    let mut seen: HashSet<(Fact, Fact)> = HashSet::new();
+    for nogood in nogoods {
+        match probe_clobber(&nogood.deleted, &nogood.needed, theta) {
+            ClobberProbe::Prune => return None,
+            ClobberProbe::NoClobber => {}
+            ClobberProbe::Constrain(_) => {
+                let walked = (
+                    theta.apply_fact(&nogood.deleted),
+                    theta.apply_fact(&nogood.needed),
+                );
+                if !seen.insert(walked) {
+                    continue;
+                }
+                pending.push(nogood);
+            }
+        }
+    }
+    Some(pending)
 }
 
 fn build_functor_arity_counts_ground<'a>(
@@ -1268,6 +1549,7 @@ fn extract_solution(
     node: &SearchNode,
     goal: &Goal,
     initial_state: &State,
+    nogoods: &[Nogood],
 ) -> Result<Plan, UngroundedStep> {
     let mut steps = Vec::with_capacity(node.plan.len());
     let mut total_cost = Cost::ZERO;
@@ -1310,6 +1592,19 @@ fn extract_solution(
         total_cost = total_cost + cost;
         steps.push(step);
     }
+
+    // Rule 4 ("At a solution"): a groundable solution has no pending nogood. Every `Deleted` is a
+    // step's delete fact, just proven ground by the loop above; every `Needed` was an open or
+    // protected condition, later resolved against a ground fact or discharged by a ground add, so
+    // it is ground too. This is a defect check on the search's own invariant, not a caller-
+    // reachable outcome — a pending nogood here would mean rule 2 let a violating child through —
+    // so it costs nothing in release builds (ADR-0002's bug-versus-`PlanningFailure` boundary).
+    debug_assert!(
+        nogoods.is_empty(),
+        "planner bug: a groundable solution carries {} pending nogood(s); rule 2 should have \
+         caught the violation before this node was ever pushed",
+        nogoods.len()
+    );
 
     Ok(Plan::new(steps, goal.clone(), total_cost))
 }
@@ -1369,11 +1664,18 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 
     use plant_fact_store::State;
-    use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
+    use plant_unification::{Constant, Fact, GroundFact, Term, Variable, unify_terms};
 
     use super::*;
     use crate::options::{CancellationToken, Clock, PlannerOptions};
     use crate::schema::ActionCost;
+
+    /// Drops the per-child nogoods `run_regress_move`/`run_regress_move_with_parent_nogoods`
+    /// return alongside each `SearchNode`, for the tests here that only care about the resulting
+    /// nodes.
+    fn nodes_only(children: Vec<(SearchNode, Vec<Nogood>)>) -> Vec<SearchNode> {
+        children.into_iter().map(|(node, _)| node).collect()
+    }
 
     fn var(name: &str) -> Variable {
         Variable::new(name).unwrap()
@@ -2074,6 +2376,9 @@ mod tests {
     // Drains every node `regress_move` pushes, in FIFO order (matching the heap's own tie-break),
     // without touching `Search`'s diagnostics bookkeeping — these tests care only about which
     // children a regress move produces, not about `f`/`h` ordering.
+    // Returns each surviving child paired with its nogoods pulled from `search`'s side ledger
+    // (ADR-0009's constraints no longer live on `SearchNode` itself — see that struct's doc
+    // comment) so tests can assert on both in one place, same as when they lived on the node.
     fn run_regress_move(
         node: &SearchNode,
         condition: &Fact,
@@ -2081,7 +2386,29 @@ mod tests {
         initial_state: &State,
         schemas: &SchemaSet,
         options: &PlannerOptions,
-    ) -> Vec<SearchNode> {
+    ) -> Vec<(SearchNode, Vec<Nogood>)> {
+        run_regress_move_with_parent_nogoods(
+            node,
+            condition,
+            open_without_condition,
+            initial_state,
+            schemas,
+            options,
+            &[],
+        )
+    }
+
+    // As `run_regress_move`, but passes `node_nogoods` as the node's own nogoods — the caller's
+    // stand-in for what an earlier move would have recorded on this node.
+    fn run_regress_move_with_parent_nogoods(
+        node: &SearchNode,
+        condition: &Fact,
+        open_without_condition: &[Fact],
+        initial_state: &State,
+        schemas: &SchemaSet,
+        options: &PlannerOptions,
+        node_nogoods: &[Nogood],
+    ) -> Vec<(SearchNode, Vec<Nogood>)> {
         let mut search = Search {
             heap: BinaryHeap::new(),
             sequence: 0,
@@ -2091,6 +2418,7 @@ mod tests {
             best_plan_length: 0,
             best_h: f64::INFINITY,
             best_f: f64::INFINITY,
+            nogood_ledger: HashMap::new(),
         };
         regress_move(
             node,
@@ -2100,12 +2428,19 @@ mod tests {
             schemas,
             options,
             &mut search,
+            node_nogoods,
         );
         let mut nodes = Vec::new();
         while let Some(Reverse(entry)) = search.heap.pop() {
             nodes.push(entry.node);
         }
         nodes
+            .into_iter()
+            .map(|node| {
+                let nogoods = search.nogoods_for(node.sequence).to_vec();
+                (node, nogoods)
+            })
+            .collect()
     }
 
     #[test]
@@ -2132,14 +2467,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        );
+        ));
 
         assert_eq!(
             children.len(),
@@ -2173,14 +2508,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        );
+        ));
 
         assert_eq!(
             children.len(),
@@ -2241,10 +2576,14 @@ mod tests {
     fn a_binding_introducing_match_survives_even_when_a_free_match_exists_for_the_same_condition() {
         // ADR-0008 decision 1 (amended): "A free match therefore suppresses only the
         // not-discharged fork for `c′`; every other add effect that unifies with `c′` still
-        // forks." Discharging `p(a)` for free (θ unchanged) leaves `?y` unbound, so the needed
-        // `d(c)` condition clobbers that branch; only the branch that ALSO took the
-        // binding-introducing `p(?y)` match (binding `?y ↦ a`) survives the clobber check. Exactly
-        // one child must remain, carrying that binding.
+        // forks." Under the complete clobber check (ADR-0009), a delete effect that is merely
+        // unifiable with a needed condition no longer prunes the branch outright — it survives
+        // under a `Nogood` instead — so BOTH forks now survive: discharging `p(a)` for free leaves
+        // `?y` unbound, and the probe `unify(d(?y), d(c))` merely unifies (no new binding forces
+        // it), so that branch is constrained by `Nogood(d(?y), d(c))` rather than pruned; the
+        // binding-introducing `p(?y)` match (binding `?y ↦ a`) makes `d(?y)` walk to `d(a)`, which
+        // does not unify with the needed `d(c)` at all, so that branch is clobber-free forever.
+        // Exactly two children must remain.
         let schemas = SchemaSet::create([act_schema()]).unwrap();
         let node = SearchNode {
             open: vec![
@@ -2274,14 +2613,31 @@ mod tests {
 
         assert_eq!(
             children.len(),
-            1,
-            "expected exactly one surviving child: the binding-introducing discharge, not the \
-             free one, which the clobber check prunes"
+            2,
+            "expected two surviving children: the free discharge (constrained by a Nogood) and \
+             the binding-introducing discharge (permanently clobber-free)"
         );
-        // The surviving child discharged `p(a)` (it is not in the open set) but kept `d(c)`,
-        // which the clobber probe needed the `?y ↦ a` binding to survive.
-        assert!(!children[0].open.iter().any(|f| f.functor() == "p"));
-        assert!(children[0].open.iter().any(|f| f.functor() == "d"));
+        // Both children discharged `p(a)` (it is not in the open set) but kept `d(c)` open — the
+        // clobber check no longer removes the free branch from the frontier, it constrains it.
+        for (child, _) in &children {
+            assert!(!child.open.iter().any(|f| f.functor() == "p"));
+            assert!(child.open.iter().any(|f| f.functor() == "d"));
+        }
+        // Exactly one child carries a pending nogood (the free branch: `?y` is still unbound, so
+        // `d(?y)` vs `d(c)` remains merely unifiable); the other's binding already rules out ever
+        // colliding, so it carries none.
+        let pending_counts: Vec<usize> =
+            children.iter().map(|(_, nogoods)| nogoods.len()).collect();
+        assert_eq!(
+            pending_counts.iter().filter(|&&n| n == 1).count(),
+            1,
+            "expected exactly one child with a pending nogood, got {pending_counts:?}"
+        );
+        assert_eq!(
+            pending_counts.iter().filter(|&&n| n == 0).count(),
+            1,
+            "expected exactly one child with no pending nogood, got {pending_counts:?}"
+        );
     }
 
     // A schema whose add list holds two DIFFERENT-variable effects that both bind a remaining
@@ -2320,14 +2676,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        );
+        ));
 
         // No match here is free (`?y` and `?z` are both unbound, so either binding introduces a
         // new binding), so both binding branches fork AND the not-discharged branch is retained:
@@ -2396,14 +2752,14 @@ mod tests {
         let state = State::empty();
         let options = PlannerOptions::default();
 
-        let children = run_regress_move(
+        let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
             &condition,
             &open_without_condition,
             &state,
             &schemas,
             &options,
-        );
+        ));
 
         // Without the dedupe, the branch that already bound `?y ↦ a` (from discharging `p(a)`
         // for free) would fork identically through both `p(a)` and `p(?y)` against the remaining
@@ -2705,11 +3061,18 @@ mod tests {
 
         assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
         // `SearchExhausted` alone does not discriminate this rule from positional tie-breaking —
-        // both reach the same failure kind here. The design's "What the spike measured" table
-        // pins the figure that DOES discriminate: case K reads 6 nodes under step-reuse-only
-        // (positional tie-breaking) and 7 under step-reuse plus the default (consumer-first)
-        // selection rule.
-        assert_eq!(failure.diagnostics().nodes_expanded(), 7);
+        // both reach the same failure kind here. Under the complete clobber check (ADR-0009), the
+        // branch that regresses `ChopLog` again for the plank chain is no longer pruned outright
+        // by the merely-unifiable `mature(?tree)` vs the protected `mature(tree0)` — it survives
+        // under a `Nogood` and is only eliminated once `?tree` is forced to `tree0`, which costs
+        // extra node expansions before the search exhausts (selection commitment, not the clobber
+        // check, is what still loses this plan: see `PlanningFailureKind::SearchExhausted`'s
+        // documentation). The design's "What the spike measured" table pins the figure that
+        // discriminates this rule from positional tie-breaking: 6 nodes under step-reuse-only
+        // (positional tie-breaking, not tested by this file) and 10 under step-reuse plus the
+        // default (consumer-first) selection rule, now that the complete check lets more branches
+        // survive to be counted.
+        assert_eq!(failure.diagnostics().nodes_expanded(), 10);
     }
 
     #[test]
@@ -2824,28 +3187,35 @@ mod tests {
     #[test]
     fn the_default_rule_loses_a_plan_every_pre_epic_goal_order_found() {
         // Mirrors corpus/Domains/selection-loses-order-independent-plan.json (see that file's
-        // description for the full mechanism). `S0(?x0)` has no preconditions and an unconstrained
-        // parameter, so it can discharge both open conditions `r` and `t(?g0)` at once through a
-        // purely self-referential unification (`?x0` aliased to the equally free `?g0`, never to a
-        // ground constant) — and the default rule's deterministic selection commits to exactly
-        // that discharge. The groundable alternative (regress `t(?g0)` through `S4`'s ground add
-        // `t(a)`, then let a single `S0(a)` discharge `r` and the now-ground `t(a)` for free) sits
-        // in the same search tree, but the default rule's single-choice order never steers onto
-        // it. `MaxPlanLength` is load-bearing here, not incidental: without it, `S0`'s
-        // unconstrained parameter lets the default rule's search spawn an unbounded stream of
-        // structurally-fresh instances and never empties its frontier (measured:
-        // `IterationLimitReached`, not exhausted, from 2,000 through 50,000 iterations). Bounding
-        // plan length at 6 prunes those branches at depth and lets the search actually exhaust, in
-        // 15 node expansions.
+        // description for the full mechanism, corrected under ADR-0009). `S0(?x0)` has no
+        // preconditions and an unconstrained parameter, so it can discharge both open conditions
+        // `r` and `t(?g0)` at once through a purely self-referential unification (`?x0` aliased to
+        // the equally free `?g0`, never to a ground constant), and the default rule's deterministic
+        // selection commits to exactly that discharge first. Before this epic that unground
+        // candidate was the ONLY solution node the search reached before exhausting: `S3` deletes
+        // `t(c)`, which unifies with the still-open `t(?g0)`, and the conservative clobber check
+        // pruned the branch that would have grounded the plan. Under the complete check that
+        // branch survives instead, constrained by `Nogood(t(c), t(?g0))`, and the resolve that
+        // later binds `?g0 ↦ b` settles it (`t(c)` vs `t(b)` no longer unify) rather than violating
+        // it — so the search finds the groundable plan `S0(b), S3, S2` at cost 3 before it would
+        // have exhausted. `MaxPlanLength` is still load-bearing, not incidental: without it, `S0`'s
+        // unconstrained parameter lets the search spawn an unbounded stream of structurally-fresh
+        // instances and never empties its frontier (measured pre-epic: `IterationLimitReached`,
+        // not exhausted, from 2,000 through 50,000 iterations). Bounding plan length at 6 still
+        // keeps that unbounded branch in check.
         let state = fuzz_boundary_state();
         let schemas = fuzz_boundary_schemas();
         let goal = fuzz_boundary_goal();
         let options = PlannerOptions::default().with_max_plan_length(Some(6));
 
-        let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+        let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
+        let steps = success.plan().steps();
 
-        assert_eq!(failure.kind(), PlanningFailureKind::UngroundPlanStep);
-        assert_eq!(failure.diagnostics().nodes_expanded(), 15);
+        let names: Vec<&str> = steps.iter().map(PlanStep::schema_name).collect();
+        assert_eq!(names, ["S0", "S3", "S2"]);
+        assert_eq!(steps[0].arguments(), [Constant::str("b").unwrap()]);
+        assert_eq!(success.plan().total_cost(), cost(3.0));
+        assert_eq!(success.diagnostics().nodes_expanded(), 11);
     }
 
     #[test]
@@ -2952,21 +3322,23 @@ mod tests {
 
     #[test]
     fn woodcutter_three_condition_goal_is_order_independent_across_all_six_permutations() {
-        // Design "Error Handling Strategy" / "User-visible failures" is explicit that this
-        // three-condition goal is NOT recovered by the default rule even with destroyers-first:
-        // a genuine three-way tie at the root (`hasFirewood`, `felled(tree7)`, and `hasAxe` all
+        // A genuine three-way tie at the root (`hasFirewood`, `felled(tree7)`, and `hasAxe` all
         // tie at one candidate) gives `felled` and `hasFirewood` an EQUAL consumer score (each
         // picks up credit from `hasAxe` being a third tied condition) and an equal destroy score
         // (0/0 — neither's achiever deletes what the other's achiever needs), so the canonical
         // fallback commits to `felled` first for every order, which forces a second,
-        // independent `ChopLog` instance for `hasFirewood`'s `log/1` need that the conservative
-        // clobber check then prunes. The design states plainly: "the three-condition goal ...
-        // succeeded in 3 of its 6 orderings before and fails in all 6 under the default rule,
-        // while `BranchOverTiedConditions` recovers it in all 6." This test therefore exercises
-        // the OPTION, which is what the design actually guarantees order-independent recovery
-        // for here — not the default, which only guarantees order-independent FAILURE for this
-        // specific three-way tie (still a real property: deterministic is strictly better than
-        // "succeeds for some orders, fails for others", even though it isn't a plan).
+        // independent `ChopLog` instance for `hasFirewood`'s `log/1` need. Under ADR-0009's
+        // complete clobber check that second instance's delete effect no longer prunes the branch
+        // outright — it survives under a `Nogood` instead — so the default rule ALSO now
+        // succeeds in every order (design "Cases handed over by Epic 14": cost 13, 10 nodes, in
+        // all six orders), where it used to exhaust in all six. `BranchOverTiedConditions` still
+        // finds the cheaper cost-7 plan this test pins, because it explores the whole three-way
+        // tie at the root instead of committing to `felled` first — the design corrects the
+        // Heuristic and Ordering paragraph to state exactly this: default options give cost 13 in
+        // all six orders, and branching gives cost 7. This test exercises the OPTION, to pin the
+        // cheaper, order-independent plan branching finds; it says nothing against the default
+        // rule also succeeding here now (see the corpus's `woodcutter-three-condition-default.json`
+        // / `-branching.json` pair for that side of the picture).
         let state = woodcutter_20_tree_state();
         let schemas = firewood_schemas();
         let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
@@ -3020,6 +3392,565 @@ mod tests {
         assert_eq!(steps[2].arguments(), [Constant::str("tree7").unwrap()]);
         assert_eq!(total_cost, cost(7.0));
         assert_eq!(nodes_expanded, 25);
+    }
+
+    // --- the complete clobber check (ADR-0009; docs/designs/planner.md's "The Clobber Check")
+    // --- unit tests for the probe, rule 2's checking, and the invariants Task 3's Done criteria
+    // name directly: the probe's three outcomes on zero-, one-, and two-argument facts; rule 2's
+    // three outcomes including a var–var nogood; settled nogoods dropped from the child; a
+    // violated child consuming no sequence number; and the pending-at-solution assertion.
+
+    #[test]
+    fn probe_clobber_zero_argument_facts_all_three_outcomes() {
+        // Zero-argument facts: unification never needs a binding, so "unifies but not identical"
+        // (Constrain) is unreachable here — only NoClobber (different functor) and Prune (same
+        // functor) are possible.
+        let theta = Substitution::EMPTY;
+        assert!(matches!(
+            probe_clobber(&fact("d", vec![]), &fact("e", vec![]), &theta),
+            ClobberProbe::NoClobber
+        ));
+        assert!(matches!(
+            probe_clobber(&fact("d", vec![]), &fact("d", vec![]), &theta),
+            ClobberProbe::Prune
+        ));
+    }
+
+    #[test]
+    fn probe_clobber_one_argument_facts_all_three_outcomes() {
+        let theta = Substitution::EMPTY;
+        // NoClobber: the two constants can never be the same fact.
+        assert!(matches!(
+            probe_clobber(
+                &fact("d", vec![cterm("a")]),
+                &fact("d", vec![cterm("b")]),
+                &theta
+            ),
+            ClobberProbe::NoClobber
+        ));
+        // Prune: already the same fact, no binding needed.
+        assert!(matches!(
+            probe_clobber(
+                &fact("d", vec![cterm("a")]),
+                &fact("d", vec![cterm("a")]),
+                &theta
+            ),
+            ClobberProbe::Prune
+        ));
+        // Constrain: unifiable only by binding the still-free `?x`.
+        match probe_clobber(
+            &fact("d", vec![vterm("x")]),
+            &fact("d", vec![cterm("a")]),
+            &theta,
+        ) {
+            ClobberProbe::Constrain(nogood) => {
+                assert_eq!(nogood.deleted, fact("d", vec![vterm("x")]));
+                assert_eq!(nogood.needed, fact("d", vec![cterm("a")]));
+            }
+            other => panic!("expected Constrain, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn probe_clobber_two_argument_facts_all_three_outcomes() {
+        let theta = Substitution::EMPTY;
+        // NoClobber: the second argument can never be the same constant.
+        assert!(matches!(
+            probe_clobber(
+                &fact("p", vec![cterm("a"), cterm("b")]),
+                &fact("p", vec![cterm("a"), cterm("c")]),
+                &theta
+            ),
+            ClobberProbe::NoClobber
+        ));
+        // Prune: already the same fact in both arguments.
+        assert!(matches!(
+            probe_clobber(
+                &fact("p", vec![cterm("a"), cterm("b")]),
+                &fact("p", vec![cterm("a"), cterm("b")]),
+                &theta
+            ),
+            ClobberProbe::Prune
+        ));
+        // Constrain: unifiable only by binding both `?x` and `?y` — the design's multi-argument
+        // case (`link(a, b)` / `link(a, c)` / `Cut(?x, ?y)`): a genuine multi-argument clobber
+        // must forbid the WHOLE unifier, not two separate per-argument disequalities, or it would
+        // over-prune `Cut(a, c)`.
+        assert!(matches!(
+            probe_clobber(
+                &fact("p", vec![vterm("x"), vterm("y")]),
+                &fact("p", vec![cterm("a"), cterm("b")]),
+                &theta
+            ),
+            ClobberProbe::Constrain(_)
+        ));
+    }
+
+    #[test]
+    fn check_nogoods_var_var_nogood_is_violated_by_a_later_binding_that_aliases_them() {
+        // `p(?a)` vs `p(?b)` unify only by aliasing `?a` and `?b` to each other — under the empty
+        // substitution that is a Constrain, not a Prune, because no binding is forced YET.
+        let nogood = match probe_clobber(
+            &fact("p", vec![vterm("a")]),
+            &fact("p", vec![vterm("b")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected the initial probe to Constrain, not {other:?}"),
+        };
+
+        // Settled: a substitution binding both to DIFFERENT ground constants can never alias them.
+        let settled_theta = unify_terms(&vterm("a"), &cterm("x"), &Substitution::EMPTY).unwrap();
+        let settled_theta = unify_terms(&vterm("b"), &cterm("y"), &settled_theta).unwrap();
+        assert_eq!(
+            check_nogoods([nogood.clone()], &settled_theta),
+            Some(Vec::new()),
+            "settled: ?a and ?b are bound to different constants, so p(?a) and p(?b) can never unify again"
+        );
+
+        // Pending: a substitution that leaves both free still carries the nogood.
+        let pending = check_nogoods([nogood.clone()], &Substitution::EMPTY);
+        assert_eq!(
+            pending.as_ref().map(Vec::len),
+            Some(1),
+            "expected the nogood to still be pending"
+        );
+
+        // Violated: a later binding `?a ↦ ?b` makes p(?a) and p(?b) walk to the same term.
+        let violating_theta = unify_terms(&vterm("a"), &vterm("b"), &Substitution::EMPTY).unwrap();
+        assert_eq!(
+            check_nogoods([nogood], &violating_theta),
+            None,
+            "violated: ?a and ?b now alias each other, so p(?a) and p(?b) denote the same fact"
+        );
+    }
+
+    #[test]
+    fn check_nogoods_drops_a_settled_nogood_but_keeps_a_pending_one() {
+        // Two nogoods on the same list: one settles (its two facts can never unify again once
+        // `?x` is ground), one stays pending (its variable is still free). Only the pending one
+        // should survive in the returned list, in order.
+        let settled_source = match probe_clobber(
+            &fact("d", vec![vterm("x")]),
+            &fact("d", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let pending_source = match probe_clobber(
+            &fact("e", vec![vterm("y")]),
+            &fact("e", vec![cterm("r")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+
+        // Bind `?x` to something other than `q`, which settles the first nogood; leave `?y` free,
+        // which keeps the second pending.
+        let theta = unify_terms(&vterm("x"), &cterm("not-q"), &Substitution::EMPTY).unwrap();
+
+        let pending = check_nogoods([settled_source, pending_source.clone()], &theta)
+            .expect("neither nogood is violated under this theta");
+        assert_eq!(pending.len(), 1, "the settled nogood must be dropped");
+        assert_eq!(pending[0].deleted, pending_source.deleted);
+        assert_eq!(pending[0].needed, pending_source.needed);
+    }
+
+    #[test]
+    fn check_nogoods_drops_a_duplicate_but_keeps_a_non_equivalent_nogood() {
+        // Amendment, 2026-09-23 (branch review: duplicate nogoods): a child's pending list keeps
+        // at most one nogood per equivalence class — two nogoods are equivalent under θ when
+        // `Deleted` walks to the same term as `Deleted` and `Needed` walks to the same term as
+        // `Needed`. `?y` is aliased to `?x` here (`?y ↦ ?x`, `?x` itself still free), so
+        // `p(?x)`/`p(q)` and `p(?y)`/`p(q)` walk to the identical pair `(p(?x), p(q))` — a
+        // duplicate that must be dropped, keeping the FIRST (walk-order) occurrence. `p(?z)`/`p(q)`
+        // walks to `(p(?z), p(q))`, a different pair, and must survive untouched.
+        let a = match probe_clobber(
+            &fact("p", vec![vterm("x")]),
+            &fact("p", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let b_duplicate_of_a = match probe_clobber(
+            &fact("p", vec![vterm("y")]),
+            &fact("p", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let c_not_equivalent = match probe_clobber(
+            &fact("p", vec![vterm("z")]),
+            &fact("p", vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+
+        // Alias `?y` to `?x`; `?x` and `?z` stay free and distinct.
+        let theta = unify_terms(&vterm("y"), &vterm("x"), &Substitution::EMPTY).unwrap();
+
+        let pending = check_nogoods(
+            [a.clone(), b_duplicate_of_a, c_not_equivalent.clone()],
+            &theta,
+        )
+        .expect("none of these are violated under this theta");
+
+        assert_eq!(
+            pending.len(),
+            2,
+            "the duplicate must be dropped, the first occurrence and the non-equivalent one kept"
+        );
+        assert_eq!(
+            pending[0].deleted, a.deleted,
+            "the FIRST occurrence is kept, not the second"
+        );
+        assert_eq!(pending[0].needed, a.needed);
+        assert_eq!(pending[1].deleted, c_not_equivalent.deleted);
+        assert_eq!(pending[1].needed, c_not_equivalent.needed);
+    }
+
+    #[test]
+    fn check_nogoods_keeps_every_nogood_when_none_are_equivalent() {
+        // Three pairwise non-equivalent nogoods (different predicates entirely) must all survive
+        // — the dedup must never drop a nogood that has no equivalent earlier in the list.
+        let make = |functor: &str, var_name: &str| match probe_clobber(
+            &fact(functor, vec![vterm(var_name)]),
+            &fact(functor, vec![cterm("q")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let nogoods = vec![make("p", "x"), make("r", "y"), make("s", "z")];
+
+        let pending = check_nogoods(nogoods.clone(), &Substitution::EMPTY)
+            .expect("none of these are violated under the empty theta");
+
+        assert_eq!(
+            pending.len(),
+            3,
+            "no two of these are equivalent, so none may be dropped"
+        );
+        for (kept, original) in pending.iter().zip(nogoods.iter()) {
+            assert_eq!(kept.deleted, original.deleted);
+            assert_eq!(kept.needed, original.needed);
+        }
+    }
+
+    // The branch-review chain domain (docs/designs/16-…-design.md's "Amendment, 2026-09-23
+    // (branch review: duplicate nogoods)"; corpus/Soundness/nogood-chain-stays-bounded.json):
+    // `S0` (no preconditions) adds `p2(a)` and `p0(b)`; `S2(?x)` needs `p0(?x)` and `p2(?z)`, adds
+    // `p2(?z)`, and deletes `p0(?z)` and `p2(?x)`. Regressing `p2(c)` through `S2` binds `?z ↦ c`
+    // and records `Nogood(p2(?x), p2(c))`; each further regress step through `S2` for the newly
+    // open `p0(?x)` deletes another `p2` fact and needs the still-open `p2(?x)` from the PREVIOUS
+    // step, so without the dedup the same constraint (once its variables are walked to the current
+    // step's fresh names) is re-recorded once per chain step, and the list grows as `C(k, 2)`. This
+    // domain is unsolvable, so the search never finds a plan; it is bounded by `MaxIterations`
+    // alone to keep the test itself bounded.
+    fn nogood_chain_schemas() -> SchemaSet {
+        let s0 = OperatorSchema::new(
+            "S0",
+            [],
+            [],
+            [fact("p2", vec![cterm("a")]), fact("p0", vec![cterm("b")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(2.0)));
+        let s2 = OperatorSchema::new(
+            "S2",
+            [var("x")],
+            [fact("p0", vec![vterm("x")]), fact("p2", vec![vterm("z")])],
+            [fact("p2", vec![vterm("z")])],
+            [fact("p0", vec![vterm("z")]), fact("p2", vec![vterm("x")])],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Static(cost(2.0)));
+        SchemaSet::create([s0, s2]).unwrap()
+    }
+
+    fn nogood_chain_state() -> State {
+        State::from_facts([
+            gfact("p0", &["b"]),
+            gfact("p0", &["c"]),
+            gfact("p2", &["b"]),
+        ])
+    }
+
+    #[test]
+    fn nogood_chain_pending_lists_stay_linear_not_quadratic_in_depth() {
+        // Reimplements the bare minimum of `plan`'s loop (as `run_resolve_move`/`run_regress_move`
+        // already do at smaller scale) so the test can read each popped node's own pending-nogood
+        // count via `Search::take_nogoods` — a diagnostic `plan`'s public return value does not
+        // expose. 60 pops is deep enough to separate a linear pending list from a quadratic one
+        // by a wide margin (see the assertions below) while keeping the test itself fast.
+        const POP_BOUND: u64 = 60;
+        let state = nogood_chain_state();
+        let schemas = nogood_chain_schemas();
+        let goal = Goal::of([fact("p2", vec![cterm("c")])]);
+        let options = PlannerOptions::default();
+        let tables = build_selection_tables(&state, &schemas);
+
+        let mut search = Search {
+            heap: BinaryHeap::new(),
+            sequence: 0,
+            nodes_expanded: 0,
+            plan_length_bound_pruned: false,
+            best_open: goal.conditions().to_vec(),
+            best_plan_length: 0,
+            best_h: f64::INFINITY,
+            best_f: f64::INFINITY,
+            nogood_ledger: HashMap::new(),
+        };
+        let root = SearchNode {
+            open: goal.conditions().to_vec(),
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: search.next_sequence(),
+        };
+        search.consider(root, options.heuristic(), &state);
+
+        let mut max_pending = 0usize;
+        let mut pops = 0u64;
+        while pops < POP_BOUND {
+            let Some(Reverse(entry)) = search.heap.pop() else {
+                break;
+            };
+            pops += 1;
+            let node = entry.node;
+            let node_nogoods = search.take_nogoods(node.sequence);
+            max_pending = max_pending.max(node_nogoods.len());
+            if node.open.is_empty() {
+                // This domain is unsolvable (no groundable solution exists), but a defensive
+                // bound keeps this test from ever looping past POP_BOUND regardless.
+                continue;
+            }
+            expand_node(
+                &node,
+                &state,
+                &schemas,
+                &options,
+                &tables,
+                &mut search,
+                &node_nogoods,
+            );
+        }
+
+        // Measured on this domain at POP_BOUND = 60 (re-run to confirm before writing this bound,
+        // not guessed): the largest pending list seen across the run is 58 — one nogood recorded
+        // per chain step, roughly, since each `S2` regress step re-derives what would otherwise be
+        // an equivalent constraint to the previous step's, and the dedup collapses it to the
+        // earlier occurrence. `max_pending <= POP_BOUND` pins that shape (linear, slope ~1) without
+        // being fragile to a harmless off-by-one shift in exactly which node holds the longest
+        // list. The real target this guards against is `C(POP_BOUND, 2)` = 1,770 — the pre-fix
+        // quadratic shape — so the second assertion checks `max_pending` is nowhere near that
+        // order of magnitude, not just under the loose linear ceiling.
+        assert!(
+            max_pending as u64 <= POP_BOUND,
+            "largest pending nogood list across {POP_BOUND} pops was {max_pending}, which is not \
+             linear in the pop count — dedup regressed back toward quadratic growth"
+        );
+        let quadratic_shape = POP_BOUND * (POP_BOUND - 1) / 2; // C(POP_BOUND, 2) = 1,770
+        assert!(
+            (max_pending as u64) * 4 < quadratic_shape,
+            "max_pending={max_pending} is too close to the quadratic shape C({POP_BOUND}, 2) = \
+             {quadratic_shape} for this to be confidently linear rather than quadratic"
+        );
+    }
+
+    // See `run_regress_move`'s doc comment: pairs each surviving child with its nogoods pulled
+    // from `search`'s side ledger. `node_nogoods` is passed straight through to `resolve_move` as
+    // its `existing_nogoods` parameter — the caller's stand-in for what an earlier regress move
+    // would have recorded on this node — and is never itself inserted into `search`'s ledger.
+    fn run_resolve_move(
+        node: &SearchNode,
+        condition: &Fact,
+        open_without_condition: &[Fact],
+        initial_state: &State,
+        options: &PlannerOptions,
+        node_nogoods: &[Nogood],
+    ) -> Vec<(SearchNode, Vec<Nogood>)> {
+        let mut search = Search {
+            heap: BinaryHeap::new(),
+            sequence: 0,
+            nodes_expanded: 0,
+            plan_length_bound_pruned: false,
+            best_open: Vec::new(),
+            best_plan_length: 0,
+            best_h: f64::INFINITY,
+            best_f: f64::INFINITY,
+            nogood_ledger: HashMap::new(),
+        };
+        resolve_move(
+            node,
+            condition,
+            open_without_condition,
+            initial_state,
+            options,
+            &mut search,
+            node_nogoods,
+        );
+        let mut nodes = Vec::new();
+        while let Some(Reverse(entry)) = search.heap.pop() {
+            nodes.push(entry.node);
+        }
+        nodes.sort_by_key(|node| node.sequence);
+        nodes
+            .into_iter()
+            .map(|node| {
+                let nogoods = search.nogoods_for(node.sequence).to_vec();
+                (node, nogoods)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_violated_resolve_child_consumes_no_sequence_number() {
+        // Node carries a nogood `d(?x) ≠ d(a)`, as a prior regress move would have recorded it.
+        // Resolving `d(?x)` against three candidates in store order —
+        // `d(a)` (violates: identical to the nogood), `d(b)`, `d(c)` (both settle it) — must push
+        // exactly two children, and their sequence numbers must be consecutive from the starting
+        // counter with no gap for the skipped, violated candidate.
+        let nogood = match probe_clobber(
+            &fact("d", vec![vterm("x")]),
+            &fact("d", vec![cterm("a")]),
+            &Substitution::EMPTY,
+        ) {
+            ClobberProbe::Constrain(nogood) => nogood,
+            other => panic!("expected Constrain, got {other:?}"),
+        };
+        let node = SearchNode {
+            open: vec![fact("d", vec![vterm("x")])],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let condition = fact("d", vec![vterm("x")]);
+        let open_without_condition: [Fact; 0] = [];
+        let state = State::from_facts([gfact("d", &["a"]), gfact("d", &["b"]), gfact("d", &["c"])]);
+        let options = PlannerOptions::default();
+
+        let children = run_resolve_move(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &options,
+            &[nogood],
+        );
+
+        assert_eq!(
+            children.len(),
+            2,
+            "the candidate binding ?x to `a` must be violated and not pushed"
+        );
+        let sequences: Vec<u64> = children.iter().map(|(child, _)| child.sequence).collect();
+        assert_eq!(
+            sequences,
+            vec![0, 1],
+            "the two surviving children must get consecutive sequence numbers starting at 0 — \
+             the violated candidate must not have consumed one in between"
+        );
+        // Both surviving children settled the nogood (bound `?x` to something other than `a`), so
+        // neither carries it forward.
+        for (_, nogoods) in &children {
+            assert!(nogoods.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_violated_regress_child_also_consumes_no_sequence_number() {
+        // Mirror of the resolve-side test above, but for `regress_move`'s own check (design
+        // "Expanding a node" step 3.2): the branch's post-discharge θ″ already forces a parent
+        // nogood to be identical, so the regressed child must not be pushed and must not consume a
+        // sequence number either. `Act` (no preconditions) always matches; only the schema's own
+        // instantiation-time θ (the parameter binding baked into the parent's nogood) decides
+        // whether it violates.
+        fn act_ground_schema() -> OperatorSchema {
+            OperatorSchema::new("Act", [], [], [fact("achieved", vec![])], [])
+                .unwrap()
+                .with_cost(ActionCost::Static(cost(1.0)))
+        }
+
+        // Parent already carries a nogood that is identical under the EMPTY substitution
+        // (`d(a)` vs `d(a)`) — an already-violated nogood is not realistic output of rule 1 (a
+        // `Prune` never becomes a `Nogood`), but rule 2 must treat it as such wherever it is
+        // found, which is exactly what this test isolates without needing a second schema to
+        // manufacture the violation via regress.
+        let nogood = Nogood {
+            deleted: fact("d", vec![cterm("a")]),
+            needed: fact("d", vec![cterm("a")]),
+        };
+        let node = SearchNode {
+            open: vec![fact("wants", vec![])],
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+        let schemas = SchemaSet::create([act_ground_schema()]).unwrap();
+        let condition = fact("wants", vec![]);
+        let open_without_condition: [Fact; 0] = [];
+        let state = State::empty();
+        let options = PlannerOptions::default();
+
+        let children: Vec<SearchNode> = nodes_only(run_regress_move_with_parent_nogoods(
+            &node,
+            &condition,
+            &open_without_condition,
+            &state,
+            &schemas,
+            &options,
+            &[nogood],
+        ));
+
+        assert!(
+            children.is_empty(),
+            "the parent's already-identical nogood must violate every child, regress included"
+        );
+    }
+
+    #[test]
+    #[cfg_attr(
+        not(debug_assertions),
+        ignore = "the pending-at-solution check is a debug_assert!, compiled out in release builds"
+    )]
+    #[should_panic(expected = "pending nogood")]
+    fn extract_solution_asserts_no_pending_nogood_at_a_groundable_solution() {
+        // A defect check, not a caller-reachable outcome (design "At a solution" / rule 4): rule 2
+        // should have caught any violation before a node with a pending nogood was ever pushed, so
+        // a node reaching `extract_solution` with one left is a planner bug. This constructs that
+        // bug directly, bypassing the search, to prove the assertion actually fires.
+        let schema = OperatorSchema::new("Act", [], [], [fact("done", vec![])], [])
+            .unwrap()
+            .with_cost(ActionCost::Static(cost(1.0)));
+        let node = SearchNode {
+            open: Vec::new(),
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: vec![schema],
+            g: 0.0,
+            sequence: 0,
+        };
+        let goal = Goal::of([fact("done", vec![])]);
+        let state = State::empty();
+        let nogoods = [Nogood {
+            deleted: fact("d", vec![cterm("a")]),
+            needed: fact("d", vec![cterm("b")]),
+        }];
+
+        let _ = extract_solution(&node, &goal, &state, &nogoods);
     }
 
     // --- send + sync ---

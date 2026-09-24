@@ -346,5 +346,5 @@
     { "name": "CraftSundial", "preconditions": [], "add": ["hasSundial"], "delete": [], "cost": 1 }
   ],
   "goal": ["campEstablished"],
-  "expect": { "kind": "plan", "length": 7, "totalCost": 10 }
+  "expect": { "kind": "plan", "length": 7, "totalCost": 10, "nodesExpanded": 164 }
 }

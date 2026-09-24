@@ -1,0 +1,15 @@
+{
+  "name": "nogood-violated-by-regress-binding",
+  "description": "PINS THAT A NOGOOD IS CHECKED AT REGRESS, NOT ONLY AT RESOLVE (ADR-0009; docs/designs/planner.md's Clobber Check, 'Violated at regress'; design's four-schema domain, verbatim). done/0 has two achievers, AchieveDone and Other, so tag(oak3) -- the goal's other condition, with exactly one candidate fact -- is selected and resolved to PROTECTED before done is ever regressed; Other exists solely to give done that second achiever and contributes no sound alternative of its own, since its own precondition never regresses (no fact or add effect supplies never/0). When done is then regressed through AchieveDone(?x), its delete effect tag(?x) is probed against the now-PROTECTED tag(oak3): unifiable but not yet identical (?x is still unbound), so the branch survives and records Nogood(tag(?x), tag(oak3)) rather than pruning outright. AchieveDone's own precondition ready(?x) is then regressed through Prep, whose add effect ready(oak3) is the only one that unifies with it -- and that REGRESS move's substitution binds ?x = oak3, which is exactly the binding that makes the recorded nogood's two facts identical. Because tag(oak3) was already protected (not open) at this point, no later resolve step ever re-touches it, so the ONLY place this violation can be caught is at the regress move that performs the ?x = oak3 binding itself. searchExhausted is the only possible outcome, because Prep, AchieveDone(oak3) (Prep runs first, then AchieveDone(oak3)) is the plan's only route and it is unsound. Ablation (design Testing Approach): a build that checks nogoods only at resolve moves and skips the check inside regress_move would let this binding through unchecked and return the unsound plan Prep, AchieveDone(oak3) -- unsound because tag(oak3) is a goal condition and AchieveDone(oak3)'s own delete effect destroys it. The design notes that a simpler two-schema version (dropping Other) pins nothing: without Other, done has only one achiever, so ready(?x) is regressed before tag(oak3) is resolved, tag(oak3) stays OPEN rather than protected, and a resolve-only check would still catch the violation when tag(oak3) is later resolved -- measured to return searchExhausted under both the full check and the resolve-only ablation. Other's second achiever is what forces the selection order that makes this scenario discriminate.",
+  "facts": ["tag(oak3)"],
+  "schemas": [
+    { "name": "AchieveDone", "parameters": ["?x"],
+      "preconditions": ["ready(?x)"],
+      "add": ["done"], "delete": ["tag(?x)"], "cost": 1 },
+    { "name": "Prep", "add": ["ready(oak3)"], "cost": 1 },
+    { "name": "Other", "preconditions": ["never"], "add": ["done"], "cost": 1 }
+  ],
+  "goal": ["done", "tag(oak3)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
+}

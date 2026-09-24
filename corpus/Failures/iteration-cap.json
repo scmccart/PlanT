@@ -12,5 +12,5 @@
   ],
   "goal": ["hasFirewood"],
   "options": { "maxIterations": 1 },
-  "expect": { "kind": "failure", "failureKind": "iterationLimitReached" }
+  "expect": { "kind": "failure", "failureKind": "iterationLimitReached", "nodesExpanded": 1 }
 }

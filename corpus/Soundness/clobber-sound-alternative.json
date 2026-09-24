@@ -8,5 +8,5 @@
   ],
   "goal": ["A", "B"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "steps": ["AchieveAGood"], "totalCost": 5 }
+  "expect": { "kind": "plan", "steps": ["AchieveAGood"], "totalCost": 5, "nodesExpanded": 4 }
 }

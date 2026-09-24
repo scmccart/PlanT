@@ -1,0 +1,22 @@
+{
+  "name": "woodcutter-three-condition-branching",
+  "description": "PINS THAT branchOverTiedConditions IS STILL NEEDED FOR THE CHEAPER PLAN, EVEN AFTER THE CHECK IS COMPLETE (ADR-0009; ADR-0008 decision 5; design 'Condition selection, re-checked'). Same domain, goal, and 20-tree fixture as woodcutter-three-condition-default.json, whose default-selection sibling this file exists to contrast with: the complete clobber check alone recovers a plan (cost 13, five steps) from what used to be searchExhausted, but it does not by itself find the CHEAPER three-step, cost-7 plan available in this domain -- chopping tree7 itself once and reusing that single ChopLog(tree7) instance's log(tree7)/felled(tree7) and the one GetAxe step to discharge hasFirewood, felled(tree7), AND hasAxe together. Reaching that reuse requires the search to consider tying hasFirewood's, felled(tree7)'s, and hasAxe's candidate achievers together rather than committing to the single canonical selection order, which is exactly what branchOverTiedConditions buys (it is unaffected by, and independent of, the clobber check's completeness). With the option on, the search finds GetAxe, ChopLog(tree7), MakeFirewood(tree7) at cost 7 -- three steps, not five, because the single chop of tree7 supplies felled(tree7) directly and its own log(tree7) feeds hasFirewood, with hasAxe discharged for free alongside it. This pins that the optimum still needs branching: the complete clobber check changed which plans are REACHABLE at all, not which one among several reachable plans is cheapest to find without exploring ties.",
+  "facts": [
+    "mature(tree0)", "mature(tree1)", "mature(tree2)", "mature(tree3)", "mature(tree4)",
+    "mature(tree5)", "mature(tree6)", "mature(tree7)", "mature(tree8)", "mature(tree9)",
+    "mature(tree10)", "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)",
+    "mature(tree15)", "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)",
+    "axeAvailable"
+  ],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "felled(tree7)", "hasAxe"],
+  "options": { "maxIterations": 10000, "branchOverTiedConditions": true },
+  "expect": { "kind": "plan", "length": 3, "totalCost": 7, "nodesExpanded": 25 }
+}

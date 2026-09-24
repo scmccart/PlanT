@@ -9,5 +9,5 @@
   ],
   "goal": ["hasTea"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "steps": ["FillKettle", "BoilWater", "MakeTea"], "totalCost": 4 }
+  "expect": { "kind": "plan", "steps": ["FillKettle", "BoilWater", "MakeTea"], "totalCost": 4, "nodesExpanded": 6 }
 }

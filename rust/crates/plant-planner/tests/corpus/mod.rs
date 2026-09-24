@@ -10,5 +10,6 @@
 
 pub mod error;
 pub mod model;
+pub mod ordering;
 pub mod terms;
 pub mod validate;

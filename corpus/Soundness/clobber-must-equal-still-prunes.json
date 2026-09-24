@@ -1,0 +1,16 @@
+{
+  "name": "clobber-must-equal-still-prunes",
+  "description": "PINS THAT A GENUINE CLOBBER STILL PRUNES UNDER THE COMPLETE CHECK (ADR-0009; docs/designs/planner.md's Clobber Check, 'A genuine clobber still prunes'). This is clobber-prune-survives-step-reuse.json's exact domain and goal shape -- GetAxe unlocks ChopLog(?tree), which deletes mature(?tree) and adds log(?tree); MakeFirewood(?log) needs log(?log) -- but with only ONE tree, mature(tree0), instead of twenty. The goal [hasFirewood, mature(tree0)] needs hasFirewood, which can only be reached through ChopLog(?tree), and mature(tree0), which the state already has, so the plan must never delete mature(tree0) again. Regressing ChopLog(?tree) probes its delete effect mature(?tree) against the needed mature(tree0) (open or already protected -- either way, a condition the plan still depends on): ?tree is still unbound at that probe, so the pair merely unifies (not yet identical), the branch survives, and the search records Nogood(mature(?tree), mature(tree0)) exactly as the many-tree sibling scenario does. But here the ONLY resolve available for mature(?tree) is mature(tree0) itself -- there is no other tree to bind ?tree to -- and that resolve makes the nogood's two facts identical, so rule 2 rejects the only child there is. searchExhausted is therefore the only possible outcome: the constraint mechanism is identical to the many-tree scenario's, but the absence of any alternative tree turns the SAME nogood into a must-equal clobber instead of a settled one. Ablation (design Testing Approach): a record-but-never-check build would let the violating resolve through and return the unsound plan GetAxe, ChopLog(tree0), MakeFirewood(tree0) -- unsound because mature(tree0) is a goal condition that plan's own second step deletes.",
+  "facts": ["mature(tree0)", "axeAvailable"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "mature(tree0)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 6 }
+}

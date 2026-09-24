@@ -1,0 +1,22 @@
+{
+  "name": "woodcutter-three-condition-default",
+  "description": "PINS THAT THE COMPLETE CHECK RECOVERS EPIC 14'S THREE-CONDITION LOSS UNDER DEFAULT SELECTION (ADR-0009; docs/designs/14-regression-completeness-step-reuse-design.md's handed-over case; design 'What the spike measured', measured verbatim). Before this epic, the goal [hasFirewood, felled(tree7), hasAxe] over 20 trees returned searchExhausted in every one of the six goal-condition orders, because whichever tree the search committed to chopping first for hasFirewood's needs, the conservative clobber check pruned every subsequent attempt to chop tree7 directly for felled(tree7) (or vice versa) the instant it saw the merely-unifiable mature(?tree) pair, regardless of whether the two branches would ever have bound ?tree to the same tree. Under the complete check, chopping some other tree t != tree7 for hasFirewood only records a nogood instead of pruning, and the branch that later chops tree7 directly for felled(tree7) settles it the moment ?tree is bound to a specific tree other than tree7. hasAxe is a bare top-level goal condition here (not merely a precondition reached through one chop). The design's spike measured this exact goal, under default options, as returning a five-step, cost-13 plan in all six goal orders (10 nodes each): GetAxe, ChopLog(t), MakeFirewood(t), GetAxe, ChopLog(tree7), with two separate GetAxe steps rather than one shared via step-reuse discharge -- t is any tree but tree7, and the search's own tie-break decides which, which is why this scenario pins length and totalCost rather than exact steps. Ablation (design Testing Approach): restoring the conservative probe turns this back into searchExhausted, exactly the pre-epic behavior Epic 14 handed over unresolved.",
+  "facts": [
+    "mature(tree0)", "mature(tree1)", "mature(tree2)", "mature(tree3)", "mature(tree4)",
+    "mature(tree5)", "mature(tree6)", "mature(tree7)", "mature(tree8)", "mature(tree9)",
+    "mature(tree10)", "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)",
+    "mature(tree15)", "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)",
+    "axeAvailable"
+  ],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },
+    { "name": "ChopLog", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe"],
+      "add": ["log(?tree)", "felled(?tree)"], "delete": ["mature(?tree)"], "cost": 4 },
+    { "name": "MakeFirewood", "parameters": ["?log"],
+      "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "felled(tree7)", "hasAxe"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "length": 5, "totalCost": 13, "nodesExpanded": 10 }
+}

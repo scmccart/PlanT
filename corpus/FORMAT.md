@@ -173,6 +173,88 @@ Either may be omitted independently — an omitted field is simply not asserted.
 field alongside any `failureKind` other than `"ungroundPlanStep"` is a scenario-validation failure
 (see "Malformed files always fail," below) — the fields have no meaning for any other kind.
 
+### Optional node-count pin
+
+A `plan` or `failure` expectation MAY carry an integer `nodesExpanded` of 0 or more. When present,
+both runners assert `diagnostics.nodesExpanded == nodesExpanded` exactly — and, because the check
+below exists, assert it under **eleven candidate orderings**, not just the one the scenario ran
+under. `nodesExpanded` is malformed on `alreadySatisfied` (which already asserts zero nodes by
+definition — the only value the field could legally carry there is the one that adds nothing) and
+on `schemaRejection` (which never calls the planner at all); either is a validation failure (see
+"Malformed files always fail," below), as is a non-integer or negative value.
+
+```json
+"expect": { "kind": "plan", "length": 3, "totalCost": 7, "nodesExpanded": 7 }
+```
+
+**Ordering invariance, checked by the runner.** Rust's default candidate enumeration is
+hash-ordered, so a node count could depend on candidate order and pass or fail by luck. For every
+scenario carrying `nodesExpanded`, both runners plan the same problem under **eleven candidate
+orderings** and require every one of them to report the pinned count:
+
+1. the **default** ordering (no comparer supplied — the store's own enumeration order);
+2. the **canonical order**, ascending — the same structural, rendering-independent total order
+   `docs/designs/planner.md` defines under "The Canonical Condition Order" (functor by Unicode
+   scalar value, then arity, then arguments left to right: constants by kind — string, long,
+   double, boolean — then by value, with `-0.0` equal to `0.0`), applied here over the scenario's
+   ground initial-state facts (no `Variable` case is ever reached, since every initial fact is
+   ground);
+3. that same canonical order, **reversed**;
+4. **eight seeded shuffles**, derived as specified below.
+
+The plan-shape expectations (`steps`, `length`, `totalCost`, `maxTotalCost`) are checked only under
+the default ordering, exactly as before this field existed — the eleven-ordering check applies only
+to the node count, and only when `nodesExpanded` is present. A scenario whose count differs under
+any of the eleven is a **scenario bug** in the same sense as this document's existing rule that a
+corpus scenario must hold under the default candidate ordering (see "Non-goals," below): it carries
+no `nodesExpanded` pin, and its `description` says which ordering disagreed. A runner's failure
+message names the disagreeing ordering; for a shuffle, it also names the shuffle index and prints
+the permutation, so the failure is reproducible by inspection in either language.
+
+**A shuffle permutes the whole initial state once, not a query's candidate list.** The seam both
+runners have for this is a *global total order over facts* — `PlannerOptions.CandidateOrdering`
+(`IComparer<GroundFact>?`) in .NET, `PlannerOptions::with_candidate_ordering` /
+`plant_fact_store::CandidateOrdering` in Rust — and a comparer is handed two facts and never sees a
+candidate list, so a per-query permutation isn't expressible through it. Each shuffle therefore
+permutes the scenario's initial-state fact list, taken in the canonical order above, and the
+comparer orders any two facts by their positions in that permutation. Every query then draws its
+candidates in an order induced by one global permutation. `j` below indexes the state's facts,
+never a query's candidates. No new API is needed: a shuffle is a comparer keyed on each fact's
+index in that shuffle's permutation, using the existing seam, so "no public type changes" holds.
+
+**The eight shuffles are part of the shared contract, not per-runner draws** — a runner drawing its
+own permutations would let a scenario pass in one language and fail in the other with a failure the
+other side cannot reproduce. Both runners therefore implement the identical derivation below,
+constant by constant:
+
+- seed `s₀ = FNV-1a-64` (offset basis `0xCBF29CE484222325`, prime `0x100000001B3`) over the
+  scenario's `name` field, encoded as UTF-8;
+- for shuffle `i` in `0..8` (eight shuffles, indexed 0 through 7), `sᵢ = s₀ xor ((i + 1) ·
+  0x9E3779B97F4A7C15)`, with both the multiplication and the xor wrapping on 64-bit unsigned
+  arithmetic;
+- if `sᵢ` is `0`, it is replaced by `0x9E3779B97F4A7C15` — xorshift64\* has `0` as a fixed point and
+  would otherwise emit zeros forever, degenerating the shuffle to the identity permutation;
+- the generator is xorshift64\*: `s ^= s >> 12; s ^= s << 25; s ^= s >> 27`, all on 64-bit unsigned
+  integers with wrapping shifts, and each step's *output* is `s · 0x2545F4914F6CDD1D` (wrapping) —
+  the state is advanced once per Fisher–Yates step below, and that step's output (not the seed, and
+  not the pre-advance state) supplies its draw;
+- the permutation is a **Fisher–Yates walk from the end**: starting from the canonically-ordered
+  fact list, for `j` from `length − 1` down to `1`, advance the generator once to get `output`, then
+  swap the element at position `j` with the element at position `output mod (j + 1)`.
+
+**Renaming a pinned scenario re-draws its shuffles.** The seed is the scenario's `name` field —
+which is also what a failure message reports — rather than its file path, because a scenario can
+move between corpus directories without its behavior changing, and an editorial move should not
+silently redraw eight permutations tied to a path. A rename, unlike a move, **does** change the
+seed and therefore every shuffle: renaming a pinned scenario is a pin-revalidation event. Re-run it
+and confirm the count still holds under all eleven orderings before committing the rename.
+
+**Cost.** Checking a pin costs ten extra planning runs (the eleventh, default, ordering is the run
+the scenario's own expectation already checks). This corpus's planner-calling scenarios run in
+roughly 0.01–0.15 s each, so the added cost stays well inside a normal `dotnet test` / `cargo test`
+run. If that ceases to hold, the shuffle count is the dial to turn; the three fixed orderings
+(default, canonical ascending, canonical reversed) are the floor.
+
 ## Malformed files always fail
 
 A scenario file that fails to parse or fails validation is a **failing test**, never a skipped
@@ -200,6 +282,9 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   finite and non-negative.
 - A `cost.variable` that does not occur in any `goal` condition. A typo such as `?gg` would
   otherwise stay unbound at both evaluation phases and silently pin nothing.
+- A `nodesExpanded` that isn't a non-negative integer (a fraction, e.g. `4.5`, or a negative value).
+- A `nodesExpanded` present alongside `expect.kind` `"alreadySatisfied"` or `"schemaRejection"` —
+  see "Optional node-count pin," above.
 
 ## Non-goals (by design)
 
@@ -213,21 +298,14 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   `timeoutReached` failure kind is instead pinned by Epic 04's unit tests using a fake
   `TimeProvider`. Avoid authoring `failure`/`timeoutReached` scenarios here.
 
-## Authoring warning: goals that share a predicate with a delete list
+## A solvable goal can still exhaust
 
-From implementation experience while populating the corpus: **a goal condition that shares a
-predicate with any schema's delete list — even via an unbound variable on a different operator —
-will often exhaust under the conservative clobber check.** The clobber check rejects a candidate
-regress move whenever one of its delete effects is merely *unifiable* with a condition the plan
-still depends on, whether or not the two would ultimately bind to the same object. If your goal
-(or an intermediate protected condition) uses a predicate that some schema's delete list also
-uses, the search can find every such regress branch pruned, and fail to find a plan that
-intuitively "obviously" exists.
-
-If you want to pin this behavior, author it deliberately as a `failure`/`searchExhausted` case (or
-restructure the domain so it does not depend on the pruned branch) — do not expect a "plan" case
-sharing a predicate this way to pass by accident. Facts and predicates that are **bystanders** —
-unrelated to every schema's delete list — are safe material for protected conditions and goals.
+The clobber check no longer prunes a regress move merely because a delete effect shares a predicate
+with a needed condition — since Epic 16 (ADR-0009), it prunes only when the two are forced to
+denote the same fact, and otherwise records a constraint. A `searchExhausted` result on a goal that
+looks solvable can still happen, but not for that reason: see
+[`docs/designs/planner.md` § Completeness Boundary](../docs/designs/planner.md#completeness-boundary)
+for the three remaining classes and their corpus pins.
 
 ## Loader design notes (why some things work the way they do)
 

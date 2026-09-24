@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 
@@ -95,6 +96,7 @@ public static class Planner
             Protected: ImmutableList<Fact>.Empty,
             Theta: Substitution.Empty,
             Plan: ImmutableList<OperatorSchema>.Empty,
+            Nogoods: ImmutableList<Nogood>.Empty,
             G: 0,
             Sequence: sequence++);
 
@@ -237,16 +239,8 @@ public static class Planner
                 var condition = node.Open[conditionIndex];
                 var openWithoutCondition = node.Open.RemoveAt(conditionIndex);
 
-                // Move 1: RESOLVE against the initial state — the condition moves open → protected.
-                foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
-                {
-                    Consider(node with
-                    {
-                        Open = openWithoutCondition,
-                        Protected = node.Protected.Add(condition),
-                        Theta = match.Bindings,
-                    });
-                }
+                // Move 1: RESOLVE against the initial state.
+                ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider);
 
                 // Move 2: REGRESS through an operator whose add list achieves the condition.
                 RegressMove(
@@ -259,6 +253,41 @@ public static class Planner
                     reportPlanLengthBoundPruned: () => planLengthBoundPruned = true,
                     Consider);
             }
+        }
+    }
+
+    // Move 1: RESOLVE against the initial state — the condition moves open → protected. A resolve
+    // introduces no new nogoods of its own (rule 1 only fires on a regress move's delete list); it
+    // only ever narrows θ, so rule 2 checks the parent's nogoods alone under the resolve's θ′
+    // (design "Expanding a node" step 2). A violated child is not pushed and — critically —
+    // consumes no sequence number, so the check must run before <paramref name="consider"/> (which
+    // assigns one in production). A free-standing method (rather than staying inlined in
+    // <see cref="Plan"/>) so the no-sequence-number-on-violation invariant can be probed directly
+    // in tests, mirroring the Rust port's `resolve_move` and this file's own `RegressMove`.
+    internal static void ResolveMove(
+        SearchNode node,
+        Fact condition,
+        ImmutableList<Fact> openWithoutCondition,
+        State initialState,
+        PlannerOptions options,
+        Action<SearchNode> consider)
+    {
+        foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
+        {
+            var thetaPrime = match.Bindings;
+            var pending = CheckNogoods(node.Nogoods, thetaPrime);
+            if (pending is null)
+            {
+                continue;
+            }
+
+            consider(node with
+            {
+                Open = openWithoutCondition,
+                Protected = node.Protected.Add(condition),
+                Theta = thetaPrime,
+                Nogoods = pending,
+            });
         }
     }
 
@@ -318,10 +347,31 @@ public static class Planner
                     var kept = ImmutableList.CreateRange(
                         openWithoutCondition.Where((_, index) => !branch.Discharged.Contains(index)));
 
-                    var neededConditions = kept.AddRange(node.Protected);
+                    // Clobber check, step 3.1 (rule 1, recording): probe unifications are
+                    // discarded, never merged into θ. The conditions the plan still depends on are
+                    // kept ∪ protected, probed in that order (design "Expanding a node" step 3.1)
+                    // — load-bearing for nodesExpanded. A must-equal hit prunes the branch
+                    // outright; anything merely unifiable is collected as a new Nogood instead of
+                    // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
+                    // constrained).
+                    var (pruned, newNogoods) = ProbeClobbers(standardized.DeleteList, kept, node.Protected, branch.Theta);
+                    if (pruned)
+                    {
+                        continue;
+                    }
 
-                    // Clobber check: probe unifications are discarded, never merged into θ.
-                    if (Clobbers(standardized.DeleteList, neededConditions, branch.Theta))
+                    // Step 3.2 (rule 2, checking): the parent's nogoods, then this move's newly
+                    // recorded ones, in that order, under the branch's post-discharge θ″ — before
+                    // the plan-length check, so PlanLengthBoundPruned is set only for a branch that
+                    // was otherwise valid, never for one a constraint already rules out. A violated
+                    // child is not pushed and consumes no sequence number. `AddRange` is skipped
+                    // entirely when this regress recorded nothing new (the common case on a
+                    // problem with few or no delete effects): `node.Nogoods` already IS the correct
+                    // combined list in that case, so concatenating would only clone it for no
+                    // reason.
+                    var combinedNogoods = newNogoods.IsEmpty ? node.Nogoods : node.Nogoods.AddRange(newNogoods);
+                    var pending = CheckNogoods(combinedNogoods, branch.Theta);
+                    if (pending is null)
                     {
                         continue;
                     }
@@ -340,6 +390,7 @@ public static class Planner
                         Open = kept.AddRange(standardized.Preconditions),
                         Theta = branch.Theta,
                         Plan = node.Plan.Insert(0, standardized),
+                        Nogoods = pending,
                         G = node.G + standardized.Cost.Evaluate(branch.Theta, initialState).Value,
                     });
                 }
@@ -574,29 +625,154 @@ public static class Planner
         return [CanonicalWinner(open, destroyerTied)];
     }
 
-    // The clobber check (design decision 4; docs/designs/planner.md's "The Clobber Check"): each
-    // delete effect of the candidate operator is unified against every condition the plan still
-    // depends on, as a probe only — the substitution a successful probe would produce is
-    // discarded here, never merged into θ′, which is exactly what keeps a clobber check from
-    // silently altering the real search state. Any single hit prunes the whole branch. This is
-    // sound but conservative by design: a delete effect that is merely unifiable with a needed
-    // condition is rejected even if the two would ultimately bind to different objects —
-    // disequality constraints that would let a planner tell those cases apart are deferred.
-    private static bool Clobbers(
-        ImmutableArray<Fact> deleteList, IEnumerable<Fact> neededConditions, Substitution theta)
+    // --- The complete clobber check (ADR-0009; docs/designs/planner.md's "The Clobber Check") ---
+    //
+    // Probes `deleted` against `needed` under `theta`, discarding whatever substitution a
+    // successful unification would produce — the probe never merges into the real search state,
+    // which is exactly what keeps a clobber check from silently altering θ.
+    //
+    // "Identical under theta" (no further binding needed) is tested as `unified.Count ==
+    // theta.Count` rather than full ADR-0006 structural equality — cheaper than walking every
+    // binding, and exact given two invariants read directly off this codebase: `Substitution.Bind`
+    // is called "only with an already-walked (unbound) variable" (its own doc comment), so every
+    // bind inserts a genuinely new dictionary key and Count strictly increases; and the Fact-level
+    // `Unifier.Unify` threads one `current` substitution through each argument pair, reassigning it
+    // to exactly what the term-level `Unify` returns — which is the SAME substitution reference,
+    // unmodified, whenever the two walked terms already match, and a freshly bound one otherwise.
+    // So `unified`'s Count can only exceed `theta`'s when at least one argument pair needed a new
+    // binding, and equals it exactly when none did — the same free-match-vs-binding-match test
+    // EnumerateDischarges already relies on, just read off Count instead of walking bindings.
+    internal static ClobberProbe ProbeClobber(Fact deleted, Fact needed, Substitution theta)
     {
+        var unified = Unifier.Unify(deleted, needed, theta);
+        return unified switch
+        {
+            null => ClobberProbe.NoClobber.Instance,
+            _ when unified.Count == theta.Count => ClobberProbe.Prune.Instance,
+            _ => new ClobberProbe.Constrain(new Nogood(deleted, needed)),
+        };
+    }
+
+    // Rule 1 (recording): each delete effect of the candidate operator instance is probed against
+    // every condition the plan still depends on — kept ∪ protected, taken as two sequences rather
+    // than one pre-joined list, since the caller has both halves already and concatenating them
+    // here would clone `kept` into a fresh list on every branch just to hand this method one
+    // contiguous sequence. Any single Prune hit prunes the whole branch outright (a genuine
+    // clobber still prunes: design Spec Deltas, "A genuine clobber still prunes"). Otherwise every
+    // Constrain hit is collected, in delete-list order × (kept, then protected) order, as the
+    // design's "Expanding a node" step 3.1 specifies — that order is the push order and therefore
+    // load-bearing for nodesExpanded.
+    internal static (bool Pruned, ImmutableList<Nogood> Nogoods) ProbeClobbers(
+        ImmutableArray<Fact> deleteList, ImmutableList<Fact> kept, ImmutableList<Fact> protectedConditions, Substitution theta)
+    {
+        // Fast path (rule 6): an empty delete list, or no needed condition to probe it against,
+        // means no nogood can ever be recorded here — skip the builder allocation entirely rather
+        // than build one only to immediately convert it to the shared empty instance.
+        if (deleteList.IsEmpty || (kept.IsEmpty && protectedConditions.IsEmpty))
+        {
+            return (false, ImmutableList<Nogood>.Empty);
+        }
+
+        // Allocated lazily, on the first Constrain hit: a delete list that unifies with nothing
+        // (every probe NoClobber) is common too, and should not pay for a builder it never adds
+        // to.
+        ImmutableList<Nogood>.Builder? nogoods = null;
         foreach (var delete in deleteList)
         {
-            foreach (var needed in neededConditions)
+            foreach (var needed in kept.Concat(protectedConditions))
             {
-                if (Unifier.Unify(delete, needed, theta) is not null)
+                switch (ProbeClobber(delete, needed, theta))
                 {
-                    return true;
+                    case ClobberProbe.NoClobber:
+                        break;
+                    case ClobberProbe.Prune:
+                        return (true, ImmutableList<Nogood>.Empty);
+                    case ClobberProbe.Constrain constrain:
+                        nogoods ??= ImmutableList.CreateBuilder<Nogood>();
+                        nogoods.Add(constrain.Nogood);
+                        break;
                 }
             }
         }
 
-        return false;
+        return (false, nogoods?.ToImmutable() ?? ImmutableList<Nogood>.Empty);
+    }
+
+    // Rule 2 (checking): walks `nogoods` in order under `theta` — the parent's nogoods followed by
+    // any this move just recorded, per the design's "Expanding a node". `null` means the walk hit
+    // a violated constraint and the child that would carry it is not pushed and consumes no
+    // sequence number (the caller must check for `null` BEFORE assigning one); a non-null result
+    // carries exactly the pending ones, in the same order, ready to become the child's Nogoods —
+    // settled ones are silently dropped and never checked again on this branch (rule 3,
+    // monotonicity: once two facts fail to unify, no further growth of θ can make them unify
+    // again).
+    //
+    // Amendment (branch review, 2026-09-23; design "The constraint rules"): a child's pending list
+    // keeps at most one nogood per equivalence class. Two nogoods are equivalent under `theta` when
+    // `Deleted` walks to the same term as `Deleted` and `Needed` walks to the same term as `Needed`
+    // — `theta.Apply(fact)` (Substitution's own "full replacement" method) IS that walk, so
+    // structural Fact equality on the applied pair is the equivalence test. Only the first
+    // occurrence in walk order is kept; later equivalents are dropped, same as a settled nogood.
+    // Without this, a regress chain that survives under nogoods re-records the same constraint once
+    // per chain step and the pending list grows as C(k, 2) with chain depth k — the branch review's
+    // motivating regression. This changes no result and no nodesExpanded: θ only grows, and a
+    // nogood's outcome under any extension of θ depends only on its facts walked under θ, so
+    // equivalent nogoods are violated, settled, or pending together — keeping one of an equivalence
+    // class is exactly as constraining as keeping all of it.
+    //
+    // Takes `nogoods` as an `ImmutableList` (not the more general `IEnumerable`) for two reasons
+    // together: `Count` must be O(1), not a second enumeration, for the two fast paths below to be
+    // worth having; and every caller already holds one (`SearchNode.Nogoods` itself, or the
+    // pre-built concatenation `RegressMove` passes) so nothing is lost. Rule 6 — "no constraint, no
+    // change" — is why the empty case matters at all: it is the path every resolve match and every
+    // regress branch takes on a problem that never records one, so it must cost nothing beyond the
+    // emptiness check itself, not a HashSet and a builder only to hand back the shared empty
+    // instance.
+    internal static ImmutableList<Nogood>? CheckNogoods(ImmutableList<Nogood> nogoods, Substitution theta)
+    {
+        if (nogoods.IsEmpty)
+        {
+            return ImmutableList<Nogood>.Empty;
+        }
+
+        // With at most one nogood, no two can be equivalent, so the dedup set has nothing to do —
+        // skip it and answer directly from the single probe outcome. This is also the common case
+        // once a problem does start recording nogoods: most branches carry only their own, not yet
+        // a chain long enough to have re-derived an equivalent one.
+        if (nogoods.Count == 1)
+        {
+            var only = nogoods[0];
+            return ProbeClobber(only.Deleted, only.Needed, theta) switch
+            {
+                ClobberProbe.NoClobber => ImmutableList<Nogood>.Empty,
+                ClobberProbe.Prune => null,
+                // Still pending, unchanged — the input list already is the correct result, so
+                // returning it directly (rather than rebuilding a one-element copy) costs nothing.
+                _ => nogoods,
+            };
+        }
+
+        var pending = ImmutableList.CreateBuilder<Nogood>();
+        var seen = new HashSet<(Fact Deleted, Fact Needed)>();
+        foreach (var nogood in nogoods)
+        {
+            switch (ProbeClobber(nogood.Deleted, nogood.Needed, theta))
+            {
+                case ClobberProbe.NoClobber:
+                    break;
+                case ClobberProbe.Prune:
+                    return null;
+                case ClobberProbe.Constrain:
+                    if (seen.Add((theta.Apply(nogood.Deleted), theta.Apply(nogood.Needed))))
+                    {
+                        pending.Add(nogood);
+                    }
+
+                    break;
+            }
+        }
+
+        return pending.ToImmutable();
     }
 
     // One discharge outcome: the substitution after every discharge folded into this branch, and
@@ -614,14 +790,18 @@ public static class Planner
     // A free match (θ″ = θ, per Substitution's ADR-0006 walked-resolution equality) suppresses
     // only the not-discharged branch for that condition — it does NOT dominate a
     // binding-introducing discharge of the same condition through a different add effect.
-    // Early-exiting on the first free match is unsound: the clobber check probes the substitution
-    // as it stands, so the free branch, being the least-bound, is the most exposed to conservative
-    // pruning, and adding an add effect could then reduce the reachable plan set. Every add effect
-    // of the instance that unifies with the condition is therefore evaluated, and every
-    // binding-introducing one forks its own branch — one per effect, per the design — whether or
-    // not a free match was also found. Where NO match is free, the not-discharged branch is
-    // retained too, which is what keeps `[p(?x), q(a)]` reachable (design Spec Deltas, "A forced
-    // binding does not destroy the only plan").
+    // Early-exiting on the first free match is unsound even under the complete clobber check
+    // (ADR-0009): the free branch is no longer PRUNED by a clobber probe the way it was before
+    // Epic 16 (a merely-unifiable delete now survives under a Nogood instead), but it can still
+    // end UNGROUND, and only a binding-introducing fork of the same condition grounds the plan.
+    // Minimal case (design "What the spike measured", "Is the free-match binding fork still
+    // needed?"): schema `Act(?y)` adds `g`, `p(a)`, `p(?y)`; goal `[g, p(a)]`. The free discharge
+    // through `p(a)` leaves `?y` unbound forever; only the fork through `p(?y)` grounds the plan as
+    // `Act(a)`. Every add effect of the instance that unifies with the condition is therefore
+    // evaluated, and every binding-introducing one forks its own branch — one per effect, per the
+    // design — whether or not a free match was also found. Where NO match is free, the
+    // not-discharged branch is retained too, which is what keeps `[p(?x), q(a)]` reachable (design
+    // Spec Deltas, "A forced binding does not destroy the only plan").
     // Takes the canonical-order index list precomputed by the caller (RegressMove): that order
     // depends only on `openWithoutCondition`, which is fixed for the whole regress move, so
     // RegressMove computes it once per selected condition instead of once per (schema, add
@@ -642,11 +822,17 @@ public static class Planner
             foreach (var branch in branches)
             {
                 // Evaluate EVERY add effect that unifies with `remainingCondition` — no early
-                // exit. A schema whose add list holds both p(a) and p(?y), deleting d(?y),
-                // demonstrates why: discharging p(a) for free leaves ?y unbound, so a needed
-                // d(?y)/d(c) probe prunes the branch, while the bound alternative ?y ↦ a makes the
-                // same probe fail and survives. Every binding-introducing effect therefore still
-                // forks its own branch even once a free match is found.
+                // exit. ADR-0008 decision 1 (amended): a free match's dominance is over the
+                // not-discharged alternative alone, not over a binding-introducing discharge of
+                // the same condition through a DIFFERENT add effect. Stopping at the first free
+                // match can still lose plans under the complete check (ADR-0009): the free branch
+                // is no longer pruned by a merely-unifiable clobber probe, but it can leave a
+                // parameter unbound forever, where only a binding-introducing alternative grounds
+                // the plan. A schema whose add list holds both p(a) and p(?y) demonstrates it (the
+                // `Act(?y)` case above): discharging p(a) for free leaves ?y unbound, so the plan
+                // is skipped as unground, while the bound alternative ?y ↦ a grounds it. Every
+                // binding-introducing effect therefore still forks its own branch even once a free
+                // match is found.
                 Substitution? freeMatch = null;
                 var bindingMatches = new List<Substitution>();
 
@@ -727,7 +913,7 @@ public static class Planner
     // The check runs in parameters → preconditions → adds → deletes order, and stops at the
     // first offending schema and the first offending item within it, so the reported diagnostic
     // is deterministic (ADR-0005).
-    private static Result<Plans.Plan, UngroundedStep> ExtractSolution(SearchNode node, Goal goal, State initialState)
+    internal static Result<Plans.Plan, UngroundedStep> ExtractSolution(SearchNode node, Goal goal, State initialState)
     {
         var steps = ImmutableArray.CreateBuilder<PlanStep>(node.Plan.Count);
         var totalCost = 0.0;
@@ -776,6 +962,18 @@ public static class Planner
             steps.Add(new PlanStep(schema.Name, arguments, preconditions, addList, deleteList, cost));
             totalCost += cost.Value;
         }
+
+        // Rule 4 ("At a solution"): a groundable solution has no pending nogood. Every Deleted is
+        // a step's delete fact, just proven ground by the loop above; every Needed was an open or
+        // protected condition, later resolved against a ground fact or discharged by a ground add,
+        // so it is ground too. This is a defect check on the search's own invariant, not a
+        // caller-reachable outcome — a pending nogood here would mean rule 2 let a violating child
+        // through — so it costs nothing in release builds (ADR-0002's bug-versus-PlanningFailure
+        // boundary).
+        Debug.Assert(
+            node.Nogoods.IsEmpty,
+            $"planner bug: a groundable solution carries {node.Nogoods.Count} pending nogood(s); "
+                + "rule 2 should have caught the violation before this node was ever pushed");
 
         return Result.Success<Plans.Plan, UngroundedStep>(new Plans.Plan(steps.MoveToImmutable(), goal, new Cost(totalCost)));
     }

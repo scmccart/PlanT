@@ -903,4 +903,79 @@ public class ScenarioLoaderTests
           "expect": { "kind": "{{expectKind}}" }
         }
         """;
+
+    // ========================================================================
+    // Task 16, Task 2: nodesExpanded loader rejection (corpus/FORMAT.md, "Optional node-count pin")
+    // ========================================================================
+
+    [Fact]
+    public void Parse_NonIntegerNodesExpanded_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan", "length": 0, "nodesExpanded": 4.5 }
+            }
+            """;
+
+        Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+    }
+
+    [Fact]
+    public void Parse_NegativeNodesExpanded_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "plan", "length": 0, "nodesExpanded": -1 }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("must be non-negative", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_NodesExpandedOnAlreadySatisfied_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "alreadySatisfied", "nodesExpanded": 0 }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("not meaningful alongside expect.kind 'alreadySatisfied'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_NodesExpandedOnSchemaRejection_Throws()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": {
+                "kind": "schemaRejection",
+                "errorKinds": ["unboundEffectVariable"],
+                "nodesExpanded": 3
+              }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("not meaningful alongside expect.kind 'schemaRejection'", exception.Message, StringComparison.Ordinal);
+    }
 }

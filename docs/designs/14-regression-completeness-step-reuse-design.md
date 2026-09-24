@@ -4,6 +4,7 @@
 > **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-09-17
 > **Supersedes**: [`docs/designs/04-regressive-planner-design.md`](04-regressive-planner-design.md) (decision 4's clobber inputs and decision 5's condition selection — this design changes both), [`docs/designs/06-scenario-test-corpus-design.md`](06-scenario-test-corpus-design.md) (corpus coverage of regression completeness, and the `options` grammar), [`docs/designs/11-rust-port-design.md`](11-rust-port-design.md) (the Rust planner's regress move, condition selection, and options type mirror the change)
+> **Superseded in part by**: [`docs/designs/16-complete-clobber-check-disequality-constraints-design.md`](16-complete-clobber-check-disequality-constraints-design.md) — the completeness-boundary requirement and the corpus pins that name Epic 16
 
 ---
 

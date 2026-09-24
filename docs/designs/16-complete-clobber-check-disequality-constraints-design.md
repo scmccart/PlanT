@@ -1,7 +1,7 @@
 # Epic 16 — Complete Clobber Check Through Disequality Constraints: Technical Design
 
 > **Epic**: [`docs/epics/16-complete-clobber-check-disequality-constraints.md`](../epics/16-complete-clobber-check-disequality-constraints.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-09-21
 > **Supersedes**: [`docs/designs/04-regressive-planner-design.md`](04-regressive-planner-design.md) (decision 4, the clobber check), [`docs/designs/06-scenario-test-corpus-design.md`](06-scenario-test-corpus-design.md) (corpus coverage of the clobber check, and the `expect` grammar), [`docs/designs/11-rust-port-design.md`](11-rust-port-design.md) (the Rust planner's clobber check mirrors the change), [`docs/designs/14-regression-completeness-step-reuse-design.md`](14-regression-completeness-step-reuse-design.md) (its completeness-boundary requirement and the corpus pins that name Epic 16)
 
@@ -188,6 +188,17 @@ type. It is never shown to users, never rendered, and never part of diagnostics.
 | `Planner.Clobbers` / `clobbers` | Returns *prune* or *the nogoods to add*, instead of `bool` | Three-way probe |
 | Corpus `Expectation` model (both runners) | `plan` and `failure` expectations gain optional `NodesExpanded` | The node-count pin |
 
+**Amendment, 2026-09-23 (implementation, Rust representation).** In Rust, a branch's nogoods do
+not live on `SearchNode`. They live in a side table on the per-call search state, keyed by the
+node's sequence number: a child's pending list is recorded when the child is pushed, and taken
+once when the node is popped. .NET keeps `Nogoods` on its `SearchNode` as designed. The reason is
+measured: Rust's `BinaryHeap` moves `SearchNode` by value on every sift, and any inline growth of
+the struct slowed workloads that never record a nogood, against Open Question 1's ruling. The
+side table keeps `SearchNode` at its pre-epic size. Rules 1–6, push order, and every
+`nodesExpanded` count are unchanged, so this is a difference in how each language carries
+per-branch state, not in the algorithm. Under ADR-0004 it needs no ADR. The measurements are
+recorded in ADR-0009 decision 13.
+
 ### The constraint rules
 
 These are the normative rules. `planner.md` gains them verbatim in substance.
@@ -224,6 +235,20 @@ These are the normative rules. `planner.md` gains them verbatim in substance.
    already-fresh variables and node-scope conditions. No renaming step exists, and none is needed.
 6. **No constraint, no change.** With an empty list, rule 2 is a no-op. A problem that never
    records a nogood expands the same nodes in the same order as today.
+
+**Amendment, 2026-09-23 (branch review: duplicate nogoods).** A child's pending list keeps at most
+one nogood per equivalence class. Two nogoods are equivalent under the child's substitution θ when
+their facts walk to identical terms under θ, `Deleted` with `Deleted` and `Needed` with `Needed`.
+Rule 2 therefore drops a pending nogood that is equivalent to one already kept earlier in walk
+order, and keeps the earlier one. This changes no result and no `nodesExpanded`. θ only grows,
+and a nogood's outcome under any extension of θ depends only on its facts walked under θ, so
+equivalent nogoods are violated, settled, or pending together. Without the rule, a regress chain
+that survives under nogoods can re-record the same constraint once per chain step, so the lists
+grow quadratically with depth. The branch review measured a two-schema unsolvable goal that
+exhausted after 2 nodes before this epic taking 61 s for 160 nodes in Rust, and effectively
+never returning under default options. With the rule, the lists grow linearly. A surviving chain
+can still make a search deeper than the conservative check did. `MaxIterations`, `Timeout`, and
+`MaxPlanLength` bound it, and ADR-0009 records the cost.
 
 ---
 

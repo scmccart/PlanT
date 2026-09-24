@@ -102,26 +102,25 @@ what the planner already does for you, and what can still stop it. The planner r
 one action's effects achieve several of your goal's conditions at once — chopping one log can
 satisfy both "have firewood" and "that tree is felled" in a single `ChopLog` — and the order you
 write your goal's conditions in never changes the returned plan, its cost, or the diagnostics you
-get back. If a goal still comes back `SearchExhausted` with no length-bound pruning, there are two
-remaining causes, both explained in full in
-[`docs/designs/planner.md`](../designs/planner.md):
+get back. The clobber check no longer exhausts a goal merely because a delete effect shares a
+predicate with a needed condition: it prunes a branch only when the two are forced to be the same
+fact, and otherwise lets the branch survive under a constraint (see
+[`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)) — which
+also means a branch can be searched deeper than the old conservative check would have let it go. On
+a domain where operators can regress without bound, set a `Timeout` or `MaxPlanLength` rather than
+relying on `MaxIterations` alone. If a
+goal still comes back `SearchExhausted` (or, for the first cause below, `UngroundPlanStep`) with no
+length-bound pruning, there are three remaining causes, all explained in full in
+[`docs/designs/planner.md` § Completeness Boundary](../designs/planner.md#completeness-boundary):
 
-- **Clobber conservatism.** When the planner considers an operator to achieve one condition, it
-  checks whether that operator's delete list would destroy any *other* condition the plan still
-  needs. That check is conservative: it prunes the branch if the delete effect is merely
-  *unifiable* with a needed condition, even if — with full information — they'd never actually
-  collide. A goal condition that shares a predicate with some schema's delete list can therefore
-  find every route to it pruned. This is the more common cause, and it is deliberately not fixed
-  yet — completely fixing it needs disequality constraints, which is
-  [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md)'s scope. See
-  [`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check) and
-  § Completeness Boundary for the mechanism, and
-  [`corpus/FORMAT.md`](../../corpus/FORMAT.md#authoring-warning-goals-that-share-a-predicate-with-a-delete-list)
-  for the authoring warning and two pinned examples:
-  [`corpus/Soundness/clobber-conservative-prune.json`](../../corpus/Soundness/clobber-conservative-prune.json)
-  and, specifically for a goal that step reuse cannot recover,
-  [`corpus/Soundness/clobber-prune-survives-step-reuse.json`](../../corpus/Soundness/clobber-prune-survives-step-reuse.json).
-- **Selection-rule reach.** Which condition the planner regresses first among several equally good
+- **Unground solutions.** The only plan the search finds leaves a parameter unbound, and the
+  planner does not choose a constant for it — it skips that solution and keeps looking for a
+  groundable one. `branchOverTiedConditions` does not help: this is not a selection problem.
+  You'll see `UngroundPlanStep` rather than `SearchExhausted` if no groundable plan exists at all
+  ([`corpus/Failures/unground-plan-step.json`](../../corpus/Failures/unground-plan-step.json)), or a
+  costlier but ground plan if one does
+  ([`corpus/Soundness/unground-solution-keeps-searching.json`](../../corpus/Soundness/unground-solution-keeps-searching.json)).
+- **Tied-selection reach.** Which condition the planner regresses first among several equally good
   candidates is decided by a heuristic (consumer-first, then destroyers-first, then a fixed
   structural order — see
   [`docs/designs/planner.md` § Heuristic and Ordering](../designs/planner.md#heuristic-and-ordering)).
@@ -133,8 +132,21 @@ remaining causes, both explained in full in
   ([`corpus/Domains/reuse-beyond-selection-branching.json`](../../corpus/Domains/reuse-beyond-selection-branching.json)),
   at a real cost you should know before flipping it on for every call: measured on the shared
   corpus, it takes the `survival-agent` domain from 164 to 6,653 nodes expanded and
-  `blocks-world-sussman` from 12 to 395. Prefer trying it per call on a goal that exhausted, not as
-  a default.
+  `blocks-world-sussman` from 17 to 730. It can also be the difference between a plan and its
+  cheaper twin rather than between a plan and none: the woodcutter three-condition goal returns a
+  cost-13 plan by default and a cost-7 plan under branching
+  ([`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json),
+  [`-branching`](../../corpus/Domains/woodcutter-three-condition-branching.json)). Prefer trying it
+  per call on a goal that exhausted, not as a default.
+- **Selection commitment.** Selecting a condition makes its achiever the *last* step of the plan.
+  If the condition with the fewest candidates has an achiever that deletes another goal condition,
+  that delete is forced to equal the goal condition, so the clobber check correctly prunes the only
+  route through it — and the plan that achieves the other condition last, which would have been
+  sound, is never generated. `branchOverTiedConditions` does not help here, because the conditions
+  were never tied on candidate count in the first place; only removing the achiever that made one
+  condition uniquely cheapest would. This case predates the clobber check's fix — it was previously
+  masked because the conservative check exhausted the same goal for the wrong reason
+  ([`corpus/Soundness/selection-commitment-boundary.json`](../../corpus/Soundness/selection-commitment-boundary.json)).
 
 **Unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
 trees, for instance), the store's default candidate enumeration does not promise a stable order

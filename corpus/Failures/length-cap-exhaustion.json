@@ -12,5 +12,5 @@
   ],
   "goal": ["hasFirewood"],
   "options": { "maxPlanLength": 2 },
-  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 3 }
 }

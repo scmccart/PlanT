@@ -4,6 +4,7 @@
 > **Design**: [`docs/designs/04-regressive-planner-design.md`](../designs/04-regressive-planner-design.md)
 > **Status**: Implemented
 > **Superseded in part by**: [`docs/plans/14-regression-completeness-step-reuse-plan.md`](14-regression-completeness-step-reuse-plan.md) — the regress move's clobber inputs and condition selection
+> **Superseded in part by**: [`docs/plans/16-complete-clobber-check-disequality-constraints-plan.md`](16-complete-clobber-check-disequality-constraints-plan.md) — the clobber check
 
 ---
 

@@ -18,5 +18,5 @@
   ],
   "goal": ["felled(tree1)", "felled(tree2)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "length": 3, "totalCost": 10 }
+  "expect": { "kind": "plan", "length": 3, "totalCost": 10, "nodesExpanded": 7 }
 }

@@ -13,6 +13,7 @@
     "kind": "failure",
     "failureKind": "ungroundPlanStep",
     "ungroundedSchema": "Explore",
-    "ungroundedSymbol": "?to"
+    "ungroundedSymbol": "?to",
+    "nodesExpanded": 3
   }
 }

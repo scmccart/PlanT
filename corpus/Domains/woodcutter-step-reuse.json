@@ -18,5 +18,5 @@
   ],
   "goal": ["hasFirewood", "felled(tree7)"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree7)", "MakeFirewood(tree7)"], "totalCost": 7 }
+  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree7)", "MakeFirewood(tree7)"], "totalCost": 7, "nodesExpanded": 7 }
 }

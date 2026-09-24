@@ -5,5 +5,5 @@
   "schemas": [],
   "goal": ["neverAchievable"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 1 }
 }

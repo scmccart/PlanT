@@ -127,6 +127,35 @@ impl Substitution {
         self.0.is_none()
     }
 
+    /// An O(1) IDENTITY test — not [`PartialEq`]'s walked-resolution EQUALITY (ADR-0006) — for
+    /// "is `other` the same value `self` already is", the question a caller asks when it wants to
+    /// know whether an operation that returned `other` actually changed anything, without paying
+    /// for [`len`](Self::len)'s or `==`'s cost to find out.
+    ///
+    /// Two substitutions share a chain when they are both empty, or when both wrap the same
+    /// `Arc`-allocated chain head — which happens exactly when one was produced by cloning the
+    /// other (`Substitution` derives `Clone`, and cloning an `Arc` bumps its reference count
+    /// rather than copying the chain), including transitively (a clone of a clone still points at
+    /// the original allocation). [`bind`](Self::bind) always allocates a *new* head on top of the
+    /// old one, so a substitution can never come to share a chain with a strict extension of
+    /// itself — `shares_chain_with` therefore answers "no new binding was added between these two
+    /// values", which is a stronger, cheaper claim than `len() == len()` and does not require
+    /// walking anything.
+    ///
+    /// This is identity, not equality: two substitutions built independently through different
+    /// `bind` sequences can resolve to the exact same bindings (and compare `==`) while sharing no
+    /// chain at all, and this method correctly answers `false` for that pair. Never use it in
+    /// place of `==` (or in place of [`len`](Self::len)) where the *documented, walked* contract
+    /// those give is what's actually needed — it answers a narrower question.
+    #[must_use]
+    pub fn shares_chain_with(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (None, None) => true,
+            (Some(mine), Some(theirs)) => Arc::ptr_eq(mine, theirs),
+            _ => false,
+        }
+    }
+
     /// Iterates over this substitution's bindings, one pair per distinct variable (a rebound
     /// variable yields only its most recent binding).
     ///
@@ -373,6 +402,59 @@ mod tests {
     #[test]
     fn default_is_empty() {
         assert_eq!(Substitution::default(), Substitution::EMPTY);
+    }
+
+    // --- shares_chain_with: identity, not equality ---
+
+    #[test]
+    fn shares_chain_with_the_same_value_is_true() {
+        let theta = Substitution::EMPTY.bind(var("x"), constant_term("oak3"));
+        assert!(theta.shares_chain_with(&theta));
+    }
+
+    #[test]
+    fn shares_chain_with_after_a_bind_is_false() {
+        let theta = Substitution::EMPTY.bind(var("x"), constant_term("oak3"));
+        let extended = theta.bind(var("y"), constant_term("birch7"));
+        assert!(!theta.shares_chain_with(&extended));
+        assert!(!extended.shares_chain_with(&theta));
+    }
+
+    #[test]
+    fn shares_chain_with_a_clone_is_true() {
+        let theta = Substitution::EMPTY.bind(var("x"), constant_term("oak3"));
+        let cloned = theta.clone();
+        assert!(theta.shares_chain_with(&cloned));
+        // A clone of a clone still points at the same allocation (Arc refcount, not a copy).
+        let cloned_again = cloned.clone();
+        assert!(theta.shares_chain_with(&cloned_again));
+    }
+
+    #[test]
+    fn shares_chain_with_two_separately_built_empty_substitutions_is_true() {
+        // Defined answer for the empty case: both wrap `None`, with no `Arc` to compare, so two
+        // independently-constructed empty substitutions are defined to share a chain — the empty
+        // substitution is a single, unique value regardless of how many times it's constructed.
+        let a = Substitution::EMPTY;
+        let b: Substitution = Substitution::default();
+        assert!(a.shares_chain_with(&b));
+    }
+
+    #[test]
+    fn shares_chain_with_is_identity_not_equality_independently_built_equal_substitutions_may_differ()
+     {
+        // Two chains built through different `bind` sequences can resolve to the exact same
+        // bindings (and compare `==`) while sharing no underlying allocation at all.
+        let via_one_path = Substitution::EMPTY.bind(var("x"), constant_term("oak3"));
+        let via_another_path = Substitution::EMPTY.bind(var("x"), constant_term("oak3"));
+        assert_eq!(
+            via_one_path, via_another_path,
+            "equal by ADR-0006 walked-resolution equality"
+        );
+        assert!(
+            !via_one_path.shares_chain_with(&via_another_path),
+            "but NOT sharing a chain — separately allocated"
+        );
     }
 
     // --- walk ---
