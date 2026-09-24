@@ -22,8 +22,9 @@ typescript/npm/
 # because the last matching pattern wins and `**/.claude/*` also matches the root
 !.claude/agents/
 
-# Claude Code sandbox mount masks — device nodes visible only inside agent
-# sessions, never real files; ignored so session git status stays clean
+# Claude Code sandbox mount masks — the sandbox creates empty placeholder files
+# for protected paths that don't exist yet, and they stay on disk after the
+# session ends; ignored so git status stays clean (safe to delete when empty)
 /.bash_profile
 /.bashrc
 /.gitconfig
