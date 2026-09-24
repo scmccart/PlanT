@@ -1,5 +1,6 @@
 //! Property-based tests over the unifier's public API: mgu idempotence, apply-mgu-equalizes,
-//! unify symmetry up to renaming, and most-generality (completeness + minimality) probes.
+//! unify symmetry up to renaming, most-generality (completeness + minimality) probes, and
+//! `shares_chain_with`'s no-new-binding invariant.
 //!
 //! These are integration tests (outside `src/`) because `Substitution::bind` is `pub(crate)`:
 //! substitutions here are built exclusively through `unify_terms`/`unify_facts`, exactly as any
@@ -12,7 +13,7 @@
 
 use std::collections::HashSet;
 
-use plant_unification::{Constant, Fact, Term, Variable, unify_facts, unify_terms};
+use plant_unification::{Constant, Fact, Substitution, Term, Variable, unify_facts, unify_terms};
 use proptest::prelude::*;
 
 // --- small alphabets -------------------------------------------------------------------------
@@ -291,6 +292,75 @@ proptest! {
     #[test]
     fn most_generality_variable_heavy_adversarial_shared(triple in ground_instance_and_lifted_patterns(true, 8)) {
         most_generality_holds(&triple.0, &triple.1, &triple.2);
+    }
+}
+
+// --- Property 5: `shares_chain_with` matches the no-new-binding count exactly -------------------
+//
+// `probe_clobber` (`plant-planner`) tests "did unifying these two facts add a new binding to θ"
+// with `unified.shares_chain_with(&theta)` instead of the more obviously-correct but O(n)-and-
+// allocating `unified.len() == theta.len()`. The two are supposed to always agree — see
+// `Substitution::shares_chain_with`'s doc comment for the argument from `unify_terms`'s match
+// arms — but that argument lives only in comments; nothing in the crate enforces it. This
+// property is exactly that enforcement, run against random facts and a random θ built the same
+// way any real caller builds one.
+
+/// Builds a random θ by folding a short sequence of variable-heavy term pairs through
+/// `unify_terms`, starting from `Substitution::EMPTY` — the only way to construct a
+/// `Substitution` from outside the crate (`bind` is `pub(crate)`), exactly as every other
+/// property in this file builds one. A pair that fails to unify under the substitution built so
+/// far is simply skipped (θ carries forward unchanged), so the strategy always yields a valid θ:
+/// anywhere from `EMPTY` (the empty sequence, or every pair failing) up to a short chain — and
+/// because the pairs are drawn from `variable_heavy_term`'s alphabet, both var-var bindings
+/// (`?x ↦ ?y`) and var-constant bindings (`?x ↦ a`) are common, so the resulting θ exercises both
+/// kinds of chain link `unify_terms`'s no-new-binding arms and binding arms can produce.
+fn theta_strategy() -> impl Strategy<Value = Substitution> {
+    prop::collection::vec((variable_heavy_term(), variable_heavy_term()), 0..=4).prop_map(|pairs| {
+        pairs
+            .into_iter()
+            .fold(Substitution::EMPTY, |theta, (a, b)| {
+                unify_terms(&a, &b, &theta).unwrap_or(theta)
+            })
+    })
+}
+
+fn shares_chain_with_matches_binding_count_holds(a: &Fact, b: &Fact, theta: &Substitution) {
+    if let Some(unified) = unify_facts(a, b, theta) {
+        assert_eq!(
+            unified.shares_chain_with(theta),
+            unified.len() == theta.len(),
+            "shares_chain_with and the len()-based no-new-binding count disagreed unifying \
+             {a} against {b} under theta = {theta}"
+        );
+    }
+}
+
+proptest! {
+    #[test]
+    fn shares_chain_with_matches_binding_count_ground_heavy(
+        pair in fact_pair_strategy(ground_heavy_term()),
+        theta in theta_strategy(),
+    ) {
+        shares_chain_with_matches_binding_count_holds(&pair.0, &pair.1, &theta);
+    }
+
+    #[test]
+    fn shares_chain_with_matches_binding_count_variable_heavy(
+        pair in fact_pair_strategy(variable_heavy_term()),
+        theta in theta_strategy(),
+    ) {
+        shares_chain_with_matches_binding_count_holds(&pair.0, &pair.1, &theta);
+    }
+
+    // The empty θ specifically, called out as its own case (not just theta_strategy's 0..=4
+    // sometimes landing on EMPTY): every `Constrain`-outcome unification from `Substitution::EMPTY`
+    // is, by definition, the very first binding on either side, so this is the base case the
+    // inductive argument in `shares_chain_with`'s doc comment starts from.
+    #[test]
+    fn shares_chain_with_matches_binding_count_under_empty_theta(
+        pair in fact_pair_strategy(variable_heavy_term()),
+    ) {
+        shares_chain_with_matches_binding_count_holds(&pair.0, &pair.1, &Substitution::EMPTY);
     }
 }
 

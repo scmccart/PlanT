@@ -87,6 +87,19 @@ public class PlannerNogoodDedupTests
         Assert.Equal([nogood1, nogood2, nogood3], pending);
     }
 
+    [Fact]
+    public void CheckNogoods_EmptyInput_ReturnsTheSharedEmptyInstanceWithNoAllocation()
+    {
+        // Rule 6 ("no constraint, no change") is the path every resolve match and every regress
+        // branch takes on a problem that never records a nogood — pinned here as returning the
+        // SAME shared ImmutableList<Nogood>.Empty instance (Assert.Same, not just an empty list),
+        // so a future change that rebuilds an equal-but-different empty list on this path would be
+        // caught even though it changes no observable result.
+        var pending = Planner.CheckNogoods(ImmutableList<Nogood>.Empty, Substitution.Empty);
+
+        Assert.Same(ImmutableList<Nogood>.Empty, pending);
+    }
+
     // The branch review's repro domain (design "Amendment, 2026-09-23 (branch review: duplicate
     // nogoods)"): S2 regressing its own p2(?z) precondition against itself, over and over, is the
     // chain that used to make the pending list grow quadratically.

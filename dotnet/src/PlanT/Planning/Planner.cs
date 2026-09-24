@@ -364,8 +364,13 @@ public static class Planner
                     // recorded ones, in that order, under the branch's post-discharge θ″ — before
                     // the plan-length check, so PlanLengthBoundPruned is set only for a branch that
                     // was otherwise valid, never for one a constraint already rules out. A violated
-                    // child is not pushed and consumes no sequence number.
-                    var pending = CheckNogoods(node.Nogoods.AddRange(newNogoods), branch.Theta);
+                    // child is not pushed and consumes no sequence number. `AddRange` is skipped
+                    // entirely when this regress recorded nothing new (the common case on a
+                    // problem with few or no delete effects): `node.Nogoods` already IS the correct
+                    // combined list in that case, so concatenating would only clone it for no
+                    // reason.
+                    var combinedNogoods = newNogoods.IsEmpty ? node.Nogoods : node.Nogoods.AddRange(newNogoods);
+                    var pending = CheckNogoods(combinedNogoods, branch.Theta);
                     if (pending is null)
                     {
                         continue;
@@ -660,7 +665,18 @@ public static class Planner
     internal static (bool Pruned, ImmutableList<Nogood> Nogoods) ProbeClobbers(
         ImmutableArray<Fact> deleteList, ImmutableList<Fact> kept, ImmutableList<Fact> protectedConditions, Substitution theta)
     {
-        var nogoods = ImmutableList.CreateBuilder<Nogood>();
+        // Fast path (rule 6): an empty delete list, or no needed condition to probe it against,
+        // means no nogood can ever be recorded here — skip the builder allocation entirely rather
+        // than build one only to immediately convert it to the shared empty instance.
+        if (deleteList.IsEmpty || (kept.IsEmpty && protectedConditions.IsEmpty))
+        {
+            return (false, ImmutableList<Nogood>.Empty);
+        }
+
+        // Allocated lazily, on the first Constrain hit: a delete list that unifies with nothing
+        // (every probe NoClobber) is common too, and should not pay for a builder it never adds
+        // to.
+        ImmutableList<Nogood>.Builder? nogoods = null;
         foreach (var delete in deleteList)
         {
             foreach (var needed in kept.Concat(protectedConditions))
@@ -672,13 +688,14 @@ public static class Planner
                     case ClobberProbe.Prune:
                         return (true, ImmutableList<Nogood>.Empty);
                     case ClobberProbe.Constrain constrain:
+                        nogoods ??= ImmutableList.CreateBuilder<Nogood>();
                         nogoods.Add(constrain.Nogood);
                         break;
                 }
             }
         }
 
-        return (false, nogoods.ToImmutable());
+        return (false, nogoods?.ToImmutable() ?? ImmutableList<Nogood>.Empty);
     }
 
     // Rule 2 (checking): walks `nogoods` in order under `theta` — the parent's nogoods followed by
@@ -702,8 +719,39 @@ public static class Planner
     // nogood's outcome under any extension of θ depends only on its facts walked under θ, so
     // equivalent nogoods are violated, settled, or pending together — keeping one of an equivalence
     // class is exactly as constraining as keeping all of it.
-    internal static ImmutableList<Nogood>? CheckNogoods(IEnumerable<Nogood> nogoods, Substitution theta)
+    //
+    // Takes `nogoods` as an `ImmutableList` (not the more general `IEnumerable`) for two reasons
+    // together: `Count` must be O(1), not a second enumeration, for the two fast paths below to be
+    // worth having; and every caller already holds one (`SearchNode.Nogoods` itself, or the
+    // pre-built concatenation `RegressMove` passes) so nothing is lost. Rule 6 — "no constraint, no
+    // change" — is why the empty case matters at all: it is the path every resolve match and every
+    // regress branch takes on a problem that never records one, so it must cost nothing beyond the
+    // emptiness check itself, not a HashSet and a builder only to hand back the shared empty
+    // instance.
+    internal static ImmutableList<Nogood>? CheckNogoods(ImmutableList<Nogood> nogoods, Substitution theta)
     {
+        if (nogoods.IsEmpty)
+        {
+            return ImmutableList<Nogood>.Empty;
+        }
+
+        // With at most one nogood, no two can be equivalent, so the dedup set has nothing to do —
+        // skip it and answer directly from the single probe outcome. This is also the common case
+        // once a problem does start recording nogoods: most branches carry only their own, not yet
+        // a chain long enough to have re-derived an equivalent one.
+        if (nogoods.Count == 1)
+        {
+            var only = nogoods[0];
+            return ProbeClobber(only.Deleted, only.Needed, theta) switch
+            {
+                ClobberProbe.NoClobber => ImmutableList<Nogood>.Empty,
+                ClobberProbe.Prune => null,
+                // Still pending, unchanged — the input list already is the correct result, so
+                // returning it directly (rather than rebuilding a one-element copy) costs nothing.
+                _ => nogoods,
+            };
+        }
+
         var pending = ImmutableList.CreateBuilder<Nogood>();
         var seen = new HashSet<(Fact Deleted, Fact Needed)>();
         foreach (var nogood in nogoods)

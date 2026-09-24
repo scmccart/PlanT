@@ -583,6 +583,29 @@ depth-dependent per-node cost this amendment records on a domain like
 `nogood-chain-stays-bounded.json`, where the relevant quantity is not a percentage over one
 depth but growth with depth itself.
 
+## Amendment (2026-09-23): PR review, the probe's identity test
+
+PR review found two per-call costs on the hot path. Neither changes a result or any
+`nodesExpanded`.
+
+- **Rust.** `probe_clobber` answered "did unification add a binding?" by comparing
+  `Substitution::len()` before and after. `len()` walks the whole binding chain and builds a
+  `HashSet` of variables, so each probe cost time and an allocation proportional to θ, in the
+  innermost loop. Unification returns an `Arc`-sharing clone of θ exactly when it adds no binding,
+  and always allocates a new chain head when it adds one. `plant-unification` therefore gains one
+  additive public method, `Substitution::shares_chain_with`, an O(1) identity test (`Arc::ptr_eq`
+  on the chain head; two empty substitutions share). It is identity, not equality, and does not
+  replace ADR-0006's walked-resolution `==`. A property test in `plant-unification` pins the
+  invariant it depends on. This supersedes the Epic 16 design's statement that the unification
+  engine gains nothing: it gains this one method, and layering is unchanged. On the
+  `nogood-chain-stays-bounded` domain at 200 iterations (release, fresh builds, interleaved), the
+  change took the run from about 2.43 s to about 0.40 s.
+- **.NET.** `CheckNogoods` now returns the shared empty list without allocating on empty input and
+  skips the duplicate set for a single nogood. `RegressMove` skips appending when a move records
+  nothing, and `ProbeClobbers` allocates its builder only on the first recorded nogood. On a domain
+  that never records a nogood, allocation fell from 31,664 to 30,792 bytes per `Plan` call.
+  `Substitution.Count` was already O(1), so .NET's identity test is unchanged.
+
 ## Consequences
 
 **Positive:**

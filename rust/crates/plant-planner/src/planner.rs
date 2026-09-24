@@ -1379,28 +1379,27 @@ enum ClobberProbe {
 // unification would produce — the probe never merges into the real search state, which is exactly
 // what keeps a clobber check from silently altering θ.
 //
-// "Already identical, no new binding needed" is tested by comparing binding COUNTS
-// (`unified.len() == theta.len()`) rather than full `Substitution` equality. This is sound only
-// because `unify_facts`/`unify_terms` (`plant_unification::unify`) never REBINDS an
+// "Already identical, no new binding needed" is tested with `Substitution::shares_chain_with`, an
+// O(1) identity check (`Arc::ptr_eq` on the chain head, `plant_unification::Substitution`) — not
+// `Substitution`'s `PartialEq` (`crates/plant-unification/src/substitution.rs`'s `eq_small`, O(n²)
+// below `SMALL_CHAIN_THRESHOLD`, or `resolved_bindings`'s two `HashMap` builds above it, and not
+// even `len()`, itself an O(n) walk that allocates a `HashSet` to count distinct bound variables).
+// This is sound because `unify_facts`/`unify_terms` (`plant_unification::unify`) never REBINDS an
 // already-bound variable — the only two call sites that ever extend the substitution are
 // `unify_terms`'s `(Term::Variable(var_a), _) => Some(theta.bind(var_a.clone(), walked_b))` and
 // its symmetric partner, and in both, `var_a`/`var_b` is the result of `theta.walk(..)` on that
 // side, which by construction (`walk`'s `while let Term::Variable(variable) = &current`) only
-// ever stops at an unbound variable or a constant — never at an already-bound one. So every call
-// either returns `theta` unchanged (the `Term::Variable(a), Term::Variable(b) if var_a == var_b`
-// arm, or the `Term::Constant` equal-values arm — both `Some(theta.clone())`) or `theta` extended
-// by exactly one binding of a variable `walk` just proved free. `unify_facts` threads this
-// argument-by-argument, so its result's binding count can only ever be `theta`'s own count plus
-// the number of arguments that added a fresh binding — never fewer, and never a rebinding of one
-// already there. `Substitution::len()` (`crates/plant-unification/src/substitution.rs`) counts
-// distinct bound variables, so an unchanged count after a successful unification is exactly "no
-// new binding was added" — the same fact `unified == *theta` established, at the cost of two
-// single-pass counts instead of `PartialEq`'s walked-resolution comparison (`eq_small`'s O(n²)
-// scan below `SMALL_CHAIN_THRESHOLD`, or `resolved_bindings`'s two `HashMap` builds above it).
+// ever stops at an unbound variable or a constant — never at an already-bound one. So every
+// no-new-binding path returns `theta.clone()` unchanged (the `Term::Variable(a), Term::Variable(b)
+// if var_a == var_b` arm, or the `Term::Constant` equal-values arm), which shares theta's own
+// `Arc` chain head (`Substitution` derives `Clone`; cloning an `Arc` bumps its refcount rather than
+// copying the chain) — while every binding path returns `theta.bind(..)`, which always allocates a
+// *new* head, so it can never share a chain with `theta`. `shares_chain_with` is exactly this
+// distinction, at the cost of one pointer comparison instead of walking anything.
 fn probe_clobber(deleted: &Fact, needed: &Fact, theta: &Substitution) -> ClobberProbe {
     match unify_facts(deleted, needed, theta) {
         None => ClobberProbe::NoClobber,
-        Some(unified) if unified.len() == theta.len() => ClobberProbe::Prune,
+        Some(unified) if unified.shares_chain_with(theta) => ClobberProbe::Prune,
         Some(_) => ClobberProbe::Constrain(Nogood {
             deleted: deleted.clone(),
             needed: needed.clone(),
