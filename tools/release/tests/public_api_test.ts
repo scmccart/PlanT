@@ -72,18 +72,24 @@ Deno.test("the header appears exactly once in each file", () => {
 Deno.test("the real PlanT public API ships whole", async () => {
   const shipped = await Deno.readTextFile(`${repoRoot}dotnet/src/PlanT/PublicAPI.Shipped.txt`);
   const unshipped = await Deno.readTextFile(`${repoRoot}dotnet/src/PlanT/PublicAPI.Unshipped.txt`);
-  const pending = unshipped.split("\n").filter((line) =>
-    line.length > 0 && line !== PUBLIC_API_HEADER
+  const entriesOf = (text: string) =>
+    text.split("\n").filter((line) => line.length > 0 && line !== PUBLIC_API_HEADER);
+  const pending = entriesOf(unshipped);
+  const removed = new Set(
+    pending.filter((entry) => entry.startsWith("*REMOVED*")).map((entry) => entry.slice(9)),
   );
+  const added = pending.filter((entry) => !entry.startsWith("*REMOVED*"));
+  const kept = entriesOf(shipped).filter((entry) => !removed.has(entry));
 
   const result = shipPublicApi(shipped, unshipped);
 
-  // The scenario: every pending member appears in Shipped, and Unshipped is left with the header.
+  // The files are read as the repository has them: before a release Unshipped holds the pending
+  // surface, and right after one it holds only the header while Shipped holds everything. Either
+  // way, the kept and pending members are all that Shipped lists, and Unshipped keeps the header.
   assertEquals(result.unshipped, file(PUBLIC_API_HEADER));
   const shippedLines = result.shipped.split("\n");
   assertEquals(shippedLines[0], PUBLIC_API_HEADER);
   assertEquals(shippedLines.at(-1), "");
   const entries = shippedLines.slice(1, -1);
-  assertEquals(entries.length, pending.length);
-  assertEquals(entries, [...pending].sort());
+  assertEquals(entries, [...new Set([...kept, ...added])].sort());
 });

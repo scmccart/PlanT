@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import {
   readDenoVersion,
   readDotnetVersion,
@@ -207,8 +207,8 @@ const missingCases: readonly MissingCase[] = [
     path: RUST_FILE,
     damage: (text) =>
       text.replace(
-        `plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.0" }`,
-        `plant-fact-store = { path = "crates/plant-fact-store" }`,
+        /(plant-fact-store = \{ path = "crates\/plant-fact-store"), version = "[^"]*"/,
+        "$1",
       ),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     set: (text) => setRustVersion(text, bumped),
@@ -247,7 +247,10 @@ const missingCases: readonly MissingCase[] = [
 
 Deno.test("every editor fails with DeclarationMissing when the element is absent", async () => {
   for (const { label, path, damage, expected, read, set } of missingCases) {
-    const text = damage(await readRepositoryText(path));
+    const original = await readRepositoryText(path);
+    const text = damage(original);
+    // A damage that no longer matches the real file would leave it intact and test nothing.
+    assertNotEquals(text, original, `damaging ${label} should change the file`);
 
     if (read !== undefined) {
       const result = read(text);
