@@ -563,7 +563,7 @@ mod tests {
     fn create_empty_collection_succeeds_with_an_empty_schema_set() {
         let set = SchemaSet::create(Vec::new()).unwrap();
 
-        assert!(set.schemas().is_empty());
+        assert_eq!(set.schemas(), []);
     }
 
     #[test]

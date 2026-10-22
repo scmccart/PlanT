@@ -1793,7 +1793,7 @@ mod tests {
         // Step-level ground lists, per the worked trace.
         assert_eq!(steps[0].preconditions(), [gfact("axeAvailable", &[])]);
         assert_eq!(steps[0].add_list(), [gfact("hasAxe", &[])]);
-        assert!(steps[0].delete_list().is_empty());
+        assert_eq!(steps[0].delete_list(), [] as [GroundFact; 0]);
 
         assert_eq!(
             steps[1].preconditions(),
@@ -3864,7 +3864,7 @@ mod tests {
         // Both surviving children settled the nogood (bound `?x` to something other than `a`), so
         // neither carries it forward.
         for (_, nogoods) in &children {
-            assert!(nogoods.is_empty());
+            assert_eq!(nogoods.as_slice(), []);
         }
     }
 

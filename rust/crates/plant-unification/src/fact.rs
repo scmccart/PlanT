@@ -325,7 +325,7 @@ mod tests {
         let ground = fact.to_ground().unwrap();
 
         assert_eq!(ground.functor(), "axeAvailable");
-        assert!(ground.args().is_empty());
+        assert_eq!(ground.args(), []);
     }
 
     #[test]

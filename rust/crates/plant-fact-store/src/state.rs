@@ -705,7 +705,7 @@ mod tests {
         let state = State::from_facts([gfact("at", &["agent", "camp"])]);
         let pat = pattern("at", vec![constant("agent"), constant("shed")]);
         let results: Vec<_> = state.matches(&pat, &Substitution::EMPTY, None).collect();
-        assert!(results.is_empty());
+        assert_eq!(results, []);
     }
 
     #[test]

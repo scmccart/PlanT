@@ -202,7 +202,7 @@ fn parse_ground_fact_all_constants_returns_ground_fact() {
 fn parse_ground_fact_zero_arity_returns_ground_fact() {
     let ground = parse_ground_fact("axeAvailable").unwrap();
     assert_eq!(ground.functor(), "axeAvailable");
-    assert!(ground.args().is_empty());
+    assert_eq!(ground.args(), []);
 }
 
 #[test]
@@ -501,7 +501,7 @@ fn scenario_explicit_null_delete_loads_as_empty() {
 
     let scenario = load_scenario_str("t.json", "t", &json).unwrap();
 
-    assert!(scenario.schemas[0].delete_list().is_empty());
+    assert_eq!(scenario.schemas[0].delete_list(), [] as [Fact; 0]);
 }
 
 #[test]
