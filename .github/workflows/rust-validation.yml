@@ -39,10 +39,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # The exact toolchain and components rust/rust-toolchain.toml pins.
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
 
       - name: Build workspace
         run: cargo build --workspace --locked

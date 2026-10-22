@@ -1,3 +1,5 @@
+# An exact release, not the floating `stable` channel: a new clippy can add lints that `-D warnings`
+# turns into CI failures. CI installs whatever this file names, so bumping it is one deliberate edit.
 [toolchain]
-channel = "stable"
+channel = "1.99.1"
 components = ["rustfmt", "clippy"]

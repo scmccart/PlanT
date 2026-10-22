@@ -342,10 +342,10 @@ jobs:
         with:
           deno-version: ${{ env.DENO_VERSION }}
 
+      # The exact toolchain and components rust/rust-toolchain.toml pins.
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
 
       - name: Read the release notes
         run: |
