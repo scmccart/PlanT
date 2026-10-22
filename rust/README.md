@@ -61,8 +61,9 @@ what each Rust release contains.
 
 ## Toolchain
 
-Stable Rust, MSRV **1.85** (edition 2024). `rust-toolchain.toml` pins the channel and the
-`rustfmt` and `clippy` components.
+Stable Rust, MSRV **1.85** (edition 2024). `rust-toolchain.toml` pins an exact stable release and
+the `rustfmt` and `clippy` components; CI installs whatever it names, so moving to a newer Rust is
+an edit to that file alone.
 
 ## Gates
 
