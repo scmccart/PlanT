@@ -157,7 +157,7 @@ unaffected by construction (CI path filters).
   copies), and cost-excluded equality.
   Depends on: Task 6, Task 8
 
-- [ ] **Task 10: Schema registration — SchemaSet with the four collect-all rules**
+- [x] **Task 10: Schema registration — SchemaSet with the four collect-all rules**
   Implement `SchemaValidationErrorKind`, `SchemaValidationError`, the non-empty
   `SchemaValidationErrors`, and proof-carrying `SchemaSet.create` collecting every violation of
   the four rules: unbound effect variable (bound set = parameters ∪ precondition variables),
