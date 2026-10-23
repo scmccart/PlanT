@@ -88,7 +88,7 @@ unaffected by construction (CI path filters).
   and code-point order disagree.
   Depends on: Task 2
 
-- [ ] **Task 4: Substitution — cons chain with walk, apply, and walked-resolution equality**
+- [x] **Task 4: Substitution — cons chain with walk, apply, and walked-resolution equality**
   Implement `Substitution` as the design's immutable cons chain: `EMPTY`, `walk`, `apply`,
   `applyFact` (returning the same instance when unchanged), `get` (one hop), `size`,
   `entries()`, `toString()` as `{?x ↦ oak3}`, and module-private binding so only the unifier
