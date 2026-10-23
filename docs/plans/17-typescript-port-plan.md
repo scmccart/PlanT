@@ -130,7 +130,7 @@ unaffected by construction (CI path filters).
   no missing documentation, and the layering test still passes.
   Depends on: Task 6
 
-- [ ] **Task 8: Fact store — copy-on-write states, indexed queries, candidate ordering**
+- [x] **Task 8: Fact store — copy-on-write states, indexed queries, candidate ordering**
   In `src/fact_store/`: `QueryMatch`, the `CandidateOrdering` comparator alias, and `State` over
   a frozen `Map<string, ReadonlyMap<string, GroundFact>>` keyed by `"functor/arity"` and fact
   key: `empty()`, `fromFacts(facts, ordering?)`, `add`/`remove` (no-op returns `this`),
