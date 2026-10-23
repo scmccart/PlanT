@@ -1,0 +1,709 @@
+import type { State } from "../fact_store/state.ts";
+import { compareCanonical, type Fact, type GroundFact } from "../unification/fact.ts";
+import { err, ok, type Result } from "../unification/result.ts";
+import { Substitution } from "../unification/substitution.ts";
+import { type Constant, isVariable, type Variable } from "../unification/term.ts";
+import { unifyFacts } from "../unification/unify.ts";
+import { Cost } from "./cost.ts";
+import type { Goal } from "./goal.ts";
+import { type HeapKeyed, SearchHeap } from "./heap.ts";
+import { PlannerOptions } from "./options.ts";
+import { Plan, PlanStep } from "./plan.ts";
+import type { ActionCost, OperatorSchema } from "./schema.ts";
+import type { SchemaSet } from "./schema_set.ts";
+
+/**
+ * How a bounded planning call ended without producing a plan. Closed by design (ADR-0002,
+ * ADR-0005): hosts match it completely.
+ *
+ * - `searchExhausted`: the open list emptied with no solution node (not even an unground one).
+ *   Not proof that no plan exists; see the planner design's "Completeness Boundary".
+ * - `iterationLimitReached`: `maxIterations` expansions happened before a solution was found.
+ * - `timeoutReached`: `timeoutMs` elapsed before a solution was found.
+ * - `cancelled`: the host's `AbortSignal` was aborted before a solution was found.
+ * - `ungroundPlanStep`: the search exhausted having reached only solution nodes whose steps could
+ *   not be fully grounded (ADR-0005); `PlanningFailure.ungrounded` names the first.
+ */
+export type PlanningFailureKind =
+  | "searchExhausted"
+  | "iterationLimitReached"
+  | "timeoutReached"
+  | "cancelled"
+  | "ungroundPlanStep";
+
+/**
+ * Names the schema and the first offending symbol of an `ungroundPlanStep` failure: in practice a
+ * parameter's display form without its standardize-apart generation, e.g. `?to`.
+ */
+export class UngroundedStep {
+  /** The name of the schema whose step could not be fully grounded. */
+  readonly schemaName: string;
+  /** The display form of the first offending parameter or fact. */
+  readonly offendingSymbol: string;
+
+  /** Builds the payload for `schemaName` and `offendingSymbol`. */
+  constructor(schemaName: string, offendingSymbol: string) {
+    this.schemaName = schemaName;
+    this.offendingSymbol = offendingSymbol;
+    Object.freeze(this);
+  }
+
+  /** Structural equality. */
+  equals(other: UngroundedStep): boolean {
+    return this.schemaName === other.schemaName && this.offendingSymbol === other.offendingSymbol;
+  }
+
+  /** `schema 'Explore', symbol '?to'`. */
+  toString(): string {
+    return `schema '${this.schemaName}', symbol '${this.offendingSymbol}'`;
+  }
+}
+
+/**
+ * Search effort and progress from one planning call, attached to both outcomes.
+ * Diagnostics travel beside the plan rather than on it, keeping plan equality about the plan.
+ */
+export class PlanningDiagnostics {
+  /** How many search nodes were popped from the open list and expanded. */
+  readonly nodesExpanded: number;
+  /** Time spent in the search, in milliseconds on the call's configured clock. */
+  readonly elapsedMs: number;
+  /**
+   * The open condition set of the best node seen (lowest heuristic estimate, ties by lowest
+   * total cost), in the canonical condition order so goal order never leaks. Empty on success.
+   */
+  readonly closestGoalSet: ReadonlyArray<Fact>;
+  /** The step count of the partial plan `closestGoalSet` was taken from. */
+  readonly closestPartialPlanLength: number;
+  /** Whether any branch was cut short by `maxPlanLength`. */
+  readonly planLengthBoundPruned: boolean;
+
+  /** Builds diagnostics; copies and freezes `closestGoalSet`. */
+  constructor(
+    nodesExpanded: number,
+    elapsedMs: number,
+    closestGoalSet: Iterable<Fact>,
+    closestPartialPlanLength: number,
+    planLengthBoundPruned: boolean,
+  ) {
+    this.nodesExpanded = nodesExpanded;
+    this.elapsedMs = elapsedMs;
+    this.closestGoalSet = Object.freeze([...closestGoalSet]);
+    this.closestPartialPlanLength = closestPartialPlanLength;
+    this.planLengthBoundPruned = planLengthBoundPruned;
+    Object.freeze(this);
+  }
+}
+
+/** The success side of a planning call: the ground plan plus how much search it took. */
+export class PlanningSuccess {
+  /** Discriminant. */
+  readonly kind = "success";
+  /** The ground plan found. */
+  readonly plan: Plan;
+  /** How much search it took. */
+  readonly diagnostics: PlanningDiagnostics;
+
+  /** Builds a success from its parts. */
+  constructor(plan: Plan, diagnostics: PlanningDiagnostics) {
+    this.plan = plan;
+    this.diagnostics = diagnostics;
+    Object.freeze(this);
+  }
+}
+
+/** The failure side of a planning call: which bound ended the search, and how far it got. */
+export class PlanningFailure {
+  /** Discriminant. */
+  readonly kind = "failure";
+  /** The ADR-governed reason the search ended without a plan. */
+  readonly failureKind: PlanningFailureKind;
+  /** How far the search got. */
+  readonly diagnostics: PlanningDiagnostics;
+  /** Present only when `failureKind` is `"ungroundPlanStep"`. */
+  readonly ungrounded: UngroundedStep | undefined;
+
+  /** Builds a failure; `ungrounded` is supplied only for `"ungroundPlanStep"`. */
+  constructor(
+    failureKind: PlanningFailureKind,
+    diagnostics: PlanningDiagnostics,
+    ungrounded?: UngroundedStep,
+  ) {
+    this.failureKind = failureKind;
+    this.diagnostics = diagnostics;
+    this.ungrounded = ungrounded;
+    Object.freeze(this);
+  }
+
+  /** `iterationLimitReached (nodes expanded: 3)`, plus the ungrounded payload when present. */
+  toString(): string {
+    const suffix = this.ungrounded === undefined ? "" : ` [${this.ungrounded}]`;
+    return `${this.failureKind} (nodes expanded: ${this.diagnostics.nodesExpanded})${suffix}`;
+  }
+}
+
+/** The result of a planning call; switch on `kind` (or on `failureKind` within a failure). */
+export type PlanningOutcome = PlanningSuccess | PlanningFailure;
+
+// --- internal search machinery (docs/designs/17-typescript-port-design.md) ---
+
+/** A pending constraint recorded by a clobber probe; populated from Task 14 (ADR-0009). */
+interface Nogood {
+  readonly deleted: Fact;
+  readonly needed: Fact;
+}
+
+/** The partial plan as a persistent cons list: prepending shares the whole tail. */
+interface PlanLink {
+  readonly schema: OperatorSchema;
+  readonly next: PlanLink | undefined;
+  readonly length: number;
+}
+
+// One node of the regressive A* search. `open` and `protected` hold conditions unsubstituted:
+// θ is applied at match/clobber time. `plan` is in execution order (regress prepends).
+// `nogoods` is always empty until Task 14 replaces the interim clobber check.
+interface SearchNode extends HeapKeyed {
+  readonly open: ReadonlyArray<Fact>;
+  readonly protected: ReadonlyArray<Fact>;
+  readonly theta: Substitution;
+  readonly plan: PlanLink | undefined;
+  readonly g: number;
+  readonly nogoods: ReadonlyArray<Nogood>;
+}
+
+interface Search {
+  readonly heap: SearchHeap<SearchNode>;
+  sequence: number;
+  nodesExpanded: number;
+  // The best node seen across every node ever pushed, root included, so a bound trip still
+  // reports how close the search got.
+  bestOpen: ReadonlyArray<Fact>;
+  bestPlanLength: number;
+  bestH: number;
+  bestF: number;
+}
+
+function planLength(plan: PlanLink | undefined): number {
+  return plan?.length ?? 0;
+}
+
+function evaluateCost(cost: ActionCost, theta: Substitution, initial: State): Cost {
+  return cost.kind === "static" ? cost.cost : cost.evaluate(theta, initial);
+}
+
+function pushNode(
+  search: Search,
+  options: PlannerOptions,
+  initial: State,
+  parts: Omit<SearchNode, "f" | "sequence">,
+): void {
+  const sequence = search.sequence++;
+  const h = options.heuristic(parts.open, parts.theta, initial);
+  const f = parts.g + h;
+  if (h < search.bestH || (h === search.bestH && f < search.bestF)) {
+    search.bestH = h;
+    search.bestF = f;
+    search.bestOpen = parts.open;
+    search.bestPlanLength = planLength(parts.plan);
+  }
+  search.heap.push({ ...parts, f, sequence });
+}
+
+function diagnosticsOf(
+  search: Search,
+  options: PlannerOptions,
+  start: number,
+): PlanningDiagnostics {
+  return new PlanningDiagnostics(
+    search.nodesExpanded,
+    options.clock() - start,
+    [...search.bestOpen].sort(compareCanonical),
+    search.bestPlanLength,
+    false,
+  );
+}
+
+/**
+ * Searches for a plan achieving `goal` from `initial` using `schemas`. Every expected outcome is
+ * a returned value, never a throw: a plan, or a failure carrying the reason and diagnostics.
+ * Pure; all search state is local to the call.
+ */
+export function plan(
+  initial: State,
+  schemas: SchemaSet,
+  goal: Goal,
+  options: PlannerOptions = PlannerOptions.DEFAULT,
+): PlanningOutcome {
+  const start = options.clock();
+
+  // Goal-already-satisfied fast path: the empty plan, with zero expansions (not one).
+  if (goal.isSatisfiedBy(initial) !== undefined) {
+    return new PlanningSuccess(
+      Plan.create([], goal, Cost.ZERO),
+      new PlanningDiagnostics(0, options.clock() - start, [], 0, false),
+    );
+  }
+
+  const tables = buildSelectionTables(initial, schemas);
+  const search: Search = {
+    heap: new SearchHeap<SearchNode>(),
+    sequence: 0,
+    nodesExpanded: 0,
+    bestOpen: goal.conditions,
+    bestPlanLength: 0,
+    bestH: Number.POSITIVE_INFINITY,
+    bestF: Number.POSITIVE_INFINITY,
+  };
+  pushNode(search, options, initial, {
+    open: goal.conditions,
+    protected: [],
+    theta: Substitution.EMPTY,
+    plan: undefined,
+    g: 0,
+    nogoods: [],
+  });
+
+  // The first solution node that failed to ground, reported only if the search exhausts.
+  let firstUngrounded: { step: UngroundedStep; planLength: number } | undefined;
+
+  for (;;) {
+    // Bound checkpoint. Task 15 adds cancellation (before) and timeout (after) around this one,
+    // in the pinned order cancellation, iterations, timeout.
+    if (options.maxIterations !== undefined && search.nodesExpanded >= options.maxIterations) {
+      return new PlanningFailure("iterationLimitReached", diagnosticsOf(search, options, start));
+    }
+
+    if (search.heap.size === 0) {
+      if (firstUngrounded === undefined) {
+        return new PlanningFailure("searchExhausted", diagnosticsOf(search, options, start));
+      }
+      // Exhaustion's counters, but the closest node is the skipped solution itself.
+      const base = diagnosticsOf(search, options, start);
+      return new PlanningFailure(
+        "ungroundPlanStep",
+        new PlanningDiagnostics(
+          base.nodesExpanded,
+          base.elapsedMs,
+          [],
+          firstUngrounded.planLength,
+          base.planLengthBoundPruned,
+        ),
+        firstUngrounded.step,
+      );
+    }
+
+    const node = search.heap.pop();
+    search.nodesExpanded++;
+
+    if (node.open.length === 0) {
+      const solution = extractSolution(node, goal, initial);
+      if (solution.ok) {
+        return new PlanningSuccess(
+          solution.value,
+          new PlanningDiagnostics(
+            search.nodesExpanded,
+            options.clock() - start,
+            [],
+            planLength(node.plan),
+            false,
+          ),
+        );
+      }
+      // ADR-0005: an unground solution is skipped like a pruned branch; only the first is kept
+      // (lowest f, then insertion order).
+      firstUngrounded ??= { step: solution.error, planLength: planLength(node.plan) };
+      continue;
+    }
+
+    expandNode(node, initial, schemas, options, tables, search);
+  }
+}
+
+// One node's expansion: select the tied-best open condition(s), then branch each on RESOLVE
+// (against the initial state) and REGRESS (through every schema), pushing every legal child.
+function expandNode(
+  node: SearchNode,
+  initial: State,
+  schemas: SchemaSet,
+  options: PlannerOptions,
+  tables: SelectionTables,
+  search: Search,
+): void {
+  for (const index of selectConditions(node.open, tables, options.branchOverTiedConditions)) {
+    const condition = node.open[index];
+    const openWithout = node.open.filter((_, i) => i !== index);
+    resolveMove(node, condition, openWithout, initial, options, search);
+    regressMove(node, condition, openWithout, initial, schemas, options, search);
+  }
+}
+
+// Move 1: RESOLVE against the initial state; the condition moves open to protected.
+function resolveMove(
+  node: SearchNode,
+  condition: Fact,
+  openWithout: ReadonlyArray<Fact>,
+  initial: State,
+  options: PlannerOptions,
+  search: Search,
+): void {
+  for (const match of initial.matches(condition, node.theta, options.candidateOrdering)) {
+    pushNode(search, options, initial, {
+      open: openWithout,
+      protected: [...node.protected, condition],
+      theta: match.bindings,
+      plan: node.plan,
+      g: node.g,
+      nogoods: [],
+    });
+  }
+}
+
+// Move 2: REGRESS through a schema whose add list achieves the condition. Per ADR-0008 a regress
+// discharges every other open condition the same instance achieves; each discharge branch is
+// then clobber-checked against `(open - selected - discharged) ∪ protected` under that branch's
+// post-discharge substitution.
+function regressMove(
+  node: SearchNode,
+  condition: Fact,
+  openWithout: ReadonlyArray<Fact>,
+  initial: State,
+  schemas: SchemaSet,
+  options: PlannerOptions,
+  search: Search,
+): void {
+  // The canonical walk depends only on `openWithout`, so it is computed once per selection.
+  const canonicalOrder = openWithout.map((_, i) => i).sort((a, b) =>
+    compareCanonical(openWithout[a], openWithout[b])
+  );
+
+  for (const schema of schemas.schemas) {
+    // Standardize apart once per (node, schema); every add effect below shares the copy.
+    const standardized = schema.standardizeApart();
+
+    for (const effect of standardized.addList) {
+      const thetaPrime = unifyFacts(condition, effect, node.theta);
+      if (thetaPrime === undefined) continue;
+
+      for (
+        const branch of enumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithout)
+      ) {
+        const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
+
+        // INTERIM clobber check (Task 13 only): prune the branch when any delete effect merely
+        // UNIFIES, under the post-discharge substitution, with a condition the plan still needs
+        // (`kept ∪ protected`). Conservative, and it loses plans. Task 14 replaces exactly this
+        // block with the ADR-0009 probe (identical prunes; merely-unifiable records a nogood)
+        // followed by the nogood check, and `nogoods` below starts carrying the pending list.
+        if (clobbersInterim(standardized.deleteList, kept, node.protected, branch.theta)) continue;
+
+        // The plan-length check (maxPlanLength) arrives in Task 15, after the nogood check.
+
+        pushNode(search, options, initial, {
+          open: [...kept, ...standardized.preconditions],
+          protected: node.protected,
+          theta: branch.theta,
+          plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
+          g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
+          nogoods: [],
+        });
+      }
+    }
+  }
+}
+
+function clobbersInterim(
+  deletes: ReadonlyArray<Fact>,
+  kept: ReadonlyArray<Fact>,
+  protectedConditions: ReadonlyArray<Fact>,
+  theta: Substitution,
+): boolean {
+  for (const deleted of deletes) {
+    for (const needed of kept) {
+      if (unifyFacts(deleted, needed, theta) !== undefined) return true;
+    }
+    for (const needed of protectedConditions) {
+      if (unifyFacts(deleted, needed, theta) !== undefined) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * One discharge outcome: the substitution after every discharge folded into the branch, and the
+ * positions in the remaining open conditions it discharges (positions, not facts, so a duplicate
+ * fact elsewhere is never over-removed).
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export interface DischargeBranch {
+  /** The substitution after every discharge in this branch. */
+  readonly theta: Substitution;
+  /** Indices into the remaining open conditions that the instance discharged. */
+  readonly discharged: ReadonlyArray<number>;
+}
+
+/**
+ * ADR-0008 decision 1: walks the remaining open conditions in canonical order, carrying a
+ * substitution, and forks only where a discharge would introduce a binding. A free match (θ″
+ * equals θ under ADR-0006 walked-resolution equality) suppresses only the not-discharged branch
+ * for that condition; every binding-introducing effect still forks its own branch, with two
+ * effects yielding the same θ″ collapsing to one. The free branch is pushed first: push order is
+ * load-bearing, because it assigns the tie-break sequence numbers.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function enumerateDischarges(
+  canonicalOrder: ReadonlyArray<number>,
+  standardized: OperatorSchema,
+  thetaPrime: Substitution,
+  openWithout: ReadonlyArray<Fact>,
+): ReadonlyArray<DischargeBranch> {
+  let branches: DischargeBranch[] = [{ theta: thetaPrime, discharged: [] }];
+
+  for (const index of canonicalOrder) {
+    const remaining = openWithout[index];
+    const next: DischargeBranch[] = [];
+
+    for (const branch of branches) {
+      let free: Substitution | undefined;
+      const binding: Substitution[] = [];
+      for (const effect of standardized.addList) {
+        const thetaDoublePrime = unifyFacts(remaining, effect, branch.theta);
+        if (thetaDoublePrime === undefined) continue;
+        if (thetaDoublePrime.equals(branch.theta)) {
+          free ??= thetaDoublePrime;
+        } else if (!binding.some((seen) => seen.equals(thetaDoublePrime))) {
+          binding.push(thetaDoublePrime);
+        }
+      }
+
+      const discharge = (theta: Substitution): DischargeBranch => ({
+        theta,
+        discharged: [...branch.discharged, index],
+      });
+      if (free !== undefined) {
+        next.push(discharge(free));
+        for (const theta of binding) next.push(discharge(theta));
+      } else {
+        for (const theta of binding) next.push(discharge(theta));
+        next.push(branch);
+      }
+    }
+    branches = next;
+  }
+  return branches;
+}
+
+// --- condition selection (ADR-0008 decisions 3 and 4) ---
+
+type Relation = ReadonlyMap<string, ReadonlySet<string>>;
+
+interface Relations {
+  readonly needs: Relation;
+  readonly supplies: Relation;
+  readonly destroys: Relation;
+}
+
+/**
+ * The per-call selection tables: candidate-count buckets keyed by `functor/arity`, plus the
+ * `needs`/`supplies`/`destroys` relations, built lazily on the first tie that needs them.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export interface SelectionTables {
+  /** Matching initial-state facts plus add effects sharing the key, across all schemas. */
+  readonly counts: ReadonlyMap<string, number>;
+  /** The three relations, built on first use and cached for the rest of the call. */
+  relations(): Relations;
+}
+
+function conditionKey(fact: Fact | GroundFact): string {
+  return `${fact.functor}/${fact.arity}`;
+}
+
+function buildRelations(schemas: SchemaSet): Relations {
+  const needs = new Map<string, Set<string>>();
+  const supplies = new Map<string, Set<string>>();
+  const destroys = new Map<string, Set<string>>();
+  const extend = (table: Map<string, Set<string>>, key: string, items: Iterable<string>) => {
+    let set = table.get(key);
+    if (set === undefined) table.set(key, set = new Set());
+    for (const item of items) set.add(item);
+  };
+  for (const schema of schemas.schemas) {
+    const preconditionKeys = schema.preconditions.map(conditionKey);
+    const addKeys = schema.addList.map(conditionKey);
+    const deleteKeys = schema.deleteList.map(conditionKey);
+    for (const key of new Set(addKeys)) {
+      extend(needs, key, preconditionKeys);
+      extend(supplies, key, addKeys);
+      extend(destroys, key, deleteKeys);
+    }
+  }
+  return { needs, supplies, destroys };
+}
+
+/**
+ * Builds the selection tables for one planning call.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function buildSelectionTables(initial: State, schemas: SchemaSet): SelectionTables {
+  const counts = new Map<string, number>();
+  const bump = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const fact of initial.facts()) bump(conditionKey(fact));
+  for (const schema of schemas.schemas) for (const add of schema.addList) bump(conditionKey(add));
+  let relations: Relations | undefined;
+  return { counts, relations: () => relations ??= buildRelations(schemas) };
+}
+
+// Scores `index` against the rest of `pool` (by index, not key: two pool members can share a key
+// and are still separate alternatives): |own[key(index)] ∩ ⋃ other[key(c')] for c' in pool \ index|.
+function tieBreakScore(
+  open: ReadonlyArray<Fact>,
+  pool: ReadonlyArray<number>,
+  index: number,
+  own: Relation,
+  other: Relation,
+): number {
+  const ownSet = own.get(conditionKey(open[index]));
+  if (ownSet === undefined) return 0;
+  const union = new Set<string>();
+  for (const candidate of pool) {
+    if (candidate === index) continue;
+    for (const item of other.get(conditionKey(open[candidate])) ?? []) union.add(item);
+  }
+  let count = 0;
+  for (const item of ownSet) if (union.has(item)) count++;
+  return count;
+}
+
+function narrowToBestScoring(
+  pool: ReadonlyArray<number>,
+  scoreOf: (index: number) => number,
+): number[] {
+  const scores = pool.map(scoreOf);
+  let best = Number.NEGATIVE_INFINITY;
+  for (const score of scores) if (score > best) best = score;
+  return pool.filter((_, i) => scores[i] === best);
+}
+
+/**
+ * Fewest-candidates-first, then consumer-first, then destroyers-first, then canonical order.
+ * By default returns the single winner; with `branch` set, every condition tied for the fewest
+ * candidates, in canonical order. A pure function of the open set, the tables, and `branch`:
+ * never of the order the host wrote the goal in.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function selectConditions(
+  open: ReadonlyArray<Fact>,
+  tables: SelectionTables,
+  branch: boolean,
+): number[] {
+  const counts = open.map((condition) => tables.counts.get(conditionKey(condition)) ?? 0);
+  let best = Number.POSITIVE_INFINITY;
+  for (const count of counts) if (count < best) best = count;
+  const tied = open.map((_, i) => i).filter((i) => counts[i] === best);
+  if (tied.length <= 1) return tied;
+
+  if (branch) return tied.sort((a, b) => compareCanonical(open[a], open[b]));
+
+  const { needs, supplies, destroys } = tables.relations();
+  const consumerTied = narrowToBestScoring(
+    tied,
+    (i) => tieBreakScore(open, tied, i, needs, supplies),
+  );
+  if (consumerTied.length === 1) return consumerTied;
+
+  const destroyerTied = narrowToBestScoring(
+    consumerTied,
+    (i) => tieBreakScore(open, consumerTied, i, destroys, needs),
+  );
+  const winner = destroyerTied.reduce((a, b) => compareCanonical(open[b], open[a]) < 0 ? b : a);
+  return [winner];
+}
+
+// --- solution extraction (ADR-0005) ---
+
+// A solution node's empty open set proves every open condition was accounted for, not that every
+// parameter and fact of every regressed schema resolved to a constant. Checks run parameters,
+// preconditions, adds, then deletes, stopping at the first offender so the report is deterministic.
+function extractSolution(
+  node: SearchNode,
+  goal: Goal,
+  initial: State,
+): Result<Plan, UngroundedStep> {
+  const steps: PlanStep[] = [];
+  let total = Cost.ZERO;
+
+  for (let link = node.plan; link !== undefined; link = link.next) {
+    const schema = link.schema;
+    const args: Constant[] = [];
+    for (const parameter of schema.parameters) {
+      const grounded = groundParameter(schema, parameter, node.theta);
+      if (!grounded.ok) return grounded;
+      args.push(grounded.value);
+    }
+    const preconditions = groundFacts(schema, schema.preconditions, node.theta);
+    if (!preconditions.ok) return preconditions;
+    const addList = groundFacts(schema, schema.addList, node.theta);
+    if (!addList.ok) return addList;
+    const deleteList = groundFacts(schema, schema.deleteList, node.theta);
+    if (!deleteList.ok) return deleteList;
+
+    // Two-phase cost: `g` accumulated the regress-time estimate; the reported step cost is
+    // re-evaluated under the final, fully ground substitution.
+    const cost = evaluateCost(schema.cost, node.theta, initial);
+    const step = PlanStep.create({
+      schemaName: schema.name,
+      arguments: args,
+      preconditions: preconditions.value,
+      addList: addList.value,
+      deleteList: deleteList.value,
+      cost,
+    });
+    if (!step.ok) {
+      throw new Error(`Planner bug: standardized schema '${schema.name}' produced an invalid step`);
+    }
+    total = total.add(cost);
+    steps.push(step.value);
+  }
+  return ok(Plan.create(steps, goal, total));
+}
+
+function groundParameter(
+  schema: OperatorSchema,
+  parameter: Variable,
+  theta: Substitution,
+): Result<Constant, UngroundedStep> {
+  const applied = theta.apply(parameter);
+  return isVariable(applied)
+    ? err(new UngroundedStep(schema.name, `?${parameter.name}`))
+    : ok(applied);
+}
+
+function groundFacts(
+  schema: OperatorSchema,
+  facts: ReadonlyArray<Fact>,
+  theta: Substitution,
+): Result<ReadonlyArray<GroundFact>, UngroundedStep> {
+  const grounded: GroundFact[] = [];
+  for (const fact of facts) {
+    const ground = theta.applyFact(fact).toGround();
+    if (ground === undefined) {
+      return err(new UngroundedStep(schema.name, displayWithoutGeneration(fact)));
+    }
+    grounded.push(ground);
+  }
+  return ok(grounded);
+}
+
+// Renders `fact` the way a host authored it, stripping the standardize-apart generation, so the
+// reported symbol is independent of the search's internal renaming.
+function displayWithoutGeneration(fact: Fact): string {
+  if (fact.args.length === 0) return fact.functor;
+  const args = fact.args.map((arg) => isVariable(arg) ? `?${arg.name}` : String(arg));
+  return `${fact.functor}(${args.join(", ")})`;
+}

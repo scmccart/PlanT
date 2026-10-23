@@ -188,7 +188,7 @@ unaffected by construction (CI path filters).
   shape, first-failing-step reporting, and simulate/validate never mutating inputs.
   Depends on: Task 9, Task 11
 
-- [ ] **Task 13: Planner core — options, outcome types, and regression with step reuse**
+- [x] **Task 13: Planner core — options, outcome types, and regression with step reuse**
   Implement `PlannerOptions.create`/`DEFAULT` with `PlannerOptionsError`, the `Clock` alias,
   `PlanningHeuristic` with `unsatisfiedConditionCount`, `PlanningDiagnostics`,
   `PlanningFailureKind`, `UngroundedStep`, `PlanningSuccess`/`PlanningFailure`/
@@ -202,7 +202,7 @@ unaffected by construction (CI path filters).
   this task is the **interim** prune-on-unifiable rule, marked as such in a code comment; the
   `maxIterations` bound and `searchExhausted`/`iterationLimitReached`/`ungroundPlanStep` outcomes
   are wired, the other bounds arrive in Task 15. Done: the firewood worked trace yields exactly
-  `GetAxe → ChopLog(oak3) → MakeFirewood(oak3)` at cost 7 in 7 expansions; the woodcutter
+  `GetAxe → ChopLog(oak3) → MakeFirewood(oak3)` at cost 7 in 6 expansions (corrected 2026-10-23 from 7: `corpus/Domains/firewood-basic.json` pins 6; 7 is the woodcutter trace); the woodcutter
   step-reuse trace yields the three-step cost-7 plan for both goal orders; the free-versus-binding
   fork and the `Make(?y)` fork counterexamples from the design pass; identical inputs produce
   identical plans twice; an empty goal returns the empty plan at cost 0 with zero expansions.
