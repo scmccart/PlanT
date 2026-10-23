@@ -27,7 +27,21 @@ const layerEntryPoints = layers.map((l) => join(srcRoot, l.dir, "mod.ts"));
 
 /** Finer-grained rules within a layer; each returns a violation message or undefined. */
 type FileRule = (file: string, target: string) => string | undefined;
-const fileRules: ReadonlyArray<FileRule> = [];
+const fileRules: ReadonlyArray<FileRule> = [
+  // Operators/Goals peer rule: goal.ts and schema.ts must not depend on each other.
+  (file, target) => {
+    const peers: ReadonlyArray<[string, string]> = [
+      ["goal.ts", "schema.ts"],
+      ["schema.ts", "goal.ts"],
+    ];
+    for (const [from, to] of peers) {
+      if (file === join(srcRoot, "planner", from) && target === join(srcRoot, "planner", to)) {
+        return `${from} must not import ${to} (Operators/Goals peer rule)`;
+      }
+    }
+    return undefined;
+  },
+];
 
 const staticSpecifier =
   /(?:^|[\s;{}])(?:import|export)\b(?:\s*[^"'`;]*?from)?\s*(["'])([^"'\n]+)\1/g;
@@ -194,4 +208,20 @@ Deno.test("compact import and export syntax is scanned", () => {
     `import{d}from"./x.ts";\nexport*from"./y.ts";\nexport*as n from'./z.ts';`,
   );
   assert.deepEqual(specifiers, ["./x.ts", "./y.ts", "./z.ts"]);
+});
+
+Deno.test("goal.ts and schema.ts may not import each other", () => {
+  const goal = join(srcRoot, "planner", "goal.ts");
+  const schema = join(srcRoot, "planner", "schema.ts");
+  const goalToSchema = violationsFor(goal, 'import { Schema } from "./schema.ts";');
+  assert.equal(goalToSchema.length, 1);
+  assert.match(goalToSchema[0], /goal\.ts must not import schema\.ts/);
+  const schemaToGoal = violationsFor(schema, 'import { Goal } from "./goal.ts";');
+  assert.equal(schemaToGoal.length, 1);
+  assert.match(schemaToGoal[0], /schema\.ts must not import goal\.ts/);
+  assert.deepEqual(violationsFor(goal, 'import type { State } from "../fact_store/state.ts";'), []);
+  assert.deepEqual(
+    violationsFor(join(srcRoot, "planner", "planner.ts"), 'import "./goal.ts";'),
+    [],
+  );
 });

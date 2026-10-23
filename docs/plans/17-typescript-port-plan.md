@@ -169,7 +169,7 @@ unaffected by construction (CI path filters).
   accepted, and a delete-only parameter rejected as `unbindableParameter`.
   Depends on: Task 9
 
-- [ ] **Task 11: Goals — existential conjunction over states**
+- [x] **Task 11: Goals — existential conjunction over states**
   Implement `Goal.of`, `conditions`, lazy `satisfy(state)` (backtracking left-to-right fold over
   `State.matches`, threading each condition's extended substitution into the next; empty goal
   yields `Substitution.EMPTY` exactly once), and `isSatisfiedBy(state)`. `goal.ts` must not
