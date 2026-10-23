@@ -51,3 +51,14 @@ await build({
     },
   },
 });
+
+// The package must stay dependency-free at runtime (docs/designs/17-typescript-port-design.md);
+// test-only imports such as fast-check must never leak into the published manifest.
+const manifest = JSON.parse(await Deno.readTextFile(`${root}/npm/package.json`));
+if ("dependencies" in manifest) {
+  throw new Error(
+    `npm/package.json must have no "dependencies" entry, found: ${
+      JSON.stringify(manifest.dependencies)
+    }`,
+  );
+}

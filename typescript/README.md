@@ -54,7 +54,7 @@ what each TypeScript release contains.
 
 ## Toolchain
 
-Pinned Deno version: **2.7.4** (matches `deno-version` in
+Pinned Deno version: **2.9.8** (matches `deno-version` in
 [`.github/workflows/typescript-validation.yml`](../.github/workflows/typescript-validation.yml)).
 
 ## Layout

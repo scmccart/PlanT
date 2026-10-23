@@ -42,7 +42,7 @@ unaffected by construction (CI path filters).
 
 ## Task List
 
-- [ ] **Task 1: Project plumbing and the layering gate**
+- [x] **Task 1: Project plumbing and the layering gate**
   Apply the design's project changes: the `deno.json` `test` task becomes
   `deno test --allow-read=../corpus,../fixtures,src tests/` and `check` gains
   `deno doc --lint src/`; the `Run tests` step in `typescript-validation.yml` and in the

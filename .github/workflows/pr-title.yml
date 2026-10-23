@@ -29,7 +29,7 @@ jobs:
       - name: Install Deno
         uses: denoland/setup-deno@v2
         with:
-          deno-version: 2.7.4
+          deno-version: 2.9.8
 
       # The title is untrusted text: it reaches the tool only through the environment, never
       # interpolated into this script.

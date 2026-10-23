@@ -32,7 +32,7 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
-  DENO_VERSION: '2.7.4'
+  DENO_VERSION: '2.9.8'
   NODE_VERSION: '22.x'
   SOLUTION_PATH: 'PlanT.slnx'
 
@@ -456,11 +456,11 @@ jobs:
 
       - name: Type-check
         working-directory: typescript
-        run: deno check
+        run: deno task check
 
       - name: Run tests
         working-directory: typescript
-        run: deno test
+        run: deno task test
 
       - name: Check formatting
         working-directory: typescript
