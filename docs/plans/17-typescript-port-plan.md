@@ -99,7 +99,7 @@ unaffected by construction (CI path filters).
   long-chain equality test runs in time linear in chain length.
   Depends on: Task 3
 
-- [ ] **Task 5: Unifier, the silent-wrong-answer suite, and the shared fixture**
+- [x] **Task 5: Unifier, the silent-wrong-answer suite, and the shared fixture**
   Implement `unifyTerms` and `unifyFacts` (`Substitution | undefined`, Robinson minus occurs
   check, functor+arity gate, left-to-right threading). Add
   `tests/fixtures/substitution_equality_test.ts`, which loads
