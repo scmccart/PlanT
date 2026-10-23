@@ -208,7 +208,7 @@ unaffected by construction (CI path filters).
   identical plans twice; an empty goal returns the empty plan at cost 0 with zero expansions.
   Depends on: Task 10, Task 12
 
-- [ ] **Task 14: The complete clobber check through nogoods**
+- [x] **Task 14: The complete clobber check through nogoods**
   Replace the interim check with ADR-0009's rules: the private `Nogood(deleted, needed)` on the
   search node; the probe under the post-discharge θ″ (no unify → nothing; identical → prune;
   unifies → record) skipping conditions the instance's own add list discharged; the check on

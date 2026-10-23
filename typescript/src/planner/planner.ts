@@ -1,5 +1,5 @@
 import type { State } from "../fact_store/state.ts";
-import { compareCanonical, type Fact, type GroundFact } from "../unification/fact.ts";
+import { compareCanonical, type Fact, factKeyOf, type GroundFact } from "../unification/fact.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isVariable, type Variable } from "../unification/term.ts";
@@ -147,14 +147,27 @@ export type PlanningOutcome = PlanningSuccess | PlanningFailure;
 
 // --- internal search machinery (docs/designs/17-typescript-port-design.md) ---
 
-/** A pending constraint recorded by a clobber probe; populated from Task 14 (ADR-0009). */
-interface Nogood {
+/**
+ * A pending constraint recorded by a clobber probe (ADR-0009): `deleted` and `needed` were found
+ * merely unifiable, so they are forbidden from ever denoting the same fact under the branch's
+ * substitution. The pair is the negated most general unifier, so a multi-argument clobber needs
+ * no per-argument disequalities. Never shown to a host.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export interface Nogood {
+  /** The delete effect of a regressed instance. */
   readonly deleted: Fact;
+  /** The condition the plan still needed. */
   readonly needed: Fact;
 }
 
-/** The partial plan as a persistent cons list: prepending shares the whole tail. */
-interface PlanLink {
+/**
+ * The partial plan as a persistent cons list: prepending shares the whole tail.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export interface PlanLink {
   readonly schema: OperatorSchema;
   readonly next: PlanLink | undefined;
   readonly length: number;
@@ -162,8 +175,9 @@ interface PlanLink {
 
 // One node of the regressive A* search. `open` and `protected` hold conditions unsubstituted:
 // θ is applied at match/clobber time. `plan` is in execution order (regress prepends).
-// `nogoods` is always empty until Task 14 replaces the interim clobber check.
-interface SearchNode extends HeapKeyed {
+// `nogoods` are the pending ADR-0009 constraints, kept in walk order.
+/** @internal A node of the regressive A* search; exported for tests only. */
+export interface SearchNode extends HeapKeyed {
   readonly open: ReadonlyArray<Fact>;
   readonly protected: ReadonlyArray<Fact>;
   readonly theta: Substitution;
@@ -172,7 +186,8 @@ interface SearchNode extends HeapKeyed {
   readonly nogoods: ReadonlyArray<Nogood>;
 }
 
-interface Search {
+/** @internal The call-local search state; exported for tests only. */
+export interface Search {
   readonly heap: SearchHeap<SearchNode>;
   sequence: number;
   nodesExpanded: number;
@@ -184,6 +199,23 @@ interface Search {
   bestF: number;
 }
 
+/**
+ * A fresh search state whose diagnostics start at `goal`'s own conditions.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function newSearch(goal: Goal): Search {
+  return {
+    heap: new SearchHeap<SearchNode>(),
+    sequence: 0,
+    nodesExpanded: 0,
+    bestOpen: goal.conditions,
+    bestPlanLength: 0,
+    bestH: Number.POSITIVE_INFINITY,
+    bestF: Number.POSITIVE_INFINITY,
+  };
+}
+
 function planLength(plan: PlanLink | undefined): number {
   return plan?.length ?? 0;
 }
@@ -192,7 +224,13 @@ function evaluateCost(cost: ActionCost, theta: Substitution, initial: State): Co
   return cost.kind === "static" ? cost.cost : cost.evaluate(theta, initial);
 }
 
-function pushNode(
+/**
+ * Assigns the next sequence number and pushes the node; a node that is never pushed (pruned or
+ * violated) must therefore be rejected before this call.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function pushNode(
   search: Search,
   options: PlannerOptions,
   initial: State,
@@ -246,15 +284,7 @@ export function plan(
   }
 
   const tables = buildSelectionTables(initial, schemas);
-  const search: Search = {
-    heap: new SearchHeap<SearchNode>(),
-    sequence: 0,
-    nodesExpanded: 0,
-    bestOpen: goal.conditions,
-    bestPlanLength: 0,
-    bestH: Number.POSITIVE_INFINITY,
-    bestF: Number.POSITIVE_INFINITY,
-  };
+  const search = newSearch(goal);
   pushNode(search, options, initial, {
     open: goal.conditions,
     protected: [],
@@ -322,7 +352,8 @@ export function plan(
 
 // One node's expansion: select the tied-best open condition(s), then branch each on RESOLVE
 // (against the initial state) and REGRESS (through every schema), pushing every legal child.
-function expandNode(
+/** @internal Exported for tests only. */
+export function expandNode(
   node: SearchNode,
   initial: State,
   schemas: SchemaSet,
@@ -339,7 +370,8 @@ function expandNode(
 }
 
 // Move 1: RESOLVE against the initial state; the condition moves open to protected.
-function resolveMove(
+/** @internal Exported for tests only. */
+export function resolveMove(
   node: SearchNode,
   condition: Fact,
   openWithout: ReadonlyArray<Fact>,
@@ -348,13 +380,20 @@ function resolveMove(
   search: Search,
 ): void {
   for (const match of initial.matches(condition, node.theta, options.candidateOrdering)) {
+    // Rule 2: a resolve records no nogood of its own, so only the parent's are walked under the
+    // new substitution. A violated child is rejected before `pushNode` so it consumes no
+    // sequence number.
+    const pending = node.nogoods.length === 0
+      ? node.nogoods
+      : checkNogoods(node.nogoods, match.bindings);
+    if (pending === undefined) continue;
     pushNode(search, options, initial, {
       open: openWithout,
       protected: [...node.protected, condition],
       theta: match.bindings,
       plan: node.plan,
       g: node.g,
-      nogoods: [],
+      nogoods: pending,
     });
   }
 }
@@ -363,7 +402,8 @@ function resolveMove(
 // discharges every other open condition the same instance achieves; each discharge branch is
 // then clobber-checked against `(open - selected - discharged) ∪ protected` under that branch's
 // post-discharge substitution.
-function regressMove(
+/** @internal Exported for tests only. */
+export function regressMove(
   node: SearchNode,
   condition: Fact,
   openWithout: ReadonlyArray<Fact>,
@@ -390,14 +430,21 @@ function regressMove(
       ) {
         const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
 
-        // INTERIM clobber check (Task 13 only): prune the branch when any delete effect merely
-        // UNIFIES, under the post-discharge substitution, with a condition the plan still needs
-        // (`kept ∪ protected`). Conservative, and it loses plans. Task 14 replaces exactly this
-        // block with the ADR-0009 probe (identical prunes; merely-unifiable records a nogood)
-        // followed by the nogood check, and `nogoods` below starts carrying the pending list.
-        if (clobbersInterim(standardized.deleteList, kept, node.protected, branch.theta)) continue;
+        // Rule 1 (the clobber probe): each delete effect against `kept ∪ protected` under the
+        // post-discharge θ″. An identical pair prunes the branch; a merely unifiable one is
+        // recorded as a nogood instead, so the branch survives under a constraint (ADR-0009).
+        const recorded = probeClobbers(standardized.deleteList, kept, node.protected, branch.theta);
+        if (recorded === undefined) continue;
 
-        // The plan-length check (maxPlanLength) arrives in Task 15, after the nogood check.
+        // Rule 2 (the check): the parent's nogoods, then the new ones, under θ″ and before the
+        // plan-length check, so `planLengthBoundPruned` is never set for a branch a constraint
+        // already rules out. A violated child is not pushed and consumes no sequence number.
+        const pending = node.nogoods.length === 0 && recorded.length === 0
+          ? recorded
+          : checkNogoods([...node.nogoods, ...recorded], branch.theta);
+        if (pending === undefined) continue;
+
+        // The plan-length check (maxPlanLength) arrives in Task 15.
 
         pushNode(search, options, initial, {
           open: [...kept, ...standardized.preconditions],
@@ -405,28 +452,94 @@ function regressMove(
           theta: branch.theta,
           plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
           g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
-          nogoods: [],
+          nogoods: pending,
         });
       }
     }
   }
 }
 
-function clobbersInterim(
+/**
+ * The outcome of probing one delete effect against one needed condition under a substitution.
+ * The same probe answers recording (rule 1, with a branch's θ″) and checking (rule 2, with a
+ * child's θ against an existing nogood's two facts).
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export type ClobberProbe =
+  | { readonly kind: "noClobber" }
+  | { readonly kind: "prune" }
+  | { readonly kind: "constrain"; readonly nogood: Nogood };
+
+const NO_CLOBBER: ClobberProbe = Object.freeze({ kind: "noClobber" });
+const PRUNE: ClobberProbe = Object.freeze({ kind: "prune" });
+
+/**
+ * Probes `deleted` against `needed` under `theta`, discarding whatever substitution a successful
+ * unification yields: no unifier is `noClobber` (permanent, since θ only grows); a unifier that
+ * adds no binding means the facts are already identical, `prune`; otherwise they merely might
+ * become identical, so `constrain` carries the nogood. `unifyFacts` returns `theta` itself
+ * exactly when no binding was added, which makes the identical test a reference comparison.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function probeClobber(deleted: Fact, needed: Fact, theta: Substitution): ClobberProbe {
+  const unified = unifyFacts(deleted, needed, theta);
+  if (unified === undefined) return NO_CLOBBER;
+  if (unified === theta) return PRUNE;
+  return { kind: "constrain", nogood: { deleted, needed } };
+}
+
+// Rule 1 (recording): each delete effect against every condition the plan still depends on,
+// `kept` then `protected`, in delete-list order; that order is the push order and so load-bearing
+// for `nodesExpanded`. Any `prune` outcome prunes the whole branch (`undefined`).
+function probeClobbers(
   deletes: ReadonlyArray<Fact>,
   kept: ReadonlyArray<Fact>,
   protectedConditions: ReadonlyArray<Fact>,
   theta: Substitution,
-): boolean {
+): Nogood[] | undefined {
+  const nogoods: Nogood[] = [];
   for (const deleted of deletes) {
-    for (const needed of kept) {
-      if (unifyFacts(deleted, needed, theta) !== undefined) return true;
-    }
-    for (const needed of protectedConditions) {
-      if (unifyFacts(deleted, needed, theta) !== undefined) return true;
+    for (const group of [kept, protectedConditions]) {
+      for (const needed of group) {
+        const probe = probeClobber(deleted, needed, theta);
+        if (probe.kind === "prune") return undefined;
+        if (probe.kind === "constrain") nogoods.push(probe.nogood);
+      }
     }
   }
-  return false;
+  return nogoods;
+}
+
+/**
+ * Rule 2 (checking): walks `nogoods` in order under `theta`. A violated (identical) nogood makes
+ * the child unpushable, reported as `undefined`; a settled (no longer unifiable) one is dropped
+ * for good; the rest stay pending in walk order. The pending list keeps at most one nogood per
+ * equivalence class, where two are equivalent under θ when their deleted facts walk to identical
+ * terms and their needed facts do; the first in walk order wins.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function checkNogoods(
+  nogoods: Iterable<Nogood>,
+  theta: Substitution,
+): Nogood[] | undefined {
+  const pending: Nogood[] = [];
+  const seen = new Set<string>();
+  for (const nogood of nogoods) {
+    const probe = probeClobber(nogood.deleted, nogood.needed, theta);
+    if (probe.kind === "prune") return undefined;
+    if (probe.kind === "noClobber") continue;
+    const walked = JSON.stringify([
+      factKeyOf(theta.applyFact(nogood.deleted)),
+      factKeyOf(theta.applyFact(nogood.needed)),
+    ]);
+    if (seen.has(walked)) continue;
+    seen.add(walked);
+    pending.push(nogood);
+  }
+  return pending;
 }
 
 /**
@@ -630,7 +743,13 @@ export function selectConditions(
 // A solution node's empty open set proves every open condition was accounted for, not that every
 // parameter and fact of every regressed schema resolved to a constant. Checks run parameters,
 // preconditions, adds, then deletes, stopping at the first offender so the report is deterministic.
-function extractSolution(
+/**
+ * Extracts the ground plan from a solution node, or the first {@link UngroundedStep} (ADR-0005).
+ * A solution that reaches here carrying a pending nogood is an internal invariant break.
+ *
+ * @internal Exported for tests only.
+ */
+export function extractSolution(
   node: SearchNode,
   goal: Goal,
   initial: State,
@@ -669,6 +788,15 @@ function extractSolution(
     }
     total = total.add(cost);
     steps.push(step.value);
+  }
+  // Rule 4: a groundable solution carries no pending nogood. Every deleted fact is a step's
+  // (now proven ground) delete fact and every needed fact was resolved or discharged to a ground
+  // one, so a survivor means rule 2 let a violating child through: a defect, never a failure value.
+  // TypeScript has no debug builds, so this is an unconditional, O(1) invariant check.
+  if (node.nogoods.length > 0) {
+    throw new Error(
+      `Planner bug: a groundable solution carries ${node.nogoods.length} pending nogood(s)`,
+    );
   }
   return ok(Plan.create(steps, goal, total));
 }
