@@ -58,7 +58,7 @@ unaffected by construction (CI path filters).
   import (removed before commit) makes it fail naming the file and specifier; the release tool's
   four gates under `tools/release/` pass on Deno 2.9.8, and no workflow mentions 2.7.4.
 
-- [ ] **Task 2: Result, errors, and the term model**
+- [x] **Task 2: Result, errors, and the term model**
   In `src/unification/`: `Result<T, E>` with `ok`/`err`; the `TermError` class
   (`kind`, `message`, not extending `Error`); `Variable` (`create` → generation 0 only;
   `equals`; `toString()` as `?tree` / `?tree#17`); the `Constant` union of `StringConstant`,
