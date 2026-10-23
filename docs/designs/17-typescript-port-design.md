@@ -223,7 +223,11 @@ flows are new to this epic:
    `deno test --filter firewood` selects it and a failure names the case. Two meta-tests assert
    the corpus is non-empty and that every required area (`Bindings`, `Domains`, `Failures`,
    `Soundness`, `Validation`) contains at least one file.
-3. Each test: read file → `JSON.parse` → a hand-written decoder into typed DTOs that rejects
+3. Each test: read file → a small strict JSON reader (amended 2026-10-23 during implementation:
+   `JSON.parse` is last-wins on duplicate properties, turns `1e400` into `Infinity`, and rounds
+   integers past 2⁵³, while the Rust runner pins duplicate-property and out-of-range-number
+   rejection; the reader keeps number source text and rejects both) → a hand-written decoder into
+   typed DTOs that rejects
    unknown properties at every level and treats explicit `null` as omitted for optional fields →
    term-string parsing (recursive descent per `corpus/FORMAT.md`: flat terms, `?var`,
    lexical-shape constants with integers as `bigint`, position-carrying errors) → scenario

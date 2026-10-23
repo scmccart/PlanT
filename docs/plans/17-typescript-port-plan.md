@@ -237,7 +237,7 @@ unaffected by construction (CI path filters).
   no-throw property passes.
   Depends on: Task 14
 
-- [ ] **Task 16: Corpus term parser and scenario model**
+- [x] **Task 16: Corpus term parser and scenario model**
   In `tests/corpus/`: the recursive-descent term parser for the `corpus/FORMAT.md` grammar (flat
   terms only, `?var`, lexical-shape constants with integers as `bigint` and negatives, bare
   zero-arity functors with `f()` rejected, whitespace tolerance, position-carrying errors), the
