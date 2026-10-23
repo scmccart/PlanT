@@ -112,7 +112,7 @@ unaffected by construction (CI path filters).
   assertion over every successful case, and every fixture case passes.
   Depends on: Task 4
 
-- [ ] **Task 6: Renaming — standardize-apart with process-global freshness**
+- [x] **Task 6: Renaming — standardize-apart with process-global freshness**
   Implement `Renaming.fresh()` with `rename`/`applyTerm`/`applyFact`, the per-instance
   original-to-fresh cache keyed by variable key, generations minted from a module-level counter
   through the module-private `Variable` path, and re-renaming replacing the generation. Done:
