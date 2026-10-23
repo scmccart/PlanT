@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/17-typescript-port.md`](../epics/17-typescript-port.md)
 > **Design**: [`docs/designs/17-typescript-port-design.md`](../designs/17-typescript-port-design.md)
-> **Status**: Approved
+> **Status**: Implemented
 
 ---
 

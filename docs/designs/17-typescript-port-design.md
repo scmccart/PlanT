@@ -1,7 +1,7 @@
 # Epic 17 — TypeScript Port: Technical Design
 
 > **Epic**: [`docs/epics/17-typescript-port.md`](../epics/17-typescript-port.md)
-> **Status**: Approved
+> **Status**: Implemented
 > **Date**: 2026-10-22
 
 ---

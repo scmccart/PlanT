@@ -1,6 +1,6 @@
 # Epic 17 — TypeScript Port
 
-> **Status**: Approved
+> **Status**: Implemented
 
 Ports the PlanT library to TypeScript: the unification engine, fact store, operator schemas and
 goals, regressive planner, and plan values land in the `typescript/` Deno project bootstrapped by
