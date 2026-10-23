@@ -121,7 +121,7 @@ unaffected by construction (CI path filters).
   unaffected), and many instances created in a loop yield pairwise-distinct generations.
   Depends on: Task 5
 
-- [ ] **Task 7: Unification property laws and the layer barrel**
+- [x] **Task 7: Unification property laws and the layer barrel**
   Add the `fast-check` suite under `tests/unification/`: MGU idempotence, apply-mgu-equalises,
   unify symmetry up to renaming, and most-generality probes, each with at least two generators
   (ground-heavy and variable-heavy with shared variables). Replace the placeholder
