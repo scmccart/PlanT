@@ -178,7 +178,7 @@ unaffected by construction (CI path filters).
   short-circuit — and the layering test is extended to assert the goal/schema peer rule.
   Depends on: Task 8
 
-- [ ] **Task 12: Plan values — steps, plans, simulate, validate**
+- [x] **Task 12: Plan values — steps, plans, simulate, validate**
   Implement `PlanStep` (ground by type), `Plan` (`steps`, `goal`, `totalCost`, `isEmpty`,
   `toString()` as `GetAxe → ChopLog(oak3)` / `∅ (goal already satisfied)`),
   `simulate(initial): Result<SimulationTrace, SimulationFailure>` (fold of `State.apply`,
