@@ -74,7 +74,7 @@ unaffected by construction (CI path filters).
   `<`.
   Depends on: Task 1
 
-- [ ] **Task 3: Facts — flat compounds, GroundFact, and the canonical order**
+- [x] **Task 3: Facts — flat compounds, GroundFact, and the canonical order**
   Implement `Fact` (`functor`, `args: ReadonlyArray<Term>`, `arity`, cached `isGround`,
   `Fact.create`, `toGround(): GroundFact | undefined`) and the separate constants-only
   `GroundFact` (`GroundFact.create`, `toFact()`), with `equals` deciding by functor and
