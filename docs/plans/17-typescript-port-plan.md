@@ -144,7 +144,7 @@ unaffected by construction (CI path filters).
   rejecting mutation.
   Depends on: Task 5
 
-- [ ] **Task 9: Costs and operator schemas**
+- [x] **Task 9: Costs and operator schemas**
   In `src/planner/`: `Cost` (`create` rejecting NaN/∞/negative, `ZERO`, `add` with the
   overflow-to-infinity `Planner bug:` throw, `compare`, `equals`, `toString()` via
   `renderDouble`), `CostError`, the `ActionCost` union with `ActionCost.static`/`computed` and
