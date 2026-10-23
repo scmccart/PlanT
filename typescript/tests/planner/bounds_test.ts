@@ -7,16 +7,9 @@ import { plan, type PlanningFailure, type PlanningOutcome } from "../../src/plan
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
 import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
-import { Constant, type Term, Variable } from "../../src/unification/term.ts";
+import { Variable } from "../../src/unification/term.ts";
+import { c, fact, unwrap, v } from "../helpers.ts";
 
-function unwrap<T, E extends { toString(): string }>(r: Result<T, E>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error}`);
-  return r.value;
-}
-const c = (s: string) => unwrap(Constant.string(s));
-const v = (name: string) => unwrap(Variable.create(name));
-const fact = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const schema = (

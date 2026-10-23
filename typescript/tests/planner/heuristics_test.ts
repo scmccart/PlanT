@@ -2,16 +2,11 @@ import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
 import { unsatisfiedConditionCount } from "../../src/planner/heuristics.ts";
 import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term, Variable } from "../../src/unification/term.ts";
+import { type Term, Variable } from "../../src/unification/term.ts";
 import { unifyTerms } from "../../src/unification/unify.ts";
+import { c, unwrap } from "../helpers.ts";
 
-function unwrap<T, E extends { message: string }>(r: Result<T, E>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
-const c = (s: string) => unwrap(Constant.string(s));
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));

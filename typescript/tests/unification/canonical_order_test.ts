@@ -1,22 +1,10 @@
 import assert from "node:assert/strict";
 import { compareCanonical, Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
-import {
-  Constant,
-  mintVariable as mint,
-  type Term,
-  TermError,
-  Variable,
-} from "../../src/unification/term.ts";
+import { Constant, mintVariable as mint } from "../../src/unification/term.ts";
+import { fact, unwrap, v } from "../helpers.ts";
 
-function unwrap<T>(r: Result<T, TermError>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const str = (s: string) => unwrap(Constant.string(s));
 const dbl = (d: number) => unwrap(Constant.double(d));
-const v = (n: string) => unwrap(Variable.create(n));
-const fact = (f: string, ...args: Term[]) => unwrap(Fact.create(f, args));
 
 const sign = (n: number) => Math.sign(n);
 function less(a: Fact | GroundFact, b: Fact | GroundFact) {

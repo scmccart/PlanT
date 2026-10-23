@@ -4,18 +4,13 @@ import { Cost } from "../../src/planner/cost.ts";
 import { Goal } from "../../src/planner/goal.ts";
 import { Plan, PlanStep, type PlanValidity } from "../../src/planner/plan.ts";
 import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { Constant, type Term, Variable } from "../../src/unification/term.ts";
+import { c, unwrap } from "../helpers.ts";
 
-function unwrap<T, E extends { message: string }>(r: Result<T, E>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const cost = (n: number) => unwrap(Cost.create(n));
-const c = (s: string) => unwrap(Constant.string(s));
 
 const axeAvailable = gfact("axeAvailable");
 const hasAxe = gfact("hasAxe");

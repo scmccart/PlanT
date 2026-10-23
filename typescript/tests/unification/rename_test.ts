@@ -1,24 +1,11 @@
 import assert from "node:assert/strict";
-import { Fact } from "../../src/unification/fact.ts";
 import { Renaming } from "../../src/unification/rename.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import {
-  Constant,
-  mintVariable,
-  type Term,
-  type TermError,
-  Variable,
-} from "../../src/unification/term.ts";
+import { Constant, mintVariable, Variable } from "../../src/unification/term.ts";
 import { unifyFacts } from "../../src/unification/unify.ts";
+import { fact, unwrap, v } from "../helpers.ts";
 
-function unwrap<T>(r: Result<T, TermError>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const str = (s: string) => unwrap(Constant.string(s));
-const v = (n: string) => unwrap(Variable.create(n));
-const fact = (f: string, ...args: Term[]) => unwrap(Fact.create(f, args));
 
 Deno.test("renaming the same variable twice through one instance gives the same fresh variable", () => {
   const renaming = Renaming.fresh();

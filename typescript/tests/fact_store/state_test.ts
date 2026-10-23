@@ -3,20 +3,14 @@ import { QueryMatch, State } from "../../src/fact_store/mod.ts";
 import { bucketsOfState } from "../../src/fact_store/state.ts";
 import type { CandidateOrdering } from "../../src/fact_store/ordering.ts";
 import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term, type TermError, Variable } from "../../src/unification/term.ts";
+import { Constant, type Term } from "../../src/unification/term.ts";
 import { unifyFacts } from "../../src/unification/unify.ts";
+import { c, unwrap, v } from "../helpers.ts";
 
-function unwrap<T>(r: Result<T, TermError>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const v = (n: string) => unwrap(Variable.create(n));
-const c = (s: string) => unwrap(Constant.string(s));
 const E = Substitution.EMPTY;
 
 const byText = (a: GroundFact, b: GroundFact) => a.toString().localeCompare(b.toString());

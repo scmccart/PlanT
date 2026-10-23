@@ -15,18 +15,10 @@ import {
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
 import { compareCanonical, Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term, Variable } from "../../src/unification/term.ts";
+import { Variable } from "../../src/unification/term.ts";
 
-function unwrap<T, E extends { toString(): string }>(r: Result<T, E>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error}`);
-  return r.value;
-}
-const c = (s: string) => unwrap(Constant.string(s));
-const v = (name: string) => unwrap(Variable.create(name));
 const cost = (n: number) => unwrap(Cost.create(n));
-const fact = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map(c)));
 
@@ -374,6 +366,7 @@ function discharges(spec: SchemaSpec, open: Fact[], selected: Fact, theta = Subs
   return enumerateDischarges(order, standardized, thetaPrime, openWithout);
 }
 import { unifyFacts } from "../../src/unification/unify.ts";
+import { c, fact, unwrap, v } from "../helpers.ts";
 const unifyOrUndefined = unifyFacts;
 
 const makeSpec: SchemaSpec = {

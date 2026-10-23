@@ -1,15 +1,9 @@
 import assert from "node:assert/strict";
 import { Fact, factKeyOf, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
-import { Constant, type Term, TermError, Variable } from "../../src/unification/term.ts";
+import { Constant, type Term } from "../../src/unification/term.ts";
+import { fact, unwrap, v } from "../helpers.ts";
 
-function unwrap<T>(r: Result<T, TermError>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const str = (s: string) => unwrap(Constant.string(s));
-const v = (n: string) => unwrap(Variable.create(n));
-const fact = (f: string, ...args: Term[]) => unwrap(Fact.create(f, args));
 const ground = (f: string, ...args: Constant[]) => unwrap(GroundFact.create(f, args));
 
 Deno.test("Fact.create rejects empty and blank functors", () => {

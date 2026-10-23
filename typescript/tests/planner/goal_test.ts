@@ -2,19 +2,13 @@ import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
 import { Goal } from "../../src/planner/goal.ts";
 import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term, type TermError, Variable } from "../../src/unification/term.ts";
+import { Constant, type Term } from "../../src/unification/term.ts";
+import { c, unwrap, v } from "../helpers.ts";
 
-function unwrap<T>(r: Result<T, TermError>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const v = (n: string) => unwrap(Variable.create(n));
-const c = (s: string) => unwrap(Constant.string(s));
 const E = Substitution.EMPTY;
 
 Deno.test("ground goal with every condition present is satisfied with empty bindings", () => {

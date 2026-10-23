@@ -8,8 +8,7 @@ import { plan } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
 import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
-import { Constant, type Term, Variable } from "../../src/unification/term.ts";
+import { c, fact, unwrap, v } from "../helpers.ts";
 
 // The no-throw promise: no caller-constructible input drives `plan`, `Plan.simulate`, or
 // `Plan.validate` into a throw. The domain is built from four fixed blueprint schemas that each
@@ -18,13 +17,6 @@ import { Constant, type Term, Variable } from "../../src/unification/term.ts";
 // with `visited(?somewhere)` it reaches an unground solution, exercising extraction's failure
 // path. Computed host costs and cost sums near the float limit are outside this property.
 
-function unwrap<T, E extends { toString(): string }>(r: Result<T, E>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error}`);
-  return r.value;
-}
-const c = (s: string) => unwrap(Constant.string(s));
-const v = (name: string) => unwrap(Variable.create(name));
-const fact = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const gfact = (functor: string, ...args: string[]) =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const one = ActionCost.static(unwrap(Cost.create(1)));

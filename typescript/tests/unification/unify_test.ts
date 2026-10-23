@@ -1,17 +1,11 @@
 import assert from "node:assert/strict";
 import { Fact } from "../../src/unification/fact.ts";
-import type { Result } from "../../src/unification/result.ts";
 import { bind, Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term, type TermError, Variable } from "../../src/unification/term.ts";
+import { Constant, type Term, Variable } from "../../src/unification/term.ts";
 import { unifyFacts, unifyTerms } from "../../src/unification/unify.ts";
+import { fact, unwrap, v } from "../helpers.ts";
 
-function unwrap<T>(r: Result<T, TermError>): T {
-  if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
-  return r.value;
-}
 const str = (s: string) => unwrap(Constant.string(s));
-const v = (n: string) => unwrap(Variable.create(n));
-const fact = (f: string, ...args: Term[]) => unwrap(Fact.create(f, args));
 const E = Substitution.EMPTY;
 const [oak3, birch7, axe1, shed, agent] = ["oak3", "birch7", "axe1", "shed", "agent"].map(str);
 const [x, y, z, tree, who, item] = ["x", "y", "z", "tree", "who", "item"].map(v);
