@@ -1,0 +1,257 @@
+// Public-surface audit for epic 17 (docs/designs/17-typescript-port-design.md, "Key Types and
+// Interfaces"): the three namespaces export exactly the design's runtime values, and every public
+// class freezes its instances. Types and interfaces have no runtime presence, so only values are
+// listed; the type-only exports (Result, Term, CandidateOrdering, ...) are checked by `deno check`.
+//
+// Parity with the Rust crates' lib.rs exports, with every allowed divergence cited:
+//
+//   Rust export                        TypeScript                         Design citation
+//   ---------------------------------  ---------------------------------  -------------------------
+//   plant-unification
+//   Constant, Term, Variable           same (Constant: union + factories) Key Types, unification
+//   FiniteDouble, Symbol               not exported: the validation     "Constant" row (Rust's
+//                                      lives in Constant.double/string    FiniteDouble) and the
+//                                                                         Fact/Variable rows
+//   TermError, Fact, GroundFact,       same
+//   Substitution, Renaming
+//   fmt_double                         renderDouble                      "renderDouble" row
+//   unify_terms, unify_facts           unifyTerms, unifyFacts            "unifyTerms" row
+//   (none)                             Result, ok, err                   "Result" row: defined here
+//                                                                         because Rust has std's
+//   (none)                             compareCodePoints,                "compareCodePoints" row:
+//                                      compareCanonical                   exported for the corpus
+//                                                                         runner
+//   unsatisfied_condition_count        unsatisfiedConditionCount         "PlanningHeuristic" row:
+//   (heuristics.rs, a pub mod fn)                                        the default heuristic
+//   (none)                             isConstant, isVariable            "Term" row: type guards
+//   plant-fact-store
+//   State, QueryMatch,                 same
+//   CandidateOrdering
+//   plant-planner
+//   Cost, CostError, ActionCost,       same
+//   OperatorSchema, SchemaShapeError,
+//   SchemaSet, SchemaValidationError,
+//   SchemaValidationErrors,
+//   SchemaValidationErrorKind, Goal,
+//   PlanningHeuristic, Plan,
+//   PlanStep, PlanValidity,
+//   SimulationTrace,
+//   SimulationFailure,
+//   PlanningDiagnostics,
+//   PlanningFailureKind,
+//   UngroundedStep, PlanningSuccess,
+//   PlanningFailure, plan,
+//   PlannerOptions
+//   Clock, SystemClock                 Clock only (type alias; default   "Clock" row
+//                                      is performance.now)
+//   CancellationToken                  CancellationSignal (structural    "cancellation" row and
+//                                      interface; pass an AbortSignal)   its 2026-10-23 amendment
+//   (none: rejected by u64/usize)      PlannerOptionsError               "PlannerOptionsError" row
+//   (none: Rust returns the enum)      PlanningOutcome                   "PlanningSuccess /
+//                                                                         PlanningFailure" row
+//   (none)                             BoundOption, ConstantFactories,   supporting types of the
+//                                      OperatorSchemaOptions,             rows above
+//                                      PlanStepOptions,
+//                                      PlannerOptionsInit, TermErrorKind,
+//                                      Ok, Err
+
+import assert from "node:assert/strict";
+import * as root from "../src/mod.ts";
+import type { Result } from "../src/unification/result.ts";
+
+const { unification, factStore, planner } = root;
+
+function sorted(names: string[]): string[] {
+  return [...names].sort();
+}
+
+Deno.test("the package root exports exactly the three layer namespaces", () => {
+  assert.deepEqual(sorted(Object.keys(root)), ["factStore", "planner", "unification"]);
+});
+
+Deno.test("unification exports exactly the design's runtime values", () => {
+  assert.deepEqual(
+    sorted(Object.keys(unification)),
+    sorted([
+      "BoolConstant",
+      "Constant",
+      "DoubleConstant",
+      "Fact",
+      "GroundFact",
+      "LongConstant",
+      "Renaming",
+      "StringConstant",
+      "Substitution",
+      "TermError",
+      "Variable",
+      "compareCanonical",
+      "compareCodePoints",
+      "err",
+      "isConstant",
+      "isVariable",
+      "ok",
+      "renderDouble",
+      "unifyFacts",
+      "unifyTerms",
+    ]),
+  );
+});
+
+Deno.test("factStore exports exactly the design's runtime values", () => {
+  assert.deepEqual(sorted(Object.keys(factStore)), ["QueryMatch", "State"]);
+});
+
+Deno.test("planner exports exactly the design's runtime values", () => {
+  assert.deepEqual(
+    sorted(Object.keys(planner)),
+    sorted([
+      "ActionCost",
+      "Cost",
+      "CostError",
+      "Goal",
+      "OperatorSchema",
+      "Plan",
+      "PlanStep",
+      "PlannerOptions",
+      "PlannerOptionsError",
+      "PlanningDiagnostics",
+      "PlanningFailure",
+      "PlanningSuccess",
+      "SchemaSet",
+      "SchemaShapeError",
+      "SchemaValidationError",
+      "SchemaValidationErrors",
+      "SimulationFailure",
+      "SimulationTrace",
+      "UngroundedStep",
+      "plan",
+      "unsatisfiedConditionCount",
+    ]),
+  );
+});
+
+function must<T, E>(result: Result<T, E>): T {
+  if (!result.ok) throw new Error(`unexpected error: ${String(result.error)}`);
+  return result.value;
+}
+
+Deno.test("every public class freezes its instances (and the arrays they hold)", () => {
+  const { Constant, Fact, GroundFact, Renaming, Variable, unifyTerms } = unification;
+  const { Cost, Goal, OperatorSchema, SchemaSet } = planner;
+
+  const x = must(Variable.create("?x"));
+  const one = must(Constant.string("one"));
+  const fact = must(Fact.create("p", [x, one]));
+  const groundFact = must(GroundFact.create("p", [one]));
+  const theta = unifyTerms(x, one, unification.Substitution.EMPTY);
+  assert.ok(theta !== undefined);
+  const state = factStore.State.fromFacts([groundFact]);
+  const [queryMatch] = state.matches(must(Fact.create("p", [x])), unification.Substitution.EMPTY);
+  assert.ok(queryMatch !== undefined);
+
+  const cost = must(Cost.create(1));
+  const goal = Goal.of([must(Fact.create("q", []))]);
+  const schema = must(OperatorSchema.create({
+    name: "Make",
+    parameters: [x],
+    preconditions: [must(Fact.create("p", [x]))],
+    deleteList: [must(Fact.create("p", [x]))],
+    addList: [must(Fact.create("q", []))],
+    cost: planner.ActionCost.static(cost),
+  }));
+  const schemas = must(SchemaSet.create([schema]));
+  const badSchemas = SchemaSet.create([
+    must(OperatorSchema.create({ name: "Bad", parameters: [x] })),
+  ]);
+  assert.ok(!badSchemas.ok);
+
+  const outcome = planner.plan(state, schemas, goal);
+  assert.equal(outcome.kind, "success");
+  if (outcome.kind !== "success") return;
+  const trace = must(outcome.plan.simulate(state));
+  const failingPlan = planner.Plan.create(
+    [must(planner.PlanStep.create({
+      schemaName: "Needs",
+      preconditions: [groundFact],
+      cost,
+    }))],
+    goal,
+    cost,
+  );
+  const failure = failingPlan.simulate(factStore.State.empty());
+  assert.ok(!failure.ok);
+  const validity = failingPlan.validate(factStore.State.empty());
+  assert.equal(validity.kind, "preconditionsNotMet");
+  if (validity.kind !== "preconditionsNotMet") return;
+
+  const badOptions = planner.PlannerOptions.create({ maxIterations: -1 });
+  assert.ok(!badOptions.ok);
+
+  const termError = Constant.string("");
+  assert.ok(!termError.ok);
+  const costError = Cost.create(-1);
+  assert.ok(!costError.ok);
+  const shapeError = OperatorSchema.create({ name: "" });
+  assert.ok(!shapeError.ok);
+
+  const instances: Array<[string, object]> = [
+    ["Variable", x],
+    ["StringConstant", one],
+    ["LongConstant", Constant.long(1n)],
+    ["DoubleConstant", must(Constant.double(1.5))],
+    ["BoolConstant", Constant.bool(true)],
+    ["Fact", fact],
+    ["GroundFact", groundFact],
+    ["Substitution", theta],
+    ["Renaming", Renaming.fresh()],
+    ["TermError", termError.error],
+    ["State", state],
+    ["QueryMatch", queryMatch],
+    ["Cost", cost],
+    ["CostError", costError.error],
+    ["OperatorSchema", schema],
+    ["SchemaShapeError", shapeError.error],
+    ["SchemaSet", schemas],
+    ["SchemaValidationErrors", badSchemas.error],
+    ["SchemaValidationError", badSchemas.error.errors[0]],
+    ["Goal", goal],
+    ["PlannerOptions", planner.PlannerOptions.DEFAULT],
+    ["PlannerOptionsError", badOptions.error],
+    ["PlanStep", outcome.plan.steps[0]],
+    ["Plan", outcome.plan],
+    ["SimulationTrace", trace],
+    ["SimulationFailure", failure.error],
+    ["PlanningDiagnostics", outcome.diagnostics],
+    ["PlanningSuccess", outcome],
+    ["PlanningFailure", new planner.PlanningFailure("searchExhausted", outcome.diagnostics)],
+    ["UngroundedStep", new planner.UngroundedStep("Explore", "?to")],
+  ];
+  for (const [label, instance] of instances) {
+    assert.ok(Object.isFrozen(instance), `${label} instance is not frozen`);
+  }
+
+  const arrays: Array<[string, ReadonlyArray<unknown>]> = [
+    ["Fact.args", fact.args],
+    ["GroundFact.args", groundFact.args],
+    ["OperatorSchema.parameters", schema.parameters],
+    ["OperatorSchema.preconditions", schema.preconditions],
+    ["OperatorSchema.addList", schema.addList],
+    ["OperatorSchema.deleteList", schema.deleteList],
+    ["PlanStep.arguments", outcome.plan.steps[0].arguments],
+    ["PlanStep.preconditions", outcome.plan.steps[0].preconditions],
+    ["PlanStep.addList", outcome.plan.steps[0].addList],
+    ["PlanStep.deleteList", outcome.plan.steps[0].deleteList],
+    ["PlanValidity.missing", validity.missing],
+    ["SimulationFailure.missingPreconditions", failure.error.missingPreconditions],
+    ["SimulationFailure.statesBeforeFailure", failure.error.statesBeforeFailure],
+    ["SchemaSet.schemas", schemas.schemas],
+    ["SchemaValidationErrors.errors", badSchemas.error.errors],
+    ["Goal.conditions", goal.conditions],
+    ["Plan.steps", outcome.plan.steps],
+    ["SimulationTrace.states", trace.states],
+    ["PlanningDiagnostics.closestGoalSet", outcome.diagnostics.closestGoalSet],
+  ];
+  for (const [label, array] of arrays) {
+    assert.ok(Object.isFrozen(array), `${label} is not frozen`);
+  }
+});

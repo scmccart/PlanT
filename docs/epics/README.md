@@ -7,7 +7,8 @@ GraphPlan/forward-search framing was dropped along with its multi-language scope
 Rust ports) in the docs-first restart. Epics 01–09 delivered the .NET implementation of that
 restart. Epic 10 deliberately reinstates multi-language scope — recorded in
 [ADR-0004](../adr/0004-multi-language-implementations-in-one-repository.md) — bootstrapping Rust
-and TypeScript skeletons in the same repository; the ports themselves arrive as future epics.
+and TypeScript skeletons in the same repository; the ports themselves arrived as later epics
+(Rust in epic 11, TypeScript in epic 17).
 
 Epics are ordered by dependency and sized so that one epic fits a single design or planning
 session: each file is self-contained, states its dependencies in its intro, and uses the

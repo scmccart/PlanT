@@ -1,14 +1,14 @@
 # PlanT (TypeScript / Deno)
 
-This is the TypeScript port skeleton for PlanT, mirroring the layering contract of the .NET
-implementation (`dotnet/`) and the Rust port (`rust/`): the unification engine has no
-dependencies, the fact store depends only on it, and the planner depends on both. See the
+This is the TypeScript implementation of PlanT: a lifted backward (regressive) A* planner over a
+Prolog-style fact store, complete for the shared design's current scope (epic 17). It mirrors the
+layering contract of the .NET implementation (`dotnet/`) and the Rust port (`rust/`): the
+unification engine has no dependencies, the fact store depends only on it, and the planner depends
+on both. It has **zero runtime dependencies** and passes the shared scenario corpus. See the
 repository root [CLAUDE.md](../CLAUDE.md) and [docs/designs/planner.md](../docs/designs/planner.md)
-for the authoritative design.
-
-Currently this tree contains only placeholder modules — the port itself lands as future epics. The
-package is published anyway, so the distribution channel is proven before there is anything to
-ship through it; the shape of `src/mod.ts` may still be revised while the version is below 1.0.
+for the authoritative design, and
+[TypeScript Idioms for Immutable-Value Libraries](../docs/reference/typescript-immutable-value-libraries.md)
+for how the design is expressed in TypeScript.
 
 ## Install
 
@@ -39,11 +39,109 @@ test installs the tarball into a bare project and type-checks a consumer with
 `--module nodenext --moduleResolution nodenext` on every release, so that combination is the one
 known to work.
 
-Import the three layers as namespaces:
+## Quick start
+
+The package exports three namespaces — `unification`, `factStore`, and `planner`. Values are built
+through validated factories that return a `Result` (`{ ok: true, value }` or `{ ok: false, error }`)
+instead of throwing; the `must` helper below unwraps one for a script whose inputs are known good.
+Planning itself never throws: `plan` returns an outcome you `switch` over.
 
 ```ts
 import { factStore, planner, unification } from "@scmccart/plant";
+
+const { Constant, Fact, GroundFact, Variable } = unification;
+const { State } = factStore;
+const { ActionCost, Cost, Goal, OperatorSchema, SchemaSet, plan } = planner;
+
+// Unwrap a Result, failing loudly; fine for a script, handle `error` in a real host.
+function must<T, E>(result: unification.Result<T, E>): T {
+  if (!result.ok) throw new Error(String(result.error));
+  return result.value;
+}
+
+const name = (text: string) => must(Constant.string(text));
+const variable = (text: string) => must(Variable.create(text));
+const fact = (functor: string, ...args: unification.Term[]) => must(Fact.create(functor, args));
+const ground = (functor: string, ...args: string[]) =>
+  must(GroundFact.create(functor, args.map(name)));
+const cost = (value: number) => ActionCost.static(must(Cost.create(value)));
+
+// The initial state: two mature trees and an axe lying around.
+const initial = State.fromFacts([
+  ground("mature", "oak3"),
+  ground("mature", "birch7"),
+  ground("axeAvailable"),
+]);
+
+// Three operator schemas; `?tree` and `?log` are parameters bound by the preconditions.
+const tree = variable("?tree");
+const log = variable("?log");
+const schemas = must(SchemaSet.create([
+  must(OperatorSchema.create({
+    name: "GetAxe",
+    preconditions: [fact("axeAvailable")],
+    addList: [fact("hasAxe")],
+    cost: cost(2),
+  })),
+  must(OperatorSchema.create({
+    name: "ChopLog",
+    parameters: [tree],
+    preconditions: [fact("mature", tree), fact("hasAxe")],
+    addList: [fact("log", tree), fact("felled", tree)],
+    deleteList: [fact("mature", tree)],
+    cost: cost(4),
+  })),
+  must(OperatorSchema.create({
+    name: "MakeFirewood",
+    parameters: [log],
+    preconditions: [fact("log", log)],
+    addList: [fact("hasFirewood")],
+    cost: cost(1),
+  })),
+]));
+
+const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]));
+
+switch (outcome.kind) {
+  case "success": {
+    console.log(`Plan (cost ${outcome.plan.totalCost}):`);
+    for (const step of outcome.plan.steps) console.log(`  ${step}`);
+    console.log(`Nodes expanded: ${outcome.diagnostics.nodesExpanded}`);
+    break;
+  }
+  case "failure": {
+    switch (outcome.failureKind) {
+      case "searchExhausted":
+        console.log("No plan exists for this goal.");
+        break;
+      case "iterationLimitReached":
+      case "timeoutReached":
+      case "cancelled":
+        console.log(`Search stopped early: ${outcome.failureKind}`);
+        break;
+      case "ungroundPlanStep":
+        console.log(`A plan step could not be grounded: ${outcome.ungrounded}`);
+        break;
+    }
+    break;
+  }
+}
 ```
+
+This prints a three-step, cost-7 plan (the two `ChopLog` choices cost the same, so the tree
+chosen may be either `oak3` or `birch7`):
+
+```
+Plan (cost 7):
+  GetAxe
+  ChopLog(oak3)
+  MakeFirewood(oak3)
+Nodes expanded: 6
+```
+
+Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.create({ maxIterations,
+timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
+`PlanningFailure` value carrying diagnostics, never an exception.
 
 ## Versioning
 
@@ -71,8 +169,8 @@ Pinned Deno version: **2.9.8** (matches `deno-version` in
 Run from this directory (`typescript/`):
 
 ```bash
-deno check
-deno test
+deno task check
+deno task test
 deno fmt --check
 deno lint
 deno run -A build_npm.ts

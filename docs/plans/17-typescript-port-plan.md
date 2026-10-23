@@ -269,7 +269,7 @@ unaffected by construction (CI path filters).
   the full `deno task test` run completes inside the CI job's normal duration.
   Depends on: Task 15, Task 16
 
-- [ ] **Task 18: Idioms reference, package quick start, surface audit, and repo docs**
+- [x] **Task 18: Idioms reference, package quick start, surface audit, and repo docs**
   Write `docs/reference/typescript-immutable-value-libraries.md` covering the topics the design
   lists. Replace the placeholder paragraph in `typescript/README.md` with a quick start that
   builds the firewood domain from install to a printed plan and a `switch` over the outcome, and
