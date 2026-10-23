@@ -191,6 +191,8 @@ export interface Search {
   readonly heap: SearchHeap<SearchNode>;
   sequence: number;
   nodesExpanded: number;
+  // Sticky: set when `maxPlanLength` cuts any branch, so exhaustion can be read as a cap artifact.
+  planLengthBoundPruned: boolean;
   // The best node seen across every node ever pushed, root included, so a bound trip still
   // reports how close the search got.
   bestOpen: ReadonlyArray<Fact>;
@@ -209,6 +211,7 @@ export function newSearch(goal: Goal): Search {
     heap: new SearchHeap<SearchNode>(),
     sequence: 0,
     nodesExpanded: 0,
+    planLengthBoundPruned: false,
     bestOpen: goal.conditions,
     bestPlanLength: 0,
     bestH: Number.POSITIVE_INFINITY,
@@ -248,6 +251,13 @@ export function pushNode(
   search.heap.push({ ...parts, f, sequence });
 }
 
+// Milliseconds since `start` on the call's clock, saturating at zero like Rust's
+// `Instant::duration_since`: a host clock that runs backwards or returns NaN reads as no time.
+function elapsedSince(options: PlannerOptions, start: number): number {
+  const elapsed = options.clock() - start;
+  return elapsed > 0 ? elapsed : 0;
+}
+
 function diagnosticsOf(
   search: Search,
   options: PlannerOptions,
@@ -255,10 +265,10 @@ function diagnosticsOf(
 ): PlanningDiagnostics {
   return new PlanningDiagnostics(
     search.nodesExpanded,
-    options.clock() - start,
+    elapsedSince(options, start),
     [...search.bestOpen].sort(compareCanonical),
     search.bestPlanLength,
-    false,
+    search.planLengthBoundPruned,
   );
 }
 
@@ -279,7 +289,7 @@ export function plan(
   if (goal.isSatisfiedBy(initial) !== undefined) {
     return new PlanningSuccess(
       Plan.create([], goal, Cost.ZERO),
-      new PlanningDiagnostics(0, options.clock() - start, [], 0, false),
+      new PlanningDiagnostics(0, elapsedSince(options, start), [], 0, false),
     );
   }
 
@@ -298,10 +308,17 @@ export function plan(
   let firstUngrounded: { step: UngroundedStep; planLength: number } | undefined;
 
   for (;;) {
-    // Bound checkpoint. Task 15 adds cancellation (before) and timeout (after) around this one,
-    // in the pinned order cancellation, iterations, timeout.
+    // Bound checkpoint (ADR-0002), pinned order: cancellation, iterations, timeout, exhaustion
+    // (handled below when the open list is empty). The signal is only polled, never listened to
+    // and its reason never read; the clock is consulted here only when a timeout is set.
+    if (options.signal?.aborted) {
+      return new PlanningFailure("cancelled", diagnosticsOf(search, options, start));
+    }
     if (options.maxIterations !== undefined && search.nodesExpanded >= options.maxIterations) {
       return new PlanningFailure("iterationLimitReached", diagnosticsOf(search, options, start));
+    }
+    if (options.timeoutMs !== undefined && elapsedSince(options, start) >= options.timeoutMs) {
+      return new PlanningFailure("timeoutReached", diagnosticsOf(search, options, start));
     }
 
     if (search.heap.size === 0) {
@@ -333,10 +350,10 @@ export function plan(
           solution.value,
           new PlanningDiagnostics(
             search.nodesExpanded,
-            options.clock() - start,
+            elapsedSince(options, start),
             [],
             planLength(node.plan),
-            false,
+            search.planLengthBoundPruned,
           ),
         );
       }
@@ -444,7 +461,15 @@ export function regressMove(
           : checkNogoods([...node.nogoods, ...recorded], branch.theta);
         if (pending === undefined) continue;
 
-        // The plan-length check (maxPlanLength) arrives in Task 15.
+        // maxPlanLength prunes the branch rather than aborting the call: a plan of exactly the cap
+        // is legal, so the check is on the length the child WOULD have. It follows the nogood
+        // check, so the flag is set only for a branch that was otherwise valid.
+        if (
+          options.maxPlanLength !== undefined && planLength(node.plan) + 1 > options.maxPlanLength
+        ) {
+          search.planLengthBoundPruned = true;
+          continue;
+        }
 
         pushNode(search, options, initial, {
           open: [...kept, ...standardized.preconditions],

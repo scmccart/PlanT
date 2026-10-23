@@ -222,7 +222,7 @@ unaffected by construction (CI path filters).
   the same nodes in the same order as before this task.
   Depends on: Task 13
 
-- [ ] **Task 15: Performance controls, diagnostics, and the no-throw property**
+- [x] **Task 15: Performance controls, diagnostics, and the no-throw property**
   Complete the ADR-0002 surface: `timeoutMs` read through the clock only when set,
   `signal.aborted` polled at the checkpoint producing `"cancelled"`, `maxPlanLength` as a regress
   prune (`plan.length + 1 > max`) setting the sticky `planLengthBoundPruned` flag, the pinned

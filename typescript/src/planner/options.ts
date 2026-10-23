@@ -8,6 +8,20 @@ import { type PlanningHeuristic, unsatisfiedConditionCount } from "./heuristics.
  */
 export type Clock = () => number;
 
+/**
+ * The part of the platform's `AbortSignal` the planner reads: whether it has been aborted. Any
+ * `AbortSignal` satisfies it. Declared structurally so the published package type-checks without
+ * the DOM or Node type libraries; the planner only polls `aborted`, never listens for events and
+ * never reads the signal's reason.
+ */
+export interface CancellationSignal {
+  /** Whether cancellation has been requested. */
+  readonly aborted: boolean;
+}
+
+// The platform monotonic clock, typed structurally for the same reason as `CancellationSignal`.
+declare const performance: { now(): number };
+
 /** Which bound option {@link PlannerOptionsError} is about. */
 export type BoundOption = "maxIterations" | "timeoutMs" | "maxPlanLength";
 
@@ -59,8 +73,8 @@ export interface PlannerOptionsInit {
   readonly candidateOrdering?: CandidateOrdering;
   /** The time source. Defaults to `performance.now`. */
   readonly clock?: Clock;
-  /** Cooperative cancellation: polled at the bound checkpoint, never listened to. */
-  readonly signal?: AbortSignal;
+  /** Cooperative cancellation: an `AbortSignal`, polled at the bound checkpoint. */
+  readonly signal?: CancellationSignal;
 }
 
 const DEFAULT_MAX_ITERATIONS = 20_000;
@@ -100,7 +114,7 @@ export class PlannerOptions {
   /** The time source. */
   readonly clock: Clock;
   /** The cancellation signal polled at the bound checkpoint, if any. */
-  readonly signal: AbortSignal | undefined;
+  readonly signal: CancellationSignal | undefined;
 
   private constructor(init: PlannerOptionsInit) {
     this.maxIterations = init.maxIterations === null
