@@ -1,0 +1,357 @@
+// The expectation checker and the corpus walk, shared by `runner_test.ts` and the hardening
+// tests. A check returns `undefined` on success or a failure message; every load failure is a
+// failure message too, never a skip. Mirrors the Rust `corpus_runner.rs`.
+
+import { relative } from "node:path";
+import { State } from "../../src/fact_store/mod.ts";
+import {
+  Goal,
+  plan as runPlanner,
+  PlannerOptions,
+  type PlanningOutcome,
+  SchemaSet,
+  type SchemaValidationErrors,
+} from "../../src/planner/mod.ts";
+import type { Plan } from "../../src/planner/mod.ts";
+import type { GroundFact, Result } from "../../src/unification/mod.ts";
+import type { ScenarioLoadError } from "./error.ts";
+import type { ExpectedSchemaErrorKind, Scenario } from "./model.ts";
+import { checkAllOrderings, orderingCases } from "./ordering.ts";
+import { loadScenarioStr } from "./validate.ts";
+
+/** The areas the corpus coverage plan requires to be populated. */
+export const REQUIRED_AREAS: ReadonlyArray<string> = [
+  "Bindings",
+  "Domains",
+  "Failures",
+  "Soundness",
+  "Validation",
+];
+
+/** One scenario file: its path relative to the corpus root (`/`-separated) and absolute path. */
+export interface ScenarioFile {
+  readonly relative: string;
+  readonly path: string;
+}
+
+/**
+ * Walks `root` for `**\/*.json`, sorted ordinally by relative path. No file is filtered by
+ * content: a malformed file is enumerated like any other, so it always gets its own test.
+ */
+export function collectScenarioFiles(root: string): ScenarioFile[] {
+  const files: ScenarioFile[] = [];
+  const visited = new Set<string>();
+  const walk = (dir: string) => {
+    const real = Deno.realPathSync(dir);
+    if (visited.has(real)) return; // a symlink cycle: this directory was already walked
+    visited.add(real);
+    for (const entry of Deno.readDirSync(dir)) {
+      const path = `${dir}/${entry.name}`;
+      switch (classifyEntry(entry, (p) => Deno.statSync(p), path)) {
+        case "directory":
+          walk(path);
+          break;
+        case "scenario":
+          files.push({ relative: relative(root, path).replaceAll("\\", "/"), path });
+          break;
+        case "ignore":
+          break;
+      }
+    }
+  };
+  walk(root);
+  return files.sort((a, b) => (a.relative < b.relative ? -1 : a.relative > b.relative ? 1 : 0));
+}
+
+/** What the corpus walk does with a directory entry. */
+export type EntryClass = "directory" | "scenario" | "ignore";
+
+/**
+ * Classifies a directory entry, following symlinks as Rust's `Path::is_dir` does so a symlinked
+ * subtree is not silently skipped. A `.json` entry is always a scenario (a broken `.json` symlink
+ * therefore fails loudly when loaded); a broken symlink that is not named `.json` throws, since
+ * it might have been a directory.
+ */
+export function classifyEntry(
+  entry: { readonly name: string; readonly isDirectory: boolean; readonly isSymlink: boolean },
+  stat: (path: string) => { readonly isDirectory: boolean },
+  path: string,
+): EntryClass {
+  if (entry.isDirectory) return "directory";
+  if (entry.isSymlink) {
+    try {
+      if (stat(path).isDirectory) return "directory";
+    } catch (e) {
+      if (entry.name.endsWith(".json")) return "scenario";
+      throw new Error(`corpus walk: cannot resolve symlink '${path}': ${String(e)}`);
+    }
+  }
+  return entry.name.endsWith(".json") ? "scenario" : "ignore";
+}
+
+/** `corpus/<Area>/<case>` for a relative path such as `Domains/firewood-basic.json`. */
+export function testName(relativePath: string): string {
+  const parts = relativePath.split("/");
+  const area = parts.length > 1 ? parts[0] : "unknown-area";
+  const file = parts[parts.length - 1];
+  return `corpus/${area}/${file.replace(/\.json$/, "")}`;
+}
+
+/** Checks a loaded scenario; a load failure is reported as a failure, never skipped. */
+export function checkLoaded(
+  label: string,
+  loaded: Result<Scenario, ScenarioLoadError>,
+): string | undefined {
+  return loaded.ok ? checkScenario(label, loaded.value) : `scenario '${label}': ${loaded.error}`;
+}
+
+/** Loads `json` as a scenario named `expectedName` and checks it; for hardening tests. */
+export function checkSource(
+  label: string,
+  expectedName: string,
+  json: string,
+): string | undefined {
+  return checkLoaded(label, loadScenarioStr(label, expectedName, json));
+}
+
+function describeErrors(errors: SchemaValidationErrors): string {
+  return errors.errors.map((e) => e.message).join("; ");
+}
+
+const factList = (facts: Iterable<GroundFact>) => [...facts].map(String).join(", ");
+const stepList = (plan: Plan) => plan.steps.map(String).join(", ");
+
+const kinded = (functor: string, args: ReadonlyArray<{ kind: string }>) =>
+  args.length === 0 ? functor : `${functor}(${args.map((a) => `${a}:${a.kind}`).join(", ")})`;
+
+/**
+ * Both sides, with each argument's constant kind appended when the plain renderings are equal
+ * (steps differing only by kind, e.g. `1` long vs `1` double, would otherwise read identically).
+ */
+export function describeStepsMismatch(
+  expected: ReadonlyArray<GroundFact>,
+  plan: Plan,
+): string {
+  const e = factList(expected);
+  const a = stepList(plan);
+  if (e !== a) return `expected plan [${e}] but planner returned [${a}]`;
+  const ek = expected.map((f) => kinded(f.functor, f.args)).join(", ");
+  const ak = plan.steps.map((s) => kinded(s.schemaName, s.arguments)).join(", ");
+  return `expected plan [${ek}] but planner returned [${ak}] (same rendering; the steps differ in argument kind)`;
+}
+
+function plannerOptions(
+  scenario: Scenario,
+  candidateOrdering?: (a: GroundFact, b: GroundFact) => number,
+): Result<PlannerOptions, string> {
+  const o = scenario.options;
+  const made = PlannerOptions.create({
+    maxIterations: o.maxIterations,
+    timeoutMs: o.timeoutMs,
+    maxPlanLength: o.maxPlanLength,
+    branchOverTiedConditions: o.branchOverTiedConditions,
+    candidateOrdering,
+  });
+  return made.ok ? made : { ok: false, error: String(made.error) };
+}
+
+/**
+ * Registers the scenario's schemas and checks its expectation. For `schemaRejection` the
+ * registration outcome is the expectation; every other kind requires registration to succeed and
+ * then runs the planner.
+ */
+export function checkScenario(label: string, scenario: Scenario): string | undefined {
+  const registered = SchemaSet.create(scenario.schemas);
+  const expectation = scenario.expectation;
+
+  if (expectation.kind === "schemaRejection") {
+    return checkSchemaRejection(label, expectation.errorKinds, registered);
+  }
+  if (!registered.ok) {
+    return `scenario '${label}': schema registration failed unexpectedly: ${
+      describeErrors(registered.error)
+    }`;
+  }
+  const schemas = registered.value;
+  const options = plannerOptions(scenario);
+  if (!options.ok) return `scenario '${label}': invalid planner options: ${options.error}`;
+
+  const initial = State.fromFacts(scenario.initialFacts);
+  const goal = Goal.of(scenario.goal);
+  const outcome = runPlanner(initial, schemas, goal, options.value);
+
+  switch (expectation.kind) {
+    case "alreadySatisfied":
+      return checkAlreadySatisfied(label, outcome);
+    case "failure":
+      return checkFailure(label, expectation, outcome) ??
+        checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome);
+    case "plan":
+      return checkPlan(label, scenario, initial, goal, expectation, outcome) ??
+        checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome);
+  }
+}
+
+/**
+ * Checks a `nodesExpanded` pin under all eleven orderings. The default ordering is the run
+ * already made (`defaultOutcome`); the other ten re-plan with a `candidateOrdering`.
+ */
+function checkInvariance(
+  label: string,
+  scenario: Scenario,
+  schemas: SchemaSet,
+  initial: State,
+  expected: number | undefined,
+  defaultOutcome: PlanningOutcome,
+): string | undefined {
+  if (expected === undefined) return undefined;
+  const cases = orderingCases(initial.facts(), scenario.name);
+  const goal = Goal.of(scenario.goal);
+  return checkAllOrderings(label, expected, cases, (c) => {
+    if (c.ordering === undefined) return defaultOutcome.diagnostics.nodesExpanded;
+    const options = plannerOptions(scenario, c.ordering);
+    if (!options.ok) {
+      throw new Error(`Planner bug: options valid once, invalid again: ${options.error}`);
+    }
+    return runPlanner(initial, schemas, goal, options.value).diagnostics.nodesExpanded;
+  });
+}
+
+function checkSchemaRejection(
+  label: string,
+  expected: ReadonlyArray<ExpectedSchemaErrorKind>,
+  registered: Result<SchemaSet, SchemaValidationErrors>,
+): string | undefined {
+  if (registered.ok) {
+    return `scenario '${label}': expected schema registration to fail with [${
+      expected.join(", ")
+    }] but it succeeded.`;
+  }
+  const actual = new Set<string>(registered.error.errors.map((e) => e.kind));
+  const missing = expected.filter((k) => !actual.has(k));
+  return missing.length === 0
+    ? undefined
+    : `scenario '${label}': expected schema rejection to include [${
+      missing.join(", ")
+    }] but the errors were ${describeErrors(registered.error)}.`;
+}
+
+function checkAlreadySatisfied(label: string, outcome: PlanningOutcome): string | undefined {
+  if (outcome.kind === "failure") {
+    return `scenario '${label}': expected the goal already satisfied (empty plan) but planning failed with '${outcome.failureKind}'.`;
+  }
+  if (!outcome.plan.isEmpty) {
+    return `scenario '${label}': expected the empty plan (goal already satisfied) but planner returned [${
+      stepList(outcome.plan)
+    }] (cost ${outcome.plan.totalCost.value}).`;
+  }
+  const nodes = outcome.diagnostics.nodesExpanded;
+  return nodes === 0
+    ? undefined
+    : `scenario '${label}': expected zero nodes expanded (goal already satisfied) but planner reported ${nodes}.`;
+}
+
+function checkFailure(
+  label: string,
+  expected: Extract<Scenario["expectation"], { kind: "failure" }>,
+  outcome: PlanningOutcome,
+): string | undefined {
+  if (outcome.kind === "success") {
+    return `scenario '${label}': expected planning failure '${expected.failureKind}' but planner returned a plan: [${
+      stepList(outcome.plan)
+    }].`;
+  }
+  if (outcome.failureKind !== expected.failureKind) {
+    return `scenario '${label}': expected planning failure '${expected.failureKind}' but got '${outcome.failureKind}'.`;
+  }
+  if (
+    expected.ungroundedSchema !== undefined &&
+    outcome.ungrounded?.schemaName !== expected.ungroundedSchema
+  ) {
+    return `scenario '${label}': expected ungroundedSchema '${expected.ungroundedSchema}' but got ${
+      String(outcome.ungrounded?.schemaName)
+    }.`;
+  }
+  if (
+    expected.ungroundedSymbol !== undefined &&
+    outcome.ungrounded?.offendingSymbol !== expected.ungroundedSymbol
+  ) {
+    return `scenario '${label}': expected ungroundedSymbol '${expected.ungroundedSymbol}' but got ${
+      String(outcome.ungrounded?.offendingSymbol)
+    }.`;
+  }
+  return undefined;
+}
+
+function checkPlan(
+  label: string,
+  scenario: Scenario,
+  initial: State,
+  goal: Goal,
+  expected: Extract<Scenario["expectation"], { kind: "plan" }>,
+  outcome: PlanningOutcome,
+): string | undefined {
+  if (outcome.kind === "failure") {
+    return `scenario '${label}': expected a plan but planning failed with '${outcome.failureKind}'.`;
+  }
+  const plan = outcome.plan;
+
+  if (expected.steps !== undefined) {
+    const steps = expected.steps;
+    const matches = plan.steps.length === steps.length &&
+      plan.steps.every((step, i) =>
+        step.schemaName === steps[i].functor &&
+        step.arguments.length === steps[i].args.length &&
+        step.arguments.every((a, j) => a.equals(steps[i].args[j]))
+      );
+    if (!matches) {
+      return `scenario '${label}': ${describeStepsMismatch(steps, plan)}.`;
+    }
+  }
+  if (expected.length !== undefined && plan.steps.length !== expected.length) {
+    return `scenario '${label}': expected a plan of length ${expected.length} but planner returned ${plan.steps.length} steps: [${
+      stepList(plan)
+    }].`;
+  }
+  if (expected.totalCost !== undefined && !plan.totalCost.equals(expected.totalCost)) {
+    return `scenario '${label}': expected total cost ${expected.totalCost.value} but planner returned ${plan.totalCost.value} for plan [${
+      stepList(plan)
+    }].`;
+  }
+  if (expected.maxTotalCost !== undefined && plan.totalCost.compare(expected.maxTotalCost) > 0) {
+    return `scenario '${label}': expected total cost <= ${expected.maxTotalCost.value} but planner returned ${plan.totalCost.value} for plan [${
+      stepList(plan)
+    }].`;
+  }
+  return checkSoundness(label, scenario, initial, goal, plan);
+}
+
+/**
+ * Every `plan` expectation is checked for soundness whichever fields it specified: a
+ * property-based expectation must not pass with an unsound plan (`corpus/FORMAT.md`).
+ */
+function checkSoundness(
+  label: string,
+  scenario: Scenario,
+  initial: State,
+  goal: Goal,
+  plan: Plan,
+): string | undefined {
+  const simulation = plan.simulate(initial);
+  if (!simulation.ok) {
+    const f = simulation.error;
+    return `scenario '${label}': plan [${
+      stepList(plan)
+    }] failed to simulate at step ${f.failedStepIndex} ('${f.failedStep}'); missing [${
+      factList(f.missingPreconditions)
+    }].`;
+  }
+  if (goal.isSatisfiedBy(simulation.value.finalState) === undefined) {
+    return `scenario '${label}': plan [${
+      stepList(plan)
+    }] simulated successfully but did not satisfy the goal [${
+      scenario.goal.map(String).join(", ")
+    }] in the final state.`;
+  }
+  return undefined;
+}

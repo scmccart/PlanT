@@ -251,7 +251,7 @@ unaffected by construction (CI path filters).
   lexical.
   Depends on: Task 3, Task 9
 
-- [ ] **Task 17: Corpus runner — full conformance under eleven orderings**
+- [x] **Task 17: Corpus runner — full conformance under eleven orderings**
   Add `tests/corpus/runner_test.ts`: resolve the corpus root relative to `import.meta.dirname`,
   walk `**/*.json` in ordinal order, register one `Deno.test` per file named
   `corpus/<Area>/<case>`, the two meta-tests (non-empty corpus; every required area populated),
