@@ -44,10 +44,10 @@ test("an empty list is no open release pull request", async () => {
 });
 
 test("a populated list is its first pull request", async () => {
-  deepStrictEqual(
-    await openPullRequest('[{"number":7,"title":"chore: release rust 0.1.1"}]'),
-    { number: 7, title: "chore: release rust 0.1.1" },
-  );
+  deepStrictEqual(await openPullRequest('[{"number":7,"title":"chore: release rust 0.1.1"}]'), {
+    number: 7,
+    title: "chore: release rust 0.1.1",
+  });
 });
 
 // The regression guard: output that parses but is not the expected list must not reach a property
@@ -77,10 +77,7 @@ test("gh output that is not a list of pull requests is a process failure", async
 
 test("a gh command that exits non-zero is a process failure", async () => {
   const dir = await mkdtemp(join(tmpdir(), "plant-release-gh-"));
-  await writeFile(
-    `${dir}/gh`,
-    '#!/bin/sh\necho "could not resolve to a Repository" >&2\nexit 1\n',
-  );
+  await writeFile(`${dir}/gh`, '#!/bin/sh\necho "could not resolve to a Repository" >&2\nexit 1\n');
   await chmod(`${dir}/gh`, 0o700);
 
   const path = process.env.PATH ?? "";
@@ -92,11 +89,7 @@ test("a gh command that exits non-zero is a process failure", async () => {
       ProcessFailure,
       "gh pr close 7 --repo scmccart/PlanT exited 1",
     );
-    await rejectsWith(
-      () => github.editPullRequest(7, content()),
-      ProcessFailure,
-      "exited 1",
-    );
+    await rejectsWith(() => github.editPullRequest(7, content()), ProcessFailure, "exited 1");
     // `gh pr create` prints the new pull request's URL; a run that printed none is a failure too,
     // rather than a pull request numbered `NaN`.
     await rejectsWith(() => github.createPullRequest(content()), ProcessFailure, "exited 1");

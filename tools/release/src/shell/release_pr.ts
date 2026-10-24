@@ -93,8 +93,7 @@ const TOKEN_ENV = "PLANT_RELEASE_PR_TOKEN";
  * erase, no prompt. Written as a shell snippet because that is the only form `credential.helper`
  * takes; it dereferences the variable by name, so the token itself is never an argument.
  */
-const CREDENTIAL_HELPER =
-  `!f() { test "$1" = get && printf 'username=x-access-token\npassword=%s\n' "$${TOKEN_ENV}"; }; f`;
+const CREDENTIAL_HELPER = `!f() { test "$1" = get && printf 'username=x-access-token\npassword=%s\n' "$${TOKEN_ENV}"; }; f`;
 
 /**
  * The push that publishes the release branch, as the arguments and the environment it runs with.
@@ -177,7 +176,7 @@ async function runGit(
  * from is the core's business — the editors answer `DeclarationMissing` for empty text.
  */
 async function read(checkout: string, path: string): Promise<string> {
-  return await readOrNull(checkout, path) ?? "";
+  return (await readOrNull(checkout, path)) ?? "";
 }
 
 /** A file's text in the fresh checkout, or `null` when it is not there at all. */
@@ -237,7 +236,10 @@ async function declarationEdits(
   }
   return {
     ok: true,
-    value: [{ path: file, text: manifest.value }, { path: RUST_LOCK_FILE, text: lock.value }],
+    value: [
+      { path: file, text: manifest.value },
+      { path: RUST_LOCK_FILE, text: lock.value },
+    ],
   };
 }
 
@@ -292,7 +294,7 @@ async function releaseEdits(
     edits.push({ path, text: prependChangelog(await read(checkout, path), section) });
 
     if (release.language === "dotnet") {
-      edits.push(...await publicApiEdits(checkout));
+      edits.push(...(await publicApiEdits(checkout)));
     }
   }
   return { ok: true, value: edits };

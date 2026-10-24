@@ -44,9 +44,9 @@ test("the three real declarations share MAJOR.MINOR", async () => {
   for (const language of LANGUAGES) {
     ok(
       sameMinor(declared.dotnet, declared[language]),
-      `dotnet declares ${JSON.stringify(declared.dotnet)} but ${language} declares ${
-        JSON.stringify(declared[language])
-      }`,
+      `dotnet declares ${JSON.stringify(declared.dotnet)} but ${language} declares ${JSON.stringify(
+        declared[language],
+      )}`,
     );
   }
 });
@@ -58,5 +58,9 @@ test("typescript's lockfile carries package.json's version in both places", asyn
   const expected = format(declared);
 
   deepStrictEqual(lock.version, expected, `${TYPESCRIPT_LOCK_FILE} top-level version`);
-  deepStrictEqual(lock.packages[""].version, expected, `${TYPESCRIPT_LOCK_FILE} packages[""] version`);
+  deepStrictEqual(
+    lock.packages[""].version,
+    expected,
+    `${TYPESCRIPT_LOCK_FILE} packages[""] version`,
+  );
 });

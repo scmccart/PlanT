@@ -25,11 +25,7 @@ export const RUST_LOCK_FILE = "rust/Cargo.lock";
 export const TYPESCRIPT_LOCK_FILE = "typescript/package-lock.json";
 
 /** The workspace crates the lockfile records, in the order they appear in `rust/Cargo.toml`. */
-const RUST_CRATES: readonly string[] = [
-  "plant-unification",
-  "plant-fact-store",
-  "plant-planner",
-];
+const RUST_CRATES: readonly string[] = ["plant-unification", "plant-fact-store", "plant-planner"];
 
 /** The siblings other crates depend on, which therefore need an exact version requirement. */
 const RUST_SIBLINGS: readonly string[] = ["plant-unification", "plant-fact-store"];
@@ -153,7 +149,7 @@ export function setRustVersion(text: string, version: Version): Result<string> {
   ];
 
   const edits = tokens.map(({ token, text: replacement }) =>
-    token === null ? null : { ...span(token.match, 1, token.offset), text: replacement }
+    token === null ? null : { ...span(token.match, 1, token.offset), text: replacement },
   );
   return applyEdits(text, edits, "rust", LANGUAGE_INFO.rust.declarationFile);
 }
@@ -197,10 +193,10 @@ export function readTypescriptVersion(text: string): Result<Version> {
   const token = packageVersionToken(text);
   return token === undefined
     ? err({
-      kind: "DeclarationMissing",
-      language: "typescript",
-      file: LANGUAGE_INFO.typescript.declarationFile,
-    })
+        kind: "DeclarationMissing",
+        language: "typescript",
+        file: LANGUAGE_INFO.typescript.declarationFile,
+      })
     : parse(token);
 }
 

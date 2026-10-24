@@ -25,9 +25,9 @@ export interface PublicApi {
 export function shipPublicApi(shipped: string, unshipped: string): PublicApi {
   const pending = entriesOf(unshipped);
   const removed = new Set(
-    pending.filter((entry) => entry.startsWith(REMOVED_PREFIX)).map((entry) =>
-      entry.slice(REMOVED_PREFIX.length)
-    ),
+    pending
+      .filter((entry) => entry.startsWith(REMOVED_PREFIX))
+      .map((entry) => entry.slice(REMOVED_PREFIX.length)),
   );
   const added = pending.filter((entry) => !entry.startsWith(REMOVED_PREFIX));
 

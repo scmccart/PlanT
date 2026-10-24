@@ -38,7 +38,12 @@ export async function spawnAndWait(
       },
       (error, stdout, stderr) => {
         if (error === null) {
-          resolve({ spawned: true, code: 0, stdout: DECODER.decode(stdout), stderr: DECODER.decode(stderr) });
+          resolve({
+            spawned: true,
+            code: 0,
+            stdout: DECODER.decode(stdout),
+            stderr: DECODER.decode(stderr),
+          });
           return;
         }
         const failure = error as NodeJS.ErrnoException & { code?: number | string };

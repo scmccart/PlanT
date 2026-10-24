@@ -222,7 +222,10 @@ async function filesOf(remote: string, ref: string): Promise<readonly string[]> 
     `${ref}^`,
     ref,
   );
-  return output.split("\n").filter((line) => line !== "").sort();
+  return output
+    .split("\n")
+    .filter((line) => line !== "")
+    .sort();
 }
 
 /** Whether the remote carries the release branch at all. */
@@ -303,8 +306,16 @@ test("a rust-only plan commits exactly the three rust files", async () => {
   // the workspace version moved twice and a sibling requirement not at all.
   const manifest = await git(remote, "show", `${RELEASE_BRANCH}:rust/Cargo.toml`);
   ok(manifest.includes('\nversion = "0.1.1"\n'));
-  ok(manifest.includes('plant-unification = { path = "crates/plant-unification", version = "=0.1.1" }'));
-  ok(manifest.includes('plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.1" }'));
+  ok(
+    manifest.includes(
+      'plant-unification = { path = "crates/plant-unification", version = "=0.1.1" }',
+    ),
+  );
+  ok(
+    manifest.includes(
+      'plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.1" }',
+    ),
+  );
   // And nothing is left behind at the old version, in either file.
   deepStrictEqual(manifest.match(/0\.1\.0/g), null);
   const lock = await git(remote, "show", `${RELEASE_BRANCH}:rust/Cargo.lock`);
@@ -321,7 +332,7 @@ test("a rust-only plan commits exactly the three rust files", async () => {
   deepStrictEqual(github.creates[0].head, RELEASE_BRANCH);
   deepStrictEqual(github.creates[0].base, "main");
   deepStrictEqual(github.creates[0].label, RELEASE_LABEL);
-  ok((github.creates[0].body).includes("| rust | 0.1.0 | 0.1.1 |"));
+  ok(github.creates[0].body.includes("| rust | 0.1.0 | 0.1.1 |"));
 });
 
 // The design's scenario "Second merge updates the same PR".
@@ -342,8 +353,8 @@ test("a second releasable merge updates the same PR rather than opening another"
   deepStrictEqual(github.edits.length, 1);
   deepStrictEqual(github.edits[0].number, 42);
   deepStrictEqual(github.edits[0].content.title, "chore: release dotnet 0.1.1, rust 0.1.1");
-  ok((github.edits[0].content.body).includes("| dotnet | 0.1.0 | 0.1.1 |"));
-  ok((github.edits[0].content.body).includes("| rust | 0.1.0 | 0.1.1 |"));
+  ok(github.edits[0].content.body.includes("| dotnet | 0.1.0 | 0.1.1 |"));
+  ok(github.edits[0].content.body.includes("| rust | 0.1.0 | 0.1.1 |"));
 
   // The branch is rebuilt from `main`, so it moved and still has exactly one commit on top of it.
   const second = (await git(remote, "rev-parse", RELEASE_BRANCH)).trim();
@@ -397,7 +408,11 @@ test("a three-language plan releases all three and says so in the title", async 
 
   const dotnetChangelog = await git(remote, "show", `${RELEASE_BRANCH}:dotnet/CHANGELOG.md`);
   ok(dotnetChangelog.includes("no changes"));
-  ok((await git(remote, "show", `${RELEASE_BRANCH}:typescript/package.json`)).includes('"version": "0.2.0"'));
+  ok(
+    (await git(remote, "show", `${RELEASE_BRANCH}:typescript/package.json`)).includes(
+      '"version": "0.2.0"',
+    ),
+  );
 });
 
 // The design's scenario "Unshipped entries".
@@ -458,7 +473,7 @@ test("an empty plan closes the open release PR and pushes nothing", async () => 
 
   const { lines, write: writeLine } = collector();
   deepStrictEqual(await releasePr(dir, github, writeLine), 0);
-  ok((lines.join("\n")).includes("Nothing to release"));
+  ok(lines.join("\n").includes("Nothing to release"));
   deepStrictEqual(github.closed, [42]);
   deepStrictEqual(github.creates.length, 1);
   deepStrictEqual(github.edits.length, 0);
@@ -477,7 +492,7 @@ test("an Err plan pushes nothing and touches no pull request", async () => {
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
   deepStrictEqual(await releasePr(dir, github, writeLine), 1);
-  ok((lines.join("\n")).includes("::error::Languages disagree on MAJOR.MINOR"));
+  ok(lines.join("\n").includes("::error::Languages disagree on MAJOR.MINOR"));
 
   deepStrictEqual(await hasBranch(remote), false);
   deepStrictEqual(github.creates.length, 0);
@@ -493,7 +508,7 @@ test("an absent RELEASE_PR_TOKEN fails before anything is pushed", async () => {
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
   deepStrictEqual(await releasePr(dir, github, writeLine, null), 1);
-  ok((lines.join("\n")).includes("::error::RELEASE_PR_TOKEN is not set"));
+  ok(lines.join("\n").includes("::error::RELEASE_PR_TOKEN is not set"));
 
   deepStrictEqual(await hasBranch(remote), false);
   deepStrictEqual(github.creates.length, 0);
@@ -510,7 +525,7 @@ test("a missing Cargo.lock entry stops before the push", async () => {
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
   deepStrictEqual(await releasePr(dir, github, writeLine), 1);
-  ok((lines.join("\n")).includes("::error::No rust version declaration in rust/Cargo.lock"));
+  ok(lines.join("\n").includes("::error::No rust version declaration in rust/Cargo.lock"));
 
   deepStrictEqual(await hasBranch(remote), false);
   deepStrictEqual(github.creates.length, 0);
@@ -545,16 +560,13 @@ test("the push never puts the release token in git's arguments", () => {
 
   // The helper reaches the token by the name of the variable it is passed in.
   const helper = push.args[push.args.indexOf("-c") + 1];
-  ok(
-    push.args.includes(`credential.helper=`),
-    "the inherited credential helpers are not reset",
-  );
-  ok((push.args.join(" ")).includes(`$${Object.keys(push.env)[0]}`));
+  ok(push.args.includes(`credential.helper=`), "the inherited credential helpers are not reset");
+  ok(push.args.join(" ").includes(`$${Object.keys(push.env)[0]}`));
   deepStrictEqual(helper, "credential.helper=");
 
   // The persisted `actions/checkout` credential is still cleared, and the branch is still
   // force-pushed to the named remote.
-  ok((push.args.join(" ")).includes("http.https://github.com/.extraheader="));
+  ok(push.args.join(" ").includes("http.https://github.com/.extraheader="));
   deepStrictEqual(push.args.slice(-4), [
     "--force",
     "--quiet",

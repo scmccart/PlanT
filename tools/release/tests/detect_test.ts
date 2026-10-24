@@ -81,12 +81,14 @@ test("a declared minor bump is pending for every language", () => {
     SHAS,
   );
 
-  deepStrictEqual(pending(result).map((tag) => tag.tag), [
-    "dotnet-v0.4.0",
-    "rust-v0.4.0",
-    "typescript-v0.4.0",
-  ]);
-  deepStrictEqual(pending(result).map((tag) => tag.sha), [SHAS.dotnet, SHAS.rust, SHAS.typescript]);
+  deepStrictEqual(
+    pending(result).map((tag) => tag.tag),
+    ["dotnet-v0.4.0", "rust-v0.4.0", "typescript-v0.4.0"],
+  );
+  deepStrictEqual(
+    pending(result).map((tag) => tag.sha),
+    [SHAS.dotnet, SHAS.rust, SHAS.typescript],
+  );
 });
 
 test("a declared major bump is pending for every language", () => {
@@ -96,11 +98,10 @@ test("a declared major bump is pending for every language", () => {
     SHAS,
   );
 
-  deepStrictEqual(pending(result).map((tag) => tag.tag), [
-    "dotnet-v2.0.0",
-    "rust-v2.0.0",
-    "typescript-v2.0.0",
-  ]);
+  deepStrictEqual(
+    pending(result).map((tag) => tag.tag),
+    ["dotnet-v2.0.0", "rust-v2.0.0", "typescript-v2.0.0"],
+  );
 });
 
 test("a declared version that went backwards is drift", () => {
@@ -112,8 +113,8 @@ test("a declared version that went backwards is drift", () => {
 
   ok(!result.ok);
   deepStrictEqual(result.error.kind, "DeclarationDrift");
-  ok((describe(result.error)).includes("rust"));
-  ok((describe(result.error)).includes("0.3.2"));
+  ok(describe(result.error).includes("rust"));
+  ok(describe(result.error).includes("0.3.2"));
 });
 
 test("a declared version that skipped a number is drift", () => {
@@ -125,7 +126,7 @@ test("a declared version that skipped a number is drift", () => {
 
   ok(!result.ok);
   deepStrictEqual(result.error.kind, "DeclarationDrift");
-  ok((describe(result.error)).includes("expected 0.3.1, 0.4.0, or 1.0.0"));
+  ok(describe(result.error).includes("expected 0.3.1, 0.4.0, or 1.0.0"));
 });
 
 // releasing.md scenario: Hand-edited declaration. The mismatch guard runs before the drift guard,
@@ -185,12 +186,14 @@ test("the manual path returns the existing tag as the single pending tag", () =>
   const result = manualTag("dotnet", version("0.3.1"), "d".repeat(40));
 
   ok(result.ok);
-  deepStrictEqual(result.value, [{
-    language: "dotnet",
-    version: version("0.3.1"),
-    tag: "dotnet-v0.3.1",
-    sha: "d".repeat(40),
-  }]);
+  deepStrictEqual(result.value, [
+    {
+      language: "dotnet",
+      version: version("0.3.1"),
+      tag: "dotnet-v0.3.1",
+      sha: "d".repeat(40),
+    },
+  ]);
 });
 
 test("the manual path fails with TagNotFound when the version was never tagged", () => {
@@ -198,7 +201,7 @@ test("the manual path fails with TagNotFound when the version was never tagged",
 
   ok(!result.ok);
   deepStrictEqual(result.error.kind, "TagNotFound");
-  ok((describe(result.error)).includes("dotnet-v0.9.9"));
+  ok(describe(result.error).includes("dotnet-v0.9.9"));
 });
 
 test("a language with no tag of its own falls back to 0.1.0 at v0.1.0", () => {
@@ -233,7 +236,7 @@ test("a tag whose suffix is not a plain X.Y.Z version is refused", () => {
 
   ok(!result.ok);
   deepStrictEqual(result.error.kind, "InvalidVersion");
-  ok((describe(result.error)).includes("0.2.0-rc.1"));
+  ok(describe(result.error).includes("0.2.0-rc.1"));
 });
 
 test("a tag names the language and its version", () => {

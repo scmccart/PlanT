@@ -66,7 +66,10 @@ test("an empty unshipped file leaves shipped untouched", () => {
 test("the header appears exactly once in each file", () => {
   const result = shipPublicApi(file(PUBLIC_API_HEADER), file(PUBLIC_API_HEADER, "PlanT.Zero"));
 
-  deepStrictEqual(result.shipped.split("\n").filter((line) => line === PUBLIC_API_HEADER).length, 1);
+  deepStrictEqual(
+    result.shipped.split("\n").filter((line) => line === PUBLIC_API_HEADER).length,
+    1,
+  );
   deepStrictEqual(result.shipped.split("\n")[0], PUBLIC_API_HEADER);
   deepStrictEqual(result.unshipped, file(PUBLIC_API_HEADER));
 });

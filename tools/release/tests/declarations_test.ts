@@ -61,12 +61,11 @@ test("readers parse the real declaration files", async () => {
     await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile),
   );
 
-  for (
-    const [label, result] of [["dotnet", dotnet], ["rust", rust], [
-      "typescript",
-      typescript,
-    ]] as const
-  ) {
+  for (const [label, result] of [
+    ["dotnet", dotnet],
+    ["rust", rust],
+    ["typescript", typescript],
+  ] as const) {
     const version = value(result, label);
     deepStrictEqual(typeof version.major, "number", label);
   }
@@ -120,16 +119,14 @@ test("setRustVersion changes the workspace version and both sibling requirements
   );
 
   // Neighbouring keys that also end in `version`, and every third-party requirement, are untouched.
-  for (
-    const untouched of [
-      `rust-version = "1.85"`,
-      `serde = { version = "1", features = ["derive"] }`,
-      `serde_json = "1"`,
-      `libtest-mimic = "0.7"`,
-      `proptest = "1"`,
-      `criterion = "0.5"`,
-    ]
-  ) {
+  for (const untouched of [
+    `rust-version = "1.85"`,
+    `serde = { version = "1", features = ["derive"] }`,
+    `serde_json = "1"`,
+    `libtest-mimic = "0.7"`,
+    `proptest = "1"`,
+    `criterion = "0.5"`,
+  ]) {
     ok(lines.includes(untouched), `${untouched} should be untouched`);
   }
 
@@ -147,7 +144,10 @@ test("setRustLockVersion changes only the three workspace crates' version lines"
   const expected = ["plant-fact-store", "plant-planner", "plant-unification"]
     .map((crate) => lines.indexOf(`name = "${crate}"`) + 1)
     .sort((left, right) => left - right);
-  ok(expected.every((index) => index > 0), "every workspace crate should be in the lockfile");
+  ok(
+    expected.every((index) => index > 0),
+    "every workspace crate should be in the lockfile",
+  );
   deepStrictEqual(changedLines(before, after), expected);
 
   for (const index of expected) {
@@ -452,7 +452,8 @@ test("setTypescriptLockVersion ignores a dependency's version that comes first",
   ok(result.ok, `should succeed, got ${JSON.stringify(result)}`);
   deepStrictEqual(
     result.value,
-    before.replace(`"version": "0.1.0"\n    }`, `"version": "0.2.0"\n    }`)
+    before
+      .replace(`"version": "0.1.0"\n    }`, `"version": "0.2.0"\n    }`)
       .replace(`"version": "0.1.0"\n}`, `"version": "0.2.0"\n}`),
   );
 });

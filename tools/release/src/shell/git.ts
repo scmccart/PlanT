@@ -113,9 +113,10 @@ export function createGit(repository: string): Git {
   async function filesOf(sha: string): Promise<readonly string[]> {
     // The two-tree form, because single-argument `diff-tree` prints nothing for a merge commit.
     const parent = await tryRun("rev-parse", "--verify", "--quiet", `${sha}^1`);
-    const output = parent === null
-      ? await run("diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--root", sha)
-      : await run("diff-tree", "-r", "-z", "--name-only", parent.trim(), sha);
+    const output =
+      parent === null
+        ? await run("diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--root", sha)
+        : await run("diff-tree", "-r", "-z", "--name-only", parent.trim(), sha);
     return output.split("\0").filter((path) => path !== "");
   }
 

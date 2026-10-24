@@ -199,7 +199,7 @@ test("a repository with only v0.1.0 and non-conventional subjects plans nothing"
   const code = await runPlan(createGit(dir), writeLine);
 
   deepStrictEqual(code, 0);
-  ok((lines.join("\n")).includes("Nothing to release"));
+  ok(lines.join("\n").includes("Nothing to release"));
 
   // The same repository with one conventional commit does plan a release, so the empty plan above
   // is the policy's answer and not a command that never looked.
@@ -208,7 +208,7 @@ test("a repository with only v0.1.0 and non-conventional subjects plans nothing"
   const second = collector();
 
   deepStrictEqual(await runPlan(createGit(dir), second.write), 0);
-  ok((second.lines.join("\n")).includes("0.1.1"));
+  ok(second.lines.join("\n").includes("0.1.1"));
 });
 
 test("detect writes the pending tags to GITHUB_OUTPUT as one JSON line", async () => {
@@ -232,13 +232,15 @@ test("detect writes the pending tags to GITHUB_OUTPUT as one JSON line", async (
   const [name, value] = written.trim().split(/=(.*)/s);
   deepStrictEqual(name, "pending");
   const pending = JSON.parse(value);
-  deepStrictEqual(pending.map((tag: { tag: string }) => tag.tag), [
-    "dotnet-v0.2.0",
-    "rust-v0.2.0",
-    "typescript-v0.2.0",
-  ]);
-  deepStrictEqual(pending.every((tag: { sha: string }) => tag.sha === releaseSha), true);
-  ok((lines.join("\n")).includes("dotnet-v0.2.0"));
+  deepStrictEqual(
+    pending.map((tag: { tag: string }) => tag.tag),
+    ["dotnet-v0.2.0", "rust-v0.2.0", "typescript-v0.2.0"],
+  );
+  deepStrictEqual(
+    pending.every((tag: { sha: string }) => tag.sha === releaseSha),
+    true,
+  );
+  ok(lines.join("\n").includes("dotnet-v0.2.0"));
 });
 
 test("the manual path returns an existing tag, and fails with TagNotFound without one", async () => {
@@ -264,9 +266,10 @@ test("the manual path returns an existing tag, and fails with TagNotFound withou
     ),
     0,
   );
-  deepStrictEqual(JSON.parse((await readFile(outputPath, "utf8")).trim().slice("pending=".length)), [
-    { language: "dotnet", version: "0.2.0", tag: "dotnet-v0.2.0", sha: releaseSha },
-  ]);
+  deepStrictEqual(
+    JSON.parse((await readFile(outputPath, "utf8")).trim().slice("pending=".length)),
+    [{ language: "dotnet", version: "0.2.0", tag: "dotnet-v0.2.0", sha: releaseSha }],
+  );
 
   const missing = collector();
   const code = await runDetect(
@@ -277,8 +280,8 @@ test("the manual path returns an existing tag, and fails with TagNotFound withou
   );
 
   ok(code !== 0, "a version that was never tagged must fail");
-  ok((missing.lines.join("\n")).includes("::error::"));
-  ok((missing.lines.join("\n")).includes("rust-v0.2.0"));
+  ok(missing.lines.join("\n").includes("::error::"));
+  ok(missing.lines.join("\n").includes("rust-v0.2.0"));
 });
 
 test("a drifted declaration exits non-zero with an ::error:: annotation", async () => {
@@ -293,8 +296,8 @@ test("a drifted declaration exits non-zero with an ::error:: annotation", async 
   const code = await runDetect(createGit(dir), {}, writeLine, `${dir}/github-output`);
 
   ok(code !== 0);
-  ok((lines.join("\n")).includes("::error::"));
-  ok((lines.join("\n")).includes("not a legal next version"));
+  ok(lines.join("\n").includes("::error::"));
+  ok(lines.join("\n").includes("not a legal next version"));
 });
 
 test("notes prints one version's changelog section and fails when there is none", async () => {
@@ -309,12 +312,12 @@ test("notes prints one version's changelog section and fails when there is none"
 
   const found = collector();
   deepStrictEqual(await runNotes(createGit(dir), "rust", "0.1.1", found.write), 0);
-  ok((found.lines.join("\n")).includes("## 0.1.1 - 2026-09-17"));
-  ok((found.lines.join("\n")).includes("handle an empty goal (#12)"));
+  ok(found.lines.join("\n").includes("## 0.1.1 - 2026-09-17"));
+  ok(found.lines.join("\n").includes("handle an empty goal (#12)"));
 
   const missing = collector();
-  ok(await runNotes(createGit(dir), "rust", "0.9.9", missing.write) !== 0);
-  ok((missing.lines.join("\n")).includes("::error::"));
+  ok((await runNotes(createGit(dir), "rust", "0.9.9", missing.write)) !== 0);
+  ok(missing.lines.join("\n").includes("::error::"));
 });
 
 test("the adapter reads first-parent commits with their subjects, bodies, and files", async () => {
@@ -343,16 +346,17 @@ test("the adapter reads first-parent commits with their subjects, bodies, and fi
 
   const commits = await createGit(dir).commitsAfter("v0.1.0");
 
-  deepStrictEqual(commits.map((one) => one.title?.subject ?? null), [
-    "add plan repair",
-    "correct expected plan cost",
-    null,
-    "merge the typescript stub",
-  ]);
+  deepStrictEqual(
+    commits.map((one) => one.title?.subject ?? null),
+    ["add plan repair", "correct expected plan cost", null, "merge the typescript stub"],
+  );
   deepStrictEqual(commits[0].files, ["rust/crates/plant-planner/src/lib.rs"]);
   deepStrictEqual(commits[1].files, ["corpus/Domains/blocks.json"]);
   deepStrictEqual(commits[3].files, ["typescript/src/planner/mod.ts"]);
-  deepStrictEqual(commits.map((one) => one.breakingFooter), [false, false, false, false]);
+  deepStrictEqual(
+    commits.map((one) => one.breakingFooter),
+    [false, false, false, false],
+  );
 });
 
 test("the adapter reads a BREAKING CHANGE footer out of the commit body", async () => {
@@ -376,7 +380,10 @@ test("the adapter reads a BREAKING CHANGE footer out of the commit body", async 
 
   const commits = await createGit(dir).commitsAfter("v0.1.0");
 
-  deepStrictEqual(commits.map((one) => one.breakingFooter), [true, false]);
+  deepStrictEqual(
+    commits.map((one) => one.breakingFooter),
+    [true, false],
+  );
 });
 
 test("a footer is recognised at the start of a line, in either spelling", () => {
@@ -399,7 +406,10 @@ test("the adapter lists a language's tags and resolves refs, absent ones as null
 
   const adapter = createGit(dir);
 
-  deepStrictEqual([...await adapter.tags("dotnet-v")].sort(), ["dotnet-v0.10.0", "dotnet-v0.2.0"]);
+  deepStrictEqual([...(await adapter.tags("dotnet-v"))].sort(), [
+    "dotnet-v0.10.0",
+    "dotnet-v0.2.0",
+  ]);
   deepStrictEqual(await adapter.tags("typescript-v"), []);
   deepStrictEqual(await adapter.resolve("dotnet-v0.10.0"), first);
   deepStrictEqual(await adapter.resolve("typescript-v9.9.9"), null);
@@ -454,11 +464,7 @@ test("a shallow clone is refused rather than answered from", async () => {
   await git(shallow, "clone", "--depth", "1", "--no-local", `file://${dir}`, shallow);
   const adapter = createGit(shallow);
 
-  await rejectsWith(
-    () => adapter.declarationSha("rust", "HEAD~1"),
-    ProcessFailure,
-    "shallow",
-  );
+  await rejectsWith(() => adapter.declarationSha("rust", "HEAD~1"), ProcessFailure, "shallow");
   await rejectsWith(() => adapter.commitsAfter("HEAD~1"), ProcessFailure, "shallow");
 });
 
@@ -508,15 +514,13 @@ test("detect rejects unknown and malformed arguments instead of ignoring them", 
   await git(dir, "tag", "v0.1.0");
   await git(dir, "tag", "dotnet-v0.1.0");
 
-  for (
-    const args of [
-      ["detect", "-l", "dotnet", "-v", "0.1.0"],
-      ["detect", "--lang", "dotnet", "--version", "0.1.0"],
-      ["detect", "--language", "dotnet", "extra", "--version", "0.1.0"],
-      ["detect", "--language", "--version", "0.1.0"],
-      ["detect", "--language", "dotnet", "--language", "rust", "--version", "0.1.0"],
-    ]
-  ) {
+  for (const args of [
+    ["detect", "-l", "dotnet", "-v", "0.1.0"],
+    ["detect", "--lang", "dotnet", "--version", "0.1.0"],
+    ["detect", "--language", "dotnet", "extra", "--version", "0.1.0"],
+    ["detect", "--language", "--version", "0.1.0"],
+    ["detect", "--language", "dotnet", "--language", "rust", "--version", "0.1.0"],
+  ]) {
     const { code, output } = await cli(dir, ...args);
 
     ok(code !== 0, `${args.join(" ")} should be rejected, exited ${code}`);
@@ -570,9 +574,9 @@ test("a branch reset behind its own release tag is refused with an annotation", 
   const code = await runDetect(createGit(dir), {}, writeLine, `${dir}/github-output`);
 
   ok(code !== 0);
-  ok((lines.join("\n")).includes("::error::"));
-  ok((lines.join("\n")).includes("rust-v0.1.0"));
-  ok((lines.join("\n")).includes("disagree about history"));
+  ok(lines.join("\n").includes("::error::"));
+  ok(lines.join("\n").includes("rust-v0.1.0"));
+  ok(lines.join("\n").includes("disagree about history"));
 });
 
 // The CLI's contract is that every failure is an annotation and an exit code. An output file that
@@ -593,7 +597,10 @@ test("detect reports an unwritable GITHUB_OUTPUT path instead of throwing", asyn
   ok(message.includes(outputPath));
   ok(/no such file or directory/i.test(message));
   // Nothing is printed as though it succeeded: a failed run must not look half-successful.
-  deepStrictEqual(lines.filter((line) => line.startsWith("[")), []);
+  deepStrictEqual(
+    lines.filter((line) => line.startsWith("[")),
+    [],
+  );
 });
 
 // The normal shape of a local dry run: no `$GITHUB_OUTPUT` at all. The tags go to stdout and no
@@ -610,11 +617,8 @@ test("detect prints the pending tags and writes no file when GITHUB_OUTPUT is un
   const code = await runDetect(createGit(dir), {}, writeLine, undefined);
 
   deepStrictEqual(code, 0);
-  ok((lines.join("\n")).includes("dotnet-v0.2.0"));
-  deepStrictEqual(
-    (await readdir(dir)).includes("github-output"),
-    false,
-  );
+  ok(lines.join("\n").includes("dotnet-v0.2.0"));
+  deepStrictEqual((await readdir(dir)).includes("github-output"), false);
 });
 
 // `.output()` rejects when the executable cannot be spawned at all, before any exit code exists —
@@ -649,11 +653,7 @@ test("a git that cannot be spawned is an annotation, not an uncaught exception",
 test("a committed declaration with a leading BOM still reads its version", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
-  await write(
-    dir,
-    LANGUAGE_INFO.typescript.declarationFile,
-    `﻿${typescriptManifest("0.1.0")}`,
-  );
+  await write(dir, LANGUAGE_INFO.typescript.declarationFile, `﻿${typescriptManifest("0.1.0")}`);
   await commit(dir, "Epic 13: equality and rendering parity");
 
   const adapter = createGit(dir);

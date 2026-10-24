@@ -159,15 +159,13 @@ export function plan(
 
   if (top === "patch") {
     return ok({
-      releases: LANGUAGES.filter((language) => entries[language].length > 0).map(
-        (language) => ({
-          language,
-          from: released[language].version,
-          to: bumpPatch(released[language].version),
-          entries: entries[language],
-          alignmentOnly: false,
-        }),
-      ),
+      releases: LANGUAGES.filter((language) => entries[language].length > 0).map((language) => ({
+        language,
+        from: released[language].version,
+        to: bumpPatch(released[language].version),
+        entries: entries[language],
+        alignmentOnly: false,
+      })),
     });
   }
 

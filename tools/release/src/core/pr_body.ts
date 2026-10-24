@@ -22,13 +22,11 @@ export function renderPrBody(plan: ReleasePlan): string {
     return NOTHING_TO_RELEASE;
   }
 
-  const table = [
-    "| Language | From | To |",
-    "| --- | --- | --- |",
-    ...plan.releases.map(row),
-  ].join("\n");
-  const sections = plan.releases.map((release) =>
-    `## ${release.language} ${format(release.to)}\n\n${renderChangelogNotes(release)}`
+  const table = ["| Language | From | To |", "| --- | --- | --- |", ...plan.releases.map(row)].join(
+    "\n",
+  );
+  const sections = plan.releases.map(
+    (release) => `## ${release.language} ${format(release.to)}\n\n${renderChangelogNotes(release)}`,
   );
   return `${table}\n\n${sections.join("\n")}`;
 }

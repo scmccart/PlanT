@@ -31,9 +31,9 @@ test("the .nvmrc files of typescript/ and tools/release/ are identical", async (
   deepStrictEqual(
     release,
     typescript,
-    `tools/release/.nvmrc (${JSON.stringify(release)}) must equal typescript/.nvmrc (${
-      JSON.stringify(typescript)
-    })`,
+    `tools/release/.nvmrc (${JSON.stringify(release)}) must equal typescript/.nvmrc (${JSON.stringify(
+      typescript,
+    )})`,
   );
 });
 
@@ -43,7 +43,10 @@ for (const name of ["typescript", "@biomejs/biome", "@types/node"]) {
 
     ok(typescript !== undefined, `typescript/package.json does not pin ${name}`);
     ok(release !== undefined, `tools/release/package.json does not pin ${name}`);
-    ok(EXACT.test(typescript), `typescript/package.json pins ${name} at "${typescript}", not exact`);
+    ok(
+      EXACT.test(typescript),
+      `typescript/package.json pins ${name} at "${typescript}", not exact`,
+    );
     ok(EXACT.test(release), `tools/release/package.json pins ${name} at "${release}", not exact`);
     deepStrictEqual(
       release,

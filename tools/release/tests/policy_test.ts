@@ -241,12 +241,14 @@ test("plan: a breaking change at 0.9.x reaches 0.10.0, never 1.0.0", () => {
   ]);
 
   const result = planned(released, everyWindow(breaking));
-  deepStrictEqual(result.releases.map((release) => release.to), [
-    version("0.10.0"),
-    version("0.10.0"),
-    version("0.10.0"),
-  ]);
-  deepStrictEqual(result.releases.map((release) => release.alignmentOnly), [true, true, false]);
+  deepStrictEqual(
+    result.releases.map((release) => release.to),
+    [version("0.10.0"), version("0.10.0"), version("0.10.0")],
+  );
+  deepStrictEqual(
+    result.releases.map((release) => release.alignmentOnly),
+    [true, true, false],
+  );
 });
 
 test("plan: a fix in one language releases only that language, at its own next patch", () => {
@@ -308,25 +310,32 @@ test("plan: perf and deps are patch-level, like fix", () => {
 
   for (const title of ["perf(rust): prune clobbered goals sooner", "deps(rust): bump serde"]) {
     const change = commit("ggg1", title, ["rust/Cargo.toml"]);
-    deepStrictEqual(planned(released, everyWindow(change)), {
-      releases: [
-        {
-          language: "rust",
-          from: version("0.3.0"),
-          to: version("0.3.1"),
-          entries: [change],
-          alignmentOnly: false,
-        },
-      ],
-    }, title);
+    deepStrictEqual(
+      planned(released, everyWindow(change)),
+      {
+        releases: [
+          {
+            language: "rust",
+            from: version("0.3.0"),
+            to: version("0.3.1"),
+            entries: [change],
+            alignmentOnly: false,
+          },
+        ],
+      },
+      title,
+    );
   }
 });
 
 test("plan: a BREAKING CHANGE footer alone releases every language", () => {
   const released = releasedAt("0.3.0", "0.3.0", "0.3.0");
-  const footer = commit("hhh1", "fix(dotnet): rename Planner.Plan (#61)", [
-    "dotnet/src/PlanT/Planner.cs",
-  ], true);
+  const footer = commit(
+    "hhh1",
+    "fix(dotnet): rename Planner.Plan (#61)",
+    ["dotnet/src/PlanT/Planner.cs"],
+    true,
+  );
 
   deepStrictEqual(planned(released, everyWindow(footer)), {
     releases: [

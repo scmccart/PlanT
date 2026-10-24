@@ -183,7 +183,7 @@ export async function runNotes(
   }
 
   // An absent changelog has no section for the version, which is exactly `NotesMissing`.
-  const changelog = await git.fileAt("HEAD", LANGUAGE_INFO[language].changelogPath) ?? "";
+  const changelog = (await git.fileAt("HEAD", LANGUAGE_INFO[language].changelogPath)) ?? "";
   const section = extractSection(changelog, version.value, language);
   if (!section.ok) {
     return fail(section.error, write);
