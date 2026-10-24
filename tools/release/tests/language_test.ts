@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { test } from "node:test";
 import { LANGUAGE_INFO, LANGUAGES } from "../src/core/language.ts";
 
-const repoRoot = new URL("../../..", import.meta.url).pathname;
+const repoRoot: string = new URL("../../..", import.meta.url).pathname;
 
 test("every language's declaration file exists in the repository", async () => {
   for (const language of LANGUAGES) {

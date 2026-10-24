@@ -9,6 +9,7 @@
 import { runCheckTitle } from "./src/shell/check_title.ts";
 import { runDetect, runNotes, runPlan } from "./src/shell/commands.ts";
 import { createGit, ProcessFailure } from "./src/shell/git.ts";
+import type { Git } from "./src/shell/ports.ts";
 import { createGitHub } from "./src/shell/github.ts";
 import { runReleasePr } from "./src/shell/release_pr.ts";
 
@@ -64,7 +65,7 @@ function today(): string {
 /** Dispatches one command and returns its exit code. */
 export async function run(args: readonly string[]): Promise<number> {
   const [command, ...rest] = args;
-  const git = () => createGit(process.cwd());
+  const git = (): Git => createGit(process.cwd());
   switch (command) {
     case "check-title":
       return runCheckTitle();

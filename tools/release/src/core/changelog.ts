@@ -29,7 +29,10 @@ export const ALIGNMENT_ONLY_NOTE =
 
 /** The groups a section carries, in the order they are rendered. */
 const GROUPS = [
-  { heading: "Breaking Changes", holds: (commit: Commit) => levelOf(commit) === "breaking" },
+  {
+    heading: "Breaking Changes",
+    holds: (commit: Commit): boolean => levelOf(commit) === "breaking",
+  },
   { heading: "Features", holds: isType("feat") },
   { heading: "Fixes", holds: isType("fix") },
   { heading: "Performance", holds: isType("perf") },
@@ -38,7 +41,7 @@ const GROUPS = [
 
 /** A non-breaking commit of one type. Breaking commits belong to the first group whatever they are. */
 function isType(type: "feat" | "fix" | "perf" | "deps"): (commit: Commit) => boolean {
-  return (commit) => levelOf(commit) !== "breaking" && commit.title?.type === type;
+  return (commit: Commit) => levelOf(commit) !== "breaking" && commit.title?.type === type;
 }
 
 /** Matches a section heading and captures its version. */

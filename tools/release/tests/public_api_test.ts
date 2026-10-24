@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { PUBLIC_API_HEADER, shipPublicApi } from "../src/core/public_api.ts";
 
-const repoRoot = new URL("../../..", import.meta.url).pathname;
+const repoRoot: string = new URL("../../..", import.meta.url).pathname;
 
 /** Joins lines into the text a `PublicAPI.*.txt` file holds: LF-separated, one trailing newline. */
 function file(...lines: readonly string[]): string {
@@ -77,7 +77,7 @@ test("the header appears exactly once in each file", () => {
 test("the real PlanT public API ships whole", async () => {
   const shipped = await readFile(`${repoRoot}dotnet/src/PlanT/PublicAPI.Shipped.txt`, "utf8");
   const unshipped = await readFile(`${repoRoot}dotnet/src/PlanT/PublicAPI.Unshipped.txt`, "utf8");
-  const entriesOf = (text: string) =>
+  const entriesOf = (text: string): string[] =>
     text.split("\n").filter((line) => line.length > 0 && line !== PUBLIC_API_HEADER);
   const pending = entriesOf(unshipped);
   const removed = new Set(

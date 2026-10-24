@@ -15,7 +15,8 @@ import { rejectsWith } from "./rejects_with.ts";
 import { breakingFooter, createGit, ProcessFailure } from "../src/shell/git.ts";
 import { runDetect, runNotes, runPlan } from "../src/shell/commands.ts";
 import { detect, resolveReleased } from "../src/core/detect.ts";
-import { LANGUAGE_INFO } from "../src/core/language.ts";
+import { LANGUAGE_INFO, type Language } from "../src/core/language.ts";
+import type { Released } from "../src/core/policy.ts";
 import type { Git } from "../src/shell/ports.ts";
 
 /** Runs one `git` command in a temporary repository and returns its stdout. */
@@ -110,11 +111,14 @@ async function commit(dir: string, subject: string, body?: string): Promise<stri
 /** Collects the lines a command writes. */
 function collector(): { lines: string[]; write: (line: string) => void } {
   const lines: string[] = [];
-  return { lines, write: (line) => lines.push(line) };
+  return { lines, write: (line: string) => lines.push(line) };
 }
 
 /** The declaration-change shas of every language, as `detect` wants them. */
-async function declarationShas(adapter: Git, released: Awaited<ReturnType<typeof resolveFrom>>) {
+async function declarationShas(
+  adapter: Git,
+  released: Released,
+): Promise<Record<Language, string | null>> {
   return {
     dotnet: await adapter.declarationSha("dotnet", released.dotnet.ref),
     rust: await adapter.declarationSha("rust", released.rust.ref),
@@ -123,7 +127,7 @@ async function declarationShas(adapter: Git, released: Awaited<ReturnType<typeof
 }
 
 /** Each language's last release in a temporary repository. */
-async function resolveFrom(adapter: Git) {
+async function resolveFrom(adapter: Git): Promise<Released> {
   const released = resolveReleased({
     dotnet: await adapter.tags(LANGUAGE_INFO.dotnet.tagPrefix),
     rust: await adapter.tags(LANGUAGE_INFO.rust.tagPrefix),

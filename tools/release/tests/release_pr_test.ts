@@ -26,7 +26,9 @@ import {
   runReleasePr,
 } from "../src/shell/release_pr.ts";
 import type { GitHub, PullRequest, PullRequestContent } from "../src/shell/ports.ts";
-import { LANGUAGE_INFO } from "../src/core/language.ts";
+import { LANGUAGE_INFO, type Language } from "../src/core/language.ts";
+import type { LanguageRelease } from "../src/core/policy.ts";
+import type { Version } from "../src/core/version.ts";
 import { PUBLIC_API_HEADER } from "../src/core/public_api.ts";
 import { parseTitle } from "../src/core/title.ts";
 
@@ -162,7 +164,7 @@ async function commit(dir: string, subject: string): Promise<string> {
 /** Collects the lines a command writes. */
 function collector(): { lines: string[]; write: (line: string) => void } {
   const lines: string[] = [];
-  return { lines, write: (line) => lines.push(line) };
+  return { lines, write: (line: string) => lines.push(line) };
 }
 
 /** A repository at 0.1.0, tagged `v0.1.0`, with a bare remote. */
@@ -242,7 +244,7 @@ function releasePr(
   github: GitHub,
   write: (line: string) => void,
   token: string | null = TOKEN,
-) {
+): Promise<number> {
   return runReleasePr(
     createGit(dir),
     github,
@@ -532,8 +534,8 @@ test("a missing Cargo.lock entry stops before the push", async () => {
 });
 
 test("the release title lists only the releasing languages", () => {
-  const version = (patch: number) => ({ major: 0, minor: 1, patch });
-  const release = (language: "dotnet" | "rust" | "typescript") => ({
+  const version = (patch: number): Version => ({ major: 0, minor: 1, patch });
+  const release = (language: Language): LanguageRelease => ({
     language,
     from: version(0),
     to: version(1),

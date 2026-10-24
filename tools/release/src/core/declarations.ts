@@ -105,12 +105,12 @@ function table(text: string, header: string): { start: number; body: string } | 
 
 /** Matches `key = "<value>"` at the start of a line, capturing the value. */
 function keyPattern(key: string): RegExp {
-  return new RegExp(`^${key.replace(/[.\-]/g, "\\$&")}[ \\t]*=[ \\t]*"([^"]*)"`, "dm");
+  return new RegExp(`^${key.replace(/[.-]/g, "\\$&")}[ \\t]*=[ \\t]*"([^"]*)"`, "dm");
 }
 
 /** Matches an inline-table dependency's `version = "<value>"`, capturing the requirement. */
 function requirementPattern(crate: string): RegExp {
-  const escaped = crate.replace(/[.\-]/g, "\\$&");
+  const escaped = crate.replace(/[.-]/g, "\\$&");
   return new RegExp(`^${escaped}[ \\t]*=[ \\t]*\\{[^\\n}]*version[ \\t]*=[ \\t]*"([^"]*)"`, "dm");
 }
 
@@ -156,7 +156,7 @@ export function setRustVersion(text: string, version: Version): Result<string> {
 
 /** Matches one workspace crate's `[[package]]` entry in the lockfile, capturing its version. */
 function lockPattern(crate: string): RegExp {
-  const escaped = crate.replace(/[.\-]/g, "\\$&");
+  const escaped = crate.replace(/[.-]/g, "\\$&");
   return new RegExp(
     `^name[ \\t]*=[ \\t]*"${escaped}"[ \\t]*\\nversion[ \\t]*=[ \\t]*"([^"]*)"`,
     "dm",

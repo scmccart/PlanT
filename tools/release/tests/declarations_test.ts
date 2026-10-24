@@ -18,7 +18,7 @@ import { bumpMinor, format, type Version } from "../src/core/version.ts";
 import type { Result } from "../src/core/result.ts";
 import type { ReleaseError } from "../src/core/errors.ts";
 
-const repoRoot = new URL("../../..", import.meta.url).pathname;
+const repoRoot: string = new URL("../../..", import.meta.url).pathname;
 
 /** The real file's text, which every "only the version changed" test edits a copy of. */
 async function readRepositoryText(path: string): Promise<string> {
@@ -197,9 +197,9 @@ test("setTypescriptLockVersion changes only the lockfile's two version lines", a
 
 const bumped: Version = { major: 9, minor: 9, patch: 9 };
 
-const DOTNET_FILE = LANGUAGE_INFO.dotnet.declarationFile;
-const RUST_FILE = LANGUAGE_INFO.rust.declarationFile;
-const TYPESCRIPT_FILE = LANGUAGE_INFO.typescript.declarationFile;
+const DOTNET_FILE: string = LANGUAGE_INFO.dotnet.declarationFile;
+const RUST_FILE: string = LANGUAGE_INFO.rust.declarationFile;
+const TYPESCRIPT_FILE: string = LANGUAGE_INFO.typescript.declarationFile;
 
 /** One way a real declaration file can be missing the element an editor needs. */
 interface MissingCase {
@@ -217,95 +217,96 @@ const missingCases: readonly MissingCase[] = [
   {
     label: "no <VersionPrefix> element",
     path: DOTNET_FILE,
-    damage: (text) => text.replace(/[ \t]*<VersionPrefix>[^\n]*\n/, ""),
+    damage: (text: string) => text.replace(/[ \t]*<VersionPrefix>[^\n]*\n/, ""),
     expected: { kind: "DeclarationMissing", language: "dotnet", file: DOTNET_FILE },
     read: readDotnetVersion,
-    set: (text) => setDotnetVersion(text, bumped),
+    set: (text: string) => setDotnetVersion(text, bumped),
   },
   {
     label: "no [workspace.package] version",
     path: RUST_FILE,
-    damage: (text) => text.replace(/\nversion = "[^"]*"/, ""),
+    damage: (text: string) => text.replace(/\nversion = "[^"]*"/, ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     read: readRustVersion,
-    set: (text) => setRustVersion(text, bumped),
+    set: (text: string) => setRustVersion(text, bumped),
   },
   {
     label: "no [workspace.package] table",
     path: RUST_FILE,
-    damage: (text) => text.replace("[workspace.package]\n", ""),
+    damage: (text: string) => text.replace("[workspace.package]\n", ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     read: readRustVersion,
-    set: (text) => setRustVersion(text, bumped),
+    set: (text: string) => setRustVersion(text, bumped),
   },
   {
     label: "a sibling requirement without a version",
     path: RUST_FILE,
-    damage: (text) =>
+    damage: (text: string) =>
       text.replace(
         /(plant-fact-store = \{ path = "crates\/plant-fact-store"), version = "[^"]*"/,
         "$1",
       ),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
-    set: (text) => setRustVersion(text, bumped),
+    set: (text: string) => setRustVersion(text, bumped),
   },
   {
     label: "a sibling requirement absent altogether",
     path: RUST_FILE,
-    damage: (text) => text.replace(/\nplant-unification = [^\n]*/, ""),
+    damage: (text: string) => text.replace(/\nplant-unification = [^\n]*/, ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
-    set: (text) => setRustVersion(text, bumped),
+    set: (text: string) => setRustVersion(text, bumped),
   },
   {
     label: "a crate absent from the lockfile",
     path: RUST_LOCK_FILE,
-    damage: (text) => text.replace(`name = "plant-planner"\n`, `name = "plant-planner-x"\n`),
+    damage: (text: string) =>
+      text.replace(`name = "plant-planner"\n`, `name = "plant-planner-x"\n`),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
-    set: (text) => setRustLockVersion(text, bumped),
+    set: (text: string) => setRustLockVersion(text, bumped),
   },
   {
     label: "no version key in package.json",
     path: TYPESCRIPT_FILE,
-    damage: (text) => text.replace(/[ \t]*"version": "[^"]*",\n/, ""),
+    damage: (text: string) => text.replace(/[ \t]*"version": "[^"]*",\n/, ""),
     expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_FILE },
     read: readTypescriptVersion,
-    set: (text) => setTypescriptVersion(text, bumped),
+    set: (text: string) => setTypescriptVersion(text, bumped),
   },
   {
     label: "package.json that is not valid JSON",
     path: TYPESCRIPT_FILE,
-    damage: (text) => text.replace("{", ""),
+    damage: (text: string) => text.replace("{", ""),
     expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_FILE },
     read: readTypescriptVersion,
-    set: (text) => setTypescriptVersion(text, bumped),
+    set: (text: string) => setTypescriptVersion(text, bumped),
   },
   {
     label: "no top-level version in the lockfile",
     path: TYPESCRIPT_LOCK_FILE,
-    damage: (text) => text.replace(/^ {2}"version": "[^"]*",\n/m, ""),
+    damage: (text: string) => text.replace(/^ {2}"version": "[^"]*",\n/m, ""),
     expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
-    set: (text) => setTypescriptLockVersion(text, bumped),
+    set: (text: string) => setTypescriptLockVersion(text, bumped),
   },
   {
     label: "no version on the lockfile's root package entry",
     path: TYPESCRIPT_LOCK_FILE,
-    damage: (text) => text.replace(/^ {6}"version": "[^"]*",\n/m, ""),
+    damage: (text: string) => text.replace(/^ {6}"version": "[^"]*",\n/m, ""),
     expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
-    set: (text) => setTypescriptLockVersion(text, bumped),
+    set: (text: string) => setTypescriptLockVersion(text, bumped),
   },
   {
     label: "no root package entry in the lockfile",
     path: TYPESCRIPT_LOCK_FILE,
-    damage: (text) => text.replace('    "": {', '    "x": {'),
+    damage: (text: string) => text.replace('    "": {', '    "x": {'),
     expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
-    set: (text) => setTypescriptLockVersion(text, bumped),
+    set: (text: string) => setTypescriptLockVersion(text, bumped),
   },
   {
     label: "a lockfile that is not valid JSON",
     path: TYPESCRIPT_LOCK_FILE,
-    damage: (text) => text.replace("{", ""),
+    damage: (text: string) => text.replace("{", ""),
     expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
-    set: (text) => setTypescriptLockVersion(text, bumped),
+    set: (text: string) => setTypescriptLockVersion(text, bumped),
   },
 ];
 

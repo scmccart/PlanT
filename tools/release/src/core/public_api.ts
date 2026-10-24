@@ -46,5 +46,5 @@ function entriesOf(text: string): readonly string[] {
 
 /** A `PublicAPI.*.txt` file: the header, the entries, and one trailing newline. */
 function render(entries: readonly string[]): string {
-  return [PUBLIC_API_HEADER, ...entries].join("\n") + "\n";
+  return `${[PUBLIC_API_HEADER, ...entries].join("\n")}\n`;
 }

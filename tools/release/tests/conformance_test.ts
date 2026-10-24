@@ -11,7 +11,7 @@ import { type Language, LANGUAGE_INFO, LANGUAGES } from "../src/core/language.ts
 import { format, sameMinor, type Version } from "../src/core/version.ts";
 import type { Result } from "../src/core/result.ts";
 
-const repoRoot = new URL("../../..", import.meta.url).pathname;
+const repoRoot: string = new URL("../../..", import.meta.url).pathname;
 
 const readers: Readonly<Record<Language, (text: string) => Result<Version>>> = {
   dotnet: readDotnetVersion,

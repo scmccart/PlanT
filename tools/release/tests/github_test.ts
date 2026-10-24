@@ -15,6 +15,7 @@ import { test } from "node:test";
 import { rejectsWith } from "./rejects_with.ts";
 import { createGitHub } from "../src/shell/github.ts";
 import { ProcessFailure } from "../src/shell/git.ts";
+import type { PullRequest, PullRequestContent } from "../src/shell/ports.ts";
 
 /** Runs `work` with a `gh` on `PATH` that prints `output` and exits 0. */
 async function withStubGh<T>(output: string, work: () => Promise<T>): Promise<T> {
@@ -35,7 +36,7 @@ async function withStubGh<T>(output: string, work: () => Promise<T>): Promise<T>
 }
 
 /** The open pull request the adapter reads back from a stub that printed `output`. */
-function openPullRequest(output: string) {
+function openPullRequest(output: string): Promise<PullRequest | null> {
   return withStubGh(output, () => createGitHub("token").openPullRequest("release/next"));
 }
 
@@ -110,7 +111,7 @@ test("a create that prints no pull request URL is a process failure", async () =
 });
 
 /** The release PR's content, as the command builds it. */
-function content() {
+function content(): PullRequestContent {
   return {
     title: "chore: release rust 0.1.1",
     body: "| Language | From | To |\n",

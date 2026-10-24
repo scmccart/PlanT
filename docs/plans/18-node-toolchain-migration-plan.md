@@ -242,7 +242,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 6
 
-- [ ] **Task 8: The release tool on Node**
+- [x] **Task 8: The release tool on Node**
   Add `tools/release/package.json` (`private`, `type: module`, no `dependencies`, exact pins
   matching `typescript/`), plus `package-lock.json`, `.nvmrc` (identical to
   `typescript/.nvmrc`), `tsconfig.json`, and `biome.json` with the same settings. Delete
