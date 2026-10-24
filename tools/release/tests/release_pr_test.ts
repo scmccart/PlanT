@@ -3,18 +3,26 @@
  * a local bare repository standing in for the remote, and a fake {@linkcode GitHub}. Every
  * repository lives under `mkdtemp()`; nothing here ever writes to the repository this file
  * is in, and nothing here ever calls `gh`.
- *
- * The repository helpers below duplicate `integration_test.ts`'s: that file's helpers are
- * module-private, and importing it would re-register its own `test`s.
  */
 
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnAndWait } from "../src/shell/process.ts";
+import {
+  collector,
+  commit,
+  dotnetManifest,
+  git,
+  newRepo,
+  rustManifest,
+  typescriptLock,
+  typescriptManifest,
+  write,
+} from "./repo_fixtures.ts";
 import { createGit } from "../src/shell/git.ts";
 import { runDetect } from "../src/shell/commands.ts";
 import {
@@ -38,51 +46,12 @@ const DATE = "2026-09-17";
 /** The token the tests push with; a local path remote ignores it, which is the point. */
 const TOKEN = "test-token";
 
-/** Runs one `git` command in a temporary repository and returns its stdout. */
-async function git(dir: string, ...args: string[]): Promise<string> {
-  const result = await spawnAndWait("git", args, { cwd: dir });
-  ok(result.spawned, "git could not be spawned");
-  ok(result.code === 0, `git ${args.join(" ")} failed: ${result.stderr}`);
-  return result.stdout;
-}
-
-/** A fresh repository with an identity of its own, so the ambient git config is never consulted. */
-async function newRepo(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "plant-release-pr-"));
-  await git(dir, "init", "-q", "-b", "main");
-  await git(dir, "config", "user.email", "release-tool@example.invalid");
-  await git(dir, "config", "user.name", "Release Tool Test");
-  return dir;
-}
-
 /** A bare repository standing in for `origin`, wired to `dir`. Nothing leaves `$TMPDIR`. */
 async function newRemote(dir: string): Promise<string> {
   const remote = await mkdtemp(join(tmpdir(), "plant-release-remote-"));
   await git(remote, "init", "-q", "--bare", "-b", "main");
   await git(dir, "remote", "add", "origin", remote);
   return remote;
-}
-
-/** Writes a file and the directories above it. */
-async function write(dir: string, path: string, text: string): Promise<void> {
-  const full = `${dir}/${path}`;
-  await mkdir(full.slice(0, full.lastIndexOf("/")), { recursive: true });
-  await writeFile(full, text);
-}
-
-/** `rust/Cargo.toml` as the real workspace shapes it: the version and both sibling requirements. */
-function rustManifest(version: string): string {
-  return `[workspace]
-members = ["crates/plant-planner"]
-
-[workspace.package]
-version = "${version}"
-edition = "2024"
-
-[workspace.dependencies]
-plant-unification = { path = "crates/plant-unification", version = "=${version}" }
-plant-fact-store = { path = "crates/plant-fact-store", version = "=${version}" }
-`;
 }
 
 /** `rust/Cargo.lock` as cargo writes it, with the three workspace crates and one outsider. */
@@ -111,65 +80,18 @@ version = "1.0.210"
 `;
 }
 
-/** `typescript/package.json` and its lockfile, which npm keeps in step by writing the version twice. */
-function typescriptManifest(version: string): string {
-  return `{\n  "name": "@scmccart/plant",\n  "version": "${version}",\n  "license": "MIT"\n}\n`;
-}
-
-/** `typescript/package-lock.json` as npm writes it: the version at the root and on the root entry. */
-function typescriptLock(version: string): string {
-  return `{
-  "name": "@scmccart/plant",
-  "version": "${version}",
-  "lockfileVersion": 3,
-  "requires": true,
-  "packages": {
-    "": {
-      "name": "@scmccart/plant",
-      "version": "${version}",
-      "license": "MIT"
-    },
-    "node_modules/typescript": {
-      "version": "6.0.3"
-    }
-  }
-}
-`;
-}
-
 /** The declaration files (and the Rust lockfile) as the real repository shapes them. */
 async function writeDeclarations(dir: string, version: string): Promise<void> {
-  await write(
-    dir,
-    LANGUAGE_INFO.dotnet.declarationFile,
-    `<Project>\n  <PropertyGroup>\n    <VersionPrefix>${version}</VersionPrefix>\n  </PropertyGroup>\n</Project>\n`,
-  );
+  await write(dir, LANGUAGE_INFO.dotnet.declarationFile, dotnetManifest(version));
   await write(dir, LANGUAGE_INFO.rust.declarationFile, rustManifest(version));
   await write(dir, "rust/Cargo.lock", rustLock(version));
   await write(dir, LANGUAGE_INFO.typescript.declarationFile, typescriptManifest(version));
   await write(dir, "typescript/package-lock.json", typescriptLock(version));
 }
 
-/** Commits everything in the working tree under one subject. */
-async function commit(dir: string, subject: string): Promise<string> {
-  await git(dir, "add", "-A");
-  const scratch = await mkdtemp(join(tmpdir(), "plant-release-message-"));
-  const file = join(scratch, "message.txt");
-  await writeFile(file, subject);
-  await git(dir, "commit", "-q", "-F", file);
-  await rm(scratch, { recursive: true, force: true });
-  return (await git(dir, "rev-parse", "HEAD")).trim();
-}
-
-/** Collects the lines a command writes. */
-function collector(): { lines: string[]; write: (line: string) => void } {
-  const lines: string[] = [];
-  return { lines, write: (line: string) => lines.push(line) };
-}
-
 /** A repository at 0.1.0, tagged `v0.1.0`, with a bare remote. */
 async function released(): Promise<{ dir: string; remote: string }> {
-  const dir = await newRepo();
+  const dir = await newRepo("plant-release-pr-");
   const remote = await newRemote(dir);
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 14: benchmarks");
