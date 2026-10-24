@@ -108,6 +108,32 @@ version = "1.0.210"
 `;
 }
 
+/** `typescript/package.json` and its lockfile, which npm keeps in step by writing the version twice. */
+function typescriptManifest(version: string): string {
+  return `{\n  "name": "@scmccart/plant",\n  "version": "${version}",\n  "license": "MIT"\n}\n`;
+}
+
+/** `typescript/package-lock.json` as npm writes it: the version at the root and on the root entry. */
+function typescriptLock(version: string): string {
+  return `{
+  "name": "@scmccart/plant",
+  "version": "${version}",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "@scmccart/plant",
+      "version": "${version}",
+      "license": "MIT"
+    },
+    "node_modules/typescript": {
+      "version": "6.0.3"
+    }
+  }
+}
+`;
+}
+
 /** The declaration files (and the Rust lockfile) as the real repository shapes them. */
 async function writeDeclarations(dir: string, version: string): Promise<void> {
   await write(
@@ -117,11 +143,8 @@ async function writeDeclarations(dir: string, version: string): Promise<void> {
   );
   await write(dir, LANGUAGE_INFO.rust.declarationFile, rustManifest(version));
   await write(dir, "rust/Cargo.lock", rustLock(version));
-  await write(
-    dir,
-    LANGUAGE_INFO.typescript.declarationFile,
-    `{\n  "name": "@scmccart/plant",\n  "version": "${version}"\n}\n`,
-  );
+  await write(dir, LANGUAGE_INFO.typescript.declarationFile, typescriptManifest(version));
+  await write(dir, "typescript/package-lock.json", typescriptLock(version));
 }
 
 /** Commits everything in the working tree under one subject. */
@@ -225,6 +248,27 @@ function releasePr(
     write,
   );
 }
+
+// The design's scenario "TypeScript patch": the manifest and its lockfile move together.
+Deno.test("a typescript-only fix commits package.json and package-lock.json together", async () => {
+  const { dir, remote } = await released();
+  await write(dir, "typescript/src/planner/mod.ts", "// a fix\n");
+  await commit(dir, "fix(typescript): handle an empty goal (#12)");
+
+  assertEquals(await releasePr(dir, fakeGitHub(), collector().write), 0);
+
+  assertEquals(await filesOf(remote, RELEASE_BRANCH), [
+    "typescript/CHANGELOG.md",
+    "typescript/package-lock.json",
+    "typescript/package.json",
+  ]);
+  const manifest = await git(remote, "show", `${RELEASE_BRANCH}:typescript/package.json`);
+  assertEquals(manifest, typescriptManifest("0.1.1"));
+  const lock = await git(remote, "show", `${RELEASE_BRANCH}:typescript/package-lock.json`);
+  assertEquals(lock, typescriptLock("0.1.1"));
+  assertEquals(lock.match(/"version": "0\.1\.1"/g)?.length, 2);
+  assertEquals(lock.match(/0\.1\.0/g), null);
+});
 
 // The design's "A `fix` that touches only `rust/`": the release PR changes only Rust's files.
 Deno.test("a rust-only plan commits exactly the three rust files", async () => {
@@ -354,13 +398,14 @@ Deno.test("a three-language plan releases all three and says so in the title", a
     "rust/Cargo.lock",
     "rust/Cargo.toml",
     "typescript/CHANGELOG.md",
-    "typescript/deno.json",
+    "typescript/package-lock.json",
+    "typescript/package.json",
   ]);
 
   const dotnetChangelog = await git(remote, "show", `${RELEASE_BRANCH}:dotnet/CHANGELOG.md`);
   assertStringIncludes(dotnetChangelog, "no changes");
   assertStringIncludes(
-    await git(remote, "show", `${RELEASE_BRANCH}:typescript/deno.json`),
+    await git(remote, "show", `${RELEASE_BRANCH}:typescript/package.json`),
     '"version": "0.2.0"',
   );
 });

@@ -1,7 +1,12 @@
 import { assert, assertEquals } from "@std/assert";
-import { readDenoVersion, readDotnetVersion, readRustVersion } from "../src/core/declarations.ts";
+import {
+  readDotnetVersion,
+  readRustVersion,
+  readTypescriptVersion,
+  TYPESCRIPT_LOCK_FILE,
+} from "../src/core/declarations.ts";
 import { type Language, LANGUAGE_INFO, LANGUAGES } from "../src/core/language.ts";
-import { sameMinor, type Version } from "../src/core/version.ts";
+import { format, sameMinor, type Version } from "../src/core/version.ts";
 import type { Result } from "../src/core/result.ts";
 
 const repoRoot = new URL("../../..", import.meta.url).pathname;
@@ -9,7 +14,7 @@ const repoRoot = new URL("../../..", import.meta.url).pathname;
 const readers: Readonly<Record<Language, (text: string) => Result<Version>>> = {
   dotnet: readDotnetVersion,
   rust: readRustVersion,
-  typescript: readDenoVersion,
+  typescript: readTypescriptVersion,
 };
 
 /** Reads what each language declares today, from the real files this tool will rewrite. */
@@ -42,4 +47,14 @@ Deno.test("the three real declarations share MAJOR.MINOR", async () => {
       }`,
     );
   }
+});
+
+// The lockfile mirrors package.json's version, and `npm ci` does not notice when the two drift.
+Deno.test("typescript's lockfile carries package.json's version in both places", async () => {
+  const declared = (await declaredVersions()).typescript;
+  const lock = JSON.parse(await Deno.readTextFile(`${repoRoot}${TYPESCRIPT_LOCK_FILE}`));
+  const expected = format(declared);
+
+  assertEquals(lock.version, expected, `${TYPESCRIPT_LOCK_FILE} top-level version`);
+  assertEquals(lock.packages[""].version, expected, `${TYPESCRIPT_LOCK_FILE} packages[""] version`);
 });

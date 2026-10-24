@@ -13,7 +13,7 @@
  * this module can produce come from the core (`DeclarationMissing`, via the declaration readers).
  */
 
-import { readDenoVersion, readDotnetVersion, readRustVersion } from "../core/declarations.ts";
+import { readDotnetVersion, readRustVersion, readTypescriptVersion } from "../core/declarations.ts";
 import { type Language, LANGUAGE_INFO } from "../core/language.ts";
 import type { Commit } from "../core/policy.ts";
 import type { Result } from "../core/result.ts";
@@ -41,7 +41,7 @@ export class ProcessFailure extends Error {
 const READERS: Readonly<Record<Language, (text: string) => Result<Version>>> = {
   dotnet: readDotnetVersion,
   rust: readRustVersion,
-  typescript: readDenoVersion,
+  typescript: readTypescriptVersion,
 };
 
 /** Separates a record's fields inside one NUL-terminated `git log` record. */

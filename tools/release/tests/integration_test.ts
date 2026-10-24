@@ -55,6 +55,32 @@ plant-fact-store = { path = "crates/plant-fact-store", version = "=${version}" }
 `;
 }
 
+/** `typescript/package.json` and its lockfile, which npm keeps in step by writing the version twice. */
+function typescriptManifest(version: string): string {
+  return `{\n  "name": "@scmccart/plant",\n  "version": "${version}",\n  "license": "MIT"\n}\n`;
+}
+
+/** `typescript/package-lock.json` as npm writes it: the version at the root and on the root entry. */
+function typescriptLock(version: string): string {
+  return `{
+  "name": "@scmccart/plant",
+  "version": "${version}",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "@scmccart/plant",
+      "version": "${version}",
+      "license": "MIT"
+    },
+    "node_modules/typescript": {
+      "version": "6.0.3"
+    }
+  }
+}
+`;
+}
+
 /** The three declaration files as the real repository shapes them, at one version. */
 async function writeDeclarations(dir: string, version: string): Promise<void> {
   await write(
@@ -63,11 +89,8 @@ async function writeDeclarations(dir: string, version: string): Promise<void> {
     `<Project>\n  <PropertyGroup>\n    <VersionPrefix>${version}</VersionPrefix>\n  </PropertyGroup>\n</Project>\n`,
   );
   await write(dir, LANGUAGE_INFO.rust.declarationFile, rustManifest(version));
-  await write(
-    dir,
-    LANGUAGE_INFO.typescript.declarationFile,
-    `{\n  "name": "@scmccart/plant",\n  "version": "${version}"\n}\n`,
-  );
+  await write(dir, LANGUAGE_INFO.typescript.declarationFile, typescriptManifest(version));
+  await write(dir, "typescript/package-lock.json", typescriptLock(version));
 }
 
 /** Commits everything in the working tree under one subject (and optional body). */

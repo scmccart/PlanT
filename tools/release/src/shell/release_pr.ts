@@ -16,10 +16,12 @@
 import { prependChangelog, renderChangelogSection } from "../core/changelog.ts";
 import {
   RUST_LOCK_FILE,
-  setDenoVersion,
   setDotnetVersion,
   setRustLockVersion,
   setRustVersion,
+  setTypescriptLockVersion,
+  setTypescriptVersion,
+  TYPESCRIPT_LOCK_FILE,
 } from "../core/declarations.ts";
 import { type Language, LANGUAGE_INFO } from "../core/language.ts";
 import type { ReleasePlan } from "../core/policy.ts";
@@ -211,8 +213,24 @@ async function declarationEdits(
   if (language === "dotnet") {
     return single(setDotnetVersion(declaration, version), file);
   }
+
   if (language === "typescript") {
-    return single(setDenoVersion(declaration, version), file);
+    // The manifest and its lockfile move together, for the same reason as Rust's below.
+    const manifest = setTypescriptVersion(declaration, version);
+    if (!manifest.ok) {
+      return manifest;
+    }
+    const lock = setTypescriptLockVersion(await read(checkout, TYPESCRIPT_LOCK_FILE), version);
+    if (!lock.ok) {
+      return lock;
+    }
+    return {
+      ok: true,
+      value: [
+        { path: file, text: manifest.value },
+        { path: TYPESCRIPT_LOCK_FILE, text: lock.value },
+      ],
+    };
   }
 
   // Rust's version lives in three files' worth of tokens; they move in one edit or not at all, so

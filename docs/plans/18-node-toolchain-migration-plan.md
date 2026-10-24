@@ -174,7 +174,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 4
 
-- [ ] **Task 6: Move the version declaration to `typescript/package.json`**
+- [x] **Task 6: Move the version declaration to `typescript/package.json`**
   Add `"version": "0.2.0"` to `typescript/package.json` and run `npm install`, so that
   `package-lock.json`'s root `version` and `packages[""].version` read `0.2.0`. Delete
   `typescript/deno.json` and `deno.lock`.

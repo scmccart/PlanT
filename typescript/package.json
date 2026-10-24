@@ -1,5 +1,6 @@
 {
   "name": "@scmccart/plant",
+  "version": "0.2.0",
   "description": "A lifted backward (regressive) A* planner over a Prolog-style fact store — TypeScript.",
   "license": "MIT",
   "repository": {

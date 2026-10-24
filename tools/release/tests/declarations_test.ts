@@ -1,13 +1,15 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import {
-  readDenoVersion,
   readDotnetVersion,
   readRustVersion,
+  readTypescriptVersion,
   RUST_LOCK_FILE,
-  setDenoVersion,
   setDotnetVersion,
   setRustLockVersion,
   setRustVersion,
+  setTypescriptLockVersion,
+  setTypescriptVersion,
+  TYPESCRIPT_LOCK_FILE,
 } from "../src/core/declarations.ts";
 import { LANGUAGE_INFO } from "../src/core/language.ts";
 import { bumpMinor, format, type Version } from "../src/core/version.ts";
@@ -53,9 +55,16 @@ function lineIndex(text: string, pattern: RegExp): number {
 Deno.test("readers parse the real declaration files", async () => {
   const dotnet = readDotnetVersion(await readRepositoryText(LANGUAGE_INFO.dotnet.declarationFile));
   const rust = readRustVersion(await readRepositoryText(LANGUAGE_INFO.rust.declarationFile));
-  const deno = readDenoVersion(await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile));
+  const typescript = readTypescriptVersion(
+    await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile),
+  );
 
-  for (const [label, result] of [["dotnet", dotnet], ["rust", rust], ["deno", deno]] as const) {
+  for (
+    const [label, result] of [["dotnet", dotnet], ["rust", rust], [
+      "typescript",
+      typescript,
+    ]] as const
+  ) {
     const version = value(result, label);
     assertEquals(typeof version.major, "number", label);
   }
@@ -146,24 +155,49 @@ Deno.test("setRustLockVersion changes only the three workspace crates' version l
   assertEquals(after.split("\n")[2], `version = 4`);
 });
 
-Deno.test("setDenoVersion changes only the version token", async () => {
+Deno.test("setTypescriptVersion changes only the version token", async () => {
   const before = await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile);
-  const current = value(readDenoVersion(before), "readDenoVersion");
+  const current = value(readTypescriptVersion(before), "readTypescriptVersion");
   const target = bumpMinor(current);
 
-  const after = value(setDenoVersion(before, target), "setDenoVersion");
+  const after = value(setTypescriptVersion(before, target), "setTypescriptVersion");
 
-  const expected = lineIndex(before, /"version"/);
+  const expected = lineIndex(before, /^ {2}"version"/);
   assertEquals(changedLines(before, after), [expected]);
   assertEquals(after.split("\n")[expected], `  "version": "${format(target)}",`);
-  assertEquals(value(readDenoVersion(after), "readDenoVersion"), target);
+  assertEquals(value(readTypescriptVersion(after), "readTypescriptVersion"), target);
+});
+
+Deno.test("setTypescriptLockVersion changes only the lockfile's two version lines", async () => {
+  const before = await readRepositoryText(TYPESCRIPT_LOCK_FILE);
+  const current = value(
+    readTypescriptVersion(await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile)),
+    "read",
+  );
+  const target = bumpMinor(current);
+
+  const after = value(setTypescriptLockVersion(before, target), "setTypescriptLockVersion");
+
+  // The root's own `"version"` is the first one, and the `packages[""]` entry's is the next.
+  const lines = before.split("\n");
+  const root = lines.findIndex((line) => /^ {2}"version"/.test(line));
+  const entry = lines.findIndex((line) => /^ {6}"version"/.test(line));
+  assert(root > 0 && entry > root, "both lockfile version lines should be found");
+  assertEquals(changedLines(before, after), [root, entry]);
+  assertEquals(after.split("\n")[root], `  "version": "${format(target)}",`);
+  assertEquals(after.split("\n")[entry], `      "version": "${format(target)}",`);
+  // `lockfileVersion` and every dependency's version are not the package's version.
+  assertEquals(
+    after.split("\n")[lines.findIndex((line) => line.includes("lockfileVersion"))],
+    `  "lockfileVersion": 3,`,
+  );
 });
 
 const bumped: Version = { major: 9, minor: 9, patch: 9 };
 
 const DOTNET_FILE = LANGUAGE_INFO.dotnet.declarationFile;
 const RUST_FILE = LANGUAGE_INFO.rust.declarationFile;
-const DENO_FILE = LANGUAGE_INFO.typescript.declarationFile;
+const TYPESCRIPT_FILE = LANGUAGE_INFO.typescript.declarationFile;
 
 /** One way a real declaration file can be missing the element an editor needs. */
 interface MissingCase {
@@ -228,20 +262,48 @@ const missingCases: readonly MissingCase[] = [
     set: (text) => setRustLockVersion(text, bumped),
   },
   {
-    label: "no version key in deno.json",
-    path: DENO_FILE,
+    label: "no version key in package.json",
+    path: TYPESCRIPT_FILE,
     damage: (text) => text.replace(/[ \t]*"version": "[^"]*",\n/, ""),
-    expected: { kind: "DeclarationMissing", language: "typescript", file: DENO_FILE },
-    read: readDenoVersion,
-    set: (text) => setDenoVersion(text, bumped),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_FILE },
+    read: readTypescriptVersion,
+    set: (text) => setTypescriptVersion(text, bumped),
   },
   {
-    label: "deno.json that is not valid JSON",
-    path: DENO_FILE,
+    label: "package.json that is not valid JSON",
+    path: TYPESCRIPT_FILE,
     damage: (text) => text.replace("{", ""),
-    expected: { kind: "DeclarationMissing", language: "typescript", file: DENO_FILE },
-    read: readDenoVersion,
-    set: (text) => setDenoVersion(text, bumped),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_FILE },
+    read: readTypescriptVersion,
+    set: (text) => setTypescriptVersion(text, bumped),
+  },
+  {
+    label: "no top-level version in the lockfile",
+    path: TYPESCRIPT_LOCK_FILE,
+    damage: (text) => text.replace(/^ {2}"version": "[^"]*",\n/m, ""),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
+    set: (text) => setTypescriptLockVersion(text, bumped),
+  },
+  {
+    label: "no version on the lockfile's root package entry",
+    path: TYPESCRIPT_LOCK_FILE,
+    damage: (text) => text.replace(/^ {6}"version": "[^"]*",\n/m, ""),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
+    set: (text) => setTypescriptLockVersion(text, bumped),
+  },
+  {
+    label: "no root package entry in the lockfile",
+    path: TYPESCRIPT_LOCK_FILE,
+    damage: (text) => text.replace('    "": {', '    "x": {'),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
+    set: (text) => setTypescriptLockVersion(text, bumped),
+  },
+  {
+    label: "a lockfile that is not valid JSON",
+    path: TYPESCRIPT_LOCK_FILE,
+    damage: (text) => text.replace("{", ""),
+    expected: { kind: "DeclarationMissing", language: "typescript", file: TYPESCRIPT_LOCK_FILE },
+    set: (text) => setTypescriptLockVersion(text, bumped),
   },
 ];
 
@@ -264,7 +326,7 @@ Deno.test("every editor fails with DeclarationMissing when the element is absent
   }
 });
 
-/** A `deno.json` whose top-level `"version"` is not the first thing that looks like one. */
+/** A `package.json` whose top-level `"version"` is not the first thing that looks like one. */
 interface AwkwardCase {
   readonly label: string;
   readonly before: string;
@@ -341,25 +403,79 @@ const awkwardCases: readonly AwkwardCase[] = [
   },
 ];
 
-Deno.test("setDenoVersion edits the top-level version and nothing else", () => {
+Deno.test("setTypescriptVersion edits the top-level version and nothing else", () => {
   for (const { label, before, after } of awkwardCases) {
-    const result = setDenoVersion(before, { major: 0, minor: 2, patch: 0 });
+    const result = setTypescriptVersion(before, { major: 0, minor: 2, patch: 0 });
     assert(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
     assertEquals(result.value, after, label);
   }
 });
 
-Deno.test("setDenoVersion fails when only a nested version exists", () => {
+Deno.test("setTypescriptVersion fails when only a nested version exists", () => {
   const text = `{
   "compilerOptions": { "version": "0.1.0" }
 }`;
 
-  const result = setDenoVersion(text, { major: 0, minor: 2, patch: 0 });
+  const result = setTypescriptVersion(text, { major: 0, minor: 2, patch: 0 });
 
   assert(!result.ok, "a nested version is not a declaration");
   assertEquals(result.error, {
     kind: "DeclarationMissing",
     language: "typescript",
-    file: DENO_FILE,
+    file: TYPESCRIPT_FILE,
+  });
+});
+
+const target: Version = { major: 0, minor: 2, patch: 0 };
+
+Deno.test("setTypescriptLockVersion ignores a dependency's version that comes first", () => {
+  const before = `{
+  "name": "@scmccart/plant",
+  "packages": {
+    "node_modules/x": {
+      "version": "1.0.0"
+    },
+    "": {
+      "name": "@scmccart/plant",
+      "version": "0.1.0"
+    }
+  },
+  "lockfileVersion": 3,
+  "version": "0.1.0"
+}
+`;
+
+  const result = setTypescriptLockVersion(before, target);
+
+  assert(result.ok, `should succeed, got ${JSON.stringify(result)}`);
+  assertEquals(
+    result.value,
+    before.replace(`"version": "0.1.0"\n    }`, `"version": "0.2.0"\n    }`)
+      .replace(`"version": "0.1.0"\n}`, `"version": "0.2.0"\n}`),
+  );
+});
+
+Deno.test("setTypescriptLockVersion fails when only a dependency has a version", () => {
+  const before = `{
+  "name": "@scmccart/plant",
+  "version": "0.1.0",
+  "packages": {
+    "": {
+      "name": "@scmccart/plant"
+    },
+    "node_modules/x": {
+      "version": "1.0.0"
+    }
+  }
+}
+`;
+
+  const result = setTypescriptLockVersion(before, target);
+
+  assert(!result.ok, "a dependency's version is not the root entry's");
+  assertEquals(result.error, {
+    kind: "DeclarationMissing",
+    language: "typescript",
+    file: TYPESCRIPT_LOCK_FILE,
   });
 });
