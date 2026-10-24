@@ -77,9 +77,7 @@ function stripComments(source: string): string {
 }
 
 /** Every module specifier in a source text; `dynamic` flags `import(...)` calls. */
-export function findSpecifiers(
-  source: string,
-): { specifiers: string[]; dynamicCount: number } {
+export function findSpecifiers(source: string): { specifiers: string[]; dynamicCount: number } {
   const code = stripComments(source);
   const specifiers = [...code.matchAll(staticSpecifier)].map((m) => m[2]);
   const dynamicCount = [...code.matchAll(dynamicImport)].length;

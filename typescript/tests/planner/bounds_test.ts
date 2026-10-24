@@ -17,34 +17,38 @@ const schema = (
   name: string,
   spec: { params?: Variable[]; pre?: Fact[]; add?: Fact[]; del?: Fact[]; cost?: number },
 ) =>
-  unwrap(OperatorSchema.create({
-    name,
-    parameters: spec.params,
-    preconditions: spec.pre,
-    addList: spec.add,
-    deleteList: spec.del,
-    cost: ActionCost.static(unwrap(Cost.create(spec.cost ?? 1))),
-  }));
+  unwrap(
+    OperatorSchema.create({
+      name,
+      parameters: spec.params,
+      preconditions: spec.pre,
+      addList: spec.add,
+      deleteList: spec.del,
+      cost: ActionCost.static(unwrap(Cost.create(spec.cost ?? 1))),
+    }),
+  );
 const options = (init: Parameters<typeof PlannerOptions.create>[0]) =>
   unwrap(PlannerOptions.create(init));
 
 const firewoodSchemas = () =>
-  unwrap(SchemaSet.create([
-    schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
-    schema("ChopLog", {
-      params: [v("tree")],
-      pre: [fact("mature", v("tree")), fact("hasAxe")],
-      add: [fact("log", v("tree")), fact("felled", v("tree"))],
-      del: [fact("mature", v("tree"))],
-      cost: 4,
-    }),
-    schema("MakeFirewood", {
-      params: [v("log")],
-      pre: [fact("log", v("log"))],
-      add: [fact("hasFirewood")],
-      del: [fact("log", v("log"))],
-    }),
-  ]));
+  unwrap(
+    SchemaSet.create([
+      schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
+      schema("ChopLog", {
+        params: [v("tree")],
+        pre: [fact("mature", v("tree")), fact("hasAxe")],
+        add: [fact("log", v("tree")), fact("felled", v("tree"))],
+        del: [fact("mature", v("tree"))],
+        cost: 4,
+      }),
+      schema("MakeFirewood", {
+        params: [v("log")],
+        pre: [fact("log", v("log"))],
+        add: [fact("hasFirewood")],
+        del: [fact("log", v("log"))],
+      }),
+    ]),
+  );
 const firewoodState = () =>
   State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7"), gfact("axeAvailable")]);
 const goal = () => Goal.of([fact("hasFirewood")]);
@@ -64,12 +68,7 @@ function failure(outcome: PlanningOutcome): PlanningFailure {
 test("timeoutReached is driven by a test clock with no sleeping", () => {
   const clock = steppingClock();
   const f = failure(
-    plan(
-      State.empty(),
-      firewoodSchemas(),
-      goal(),
-      options({ timeoutMs: 1, clock: clock.now }),
-    ),
+    plan(State.empty(), firewoodSchemas(), goal(), options({ timeoutMs: 1, clock: clock.now })),
   );
   assert.equal(f.failureKind, "timeoutReached");
 });
@@ -208,30 +207,35 @@ test("the flag stays false when no cap is in play", () => {
 test("the fuzz-boundary domain finds S0(b), S3, S2 within maxPlanLength 6", () => {
   // S0's unconstrained parameter lets the search spawn fresh instances without end, so the cap
   // is what keeps this domain bounded (corpus/Domains/selection-loses-order-independent-plan).
-  const schemas = unwrap(SchemaSet.create([
-    schema("S0", {
-      params: [v("x0")],
-      add: [fact("r", v("x0")), fact("r"), fact("t", v("x0"))],
-    }),
-    schema("S1", {
-      params: [v("x0")],
-      pre: [fact("r", v("x0"))],
-      add: [fact("p", v("x0")), fact("q", c("a"))],
-    }),
-    schema("S2", {
-      pre: [fact("t", c("b")), fact("q", c("b"))],
-      add: [fact("r"), fact("r", c("a"))],
-      del: [fact("t")],
-    }),
-    schema("S3", { add: [fact("p"), fact("q", c("b"))], del: [fact("t", c("c"))] }),
-    schema("S4", { pre: [fact("t", c("a"))], add: [fact("p"), fact("t", c("a"))] }),
-  ]));
+  const schemas = unwrap(
+    SchemaSet.create([
+      schema("S0", {
+        params: [v("x0")],
+        add: [fact("r", v("x0")), fact("r"), fact("t", v("x0"))],
+      }),
+      schema("S1", {
+        params: [v("x0")],
+        pre: [fact("r", v("x0"))],
+        add: [fact("p", v("x0")), fact("q", c("a"))],
+      }),
+      schema("S2", {
+        pre: [fact("t", c("b")), fact("q", c("b"))],
+        add: [fact("r"), fact("r", c("a"))],
+        del: [fact("t")],
+      }),
+      schema("S3", { add: [fact("p"), fact("q", c("b"))], del: [fact("t", c("c"))] }),
+      schema("S4", { pre: [fact("t", c("a"))], add: [fact("p"), fact("t", c("a"))] }),
+    ]),
+  );
   const state = State.fromFacts([gfact("q")]);
   const g = Goal.of([fact("r"), fact("q"), fact("t", v("g0"))]);
   const outcome = plan(state, schemas, g, options({ maxPlanLength: 6 }));
   assert.equal(outcome.kind, "success");
   if (outcome.kind !== "success") return;
-  assert.deepEqual(outcome.plan.steps.map((s) => s.schemaName), ["S0", "S3", "S2"]);
+  assert.deepEqual(
+    outcome.plan.steps.map((s) => s.schemaName),
+    ["S0", "S3", "S2"],
+  );
   assert.deepEqual(outcome.plan.steps[0].arguments, [c("b")]);
   assert.equal(outcome.plan.totalCost.value, 3);
   assert.equal(outcome.diagnostics.nodesExpanded, 11);
@@ -257,7 +261,7 @@ test("a bound tripped immediately reports the goal in canonical order for both p
   const sets = [conditions, [...conditions].reverse()].map((order) =>
     failure(
       plan(State.empty(), firewoodSchemas(), Goal.of(order), options({ maxIterations: 0 })),
-    ).diagnostics.closestGoalSet.map(String)
+    ).diagnostics.closestGoalSet.map(String),
   );
   assert.deepEqual(sets[0], sets[1]);
   assert.deepEqual(sets[0], ["felled(tree7)", "hasFirewood"]);
@@ -340,11 +344,13 @@ test("a NaN clock reads as zero elapsed against the timeout", () => {
 // Quick adds `g` outright (cost 5); Slow1 needs m1 (cost 1) and Make1 supplies it. Under a cap of 1
 // the cheaper-looking Slow1 chain is cut at its second step, then Quick is found.
 const capDomain = () =>
-  unwrap(SchemaSet.create([
-    schema("Quick", { add: [fact("g")], cost: 5 }),
-    schema("Slow1", { pre: [fact("m1")], add: [fact("g")] }),
-    schema("Make1", { add: [fact("m1")] }),
-  ]));
+  unwrap(
+    SchemaSet.create([
+      schema("Quick", { add: [fact("g")], cost: 5 }),
+      schema("Slow1", { pre: [fact("m1")], add: [fact("g")] }),
+      schema("Make1", { add: [fact("m1")] }),
+    ]),
+  );
 
 test("the flag stays true on a success after an earlier cap prune", () => {
   const outcome = plan(
@@ -373,19 +379,21 @@ test("the flag stays true on iterationLimitReached after a cap prune", () => {
 });
 
 test("the flag stays true on ungroundPlanStep after a cap prune", () => {
-  const schemas = unwrap(SchemaSet.create([
-    schema("Explore", {
-      params: [v("to")],
-      pre: [fact("hasMap")],
-      add: [fact("visited", v("to"))],
-    }),
-    schema("Other", {
-      params: [v("y")],
-      pre: [fact("d1", v("y"))],
-      add: [fact("visited", v("y"))],
-    }),
-    schema("Mk", { add: [fact("d1", c("a"))] }),
-  ]));
+  const schemas = unwrap(
+    SchemaSet.create([
+      schema("Explore", {
+        params: [v("to")],
+        pre: [fact("hasMap")],
+        add: [fact("visited", v("to"))],
+      }),
+      schema("Other", {
+        params: [v("y")],
+        pre: [fact("d1", v("y"))],
+        add: [fact("visited", v("y"))],
+      }),
+      schema("Mk", { add: [fact("d1", c("a"))] }),
+    ]),
+  );
   const f = failure(
     plan(
       State.fromFacts([gfact("hasMap")]),
@@ -401,16 +409,18 @@ test("the flag stays true on ungroundPlanStep after a cap prune", () => {
 test("a branch rejected by a nogood does not set the flag", () => {
   // corpus/Soundness/nogood-violated-by-regress-binding: the Prep regress is violated by its
   // binding, so it is rejected before the plan-length check ever sees it.
-  const schemas = unwrap(SchemaSet.create([
-    schema("AchieveDone", {
-      params: [v("x")],
-      pre: [fact("ready", v("x"))],
-      add: [fact("done")],
-      del: [fact("tag", v("x"))],
-    }),
-    schema("Prep", { add: [fact("ready", c("oak3"))] }),
-    schema("Other", { pre: [fact("never")], add: [fact("done")] }),
-  ]));
+  const schemas = unwrap(
+    SchemaSet.create([
+      schema("AchieveDone", {
+        params: [v("x")],
+        pre: [fact("ready", v("x"))],
+        add: [fact("done")],
+        del: [fact("tag", v("x"))],
+      }),
+      schema("Prep", { add: [fact("ready", c("oak3"))] }),
+      schema("Other", { pre: [fact("never")], add: [fact("done")] }),
+    ]),
+  );
   const state = State.fromFacts([gfact("tag", "oak3")]);
   const g = Goal.of([fact("done"), fact("tag", c("oak3"))]);
   const capped = failure(plan(state, schemas, g, options({ maxPlanLength: 1 })));
@@ -424,12 +434,14 @@ test("a branch rejected by a nogood does not set the flag", () => {
 // --- best-node tie-break ---
 
 function tieBreakDomain(costA: number, costB: number) {
-  const schemas = unwrap(SchemaSet.create([
-    schema("A", { pre: [fact("q1")], add: [fact("p")], cost: costA }),
-    schema("B", { pre: [fact("q2")], add: [fact("p")], cost: costB }),
-  ]));
+  const schemas = unwrap(
+    SchemaSet.create([
+      schema("A", { pre: [fact("q1")], add: [fact("p")], cost: costA }),
+      schema("B", { pre: [fact("q2")], add: [fact("p")], cost: costB }),
+    ]),
+  );
   // The root (containing p) reads 2; both children read 1, so h ties between them.
-  const heuristic = (open: ReadonlyArray<Fact>) => open.some((f) => f.functor === "p") ? 2 : 1;
+  const heuristic = (open: ReadonlyArray<Fact>) => (open.some((f) => f.functor === "p") ? 2 : 1);
   const f = failure(
     plan(State.empty(), schemas, Goal.of([fact("p")]), options({ maxIterations: 1, heuristic })),
   );

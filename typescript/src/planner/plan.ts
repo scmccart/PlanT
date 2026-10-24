@@ -60,13 +60,15 @@ export class PlanStep {
 
   /** Structural equality over every component. */
   equals(other: PlanStep): boolean {
-    return this === other ||
+    return (
+      this === other ||
       (this.schemaName === other.schemaName &&
         this.cost.equals(other.cost) &&
         sameConstants(this.arguments, other.arguments) &&
         sameFacts(this.preconditions, other.preconditions) &&
         sameFacts(this.addList, other.addList) &&
-        sameFacts(this.deleteList, other.deleteList));
+        sameFacts(this.deleteList, other.deleteList))
+    );
   }
 
   /** Reference notation: `ChopLog(oak3)`, or just the schema name when zero-arity. */
@@ -167,26 +169,26 @@ export class SimulationFailure {
  */
 export type PlanValidity =
   | {
-    /** Discriminant: every step applies and the goal holds at the end. */
-    readonly kind: "valid";
-  }
+      /** Discriminant: every step applies and the goal holds at the end. */
+      readonly kind: "valid";
+    }
   | {
-    /** Discriminant: a step's preconditions do not hold when it is reached. */
-    readonly kind: "preconditionsNotMet";
-    /** The index of the first step whose preconditions failed. */
-    readonly firstFailingStep: number;
-    /** The missing ground preconditions of that step; never empty. */
-    readonly missing: ReadonlyArray<GroundFact>;
-  }
+      /** Discriminant: a step's preconditions do not hold when it is reached. */
+      readonly kind: "preconditionsNotMet";
+      /** The index of the first step whose preconditions failed. */
+      readonly firstFailingStep: number;
+      /** The missing ground preconditions of that step; never empty. */
+      readonly missing: ReadonlyArray<GroundFact>;
+    }
   | {
-    /** Discriminant: every step applies but the goal does not hold in the final state. */
-    readonly kind: "goalNotSatisfied";
-    /**
-     * Every goal condition with no individual match in the final state, or, when each matches
-     * but the conjunction still fails, every goal condition; never empty.
-     */
-    readonly missing: ReadonlyArray<Fact>;
-  };
+      /** Discriminant: every step applies but the goal does not hold in the final state. */
+      readonly kind: "goalNotSatisfied";
+      /**
+       * Every goal condition with no individual match in the final state, or, when each matches
+       * but the conjunction still fails, every goal condition; never empty.
+       */
+      readonly missing: ReadonlyArray<Fact>;
+    };
 
 const VALID: PlanValidity = Object.freeze({ kind: "valid" });
 
@@ -264,8 +266,8 @@ export class Plan {
     // Report every condition with no match at all; if each matches individually but the
     // conjunction fails (shared variables), no condition is the culprit, so report them all.
     const final = state;
-    const unmatched = this.goal.conditions.filter((condition) =>
-      final.matches(condition, Substitution.EMPTY).next().done === true
+    const unmatched = this.goal.conditions.filter(
+      (condition) => final.matches(condition, Substitution.EMPTY).next().done === true,
     );
     return Object.freeze({
       kind: "goalNotSatisfied",
@@ -275,11 +277,13 @@ export class Plan {
 
   /** Structural equality over steps, goal, and total cost. */
   equals(other: Plan): boolean {
-    return this === other ||
+    return (
+      this === other ||
       (this.totalCost.equals(other.totalCost) &&
         this.goal.equals(other.goal) &&
         this.steps.length === other.steps.length &&
-        this.steps.every((step, i) => step.equals(other.steps[i])));
+        this.steps.every((step, i) => step.equals(other.steps[i])))
+    );
   }
 
   /** `GetAxe → ChopLog(oak3)`, or `∅ (goal already satisfied)`; for logging, not parsing. */

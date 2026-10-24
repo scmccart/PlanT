@@ -72,16 +72,15 @@ interface Case {
 
 const caseArb: fc.Arbitrary<Case> = fc.record({
   schemas: fc.subarray(["GetResource", "NoOp", "Transform", "Explore"]),
-  facts: fc.tuple(
-    fc.boolean(),
-    fc.boolean(),
-    fc.array(fc.boolean(), { minLength: 3, maxLength: 3 }),
-  ).map(([resource, gate, pred1]) => [
-    ...(resource ? [gfact("resource")] : []),
-    ...(gate ? [gfact("gate")] : []),
-    ...OBJECTS.filter((_, i) => pred1[i]).map((o) => gfact("pred1", o)),
-  ]),
-  goal: fc.tuple(fc.nat(goalShapes.length - 1), fc.constantFrom(...OBJECTS))
+  facts: fc
+    .tuple(fc.boolean(), fc.boolean(), fc.array(fc.boolean(), { minLength: 3, maxLength: 3 }))
+    .map(([resource, gate, pred1]) => [
+      ...(resource ? [gfact("resource")] : []),
+      ...(gate ? [gfact("gate")] : []),
+      ...OBJECTS.filter((_, i) => pred1[i]).map((o) => gfact("pred1", o)),
+    ]),
+  goal: fc
+    .tuple(fc.nat(goalShapes.length - 1), fc.constantFrom(...OBJECTS))
     .map(([shape, object]) => goalShapes[shape](object)),
   maxIterations: fc.oneof(fc.constant(null), fc.nat(40)),
   maxPlanLength: fc.option(fc.nat(5), { nil: undefined }),
@@ -97,14 +96,16 @@ function run(testCase: Case): "success" | "ungroundPlanStep" | "other" {
   let ticks = 0;
   const controller = new AbortController();
   if (testCase.aborted) controller.abort();
-  const options = unwrap(PlannerOptions.create({
-    maxIterations: testCase.maxIterations,
-    maxPlanLength: testCase.maxPlanLength,
-    timeoutMs: testCase.timeoutMs,
-    branchOverTiedConditions: testCase.branch,
-    clock: () => ticks++,
-    signal: controller.signal,
-  }));
+  const options = unwrap(
+    PlannerOptions.create({
+      maxIterations: testCase.maxIterations,
+      maxPlanLength: testCase.maxPlanLength,
+      timeoutMs: testCase.timeoutMs,
+      branchOverTiedConditions: testCase.branch,
+      clock: () => ticks++,
+      signal: controller.signal,
+    }),
+  );
   const outcome = plan(state, schemas, goal, options);
   if (outcome.kind === "failure") {
     return outcome.failureKind === "ungroundPlanStep" ? "ungroundPlanStep" : "other";
@@ -118,7 +119,10 @@ function run(testCase: Case): "success" | "ungroundPlanStep" | "other" {
 }
 
 test("property: plan, simulate, and validate never throw on generated domains", () => {
-  fc.assert(fc.property(caseArb, (testCase) => void run(testCase)), { numRuns: 500 });
+  fc.assert(
+    fc.property(caseArb, (testCase) => void run(testCase)),
+    { numRuns: 500 },
+  );
 });
 
 test("the generator reaches success, ungrounded, and other outcomes", () => {

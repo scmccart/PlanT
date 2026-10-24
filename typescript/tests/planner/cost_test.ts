@@ -52,7 +52,10 @@ test("Cost.compare follows numeric order", () => {
 
 test("Cost.compare sorts a list totally", () => {
   const sorted = [cost(4.5), cost(0), cost(1000), cost(1)].sort((a, b) => a.compare(b));
-  assert.deepEqual(sorted.map((c) => c.value), [0, 1, 4.5, 1000]);
+  assert.deepEqual(
+    sorted.map((c) => c.value),
+    [0, 1, 4.5, 1000],
+  );
 });
 
 test("Cost.equals is by value", () => {
@@ -77,7 +80,11 @@ test("Cost renders in the design's .NET form", () => {
 });
 
 test("CostError message renders the rejected value in .NET form", () => {
-  for (const [value, expected] of [[-1, "-1"], [NaN, "NaN"], [Infinity, "Infinity"]] as const) {
+  for (const [value, expected] of [
+    [-1, "-1"],
+    [NaN, "NaN"],
+    [Infinity, "Infinity"],
+  ] as const) {
     const result = Cost.create(value);
     assert.ok(!result.ok);
     assert.equal(

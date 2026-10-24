@@ -152,14 +152,16 @@ test("every public class freezes its instances (and the arrays they hold)", () =
 
   const cost = must(Cost.create(1));
   const goal = Goal.of([must(Fact.create("q", []))]);
-  const schema = must(OperatorSchema.create({
-    name: "Make",
-    parameters: [x],
-    preconditions: [must(Fact.create("p", [x]))],
-    deleteList: [must(Fact.create("p", [x]))],
-    addList: [must(Fact.create("q", []))],
-    cost: planner.ActionCost.static(cost),
-  }));
+  const schema = must(
+    OperatorSchema.create({
+      name: "Make",
+      parameters: [x],
+      preconditions: [must(Fact.create("p", [x]))],
+      deleteList: [must(Fact.create("p", [x]))],
+      addList: [must(Fact.create("q", []))],
+      cost: planner.ActionCost.static(cost),
+    }),
+  );
   const schemas = must(SchemaSet.create([schema]));
   const badSchemas = SchemaSet.create([
     must(OperatorSchema.create({ name: "Bad", parameters: [x] })),
@@ -171,11 +173,15 @@ test("every public class freezes its instances (and the arrays they hold)", () =
   if (outcome.kind !== "success") return;
   const trace = must(outcome.plan.simulate(state));
   const failingPlan = planner.Plan.create(
-    [must(planner.PlanStep.create({
-      schemaName: "Needs",
-      preconditions: [groundFact],
-      cost,
-    }))],
+    [
+      must(
+        planner.PlanStep.create({
+          schemaName: "Needs",
+          preconditions: [groundFact],
+          cost,
+        }),
+      ),
+    ],
     goal,
     cost,
   );

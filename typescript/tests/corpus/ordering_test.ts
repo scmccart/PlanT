@@ -53,12 +53,15 @@ test("ordering/FNV-1a-64 known vectors", () => {
 test("ordering/the eleven cases: default, ascending, reversed, eight shuffles", () => {
   const facts = [fact("c"), fact("a"), fact("b"), fact("a", "x")];
   const cases = orderingCases(facts, "some-scenario");
-  assert.deepEqual(cases.map((c) => c.label), [
-    "default",
-    "canonical order ascending",
-    "canonical order reversed",
-    ...Array.from({ length: 8 }, (_, i) => `shuffle ${i}`),
-  ]);
+  assert.deepEqual(
+    cases.map((c) => c.label),
+    [
+      "default",
+      "canonical order ascending",
+      "canonical order reversed",
+      ...Array.from({ length: 8 }, (_, i) => `shuffle ${i}`),
+    ],
+  );
   assert.equal(cases[0].ordering, undefined);
 
   const sorted = (i: number) => [...facts].sort(cases[i].ordering).map(String);
@@ -82,11 +85,8 @@ test("ordering/the shuffles depend on the scenario name", () => {
 
 test("ordering/a count differing under a fixed ordering names that ordering and both counts", () => {
   const cases = orderingCases([fact("a"), fact("b"), fact("c")], "count-differs");
-  const message = checkAllOrderings(
-    "my-scenario",
-    5,
-    cases,
-    (c) => c.label === "canonical order reversed" ? 6 : 5,
+  const message = checkAllOrderings("my-scenario", 5, cases, (c) =>
+    c.label === "canonical order reversed" ? 6 : 5,
   );
   assert.ok(message !== undefined);
   assert.ok(message.includes("canonical order reversed"));
@@ -96,11 +96,8 @@ test("ordering/a count differing under a fixed ordering names that ordering and 
 
 test("ordering/a count differing under a shuffle names the index and prints the permutation", () => {
   const cases = orderingCases([fact("a"), fact("b"), fact("c")], "count-differs-shuffle");
-  const message = checkAllOrderings(
-    "my-scenario",
-    5,
-    cases,
-    (c) => c.label === "shuffle 3" ? 9 : 5,
+  const message = checkAllOrderings("my-scenario", 5, cases, (c) =>
+    c.label === "shuffle 3" ? 9 : 5,
   );
   assert.ok(message !== undefined);
   assert.ok(message.includes("shuffle 3"));
@@ -108,5 +105,8 @@ test("ordering/a count differing under a shuffle names the index and prints the 
 });
 
 test("ordering/all orderings agreeing is a pass", () => {
-  assert.equal(checkAllOrderings("s", 2, orderingCases([fact("a")], "s"), () => 2), undefined);
+  assert.equal(
+    checkAllOrderings("s", 2, orderingCases([fact("a")], "s"), () => 2),
+    undefined,
+  );
 });

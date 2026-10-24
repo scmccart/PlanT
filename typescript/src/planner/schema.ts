@@ -31,17 +31,17 @@ import { Cost } from "./cost.ts";
  */
 export type ActionCost =
   | {
-    /** Discriminant: a fixed cost. */
-    readonly kind: "static";
-    /** The fixed cost, the same at every binding and in every state. */
-    readonly cost: Cost;
-  }
+      /** Discriminant: a fixed cost. */
+      readonly kind: "static";
+      /** The fixed cost, the same at every binding and in every state. */
+      readonly cost: Cost;
+    }
   | {
-    /** Discriminant: a cost computed by a host function. */
-    readonly kind: "computed";
-    /** The host function computing the cost from the bindings and the state. */
-    readonly evaluate: (bindings: Substitution, state: State) => Cost;
-  };
+      /** Discriminant: a cost computed by a host function. */
+      readonly kind: "computed";
+      /** The host function computing the cost from the bindings and the state. */
+      readonly evaluate: (bindings: Substitution, state: State) => Cost;
+    };
 
 /** Factories for {@link ActionCost}. */
 export const ActionCost: {
@@ -73,9 +73,9 @@ export class SchemaShapeError {
   /** Builds an error for the rejected `value`. */
   constructor(value: string) {
     this.value = value;
-    this.message = `operator schema name must not be empty or whitespace; got ${
-      JSON.stringify(value)
-    }`;
+    this.message = `operator schema name must not be empty or whitespace; got ${JSON.stringify(
+      value,
+    )}`;
     Object.freeze(this);
   }
 
@@ -186,11 +186,13 @@ export class OperatorSchema {
 
   /** Structural equality over the name and the four sequences, in order; cost is excluded. */
   equals(other: OperatorSchema): boolean {
-    return this.name === other.name &&
+    return (
+      this.name === other.name &&
       sameSequence(this.parameters, other.parameters) &&
       sameSequence(this.preconditions, other.preconditions) &&
       sameSequence(this.addList, other.addList) &&
-      sameSequence(this.deleteList, other.deleteList);
+      sameSequence(this.deleteList, other.deleteList)
+    );
   }
 }
 

@@ -121,8 +121,7 @@ export function nodesExpandedMismatchMessage(
   actual: number,
   permutation: ReadonlyArray<GroundFact> | undefined,
 ): string {
-  const base =
-    `scenario '${scenarioLabel}': expected nodesExpanded ${expected} under every ordering, but ordering '${caseLabel}' reported ${actual}.`;
+  const base = `scenario '${scenarioLabel}': expected nodesExpanded ${expected} under every ordering, but ordering '${caseLabel}' reported ${actual}.`;
   return permutation === undefined
     ? base
     : `${base} permutation: [${permutation.map(String).join(", ")}]`;

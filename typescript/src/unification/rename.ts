@@ -51,7 +51,10 @@ export class Renaming {
    */
   applyFact(fact: Fact): Fact {
     if (fact.isGround) return fact;
-    const result = Fact.create(fact.functor, fact.args.map((arg) => this.applyTerm(arg)));
+    const result = Fact.create(
+      fact.functor,
+      fact.args.map((arg) => this.applyTerm(arg)),
+    );
     if (!result.ok) {
       throw new Error("Planner bug: applyFact rebuilt a fact with an invalid functor");
     }

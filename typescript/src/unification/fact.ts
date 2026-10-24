@@ -55,12 +55,7 @@ export class Fact {
   declare readonly [KEY]: string;
 
   /** Not callable outside this module; takes frozen `args` and their key as given. */
-  private constructor(
-    functor: string,
-    args: ReadonlyArray<Term>,
-    isGround: boolean,
-    key: string,
-  ) {
+  private constructor(functor: string, args: ReadonlyArray<Term>, isGround: boolean, key: string) {
     this.functor = functor;
     this.args = args;
     this.isGround = isGround;

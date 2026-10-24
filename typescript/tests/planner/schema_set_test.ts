@@ -105,7 +105,10 @@ test("an unbound variable recurring across effect lists is reported once", () =>
 
 test("unused parameter also trips unbindable parameter", () => {
   const errors = errorsOf([unusedParameter()]);
-  assert.deepEqual(errors.map((e) => e.kind), ["unusedParameter", "unbindableParameter"]);
+  assert.deepEqual(
+    errors.map((e) => e.kind),
+    ["unusedParameter", "unbindableParameter"],
+  );
   assert.equal(errors[0].schemaName, "Wasteful");
   assert.equal(errors[0].offendingSymbol, "?unused");
   assert.equal(
@@ -145,12 +148,10 @@ test("multiple violations across schemas are all collected in rule order", () =>
     chopLog("ChopLog"),
     chopLog("ChopLog"),
   ]);
-  assert.deepEqual(errors.map((e) => e.kind), [
-    "unboundEffectVariable",
-    "unusedParameter",
-    "unbindableParameter",
-    "duplicateSchemaSignature",
-  ]);
+  assert.deepEqual(
+    errors.map((e) => e.kind),
+    ["unboundEffectVariable", "unusedParameter", "unbindableParameter", "duplicateSchemaSignature"],
+  );
 });
 
 test("empty input yields an empty set", () => {
@@ -187,8 +188,7 @@ test("a variable bound only by a precondition is legal in effects", () => {
   assert.ok(
     SchemaSet.create([
       schema("PreconditionBound", [], [fact("mature", tree)], [fact("felled", tree)], []),
-    ])
-      .ok,
+    ]).ok,
   );
 });
 
@@ -219,16 +219,23 @@ test("add-only Move(?from, ?to) registers", () => {
   const agent = v("agent");
   assert.ok(
     SchemaSet.create([
-      schema("Move", [from, to], [fact("at", agent, from)], [fact("at", agent, to)], [
-        fact("at", agent, from),
-      ]),
+      schema(
+        "Move",
+        [from, to],
+        [fact("at", agent, from)],
+        [fact("at", agent, to)],
+        [fact("at", agent, from)],
+      ),
     ]).ok,
   );
 });
 
 test("unbindable alongside a different rule returns both in schema order", () => {
   const errors = errorsOf([deleteOnlyParameter(), unboundEffectVariable()]);
-  assert.deepEqual(errors.map((e) => e.kind), ["unbindableParameter", "unboundEffectVariable"]);
+  assert.deepEqual(
+    errors.map((e) => e.kind),
+    ["unbindableParameter", "unboundEffectVariable"],
+  );
 });
 
 test("errors are iterable and toString joins messages with '; '", () => {

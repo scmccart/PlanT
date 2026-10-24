@@ -184,8 +184,9 @@ export class Substitution {
     const theirs = other.distinctSmall();
     if (mine.length !== theirs.length) return false;
     const theirKeys = theirs.map(keyOf);
-    return mine.every((variable) =>
-      theirKeys.includes(keyOf(variable)) && sameTerm(this.walk(variable), other.walk(variable))
+    return mine.every(
+      (variable) =>
+        theirKeys.includes(keyOf(variable)) && sameTerm(this.walk(variable), other.walk(variable)),
     );
   }
 

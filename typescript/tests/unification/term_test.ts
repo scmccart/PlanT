@@ -74,9 +74,11 @@ test("double -0 is normalised to 0", () => {
 });
 
 test("double rejects NaN and infinities, naming value and rule", () => {
-  for (
-    const [v, text] of [[NaN, "NaN"], [Infinity, "Infinity"], [-Infinity, "-Infinity"]] as const
-  ) {
+  for (const [v, text] of [
+    [NaN, "NaN"],
+    [Infinity, "Infinity"],
+    [-Infinity, "-Infinity"],
+  ] as const) {
     const e = unwrapErr(Constant.double(v));
     assert.equal(e.kind, "nonFiniteDouble");
     assert.equal(e.message, `double constant must be finite, got ${text}`);

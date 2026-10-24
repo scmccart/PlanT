@@ -8,7 +8,12 @@ import { Constant, type Term } from "../../src/unification/term.ts";
 import { c, unwrap, v } from "../helpers.ts";
 
 const gfact = (functor: string, ...args: string[]) =>
-  unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
+  unwrap(
+    GroundFact.create(
+      functor,
+      args.map((a) => unwrap(Constant.string(a))),
+    ),
+  );
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const E = Substitution.EMPTY;
 
@@ -70,7 +75,7 @@ test("multiple solutions are all enumerated", () => {
   const state = State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7")]);
   const t = v("t");
   const bound = [...Goal.of([pattern("mature", t)]).satisfy(state)].map((s) =>
-    s.walk(t).toString()
+    s.walk(t).toString(),
   );
   assert.deepEqual(bound.sort(), ["birch7", "oak3"]);
 });
@@ -117,13 +122,10 @@ test("satisfy is lazy: nothing is computed until pulled, and only as far as pull
 
 test("early failure short-circuits later conditions without touching their candidates", () => {
   let consulted = false;
-  const state = State.fromFacts(
-    [gfact("mature", "oak3"), gfact("mature", "birch7")],
-    () => {
-      consulted = true;
-      return 0;
-    },
-  );
+  const state = State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7")], () => {
+    consulted = true;
+    return 0;
+  });
   const goal = Goal.of([pattern("axeAvailable"), pattern("mature", v("t"))]);
   assert.equal([...goal.satisfy(state)].length, 0);
   assert.equal(consulted, false);

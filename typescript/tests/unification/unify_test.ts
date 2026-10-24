@@ -26,8 +26,9 @@ function checkedFacts(a: Fact, b: Fact, theta: Substitution): Substitution | und
 }
 
 function equalTerms(a: Term, b: Term): boolean {
-  return a instanceof Variable ? b instanceof Variable && a.equals(b) : !(b instanceof Variable) &&
-    a.equals(b);
+  return a instanceof Variable
+    ? b instanceof Variable && a.equals(b)
+    : !(b instanceof Variable) && a.equals(b);
 }
 
 // Worked examples: docs/reference/unification.md
@@ -79,7 +80,10 @@ test("worked example: at(?x, ?x) against at(axe1, shed) fails", () => {
 
 test("worked example: holds(?who, ?item) binds both variables", () => {
   const r = checkedFacts(fact("holds", who, item), fact("holds", agent, axe1), E);
-  assert.deepEqual(bindings(r), [["?item", "axe1"], ["?who", "agent"]]);
+  assert.deepEqual(bindings(r), [
+    ["?item", "axe1"],
+    ["?who", "agent"],
+  ]);
 });
 
 // Silent-wrong-answer suite: one named test per failure mode

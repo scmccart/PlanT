@@ -117,9 +117,7 @@ export class SchemaSet {
    * schema, in order: unbound effect variable, unused parameter, unbindable parameter; then
    * duplicate signatures across the whole collection. Empty input is valid.
    */
-  static create(
-    schemas: Iterable<OperatorSchema>,
-  ): Result<SchemaSet, SchemaValidationErrors> {
+  static create(schemas: Iterable<OperatorSchema>): Result<SchemaSet, SchemaValidationErrors> {
     const held = Object.freeze([...schemas]);
     const errors: SchemaValidationError[] = [];
 

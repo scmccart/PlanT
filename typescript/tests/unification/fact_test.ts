@@ -51,7 +51,10 @@ test("toGround and toFact round-trip", () => {
   const g = f.toGround();
   assert.ok(g !== undefined);
   assert.equal(g.functor, "at");
-  assert.deepEqual(g.args.map((a) => a.toString()), ["oak3", "4"]);
+  assert.deepEqual(
+    g.args.map((a) => a.toString()),
+    ["oak3", "4"],
+  );
   assert.ok(g.toFact().equals(f));
   assert.ok(g.toFact().isGround);
   // rewraps share the already-frozen args array rather than copying it
@@ -85,10 +88,7 @@ test("keys agree for twins and distinguish distinct facts", () => {
   assert.equal(factKeyOf(f), factKeyOf(g.toFact()));
   assert.notEqual(factKeyOf(f), factKeyOf(fact("at", str("oak3"), Constant.long(5n))));
   // separator-injection must not collide
-  assert.notEqual(
-    factKeyOf(fact("a", str("b,c"))),
-    factKeyOf(fact("a", str("b"), str("c"))),
-  );
+  assert.notEqual(factKeyOf(fact("a", str("b,c"))), factKeyOf(fact("a", str("b"), str("c"))));
   assert.notEqual(factKeyOf(fact("a", str("b"))), factKeyOf(fact("a", v("b"))));
   assert.notEqual(factKeyOf(fact("a")), factKeyOf(fact("a", str("a"))));
 });

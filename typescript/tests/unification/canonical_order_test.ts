@@ -48,10 +48,7 @@ test("within-kind comparison: strings by code point, longs as bigint, doubles, b
   less(fact("p", str("～")), fact("p", str("\u{1F600}")));
   less(fact("p", Constant.long(2n)), fact("p", Constant.long(10n)));
   less(fact("p", Constant.long(-1n)), fact("p", Constant.long(0n)));
-  less(
-    fact("p", Constant.long(9007199254740993n)),
-    fact("p", Constant.long(9007199254740994n)),
-  );
+  less(fact("p", Constant.long(9007199254740993n)), fact("p", Constant.long(9007199254740994n)));
   less(fact("p", dbl(-2.5)), fact("p", dbl(1.5)));
   less(fact("p", dbl(2)), fact("p", dbl(10)));
   less(fact("p", Constant.bool(false)), fact("p", Constant.bool(true)));

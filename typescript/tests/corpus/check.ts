@@ -113,11 +113,7 @@ export function checkLoaded(
 }
 
 /** Loads `json` as a scenario named `expectedName` and checks it; for hardening tests. */
-export function checkSource(
-  label: string,
-  expectedName: string,
-  json: string,
-): string | undefined {
+export function checkSource(label: string, expectedName: string, json: string): string | undefined {
   return checkLoaded(label, loadScenarioStr(label, expectedName, json));
 }
 
@@ -135,10 +131,7 @@ const kinded = (functor: string, args: ReadonlyArray<{ kind: string }>) =>
  * Both sides, with each argument's constant kind appended when the plain renderings are equal
  * (steps differing only by kind, e.g. `1` long vs `1` double, would otherwise read identically).
  */
-export function describeStepsMismatch(
-  expected: ReadonlyArray<GroundFact>,
-  plan: Plan,
-): string {
+export function describeStepsMismatch(expected: ReadonlyArray<GroundFact>, plan: Plan): string {
   const e = factList(expected);
   const a = stepList(plan);
   if (e !== a) return `expected plan [${e}] but planner returned [${a}]`;
@@ -175,9 +168,9 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
     return checkSchemaRejection(label, expectation.errorKinds, registered);
   }
   if (!registered.ok) {
-    return `scenario '${label}': schema registration failed unexpectedly: ${
-      describeErrors(registered.error)
-    }`;
+    return `scenario '${label}': schema registration failed unexpectedly: ${describeErrors(
+      registered.error,
+    )}`;
   }
   const schemas = registered.value;
   const options = plannerOptions(scenario);
@@ -191,11 +184,15 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
     case "alreadySatisfied":
       return checkAlreadySatisfied(label, outcome);
     case "failure":
-      return checkFailure(label, expectation, outcome) ??
-        checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome);
+      return (
+        checkFailure(label, expectation, outcome) ??
+        checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
+      );
     case "plan":
-      return checkPlan(label, scenario, initial, goal, expectation, outcome) ??
-        checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome);
+      return (
+        checkPlan(label, scenario, initial, goal, expectation, outcome) ??
+        checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
+      );
   }
 }
 
@@ -230,17 +227,17 @@ function checkSchemaRejection(
   registered: Result<SchemaSet, SchemaValidationErrors>,
 ): string | undefined {
   if (registered.ok) {
-    return `scenario '${label}': expected schema registration to fail with [${
-      expected.join(", ")
-    }] but it succeeded.`;
+    return `scenario '${label}': expected schema registration to fail with [${expected.join(
+      ", ",
+    )}] but it succeeded.`;
   }
   const actual = new Set<string>(registered.error.errors.map((e) => e.kind));
   const missing = expected.filter((k) => !actual.has(k));
   return missing.length === 0
     ? undefined
-    : `scenario '${label}': expected schema rejection to include [${
-      missing.join(", ")
-    }] but the errors were ${describeErrors(registered.error)}.`;
+    : `scenario '${label}': expected schema rejection to include [${missing.join(
+        ", ",
+      )}] but the errors were ${describeErrors(registered.error)}.`;
 }
 
 function checkAlreadySatisfied(label: string, outcome: PlanningOutcome): string | undefined {
@@ -248,9 +245,9 @@ function checkAlreadySatisfied(label: string, outcome: PlanningOutcome): string 
     return `scenario '${label}': expected the goal already satisfied (empty plan) but planning failed with '${outcome.failureKind}'.`;
   }
   if (!outcome.plan.isEmpty) {
-    return `scenario '${label}': expected the empty plan (goal already satisfied) but planner returned [${
-      stepList(outcome.plan)
-    }] (cost ${outcome.plan.totalCost.value}).`;
+    return `scenario '${label}': expected the empty plan (goal already satisfied) but planner returned [${stepList(
+      outcome.plan,
+    )}] (cost ${outcome.plan.totalCost.value}).`;
   }
   const nodes = outcome.diagnostics.nodesExpanded;
   return nodes === 0
@@ -264,9 +261,9 @@ function checkFailure(
   outcome: PlanningOutcome,
 ): string | undefined {
   if (outcome.kind === "success") {
-    return `scenario '${label}': expected planning failure '${expected.failureKind}' but planner returned a plan: [${
-      stepList(outcome.plan)
-    }].`;
+    return `scenario '${label}': expected planning failure '${expected.failureKind}' but planner returned a plan: [${stepList(
+      outcome.plan,
+    )}].`;
   }
   if (outcome.failureKind !== expected.failureKind) {
     return `scenario '${label}': expected planning failure '${expected.failureKind}' but got '${outcome.failureKind}'.`;
@@ -275,17 +272,17 @@ function checkFailure(
     expected.ungroundedSchema !== undefined &&
     outcome.ungrounded?.schemaName !== expected.ungroundedSchema
   ) {
-    return `scenario '${label}': expected ungroundedSchema '${expected.ungroundedSchema}' but got ${
-      String(outcome.ungrounded?.schemaName)
-    }.`;
+    return `scenario '${label}': expected ungroundedSchema '${expected.ungroundedSchema}' but got ${String(
+      outcome.ungrounded?.schemaName,
+    )}.`;
   }
   if (
     expected.ungroundedSymbol !== undefined &&
     outcome.ungrounded?.offendingSymbol !== expected.ungroundedSymbol
   ) {
-    return `scenario '${label}': expected ungroundedSymbol '${expected.ungroundedSymbol}' but got ${
-      String(outcome.ungrounded?.offendingSymbol)
-    }.`;
+    return `scenario '${label}': expected ungroundedSymbol '${expected.ungroundedSymbol}' but got ${String(
+      outcome.ungrounded?.offendingSymbol,
+    )}.`;
   }
   return undefined;
 }
@@ -305,30 +302,32 @@ function checkPlan(
 
   if (expected.steps !== undefined) {
     const steps = expected.steps;
-    const matches = plan.steps.length === steps.length &&
-      plan.steps.every((step, i) =>
-        step.schemaName === steps[i].functor &&
-        step.arguments.length === steps[i].args.length &&
-        step.arguments.every((a, j) => a.equals(steps[i].args[j]))
+    const matches =
+      plan.steps.length === steps.length &&
+      plan.steps.every(
+        (step, i) =>
+          step.schemaName === steps[i].functor &&
+          step.arguments.length === steps[i].args.length &&
+          step.arguments.every((a, j) => a.equals(steps[i].args[j])),
       );
     if (!matches) {
       return `scenario '${label}': ${describeStepsMismatch(steps, plan)}.`;
     }
   }
   if (expected.length !== undefined && plan.steps.length !== expected.length) {
-    return `scenario '${label}': expected a plan of length ${expected.length} but planner returned ${plan.steps.length} steps: [${
-      stepList(plan)
-    }].`;
+    return `scenario '${label}': expected a plan of length ${expected.length} but planner returned ${plan.steps.length} steps: [${stepList(
+      plan,
+    )}].`;
   }
   if (expected.totalCost !== undefined && !plan.totalCost.equals(expected.totalCost)) {
-    return `scenario '${label}': expected total cost ${expected.totalCost.value} but planner returned ${plan.totalCost.value} for plan [${
-      stepList(plan)
-    }].`;
+    return `scenario '${label}': expected total cost ${expected.totalCost.value} but planner returned ${plan.totalCost.value} for plan [${stepList(
+      plan,
+    )}].`;
   }
   if (expected.maxTotalCost !== undefined && plan.totalCost.compare(expected.maxTotalCost) > 0) {
-    return `scenario '${label}': expected total cost <= ${expected.maxTotalCost.value} but planner returned ${plan.totalCost.value} for plan [${
-      stepList(plan)
-    }].`;
+    return `scenario '${label}': expected total cost <= ${expected.maxTotalCost.value} but planner returned ${plan.totalCost.value} for plan [${stepList(
+      plan,
+    )}].`;
   }
   return checkSoundness(label, scenario, initial, goal, plan);
 }
@@ -347,18 +346,18 @@ function checkSoundness(
   const simulation = plan.simulate(initial);
   if (!simulation.ok) {
     const f = simulation.error;
-    return `scenario '${label}': plan [${
-      stepList(plan)
-    }] failed to simulate at step ${f.failedStepIndex} ('${f.failedStep}'); missing [${
-      factList(f.missingPreconditions)
-    }].`;
+    return `scenario '${label}': plan [${stepList(
+      plan,
+    )}] failed to simulate at step ${f.failedStepIndex} ('${f.failedStep}'); missing [${factList(
+      f.missingPreconditions,
+    )}].`;
   }
   if (goal.isSatisfiedBy(simulation.value.finalState) === undefined) {
-    return `scenario '${label}': plan [${
-      stepList(plan)
-    }] simulated successfully but did not satisfy the goal [${
-      scenario.goal.map(String).join(", ")
-    }] in the final state.`;
+    return `scenario '${label}': plan [${stepList(
+      plan,
+    )}] simulated successfully but did not satisfy the goal [${scenario.goal
+      .map(String)
+      .join(", ")}] in the final state.`;
   }
   return undefined;
 }

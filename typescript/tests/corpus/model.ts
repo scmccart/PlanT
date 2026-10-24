@@ -71,13 +71,11 @@ class JsonReader {
     if (c === "{") return this.#object();
     if (c === "[") return this.#array();
     if (c === '"') return { kind: "string", value: this.#string() };
-    for (
-      const [word, value] of [
-        ["true", { kind: "bool", value: true }],
-        ["false", { kind: "bool", value: false }],
-        ["null", { kind: "null" }],
-      ] as const
-    ) {
+    for (const [word, value] of [
+      ["true", { kind: "bool", value: true }],
+      ["false", { kind: "bool", value: false }],
+      ["null", { kind: "null" }],
+    ] as const) {
       if (this.#text.startsWith(word, this.#index)) {
         this.#index += word.length;
         return value;
@@ -335,9 +333,9 @@ function decodeCost(v: Json, where: string): CostDto {
   if (v.kind === "number") return { kind: "number", value: floatValue(v, where) };
   if (v.kind !== "object") {
     fail(
-      `${where}: invalid type for cost: expected a number or a cost function object, found ${
-        describe(v)
-      }`,
+      `${where}: invalid type for cost: expected a number or a cost function object, found ${describe(
+        v,
+      )}`,
     );
   }
   const f = fields(v, where, ["fn", "variable", "unbound", "bound"]);
@@ -434,11 +432,12 @@ export function decodeScenario(text: string): Result<ScenarioDto, string> {
       name: str(f, "name", "scenario"),
       description: str(f, "description", "scenario"),
       facts: strings(f, "facts", "scenario"),
-      schemas: schemas === undefined || schemas.kind !== "array"
-        ? []
-        : schemas.items.map((item, i) =>
-          item.kind === "null" ? null : decodeSchema(item, `schemas[${i}]`)
-        ),
+      schemas:
+        schemas === undefined || schemas.kind !== "array"
+          ? []
+          : schemas.items.map((item, i) =>
+              item.kind === "null" ? null : decodeSchema(item, `schemas[${i}]`),
+            ),
       goal: strings(f, "goal", "scenario"),
       options: options === undefined ? undefined : decodeOptions(options),
       expect: expect === undefined ? undefined : decodeExpect(expect),
@@ -481,27 +480,27 @@ export interface ScenarioOptions {
 /** A scenario's expected outcome, discriminated on `kind`. */
 export type Expectation =
   | {
-    readonly kind: "plan";
-    /** Exact, ordered, ground plan-step facts, when pinned. */
-    readonly steps: ReadonlyArray<GroundFact> | undefined;
-    readonly length: number | undefined;
-    readonly totalCost: Cost | undefined;
-    readonly maxTotalCost: Cost | undefined;
-    readonly nodesExpanded: number | undefined;
-  }
+      readonly kind: "plan";
+      /** Exact, ordered, ground plan-step facts, when pinned. */
+      readonly steps: ReadonlyArray<GroundFact> | undefined;
+      readonly length: number | undefined;
+      readonly totalCost: Cost | undefined;
+      readonly maxTotalCost: Cost | undefined;
+      readonly nodesExpanded: number | undefined;
+    }
   | { readonly kind: "alreadySatisfied" }
   | {
-    readonly kind: "failure";
-    readonly failureKind: ExpectedFailureKind;
-    readonly ungroundedSchema: string | undefined;
-    readonly ungroundedSymbol: string | undefined;
-    readonly nodesExpanded: number | undefined;
-  }
+      readonly kind: "failure";
+      readonly failureKind: ExpectedFailureKind;
+      readonly ungroundedSchema: string | undefined;
+      readonly ungroundedSymbol: string | undefined;
+      readonly nodesExpanded: number | undefined;
+    }
   | {
-    readonly kind: "schemaRejection";
-    /** Non-empty. */
-    readonly errorKinds: ReadonlyArray<ExpectedSchemaErrorKind>;
-  };
+      readonly kind: "schemaRejection";
+      /** Non-empty. */
+      readonly errorKinds: ReadonlyArray<ExpectedSchemaErrorKind>;
+    };
 
 /**
  * One fully parsed and validated scenario file. `schemas` are raw, unregistered

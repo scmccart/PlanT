@@ -37,16 +37,18 @@ test("create applies supplied values", () => {
   const clock = () => 7;
   const heuristic = () => 0;
   const ordering = () => 0;
-  const o = unwrap(PlannerOptions.create({
-    maxIterations: 5,
-    timeoutMs: 10,
-    maxPlanLength: 3,
-    branchOverTiedConditions: true,
-    heuristic,
-    candidateOrdering: ordering,
-    clock,
-    signal,
-  }));
+  const o = unwrap(
+    PlannerOptions.create({
+      maxIterations: 5,
+      timeoutMs: 10,
+      maxPlanLength: 3,
+      branchOverTiedConditions: true,
+      heuristic,
+      candidateOrdering: ordering,
+      clock,
+      signal,
+    }),
+  );
   assert.equal(o.maxIterations, 5);
   assert.equal(o.timeoutMs, 10);
   assert.equal(o.maxPlanLength, 3);

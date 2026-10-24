@@ -32,14 +32,16 @@ interface SchemaSpec {
   cost?: number;
 }
 const schema = (spec: SchemaSpec) =>
-  unwrap(OperatorSchema.create({
-    name: spec.name,
-    parameters: spec.parameters,
-    preconditions: spec.pre,
-    addList: spec.add,
-    deleteList: spec.del,
-    cost: ActionCost.static(cost(spec.cost ?? 1)),
-  }));
+  unwrap(
+    OperatorSchema.create({
+      name: spec.name,
+      parameters: spec.parameters,
+      preconditions: spec.pre,
+      addList: spec.add,
+      deleteList: spec.del,
+      cost: ActionCost.static(cost(spec.cost ?? 1)),
+    }),
+  );
 const schemaSet = (...specs: SchemaSpec[]) => unwrap(SchemaSet.create(specs.map(schema)));
 
 function success(outcome: PlanningOutcome): PlanningSuccess {
@@ -283,7 +285,7 @@ test("a bound tripped after a skipped unground solution carries no payload", () 
 test("one chop serves two goal conditions, for both goal orders, in 7 expansions", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7"))];
   const results = [conditions, [...conditions].reverse()].map((order) =>
-    success(plan(woodcutterState(), firewoodSchemas(), Goal.of(order)))
+    success(plan(woodcutterState(), firewoodSchemas(), Goal.of(order))),
   );
   for (const result of results) {
     assert.deepEqual(names(result), ["GetAxe", "ChopLog", "MakeFirewood"]);
@@ -292,10 +294,7 @@ test("one chop serves two goal conditions, for both goal orders, in 7 expansions
     assert.equal(result.plan.totalCost.value, 7);
     assert.equal(result.diagnostics.nodesExpanded, 7);
   }
-  assert.deepEqual(
-    results[0].plan.steps.map(String),
-    results[1].plan.steps.map(String),
-  );
+  assert.deepEqual(results[0].plan.steps.map(String), results[1].plan.steps.map(String));
 });
 
 test("a reused step is charged once", () => {
@@ -304,8 +303,10 @@ test("a reused step is charged once", () => {
   assert.equal(result.plan.steps.length, 3);
   assert.equal(result.plan.totalCost.value, 10);
   assert.equal(names(result).filter((n) => n === "GetAxe").length, 1);
-  const chopped = result.plan.steps.filter((s) => s.schemaName === "ChopLog")
-    .map((s) => s.arguments[0].toString()).sort();
+  const chopped = result.plan.steps
+    .filter((s) => s.schemaName === "ChopLog")
+    .map((s) => s.arguments[0].toString())
+    .sort();
   assert.deepEqual(chopped, ["tree1", "tree2"]);
 });
 
@@ -357,9 +358,9 @@ test("an instance that re-adds what it deletes is not pruned", () => {
 function discharges(spec: SchemaSpec, open: Fact[], selected: Fact, theta = Substitution.EMPTY) {
   const standardized = schema(spec).standardizeApart();
   const openWithout = open.filter((f) => f !== selected);
-  const order = openWithout.map((_, i) => i).sort((a, b) =>
-    compareCanonical(openWithout[a], openWithout[b])
-  );
+  const order = openWithout
+    .map((_, i) => i)
+    .sort((a, b) => compareCanonical(openWithout[a], openWithout[b]));
   const thetaPrime = standardized.addList
     .map((e) => unifyOrUndefined(selected, e, theta))
     .find((t) => t !== undefined);
@@ -431,7 +432,8 @@ test("branches from different effects with the same substitution collapse", () =
   assert.equal(branches.length, 5);
   for (let i = 0; i < branches.length; i++) {
     for (let j = i + 1; j < branches.length; j++) {
-      const same = branches[i].theta.equals(branches[j].theta) &&
+      const same =
+        branches[i].theta.equals(branches[j].theta) &&
         branches[i].discharged.join() === branches[j].discharged.join();
       assert.ok(!same, `branches ${i} and ${j} are identical`);
     }
@@ -466,7 +468,10 @@ test("the destroyers-first tie-break recovers the zed/alpha plan for both goal o
     { name: "MakeAlpha", pre: [fact("m")], add: [fact("alpha")] },
   );
   const state = State.fromFacts([gfact("s"), gfact("m")]);
-  for (const order of [[fact("zed"), fact("alpha")], [fact("alpha"), fact("zed")]]) {
+  for (const order of [
+    [fact("zed"), fact("alpha")],
+    [fact("alpha"), fact("zed")],
+  ]) {
     const result = success(plan(state, schemas, Goal.of(order)));
     assert.deepEqual(names(result), ["MakeAlpha", "MakeZed"]);
     assert.equal(result.plan.totalCost.value, 2);
@@ -477,13 +482,8 @@ test("a goal reordered returns the same diagnostics in canonical order", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7"))];
   const [a, b] = [conditions, [...conditions].reverse()].map((order) =>
     failure(
-      plan(
-        woodcutterState(),
-        firewoodSchemas(),
-        Goal.of(order),
-        options({ maxIterations: 0 }),
-      ),
-    )
+      plan(woodcutterState(), firewoodSchemas(), Goal.of(order), options({ maxIterations: 0 })),
+    ),
   );
   assert.deepEqual(
     a.diagnostics.closestGoalSet.map(String),
@@ -520,7 +520,14 @@ test("branching over tied conditions recovers the two-regressions-deep plan", ()
 
 test("branching finds the same cost-7 plan in 25 nodes for all six goal orders", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7")), fact("hasAxe")];
-  const permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  const permutations = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ];
   for (const permutation of permutations) {
     const result = success(
       plan(
@@ -540,16 +547,18 @@ test("branching finds the same cost-7 plan in 25 nodes for all six goal orders",
 
 test("a computed cost is estimated while searching and re-evaluated at extraction", () => {
   let evaluations = 0;
-  const chop = unwrap(OperatorSchema.create({
-    name: "ChopLog",
-    parameters: [v("tree")],
-    preconditions: [fact("mature", v("tree"))],
-    addList: [fact("log", v("tree"))],
-    cost: ActionCost.computed(() => {
-      evaluations++;
-      return cost(3);
+  const chop = unwrap(
+    OperatorSchema.create({
+      name: "ChopLog",
+      parameters: [v("tree")],
+      preconditions: [fact("mature", v("tree"))],
+      addList: [fact("log", v("tree"))],
+      cost: ActionCost.computed(() => {
+        evaluations++;
+        return cost(3);
+      }),
     }),
-  }));
+  );
   const set = unwrap(SchemaSet.create([chop]));
   const result = success(
     plan(State.fromFacts([gfact("mature", "oak3")]), set, Goal.of([fact("log", c("oak3"))])),

@@ -10,7 +10,12 @@ import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, unwrap, v } from "../helpers.ts";
 
 const gfact = (functor: string, ...args: string[]) =>
-  unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
+  unwrap(
+    GroundFact.create(
+      functor,
+      args.map((a) => unwrap(Constant.string(a))),
+    ),
+  );
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const E = Substitution.EMPTY;
 
@@ -19,12 +24,8 @@ const ascending: CandidateOrdering = byText;
 const descending: CandidateOrdering = (a, b) => byText(b, a);
 
 const holdsAll = pattern("holds", v("who"), v("what"));
-const matchedFacts = (
-  state: State,
-  pat: Fact,
-  theta = E,
-  ordering?: CandidateOrdering,
-) => [...state.matches(pat, theta, ordering)].map((m) => m.fact.toString());
+const matchedFacts = (state: State, pat: Fact, theta = E, ordering?: CandidateOrdering) =>
+  [...state.matches(pat, theta, ordering)].map((m) => m.fact.toString());
 
 test("empty state has no facts", () => {
   const state = State.empty();
@@ -64,10 +65,10 @@ test("apply deletes before adds: a fact in both lists stays present", () => {
 
 test("apply deletes then adds arithmetic", () => {
   const state = State.fromFacts([gfact("at", "a", "b"), gfact("at", "c", "d")]);
-  const result = state.apply([gfact("at", "a", "b"), gfact("at", "zz", "zz")], [
-    gfact("holds", "a", "x"),
-    gfact("at", "c", "d"),
-  ]);
+  const result = state.apply(
+    [gfact("at", "a", "b"), gfact("at", "zz", "zz")],
+    [gfact("holds", "a", "x"), gfact("at", "c", "d")],
+  );
   assert.equal(result.size, 2);
   assert.ok(result.contains(gfact("at", "c", "d")));
   assert.ok(result.contains(gfact("holds", "a", "x")));
@@ -113,10 +114,10 @@ test("apply shares untouched buckets across the whole call", () => {
     gfact("tree", "oak3"),
   ]);
   const before = bucketsOfState(state);
-  const result = state.apply([gfact("at", "a", "b")], [
-    gfact("at", "c", "d"),
-    gfact("lit", "fire"),
-  ]);
+  const result = state.apply(
+    [gfact("at", "a", "b")],
+    [gfact("at", "c", "d"), gfact("lit", "fire")],
+  );
   const after = bucketsOfState(result);
   assert.equal(after.get("holds/2"), before.get("holds/2"));
   assert.equal(after.get("tree/1"), before.get("tree/1"));
@@ -150,10 +151,17 @@ test("State, its maps, and its public surface are immutable", () => {
     ...Object.getOwnPropertyNames(state),
     ...Object.getOwnPropertyNames(Object.getPrototypeOf(state)),
   ];
-  assert.deepEqual(
-    surface.sort(),
-    ["add", "apply", "constructor", "contains", "equals", "facts", "matches", "remove", "size"],
-  );
+  assert.deepEqual(surface.sort(), [
+    "add",
+    "apply",
+    "constructor",
+    "contains",
+    "equals",
+    "facts",
+    "matches",
+    "remove",
+    "size",
+  ]);
   // Derived values come from fresh storage: results never alias a mutable parent map.
   for (const f of state.facts()) assert.ok(f instanceof GroundFact);
 });

@@ -37,14 +37,16 @@ const schema = (
   name: string,
   spec: { params?: Variable[]; pre?: Fact[]; add?: Fact[]; del?: Fact[]; cost?: number },
 ) =>
-  unwrap(OperatorSchema.create({
-    name,
-    parameters: spec.params,
-    preconditions: spec.pre,
-    addList: spec.add,
-    deleteList: spec.del,
-    cost: ActionCost.static(cost(spec.cost ?? 1)),
-  }));
+  unwrap(
+    OperatorSchema.create({
+      name,
+      parameters: spec.params,
+      preconditions: spec.pre,
+      addList: spec.add,
+      deleteList: spec.del,
+      cost: ActionCost.static(cost(spec.cost ?? 1)),
+    }),
+  );
 const schemaSet = (...schemas: OperatorSchema[]) => unwrap(SchemaSet.create(schemas));
 const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}) =>
   unwrap(PlannerOptions.create(init));
@@ -238,7 +240,10 @@ test("a violated resolve child consumes no sequence number", () => {
   );
   const children = drain(search);
   assert.equal(children.length, 2, "binding ?x to a is violated and not pushed");
-  assert.deepEqual(children.map((child) => child.sequence), [0, 1]);
+  assert.deepEqual(
+    children.map((child) => child.sequence),
+    [0, 1],
+  );
   for (const child of children) assert.deepEqual(child.nogoods, []);
 });
 
@@ -455,7 +460,14 @@ test("woodcutter three-condition goal: default options find the cost-13 plan in 
   const facts = Array.from({ length: 20 }, (_, i) => gfact("mature", `tree${i}`));
   const state = State.fromFacts([...facts, gfact("axeAvailable")]);
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7")), fact("hasAxe")];
-  for (const p of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+  for (const p of [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ]) {
     const outcome = plan(state, woodcutterSchemas(), Goal.of(p.map((i) => conditions[i])));
     expectPlan(outcome, undefined, 5, 13, 10);
     if (outcome.kind === "success") assert.equal(outcome.plan.validate(state).kind, "valid");

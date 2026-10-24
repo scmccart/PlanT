@@ -9,7 +9,12 @@ import { Constant, type Term, Variable } from "../../src/unification/term.ts";
 import { c, unwrap } from "../helpers.ts";
 
 const gfact = (functor: string, ...args: string[]) =>
-  unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
+  unwrap(
+    GroundFact.create(
+      functor,
+      args.map((a) => unwrap(Constant.string(a))),
+    ),
+  );
 const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
 const cost = (n: number) => unwrap(Cost.create(n));
 
@@ -21,30 +26,36 @@ const felled = (t: string) => gfact("felled", t);
 const hasFirewood = gfact("hasFirewood");
 
 const getAxe = () =>
-  unwrap(PlanStep.create({
-    schemaName: "GetAxe",
-    preconditions: [axeAvailable],
-    addList: [hasAxe],
-    cost: cost(2),
-  }));
+  unwrap(
+    PlanStep.create({
+      schemaName: "GetAxe",
+      preconditions: [axeAvailable],
+      addList: [hasAxe],
+      cost: cost(2),
+    }),
+  );
 const chopLog = (t: string) =>
-  unwrap(PlanStep.create({
-    schemaName: "ChopLog",
-    arguments: [c(t)],
-    preconditions: [mature(t), hasAxe],
-    addList: [log(t), felled(t)],
-    deleteList: [mature(t)],
-    cost: cost(4),
-  }));
+  unwrap(
+    PlanStep.create({
+      schemaName: "ChopLog",
+      arguments: [c(t)],
+      preconditions: [mature(t), hasAxe],
+      addList: [log(t), felled(t)],
+      deleteList: [mature(t)],
+      cost: cost(4),
+    }),
+  );
 const makeFirewood = (t: string) =>
-  unwrap(PlanStep.create({
-    schemaName: "MakeFirewood",
-    arguments: [c(t)],
-    preconditions: [log(t)],
-    addList: [hasFirewood],
-    deleteList: [log(t)],
-    cost: cost(1),
-  }));
+  unwrap(
+    PlanStep.create({
+      schemaName: "MakeFirewood",
+      arguments: [c(t)],
+      preconditions: [log(t)],
+      addList: [hasFirewood],
+      deleteList: [log(t)],
+      cost: cost(1),
+    }),
+  );
 const initialState = () => State.fromFacts([mature("oak3"), mature("birch7"), axeAvailable]);
 const firewoodPlan = () =>
   Plan.create(
@@ -94,27 +105,33 @@ test("PlanStep equality is structural", () => {
   const a = unwrap(PlanStep.create({ schemaName: "C", cost: cost(4) }));
   const b = unwrap(PlanStep.create({ schemaName: "C", cost: cost(5) }));
   assert.ok(!a.equals(b));
-  const d = unwrap(PlanStep.create({
-    schemaName: "G",
-    preconditions: [axeAvailable],
-    cost: cost(2),
-  }));
-  const e = unwrap(PlanStep.create({
-    schemaName: "G",
-    preconditions: [gfact("other")],
-    cost: cost(2),
-  }));
+  const d = unwrap(
+    PlanStep.create({
+      schemaName: "G",
+      preconditions: [axeAvailable],
+      cost: cost(2),
+    }),
+  );
+  const e = unwrap(
+    PlanStep.create({
+      schemaName: "G",
+      preconditions: [gfact("other")],
+      cost: cost(2),
+    }),
+  );
   assert.ok(!d.equals(e));
 });
 
 test("PlanStep toString renders reference notation", () => {
   assert.equal(getAxe().toString(), "GetAxe");
   assert.equal(chopLog("oak3").toString(), "ChopLog(oak3)");
-  const move = unwrap(PlanStep.create({
-    schemaName: "MoveTo",
-    arguments: [c("agent"), c("camp")],
-    cost: cost(1),
-  }));
+  const move = unwrap(
+    PlanStep.create({
+      schemaName: "MoveTo",
+      arguments: [c("agent"), c("camp")],
+      cost: cost(1),
+    }),
+  );
   assert.equal(move.toString(), "MoveTo(agent, camp)");
 });
 
@@ -195,9 +212,11 @@ test("simulate deeper failure reports the first failing step and partial prefix"
   assert.equal(r.error.failedStep, plan.steps[1]);
   assert.deepEqual(r.error.missingPreconditions.map(String), [mature("oak3").toString()]);
   assert.equal(r.error.statesBeforeFailure.length, 2);
-  assert.ok(r.error.statesBeforeFailure[1].equals(
-    broken.apply(plan.steps[0].deleteList, plan.steps[0].addList),
-  ));
+  assert.ok(
+    r.error.statesBeforeFailure[1].equals(
+      broken.apply(plan.steps[0].deleteList, plan.steps[0].addList),
+    ),
+  );
 });
 
 test("simulate reports every missing precondition of the failing step", () => {
@@ -249,11 +268,7 @@ test("validate names the first failing step and missing condition", () => {
 
 test("validate reports a drifted goal-protected condition as goalNotSatisfied", () => {
   const goal = Goal.of([pattern("hasFirewood"), pattern("dayIsSunny")]);
-  const plan = Plan.create(
-    [getAxe(), chopLog("oak3"), makeFirewood("oak3")],
-    goal,
-    cost(7),
-  );
+  const plan = Plan.create([getAxe(), chopLog("oak3"), makeFirewood("oak3")], goal, cost(7));
   const drifted = initialState();
   const v: PlanValidity = plan.validate(drifted);
   assert.ok(v.kind === "goalNotSatisfied");
@@ -286,11 +301,13 @@ test("validate and simulate agree on the invalid side", () => {
 });
 
 test("simulate reports multiple missing preconditions in declared order", () => {
-  const step = unwrap(PlanStep.create({
-    schemaName: "S",
-    preconditions: [gfact("c"), gfact("a"), gfact("b")],
-    cost: cost(1),
-  }));
+  const step = unwrap(
+    PlanStep.create({
+      schemaName: "S",
+      preconditions: [gfact("c"), gfact("a"), gfact("b")],
+      cost: cost(1),
+    }),
+  );
   const plan = Plan.create([step], Goal.of([pattern("a")]), cost(1));
   const r = plan.simulate(State.fromFacts([gfact("a")]));
   assert.ok(!r.ok);

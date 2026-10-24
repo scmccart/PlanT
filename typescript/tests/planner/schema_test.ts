@@ -155,12 +155,14 @@ test("schemas differing in name or any sequence are not equal", () => {
   );
   assert.ok(!a.equals(schema({ ...base, preconditions: [fact("young", tree)] })));
   assert.ok(
-    !schema({ ...base, addList: [fact("log", tree)] })
-      .equals(schema({ ...base, addList: [fact("felled", tree)] })),
+    !schema({ ...base, addList: [fact("log", tree)] }).equals(
+      schema({ ...base, addList: [fact("felled", tree)] }),
+    ),
   );
   assert.ok(
-    !schema({ ...base, deleteList: [fact("mature", tree)] })
-      .equals(schema({ ...base, deleteList: [fact("young", tree)] })),
+    !schema({ ...base, deleteList: [fact("mature", tree)] }).equals(
+      schema({ ...base, deleteList: [fact("young", tree)] }),
+    ),
   );
 });
 

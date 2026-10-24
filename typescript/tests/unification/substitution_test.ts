@@ -68,7 +68,10 @@ test("size counts distinct variables and entries yields the newest binding, olde
   const theta = bind(bind(bind(E, x, junk), y, birch7), x, oak3);
   assert.equal(theta.size, 2);
   const pairs = [...theta.entries()];
-  assert.deepEqual(pairs.map(([k]) => k.name), ["y", "x"]);
+  assert.deepEqual(
+    pairs.map(([k]) => k.name),
+    ["y", "x"],
+  );
   assert.equal(pairs[1][1], oak3);
 });
 
