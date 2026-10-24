@@ -440,7 +440,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: typescript/.nvmrc
           registry-url: 'https://npm.pkg.github.com'
           scope: '@scmccart'
 
@@ -454,167 +454,40 @@ jobs:
           fi
           printf '%s\n' "$notes" > "$RUNNER_TEMP/notes.md"
 
+      - name: Install dependencies
+        working-directory: typescript
+        run: npm ci
+
       - name: Type-check
         working-directory: typescript
-        run: deno task check
+        run: npm run check
 
+      # The summary is teed so a run that discovered no tests cannot pass as green.
       - name: Run tests
         working-directory: typescript
-        run: deno task test
+        run: |
+          set -euo pipefail
+          npm run test 2>&1 | tee "$RUNNER_TEMP/ts-test.log"
+          grep -Eq '^ℹ tests [1-9]' "$RUNNER_TEMP/ts-test.log" || { echo "::error::the test run reported no tests."; exit 1; }
 
       - name: Check formatting
         working-directory: typescript
-        run: deno fmt --check
+        run: npm run fmt:check
 
       - name: Run lint
         working-directory: typescript
-        run: deno lint
+        run: npm run lint
 
-      - name: Build and pack the npm package
+      - name: Build, pack, version-check, and smoke test the npm package
+        id: package
+        uses: ./.github/actions/typescript-package
+        with:
+          expected-version: ${{ env.VERSION }}
+
+      # With dist/ now built, the manifest test's exports check runs instead of skipping.
+      - name: Run tests against the built package
         working-directory: typescript
-        run: |
-          set -euo pipefail
-          deno run -A build_npm.ts
-
-          # The tarball is built once here and is what both the smoke test and `npm publish`
-          # consume, so what ships is exactly what was smoked.
-          cd npm
-          tarball="$(npm pack --silent)"
-          mv "$tarball" "$RUNNER_TEMP/package.tgz"
-
-          # The version dnt read from typescript/deno.json must be the version being tagged.
-          packed="$(node -p "require('./package.json').version")"
-          if [ "$packed" != "$VERSION" ]; then
-            echo "::error::the npm package was built at $packed, not $VERSION; typescript/deno.json at $SHA disagrees with the tag."
-            exit 1
-          fi
-
-      - name: Smoke test — install the tarball, import it under Node, and type-check a consumer
-        run: |
-          set -euo pipefail
-
-          # What an actual consumer without Deno experiences: the tarball alone, installed into a
-          # bare project. This catches packaging faults (missing entry point, absent or unreachable
-          # type declarations, a broken `exports` map) that the Deno suite can never see.
-          SMOKE_DIR="$(mktemp -d)"
-          cd "$SMOKE_DIR"
-
-          npm init --yes > /dev/null
-          npm install "$RUNNER_TEMP/package.tgz" typescript@5 > /dev/null
-
-          # The generated package is ESM-only, so the consumer must itself be a module and must use
-          # Node's own resolution: legacy `node` module resolution cannot read an `exports` map.
-          node --input-type=module -e '
-            const mod = await import("@scmccart/plant");
-            for (const layer of ["unification", "factStore", "planner"]) {
-              if (mod[layer] === undefined) {
-                throw new Error(`@scmccart/plant does not export ${layer}`);
-              }
-            }
-          '
-
-          # The consumer flow from the README quick start: import the namespaces, build values with
-          # the validated factories, plan, and narrow the outcome. It is type-checked under Node's
-          # own resolution and then run, so a public surface that compiles but misbehaves also fails.
-          cat > consumer.mts <<'EOF'
-          import { factStore, planner, unification } from "@scmccart/plant";
-
-          const { Constant, Fact, GroundFact, Variable } = unification;
-          const { State } = factStore;
-          const { ActionCost, Cost, Goal, OperatorSchema, SchemaSet, plan } = planner;
-
-          function must<T, E>(result: unification.Result<T, E>): T {
-            if (!result.ok) throw new Error(String(result.error));
-            return result.value;
-          }
-
-          const name = (text: string) => must(Constant.string(text));
-          const fact = (functor: string, ...args: unification.Term[]) =>
-            must(Fact.create(functor, args));
-          const ground = (functor: string, ...args: string[]) =>
-            must(GroundFact.create(functor, args.map(name)));
-          const cost = (value: number) => ActionCost.static(must(Cost.create(value)));
-
-          const initial = State.fromFacts([
-            ground("mature", "oak3"),
-            ground("mature", "birch7"),
-            ground("axeAvailable"),
-          ]);
-
-          const tree = must(Variable.create("?tree"));
-          const log = must(Variable.create("?log"));
-          const schemas = must(SchemaSet.create([
-            must(OperatorSchema.create({
-              name: "GetAxe",
-              preconditions: [fact("axeAvailable")],
-              addList: [fact("hasAxe")],
-              cost: cost(2),
-            })),
-            must(OperatorSchema.create({
-              name: "ChopLog",
-              parameters: [tree],
-              preconditions: [fact("mature", tree), fact("hasAxe")],
-              addList: [fact("log", tree), fact("felled", tree)],
-              deleteList: [fact("mature", tree)],
-              cost: cost(4),
-            })),
-            must(OperatorSchema.create({
-              name: "MakeFirewood",
-              parameters: [log],
-              preconditions: [fact("log", log)],
-              addList: [fact("hasFirewood")],
-              cost: cost(1),
-            })),
-          ]));
-
-          const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]));
-
-          switch (outcome.kind) {
-            case "success": {
-              console.log(`Plan (cost ${outcome.plan.totalCost}):`);
-              for (const step of outcome.plan.steps) console.log(`  ${step}`);
-              break;
-            }
-            case "failure": {
-              switch (outcome.failureKind) {
-                case "searchExhausted":
-                case "iterationLimitReached":
-                case "timeoutReached":
-                case "cancelled":
-                  console.log(`Planning failed: ${outcome.failureKind}`);
-                  break;
-                case "ungroundPlanStep":
-                  console.log(`A plan step could not be grounded: ${outcome.ungrounded}`);
-                  break;
-              }
-              throw new Error("the quick-start domain must be solvable");
-            }
-          }
-          EOF
-
-          ./node_modules/.bin/tsc --noEmit \
-            --strict \
-            --target es2022 \
-            --module nodenext \
-            --moduleResolution nodenext \
-            consumer.mts
-
-          # Run the consumer too. Compile it rather than rely on Node's built-in type stripping,
-          # which is not unflagged on every 22.x. The two ChopLog choices cost the same, so the
-          # tree is normalised before the plan is compared.
-          ./node_modules/.bin/tsc --outDir out \
-            --strict \
-            --target es2022 \
-            --module nodenext \
-            --moduleResolution nodenext \
-            consumer.mts
-          actual="$(node out/consumer.mjs | sed -E 's/\((oak3|birch7)\)/(TREE)/')"
-          expected="$(printf 'Plan (cost 7):\n  GetAxe\n  ChopLog(TREE)\n  MakeFirewood(TREE)')"
-          if [ "$actual" != "$expected" ]; then
-            echo "::error::the consumer printed an unexpected plan:"
-            echo "$actual"
-            exit 1
-          fi
+        run: npm run test
 
       - name: Create the tag and GitHub Release
         if: github.event_name == 'push'
@@ -630,6 +503,7 @@ jobs:
       - name: Publish the package to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARBALL: ${{ steps.package.outputs.tarball }}
         run: |
           set -euo pipefail
 
@@ -642,7 +516,7 @@ jobs:
             exit 0
           fi
 
-          npm publish "$RUNNER_TEMP/package.tgz"
+          npm publish "$TARBALL"
 
   # The release PR is rebuilt last, when every tag this run placed exists: the plan is then either
   # empty (so the PR closes) or covers only what merged after the release PR.

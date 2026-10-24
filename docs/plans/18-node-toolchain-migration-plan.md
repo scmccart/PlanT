@@ -206,7 +206,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 5
 
-- [ ] **Task 7: `typescript-package` action and the TypeScript CI and release path on Node**
+- [x] **Task 7: `typescript-package` action and the TypeScript CI and release path on Node**
   Add `.github/actions/typescript-package/action.yml`, a composite action with an
   `expected-version` input and a `tarball` output. It runs:
   1. `npm run build`;
@@ -347,7 +347,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 - **Task 3 amendment (2026-10-24, orchestrator):** `deno task check` retires in Task 3, not
   Task 5. Once `tsconfig.json` includes `tests/`, Deno type-checks them with Node's `lib`/`types`
   and fails on `import.meta.url`/`dirname`. Its coverage is already in `npm run check`.
-- **actionlint pin** (filled in by Task 7): _tag_.
+- **actionlint pin** (Task 7): `rhysd/actionlint:1.7.12`. `.github/actionlint.yaml` ignores
+  exactly the pre-existing SC2012 shellcheck info finding in `dotnet-benchmarks.yml`. That file
+  is out of this epic's scope, so the ignore is scoped to it (orchestrator ruling).
 - **Baseline totals** (Task 1): `typescript/` has 473 tests plus 10 `t.step` steps.
   `tools/release/` has 103 tests across 15 files. Biome's `useExplicitType` findings: 111 in
   `typescript/tests/` and 37 in `tools/release/`.

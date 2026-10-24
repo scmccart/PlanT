@@ -1,0 +1,5 @@
+# One pre-existing shellcheck info finding, scoped to its file and rule so nothing else is hidden.
+paths:
+  .github/workflows/dotnet-benchmarks.yml:
+    ignore:
+      - 'shellcheck reported issue in this script: SC2012:.+'

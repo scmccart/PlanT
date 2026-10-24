@@ -9,6 +9,7 @@ on:
       - 'corpus/**'
       - 'fixtures/**'
       - '.github/workflows/typescript-validation.yml'
+      - '.github/actions/typescript-package/**'
   push:
     branches: [ main ]
     paths:
@@ -16,6 +17,7 @@ on:
       - 'corpus/**'
       - 'fixtures/**'
       - '.github/workflows/typescript-validation.yml'
+      - '.github/actions/typescript-package/**'
 
 # Ensure only one workflow runs per ref to prevent resource contention
 concurrency:
@@ -39,22 +41,39 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          deno-version: 2.9.8
+          node-version-file: typescript/.nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read the package version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Type-check
-        run: deno task check
+        run: npm run check
 
+      # The summary is teed so a run that discovered no tests cannot pass as green.
       - name: Run tests
-        run: deno task test
+        run: |
+          set -euo pipefail
+          npm run test 2>&1 | tee "$RUNNER_TEMP/ts-test.log"
+          grep -Eq '^ℹ tests [1-9]' "$RUNNER_TEMP/ts-test.log" || { echo "::error::the test run reported no tests."; exit 1; }
 
       - name: Check formatting
-        run: deno fmt --check
+        run: npm run fmt:check
 
       - name: Run lint
-        run: deno lint
+        run: npm run lint
 
-      - name: Build npm package
-        run: deno run -A build_npm.ts
+      - name: Build, pack, version-check, and smoke test the npm package
+        uses: ./.github/actions/typescript-package
+        with:
+          expected-version: ${{ steps.version.outputs.version }}
+
+      # With dist/ now built, the manifest test's exports check runs instead of skipping.
+      - name: Run tests against the built package
+        run: npm run test

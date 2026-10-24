@@ -1,0 +1,175 @@
+name: Package the TypeScript library
+description: >-
+  Builds the npm package, packs it, checks that the packed version is the expected one, and smoke
+  tests the tarball as a consumer would install it. The caller must already have checked out the
+  repository, set up Node (see typescript/.nvmrc), and run `npm ci` in typescript/.
+
+inputs:
+  expected-version:
+    description: The version the packed package.json must carry (the version being released or validated).
+    required: true
+
+outputs:
+  tarball:
+    description: Absolute path of the packed .tgz, ready for the smoke test already run here and for `npm publish`.
+    value: ${{ steps.pack.outputs.tarball }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build the npm package
+      shell: bash
+      working-directory: typescript
+      run: npm run build
+
+    - name: Pack the npm package and check its version
+      id: pack
+      shell: bash
+      working-directory: typescript
+      env:
+        EXPECTED_VERSION: ${{ inputs.expected-version }}
+      run: |
+        set -euo pipefail
+
+        # The tarball is built once here and is what both the smoke test and `npm publish`
+        # consume, so what ships is exactly what was smoked.
+        tarball="$(npm pack --silent)"
+        mv "$tarball" "$RUNNER_TEMP/package.tgz"
+        echo "tarball=$RUNNER_TEMP/package.tgz" >> "$GITHUB_OUTPUT"
+
+        # The version in typescript/package.json, as packed, must be the version being tagged.
+        packed="$(tar -xOzf "$RUNNER_TEMP/package.tgz" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")"
+        if [ "$packed" != "$EXPECTED_VERSION" ]; then
+          echo "::error::the npm package was built at $packed, not $EXPECTED_VERSION; typescript/package.json disagrees with the tag."
+          exit 1
+        fi
+
+    - name: Smoke test — install the tarball, import it under Node, and type-check a consumer
+      shell: bash
+      env:
+        TARBALL: ${{ steps.pack.outputs.tarball }}
+      run: |
+        set -euo pipefail
+
+        # What an actual consumer experiences: the tarball alone, installed into a
+        # bare project. This catches packaging faults (missing entry point, absent or unreachable
+        # type declarations, a broken `exports` map) that the repository's own test suite can never see.
+        SMOKE_DIR="$(mktemp -d)"
+        cd "$SMOKE_DIR"
+
+        npm init --yes > /dev/null
+        npm install "$TARBALL" typescript@5 > /dev/null
+
+        # The generated package is ESM-only, so the consumer must itself be a module and must use
+        # Node's own resolution: legacy `node` module resolution cannot read an `exports` map.
+        node --input-type=module -e '
+          const mod = await import("@scmccart/plant");
+          for (const layer of ["unification", "factStore", "planner"]) {
+            if (mod[layer] === undefined) {
+              throw new Error(`@scmccart/plant does not export ${layer}`);
+            }
+          }
+        '
+
+        # The consumer flow from the README quick start: import the namespaces, build values with
+        # the validated factories, plan, and narrow the outcome. It is type-checked under Node's
+        # own resolution and then run, so a public surface that compiles but misbehaves also fails.
+        cat > consumer.mts <<'EOF'
+        import { factStore, planner, unification } from "@scmccart/plant";
+
+        const { Constant, Fact, GroundFact, Variable } = unification;
+        const { State } = factStore;
+        const { ActionCost, Cost, Goal, OperatorSchema, SchemaSet, plan } = planner;
+
+        function must<T, E>(result: unification.Result<T, E>): T {
+          if (!result.ok) throw new Error(String(result.error));
+          return result.value;
+        }
+
+        const name = (text: string) => must(Constant.string(text));
+        const fact = (functor: string, ...args: unification.Term[]) =>
+          must(Fact.create(functor, args));
+        const ground = (functor: string, ...args: string[]) =>
+          must(GroundFact.create(functor, args.map(name)));
+        const cost = (value: number) => ActionCost.static(must(Cost.create(value)));
+
+        const initial = State.fromFacts([
+          ground("mature", "oak3"),
+          ground("mature", "birch7"),
+          ground("axeAvailable"),
+        ]);
+
+        const tree = must(Variable.create("?tree"));
+        const log = must(Variable.create("?log"));
+        const schemas = must(SchemaSet.create([
+          must(OperatorSchema.create({
+            name: "GetAxe",
+            preconditions: [fact("axeAvailable")],
+            addList: [fact("hasAxe")],
+            cost: cost(2),
+          })),
+          must(OperatorSchema.create({
+            name: "ChopLog",
+            parameters: [tree],
+            preconditions: [fact("mature", tree), fact("hasAxe")],
+            addList: [fact("log", tree), fact("felled", tree)],
+            deleteList: [fact("mature", tree)],
+            cost: cost(4),
+          })),
+          must(OperatorSchema.create({
+            name: "MakeFirewood",
+            parameters: [log],
+            preconditions: [fact("log", log)],
+            addList: [fact("hasFirewood")],
+            cost: cost(1),
+          })),
+        ]));
+
+        const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]));
+
+        switch (outcome.kind) {
+          case "success": {
+            console.log(`Plan (cost ${outcome.plan.totalCost}):`);
+            for (const step of outcome.plan.steps) console.log(`  ${step}`);
+            break;
+          }
+          case "failure": {
+            switch (outcome.failureKind) {
+              case "searchExhausted":
+              case "iterationLimitReached":
+              case "timeoutReached":
+              case "cancelled":
+                console.log(`Planning failed: ${outcome.failureKind}`);
+                break;
+              case "ungroundPlanStep":
+                console.log(`A plan step could not be grounded: ${outcome.ungrounded}`);
+                break;
+            }
+            throw new Error("the quick-start domain must be solvable");
+          }
+        }
+        EOF
+
+        ./node_modules/.bin/tsc --noEmit \
+          --strict \
+          --target es2022 \
+          --module nodenext \
+          --moduleResolution nodenext \
+          consumer.mts
+
+        # Run the consumer too. Compile it rather than rely on Node's built-in type stripping,
+        # which is not unflagged on every 22.x. The two ChopLog choices cost the same, so the
+        # tree is normalised before the plan is compared.
+        ./node_modules/.bin/tsc --outDir out \
+          --strict \
+          --target es2022 \
+          --module nodenext \
+          --moduleResolution nodenext \
+          consumer.mts
+        actual="$(node out/consumer.mjs | sed -E 's/\((oak3|birch7)\)/(TREE)/')"
+        expected="$(printf 'Plan (cost 7):\n  GetAxe\n  ChopLog(TREE)\n  MakeFirewood(TREE)')"
+        if [ "$actual" != "$expected" ]; then
+          echo "::error::the consumer printed an unexpected plan:"
+          echo "$actual"
+          exit 1
+        fi
