@@ -4,8 +4,8 @@
   "exports": "./src/mod.ts",
   "exclude": ["npm/"],
   "tasks": {
-    "check": "deno check build_npm.ts src/ tests/",
-    "test": "deno test",
+    "check": "deno check build_npm.ts src/ tests/ && deno doc --lint src/",
+    "test": "deno test --allow-read=../corpus,../fixtures,src tests/",
     "fmt": "deno fmt",
     "lint": "deno lint"
   },
@@ -21,5 +21,8 @@
       "tags": ["recommended"]
     },
     "include": ["build_npm.ts", "src/", "tests/"]
+  },
+  "imports": {
+    "fast-check": "npm:fast-check@4.10.2"
   }
 }

@@ -7,7 +7,8 @@ GraphPlan/forward-search framing was dropped along with its multi-language scope
 Rust ports) in the docs-first restart. Epics 01–09 delivered the .NET implementation of that
 restart. Epic 10 deliberately reinstates multi-language scope — recorded in
 [ADR-0004](../adr/0004-multi-language-implementations-in-one-repository.md) — bootstrapping Rust
-and TypeScript skeletons in the same repository; the ports themselves arrive as future epics.
+and TypeScript skeletons in the same repository; the ports themselves arrived as later epics
+(Rust in epic 11, TypeScript in epic 17).
 
 Epics are ordered by dependency and sized so that one epic fits a single design or planning
 session: each file is self-contained, states its dependencies in its intro, and uses the
@@ -32,3 +33,4 @@ on that core; 10 restructures the repository for multi-language work.
 | 14 | [Regression Completeness: Step Reuse](14-regression-completeness-step-reuse.md) | Implemented | Step Reuse in Regression · Corpus Pins for the Recovered Plans · Documented Completeness Boundary · Decision Record · Recovering the Missed Plans | Makes one operator instance discharge every open condition it achieves, recovering solvable plans the planner missed for lack of step reuse |
 | 15 | [Automated Releases](15-automated-releases.md) | Implemented | Conventional Commit PR Titles · Per-Language Versions on a Shared Minor · Change-Driven Release Scope · Gated Release Pull Request · .NET Package Publishing · Rust Crate Distribution · TypeScript Package Publishing · Contributor and Consumer Guidance · Decision Record | Releases from PR titles through a release PR to GitHub Packages. Features release every language at a shared MAJOR.MINOR, and fixes release only the languages they affect |
 | 16 | [Complete Clobber Check Through Disequality Constraints](16-complete-clobber-check-disequality-constraints.md) | Implemented | Disequality Constraints in the Search · Complete Clobber Check · Corpus Pins for the Recovered Plans · Documented Completeness Boundary · Decision Record · Recovering the Pruned Plans | Lifts ADR-0001's disequality deferral so the clobber check prunes only when terms must be equal, recovering the plans conservatism killed |
+| 17 | [TypeScript Port](17-typescript-port.md) | Implemented | Unification Engine · Fact Store and Immutable State · Operator Schemas and Goals · Regressive Planner · Plan Values and Execution Support · Scenario Corpus Conformance · Idiomatic TypeScript Surface · Published Package Carries the Port | Ports the full PlanT library, at the design as amended through Epic 16, into the bootstrapped Deno project, judged by the shared scenario corpus |

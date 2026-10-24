@@ -32,7 +32,7 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.x'
-  DENO_VERSION: '2.7.4'
+  DENO_VERSION: '2.9.8'
   NODE_VERSION: '22.x'
   SOLUTION_PATH: 'PlanT.slnx'
 
@@ -456,11 +456,11 @@ jobs:
 
       - name: Type-check
         working-directory: typescript
-        run: deno check
+        run: deno task check
 
       - name: Run tests
         working-directory: typescript
-        run: deno test
+        run: deno task test
 
       - name: Check formatting
         working-directory: typescript
@@ -513,10 +513,83 @@ jobs:
             }
           '
 
+          # The consumer flow from the README quick start: import the namespaces, build values with
+          # the validated factories, plan, and narrow the outcome. It is type-checked under Node's
+          # own resolution and then run, so a public surface that compiles but misbehaves also fails.
           cat > consumer.mts <<'EOF'
-          import { planner } from "@scmccart/plant";
+          import { factStore, planner, unification } from "@scmccart/plant";
 
-          export const layer: typeof planner = planner;
+          const { Constant, Fact, GroundFact, Variable } = unification;
+          const { State } = factStore;
+          const { ActionCost, Cost, Goal, OperatorSchema, SchemaSet, plan } = planner;
+
+          function must<T, E>(result: unification.Result<T, E>): T {
+            if (!result.ok) throw new Error(String(result.error));
+            return result.value;
+          }
+
+          const name = (text: string) => must(Constant.string(text));
+          const fact = (functor: string, ...args: unification.Term[]) =>
+            must(Fact.create(functor, args));
+          const ground = (functor: string, ...args: string[]) =>
+            must(GroundFact.create(functor, args.map(name)));
+          const cost = (value: number) => ActionCost.static(must(Cost.create(value)));
+
+          const initial = State.fromFacts([
+            ground("mature", "oak3"),
+            ground("mature", "birch7"),
+            ground("axeAvailable"),
+          ]);
+
+          const tree = must(Variable.create("?tree"));
+          const log = must(Variable.create("?log"));
+          const schemas = must(SchemaSet.create([
+            must(OperatorSchema.create({
+              name: "GetAxe",
+              preconditions: [fact("axeAvailable")],
+              addList: [fact("hasAxe")],
+              cost: cost(2),
+            })),
+            must(OperatorSchema.create({
+              name: "ChopLog",
+              parameters: [tree],
+              preconditions: [fact("mature", tree), fact("hasAxe")],
+              addList: [fact("log", tree), fact("felled", tree)],
+              deleteList: [fact("mature", tree)],
+              cost: cost(4),
+            })),
+            must(OperatorSchema.create({
+              name: "MakeFirewood",
+              parameters: [log],
+              preconditions: [fact("log", log)],
+              addList: [fact("hasFirewood")],
+              cost: cost(1),
+            })),
+          ]));
+
+          const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]));
+
+          switch (outcome.kind) {
+            case "success": {
+              console.log(`Plan (cost ${outcome.plan.totalCost}):`);
+              for (const step of outcome.plan.steps) console.log(`  ${step}`);
+              break;
+            }
+            case "failure": {
+              switch (outcome.failureKind) {
+                case "searchExhausted":
+                case "iterationLimitReached":
+                case "timeoutReached":
+                case "cancelled":
+                  console.log(`Planning failed: ${outcome.failureKind}`);
+                  break;
+                case "ungroundPlanStep":
+                  console.log(`A plan step could not be grounded: ${outcome.ungrounded}`);
+                  break;
+              }
+              throw new Error("the quick-start domain must be solvable");
+            }
+          }
           EOF
 
           ./node_modules/.bin/tsc --noEmit \
@@ -525,6 +598,23 @@ jobs:
             --module nodenext \
             --moduleResolution nodenext \
             consumer.mts
+
+          # Run the consumer too. Compile it rather than rely on Node's built-in type stripping,
+          # which is not unflagged on every 22.x. The two ChopLog choices cost the same, so the
+          # tree is normalised before the plan is compared.
+          ./node_modules/.bin/tsc --outDir out \
+            --strict \
+            --target es2022 \
+            --module nodenext \
+            --moduleResolution nodenext \
+            consumer.mts
+          actual="$(node out/consumer.mjs | sed -E 's/\((oak3|birch7)\)/(TREE)/')"
+          expected="$(printf 'Plan (cost 7):\n  GetAxe\n  ChopLog(TREE)\n  MakeFirewood(TREE)')"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::the consumer printed an unexpected plan:"
+            echo "$actual"
+            exit 1
+          fi
 
       - name: Create the tag and GitHub Release
         if: github.event_name == 'push'

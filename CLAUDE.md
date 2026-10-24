@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 PlanT is a multi-language planning library: a **lifted backward (regressive) A\* planner over a Prolog-style fact store**, combining STRIPS representation, Prolog-style unification/storage, and GOAP-style cost-driven search. The unifying idea is **one engine** — the unification machinery the fact store needs is also the planner's inner loop — implemented once per language against a single, language-agnostic design. See [ADR-0001](docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md), and the authoritative [planner design](docs/designs/planner.md).
 
-One repository hosts every implementation. `dotnet/` is the complete implementation (epics 01–09); `rust/` is a complete port covering epics 01–06 scope (unification, fact store, operator schemas and goals, the regressive planner, plan values, and full scenario-corpus conformance); `typescript/` is still a bootstrapped skeleton awaiting its port epic. All three read the same design contract and scenario corpus at the repo root — see "Repository Layout" below.
+One repository hosts every implementation. `dotnet/` is the complete implementation (epics 01–09); `rust/` is a complete port covering epics 01–06 scope (unification, fact store, operator schemas and goals, the regressive planner, plan values, and full scenario-corpus conformance); `typescript/` is a complete port (epic 17) of the shared design's current scope, including full scenario-corpus conformance. All three read the same design contract and scenario corpus at the repo root — see "Repository Layout" below.
 
 The repo is in a **docs-first restart**: the documentation is the contract.
 
@@ -35,7 +35,7 @@ Reason about planner behavior by executing, not by speculating in prose:
 
 - `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision.
 - `docs/designs/planner.md` — authoritative design, language-agnostic: term model (facts are **flat** — no nested compounds, so no occurs check), immutable fact-set states (`result = (state − deletes) ∪ adds`), regressive A\* over goal sets (resolve vs. regress moves, clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate. Every port implements this same design.
-- `docs/epics/` — the scope contract, ordered by dependency. Epics 01–05 (unification → fact store → operator schemas → planner → plan values) are the .NET core and must land in order; 06–09 build on them; 10 reinstates multi-language scope and bootstraps the Rust/TypeScript skeletons. Epic 11 carried out the Rust port; a future epic covers the TypeScript port.
+- `docs/epics/` — the scope contract, ordered by dependency. Epics 01–05 (unification → fact store → operator schemas → planner → plan values) are the .NET core and must land in order; 06–09 build on them; 10 reinstates multi-language scope and bootstraps the Rust/TypeScript skeletons. Epic 11 carried out the Rust port; epic 17 carried out the TypeScript port.
 - `docs/reference/` — **implementation-agnostic theory** (GOAP, STRIPS, unification, FCIS, ROP, make-illegal-states-unrepresentable). Never add implementation detail here; that belongs in design docs.
 - `corpus/` — the shared, data-driven scenario corpus (`FORMAT.md` + JSON cases). Every language's test suite runs it; it is the single behavioral truth ports are judged against.
 

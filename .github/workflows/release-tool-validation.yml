@@ -45,7 +45,7 @@ jobs:
       - name: Install Deno
         uses: denoland/setup-deno@v2
         with:
-          deno-version: 2.7.4
+          deno-version: 2.9.8
 
       - name: Type-check
         run: deno check
