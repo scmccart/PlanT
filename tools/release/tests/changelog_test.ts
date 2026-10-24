@@ -1,4 +1,5 @@
-import { assert, assertEquals } from "@std/assert";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
 import {
   ALIGNMENT_ONLY_NOTE,
   CHANGELOG_HEADER,
@@ -15,14 +16,14 @@ import { parseTitle } from "../src/core/title.ts";
 /** Parses a version that the test author knows is valid. */
 function version(text: string): Version {
   const result = parse(text);
-  assert(result.ok, `test version "${text}" should parse`);
+  ok(result.ok, `test version "${text}" should parse`);
   return result.value;
 }
 
 /** A counting commit, identified only by its title: the renderer reads nothing else. */
 function commit(title: string, breakingFooter = false): Commit {
   const parsed = parseTitle(title);
-  assert(parsed.ok, `test title "${title}" should parse`);
+  ok(parsed.ok, `test title "${title}" should parse`);
   return { sha: "0".repeat(40), title: parsed.value, breakingFooter, files: [] };
 }
 
@@ -42,7 +43,7 @@ function release(
   };
 }
 
-Deno.test("a mixed release renders one group per change type, in the fixed order", () => {
+test("a mixed release renders one group per change type, in the fixed order", () => {
   const section = renderChangelogSection(
     release("rust", "0.2.3", "0.3.0", [
       commit("feat(rust): add plan repair (#14)"),
@@ -55,7 +56,7 @@ Deno.test("a mixed release renders one group per change type, in the fixed order
     "2026-09-17",
   );
 
-  assertEquals(
+  deepStrictEqual(
     section,
     `## 0.3.0 - 2026-09-17
 
@@ -83,30 +84,30 @@ Deno.test("a mixed release renders one group per change type, in the fixed order
   );
 });
 
-Deno.test("an alignment-only release renders the fixed sentence and no groups", () => {
+test("an alignment-only release renders the fixed sentence and no groups", () => {
   const section = renderChangelogSection(release("dotnet", "0.2.1", "0.3.0", []), "2026-09-17");
 
-  assertEquals(section, `## 0.3.0 - 2026-09-17\n\n${ALIGNMENT_ONLY_NOTE}\n`);
-  assert(!section.includes("###"), "an alignment-only section carries no group headings");
-  assert(
+  deepStrictEqual(section, `## 0.3.0 - 2026-09-17\n\n${ALIGNMENT_ONLY_NOTE}\n`);
+  ok(!section.includes("###"), "an alignment-only section carries no group headings");
+  ok(
     ALIGNMENT_ONLY_NOTE.includes("no changes") && ALIGNMENT_ONLY_NOTE.includes("MAJOR.MINOR"),
     "the sentence states there are no changes and that the release keeps MAJOR.MINOR aligned",
   );
 });
 
-Deno.test("prepending to an empty changelog writes the file header first", () => {
+test("prepending to an empty changelog writes the file header first", () => {
   const section = renderChangelogSection(release("rust", "0.1.0", "0.2.0", []), "2026-09-17");
 
-  assertEquals(prependChangelog("", section), `${CHANGELOG_HEADER}\n\n${section}`);
-  assertEquals(prependChangelog("   \n\n", section), `${CHANGELOG_HEADER}\n\n${section}`);
+  deepStrictEqual(prependChangelog("", section), `${CHANGELOG_HEADER}\n\n${section}`);
+  deepStrictEqual(prependChangelog("   \n\n", section), `${CHANGELOG_HEADER}\n\n${section}`);
   // A file that has a header but no section yet: the header survives and the section follows it.
-  assertEquals(
+  deepStrictEqual(
     prependChangelog(`${CHANGELOG_HEADER}\n`, section),
     `${CHANGELOG_HEADER}\n\n${section}`,
   );
 });
 
-Deno.test("prepending to a non-empty changelog lands under the header, above the sections", () => {
+test("prepending to a non-empty changelog lands under the header, above the sections", () => {
   const existing = `${CHANGELOG_HEADER}
 
 ## 0.2.0 - 2026-09-01
@@ -126,7 +127,7 @@ Deno.test("prepending to a non-empty changelog lands under the header, above the
     "2026-09-17",
   );
 
-  assertEquals(
+  deepStrictEqual(
     prependChangelog(existing, section),
     `${CHANGELOG_HEADER}
 
@@ -151,7 +152,7 @@ Deno.test("prepending to a non-empty changelog lands under the header, above the
   );
 });
 
-Deno.test("a rendered section comes back out of the file it was prepended to", () => {
+test("a rendered section comes back out of the file it was prepended to", () => {
   const first = renderChangelogSection(
     release("rust", "0.1.0", "0.2.0", [commit("feat(rust): add the fact store (#3)")]),
     "2026-09-01",
@@ -163,15 +164,15 @@ Deno.test("a rendered section comes back out of the file it was prepended to", (
   const file = prependChangelog(prependChangelog("", first), second);
 
   const newest = extractSection(file, version("0.2.1"), "rust");
-  assert(newest.ok, newest.ok ? "" : describe(newest.error));
-  assertEquals(newest.value, second);
+  ok(newest.ok, newest.ok ? "" : describe(newest.error));
+  deepStrictEqual(newest.value, second);
 
   const oldest = extractSection(file, version("0.2.0"), "rust");
-  assert(oldest.ok, oldest.ok ? "" : describe(oldest.error));
-  assertEquals(oldest.value, first);
+  ok(oldest.ok, oldest.ok ? "" : describe(oldest.error));
+  deepStrictEqual(oldest.value, first);
 });
 
-Deno.test("a version with no section is NotesMissing", () => {
+test("a version with no section is NotesMissing", () => {
   const file = prependChangelog(
     "",
     renderChangelogSection(release("dotnet", "0.1.0", "0.2.0", []), "2026-09-17"),
@@ -179,16 +180,16 @@ Deno.test("a version with no section is NotesMissing", () => {
 
   const result = extractSection(file, version("0.3.0"), "dotnet");
 
-  assert(!result.ok, "0.3.0 has no section");
-  assertEquals(result.error, {
+  ok(!result.ok, "0.3.0 has no section");
+  deepStrictEqual(result.error, {
     kind: "NotesMissing",
     language: "dotnet",
     version: version("0.3.0"),
   });
-  assertEquals(describe(result.error), "No dotnet/CHANGELOG.md section for 0.3.0");
+  deepStrictEqual(describe(result.error), "No dotnet/CHANGELOG.md section for 0.3.0");
 });
 
-Deno.test("a version heading is matched whole, not by prefix", () => {
+test("a version heading is matched whole, not by prefix", () => {
   const file = prependChangelog(
     "",
     renderChangelogSection(release("rust", "0.2.0", "0.3.10", []), "2026-09-17"),
@@ -196,5 +197,5 @@ Deno.test("a version heading is matched whole, not by prefix", () => {
 
   const result = extractSection(file, version("0.3.1"), "rust");
 
-  assert(!result.ok, "0.3.1 must not match the 0.3.10 heading");
+  ok(!result.ok, "0.3.1 must not match the 0.3.10 heading");
 });

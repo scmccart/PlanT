@@ -1,4 +1,5 @@
-import { assert, assertEquals } from "@std/assert";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
 import {
   bumpMajor,
   bumpMinor,
@@ -8,7 +9,7 @@ import {
   type Version,
 } from "../src/core/version.ts";
 
-Deno.test("parse accepts plain X.Y.Z", () => {
+test("parse accepts plain X.Y.Z", () => {
   const cases: readonly { readonly text: string; readonly expected: Version }[] = [
     { text: "0.1.0", expected: { major: 0, minor: 1, patch: 0 } },
     { text: "1.2.3", expected: { major: 1, minor: 2, patch: 3 } },
@@ -18,12 +19,12 @@ Deno.test("parse accepts plain X.Y.Z", () => {
 
   for (const { text, expected } of cases) {
     const result = parse(text);
-    assert(result.ok, `expected ${text} to parse`);
-    assertEquals(result.value, expected, text);
+    ok(result.ok, `expected ${text} to parse`);
+    deepStrictEqual(result.value, expected, text);
   }
 });
 
-Deno.test("parse rejects anything that is not plain X.Y.Z", () => {
+test("parse rejects anything that is not plain X.Y.Z", () => {
   const cases: readonly string[] = [
     "1.2.3-alpha.1",
     "1.2.3-rc1",
@@ -39,20 +40,20 @@ Deno.test("parse rejects anything that is not plain X.Y.Z", () => {
 
   for (const text of cases) {
     const result = parse(text);
-    assert(!result.ok, `expected ${JSON.stringify(text)} to be rejected`);
-    assertEquals(result.error, { kind: "InvalidVersion", text });
+    ok(!result.ok, `expected ${JSON.stringify(text)} to be rejected`);
+    deepStrictEqual(result.error, { kind: "InvalidVersion", text });
   }
 });
 
-Deno.test("bumps reset the lower components", () => {
+test("bumps reset the lower components", () => {
   const version: Version = { major: 1, minor: 2, patch: 3 };
 
-  assertEquals(bumpPatch(version), { major: 1, minor: 2, patch: 4 });
-  assertEquals(bumpMinor(version), { major: 1, minor: 3, patch: 0 });
-  assertEquals(bumpMajor(version), { major: 2, minor: 0, patch: 0 });
+  deepStrictEqual(bumpPatch(version), { major: 1, minor: 2, patch: 4 });
+  deepStrictEqual(bumpMinor(version), { major: 1, minor: 3, patch: 0 });
+  deepStrictEqual(bumpMajor(version), { major: 2, minor: 0, patch: 0 });
 });
 
-Deno.test("sameMinor compares MAJOR.MINOR only", () => {
+test("sameMinor compares MAJOR.MINOR only", () => {
   const cases: readonly {
     readonly left: Version;
     readonly right: Version;
@@ -76,7 +77,7 @@ Deno.test("sameMinor compares MAJOR.MINOR only", () => {
   ];
 
   for (const { left, right, expected } of cases) {
-    assertEquals(
+    deepStrictEqual(
       sameMinor(left, right),
       expected,
       `${JSON.stringify(left)} vs ${JSON.stringify(right)}`,

@@ -1,4 +1,6 @@
-import { assert, assertEquals, assertNotEquals } from "@std/assert";
+import { deepStrictEqual, notDeepStrictEqual, ok } from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
 import {
   readDotnetVersion,
   readRustVersion,
@@ -20,12 +22,12 @@ const repoRoot = new URL("../../..", import.meta.url).pathname;
 
 /** The real file's text, which every "only the version changed" test edits a copy of. */
 async function readRepositoryText(path: string): Promise<string> {
-  return await Deno.readTextFile(`${repoRoot}${path}`);
+  return await readFile(`${repoRoot}${path}`, "utf8");
 }
 
 /** Unwraps a success, failing the test with the error when there is none. */
 function value<T>(result: Result<T>, label: string): T {
-  assert(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
+  ok(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
   return result.value;
 }
 
@@ -33,7 +35,7 @@ function value<T>(result: Result<T>, label: string): T {
 function changedLines(before: string, after: string): readonly number[] {
   const left = before.split("\n");
   const right = after.split("\n");
-  assertEquals(right.length, left.length, "an edit must not add or remove lines");
+  deepStrictEqual(right.length, left.length, "an edit must not add or remove lines");
 
   const changed: number[] = [];
   for (let index = 0; index < left.length; index++) {
@@ -48,11 +50,11 @@ function changedLines(before: string, after: string): readonly number[] {
 function lineIndex(text: string, pattern: RegExp): number {
   const lines = text.split("\n");
   const matches = lines.flatMap((line, index) => (pattern.test(line) ? [index] : []));
-  assertEquals(matches.length, 1, `expected exactly one line matching ${pattern}`);
+  deepStrictEqual(matches.length, 1, `expected exactly one line matching ${pattern}`);
   return matches[0];
 }
 
-Deno.test("readers parse the real declaration files", async () => {
+test("readers parse the real declaration files", async () => {
   const dotnet = readDotnetVersion(await readRepositoryText(LANGUAGE_INFO.dotnet.declarationFile));
   const rust = readRustVersion(await readRepositoryText(LANGUAGE_INFO.rust.declarationFile));
   const typescript = readTypescriptVersion(
@@ -66,11 +68,11 @@ Deno.test("readers parse the real declaration files", async () => {
     ]] as const
   ) {
     const version = value(result, label);
-    assertEquals(typeof version.major, "number", label);
+    deepStrictEqual(typeof version.major, "number", label);
   }
 });
 
-Deno.test("setDotnetVersion changes only the VersionPrefix token", async () => {
+test("setDotnetVersion changes only the VersionPrefix token", async () => {
   const before = await readRepositoryText(LANGUAGE_INFO.dotnet.declarationFile);
   const current = value(readDotnetVersion(before), "readDotnetVersion");
   const target = bumpMinor(current);
@@ -78,17 +80,17 @@ Deno.test("setDotnetVersion changes only the VersionPrefix token", async () => {
   const after = value(setDotnetVersion(before, target), "setDotnetVersion");
 
   const expected = lineIndex(before, /<VersionPrefix>/);
-  assertEquals(changedLines(before, after), [expected]);
-  assertEquals(
+  deepStrictEqual(changedLines(before, after), [expected]);
+  deepStrictEqual(
     after.split("\n")[expected],
     before.split("\n")[expected].replace(format(current), format(target)),
   );
-  assertEquals(value(readDotnetVersion(after), "readDotnetVersion"), target);
+  deepStrictEqual(value(readDotnetVersion(after), "readDotnetVersion"), target);
   // The comment above the element mentions VersionPrefix by name; it must survive untouched.
-  assert(after.includes("no project under src/ may declare its own Version"));
+  ok(after.includes("no project under src/ may declare its own Version"));
 });
 
-Deno.test("setRustVersion changes the workspace version and both sibling requirements only", async () => {
+test("setRustVersion changes the workspace version and both sibling requirements only", async () => {
   const before = await readRepositoryText(LANGUAGE_INFO.rust.declarationFile);
   const current = value(readRustVersion(before), "readRustVersion");
   const target = bumpMinor(current);
@@ -100,17 +102,17 @@ Deno.test("setRustVersion changes the workspace version and both sibling require
     lineIndex(before, /^plant-unification = /),
     lineIndex(before, /^plant-fact-store = /),
   ].sort((left, right) => left - right);
-  assertEquals(changedLines(before, after), expected);
+  deepStrictEqual(changedLines(before, after), expected);
 
   const lines = after.split("\n");
-  assertEquals(lines[expected[0]], `version = "${format(target)}"`);
-  assert(
+  deepStrictEqual(lines[expected[0]], `version = "${format(target)}"`);
+  ok(
     lines.includes(
       `plant-unification = { path = "crates/plant-unification", version = "=${format(target)}" }`,
     ),
     "the plant-unification requirement should be exact at the new version",
   );
-  assert(
+  ok(
     lines.includes(
       `plant-fact-store = { path = "crates/plant-fact-store", version = "=${format(target)}" }`,
     ),
@@ -128,13 +130,13 @@ Deno.test("setRustVersion changes the workspace version and both sibling require
       `criterion = "0.5"`,
     ]
   ) {
-    assert(lines.includes(untouched), `${untouched} should be untouched`);
+    ok(lines.includes(untouched), `${untouched} should be untouched`);
   }
 
-  assertEquals(value(readRustVersion(after), "readRustVersion"), target);
+  deepStrictEqual(value(readRustVersion(after), "readRustVersion"), target);
 });
 
-Deno.test("setRustLockVersion changes only the three workspace crates' version lines", async () => {
+test("setRustLockVersion changes only the three workspace crates' version lines", async () => {
   const before = await readRepositoryText(RUST_LOCK_FILE);
   const current = value(readRustVersion(await readRepositoryText("rust/Cargo.toml")), "read");
   const target = bumpMinor(current);
@@ -145,17 +147,17 @@ Deno.test("setRustLockVersion changes only the three workspace crates' version l
   const expected = ["plant-fact-store", "plant-planner", "plant-unification"]
     .map((crate) => lines.indexOf(`name = "${crate}"`) + 1)
     .sort((left, right) => left - right);
-  assert(expected.every((index) => index > 0), "every workspace crate should be in the lockfile");
-  assertEquals(changedLines(before, after), expected);
+  ok(expected.every((index) => index > 0), "every workspace crate should be in the lockfile");
+  deepStrictEqual(changedLines(before, after), expected);
 
   for (const index of expected) {
-    assertEquals(after.split("\n")[index], `version = "${format(target)}"`);
+    deepStrictEqual(after.split("\n")[index], `version = "${format(target)}"`);
   }
   // The lockfile's own format version on line 3 is not a package version.
-  assertEquals(after.split("\n")[2], `version = 4`);
+  deepStrictEqual(after.split("\n")[2], `version = 4`);
 });
 
-Deno.test("setTypescriptVersion changes only the version token", async () => {
+test("setTypescriptVersion changes only the version token", async () => {
   const before = await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile);
   const current = value(readTypescriptVersion(before), "readTypescriptVersion");
   const target = bumpMinor(current);
@@ -163,12 +165,12 @@ Deno.test("setTypescriptVersion changes only the version token", async () => {
   const after = value(setTypescriptVersion(before, target), "setTypescriptVersion");
 
   const expected = lineIndex(before, /^ {2}"version"/);
-  assertEquals(changedLines(before, after), [expected]);
-  assertEquals(after.split("\n")[expected], `  "version": "${format(target)}",`);
-  assertEquals(value(readTypescriptVersion(after), "readTypescriptVersion"), target);
+  deepStrictEqual(changedLines(before, after), [expected]);
+  deepStrictEqual(after.split("\n")[expected], `  "version": "${format(target)}",`);
+  deepStrictEqual(value(readTypescriptVersion(after), "readTypescriptVersion"), target);
 });
 
-Deno.test("setTypescriptLockVersion changes only the lockfile's two version lines", async () => {
+test("setTypescriptLockVersion changes only the lockfile's two version lines", async () => {
   const before = await readRepositoryText(TYPESCRIPT_LOCK_FILE);
   const current = value(
     readTypescriptVersion(await readRepositoryText(LANGUAGE_INFO.typescript.declarationFile)),
@@ -182,12 +184,12 @@ Deno.test("setTypescriptLockVersion changes only the lockfile's two version line
   const lines = before.split("\n");
   const root = lines.findIndex((line) => /^ {2}"version"/.test(line));
   const entry = lines.findIndex((line) => /^ {6}"version"/.test(line));
-  assert(root > 0 && entry > root, "both lockfile version lines should be found");
-  assertEquals(changedLines(before, after), [root, entry]);
-  assertEquals(after.split("\n")[root], `  "version": "${format(target)}",`);
-  assertEquals(after.split("\n")[entry], `      "version": "${format(target)}",`);
+  ok(root > 0 && entry > root, "both lockfile version lines should be found");
+  deepStrictEqual(changedLines(before, after), [root, entry]);
+  deepStrictEqual(after.split("\n")[root], `  "version": "${format(target)}",`);
+  deepStrictEqual(after.split("\n")[entry], `      "version": "${format(target)}",`);
   // `lockfileVersion` and every dependency's version are not the package's version.
-  assertEquals(
+  deepStrictEqual(
     after.split("\n")[lines.findIndex((line) => line.includes("lockfileVersion"))],
     `  "lockfileVersion": 3,`,
   );
@@ -307,22 +309,22 @@ const missingCases: readonly MissingCase[] = [
   },
 ];
 
-Deno.test("every editor fails with DeclarationMissing when the element is absent", async () => {
+test("every editor fails with DeclarationMissing when the element is absent", async () => {
   for (const { label, path, damage, expected, read, set } of missingCases) {
     const original = await readRepositoryText(path);
     const text = damage(original);
     // A damage that no longer matches the real file would leave it intact and test nothing.
-    assertNotEquals(text, original, `damaging ${label} should change the file`);
+    notDeepStrictEqual(text, original, `damaging ${label} should change the file`);
 
     if (read !== undefined) {
       const result = read(text);
-      assert(!result.ok, `reading ${label} should fail`);
-      assertEquals(result.error, expected, `reading ${label}`);
+      ok(!result.ok, `reading ${label} should fail`);
+      deepStrictEqual(result.error, expected, `reading ${label}`);
     }
 
     const result = set(text);
-    assert(!result.ok, `setting with ${label} should fail`);
-    assertEquals(result.error, expected, `setting with ${label}`);
+    ok(!result.ok, `setting with ${label} should fail`);
+    deepStrictEqual(result.error, expected, `setting with ${label}`);
   }
 });
 
@@ -403,23 +405,23 @@ const awkwardCases: readonly AwkwardCase[] = [
   },
 ];
 
-Deno.test("setTypescriptVersion edits the top-level version and nothing else", () => {
+test("setTypescriptVersion edits the top-level version and nothing else", () => {
   for (const { label, before, after } of awkwardCases) {
     const result = setTypescriptVersion(before, { major: 0, minor: 2, patch: 0 });
-    assert(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
-    assertEquals(result.value, after, label);
+    ok(result.ok, `${label} should succeed, got ${JSON.stringify(result)}`);
+    deepStrictEqual(result.value, after, label);
   }
 });
 
-Deno.test("setTypescriptVersion fails when only a nested version exists", () => {
+test("setTypescriptVersion fails when only a nested version exists", () => {
   const text = `{
   "compilerOptions": { "version": "0.1.0" }
 }`;
 
   const result = setTypescriptVersion(text, { major: 0, minor: 2, patch: 0 });
 
-  assert(!result.ok, "a nested version is not a declaration");
-  assertEquals(result.error, {
+  ok(!result.ok, "a nested version is not a declaration");
+  deepStrictEqual(result.error, {
     kind: "DeclarationMissing",
     language: "typescript",
     file: TYPESCRIPT_FILE,
@@ -428,7 +430,7 @@ Deno.test("setTypescriptVersion fails when only a nested version exists", () => 
 
 const target: Version = { major: 0, minor: 2, patch: 0 };
 
-Deno.test("setTypescriptLockVersion ignores a dependency's version that comes first", () => {
+test("setTypescriptLockVersion ignores a dependency's version that comes first", () => {
   const before = `{
   "name": "@scmccart/plant",
   "packages": {
@@ -447,15 +449,15 @@ Deno.test("setTypescriptLockVersion ignores a dependency's version that comes fi
 
   const result = setTypescriptLockVersion(before, target);
 
-  assert(result.ok, `should succeed, got ${JSON.stringify(result)}`);
-  assertEquals(
+  ok(result.ok, `should succeed, got ${JSON.stringify(result)}`);
+  deepStrictEqual(
     result.value,
     before.replace(`"version": "0.1.0"\n    }`, `"version": "0.2.0"\n    }`)
       .replace(`"version": "0.1.0"\n}`, `"version": "0.2.0"\n}`),
   );
 });
 
-Deno.test("setTypescriptLockVersion fails when only a dependency has a version", () => {
+test("setTypescriptLockVersion fails when only a dependency has a version", () => {
   const before = `{
   "name": "@scmccart/plant",
   "version": "0.1.0",
@@ -472,8 +474,8 @@ Deno.test("setTypescriptLockVersion fails when only a dependency has a version",
 
   const result = setTypescriptLockVersion(before, target);
 
-  assert(!result.ok, "a dependency's version is not the root entry's");
-  assertEquals(result.error, {
+  ok(!result.ok, "a dependency's version is not the root entry's");
+  deepStrictEqual(result.error, {
     kind: "DeclarationMissing",
     language: "typescript",
     file: TYPESCRIPT_LOCK_FILE,

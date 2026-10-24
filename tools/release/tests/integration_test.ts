@@ -1,10 +1,17 @@
 /**
  * The shell against a temporary git repository: the real `git` CLI, a real history, and the
- * read-only commands run over it. Every repository lives under `Deno.makeTempDir()`; nothing here
+ * read-only commands run over it. Every repository lives under `mkdtemp()`; nothing here
  * ever writes to the repository this file is in.
  */
 
-import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnAndWait } from "../src/shell/process.ts";
+import { rejectsWith } from "./rejects_with.ts";
 import { breakingFooter, createGit, ProcessFailure } from "../src/shell/git.ts";
 import { runDetect, runNotes, runPlan } from "../src/shell/commands.ts";
 import { detect, resolveReleased } from "../src/core/detect.ts";
@@ -13,20 +20,15 @@ import type { Git } from "../src/shell/ports.ts";
 
 /** Runs one `git` command in a temporary repository and returns its stdout. */
 async function git(dir: string, ...args: string[]): Promise<string> {
-  const { code, stdout, stderr } = await new Deno.Command("git", {
-    args,
-    cwd: dir,
-    stdout: "piped",
-    stderr: "piped",
-  }).output();
-  const decoder = new TextDecoder();
-  assert(code === 0, `git ${args.join(" ")} failed: ${decoder.decode(stderr)}`);
-  return decoder.decode(stdout);
+  const result = await spawnAndWait("git", args, { cwd: dir });
+  ok(result.spawned, "git could not be spawned");
+  ok(result.code === 0, `git ${args.join(" ")} failed: ${result.stderr}`);
+  return result.stdout;
 }
 
 /** A fresh repository with an identity of its own, so the ambient git config is never consulted. */
 async function newRepo(): Promise<string> {
-  const dir = await Deno.makeTempDir({ prefix: "plant-release-" });
+  const dir = await mkdtemp(join(tmpdir(), "plant-release-"));
   await git(dir, "init", "-q", "-b", "main");
   await git(dir, "config", "user.email", "release-tool@example.invalid");
   await git(dir, "config", "user.name", "Release Tool Test");
@@ -36,8 +38,8 @@ async function newRepo(): Promise<string> {
 /** Writes a file and the directories above it. */
 async function write(dir: string, path: string, text: string): Promise<void> {
   const full = `${dir}/${path}`;
-  await Deno.mkdir(full.slice(0, full.lastIndexOf("/")), { recursive: true });
-  await Deno.writeTextFile(full, text);
+  await mkdir(full.slice(0, full.lastIndexOf("/")), { recursive: true });
+  await writeFile(full, text);
 }
 
 /** `rust/Cargo.toml` as the real workspace shapes it: the version and both sibling requirements. */
@@ -97,10 +99,11 @@ async function writeDeclarations(dir: string, version: string): Promise<void> {
 async function commit(dir: string, subject: string, body?: string): Promise<string> {
   await git(dir, "add", "-A");
   const message = body === undefined ? subject : `${subject}\n\n${body}`;
-  const file = await Deno.makeTempFile({ prefix: "plant-release-message-" });
-  await Deno.writeTextFile(file, message);
+  const scratch = await mkdtemp(join(tmpdir(), "plant-release-message-"));
+  const file = join(scratch, "message.txt");
+  await writeFile(file, message);
   await git(dir, "commit", "-q", "-F", file);
-  await Deno.remove(file);
+  await rm(scratch, { recursive: true, force: true });
   return (await git(dir, "rev-parse", "HEAD")).trim();
 }
 
@@ -126,13 +129,13 @@ async function resolveFrom(adapter: Git) {
     rust: await adapter.tags(LANGUAGE_INFO.rust.tagPrefix),
     typescript: await adapter.tags(LANGUAGE_INFO.typescript.tagPrefix),
   });
-  assert(released.ok);
+  ok(released.ok);
   return released.value;
 }
 
 // The single most important behavior in this task: the tag goes on the commit that changed the
 // declared version, not on the last commit that happened to touch the declaration file.
-Deno.test("a later edit to the declaration file does not move the pending tag's sha", async () => {
+test("a later edit to the declaration file does not move the pending tag's sha", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -151,7 +154,7 @@ Deno.test("a later edit to the declaration file does not move the pending tag's 
   const releaseSha = await commit(dir, "chore: release rust 0.1.1 (#13)");
 
   // Touches `rust/Cargo.toml` again, without changing the version it declares.
-  const manifest = await Deno.readTextFile(`${dir}/${LANGUAGE_INFO.rust.declarationFile}`);
+  const manifest = await readFile(`${dir}/${LANGUAGE_INFO.rust.declarationFile}`, "utf8");
   await write(dir, LANGUAGE_INFO.rust.declarationFile, `${manifest}serde = "1.0.210"\n`);
   await commit(dir, "deps(rust): bump serde to 1.0.210 (#14)");
 
@@ -162,7 +165,7 @@ Deno.test("a later edit to the declaration file does not move the pending tag's 
     rust: await adapter.declaredVersion("rust", "HEAD"),
     typescript: await adapter.declaredVersion("typescript", "HEAD"),
   };
-  assert(declared.dotnet.ok && declared.rust.ok && declared.typescript.ok);
+  ok(declared.dotnet.ok && declared.rust.ok && declared.typescript.ok);
 
   const pending = detect(
     released,
@@ -174,14 +177,14 @@ Deno.test("a later edit to the declaration file does not move the pending tag's 
     await declarationShas(adapter, released),
   );
 
-  assert(pending.ok, "expected rust to be pending");
-  assertEquals(pending.value.length, 1);
-  assertEquals(pending.value[0].tag, "rust-v0.1.1");
-  assertEquals(pending.value[0].sha, releaseSha);
+  ok(pending.ok, "expected rust to be pending");
+  deepStrictEqual(pending.value.length, 1);
+  deepStrictEqual(pending.value[0].tag, "rust-v0.1.1");
+  deepStrictEqual(pending.value[0].sha, releaseSha);
 });
 
 // The design's "First run after this epic merges".
-Deno.test("a repository with only v0.1.0 and non-conventional subjects plans nothing", async () => {
+test("a repository with only v0.1.0 and non-conventional subjects plans nothing", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 12: post-port hardening");
@@ -195,8 +198,8 @@ Deno.test("a repository with only v0.1.0 and non-conventional subjects plans not
   const { lines, write: writeLine } = collector();
   const code = await runPlan(createGit(dir), writeLine);
 
-  assertEquals(code, 0);
-  assertStringIncludes(lines.join("\n"), "Nothing to release");
+  deepStrictEqual(code, 0);
+  ok((lines.join("\n")).includes("Nothing to release"));
 
   // The same repository with one conventional commit does plan a release, so the empty plan above
   // is the policy's answer and not a command that never looked.
@@ -204,11 +207,11 @@ Deno.test("a repository with only v0.1.0 and non-conventional subjects plans not
   await commit(dir, "fix(rust): handle an empty goal (#12)");
   const second = collector();
 
-  assertEquals(await runPlan(createGit(dir), second.write), 0);
-  assertStringIncludes(second.lines.join("\n"), "0.1.1");
+  deepStrictEqual(await runPlan(createGit(dir), second.write), 0);
+  ok((second.lines.join("\n")).includes("0.1.1"));
 });
 
-Deno.test("detect writes the pending tags to GITHUB_OUTPUT as one JSON line", async () => {
+test("detect writes the pending tags to GITHUB_OUTPUT as one JSON line", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -223,22 +226,22 @@ Deno.test("detect writes the pending tags to GITHUB_OUTPUT as one JSON line", as
   const { lines, write: writeLine } = collector();
   const code = await runDetect(createGit(dir), {}, writeLine, outputPath);
 
-  assertEquals(code, 0);
-  const written = await Deno.readTextFile(outputPath);
-  assertEquals(written.split("\n").filter((line) => line !== "").length, 1);
+  deepStrictEqual(code, 0);
+  const written = await readFile(outputPath, "utf8");
+  deepStrictEqual(written.split("\n").filter((line) => line !== "").length, 1);
   const [name, value] = written.trim().split(/=(.*)/s);
-  assertEquals(name, "pending");
+  deepStrictEqual(name, "pending");
   const pending = JSON.parse(value);
-  assertEquals(pending.map((tag: { tag: string }) => tag.tag), [
+  deepStrictEqual(pending.map((tag: { tag: string }) => tag.tag), [
     "dotnet-v0.2.0",
     "rust-v0.2.0",
     "typescript-v0.2.0",
   ]);
-  assertEquals(pending.every((tag: { sha: string }) => tag.sha === releaseSha), true);
-  assertStringIncludes(lines.join("\n"), "dotnet-v0.2.0");
+  deepStrictEqual(pending.every((tag: { sha: string }) => tag.sha === releaseSha), true);
+  ok((lines.join("\n")).includes("dotnet-v0.2.0"));
 });
 
-Deno.test("the manual path returns an existing tag, and fails with TagNotFound without one", async () => {
+test("the manual path returns an existing tag, and fails with TagNotFound without one", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -252,7 +255,7 @@ Deno.test("the manual path returns an existing tag, and fails with TagNotFound w
 
   const found = collector();
   const outputPath = `${dir}/github-output`;
-  assertEquals(
+  deepStrictEqual(
     await runDetect(
       createGit(dir),
       { language: "dotnet", version: "0.2.0" },
@@ -261,7 +264,7 @@ Deno.test("the manual path returns an existing tag, and fails with TagNotFound w
     ),
     0,
   );
-  assertEquals(JSON.parse((await Deno.readTextFile(outputPath)).trim().slice("pending=".length)), [
+  deepStrictEqual(JSON.parse((await readFile(outputPath, "utf8")).trim().slice("pending=".length)), [
     { language: "dotnet", version: "0.2.0", tag: "dotnet-v0.2.0", sha: releaseSha },
   ]);
 
@@ -273,12 +276,12 @@ Deno.test("the manual path returns an existing tag, and fails with TagNotFound w
     `${dir}/unused-output`,
   );
 
-  assert(code !== 0, "a version that was never tagged must fail");
-  assertStringIncludes(missing.lines.join("\n"), "::error::");
-  assertStringIncludes(missing.lines.join("\n"), "rust-v0.2.0");
+  ok(code !== 0, "a version that was never tagged must fail");
+  ok((missing.lines.join("\n")).includes("::error::"));
+  ok((missing.lines.join("\n")).includes("rust-v0.2.0"));
 });
 
-Deno.test("a drifted declaration exits non-zero with an ::error:: annotation", async () => {
+test("a drifted declaration exits non-zero with an ::error:: annotation", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -289,12 +292,12 @@ Deno.test("a drifted declaration exits non-zero with an ::error:: annotation", a
   const { lines, write: writeLine } = collector();
   const code = await runDetect(createGit(dir), {}, writeLine, `${dir}/github-output`);
 
-  assert(code !== 0);
-  assertStringIncludes(lines.join("\n"), "::error::");
-  assertStringIncludes(lines.join("\n"), "not a legal next version");
+  ok(code !== 0);
+  ok((lines.join("\n")).includes("::error::"));
+  ok((lines.join("\n")).includes("not a legal next version"));
 });
 
-Deno.test("notes prints one version's changelog section and fails when there is none", async () => {
+test("notes prints one version's changelog section and fails when there is none", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await write(
@@ -305,16 +308,16 @@ Deno.test("notes prints one version's changelog section and fails when there is 
   await commit(dir, "chore: release rust 0.1.1");
 
   const found = collector();
-  assertEquals(await runNotes(createGit(dir), "rust", "0.1.1", found.write), 0);
-  assertStringIncludes(found.lines.join("\n"), "## 0.1.1 - 2026-09-17");
-  assertStringIncludes(found.lines.join("\n"), "handle an empty goal (#12)");
+  deepStrictEqual(await runNotes(createGit(dir), "rust", "0.1.1", found.write), 0);
+  ok((found.lines.join("\n")).includes("## 0.1.1 - 2026-09-17"));
+  ok((found.lines.join("\n")).includes("handle an empty goal (#12)"));
 
   const missing = collector();
-  assert(await runNotes(createGit(dir), "rust", "0.9.9", missing.write) !== 0);
-  assertStringIncludes(missing.lines.join("\n"), "::error::");
+  ok(await runNotes(createGit(dir), "rust", "0.9.9", missing.write) !== 0);
+  ok((missing.lines.join("\n")).includes("::error::"));
 });
 
-Deno.test("the adapter reads first-parent commits with their subjects, bodies, and files", async () => {
+test("the adapter reads first-parent commits with their subjects, bodies, and files", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -340,19 +343,19 @@ Deno.test("the adapter reads first-parent commits with their subjects, bodies, a
 
   const commits = await createGit(dir).commitsAfter("v0.1.0");
 
-  assertEquals(commits.map((one) => one.title?.subject ?? null), [
+  deepStrictEqual(commits.map((one) => one.title?.subject ?? null), [
     "add plan repair",
     "correct expected plan cost",
     null,
     "merge the typescript stub",
   ]);
-  assertEquals(commits[0].files, ["rust/crates/plant-planner/src/lib.rs"]);
-  assertEquals(commits[1].files, ["corpus/Domains/blocks.json"]);
-  assertEquals(commits[3].files, ["typescript/src/planner/mod.ts"]);
-  assertEquals(commits.map((one) => one.breakingFooter), [false, false, false, false]);
+  deepStrictEqual(commits[0].files, ["rust/crates/plant-planner/src/lib.rs"]);
+  deepStrictEqual(commits[1].files, ["corpus/Domains/blocks.json"]);
+  deepStrictEqual(commits[3].files, ["typescript/src/planner/mod.ts"]);
+  deepStrictEqual(commits.map((one) => one.breakingFooter), [false, false, false, false]);
 });
 
-Deno.test("the adapter reads a BREAKING CHANGE footer out of the commit body", async () => {
+test("the adapter reads a BREAKING CHANGE footer out of the commit body", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -373,19 +376,19 @@ Deno.test("the adapter reads a BREAKING CHANGE footer out of the commit body", a
 
   const commits = await createGit(dir).commitsAfter("v0.1.0");
 
-  assertEquals(commits.map((one) => one.breakingFooter), [true, false]);
+  deepStrictEqual(commits.map((one) => one.breakingFooter), [true, false]);
 });
 
-Deno.test("a footer is recognised at the start of a line, in either spelling", () => {
-  assertEquals(breakingFooter("BREAKING CHANGE: it moved"), true);
-  assertEquals(breakingFooter("BREAKING-CHANGE: it moved"), true);
-  assertEquals(breakingFooter("Some prose.\n\nBREAKING-CHANGE: it moved\n"), true);
-  assertEquals(breakingFooter("we discussed a BREAKING CHANGE: and declined"), false);
-  assertEquals(breakingFooter("BREAKING CHANGES are documented in the guide"), false);
-  assertEquals(breakingFooter(""), false);
+test("a footer is recognised at the start of a line, in either spelling", () => {
+  deepStrictEqual(breakingFooter("BREAKING CHANGE: it moved"), true);
+  deepStrictEqual(breakingFooter("BREAKING-CHANGE: it moved"), true);
+  deepStrictEqual(breakingFooter("Some prose.\n\nBREAKING-CHANGE: it moved\n"), true);
+  deepStrictEqual(breakingFooter("we discussed a BREAKING CHANGE: and declined"), false);
+  deepStrictEqual(breakingFooter("BREAKING CHANGES are documented in the guide"), false);
+  deepStrictEqual(breakingFooter(""), false);
 });
 
-Deno.test("the adapter lists a language's tags and resolves refs, absent ones as null", async () => {
+test("the adapter lists a language's tags and resolves refs, absent ones as null", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   const first = await commit(dir, "Epic 13: equality and rendering parity");
@@ -396,16 +399,16 @@ Deno.test("the adapter lists a language's tags and resolves refs, absent ones as
 
   const adapter = createGit(dir);
 
-  assertEquals([...await adapter.tags("dotnet-v")].sort(), ["dotnet-v0.10.0", "dotnet-v0.2.0"]);
-  assertEquals(await adapter.tags("typescript-v"), []);
-  assertEquals(await adapter.resolve("dotnet-v0.10.0"), first);
-  assertEquals(await adapter.resolve("typescript-v9.9.9"), null);
-  assertEquals(await adapter.fileAt("HEAD", "no/such/file.txt"), null);
+  deepStrictEqual([...await adapter.tags("dotnet-v")].sort(), ["dotnet-v0.10.0", "dotnet-v0.2.0"]);
+  deepStrictEqual(await adapter.tags("typescript-v"), []);
+  deepStrictEqual(await adapter.resolve("dotnet-v0.10.0"), first);
+  deepStrictEqual(await adapter.resolve("typescript-v9.9.9"), null);
+  deepStrictEqual(await adapter.fileAt("HEAD", "no/such/file.txt"), null);
 });
 
 // A declaration that is absent, or present but unparseable, differs from any parsed version: that
 // is what lets the first commit to declare a version be found as the one that changed it.
-Deno.test("a declaration appearing for the first time counts as a version change", async () => {
+test("a declaration appearing for the first time counts as a version change", async () => {
   const dir = await newRepo();
   await write(dir, "README.md", "PlanT\n");
   await commit(dir, "Epic 10: multi-language layout");
@@ -420,12 +423,12 @@ Deno.test("a declaration appearing for the first time counts as a version change
 
   const adapter = createGit(dir);
 
-  assertEquals(await adapter.declarationSha("dotnet", "v0.1.0"), declaring);
-  assertEquals(await adapter.declarationSha("rust", "v0.1.0"), declaring);
-  assertEquals(await adapter.declarationSha("typescript", "v0.1.0"), declaring);
+  deepStrictEqual(await adapter.declarationSha("dotnet", "v0.1.0"), declaring);
+  deepStrictEqual(await adapter.declarationSha("rust", "v0.1.0"), declaring);
+  deepStrictEqual(await adapter.declarationSha("typescript", "v0.1.0"), declaring);
 });
 
-Deno.test("a language whose declaration never changed has no version-changing commit", async () => {
+test("a language whose declaration never changed has no version-changing commit", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -433,13 +436,13 @@ Deno.test("a language whose declaration never changed has no version-changing co
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// one\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
-  assertEquals(await createGit(dir).declarationSha("rust", "v0.1.0"), null);
+  deepStrictEqual(await createGit(dir).declarationSha("rust", "v0.1.0"), null);
 });
 
 // `actions/checkout` fetches one commit by default. In a shallow clone `git` reports no parent at
 // the graft boundary, which would name the boundary commit as the version change — the wrong
 // commit to tag. The tool refuses rather than answering wrongly.
-Deno.test("a shallow clone is refused rather than answered from", async () => {
+test("a shallow clone is refused rather than answered from", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -447,22 +450,22 @@ Deno.test("a shallow clone is refused rather than answered from", async () => {
   await writeDeclarations(dir, "0.2.0");
   await commit(dir, "chore: release dotnet 0.2.0, rust 0.2.0, typescript 0.2.0 (#20)");
 
-  const shallow = await Deno.makeTempDir({ prefix: "plant-release-shallow-" });
+  const shallow = await mkdtemp(join(tmpdir(), "plant-release-shallow-"));
   await git(shallow, "clone", "--depth", "1", "--no-local", `file://${dir}`, shallow);
   const adapter = createGit(shallow);
 
-  await assertRejects(
+  await rejectsWith(
     () => adapter.declarationSha("rust", "HEAD~1"),
     ProcessFailure,
     "shallow",
   );
-  await assertRejects(() => adapter.commitsAfter("HEAD~1"), ProcessFailure, "shallow");
+  await rejectsWith(() => adapter.commitsAfter("HEAD~1"), ProcessFailure, "shallow");
 });
 
 // A mis-cut tag — one whose name disagrees with what the declaration held at that commit — leaves
 // a pending version with no commit to release at. It must be an annotation and an exit code, never
 // a stack trace, in the tool that gates releases.
-Deno.test("a mis-cut release tag is refused with an annotation, not a stack trace", async () => {
+test("a mis-cut release tag is refused with an annotation, not a stack trace", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.4.0");
   await commit(dir, "chore: release dotnet 0.4.0, rust 0.4.0, typescript 0.4.0 (#30)");
@@ -476,38 +479,29 @@ Deno.test("a mis-cut release tag is refused with an annotation, not a stack trac
   const { lines, write: writeLine } = collector();
   const code = await runDetect(createGit(dir), {}, writeLine, `${dir}/github-output`);
 
-  assert(code !== 0);
+  ok(code !== 0);
   const message = lines.join("\n");
-  assertStringIncludes(message, "::error::");
-  assertStringIncludes(message, "rust-v0.3.4 (which claims 0.3.4)");
-  assertStringIncludes(message, "rust declares 0.4.0");
-  assertStringIncludes(message, "rust/Cargo.toml");
+  ok(message.includes("::error::"));
+  ok(message.includes("rust-v0.3.4 (which claims 0.3.4)"));
+  ok(message.includes("rust declares 0.4.0"));
+  ok(message.includes("rust/Cargo.toml"));
 });
 
 /** Runs the real CLI in a temporary repository, the way a workflow step does. */
 async function cli(dir: string, ...args: string[]): Promise<{ code: number; output: string }> {
-  const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {
-    args: [
-      "run",
-      "--allow-read",
-      "--allow-run",
-      "--allow-env",
-      "--allow-write",
-      new URL("../main.ts", import.meta.url).pathname,
-      ...args,
-    ],
-    cwd: dir,
-    stdout: "piped",
-    stderr: "piped",
-  }).output();
-  const decoder = new TextDecoder();
-  return { code, output: decoder.decode(stdout) + decoder.decode(stderr) };
+  const result = await spawnAndWait(
+    process.execPath,
+    [fileURLToPath(new URL("../main.ts", import.meta.url)), ...args],
+    { cwd: dir },
+  );
+  ok(result.spawned, "the CLI could not be spawned");
+  return { code: result.code, output: result.stdout + result.stderr };
 }
 
 // The documented recovery procedure runs `detect` by language and version. An abbreviated or
 // misspelled flag must not silently become automatic detection, which finds nothing pending once
 // the tag exists and so does nothing at all.
-Deno.test("detect rejects unknown and malformed arguments instead of ignoring them", async () => {
+test("detect rejects unknown and malformed arguments instead of ignoring them", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -525,13 +519,13 @@ Deno.test("detect rejects unknown and malformed arguments instead of ignoring th
   ) {
     const { code, output } = await cli(dir, ...args);
 
-    assert(code !== 0, `${args.join(" ")} should be rejected, exited ${code}`);
-    assertStringIncludes(output, "::error::");
-    assertStringIncludes(output, "--language <language> --version <version>");
+    ok(code !== 0, `${args.join(" ")} should be rejected, exited ${code}`);
+    ok(output.includes("::error::"));
+    ok(output.includes("--language <language> --version <version>"));
   }
 });
 
-Deno.test("detect keeps its half-given flag error and its working manual form", async () => {
+test("detect keeps its half-given flag error and its working manual form", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -539,26 +533,26 @@ Deno.test("detect keeps its half-given flag error and its working manual form", 
   await git(dir, "tag", "dotnet-v0.1.0");
 
   const half = await cli(dir, "detect", "--language", "dotnet");
-  assert(half.code !== 0);
-  assertStringIncludes(half.output, "::error::");
-  assertStringIncludes(half.output, "given together");
+  ok(half.code !== 0);
+  ok(half.output.includes("::error::"));
+  ok(half.output.includes("given together"));
 
   const versionOnly = await cli(dir, "detect", "--version", "0.1.0");
-  assert(versionOnly.code !== 0);
-  assertStringIncludes(versionOnly.output, "given together");
+  ok(versionOnly.code !== 0);
+  ok(versionOnly.output.includes("given together"));
 
   const manual = await cli(dir, "detect", "--language", "dotnet", "--version", "0.1.0");
-  assertEquals(manual.code, 0);
-  assertStringIncludes(manual.output, "dotnet-v0.1.0");
+  deepStrictEqual(manual.code, 0);
+  ok(manual.output.includes("dotnet-v0.1.0"));
 
   const automatic = await cli(dir, "detect");
-  assertEquals(automatic.code, 0);
-  assertStringIncludes(automatic.output, "[]");
+  deepStrictEqual(automatic.code, 0);
+  ok(automatic.output.includes("[]"));
 });
 
 // The same shape as a mis-cut tag, reached from the other side: `main` was reset behind its own
 // release tag, so the tag is not a first-parent ancestor of HEAD and the window is empty.
-Deno.test("a branch reset behind its own release tag is refused with an annotation", async () => {
+test("a branch reset behind its own release tag is refused with an annotation", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.1");
   const parent = await commit(
@@ -575,15 +569,15 @@ Deno.test("a branch reset behind its own release tag is refused with an annotati
   const { lines, write: writeLine } = collector();
   const code = await runDetect(createGit(dir), {}, writeLine, `${dir}/github-output`);
 
-  assert(code !== 0);
-  assertStringIncludes(lines.join("\n"), "::error::");
-  assertStringIncludes(lines.join("\n"), "rust-v0.1.0");
-  assertStringIncludes(lines.join("\n"), "disagree about history");
+  ok(code !== 0);
+  ok((lines.join("\n")).includes("::error::"));
+  ok((lines.join("\n")).includes("rust-v0.1.0"));
+  ok((lines.join("\n")).includes("disagree about history"));
 });
 
 // The CLI's contract is that every failure is an annotation and an exit code. An output file that
 // cannot be written is the shell's own failure, and is reported the same way.
-Deno.test("detect reports an unwritable GITHUB_OUTPUT path instead of throwing", async () => {
+test("detect reports an unwritable GITHUB_OUTPUT path instead of throwing", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -593,18 +587,18 @@ Deno.test("detect reports an unwritable GITHUB_OUTPUT path instead of throwing",
   const { lines, write: writeLine } = collector();
   const code = await runDetect(createGit(dir), {}, writeLine, outputPath);
 
-  assert(code !== 0, "an unwritable output path must not exit 0");
+  ok(code !== 0, "an unwritable output path must not exit 0");
   const message = lines.join("\n");
-  assertStringIncludes(message, "::error::");
-  assertStringIncludes(message, outputPath);
-  assertStringIncludes(message, "No such file or directory");
+  ok(message.includes("::error::"));
+  ok(message.includes(outputPath));
+  ok(/no such file or directory/i.test(message));
   // Nothing is printed as though it succeeded: a failed run must not look half-successful.
-  assertEquals(lines.filter((line) => line.startsWith("[")), []);
+  deepStrictEqual(lines.filter((line) => line.startsWith("[")), []);
 });
 
 // The normal shape of a local dry run: no `$GITHUB_OUTPUT` at all. The tags go to stdout and no
 // file is written.
-Deno.test("detect prints the pending tags and writes no file when GITHUB_OUTPUT is unset", async () => {
+test("detect prints the pending tags and writes no file when GITHUB_OUTPUT is unset", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
@@ -615,10 +609,10 @@ Deno.test("detect prints the pending tags and writes no file when GITHUB_OUTPUT 
   const { lines, write: writeLine } = collector();
   const code = await runDetect(createGit(dir), {}, writeLine, undefined);
 
-  assertEquals(code, 0);
-  assertStringIncludes(lines.join("\n"), "dotnet-v0.2.0");
-  assertEquals(
-    [...Deno.readDirSync(dir)].map((entry) => entry.name).includes("github-output"),
+  deepStrictEqual(code, 0);
+  ok((lines.join("\n")).includes("dotnet-v0.2.0"));
+  deepStrictEqual(
+    (await readdir(dir)).includes("github-output"),
     false,
   );
 });
@@ -626,35 +620,46 @@ Deno.test("detect prints the pending tags and writes no file when GITHUB_OUTPUT 
 // `.output()` rejects when the executable cannot be spawned at all, before any exit code exists —
 // so neither `run` nor `tryRun` sees it as a command that failed. It must still reach the CLI's
 // documented form: a non-zero exit with an annotation, not an uncaught exception.
-Deno.test("a git that cannot be spawned is an annotation, not an uncaught exception", async () => {
+test("a git that cannot be spawned is an annotation, not an uncaught exception", async () => {
   const dir = await newRepo();
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
   await git(dir, "tag", "v0.1.0");
 
   for (const command of [["detect"], ["plan"], ["notes", "rust", "0.1.0"]]) {
-    const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {
-      args: [
-        "run",
-        "--allow-read",
-        "--allow-run",
-        "--allow-env",
-        "--allow-write",
-        new URL("../main.ts", import.meta.url).pathname,
-        ...command,
-      ],
-      cwd: dir,
-      // Nothing on `PATH`, so `git` cannot be found. Deno itself is run by absolute path.
-      env: { PATH: "" },
-      stdout: "piped",
-      stderr: "piped",
-    }).output();
-    const decoder = new TextDecoder();
-    const output = decoder.decode(stdout) + decoder.decode(stderr);
+    const result = await spawnAndWait(
+      process.execPath,
+      [fileURLToPath(new URL("../main.ts", import.meta.url)), ...command],
+      // Nothing on `PATH`, so `git` cannot be found. Node itself is run by absolute path.
+      { cwd: dir, env: { PATH: "" } },
+    );
+    ok(result.spawned, "the CLI could not be spawned");
+    const { code } = result;
+    const output = result.stdout + result.stderr;
 
-    assert(code !== 0, `${command.join(" ")} should fail without git`);
-    assertStringIncludes(output, "::error::");
-    assertStringIncludes(output, "could not run git");
-    assertEquals(output.includes("Uncaught"), false, output);
+    ok(code !== 0, `${command.join(" ")} should fail without git`);
+    ok(output.includes("::error::"));
+    ok(output.includes("could not run git"));
+    deepStrictEqual(output.includes("Uncaught"), false, output);
   }
+});
+
+// A leading UTF-8 byte-order mark is not part of the text: the decoder the port is specified
+// against drops it, so a declaration saved by an editor that writes one still reads its version.
+test("a committed declaration with a leading BOM still reads its version", async () => {
+  const dir = await newRepo();
+  await writeDeclarations(dir, "0.1.0");
+  await write(
+    dir,
+    LANGUAGE_INFO.typescript.declarationFile,
+    `﻿${typescriptManifest("0.1.0")}`,
+  );
+  await commit(dir, "Epic 13: equality and rendering parity");
+
+  const adapter = createGit(dir);
+  const declared = await adapter.declaredVersion("typescript", "HEAD");
+  const text = await adapter.fileAt("HEAD", LANGUAGE_INFO.typescript.declarationFile);
+
+  deepStrictEqual(declared, { ok: true, value: { major: 0, minor: 1, patch: 0 } });
+  ok(text !== null && !text.startsWith("﻿"), "the BOM must not reach the caller");
 });

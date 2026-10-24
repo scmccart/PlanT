@@ -1,4 +1,5 @@
-import { assert, assertEquals } from "@std/assert";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
 import {
   affected,
   type Commit,
@@ -17,7 +18,7 @@ import { parseTitle } from "../src/core/title.ts";
 /** Parses a version that the test author knows is valid. */
 function version(text: string): Version {
   const result = parse(text);
-  assert(result.ok, `test version "${text}" should parse`);
+  ok(result.ok, `test version "${text}" should parse`);
   return result.value;
 }
 
@@ -29,7 +30,7 @@ function commit(
   breakingFooter = false,
 ): Commit {
   const parsed = parseTitle(title);
-  assert(parsed.ok, `test title "${title}" should parse`);
+  ok(parsed.ok, `test title "${title}" should parse`);
   return { sha, title: parsed.value, breakingFooter, files };
 }
 
@@ -55,11 +56,11 @@ function everyWindow(...commits: readonly Commit[]): CommitsByLanguage {
 /** The plan value, or a test failure naming the error. */
 function planned(released: Released, windows: CommitsByLanguage): ReleasePlan {
   const result = plan(released, windows);
-  assert(result.ok, result.ok ? "" : `expected a plan, got ${describe(result.error)}`);
+  ok(result.ok, result.ok ? "" : `expected a plan, got ${describe(result.error)}`);
   return result.value;
 }
 
-Deno.test("levelOf reads the type, with either breaking marker overriding it", () => {
+test("levelOf reads the type, with either breaking marker overriding it", () => {
   const cases: readonly { readonly commit: Commit; readonly expected: Level }[] = [
     { commit: commit("a", "feat: add plan repair", []), expected: "minor" },
     { commit: commit("a", "fix: handle empty goal", []), expected: "patch" },
@@ -86,11 +87,11 @@ Deno.test("levelOf reads the type, with either breaking marker overriding it", (
 
   for (const { commit: c, expected } of cases) {
     const subject = c.title === null ? "<unparsed>" : c.title.subject;
-    assertEquals(levelOf(c), expected, `${subject} (footer: ${c.breakingFooter})`);
+    deepStrictEqual(levelOf(c), expected, `${subject} (footer: ${c.breakingFooter})`);
   }
 });
 
-Deno.test("affected maps paths to languages, with corpus and fixtures shared by all three", () => {
+test("affected maps paths to languages, with corpus and fixtures shared by all three", () => {
   const cases: readonly {
     readonly files: readonly string[];
     readonly expected: readonly Language[];
@@ -128,16 +129,16 @@ Deno.test("affected maps paths to languages, with corpus and fixtures shared by 
   ];
 
   for (const { files, expected } of cases) {
-    assertEquals(affected(files), new Set(expected), files.join(", ") || "<no files>");
+    deepStrictEqual(affected(files), new Set(expected), files.join(", ") || "<no files>");
   }
 });
 
-Deno.test("plan: a feature in one language releases every language at the shared next minor", () => {
+test("plan: a feature in one language releases every language at the shared next minor", () => {
   // releasing.md, scenario "Feature in one language": the patch numbers have already diverged.
   const released = releasedAt("0.2.1", "0.2.3", "0.2.0");
   const feature = commit("aaa1", "feat(rust): add plan repair (#12)", ["rust/src/repair.rs"]);
 
-  assertEquals(planned(released, everyWindow(feature)), {
+  deepStrictEqual(planned(released, everyWindow(feature)), {
     releases: [
       {
         language: "dotnet",
@@ -164,14 +165,14 @@ Deno.test("plan: a feature in one language releases every language at the shared
   });
 });
 
-Deno.test("plan: a breaking change below 1.0 releases every language at the next minor", () => {
+test("plan: a breaking change below 1.0 releases every language at the next minor", () => {
   // releasing.md, scenario "Pre-1.0": all languages at 0.3.x.
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const breaking = commit("bbb1", "fix(dotnet)!: rename Planner.Plan (#31)", [
     "dotnet/src/PlanT/Planner.cs",
   ]);
 
-  assertEquals(planned(released, everyWindow(breaking)), {
+  deepStrictEqual(planned(released, everyWindow(breaking)), {
     releases: [
       {
         language: "dotnet",
@@ -198,14 +199,14 @@ Deno.test("plan: a breaking change below 1.0 releases every language at the next
   });
 });
 
-Deno.test("plan: a breaking change from 1.0 on releases every language at the next major", () => {
+test("plan: a breaking change from 1.0 on releases every language at the next major", () => {
   // releasing.md, scenario "Post-1.0": all languages at 1.2.x, same title.
   const released = releasedAt("1.2.0", "1.2.4", "1.2.1");
   const breaking = commit("ccc1", "fix(dotnet)!: rename Planner.Plan (#31)", [
     "dotnet/src/PlanT/Planner.cs",
   ]);
 
-  assertEquals(planned(released, everyWindow(breaking)), {
+  deepStrictEqual(planned(released, everyWindow(breaking)), {
     releases: [
       {
         language: "dotnet",
@@ -232,7 +233,7 @@ Deno.test("plan: a breaking change from 1.0 on releases every language at the ne
   });
 });
 
-Deno.test("plan: a breaking change at 0.9.x reaches 0.10.0, never 1.0.0", () => {
+test("plan: a breaking change at 0.9.x reaches 0.10.0, never 1.0.0", () => {
   // versioning.md, MODIFIED requirement "What triggers 1.0.0", scenario "Breaking change below 1.0".
   const released = releasedAt("0.9.2", "0.9.0", "0.9.1");
   const breaking = commit("ddd1", "feat(typescript)!: drop the legacy entry point (#77)", [
@@ -240,22 +241,22 @@ Deno.test("plan: a breaking change at 0.9.x reaches 0.10.0, never 1.0.0", () => 
   ]);
 
   const result = planned(released, everyWindow(breaking));
-  assertEquals(result.releases.map((release) => release.to), [
+  deepStrictEqual(result.releases.map((release) => release.to), [
     version("0.10.0"),
     version("0.10.0"),
     version("0.10.0"),
   ]);
-  assertEquals(result.releases.map((release) => release.alignmentOnly), [true, true, false]);
+  deepStrictEqual(result.releases.map((release) => release.alignmentOnly), [true, true, false]);
 });
 
-Deno.test("plan: a fix in one language releases only that language, at its own next patch", () => {
+test("plan: a fix in one language releases only that language, at its own next patch", () => {
   // releasing.md, scenario "Single-language fix".
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const fix = commit("eee1", "fix(rust): handle empty goal (#44)", [
     "rust/crates/plant-planner/src/search.rs",
   ]);
 
-  assertEquals(planned(released, everyWindow(fix)), {
+  deepStrictEqual(planned(released, everyWindow(fix)), {
     releases: [
       {
         language: "rust",
@@ -268,14 +269,14 @@ Deno.test("plan: a fix in one language releases only that language, at its own n
   });
 });
 
-Deno.test("plan: a corpus fix releases every language at its own next patch", () => {
+test("plan: a corpus fix releases every language at its own next patch", () => {
   // releasing.md, scenario "Corpus fix": patch numbers stay diverged.
   const released = releasedAt("0.3.0", "0.3.2", "0.3.0");
   const fix = commit("fff1", "fix(corpus): correct expected plan cost (#51)", [
     "corpus/Domains/blocks.json",
   ]);
 
-  assertEquals(planned(released, everyWindow(fix)), {
+  deepStrictEqual(planned(released, everyWindow(fix)), {
     releases: [
       {
         language: "dotnet",
@@ -302,12 +303,12 @@ Deno.test("plan: a corpus fix releases every language at its own next patch", ()
   });
 });
 
-Deno.test("plan: perf and deps are patch-level, like fix", () => {
+test("plan: perf and deps are patch-level, like fix", () => {
   const released = releasedAt("0.3.0", "0.3.0", "0.3.0");
 
   for (const title of ["perf(rust): prune clobbered goals sooner", "deps(rust): bump serde"]) {
     const change = commit("ggg1", title, ["rust/Cargo.toml"]);
-    assertEquals(planned(released, everyWindow(change)), {
+    deepStrictEqual(planned(released, everyWindow(change)), {
       releases: [
         {
           language: "rust",
@@ -321,13 +322,13 @@ Deno.test("plan: perf and deps are patch-level, like fix", () => {
   }
 });
 
-Deno.test("plan: a BREAKING CHANGE footer alone releases every language", () => {
+test("plan: a BREAKING CHANGE footer alone releases every language", () => {
   const released = releasedAt("0.3.0", "0.3.0", "0.3.0");
   const footer = commit("hhh1", "fix(dotnet): rename Planner.Plan (#61)", [
     "dotnet/src/PlanT/Planner.cs",
   ], true);
 
-  assertEquals(planned(released, everyWindow(footer)), {
+  deepStrictEqual(planned(released, everyWindow(footer)), {
     releases: [
       {
         language: "dotnet",
@@ -354,7 +355,7 @@ Deno.test("plan: a BREAKING CHANGE footer alone releases every language", () => 
   });
 });
 
-Deno.test("plan: non-releasable windows produce an empty plan", () => {
+test("plan: non-releasable windows produce an empty plan", () => {
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const cases: readonly { readonly label: string; readonly commits: readonly Commit[] }[] = [
     // releasing.md, scenario "Docs-only".
@@ -380,11 +381,11 @@ Deno.test("plan: non-releasable windows produce an empty plan", () => {
   ];
 
   for (const { label, commits } of cases) {
-    assertEquals(planned(released, everyWindow(...commits)), { releases: [] }, label);
+    deepStrictEqual(planned(released, everyWindow(...commits)), { releases: [] }, label);
   }
 });
 
-Deno.test("plan: a minor bump carries each language's own counting commits", () => {
+test("plan: a minor bump carries each language's own counting commits", () => {
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const feature = commit("j1", "feat(dotnet): add plan repair (#70)", [
     "dotnet/src/PlanT/Repair.cs",
@@ -392,7 +393,7 @@ Deno.test("plan: a minor bump carries each language's own counting commits", () 
   const fix = commit("j2", "fix(rust): handle empty goal (#71)", ["rust/crates/x/src/lib.rs"]);
   const docs = commit("j3", "docs: fix typo", ["docs/guide/releasing.md"]);
 
-  assertEquals(planned(released, everyWindow(feature, fix, docs)), {
+  deepStrictEqual(planned(released, everyWindow(feature, fix, docs)), {
     releases: [
       {
         language: "dotnet",
@@ -419,12 +420,12 @@ Deno.test("plan: a minor bump carries each language's own counting commits", () 
   });
 });
 
-Deno.test("plan: each language sees only its own commit window", () => {
+test("plan: each language sees only its own commit window", () => {
   // Rust's last release is newer than this feature, so the feature is in dotnet's and typescript's
   // windows but not rust's. It touches only `rust/`, so it counts for nobody and releases nothing.
   const feature = commit("k1", "feat(rust): add plan repair (#80)", ["rust/src/repair.rs"]);
 
-  assertEquals(
+  deepStrictEqual(
     plan(releasedAt("0.3.0", "0.3.0", "0.3.0"), {
       dotnet: [feature],
       rust: [],
@@ -434,13 +435,13 @@ Deno.test("plan: each language sees only its own commit window", () => {
   );
 });
 
-Deno.test("plan: released versions that disagree on MAJOR.MINOR are refused", () => {
+test("plan: released versions that disagree on MAJOR.MINOR are refused", () => {
   // releasing.md, scenario "Hand-edited declaration": rust is the outlier.
   const feature = commit("l1", "feat(rust): add plan repair", ["rust/src/repair.rs"]);
   const outlier = plan(releasedAt("0.3.1", "0.4.0", "0.3.2"), everyWindow(feature));
 
-  assert(!outlier.ok);
-  assertEquals(outlier.error, {
+  ok(!outlier.ok);
+  deepStrictEqual(outlier.error, {
     kind: "MinorMismatch",
     versions: {
       dotnet: version("0.3.1"),
@@ -448,7 +449,7 @@ Deno.test("plan: released versions that disagree on MAJOR.MINOR are refused", ()
       typescript: version("0.3.2"),
     },
   });
-  assertEquals(
+  deepStrictEqual(
     describe(outlier.error),
     "Languages disagree on MAJOR.MINOR: dotnet 0.3.1, rust 0.4.0, typescript 0.3.2; " +
       "correct rust to 0.3.x",
@@ -456,16 +457,16 @@ Deno.test("plan: released versions that disagree on MAJOR.MINOR are refused", ()
 
   // dotnet is the outlier even though the agreeing pair's patch numbers differ.
   const twoOutliers = plan(releasedAt("0.3.0", "0.4.0", "0.4.1"), everyWindow(feature));
-  assert(!twoOutliers.ok);
-  assertEquals(
+  ok(!twoOutliers.ok);
+  deepStrictEqual(
     describe(twoOutliers.error),
     "Languages disagree on MAJOR.MINOR: dotnet 0.3.0, rust 0.4.0, typescript 0.4.1; " +
       "correct dotnet to 0.4.x",
   );
 
   const noMajority = plan(releasedAt("0.3.0", "0.4.0", "1.0.0"), everyWindow(feature));
-  assert(!noMajority.ok);
-  assertEquals(
+  ok(!noMajority.ok);
+  deepStrictEqual(
     describe(noMajority.error),
     "Languages disagree on MAJOR.MINOR: dotnet 0.3.0, rust 0.4.0, typescript 1.0.0; " +
       "correct all three onto one MAJOR.MINOR",
@@ -476,6 +477,6 @@ Deno.test("plan: released versions that disagree on MAJOR.MINOR are refused", ()
     releasedAt("0.3.0", "0.4.0", "0.3.0"),
     everyWindow(commit("l2", "docs: fix typo", ["docs/guide/releasing.md"])),
   );
-  assert(!nothingToRelease.ok);
-  assertEquals(nothingToRelease.error.kind, "MinorMismatch");
+  ok(!nothingToRelease.ok);
+  deepStrictEqual(nothingToRelease.error.kind, "MinorMismatch");
 });

@@ -6,6 +6,7 @@
  * annotation and a non-zero exit, so a refused release changes nothing.
  */
 
+import { appendFile } from "node:fs/promises";
 import { extractSection } from "../core/changelog.ts";
 import { detect, manualTag, type PendingTag, tagFor } from "../core/detect.ts";
 import { type Language, LANGUAGE_INFO, LANGUAGES } from "../core/language.ts";
@@ -83,7 +84,7 @@ export async function runDetect(
   git: Git,
   options: DetectOptions,
   write: (line: string) => void = console.log,
-  outputPath: string | undefined = Deno.env.get("GITHUB_OUTPUT"),
+  outputPath: string | undefined = process.env.GITHUB_OUTPUT,
 ): Promise<number> {
   let pending: Result<readonly PendingTag[]>;
   if (options.language === undefined && options.version === undefined) {
@@ -119,7 +120,7 @@ export async function runDetect(
     try {
       // One `name=value` line. `JSON.stringify` escapes every newline it could emit, so the value
       // is single-line by construction and needs no heredoc.
-      await Deno.writeTextFile(outputPath, `${PENDING_OUTPUT}=${json}\n`, { append: true });
+      await appendFile(outputPath, `${PENDING_OUTPUT}=${json}\n`);
     } catch (error) {
       // The shell's own failure, reported in the shell's own form: the CLI's contract is that every
       // failure is an annotation and a non-zero exit, never an unhandled exception.
