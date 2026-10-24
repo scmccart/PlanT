@@ -65,7 +65,8 @@ folder is migrated, its Deno gates apply. A task says when it retires them.
   `npm run lint`
 
 **Workflows** (from Task 7 for the ones a task touches): `actionlint` over `.github/workflows/`
-passes. No task touches `dotnet/` or `rust/`. Their gates are unaffected, except that their
+passes, run as the pinned Docker image (`docker run --rm -v "$PWD:/repo" -w /repo
+rhysd/actionlint:<pin>` from the repository root). No task touches `dotnet/` or `rust/`. Their gates are unaffected, except that their
 release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers that change.
 
 ---
@@ -96,7 +97,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   `exports`, `files`, `publishConfig`, the scripts from the design's Command mapping, and the exact
   devDependency pins. Also add:
   - `package-lock.json`;
-  - `tsconfig.json` and `tsconfig.build.json`, with the design's options;
+  - `tsconfig.json` and `tsconfig.build.json`, with the design's options, except that
+    `tsconfig.json` covers only `src/` and `scripts/` for now. The tests still call `Deno.test`
+    until Task 3 ports them, and Task 3 adds `tests/` to it;
   - `typedoc.json`, with validation and warnings treated as errors;
   - `scripts/clean.ts`;
   - `node_modules/` and `dist/` entries in `.gitignore`.
@@ -132,6 +135,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   - A planted `readFileSync("/etc/hostname")` in a test fails with `ERR_ACCESS_DENIED`; revert the
     probe.
   - No `Deno.` reference remains under `typescript/tests/`.
+  - `tsconfig.json` includes `tests/`, and `npm run check` passes with it.
 
   Depends on: Task 2
 
@@ -192,7 +196,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
     (design scenario "TypeScript patch").
   - Hand-editing only `package.json`'s version makes `conformance_test.ts` fail, naming
     `typescript/package-lock.json` (design scenario "Hand-bumped manifest"); revert the probe.
-  - No file under `typescript/` references Deno.
+  - `typescript/deno.json`, `deno.lock`, and `build_npm.ts` are gone, and nothing under
+    `typescript/src/`, `tests/`, `scripts/`, or its config files references Deno (whole-word
+    match). Prose in `typescript/README.md` and `CLAUDE.md` is Task 10's job.
 
   Depends on: Task 5
 
@@ -212,8 +218,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   - adds `.github/actions/typescript-package/**` to its path filters.
 
   In `release.yml`'s `release-typescript` job:
-  - one `setup-node` step, with `node-version-file`, `registry-url`, and `scope`, replaces both
-    the Deno and Node setup steps;
+  - one `setup-node` step, with `node-version-file`, `registry-url`, and `scope`, replaces the
+    old Node setup step. The **Setup Deno step stays**, because this job's `notes` step still
+    runs on Deno until Task 9 removes both;
   - the gates, plus the zero-tests guard, run on Node, followed by the action with `$VERSION`;
   - publish consumes the action's tarball.
 
@@ -225,6 +232,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
     `0.2.1` fails with the version error.
   - The workflow-level `NODE_VERSION` is no longer used by the TypeScript job.
   - `typescript-validation.yml` contains no Deno step.
+  - A pinned `actionlint` is runnable locally through Docker (`docker run --rm -v "$PWD:/repo"
+    -w /repo rhysd/actionlint:<pin>`), and the plan's Notes record the pin that Task 9's CI step
+    reuses.
 
   Depends on: Task 6
 
@@ -313,7 +323,8 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   Delete `docs/plans/18-node-toolchain-migration-baselines/`.
 
   Done:
-  - `grep -rn -i -E 'deno|dnt' --exclude-dir=node_modules .` finds matches only in
+  - `grep -rnwi -E 'deno|dnt' --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.codegraph .`
+    (whole-word, so "denote" doesn't match) finds matches only in
     `CHANGELOG.md` files, `docs/adr/`, Implemented epics, designs, and plans, and this epic's own
     documents.
   - Every command quoted in the updated guides is run once and works as quoted.
@@ -325,6 +336,11 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
 ## Notes
 
+- **Pre-flight amendments (2026-10-24, user-approved):** Task 2's `tsconfig.json` excludes
+  `tests/` until Task 3, Task 6's Deno-reference criterion is scoped to code and configs, Task 7
+  keeps Setup Deno for `notes`, Task 10's grep is whole-word, and `actionlint` runs as a pinned
+  Docker image.
+- **actionlint pin** (filled in by Task 7): _tag_.
 - **Baseline totals** (filled in by Task 1): `typescript/` — _n_ tests; `tools/release/` — _n_
   tests.
 - **One PR.** The tasks are commits on one branch. Merging partway would leave `main` with
