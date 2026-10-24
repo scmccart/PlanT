@@ -1,6 +1,6 @@
 # Epic 18 — Node.js Toolchain Migration
 
-> **Status**: Approved
+> **Status**: Implemented
 > **Supersedes**: [Epic 10 — Multi-Language Repository Layout](10-multi-language-repo-layout.md)
 >   — features TypeScript (Deno) Bootstrap, Development-Process Agents and Skills (the
 >   TypeScript agents' Deno scope)

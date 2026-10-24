@@ -1,7 +1,7 @@
 # Epic 18 — Node.js Toolchain Migration: Technical Design
 
 > **Epic**: [`docs/epics/18-node-toolchain-migration.md`](../epics/18-node-toolchain-migration.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
 > **Date**: 2026-10-24
 > **Supersedes**: [`docs/designs/10-multi-language-repo-layout-design.md`](10-multi-language-repo-layout-design.md)
 >   (the TypeScript (Deno) Bootstrap scope and the TypeScript agents' Deno toolchain only)

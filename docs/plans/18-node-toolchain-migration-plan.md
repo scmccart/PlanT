@@ -2,7 +2,7 @@
 
 > **Epic**: [`docs/epics/18-node-toolchain-migration.md`](../epics/18-node-toolchain-migration.md)
 > **Design**: [`docs/designs/18-node-toolchain-migration-design.md`](../designs/18-node-toolchain-migration-design.md)
-> **Status**: Approved <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
 > **Supersedes**: [`docs/plans/10-multi-language-repo-layout-plan.md`](10-multi-language-repo-layout-plan.md)
 >   (TypeScript bootstrap tasks only)
 > **Supersedes**: [`docs/plans/15-automated-releases-plan.md`](15-automated-releases-plan.md)

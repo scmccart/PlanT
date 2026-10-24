@@ -2,6 +2,7 @@
 
 > **Epic**: [`docs/epics/15-automated-releases.md`](../epics/15-automated-releases.md)
 > **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [design](…) -->
+> **Superseded in part by**: [`docs/designs/18-node-toolchain-migration-design.md`](18-node-toolchain-migration-design.md) — the TypeScript package shape, the `typescript/deno.json` version declaration, the release tool's Deno runtime, and the `release-typescript` gates only; the release policy is untouched
 > **Date**: 2026-09-17
 > **Supersedes**: [`docs/designs/07-dotnet-packaging-and-docs-design.md`](07-dotnet-packaging-and-docs-design.md) (the NuGet Distribution scope only: per-project `VersionPrefix`, the `v*` tag-push `release.yml` flow in "Release flow" and "Use Case: Release 0.2.0", the manual `PublicAPI` move, and the "What triggers 1.0.0" policy. Package metadata, SourceLink, the PublicAPI analyzers, the smoke test's content, the examples, and the guides are untouched.)
 

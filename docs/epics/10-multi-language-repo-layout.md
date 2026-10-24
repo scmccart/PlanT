@@ -1,6 +1,7 @@
 # Epic 10 — Multi-Language Repository Layout
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 18 — Node.js Toolchain Migration](18-node-toolchain-migration.md) — features TypeScript (Deno) Bootstrap, Development-Process Agents and Skills (the TypeScript agents' Deno scope)
 
 Restructures the repository to host multiple implementations of PlanT side by side: the existing
 .NET library moves into a `dotnet/` folder, and `rust/` and `typescript/` (Deno) folders are

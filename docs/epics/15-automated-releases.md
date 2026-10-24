@@ -1,6 +1,7 @@
 # Epic 15 — Automated Releases
 
 > **Status**: Implemented
+> **Superseded in part by**: [Epic 18 — Node.js Toolchain Migration](18-node-toolchain-migration.md) — feature TypeScript Package Publishing
 > **Supersedes**: [Epic 07 — .NET Packaging, Examples, and Documentation](07-dotnet-packaging-and-docs.md)
 >   — feature NuGet Distribution
 
