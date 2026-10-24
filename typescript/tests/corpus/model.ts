@@ -34,7 +34,11 @@ const JSON_NUMBER = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/;
 
 /** Thrown inside this module only, and always caught at the public `decodeScenario` boundary. */
 class DecodeFailure {
-  constructor(readonly detail: string) {}
+  readonly detail: string;
+
+  constructor(detail: string) {
+    this.detail = detail;
+  }
 }
 
 function fail(detail: string): never {

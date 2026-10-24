@@ -91,7 +91,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   Done: the folder exists with one file or subfolder per item above, each named after what it
   records, and the plan's Notes section lists the two totals.
 
-- [ ] **Task 2: Node toolchain scaffold and the check gate in `typescript/`**
+- [x] **Task 2: Node toolchain scaffold and the check gate in `typescript/`**
   Add `.nvmrc` (the newest Node 26.x patch), and add `package.json` with the design's shape
   **without `"version"`**, so there are never two declarations. It has `type: module`,
   `exports`, `files`, `publishConfig`, the scripts from the design's Command mapping, and the exact
@@ -104,8 +104,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   - `scripts/clean.ts`;
   - `node_modules/` and `dist/` entries in `.gitignore`.
 
-  Add doc comments to the 8 union-member properties TypeDoc flags (`ActionCost`'s `kind`, `cost`,
-  `evaluate`; `PlanValidity`'s `kind`). Turn the parameter property in `tests/corpus/model.ts`
+  Add doc comments to the 7 union-member properties TypeDoc flags (`ActionCost`'s `kind`, `cost`,
+  `evaluate`; `PlanValidity`'s `kind`), and set `excludeInternal: true` in `typedoc.json`
+  (design amendment, spike finding 4). Turn the parameter property in `tests/corpus/model.ts`
   into a declared field assigned in the constructor.
 
   Done:

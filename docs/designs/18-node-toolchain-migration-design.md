@@ -68,7 +68,7 @@ alone.
 | `typescript/biome.json` (new) | Format and lint config (replaces `deno.json`'s `fmt`/`lint`). |
 | `typescript/typedoc.json` (new) | The doc-lint gate (replaces `deno doc --lint`). It emits nothing. |
 | `typescript/deno.json`, `deno.lock`, `build_npm.ts` | Deleted. |
-| `typescript/src/**` | Tooling-only edits: Biome's reflow, explicit return types where `useExplicitType` asks for them, `import type` where Biome's `useImportType` asks for it, doc comments on the 8 union-member properties TypeDoc flags, and the Biome lint fixes listed under "Spike findings". No behavior changes. |
+| `typescript/src/**` | Tooling-only edits: Biome's reflow, explicit return types where `useExplicitType` asks for them, `import type` where Biome's `useImportType` asks for it, doc comments on the 7 union-member properties TypeDoc flags (and `excludeInternal`; spike finding 4), and the Biome lint fixes listed under "Spike findings". No behavior changes. |
 | `typescript/tests/**` | `Deno.test` becomes `node:test`. Deno's file calls become `node:fs`. The one parameter property (`tests/corpus/model.ts:37`) becomes a field. A new `tests/manifest_test.ts` takes over `build_npm.ts`'s no-`dependencies` check. |
 | `tools/release/package.json`, `package-lock.json`, `.nvmrc`, `tsconfig.json`, `biome.json` (new) | Same toolchain as `typescript/`, separately pinned. `"private": true`, `type: module`, and no `dependencies`, so running the tool needs no `npm ci`. |
 | `tools/release/deno.json`, `deno.lock` | Deleted. |
@@ -176,10 +176,16 @@ Run on 2026-10-24 against a copy of `typescript/src` and `corpus/`:
 3. TypeScript 7.0.2 is current, but `typedoc@0.28.20` peers on `typescript` ≤ 6.0.x. That's why
    the toolchain pins 6.0.3.
 4. TypeDoc validation (`notDocumented`, `notExported`, `invalidLink`, warnings as errors,
-   `emit: none`) exits 4 on today's `src/`. It flags 8 undocumented properties on inline
-   union members (`ActionCost`'s `kind`/`cost`/`evaluate`, `PlanValidity`'s `kind`) that
-   `deno doc --lint` never checked. Deleting `Cost`'s doc comment adds a 9th error. The port adds
-   those 8 doc comments, so the gate ends up stricter than before.
+   `emit: none`) exits 4 on today's `src/`. It flags 7 undocumented properties on inline union
+   members (`ActionCost`'s `kind` ×2, `cost`, `evaluate`; `PlanValidity`'s `kind` ×3), plus one
+   `notExported` warning: the non-exported `interface Node` in `substitution.ts` is referenced by
+   `Substitution`'s `@internal` `[HEAD]` member. `deno doc --lint` checked neither. Deleting
+   `Cost`'s doc comment adds another error. The port adds the 7 doc comments and sets
+   `excludeInternal: true`, so `@internal` members, which aren't public surface, are left out of
+   validation. The gate ends up stricter than before.
+   *(Amended 2026-10-24 during Task 2. The original text said "8 properties". The implementer
+   measured 7 plus the `Node` warning, and `excludeInternal` was chosen as the smallest fix that
+   keeps every public export checked; the deleted-doc-comment probe still fails with it on.)*
 5. Biome with the current style settings (line width 100, indent 2, double quotes, semicolons)
    reflows 11 of the `src/` files (about 169 lines changed). Biome's recommended rules also flag
    two `useImportType`, one `noAssignInExpressions`, and one `useMathMinMax`. The reflow is its

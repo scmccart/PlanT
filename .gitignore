@@ -38,3 +38,7 @@ typescript/npm/
 
 # ...and the same mount mask under any subdirectory a session has run from
 **/.mcp.json
+
+# TypeScript Node toolchain
+typescript/dist/
+**/node_modules/

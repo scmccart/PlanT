@@ -166,8 +166,12 @@ export class SimulationFailure {
  * makes illegal combinations (a goal failure carrying a step index) unrepresentable.
  */
 export type PlanValidity =
-  | { readonly kind: "valid" }
   | {
+    /** Discriminant: every step applies and the goal holds at the end. */
+    readonly kind: "valid";
+  }
+  | {
+    /** Discriminant: a step's preconditions do not hold when it is reached. */
     readonly kind: "preconditionsNotMet";
     /** The index of the first step whose preconditions failed. */
     readonly firstFailingStep: number;
@@ -175,6 +179,7 @@ export type PlanValidity =
     readonly missing: ReadonlyArray<GroundFact>;
   }
   | {
+    /** Discriminant: every step applies but the goal does not hold in the final state. */
     readonly kind: "goalNotSatisfied";
     /**
      * Every goal condition with no individual match in the final state, or, when each matches

@@ -30,9 +30,16 @@ import { Cost } from "./cost.ts";
  * {@link OperatorSchema} equality excludes `cost`.
  */
 export type ActionCost =
-  | { readonly kind: "static"; readonly cost: Cost }
   | {
+    /** Discriminant: a fixed cost. */
+    readonly kind: "static";
+    /** The fixed cost, the same at every binding and in every state. */
+    readonly cost: Cost;
+  }
+  | {
+    /** Discriminant: a cost computed by a host function. */
     readonly kind: "computed";
+    /** The host function computing the cost from the bindings and the state. */
     readonly evaluate: (bindings: Substitution, state: State) => Cost;
   };
 

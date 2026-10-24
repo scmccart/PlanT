@@ -1,0 +1,41 @@
+{
+  "name": "@scmccart/plant",
+  "description": "A lifted backward (regressive) A* planner over a Prolog-style fact store — TypeScript.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scmccart/PlanT.git"
+  },
+  "bugs": {
+    "url": "https://github.com/scmccart/PlanT/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "README.md"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit && typedoc",
+    "test": "node --permission --allow-fs-read=./ --allow-fs-read=../corpus/ --allow-fs-read=../fixtures/ --test --test-isolation=none \"tests/**/*_test.ts\"",
+    "fmt": "biome format --write",
+    "fmt:check": "biome format",
+    "lint": "biome lint",
+    "build": "node scripts/clean.ts && tsc -p tsconfig.build.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.3",
+    "@types/node": "26.6.5",
+    "fast-check": "4.10.2",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3"
+  }
+}

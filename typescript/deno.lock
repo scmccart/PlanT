@@ -73,6 +73,15 @@
   "workspace": {
     "dependencies": [
       "npm:fast-check@4.10.2"
-    ]
+    ],
+    "packageJson": {
+      "dependencies": [
+        "npm:@biomejs/biome@2.6.3",
+        "npm:@types/node@26.6.5",
+        "npm:fast-check@4.10.2",
+        "npm:typedoc@0.28.20",
+        "npm:typescript@6.0.3"
+      ]
+    }
   }
 }
