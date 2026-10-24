@@ -5,7 +5,6 @@
 dotnet/artifacts/
 bin/
 obj/
-typescript/npm/
 
 # IDE
 .vs/

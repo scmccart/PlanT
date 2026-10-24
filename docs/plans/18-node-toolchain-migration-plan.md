@@ -159,7 +159,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 3
 
-- [ ] **Task 5: Package build with `tsc`, replacing dnt**
+- [x] **Task 5: Package build with `tsc`, replacing dnt**
   `npm run build` cleans `dist/` and emits it from `tsconfig.build.json`. Diff `dist/**/*.d.ts`
   against Task 1's `.d.ts` baseline, normalizing `.js` import-specifier extensions and comment
   placement. Delete `build_npm.ts`, and remove `typescript/npm/` from `.gitignore`. This retires
