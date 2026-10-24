@@ -249,6 +249,12 @@ Use the manual entry point instead. On the Actions tab, run the **Release** work
 
 Running it again on a version that is already fully published succeeds and changes nothing.
 
+To re-publish a version tagged before the move to Node (the 0.2.0 releases and earlier), set *Use
+workflow from* to that version's tag, for example `typescript-v0.2.0`, instead of `main`. The tool
+and toolchain those tags carry are the previous ones, and `main` cannot run them: the run must use
+the workflow and toolchain recorded at the tag. Versions tagged after the move are dispatched from
+`main` as described above.
+
 ## Repository settings the owner applies
 
 These live outside the repository and cannot be set from inside it. The release process depends on
