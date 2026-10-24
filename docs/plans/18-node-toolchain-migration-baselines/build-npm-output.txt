@@ -1,0 +1,18 @@
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/perf_hooks
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/fs
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/path
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/crypto
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/source-map-support
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/os
+[0m[32mDownload[0m https://jsr.io/@ts-morph/common/0.29.0/inspector
+[dnt] Transforming...
+[dnt] Auto-discovered config file: /home/scmccart/src/PlanT/.claude/worktrees/bridge-cse_013h74Py9ucXmNsY8WJGCorE/typescript/deno.json
+[dnt] Running npm install...
+
+up to date, audited 1 package in 110ms
+
+found 0 vulnerabilities
+[dnt] Building project...
+[dnt] Type checking ESM...
+[dnt] Emitting ESM package...
+[dnt] Complete!

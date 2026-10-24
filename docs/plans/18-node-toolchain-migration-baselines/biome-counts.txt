@@ -1,0 +1,17 @@
+Biome 2.6.3 lint; config (outside repo): formatter space/2/100, double quotes, semicolons always; linter recommended + nursery.useExplicitType=error.
+Config accepted; 'recommended' field only emits a deprecation notice (use preset). useExplicitType lives in the nursery group in 2.6.3.
+Counts are diagnostics per rule (any severity) via --reporter=github --max-diagnostics=none.
+
+== typescript/tests/
+    111 lint/nursery/useExplicitType
+     10 lint/style/useImportType
+      6 lint/correctness/noPrecisionLoss
+      2 lint/style/noNonNullAssertion
+      2 lint/complexity/useOptionalChain
+      1 lint/suspicious/useIterableCallbackReturn
+      1 lint/style/useTemplate
+
+== tools/release/
+     37 lint/nursery/useExplicitType
+      3 lint/complexity/noUselessEscapeInRegex
+      1 lint/style/useTemplate

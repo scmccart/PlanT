@@ -1,0 +1,16 @@
+./tests/changelog_test.ts 7
+./tests/check_title_test.ts 3
+./tests/conformance_test.ts 2
+./tests/declarations_test.ts 8
+./tests/detect_test.ts 15
+./tests/github_test.ts 5
+./tests/integration_test.ts 20
+./tests/language_test.ts 1
+./tests/policy_test.ts 14
+./tests/pr_body_test.ts 2
+./tests/public_api_test.ts 6
+./tests/release_pr_test.ts 12
+./tests/title_test.ts 4
+./tests/version_test.ts 4
+SUM_RUNNING 103
+FINAL_LINE ok | 103 passed | 0 failed (2s)

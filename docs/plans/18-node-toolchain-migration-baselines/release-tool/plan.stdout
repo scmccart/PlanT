@@ -1,0 +1,20 @@
+| Language | From | To |
+| --- | --- | --- |
+| dotnet | 0.2.0 | 0.3.0 |
+| rust | 0.2.0 | 0.3.0 |
+| typescript | 0.2.0 | 0.3.0 |
+
+## dotnet 0.3.0
+
+This release contains no changes; it was released to keep MAJOR.MINOR aligned across the languages.
+
+## rust 0.3.0
+
+This release contains no changes; it was released to keep MAJOR.MINOR aligned across the languages.
+
+## typescript 0.3.0
+
+### Features
+
+- port PlanT to TypeScript (epic 17) ([#20](https://github.com/scmccart/PlanT/pull/20))
+

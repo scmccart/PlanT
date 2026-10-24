@@ -73,7 +73,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
 ## Task List
 
-- [ ] **Task 1: Record the Deno baseline**
+- [x] **Task 1: Record the Deno baseline**
   On the unmodified tree, record each of the following under
   `docs/plans/18-node-toolchain-migration-baselines/`, a temporary folder that Task 10 deletes:
   1. `deno task test`'s per-file passed counts and total for `typescript/`, and the same for
@@ -341,8 +341,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   keeps Setup Deno for `notes`, Task 10's grep is whole-word, and `actionlint` runs as a pinned
   Docker image.
 - **actionlint pin** (filled in by Task 7): _tag_.
-- **Baseline totals** (filled in by Task 1): `typescript/` — _n_ tests; `tools/release/` — _n_
-  tests.
+- **Baseline totals** (Task 1): `typescript/` has 473 tests plus 10 `t.step` steps.
+  `tools/release/` has 103 tests across 15 files. Biome's `useExplicitType` findings: 111 in
+  `typescript/tests/` and 37 in `tools/release/`.
 - **One PR.** The tasks are commits on one branch. Merging partway would leave `main` with
   `typescript-validation.yml` on Deno and tests on `node:test` (after Task 3), so no partial
   merge.
