@@ -1,4 +1,6 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep as SEPARATOR } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -129,22 +131,22 @@ function violationsFor(file: string, source: string): string[] {
 }
 
 async function* walk(dir: string): AsyncGenerator<string> {
-  for await (const entry of Deno.readDir(dir)) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory) yield* walk(path);
-    else if (entry.isFile && path.endsWith(".ts")) yield path;
+    if (entry.isDirectory()) yield* walk(path);
+    else if (entry.isFile() && path.endsWith(".ts")) yield path;
   }
 }
 
-Deno.test("source files respect the layer rules and use only relative specifiers", async () => {
+test("source files respect the layer rules and use only relative specifiers", async () => {
   const violations: string[] = [];
   for await (const file of walk(srcRoot)) {
-    violations.push(...violationsFor(file, await Deno.readTextFile(file)));
+    violations.push(...violationsFor(file, await readFile(file, "utf8")));
   }
   assert.deepEqual(violations, []);
 });
 
-Deno.test("specifier scanner handles every import and export form", () => {
+test("specifier scanner handles every import and export form", () => {
   const source = `
     import { a } from "./a.ts";
     import {
@@ -175,7 +177,7 @@ Deno.test("specifier scanner handles every import and export form", () => {
   assert.equal(dynamicCount, 1);
 });
 
-Deno.test("violations are reported with the file and specifier", () => {
+test("violations are reported with the file and specifier", () => {
   const up = violationsFor(join(srcRoot, "unification", "x.ts"), 'import "../planner/mod.ts";');
   assert.equal(up.length, 1);
   assert.match(up[0], /unification[/\\]x\.ts.*"\.\.\/planner\/mod\.ts"/);
@@ -192,7 +194,7 @@ Deno.test("violations are reported with the file and specifier", () => {
   );
 });
 
-Deno.test("comment markers inside string literals do not hide later imports", () => {
+test("comment markers inside string literals do not hide later imports", () => {
   const slashes = findSpecifiers(`const u = "a//b"; import "../planner/a.ts";`);
   assert.deepEqual(slashes.specifiers, ["../planner/a.ts"]);
   const block = findSpecifiers(
@@ -203,14 +205,14 @@ Deno.test("comment markers inside string literals do not hide later imports", ()
   assert.deepEqual(escaped.specifiers, ["./d.ts"]);
 });
 
-Deno.test("compact import and export syntax is scanned", () => {
+test("compact import and export syntax is scanned", () => {
   const { specifiers } = findSpecifiers(
     `import{d}from"./x.ts";\nexport*from"./y.ts";\nexport*as n from'./z.ts';`,
   );
   assert.deepEqual(specifiers, ["./x.ts", "./y.ts", "./z.ts"]);
 });
 
-Deno.test("goal.ts and schema.ts may not import each other", () => {
+test("goal.ts and schema.ts may not import each other", () => {
   const goal = join(srcRoot, "planner", "goal.ts");
   const schema = join(srcRoot, "planner", "schema.ts");
   const goalToSchema = violationsFor(goal, 'import { Schema } from "./schema.ts";');

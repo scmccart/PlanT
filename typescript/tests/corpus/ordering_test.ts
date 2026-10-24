@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Constant, GroundFact } from "../../src/unification/mod.ts";
 import {
@@ -23,7 +24,7 @@ function fact(functor: string, ...args: string[]): GroundFact {
 }
 
 // The shared cross-language vectors, identical to the Rust and .NET tests.
-Deno.test("ordering/shuffle derivation matches the shared vector for firewood-basic shuffle 0", () => {
+test("ordering/shuffle derivation matches the shared vector for firewood-basic shuffle 0", () => {
   const seed = shuffleSeed("firewood-basic", 0);
   assert.equal(seed, 0x7e715cafe1275e26n);
   assert.deepEqual(fisherYatesPermutation(seed, 3), [2, 0, 1]);
@@ -33,7 +34,7 @@ Deno.test("ordering/shuffle derivation matches the shared vector for firewood-ba
   );
 });
 
-Deno.test("ordering/a raw zero seed is replaced and yields the shared permutation", () => {
+test("ordering/a raw zero seed is replaced and yields the shared permutation", () => {
   const seed = replaceZeroSeed(0n);
   assert.equal(seed, 0x9e3779b97f4a7c15n);
   assert.deepEqual(
@@ -43,13 +44,13 @@ Deno.test("ordering/a raw zero seed is replaced and yields the shared permutatio
   assert.equal(replaceZeroSeed(5n), 5n);
 });
 
-Deno.test("ordering/FNV-1a-64 known vectors", () => {
+test("ordering/FNV-1a-64 known vectors", () => {
   assert.equal(fnv1a64(new Uint8Array()), 0xcbf29ce484222325n);
   assert.equal(fnv1a64(new TextEncoder().encode("a")), 0xaf63dc4c8601ec8cn);
   assert.equal(fnv1a64(new TextEncoder().encode("foobar")), 0x85944171f73967e8n);
 });
 
-Deno.test("ordering/the eleven cases: default, ascending, reversed, eight shuffles", () => {
+test("ordering/the eleven cases: default, ascending, reversed, eight shuffles", () => {
   const facts = [fact("c"), fact("a"), fact("b"), fact("a", "x")];
   const cases = orderingCases(facts, "some-scenario");
   assert.deepEqual(cases.map((c) => c.label), [
@@ -72,14 +73,14 @@ Deno.test("ordering/the eleven cases: default, ascending, reversed, eight shuffl
   }
 });
 
-Deno.test("ordering/the shuffles depend on the scenario name", () => {
+test("ordering/the shuffles depend on the scenario name", () => {
   const facts = Array.from({ length: 8 }, (_, i) => fact(`f${i}`));
   const a = orderingCases(facts, "name-a").map((c) => c.permutation?.map(String).join());
   const b = orderingCases(facts, "name-b").map((c) => c.permutation?.map(String).join());
   assert.notDeepEqual(a, b);
 });
 
-Deno.test("ordering/a count differing under a fixed ordering names that ordering and both counts", () => {
+test("ordering/a count differing under a fixed ordering names that ordering and both counts", () => {
   const cases = orderingCases([fact("a"), fact("b"), fact("c")], "count-differs");
   const message = checkAllOrderings(
     "my-scenario",
@@ -93,7 +94,7 @@ Deno.test("ordering/a count differing under a fixed ordering names that ordering
   assert.ok(!message.includes("permutation:"));
 });
 
-Deno.test("ordering/a count differing under a shuffle names the index and prints the permutation", () => {
+test("ordering/a count differing under a shuffle names the index and prints the permutation", () => {
   const cases = orderingCases([fact("a"), fact("b"), fact("c")], "count-differs-shuffle");
   const message = checkAllOrderings(
     "my-scenario",
@@ -106,6 +107,6 @@ Deno.test("ordering/a count differing under a shuffle names the index and prints
   assert.ok(message.includes("permutation: ["));
 });
 
-Deno.test("ordering/all orderings agreeing is a pass", () => {
+test("ordering/all orderings agreeing is a pass", () => {
   assert.equal(checkAllOrderings("s", 2, orderingCases([fact("a")], "s"), () => 2), undefined);
 });

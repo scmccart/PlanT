@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet, type SchemaValidationError } from "../../src/planner/schema_set.ts";
@@ -76,11 +77,11 @@ function errorsOf(schemas: OperatorSchema[]): ReadonlyArray<SchemaValidationErro
   return r.error.errors;
 }
 
-Deno.test("passing schema succeeds", () => {
+test("passing schema succeeds", () => {
   assert.ok(SchemaSet.create([chopLog("ChopLog")]).ok);
 });
 
-Deno.test("unbound effect variable names the stray variable with a fix", () => {
+test("unbound effect variable names the stray variable with a fix", () => {
   const errors = errorsOf([unboundEffectVariable()]);
   assert.equal(errors.length, 1);
   assert.equal(errors[0].kind, "unboundEffectVariable");
@@ -93,7 +94,7 @@ Deno.test("unbound effect variable names the stray variable with a fix", () => {
   );
 });
 
-Deno.test("an unbound variable recurring across effect lists is reported once", () => {
+test("an unbound variable recurring across effect lists is reported once", () => {
   const tree = v("tree");
   const stray = v("stray");
   const errors = errorsOf([
@@ -102,7 +103,7 @@ Deno.test("an unbound variable recurring across effect lists is reported once", 
   assert.equal(errors.length, 1);
 });
 
-Deno.test("unused parameter also trips unbindable parameter", () => {
+test("unused parameter also trips unbindable parameter", () => {
   const errors = errorsOf([unusedParameter()]);
   assert.deepEqual(errors.map((e) => e.kind), ["unusedParameter", "unbindableParameter"]);
   assert.equal(errors[0].schemaName, "Wasteful");
@@ -114,11 +115,11 @@ Deno.test("unused parameter also trips unbindable parameter", () => {
   );
 });
 
-Deno.test("different arities are legal overloads", () => {
+test("different arities are legal overloads", () => {
   assert.ok(SchemaSet.create([chopLog("ChopLog"), chopLogWithAxeParameter()]).ok);
 });
 
-Deno.test("duplicate signature names the signature", () => {
+test("duplicate signature names the signature", () => {
   const errors = errorsOf([chopLog("ChopLog"), chopLog("ChopLog")]);
   assert.equal(errors.length, 1);
   assert.equal(errors[0].kind, "duplicateSchemaSignature");
@@ -131,13 +132,13 @@ Deno.test("duplicate signature names the signature", () => {
   );
 });
 
-Deno.test("three same-signature schemas yield exactly two duplicate errors", () => {
+test("three same-signature schemas yield exactly two duplicate errors", () => {
   const errors = errorsOf([chopLog("ChopLog"), chopLog("ChopLog"), chopLog("ChopLog")]);
   assert.equal(errors.length, 2);
   assert.ok(errors.every((e) => e.kind === "duplicateSchemaSignature"));
 });
 
-Deno.test("multiple violations across schemas are all collected in rule order", () => {
+test("multiple violations across schemas are all collected in rule order", () => {
   const errors = errorsOf([
     unboundEffectVariable(),
     unusedParameter(),
@@ -152,13 +153,13 @@ Deno.test("multiple violations across schemas are all collected in rule order", 
   ]);
 });
 
-Deno.test("empty input yields an empty set", () => {
+test("empty input yields an empty set", () => {
   const r = SchemaSet.create([]);
   assert.ok(r.ok);
   assert.equal(r.value.schemas.length, 0);
 });
 
-Deno.test("get round-trips and distinguishes arities", () => {
+test("get round-trips and distinguishes arities", () => {
   const one = chopLog("ChopLog");
   const two = chopLogWithAxeParameter();
   const r = SchemaSet.create([one, two]);
@@ -167,21 +168,21 @@ Deno.test("get round-trips and distinguishes arities", () => {
   assert.equal(r.value.get("ChopLog", 2), two);
 });
 
-Deno.test("get of an unregistered signature is undefined", () => {
+test("get of an unregistered signature is undefined", () => {
   const r = SchemaSet.create([chopLog("ChopLog")]);
   assert.ok(r.ok);
   assert.equal(r.value.get("ChopLog", 99), undefined);
   assert.equal(r.value.get("Missing", 1), undefined);
 });
 
-Deno.test("schemas preserves registration order", () => {
+test("schemas preserves registration order", () => {
   const list = [chopLog("First"), chopLog("Second"), chopLog("Third")];
   const r = SchemaSet.create(list);
   assert.ok(r.ok);
   assert.deepEqual(r.value.schemas, list);
 });
 
-Deno.test("a variable bound only by a precondition is legal in effects", () => {
+test("a variable bound only by a precondition is legal in effects", () => {
   const tree = v("tree");
   assert.ok(
     SchemaSet.create([
@@ -191,14 +192,14 @@ Deno.test("a variable bound only by a precondition is legal in effects", () => {
   );
 });
 
-Deno.test("a parameter used only in effects is not unused", () => {
+test("a parameter used only in effects is not unused", () => {
   const tree = v("tree");
   assert.ok(
     SchemaSet.create([schema("EffectOnlyParameter", [tree], [], [fact("felled", tree)], [])]).ok,
   );
 });
 
-Deno.test("delete-only parameter is rejected as unbindable", () => {
+test("delete-only parameter is rejected as unbindable", () => {
   const errors = errorsOf([deleteOnlyParameter()]);
   assert.equal(errors.length, 1);
   assert.equal(errors[0].kind, "unbindableParameter");
@@ -212,7 +213,7 @@ Deno.test("delete-only parameter is rejected as unbindable", () => {
   );
 });
 
-Deno.test("add-only Move(?from, ?to) registers", () => {
+test("add-only Move(?from, ?to) registers", () => {
   const from = v("from");
   const to = v("to");
   const agent = v("agent");
@@ -225,12 +226,12 @@ Deno.test("add-only Move(?from, ?to) registers", () => {
   );
 });
 
-Deno.test("unbindable alongside a different rule returns both in schema order", () => {
+test("unbindable alongside a different rule returns both in schema order", () => {
   const errors = errorsOf([deleteOnlyParameter(), unboundEffectVariable()]);
   assert.deepEqual(errors.map((e) => e.kind), ["unbindableParameter", "unboundEffectVariable"]);
 });
 
-Deno.test("errors are iterable and toString joins messages with '; '", () => {
+test("errors are iterable and toString joins messages with '; '", () => {
   const r = SchemaSet.create([unusedParameter()]);
   assert.ok(!r.ok);
   const messages = [...r.error].map((e) => e.message);
@@ -238,7 +239,7 @@ Deno.test("errors are iterable and toString joins messages with '; '", () => {
   assert.equal(r.error.toString(), messages.join("; "));
 });
 
-Deno.test("results are frozen and detached from the input array", () => {
+test("results are frozen and detached from the input array", () => {
   const input = [chopLog("First")];
   const ok = SchemaSet.create(input);
   assert.ok(ok.ok);

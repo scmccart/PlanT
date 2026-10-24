@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
 import { Cost } from "../../src/planner/cost.ts";
@@ -54,7 +55,7 @@ const firewoodPlan = () =>
 
 // --- PlanStep ---
 
-Deno.test("PlanStep.create round-trips all components", () => {
+test("PlanStep.create round-trips all components", () => {
   const step = chopLog("oak3");
   assert.equal(step.schemaName, "ChopLog");
   assert.deepEqual(step.arguments.map(String), ["oak3"]);
@@ -65,7 +66,7 @@ Deno.test("PlanStep.create round-trips all components", () => {
   assert.ok(step.cost.equals(cost(4)));
 });
 
-Deno.test("PlanStep.create rejects empty or whitespace names and defaults lists to empty", () => {
+test("PlanStep.create rejects empty or whitespace names and defaults lists to empty", () => {
   for (const schemaName of ["", "   "]) {
     const r = PlanStep.create({ schemaName, cost: cost(1) });
     assert.ok(!r.ok);
@@ -75,7 +76,7 @@ Deno.test("PlanStep.create rejects empty or whitespace names and defaults lists 
   assert.equal(bare.arguments.length + bare.preconditions.length, 0);
 });
 
-Deno.test("PlanStep copies and freezes its arrays", () => {
+test("PlanStep copies and freezes its arrays", () => {
   const pre = [mature("oak3")];
   const step = unwrap(PlanStep.create({ schemaName: "X", preconditions: pre, cost: cost(1) }));
   pre.push(hasAxe);
@@ -87,7 +88,7 @@ Deno.test("PlanStep copies and freezes its arrays", () => {
   assert.ok(Object.isFrozen(step.deleteList));
 });
 
-Deno.test("PlanStep equality is structural", () => {
+test("PlanStep equality is structural", () => {
   assert.ok(chopLog("oak3").equals(chopLog("oak3")));
   assert.ok(!chopLog("oak3").equals(chopLog("birch7")));
   const a = unwrap(PlanStep.create({ schemaName: "C", cost: cost(4) }));
@@ -106,7 +107,7 @@ Deno.test("PlanStep equality is structural", () => {
   assert.ok(!d.equals(e));
 });
 
-Deno.test("PlanStep toString renders reference notation", () => {
+test("PlanStep toString renders reference notation", () => {
   assert.equal(getAxe().toString(), "GetAxe");
   assert.equal(chopLog("oak3").toString(), "ChopLog(oak3)");
   const move = unwrap(PlanStep.create({
@@ -119,7 +120,7 @@ Deno.test("PlanStep toString renders reference notation", () => {
 
 // --- Plan ---
 
-Deno.test("Plan.create round-trips components, copies and freezes steps", () => {
+test("Plan.create round-trips components, copies and freezes steps", () => {
   const steps = [getAxe(), chopLog("oak3")];
   const goal = Goal.of([pattern("hasFirewood")]);
   const plan = Plan.create(steps, goal, cost(6));
@@ -131,12 +132,12 @@ Deno.test("Plan.create round-trips components, copies and freezes steps", () => 
   assert.ok(Object.isFrozen(plan.steps));
 });
 
-Deno.test("Plan.isEmpty", () => {
+test("Plan.isEmpty", () => {
   assert.ok(Plan.create([], Goal.of([pattern("a")]), Cost.ZERO).isEmpty);
   assert.ok(!firewoodPlan().isEmpty);
 });
 
-Deno.test("Plan equality is structural over steps, goal and cost", () => {
+test("Plan equality is structural over steps, goal and cost", () => {
   const goal = Goal.of([pattern("hasFirewood")]);
   const a = Plan.create([getAxe()], goal, cost(2));
   assert.ok(a.equals(Plan.create([getAxe()], goal, cost(2))));
@@ -145,7 +146,7 @@ Deno.test("Plan equality is structural over steps, goal and cost", () => {
   assert.ok(!a.equals(Plan.create([getAxe()], Goal.of([pattern("hasAxe")]), cost(2))));
 });
 
-Deno.test("Plan toString joins steps with arrows; empty plan has its marker", () => {
+test("Plan toString joins steps with arrows; empty plan has its marker", () => {
   assert.equal(firewoodPlan().toString(), "GetAxe → ChopLog(oak3) → MakeFirewood(oak3)");
   const single = Plan.create([getAxe()], Goal.of([pattern("hasAxe")]), cost(2));
   assert.equal(single.toString(), "GetAxe");
@@ -155,7 +156,7 @@ Deno.test("Plan toString joins steps with arrows; empty plan has its marker", ()
 
 // --- simulate ---
 
-Deno.test("simulate happy path: trace matches hand-computed transitions and satisfies goal", () => {
+test("simulate happy path: trace matches hand-computed transitions and satisfies goal", () => {
   const plan = firewoodPlan();
   const initial = initialState();
   const r = plan.simulate(initial);
@@ -172,7 +173,7 @@ Deno.test("simulate happy path: trace matches hand-computed transitions and sati
   assert.ok(plan.goal.isSatisfiedBy(trace.finalState) !== undefined);
 });
 
-Deno.test("simulate failure at step 0 reports missing fact and only the starting state", () => {
+test("simulate failure at step 0 reports missing fact and only the starting state", () => {
   const plan = firewoodPlan();
   const broken = initialState().remove(axeAvailable);
   const r = plan.simulate(broken);
@@ -185,7 +186,7 @@ Deno.test("simulate failure at step 0 reports missing fact and only the starting
   assert.ok(f.statesBeforeFailure[0].equals(broken));
 });
 
-Deno.test("simulate deeper failure reports the first failing step and partial prefix", () => {
+test("simulate deeper failure reports the first failing step and partial prefix", () => {
   const plan = firewoodPlan();
   const broken = initialState().remove(mature("oak3"));
   const r = plan.simulate(broken);
@@ -199,14 +200,14 @@ Deno.test("simulate deeper failure reports the first failing step and partial pr
   ));
 });
 
-Deno.test("simulate reports every missing precondition of the failing step", () => {
+test("simulate reports every missing precondition of the failing step", () => {
   const plan = Plan.create([chopLog("oak3")], Goal.of([pattern("log", c("oak3"))]), cost(4));
   const r = plan.simulate(State.empty());
   assert.ok(!r.ok);
   assert.equal(r.error.missingPreconditions.length, 2);
 });
 
-Deno.test("simulate and validate do not mutate inputs; repeated calls agree", () => {
+test("simulate and validate do not mutate inputs; repeated calls agree", () => {
   const plan = firewoodPlan();
   const initial = initialState();
   const first = plan.simulate(initial);
@@ -223,7 +224,7 @@ Deno.test("simulate and validate do not mutate inputs; repeated calls agree", ()
   assert.ok(Object.isFrozen(first.value.states));
 });
 
-Deno.test("simulate of an empty plan yields just the starting state", () => {
+test("simulate of an empty plan yields just the starting state", () => {
   const plan = Plan.create([], Goal.of([pattern("axeAvailable")]), Cost.ZERO);
   const initial = initialState();
   const r = plan.simulate(initial);
@@ -234,11 +235,11 @@ Deno.test("simulate of an empty plan yields just the starting state", () => {
 
 // --- validate ---
 
-Deno.test("validate against the original state is valid", () => {
+test("validate against the original state is valid", () => {
   assert.deepEqual(firewoodPlan().validate(initialState()), { kind: "valid" });
 });
 
-Deno.test("validate names the first failing step and missing condition", () => {
+test("validate names the first failing step and missing condition", () => {
   const v = firewoodPlan().validate(initialState().remove(mature("oak3")));
   assert.equal(v.kind, "preconditionsNotMet");
   assert.ok(v.kind === "preconditionsNotMet");
@@ -246,7 +247,7 @@ Deno.test("validate names the first failing step and missing condition", () => {
   assert.deepEqual(v.missing.map(String), [mature("oak3").toString()]);
 });
 
-Deno.test("validate reports a drifted goal-protected condition as goalNotSatisfied", () => {
+test("validate reports a drifted goal-protected condition as goalNotSatisfied", () => {
   const goal = Goal.of([pattern("hasFirewood"), pattern("dayIsSunny")]);
   const plan = Plan.create(
     [getAxe(), chopLog("oak3"), makeFirewood("oak3")],
@@ -260,7 +261,7 @@ Deno.test("validate reports a drifted goal-protected condition as goalNotSatisfi
   assert.ok(plan.simulate(drifted).ok);
 });
 
-Deno.test("validate reports every condition when each matches but the conjunction fails", () => {
+test("validate reports every condition when each matches but the conjunction fails", () => {
   const x = unwrap(Variable.create("x"));
   const state = State.fromFacts([mature("oak3"), felled("birch7")]);
   const goal = Goal.of([pattern("mature", x), pattern("felled", x)]);
@@ -270,7 +271,7 @@ Deno.test("validate reports every condition when each matches but the conjunctio
   assert.ok(v.missing.every((m, i) => m.equals(goal.conditions[i])));
 });
 
-Deno.test("validate of an empty plan is valid iff the goal holds", () => {
+test("validate of an empty plan is valid iff the goal holds", () => {
   const plan = Plan.create([], Goal.of([pattern("axeAvailable")]), Cost.ZERO);
   assert.deepEqual(plan.validate(initialState()), { kind: "valid" });
   const v = plan.validate(initialState().remove(axeAvailable));
@@ -278,13 +279,13 @@ Deno.test("validate of an empty plan is valid iff the goal holds", () => {
   assert.deepEqual(v.missing.map(String), [pattern("axeAvailable").toString()]);
 });
 
-Deno.test("validate and simulate agree on the invalid side", () => {
+test("validate and simulate agree on the invalid side", () => {
   const broken = initialState().remove(mature("oak3"));
   assert.notEqual(firewoodPlan().validate(broken).kind, "valid");
   assert.equal(firewoodPlan().simulate(broken).ok, false);
 });
 
-Deno.test("simulate reports multiple missing preconditions in declared order", () => {
+test("simulate reports multiple missing preconditions in declared order", () => {
   const step = unwrap(PlanStep.create({
     schemaName: "S",
     preconditions: [gfact("c"), gfact("a"), gfact("b")],

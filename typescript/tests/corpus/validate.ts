@@ -4,6 +4,7 @@
 //
 // Failures inside this module travel as `Result` values; the private `Step` helper threads them.
 
+import { readFileSync } from "node:fs";
 import { parse } from "node:path";
 import { Cost } from "../../src/planner/cost.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
@@ -57,7 +58,7 @@ const SCHEMA_ERROR_KINDS: ReadonlyArray<ExpectedSchemaErrorKind> = [
 export function loadScenarioFile(path: string): Result<Scenario, ScenarioLoadError> {
   let json: string;
   try {
-    json = Deno.readTextFileSync(path);
+    json = readFileSync(path, "utf8");
   } catch (e) {
     return err(new ScenarioLoadError(path, `the file could not be read: ${String(e)}`));
   }

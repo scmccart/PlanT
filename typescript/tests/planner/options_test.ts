@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PlannerOptions, type PlannerOptionsError } from "../../src/planner/options.ts";
 import { unsatisfiedConditionCount } from "../../src/planner/heuristics.ts";
@@ -11,7 +12,7 @@ function rejected(r: ReturnType<typeof PlannerOptions.create>): PlannerOptionsEr
   return r.error;
 }
 
-Deno.test("defaults", () => {
+test("defaults", () => {
   const d = PlannerOptions.DEFAULT;
   assert.equal(d.maxIterations, 20_000);
   assert.equal(d.timeoutMs, undefined);
@@ -23,7 +24,7 @@ Deno.test("defaults", () => {
   assert.equal(typeof d.clock(), "number");
 });
 
-Deno.test("create with no options equals the defaults", () => {
+test("create with no options equals the defaults", () => {
   const o = unwrap(PlannerOptions.create());
   assert.equal(o.maxIterations, 20_000);
   assert.equal(o.timeoutMs, undefined);
@@ -31,7 +32,7 @@ Deno.test("create with no options equals the defaults", () => {
   assert.equal(o.branchOverTiedConditions, false);
 });
 
-Deno.test("create applies supplied values", () => {
+test("create applies supplied values", () => {
   const signal = new AbortController().signal;
   const clock = () => 7;
   const heuristic = () => 0;
@@ -56,18 +57,18 @@ Deno.test("create applies supplied values", () => {
   assert.equal(o.signal, signal);
 });
 
-Deno.test("zero is a valid bound", () => {
+test("zero is a valid bound", () => {
   const o = unwrap(PlannerOptions.create({ maxIterations: 0, timeoutMs: 0, maxPlanLength: 0 }));
   assert.equal(o.maxIterations, 0);
   assert.equal(o.timeoutMs, 0);
   assert.equal(o.maxPlanLength, 0);
 });
 
-Deno.test("null maxIterations means unbounded", () => {
+test("null maxIterations means unbounded", () => {
   assert.equal(unwrap(PlannerOptions.create({ maxIterations: null })).maxIterations, undefined);
 });
 
-Deno.test("negative bounds are rejected as values", () => {
+test("negative bounds are rejected as values", () => {
   for (const option of ["maxIterations", "timeoutMs", "maxPlanLength"] as const) {
     for (const value of [-1, Number.NEGATIVE_INFINITY]) {
       const e = rejected(PlannerOptions.create({ [option]: value }));
@@ -78,7 +79,7 @@ Deno.test("negative bounds are rejected as values", () => {
   }
 });
 
-Deno.test("fractional and non-finite bounds are rejected as values", () => {
+test("fractional and non-finite bounds are rejected as values", () => {
   for (const option of ["maxIterations", "timeoutMs", "maxPlanLength"] as const) {
     for (const value of [1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       const e = rejected(PlannerOptions.create({ [option]: value }));
@@ -88,7 +89,7 @@ Deno.test("fractional and non-finite bounds are rejected as values", () => {
   }
 });
 
-Deno.test("options are frozen", () => {
+test("options are frozen", () => {
   assert.ok(Object.isFrozen(PlannerOptions.DEFAULT));
   assert.ok(Object.isFrozen(rejected(PlannerOptions.create({ maxIterations: -1 }))));
 });

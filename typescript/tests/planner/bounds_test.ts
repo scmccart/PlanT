@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
 import { Cost } from "../../src/planner/cost.ts";
@@ -60,7 +61,7 @@ function failure(outcome: PlanningOutcome): PlanningFailure {
 
 // --- timeout ---
 
-Deno.test("timeoutReached is driven by a test clock with no sleeping", () => {
+test("timeoutReached is driven by a test clock with no sleeping", () => {
   const clock = steppingClock();
   const f = failure(
     plan(
@@ -73,7 +74,7 @@ Deno.test("timeoutReached is driven by a test clock with no sleeping", () => {
   assert.equal(f.failureKind, "timeoutReached");
 });
 
-Deno.test("timeout trips after exactly the predicted number of expansions", () => {
+test("timeout trips after exactly the predicted number of expansions", () => {
   // One read establishes `start`; each iteration's timeout check reads one more, so iteration k
   // sees k ms and a 3 ms budget trips at k = 3, after exactly 2 expansions.
   const clock = steppingClock();
@@ -89,7 +90,7 @@ Deno.test("timeout trips after exactly the predicted number of expansions", () =
   assert.equal(f.diagnostics.nodesExpanded, 2);
 });
 
-Deno.test("the clock is read only at start and for diagnostics when no timeout is set", () => {
+test("the clock is read only at start and for diagnostics when no timeout is set", () => {
   const clock = steppingClock();
   const outcome = plan(firewoodState(), firewoodSchemas(), goal(), options({ clock: clock.now }));
   assert.equal(outcome.kind, "success");
@@ -109,7 +110,7 @@ Deno.test("the clock is read only at start and for diagnostics when no timeout i
   assert.equal(f.diagnostics.elapsedMs, 1);
 });
 
-Deno.test("a zero timeout trips before any expansion", () => {
+test("a zero timeout trips before any expansion", () => {
   const clock = steppingClock();
   const f = failure(
     plan(firewoodState(), firewoodSchemas(), goal(), options({ timeoutMs: 0, clock: clock.now })),
@@ -120,7 +121,7 @@ Deno.test("a zero timeout trips before any expansion", () => {
 
 // --- cancellation ---
 
-Deno.test("a pre-aborted signal reports cancelled with zero expansions", () => {
+test("a pre-aborted signal reports cancelled with zero expansions", () => {
   const controller = new AbortController();
   controller.abort();
   const f = failure(
@@ -131,7 +132,7 @@ Deno.test("a pre-aborted signal reports cancelled with zero expansions", () => {
   assert.equal(f.ungrounded, undefined);
 });
 
-Deno.test("cancellation outranks the iteration bound at the same checkpoint", () => {
+test("cancellation outranks the iteration bound at the same checkpoint", () => {
   const controller = new AbortController();
   controller.abort();
   const f = failure(
@@ -145,7 +146,7 @@ Deno.test("cancellation outranks the iteration bound at the same checkpoint", ()
   assert.equal(f.failureKind, "cancelled");
 });
 
-Deno.test("the iteration bound outranks the timeout at the same checkpoint", () => {
+test("the iteration bound outranks the timeout at the same checkpoint", () => {
   const f = failure(
     plan(
       State.empty(),
@@ -157,7 +158,7 @@ Deno.test("the iteration bound outranks the timeout at the same checkpoint", () 
   assert.equal(f.failureKind, "iterationLimitReached");
 });
 
-Deno.test("an abort during the search is observed at the next checkpoint; the reason is never read", () => {
+test("an abort during the search is observed at the next checkpoint; the reason is never read", () => {
   const controller = new AbortController();
   controller.abort();
   const signal = new AbortController().signal;
@@ -175,7 +176,7 @@ Deno.test("an abort during the search is observed at the next checkpoint; the re
 
 // --- maxPlanLength ---
 
-Deno.test("maxPlanLength prunes branches and sets the diagnostic flag", () => {
+test("maxPlanLength prunes branches and sets the diagnostic flag", () => {
   const f = failure(
     plan(firewoodState(), firewoodSchemas(), goal(), options({ maxPlanLength: 1 })),
   );
@@ -183,13 +184,13 @@ Deno.test("maxPlanLength prunes branches and sets the diagnostic flag", () => {
   assert.equal(f.diagnostics.planLengthBoundPruned, true);
 });
 
-Deno.test("a plan of exactly maxPlanLength is legal", () => {
+test("a plan of exactly maxPlanLength is legal", () => {
   const outcome = plan(firewoodState(), firewoodSchemas(), goal(), options({ maxPlanLength: 3 }));
   assert.equal(outcome.kind, "success");
   if (outcome.kind === "success") assert.equal(outcome.plan.steps.length, 3);
 });
 
-Deno.test("maxPlanLength 0 prunes every regress", () => {
+test("maxPlanLength 0 prunes every regress", () => {
   const f = failure(
     plan(firewoodState(), firewoodSchemas(), goal(), options({ maxPlanLength: 0 })),
   );
@@ -197,14 +198,14 @@ Deno.test("maxPlanLength 0 prunes every regress", () => {
   assert.equal(f.diagnostics.planLengthBoundPruned, true);
 });
 
-Deno.test("the flag stays false when no cap is in play", () => {
+test("the flag stays false when no cap is in play", () => {
   const f = failure(
     plan(firewoodState(), firewoodSchemas(), Goal.of([fact("hasCabin")]), options({})),
   );
   assert.equal(f.diagnostics.planLengthBoundPruned, false);
 });
 
-Deno.test("the fuzz-boundary domain finds S0(b), S3, S2 within maxPlanLength 6", () => {
+test("the fuzz-boundary domain finds S0(b), S3, S2 within maxPlanLength 6", () => {
   // S0's unconstrained parameter lets the search spawn fresh instances without end, so the cap
   // is what keeps this domain bounded (corpus/Domains/selection-loses-order-independent-plan).
   const schemas = unwrap(SchemaSet.create([
@@ -238,7 +239,7 @@ Deno.test("the fuzz-boundary domain finds S0(b), S3, S2 within maxPlanLength 6",
 
 // --- diagnostics ---
 
-Deno.test("closestGoalSet tracks the best node (lower h, ties by lower f) in canonical order", () => {
+test("closestGoalSet tracks the best node (lower h, ties by lower f) in canonical order", () => {
   // Reaching `{mature, axeAvailable}` drops h to 0 for the first time, so it is the best node.
   const f = failure(
     plan(firewoodState(), firewoodSchemas(), goal(), options({ maxIterations: 4 })),
@@ -251,7 +252,7 @@ Deno.test("closestGoalSet tracks the best node (lower h, ties by lower f) in can
   assert.equal(f.diagnostics.closestPartialPlanLength, 3);
 });
 
-Deno.test("a bound tripped immediately reports the goal in canonical order for both permutations", () => {
+test("a bound tripped immediately reports the goal in canonical order for both permutations", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7"))];
   const sets = [conditions, [...conditions].reverse()].map((order) =>
     failure(
@@ -262,7 +263,7 @@ Deno.test("a bound tripped immediately reports the goal in canonical order for b
   assert.deepEqual(sets[0], ["felled(tree7)", "hasFirewood"]);
 });
 
-Deno.test("each failure kind carries diagnostics", () => {
+test("each failure kind carries diagnostics", () => {
   const controller = new AbortController();
   controller.abort();
   const results: [string, PlanningFailure][] = [
@@ -298,7 +299,7 @@ Deno.test("each failure kind carries diagnostics", () => {
 
 // --- elapsed saturation ---
 
-Deno.test("elapsedMs saturates at zero for a decreasing or NaN clock", () => {
+test("elapsedMs saturates at zero for a decreasing or NaN clock", () => {
   let tick = 100;
   const decreasing = failure(
     plan(
@@ -324,7 +325,7 @@ Deno.test("elapsedMs saturates at zero for a decreasing or NaN clock", () => {
   assert.equal(success.diagnostics.elapsedMs, 0);
 });
 
-Deno.test("a NaN clock reads as zero elapsed against the timeout", () => {
+test("a NaN clock reads as zero elapsed against the timeout", () => {
   const outcome = plan(
     firewoodState(),
     firewoodSchemas(),
@@ -345,7 +346,7 @@ const capDomain = () =>
     schema("Make1", { add: [fact("m1")] }),
   ]));
 
-Deno.test("the flag stays true on a success after an earlier cap prune", () => {
+test("the flag stays true on a success after an earlier cap prune", () => {
   const outcome = plan(
     State.empty(),
     capDomain(),
@@ -358,7 +359,7 @@ Deno.test("the flag stays true on a success after an earlier cap prune", () => {
   assert.equal(outcome.diagnostics.planLengthBoundPruned, true);
 });
 
-Deno.test("the flag stays true on iterationLimitReached after a cap prune", () => {
+test("the flag stays true on iterationLimitReached after a cap prune", () => {
   const f = failure(
     plan(
       State.empty(),
@@ -371,7 +372,7 @@ Deno.test("the flag stays true on iterationLimitReached after a cap prune", () =
   assert.equal(f.diagnostics.planLengthBoundPruned, true);
 });
 
-Deno.test("the flag stays true on ungroundPlanStep after a cap prune", () => {
+test("the flag stays true on ungroundPlanStep after a cap prune", () => {
   const schemas = unwrap(SchemaSet.create([
     schema("Explore", {
       params: [v("to")],
@@ -397,7 +398,7 @@ Deno.test("the flag stays true on ungroundPlanStep after a cap prune", () => {
   assert.equal(f.diagnostics.planLengthBoundPruned, true);
 });
 
-Deno.test("a branch rejected by a nogood does not set the flag", () => {
+test("a branch rejected by a nogood does not set the flag", () => {
   // corpus/Soundness/nogood-violated-by-regress-binding: the Prep regress is violated by its
   // binding, so it is rejected before the plan-length check ever sees it.
   const schemas = unwrap(SchemaSet.create([
@@ -435,7 +436,7 @@ function tieBreakDomain(costA: number, costB: number) {
   return f.diagnostics.closestGoalSet.map(String);
 }
 
-Deno.test("when h ties, the node with lower f becomes the closest", () => {
+test("when h ties, the node with lower f becomes the closest", () => {
   assert.deepEqual(tieBreakDomain(4, 1), ["q2"]); // B pushed second but f=2 beats A's f=5
   assert.deepEqual(tieBreakDomain(1, 4), ["q1"]); // A pushed first and keeps it: f ties are not replaced
 });

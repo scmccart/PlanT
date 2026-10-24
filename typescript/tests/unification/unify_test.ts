@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Fact } from "../../src/unification/fact.ts";
 import { bind, Substitution } from "../../src/unification/substitution.ts";
@@ -39,23 +40,23 @@ function bindings(theta: Substitution | undefined): string[][] | undefined {
   return theta && [...theta.entries()].map(([k, t]) => [k.toString(), t.toString()]).sort();
 }
 
-Deno.test("worked example: identical constants succeed with no bindings", () => {
+test("worked example: identical constants succeed with no bindings", () => {
   assert.deepEqual(bindings(checkedTerms(oak3, oak3, E)), []);
 });
 
-Deno.test("worked example: distinct constants fail", () => {
+test("worked example: distinct constants fail", () => {
   assert.equal(checkedTerms(oak3, birch7, E), undefined);
 });
 
-Deno.test("worked example: variable against constant binds the variable", () => {
+test("worked example: variable against constant binds the variable", () => {
   assert.deepEqual(bindings(checkedTerms(tree, oak3, E)), [["?tree", "oak3"]]);
 });
 
-Deno.test("worked example: two variables bind left to right", () => {
+test("worked example: two variables bind left to right", () => {
   assert.deepEqual(bindings(checkedTerms(x, y, E)), [["?x", "?y"]]);
 });
 
-Deno.test("worked example: occurs-check row is unrepresentable (Fact is not a Term)", () => {
+test("worked example: occurs-check row is unrepresentable (Fact is not a Term)", () => {
   // Compile-time proof only; never invoked.
   const _rejected = () =>
     // @ts-expect-error a Fact cannot be passed where a Term is required
@@ -63,61 +64,61 @@ Deno.test("worked example: occurs-check row is unrepresentable (Fact is not a Te
   assert.equal(typeof _rejected, "function");
 });
 
-Deno.test("worked example: mature(?tree) unifies with mature(oak3)", () => {
+test("worked example: mature(?tree) unifies with mature(oak3)", () => {
   const r = checkedFacts(fact("mature", tree), fact("mature", oak3), E);
   assert.deepEqual(bindings(r), [["?tree", "oak3"]]);
 });
 
-Deno.test("worked example: mismatched functors fail", () => {
+test("worked example: mismatched functors fail", () => {
   assert.equal(checkedFacts(fact("mature", tree), fact("sapling", oak3), E), undefined);
 });
 
-Deno.test("worked example: at(?x, ?x) against at(axe1, shed) fails", () => {
+test("worked example: at(?x, ?x) against at(axe1, shed) fails", () => {
   assert.equal(checkedFacts(fact("at", x, x), fact("at", axe1, shed), E), undefined);
 });
 
-Deno.test("worked example: holds(?who, ?item) binds both variables", () => {
+test("worked example: holds(?who, ?item) binds both variables", () => {
   const r = checkedFacts(fact("holds", who, item), fact("holds", agent, axe1), E);
   assert.deepEqual(bindings(r), [["?item", "axe1"], ["?who", "agent"]]);
 });
 
 // Silent-wrong-answer suite: one named test per failure mode
 
-Deno.test("substitution threading: at(?x, ?x) vs at(axe1, shed) fails", () => {
+test("substitution threading: at(?x, ?x) vs at(axe1, shed) fails", () => {
   assert.equal(checkedFacts(fact("at", x, x), fact("at", axe1, shed), E), undefined);
 });
 
-Deno.test("substitution threading: at(?x, ?x) vs at(axe1, axe1) binds once", () => {
+test("substitution threading: at(?x, ?x) vs at(axe1, axe1) binds once", () => {
   const r = checkedFacts(fact("at", x, x), fact("at", axe1, axe1), E);
   assert.ok(r?.equals(bind(E, x, axe1)));
   assert.equal(r?.size, 1);
 });
 
-Deno.test("over-commitment: p(?x, ?y) vs p(?y, ?z) binds variable to variable", () => {
+test("over-commitment: p(?x, ?y) vs p(?y, ?z) binds variable to variable", () => {
   const r = checkedFacts(fact("p", x, y), fact("p", y, z), E);
   assert.ok(r?.equals(bind(bind(E, x, y), y, z)));
   assert.equal(r?.get(x), y);
   assert.ok(r?.get(x) instanceof Variable);
 });
 
-Deno.test("chain walking: ?x -> ?y -> oak3 unifies ?x with oak3 unchanged", () => {
+test("chain walking: ?x -> ?y -> oak3 unifies ?x with oak3 unchanged", () => {
   const theta = bind(bind(E, x, y), y, oak3);
   const r = checkedTerms(x, oak3, theta);
   assert.ok(r?.equals(theta));
 });
 
-Deno.test("chain walking: a mismatch at the end of the chain still fails", () => {
+test("chain walking: a mismatch at the end of the chain still fails", () => {
   const theta = bind(bind(E, x, y), y, oak3);
   assert.equal(checkedTerms(x, birch7, theta), undefined);
 });
 
-Deno.test("extension respected: an incoming binding is not overridden", () => {
+test("extension respected: an incoming binding is not overridden", () => {
   const theta = bind(E, tree, oak3);
   assert.equal(checkedFacts(fact("mature", tree), fact("mature", birch7), theta), undefined);
   assert.equal(theta.size, 1);
 });
 
-Deno.test("extension respected: the incoming substitution is extended, not mutated", () => {
+test("extension respected: the incoming substitution is extended, not mutated", () => {
   const theta = bind(E, tree, oak3);
   const r = checkedFacts(fact("holds", who, tree), fact("holds", agent, oak3), theta);
   assert.ok(r?.equals(bind(bind(E, tree, oak3), who, agent)));
@@ -125,7 +126,7 @@ Deno.test("extension respected: the incoming substitution is extended, not mutat
   assert.equal(theta.get(who), undefined);
 });
 
-Deno.test("variable cycle: ?x~?y then ?y~?x terminates without a self-loop", () => {
+test("variable cycle: ?x~?y then ?y~?x terminates without a self-loop", () => {
   const first = checkedTerms(x, y, E);
   assert.ok(first);
   const second = checkedTerms(y, x, first);
@@ -134,18 +135,18 @@ Deno.test("variable cycle: ?x~?y then ?y~?x terminates without a self-loop", () 
   assert.ok(equalTerms(second!.walk(x), second!.walk(y)));
 });
 
-Deno.test("same variable on both sides binds nothing", () => {
+test("same variable on both sides binds nothing", () => {
   const r = checkedTerms(x, x, E);
   assert.equal(r?.size, 0);
 });
 
 // Additional failure cases
 
-Deno.test("facts with different arity fail", () => {
+test("facts with different arity fail", () => {
   assert.equal(checkedFacts(fact("at", agent), fact("at", agent, shed), E), undefined);
 });
 
-Deno.test("cross-type constants never unify", () => {
+test("cross-type constants never unify", () => {
   const one = Constant.long(1n);
   const oneD = unwrap(Constant.double(1));
   const oneS = str("1");
@@ -154,12 +155,12 @@ Deno.test("cross-type constants never unify", () => {
   assert.equal(checkedTerms(oneD, oneS, E), undefined);
 });
 
-Deno.test("negative and positive zero doubles unify with no binding", () => {
+test("negative and positive zero doubles unify with no binding", () => {
   const r = checkedTerms(unwrap(Constant.double(-0)), unwrap(Constant.double(0)), E);
   assert.equal(r?.size, 0);
 });
 
-Deno.test("identical ground facts succeed with no new bindings", () => {
+test("identical ground facts succeed with no new bindings", () => {
   const r = checkedFacts(fact("mature", oak3), fact("mature", oak3), E);
   assert.equal(r?.size, 0);
 });

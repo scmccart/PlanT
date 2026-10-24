@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Fact, factKeyOf, GroundFact } from "../../src/unification/fact.ts";
 import { Constant, type Term } from "../../src/unification/term.ts";
@@ -6,7 +7,7 @@ import { fact, unwrap, v } from "../helpers.ts";
 const str = (s: string) => unwrap(Constant.string(s));
 const ground = (f: string, ...args: Constant[]) => unwrap(GroundFact.create(f, args));
 
-Deno.test("Fact.create rejects empty and blank functors", () => {
+test("Fact.create rejects empty and blank functors", () => {
   for (const bad of ["", "  ", "\u0085", "\t\n"]) {
     const r = Fact.create(bad, []);
     assert.ok(!r.ok);
@@ -17,7 +18,7 @@ Deno.test("Fact.create rejects empty and blank functors", () => {
   }
 });
 
-Deno.test("Fact exposes functor, args, arity and caches groundness", () => {
+test("Fact exposes functor, args, arity and caches groundness", () => {
   const f = fact("mature", v("tree"));
   assert.equal(f.functor, "mature");
   assert.equal(f.arity, 1);
@@ -29,7 +30,7 @@ Deno.test("Fact exposes functor, args, arity and caches groundness", () => {
   assert.equal(fact("axeAvailable").arity, 0);
 });
 
-Deno.test("held arrays are copied and frozen", () => {
+test("held arrays are copied and frozen", () => {
   const input: Term[] = [str("a")];
   const f = fact("p", ...input);
   const f2 = unwrap(Fact.create("p", input));
@@ -45,7 +46,7 @@ Deno.test("held arrays are copied and frozen", () => {
   assert.ok(Object.isFrozen(g.args));
 });
 
-Deno.test("toGround and toFact round-trip", () => {
+test("toGround and toFact round-trip", () => {
   const f = fact("at", str("oak3"), Constant.long(4n));
   const g = f.toGround();
   assert.ok(g !== undefined);
@@ -60,7 +61,7 @@ Deno.test("toGround and toFact round-trip", () => {
   assert.ok(Object.isFrozen(g.toFact()));
 });
 
-Deno.test("equality is structural across both classes in both directions", () => {
+test("equality is structural across both classes in both directions", () => {
   const f = fact("at", str("oak3"), Constant.long(4n));
   const g = ground("at", str("oak3"), Constant.long(4n));
   assert.ok(f.equals(g));
@@ -77,7 +78,7 @@ Deno.test("equality is structural across both classes in both directions", () =>
   assert.ok(!fact("p", str("true")).equals(fact("p", Constant.bool(true))));
 });
 
-Deno.test("keys agree for twins and distinguish distinct facts", () => {
+test("keys agree for twins and distinguish distinct facts", () => {
   const f = fact("at", str("oak3"), Constant.long(4n));
   const g = ground("at", str("oak3"), Constant.long(4n));
   assert.equal(factKeyOf(f), factKeyOf(g));
@@ -92,7 +93,7 @@ Deno.test("keys agree for twins and distinguish distinct facts", () => {
   assert.notEqual(factKeyOf(fact("a")), factKeyOf(fact("a", str("a"))));
 });
 
-Deno.test("toString renders mature(?tree) and bare zero-arity functors", () => {
+test("toString renders mature(?tree) and bare zero-arity functors", () => {
   assert.equal(fact("mature", v("tree")).toString(), "mature(?tree)");
   assert.equal(fact("axeAvailable").toString(), "axeAvailable");
   assert.equal(ground("axeAvailable").toString(), "axeAvailable");

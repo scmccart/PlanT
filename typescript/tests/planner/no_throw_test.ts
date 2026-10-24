@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { State } from "../../src/fact_store/state.ts";
@@ -116,11 +117,11 @@ function run(testCase: Case): "success" | "ungroundPlanStep" | "other" {
   return "success";
 }
 
-Deno.test("property: plan, simulate, and validate never throw on generated domains", () => {
+test("property: plan, simulate, and validate never throw on generated domains", () => {
   fc.assert(fc.property(caseArb, (testCase) => void run(testCase)), { numRuns: 500 });
 });
 
-Deno.test("the generator reaches success, ungrounded, and other outcomes", () => {
+test("the generator reaches success, ungrounded, and other outcomes", () => {
   const counts = { success: 0, ungroundPlanStep: 0, other: 0 };
   for (const testCase of fc.sample(caseArb, { numRuns: 500, seed: 1 })) counts[run(testCase)]++;
   assert.ok(counts.success > 0, JSON.stringify(counts));

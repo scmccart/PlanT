@@ -2,6 +2,7 @@
 // tests. A check returns `undefined` on success or a failure message; every load failure is a
 // failure message too, never a skip. Mirrors the Rust `corpus_runner.rs`.
 
+import { readdirSync, realpathSync, statSync } from "node:fs";
 import { relative } from "node:path";
 import { State } from "../../src/fact_store/mod.ts";
 import {
@@ -42,12 +43,18 @@ export function collectScenarioFiles(root: string): ScenarioFile[] {
   const files: ScenarioFile[] = [];
   const visited = new Set<string>();
   const walk = (dir: string) => {
-    const real = Deno.realPathSync(dir);
+    const real = realpathSync(dir);
     if (visited.has(real)) return; // a symlink cycle: this directory was already walked
     visited.add(real);
-    for (const entry of Deno.readDirSync(dir)) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = `${dir}/${entry.name}`;
-      switch (classifyEntry(entry, (p) => Deno.statSync(p), path)) {
+      switch (
+        classifyEntry(
+          { name: entry.name, isDirectory: entry.isDirectory(), isSymlink: entry.isSymbolicLink() },
+          (p) => ({ isDirectory: statSync(p).isDirectory() }),
+          path,
+        )
+      ) {
         case "directory":
           walk(path);
           break;

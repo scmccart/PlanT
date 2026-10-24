@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compareCodePoints, renderDouble } from "../../src/unification/render.ts";
 
@@ -54,13 +55,13 @@ const cases: ReadonlyArray<readonly [number, string]> = [
   [1.5, "1.5"],
 ];
 
-Deno.test("renderDouble matches the .NET rendering table", () => {
+test("renderDouble matches the .NET rendering table", () => {
   for (const [value, expected] of cases) {
     assert.equal(renderDouble(value), expected, `renderDouble(${value})`);
   }
 });
 
-Deno.test("renderDouble keeps round-tripping digits at the 2^-25 and 2^-958 residuals", () => {
+test("renderDouble keeps round-tripping digits at the 2^-25 and 2^-958 residuals", () => {
   for (const exponent of [-25, -958]) {
     const value = 2 ** exponent;
     const rendered = renderDouble(value);
@@ -69,7 +70,7 @@ Deno.test("renderDouble keeps round-tripping digits at the 2^-25 and 2^-958 resi
   }
 });
 
-Deno.test("compareCodePoints orders by scalar value, opposite to < for astral vs BMP", () => {
+test("compareCodePoints orders by scalar value, opposite to < for astral vs BMP", () => {
   const astral = "\u{1F600}"; // surrogate pair 0xD83D 0xDE00
   const bmp = "～"; // above surrogates, below astral in scalar order
   assert.ok(astral < bmp, "UTF-16 unit order puts astral first");
@@ -77,7 +78,7 @@ Deno.test("compareCodePoints orders by scalar value, opposite to < for astral vs
   assert.ok(compareCodePoints(bmp, astral) < 0);
 });
 
-Deno.test("compareCodePoints handles equality, prefixes and ASCII", () => {
+test("compareCodePoints handles equality, prefixes and ASCII", () => {
   assert.equal(compareCodePoints("abc", "abc"), 0);
   assert.ok(compareCodePoints("ab", "abc") < 0);
   assert.ok(compareCodePoints("abc", "ab") > 0);

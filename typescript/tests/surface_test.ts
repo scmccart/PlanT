@@ -1,7 +1,7 @@
 // Public-surface audit for epic 17 (docs/designs/17-typescript-port-design.md, "Key Types and
 // Interfaces"): the three namespaces export exactly the design's runtime values, and every public
 // class freezes its instances. Types and interfaces have no runtime presence, so only values are
-// listed; the type-only exports (Result, Term, CandidateOrdering, ...) are checked by `deno check`.
+// listed; the type-only exports (Result, Term, CandidateOrdering, ...) are checked by `tsc` (`npm run check`).
 //
 // Parity with the Rust crates' lib.rs exports, with every allowed divergence cited:
 //
@@ -55,6 +55,7 @@
 //                                      PlannerOptionsInit, TermErrorKind,
 //                                      Ok, Err
 
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as root from "../src/mod.ts";
 import type { Result } from "../src/unification/result.ts";
@@ -65,11 +66,11 @@ function sorted(names: string[]): string[] {
   return [...names].sort();
 }
 
-Deno.test("the package root exports exactly the three layer namespaces", () => {
+test("the package root exports exactly the three layer namespaces", () => {
   assert.deepEqual(sorted(Object.keys(root)), ["factStore", "planner", "unification"]);
 });
 
-Deno.test("unification exports exactly the design's runtime values", () => {
+test("unification exports exactly the design's runtime values", () => {
   assert.deepEqual(
     sorted(Object.keys(unification)),
     sorted([
@@ -97,11 +98,11 @@ Deno.test("unification exports exactly the design's runtime values", () => {
   );
 });
 
-Deno.test("factStore exports exactly the design's runtime values", () => {
+test("factStore exports exactly the design's runtime values", () => {
   assert.deepEqual(sorted(Object.keys(factStore)), ["QueryMatch", "State"]);
 });
 
-Deno.test("planner exports exactly the design's runtime values", () => {
+test("planner exports exactly the design's runtime values", () => {
   assert.deepEqual(
     sorted(Object.keys(planner)),
     sorted([
@@ -135,7 +136,7 @@ function must<T, E>(result: Result<T, E>): T {
   return result.value;
 }
 
-Deno.test("every public class freezes its instances (and the arrays they hold)", () => {
+test("every public class freezes its instances (and the arrays they hold)", () => {
   const { Constant, Fact, GroundFact, Renaming, Variable, unifyTerms } = unification;
   const { Cost, Goal, OperatorSchema, SchemaSet } = planner;
 

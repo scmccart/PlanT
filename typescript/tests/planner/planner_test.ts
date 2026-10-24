@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
 import { Cost } from "../../src/planner/cost.ts";
@@ -93,7 +94,7 @@ function woodcutterState(): State {
   return State.fromFacts(facts);
 }
 
-Deno.test("firewood worked trace yields the exact plan at cost 7 in 6 expansions", () => {
+test("firewood worked trace yields the exact plan at cost 7 in 6 expansions", () => {
   const result = success(
     plan(
       firewoodState(),
@@ -124,19 +125,19 @@ Deno.test("firewood worked trace yields the exact plan at cost 7 in 6 expansions
   assert.ok(result.plan.simulate(firewoodState()).ok);
 });
 
-Deno.test("the plan's goal is the goal that was asked for", () => {
+test("the plan's goal is the goal that was asked for", () => {
   const goal = firewoodGoal();
   assert.ok(success(plan(firewoodState(), firewoodSchemas(), goal)).plan.goal.equals(goal));
 });
 
-Deno.test("an empty goal returns the empty plan at cost 0 with zero expansions", () => {
+test("an empty goal returns the empty plan at cost 0 with zero expansions", () => {
   const result = success(plan(State.empty(), schemaSet(), Goal.of([])));
   assert.ok(result.plan.isEmpty);
   assert.equal(result.plan.totalCost.value, 0);
   assert.equal(result.diagnostics.nodesExpanded, 0);
 });
 
-Deno.test("a goal already satisfied returns the empty plan with zero expansions", () => {
+test("a goal already satisfied returns the empty plan with zero expansions", () => {
   const result = success(
     plan(State.fromFacts([gfact("hasFirewood")]), schemaSet(), firewoodGoal()),
   );
@@ -146,13 +147,13 @@ Deno.test("a goal already satisfied returns the empty plan with zero expansions"
   assert.equal(result.diagnostics.closestGoalSet.length, 0);
 });
 
-Deno.test("a goal satisfied under bindings is also on the fast path", () => {
+test("a goal satisfied under bindings is also on the fast path", () => {
   const state = State.fromFacts([gfact("mature", "oak3")]);
   const result = success(plan(state, firewoodSchemas(), Goal.of([fact("mature", v("t"))])));
   assert.equal(result.diagnostics.nodesExpanded, 0);
 });
 
-Deno.test("identical inputs produce identical plans and node counts twice", () => {
+test("identical inputs produce identical plans and node counts twice", () => {
   const run = () => success(plan(firewoodState(), firewoodSchemas(), firewoodGoal()));
   const first = run();
   const second = run();
@@ -160,7 +161,7 @@ Deno.test("identical inputs produce identical plans and node counts twice", () =
   assert.equal(first.diagnostics.nodesExpanded, second.diagnostics.nodesExpanded);
 });
 
-Deno.test("plan steps carry the ground bindings the search chose", () => {
+test("plan steps carry the ground bindings the search chose", () => {
   const result = success(
     plan(firewoodState(), firewoodSchemas(), Goal.of([fact("log", v("any"))])),
   );
@@ -169,7 +170,7 @@ Deno.test("plan steps carry the ground bindings the search chose", () => {
   assert.ok([c("oak3"), c("birch7")].some((t) => t.equals(chop.arguments[0])));
 });
 
-Deno.test("a clobbering branch is pruned in favor of the non-clobbering operator", () => {
+test("a clobbering branch is pruned in favor of the non-clobbering operator", () => {
   const schemas = schemaSet(
     { name: "MakeUnsafe", add: [fact("safe")], del: [fact("mature", c("oak3"))] },
     { name: "MakeSafe", add: [fact("safe")] },
@@ -181,19 +182,19 @@ Deno.test("a clobbering branch is pruned in favor of the non-clobbering operator
 
 // --- failures ---
 
-Deno.test("an unsatisfiable goal with no schemas exhausts the search", () => {
+test("an unsatisfiable goal with no schemas exhausts the search", () => {
   const f = failure(plan(State.empty(), schemaSet(), firewoodGoal()));
   assert.equal(f.failureKind, "searchExhausted");
   assert.equal(f.ungrounded, undefined);
 });
 
-Deno.test("a goal with no applicable schema exhausts the search without a length-cap flag", () => {
+test("a goal with no applicable schema exhausts the search without a length-cap flag", () => {
   const f = failure(plan(firewoodState(), firewoodSchemas(), Goal.of([fact("hasWings")])));
   assert.equal(f.failureKind, "searchExhausted");
   assert.equal(f.diagnostics.planLengthBoundPruned, false);
 });
 
-Deno.test("a tiny iteration limit reaches the iteration limit with diagnostics", () => {
+test("a tiny iteration limit reaches the iteration limit with diagnostics", () => {
   const f = failure(
     plan(State.empty(), firewoodSchemas(), firewoodGoal(), options({ maxIterations: 1 })),
   );
@@ -202,7 +203,7 @@ Deno.test("a tiny iteration limit reaches the iteration limit with diagnostics",
   assert.ok(f.diagnostics.closestGoalSet.length > 0);
 });
 
-Deno.test("maxIterations 0 fails before any expansion; a null bound searches to exhaustion", () => {
+test("maxIterations 0 fails before any expansion; a null bound searches to exhaustion", () => {
   const zero = failure(
     plan(firewoodState(), firewoodSchemas(), firewoodGoal(), options({ maxIterations: 0 })),
   );
@@ -235,7 +236,7 @@ const visitKnown: SchemaSpec = {
   cost: 5,
 };
 
-Deno.test("an unpinned existential goal fails with ungroundPlanStep naming schema and parameter", () => {
+test("an unpinned existential goal fails with ungroundPlanStep naming schema and parameter", () => {
   const f = failure(
     plan(
       State.fromFacts([gfact("hasMap")]),
@@ -251,7 +252,7 @@ Deno.test("an unpinned existential goal fails with ungroundPlanStep naming schem
   assert.equal(f.diagnostics.closestPartialPlanLength, 1);
 });
 
-Deno.test("a cheaper unground solution is skipped for a later groundable one", () => {
+test("a cheaper unground solution is skipped for a later groundable one", () => {
   const state = State.fromFacts([gfact("hasMap"), gfact("known", "a")]);
   const result = success(
     plan(state, schemaSet(explore, visitKnown), Goal.of([fact("visited", v("s"))])),
@@ -261,7 +262,7 @@ Deno.test("a cheaper unground solution is skipped for a later groundable one", (
   assert.equal(result.plan.totalCost.value, 5);
 });
 
-Deno.test("a bound tripped after a skipped unground solution carries no payload", () => {
+test("a bound tripped after a skipped unground solution carries no payload", () => {
   const state = State.fromFacts([gfact("hasMap"), gfact("known", "a")]);
   // Expansions: the root, Explore's child, then Explore's unground solution (skipped).
   const f = failure(
@@ -279,7 +280,7 @@ Deno.test("a bound tripped after a skipped unground solution carries no payload"
 
 // --- Epic 14: step reuse (ADR-0008) ---
 
-Deno.test("one chop serves two goal conditions, for both goal orders, in 7 expansions", () => {
+test("one chop serves two goal conditions, for both goal orders, in 7 expansions", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7"))];
   const results = [conditions, [...conditions].reverse()].map((order) =>
     success(plan(woodcutterState(), firewoodSchemas(), Goal.of(order)))
@@ -297,7 +298,7 @@ Deno.test("one chop serves two goal conditions, for both goal orders, in 7 expan
   );
 });
 
-Deno.test("a reused step is charged once", () => {
+test("a reused step is charged once", () => {
   const goal = Goal.of([fact("felled", c("tree1")), fact("felled", c("tree2"))]);
   const result = success(plan(woodcutterState(), firewoodSchemas(), goal));
   assert.equal(result.plan.steps.length, 3);
@@ -308,7 +309,7 @@ Deno.test("a reused step is charged once", () => {
   assert.deepEqual(chopped, ["tree1", "tree2"]);
 });
 
-Deno.test("a forced binding does not destroy the only plan (Make(?y) counterexample)", () => {
+test("a forced binding does not destroy the only plan (Make(?y) counterexample)", () => {
   const make: SchemaSpec = {
     name: "Make",
     parameters: [v("y")],
@@ -323,7 +324,7 @@ Deno.test("a forced binding does not destroy the only plan (Make(?y) counterexam
   assert.deepEqual(result.plan.steps[0].arguments, [c("b")]);
 });
 
-Deno.test("the free match does not suppress the binding fork (Act(?y) counterexample)", () => {
+test("the free match does not suppress the binding fork (Act(?y) counterexample)", () => {
   const act: SchemaSpec = {
     name: "Act",
     parameters: [v("y")],
@@ -336,7 +337,7 @@ Deno.test("the free match does not suppress the binding fork (Act(?y) counterexa
   assert.deepEqual(result.plan.steps[0].arguments, [c("a")]);
 });
 
-Deno.test("an instance that re-adds what it deletes is not pruned", () => {
+test("an instance that re-adds what it deletes is not pruned", () => {
   const refresh: SchemaSpec = {
     name: "Refresh",
     parameters: [v("x")],
@@ -376,21 +377,21 @@ const makeSpec: SchemaSpec = {
   add: [fact("p", v("y")), fact("q", v("y"))],
 };
 
-Deno.test("a free discharge produces one branch, not two", () => {
+test("a free discharge produces one branch, not two", () => {
   const selected = fact("q", c("a"));
   const branches = discharges(makeSpec, [selected, fact("p", c("a"))], selected);
   assert.equal(branches.length, 1);
   assert.deepEqual(branches[0].discharged, [0]);
 });
 
-Deno.test("a binding-introducing discharge keeps the not-discharged branch", () => {
+test("a binding-introducing discharge keeps the not-discharged branch", () => {
   const selected = fact("q", c("a"));
   const branches = discharges(makeSpec, [fact("p", v("x")), selected], selected);
   assert.equal(branches.length, 2);
   assert.deepEqual(branches.map((b) => b.discharged.length).sort(), [0, 1]);
 });
 
-Deno.test("a binding match survives beside a free match for the same condition", () => {
+test("a binding match survives beside a free match for the same condition", () => {
   const act: SchemaSpec = {
     name: "Act",
     parameters: [v("y")],
@@ -405,7 +406,7 @@ Deno.test("a binding match survives beside a free match for the same condition",
   assert.ok(branches[0].theta.size < branches[1].theta.size);
 });
 
-Deno.test("a condition matching two binding effects forks once per effect plus not-discharged", () => {
+test("a condition matching two binding effects forks once per effect plus not-discharged", () => {
   const twoBinders: SchemaSpec = {
     name: "ActTwoBinders",
     parameters: [v("y"), v("z")],
@@ -418,7 +419,7 @@ Deno.test("a condition matching two binding effects forks once per effect plus n
   assert.equal(branches.filter((b) => b.discharged.length === 0).length, 1);
 });
 
-Deno.test("branches from different effects with the same substitution collapse", () => {
+test("branches from different effects with the same substitution collapse", () => {
   const dup: SchemaSpec = {
     name: "DupProbe",
     parameters: [v("y")],
@@ -439,27 +440,27 @@ Deno.test("branches from different effects with the same substitution collapse",
 
 // --- condition selection ---
 
-Deno.test("default selection picks the consumer regardless of goal order", () => {
+test("default selection picks the consumer regardless of goal order", () => {
   const tables = buildSelectionTables(woodcutterState(), firewoodSchemas());
   const forward = [fact("hasFirewood"), fact("felled", c("tree7"))];
   assert.deepEqual(selectConditions(forward, tables, false), [0]);
   assert.deepEqual(selectConditions([...forward].reverse(), tables, false), [1]);
 });
 
-Deno.test("branching selection returns every tied condition in canonical order", () => {
+test("branching selection returns every tied condition in canonical order", () => {
   const tables = buildSelectionTables(woodcutterState(), firewoodSchemas());
   const forward = [fact("hasFirewood"), fact("felled", c("tree7"))];
   assert.deepEqual(selectConditions(forward, tables, true), [1, 0]);
   assert.deepEqual(selectConditions([...forward].reverse(), tables, true), [0, 1]);
 });
 
-Deno.test("fewest candidates wins before any tie-break", () => {
+test("fewest candidates wins before any tie-break", () => {
   const tables = buildSelectionTables(woodcutterState(), firewoodSchemas());
   // mature/1 has 20 facts and 0 achievers; hasAxe has 1 achiever and no facts.
   assert.deepEqual(selectConditions([fact("mature", v("t")), fact("hasAxe")], tables, false), [1]);
 });
 
-Deno.test("the destroyers-first tie-break recovers the zed/alpha plan for both goal orders", () => {
+test("the destroyers-first tie-break recovers the zed/alpha plan for both goal orders", () => {
   const schemas = schemaSet(
     { name: "MakeZed", pre: [fact("s")], add: [fact("zed")], del: [fact("m")] },
     { name: "MakeAlpha", pre: [fact("m")], add: [fact("alpha")] },
@@ -472,7 +473,7 @@ Deno.test("the destroyers-first tie-break recovers the zed/alpha plan for both g
   }
 });
 
-Deno.test("a goal reordered returns the same diagnostics in canonical order", () => {
+test("a goal reordered returns the same diagnostics in canonical order", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7"))];
   const [a, b] = [conditions, [...conditions].reverse()].map((order) =>
     failure(
@@ -491,7 +492,7 @@ Deno.test("a goal reordered returns the same diagnostics in canonical order", ()
   assert.deepEqual(a.diagnostics.closestGoalSet.map(String), ["felled(tree7)", "hasFirewood"]);
 });
 
-Deno.test("branching over tied conditions recovers the two-regressions-deep plan", () => {
+test("branching over tied conditions recovers the two-regressions-deep plan", () => {
   const schemas = schemaSet(
     getAxe,
     chopLog,
@@ -517,7 +518,7 @@ Deno.test("branching over tied conditions recovers the two-regressions-deep plan
   assert.equal(result.plan.totalCost.value, 8);
 });
 
-Deno.test("branching finds the same cost-7 plan in 25 nodes for all six goal orders", () => {
+test("branching finds the same cost-7 plan in 25 nodes for all six goal orders", () => {
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7")), fact("hasAxe")];
   const permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   for (const permutation of permutations) {
@@ -537,7 +538,7 @@ Deno.test("branching finds the same cost-7 plan in 25 nodes for all six goal ord
   }
 });
 
-Deno.test("a computed cost is estimated while searching and re-evaluated at extraction", () => {
+test("a computed cost is estimated while searching and re-evaluated at extraction", () => {
   let evaluations = 0;
   const chop = unwrap(OperatorSchema.create({
     name: "ChopLog",
@@ -557,21 +558,21 @@ Deno.test("a computed cost is estimated while searching and re-evaluated at extr
   assert.ok(evaluations >= 2, "evaluated once at instantiation and once at extraction");
 });
 
-Deno.test("a goal of 150,000 conditions already satisfied takes the fast path without throwing", () => {
+test("a goal of 150,000 conditions already satisfied takes the fast path without throwing", () => {
   const facts = Array.from({ length: 150_000 }, (_, i) => gfact("f", `n${i}`));
   const goal = Goal.of(facts.map((f) => f.toFact()));
   const result = success(plan(State.fromFacts(facts), schemaSet(), goal));
   assert.equal(result.diagnostics.nodesExpanded, 0);
 });
 
-Deno.test("a goal of 150,000 conditions with one missing exhausts without throwing", () => {
+test("a goal of 150,000 conditions with one missing exhausts without throwing", () => {
   const facts = Array.from({ length: 150_000 }, (_, i) => gfact("f", `n${i}`));
   const goal = Goal.of([...facts.map((f) => f.toFact()), fact("missing")]);
   const f = failure(plan(State.fromFacts(facts), schemaSet(), goal));
   assert.equal(f.failureKind, "searchExhausted");
 });
 
-Deno.test("branching recovers a plan cheaper than any pre-epic goal order found", () => {
+test("branching recovers a plan cheaper than any pre-epic goal order found", () => {
   const schemas = schemaSet(
     {
       name: "S0",

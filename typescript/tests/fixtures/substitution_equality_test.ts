@@ -1,4 +1,6 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import type { Result } from "../../src/unification/result.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
 import {
@@ -140,9 +142,9 @@ function buildSide(name: string, side: string, entries: ReadonlyArray<Entry>): S
 }
 
 const path = `${import.meta.dirname}/../../../fixtures/unification/substitution-equality.json`;
-const cases = parseFixture(Deno.readTextFileSync(path));
+const cases = parseFixture(readFileSync(path, "utf8"));
 
-Deno.test("substitution-equality fixture: required cases are present and names are unique", () => {
+test("substitution-equality fixture: required cases are present and names are unique", () => {
   assert.ok(cases.length > 0, "the fixture has no cases");
   const names = cases.map((c) => c.name);
   assert.equal(new Set(names).size, names.length, "duplicate case name");
@@ -150,7 +152,7 @@ Deno.test("substitution-equality fixture: required cases are present and names a
   assert.deepEqual(missing, [], `fixture is missing required cases ${missing}`);
 });
 
-Deno.test("substitution-equality fixture: unknown properties are rejected", () => {
+test("substitution-equality fixture: unknown properties are rejected", () => {
   assert.throws(() => parseFixture('{"cases":[],"extra":1}'), /unknown property 'extra'/);
   assert.throws(
     () => parseFixture('{"cases":[{"name":"n","left":[],"right":[],"equal":true,"x":1}]}'),
@@ -166,14 +168,14 @@ Deno.test("substitution-equality fixture: unknown properties are rejected", () =
   );
 });
 
-Deno.test("substitution-equality fixture: term-level problems are fixture errors", () => {
+test("substitution-equality fixture: term-level problems are fixture errors", () => {
   assert.throws(() => termFrom("w", { string: "a", y: 1 }), /exactly one key/);
   assert.throws(() => termFrom("w", { y: 1 }), /unknown term key 'y'/);
   assert.throws(() => termFrom("case 'c'", { long: 9007199254740993 }), /case 'c': long .*beyond/);
   assert.throws(() => termFrom("w", { long: 1e300 }), /beyond 2\^53/);
 });
 
-Deno.test("substitution-equality fixture: a malformed side is a fixture error naming the case", () => {
+test("substitution-equality fixture: a malformed side is a fixture error naming the case", () => {
   const bad: Case = {
     name: "malformed",
     left: [
@@ -186,9 +188,9 @@ Deno.test("substitution-equality fixture: a malformed side is a fixture error na
   assert.throws(() => buildSide(bad.name, "left", bad.left), /case 'malformed', left\[1\]/);
 });
 
-Deno.test("substitution-equality fixture: every case matches its verdict", async (t) => {
+test("substitution-equality fixture: every case matches its verdict", async (t) => {
   for (const c of cases) {
-    await t.step(c.name, () => {
+    await t.test(c.name, () => {
       const left = buildSide(c.name, "left", c.left);
       const right = buildSide(c.name, "right", c.right);
       assert.equal(

@@ -53,8 +53,8 @@ folder is migrated, its Deno gates apply. A task says when it retires them.
 
 **`typescript/`, Deno gates** (until retired; run from `typescript/`):
 
-- `deno task check` and `deno run -A build_npm.ts` (retired by Task 5)
-- `deno task test` (retired by Task 3)
+- `deno run -A build_npm.ts` (retired by Task 5)
+- `deno task check` and `deno task test` (retired by Task 3; see the Task 3 amendment in Notes)
 - `deno fmt --check` and `deno lint` (retired by Task 4)
 
 **`tools/release/` gates:**
@@ -117,7 +117,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 1
 
-- [ ] **Task 3: Port the TypeScript tests to `node:test`**
+- [x] **Task 3: Port the TypeScript tests to `node:test`**
   - `Deno.test(name, fn)` becomes `test(name, fn)` from `node:test`, and `t.step` becomes `t.test`.
   - The `Deno.readTextFile`, `readTextFileSync`, `readDir`, `readDirSync`, `realPathSync`, and
     `statSync` calls in `tests/layering_test.ts`, `tests/corpus/{validate,validate_test,check}.ts`,
@@ -127,7 +127,10 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
     `tests/`, and `exports` targets existing under `dist/`. The `exports` check is skipped with a
     logged reason when `dist/` is absent.
 
-  This retires the `deno task test` gate.
+  This retires the `deno task test` and `deno task check` gates. Deno applies `tsconfig.json`'s
+  `types: ["node"]`/`lib` to everything in its `include`, so it can't type-check the Node-typed
+  tests. `npm run check` (`tsc` over `src/`, `tests/`, and `scripts/`, plus TypeDoc) now covers
+  everything it checked.
 
   Done:
   - `npm run test` passes under the design's `--permission` grants with
@@ -160,7 +163,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   `npm run build` cleans `dist/` and emits it from `tsconfig.build.json`. Diff `dist/**/*.d.ts`
   against Task 1's `.d.ts` baseline, normalizing `.js` import-specifier extensions and comment
   placement. Delete `build_npm.ts`, and remove `typescript/npm/` from `.gitignore`. This retires
-  `deno task check` and the dnt build.
+  the dnt build.
 
   Done:
   - The normalized `.d.ts` diff is empty, or every remaining hunk is listed in the task's commit
@@ -341,6 +344,9 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
   `tests/` until Task 3, Task 6's Deno-reference criterion is scoped to code and configs, Task 7
   keeps Setup Deno for `notes`, Task 10's grep is whole-word, and `actionlint` runs as a pinned
   Docker image.
+- **Task 3 amendment (2026-10-24, orchestrator):** `deno task check` retires in Task 3, not
+  Task 5. Once `tsconfig.json` includes `tests/`, Deno type-checks them with Node's `lib`/`types`
+  and fails on `import.meta.url`/`dirname`. Its coverage is already in `npm run check`.
 - **actionlint pin** (filled in by Task 7): _tag_.
 - **Baseline totals** (Task 1): `typescript/` has 473 tests plus 10 `t.step` steps.
   `tools/release/` has 103 tests across 15 files. Biome's `useExplicitType` findings: 111 in

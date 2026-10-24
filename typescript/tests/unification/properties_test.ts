@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { isVariable, Substitution, unifyFacts, type Variable } from "../../src/unification/mod.ts";
@@ -14,7 +15,7 @@ const E = Substitution.EMPTY;
 const strategies = { groundHeavy: groundHeavyTerm, variableHeavy: variableHeavyTerm };
 
 for (const [label, term] of Object.entries(strategies)) {
-  Deno.test(`mgu is idempotent (${label})`, () => {
+  test(`mgu is idempotent (${label})`, () => {
     fc.assert(
       fc.property(factPair(term), ([a, b]) => {
         const sigma = unifyFacts(a, b, E);
@@ -32,7 +33,7 @@ for (const [label, term] of Object.entries(strategies)) {
     );
   });
 
-  Deno.test(`applying the mgu equalises both sides (${label})`, () => {
+  test(`applying the mgu equalises both sides (${label})`, () => {
     fc.assert(
       fc.property(factPair(term), ([a, b]) => {
         const sigma = unifyFacts(a, b, E);
@@ -43,7 +44,7 @@ for (const [label, term] of Object.entries(strategies)) {
     );
   });
 
-  Deno.test(`unify is symmetric up to renaming (${label})`, () => {
+  test(`unify is symmetric up to renaming (${label})`, () => {
     fc.assert(
       fc.property(factPair(term), ([a, b]) => {
         const forward = unifyFacts(a, b, E);
@@ -74,7 +75,7 @@ const generality = {
 };
 
 for (const [label, patterns] of Object.entries(generality)) {
-  Deno.test(`mgu is most general: complete, minimal, subsumes witness (${label})`, () => {
+  test(`mgu is most general: complete, minimal, subsumes witness (${label})`, () => {
     fc.assert(
       fc.property(patterns, ([a, b, witness]) => {
         const sigma = unifyFacts(a, b, E);
