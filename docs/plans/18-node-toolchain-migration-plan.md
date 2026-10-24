@@ -143,7 +143,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 2
 
-- [ ] **Task 4: Biome formatting and linting in `typescript/`**
+- [x] **Task 4: Biome formatting and linting in `typescript/`**
   Add `biome.json`: line width 100, indent 2, double quotes, semicolons, recommended rules, and
   `useExplicitType` as an error, covering `src/`, `tests/`, and `scripts/`.
   1. Commit A applies `biome format --write` **only**, with no other change, so review can skip it.

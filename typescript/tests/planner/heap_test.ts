@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SearchHeap } from "../../src/planner/heap.ts";
 
-const entry = (f: number, sequence: number) => ({ f, sequence });
+const entry = (f: number, sequence: number): { f: number; sequence: number } => ({ f, sequence });
 
 test("pops by ascending f", () => {
   const heap = new SearchHeap<{ f: number; sequence: number }>();

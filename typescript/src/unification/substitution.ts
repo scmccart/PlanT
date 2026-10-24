@@ -63,7 +63,7 @@ export class Substitution {
   }
 
   static {
-    makeSubstitution = (head) => new Substitution(head);
+    makeSubstitution = (head: Node | undefined): Substitution => new Substitution(head);
   }
 
   /**

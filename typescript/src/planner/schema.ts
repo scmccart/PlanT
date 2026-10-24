@@ -1,5 +1,5 @@
 import type { State } from "../fact_store/state.ts";
-import { Fact } from "../unification/fact.ts";
+import type { Fact } from "../unification/fact.ts";
 import { Renaming } from "../unification/rename.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import type { Substitution } from "../unification/substitution.ts";
@@ -172,7 +172,7 @@ export class OperatorSchema {
    */
   standardizeApart(): OperatorSchema {
     const renaming = Renaming.fresh();
-    const facts = (list: ReadonlyArray<Fact>) =>
+    const facts = (list: ReadonlyArray<Fact>): readonly Fact[] =>
       Object.freeze(list.map((f) => renaming.applyFact(f)));
     return new OperatorSchema(
       this.name,

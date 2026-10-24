@@ -42,7 +42,7 @@ export interface ScenarioFile {
 export function collectScenarioFiles(root: string): ScenarioFile[] {
   const files: ScenarioFile[] = [];
   const visited = new Set<string>();
-  const walk = (dir: string) => {
+  const walk = (dir: string): void => {
     const real = realpathSync(dir);
     if (visited.has(real)) return; // a symlink cycle: this directory was already walked
     visited.add(real);
@@ -121,10 +121,10 @@ function describeErrors(errors: SchemaValidationErrors): string {
   return errors.errors.map((e) => e.message).join("; ");
 }
 
-const factList = (facts: Iterable<GroundFact>) => [...facts].map(String).join(", ");
-const stepList = (plan: Plan) => plan.steps.map(String).join(", ");
+const factList = (facts: Iterable<GroundFact>): string => [...facts].map(String).join(", ");
+const stepList = (plan: Plan): string => plan.steps.map(String).join(", ");
 
-const kinded = (functor: string, args: ReadonlyArray<{ kind: string }>) =>
+const kinded = (functor: string, args: ReadonlyArray<{ kind: string }>): string =>
   args.length === 0 ? functor : `${functor}(${args.map((a) => `${a}:${a.kind}`).join(", ")})`;
 
 /**

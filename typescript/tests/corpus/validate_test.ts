@@ -729,5 +729,5 @@ test("reader/bad escapes, trailing commas, leading zeros, plus sign, control cha
   assert.match(rejected(scenario('"options": { "maxIterations": +1 },')).detail, /malformed JSON/);
   assert.match(rejected(withDescription('"a\u0001b"')).detail, /control character/);
   assert.match(rejected(withDescription('"a\nb"')).detail, /control character/);
-  assert.match(rejected("﻿" + scenario()).detail, /malformed JSON: unexpected character/);
+  assert.match(rejected(`﻿${scenario()}`).detail, /malformed JSON: unexpected character/);
 });

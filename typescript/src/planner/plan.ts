@@ -3,7 +3,7 @@ import type { Fact, GroundFact } from "../unification/fact.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isBlank, TermError } from "../unification/term.ts";
-import { Cost } from "./cost.ts";
+import type { Cost } from "./cost.ts";
 import type { Goal } from "./goal.ts";
 
 /** The inputs to {@link PlanStep.create}; every field but `schemaName` and `cost` is optional. */
@@ -120,7 +120,8 @@ export class SimulationTrace {
   }
 
   static {
-    makeTrace = (states) => new SimulationTrace(Object.freeze([...states]));
+    makeTrace = (states: ReadonlyArray<State>): SimulationTrace =>
+      new SimulationTrace(Object.freeze([...states]));
   }
 
   /** The last state reached: the state after every step applied. */
@@ -157,8 +158,12 @@ export class SimulationFailure {
   }
 
   static {
-    makeFailure = (index, step, missing, states) =>
-      new SimulationFailure(index, step, missing, states);
+    makeFailure = (
+      index: number,
+      step: PlanStep,
+      missing: ReadonlyArray<GroundFact>,
+      states: ReadonlyArray<State>,
+    ): SimulationFailure => new SimulationFailure(index, step, missing, states);
   }
 }
 

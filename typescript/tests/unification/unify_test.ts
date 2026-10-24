@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Fact } from "../../src/unification/fact.ts";
+import type { Fact } from "../../src/unification/fact.ts";
 import { bind, Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term, Variable } from "../../src/unification/term.ts";
+import { Constant, type Term, Variable, type StringConstant } from "../../src/unification/term.ts";
 import { unifyFacts, unifyTerms } from "../../src/unification/unify.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
-const E = Substitution.EMPTY;
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const E: Substitution = Substitution.EMPTY;
 const [oak3, birch7, axe1, shed, agent] = ["oak3", "birch7", "axe1", "shed", "agent"].map(str);
 const [x, y, z, tree, who, item] = ["x", "y", "z", "tree", "who", "item"].map(v);
 
@@ -59,7 +59,7 @@ test("worked example: two variables bind left to right", () => {
 
 test("worked example: occurs-check row is unrepresentable (Fact is not a Term)", () => {
   // Compile-time proof only; never invoked.
-  const _rejected = () =>
+  const _rejected = (): Substitution | undefined =>
     // @ts-expect-error a Fact cannot be passed where a Term is required
     unifyTerms(fact("f", x), x, E);
   assert.equal(typeof _rejected, "function");
@@ -136,7 +136,8 @@ test("variable cycle: ?x~?y then ?y~?x terminates without a self-loop", () => {
   const second = checkedTerms(y, x, first);
   assert.ok(second?.equals(first));
   assert.equal(second?.size, 1);
-  assert.ok(equalTerms(second!.walk(x), second!.walk(y)));
+  assert.ok(second !== undefined);
+  assert.ok(equalTerms(second.walk(x), second.walk(y)));
 });
 
 test("same variable on both sides binds nothing", () => {

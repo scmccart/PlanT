@@ -8,8 +8,10 @@ import {
   keyOf,
   mintVariable,
   type Term,
-  TermError,
+  type TermError,
   Variable,
+  type StringConstant,
+  type DoubleConstant,
 } from "../../src/unification/term.ts";
 import type { Result } from "../../src/unification/result.ts";
 
@@ -17,9 +19,9 @@ function unwrap<T>(r: Result<T, TermError>): T {
   if (!r.ok) throw new Error(`unexpected err: ${r.error.message}`);
   return r.value;
 }
-const str = (s: string) => unwrap(Constant.string(s));
-const dbl = (d: number) => unwrap(Constant.double(d));
-const variable = (n: string) => unwrap(Variable.create(n));
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const dbl = (d: number): DoubleConstant => unwrap(Constant.double(d));
+const variable = (n: string): Variable => unwrap(Variable.create(n));
 
 function unwrapErr<T>(r: Result<T, TermError>): TermError {
   if (r.ok) throw new Error("expected err");

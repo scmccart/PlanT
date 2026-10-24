@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bind, Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term } from "../../src/unification/term.ts";
+import { Constant, type Term, type StringConstant } from "../../src/unification/term.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
-const E = Substitution.EMPTY;
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const E: Substitution = Substitution.EMPTY;
 const [oak3, birch7, camp, junk, a, b] = ["oak3", "birch7", "camp", "junk", "a", "b"].map(str);
 const [x, y, z] = ["x", "y", "z"].map(v);
 
@@ -108,7 +108,12 @@ function longIndirect(prefix: string, count: number, terminal: Term): Substituti
   return theta;
 }
 
-function longDirect(prefix: string, count: number, terminal: Constant, last = terminal) {
+function longDirect(
+  prefix: string,
+  count: number,
+  terminal: Constant,
+  last = terminal,
+): Substitution {
   let theta = E;
   for (let i = 0; i < count; i++) {
     theta = bind(theta, v(`${prefix}${i}`), i + 1 === count ? last : terminal);

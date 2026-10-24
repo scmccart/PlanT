@@ -11,8 +11,11 @@ import {
   variableHeavyTerm,
 } from "./arbitraries.ts";
 
-const E = Substitution.EMPTY;
-const strategies = { groundHeavy: groundHeavyTerm, variableHeavy: variableHeavyTerm };
+const E: Substitution = Substitution.EMPTY;
+const strategies: Record<string, fc.Arbitrary<Term>> = {
+  groundHeavy: groundHeavyTerm,
+  variableHeavy: variableHeavyTerm,
+};
 
 for (const [label, term] of Object.entries(strategies)) {
   test(`mgu is idempotent (${label})`, () => {
@@ -22,7 +25,7 @@ for (const [label, term] of Object.entries(strategies)) {
         if (sigma === undefined) return;
         for (const t of [...a.args, ...b.args]) {
           const once = sigma.apply(t);
-          const wrap = (term: Term) => mkFact("t", [term]);
+          const wrap = (term: Term): Fact => mkFact("t", [term]);
           assert.ok(
             wrap(sigma.apply(once)).equals(wrap(once)),
             `sigma(sigma(${t})) != sigma(${t})`,

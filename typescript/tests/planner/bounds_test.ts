@@ -7,16 +7,16 @@ import { PlannerOptions } from "../../src/planner/options.ts";
 import { plan, type PlanningFailure, type PlanningOutcome } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
-import { Fact, GroundFact } from "../../src/unification/fact.ts";
-import { Variable } from "../../src/unification/term.ts";
+import { type Fact, GroundFact } from "../../src/unification/fact.ts";
+import type { Variable } from "../../src/unification/term.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const schema = (
   name: string,
   spec: { params?: Variable[]; pre?: Fact[]; add?: Fact[]; del?: Fact[]; cost?: number },
-) =>
+): OperatorSchema =>
   unwrap(
     OperatorSchema.create({
       name,
@@ -27,10 +27,10 @@ const schema = (
       cost: ActionCost.static(unwrap(Cost.create(spec.cost ?? 1))),
     }),
   );
-const options = (init: Parameters<typeof PlannerOptions.create>[0]) =>
+const options = (init: Parameters<typeof PlannerOptions.create>[0]): PlannerOptions =>
   unwrap(PlannerOptions.create(init));
 
-const firewoodSchemas = () =>
+const firewoodSchemas = (): SchemaSet =>
   unwrap(
     SchemaSet.create([
       schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
@@ -49,13 +49,13 @@ const firewoodSchemas = () =>
       }),
     ]),
   );
-const firewoodState = () =>
+const firewoodState = (): State =>
   State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7"), gfact("axeAvailable")]);
-const goal = () => Goal.of([fact("hasFirewood")]);
+const goal = (): Goal => Goal.of([fact("hasFirewood")]);
 
 /** A clock advancing one millisecond per call, recording how often it was read. */
-function steppingClock() {
-  const clock = { calls: 0, now: () => clock.calls++ };
+function steppingClock(): { calls: number; now: () => number } {
+  const clock = { calls: 0, now: (): number => clock.calls++ };
   return clock;
 }
 function failure(outcome: PlanningOutcome): PlanningFailure {
@@ -162,7 +162,7 @@ test("an abort during the search is observed at the next checkpoint; the reason 
   controller.abort();
   const signal = new AbortController().signal;
   Object.defineProperty(signal, "reason", {
-    get() {
+    get(): never {
       throw new Error("reason must never be read");
     },
   });
@@ -343,7 +343,7 @@ test("a NaN clock reads as zero elapsed against the timeout", () => {
 
 // Quick adds `g` outright (cost 5); Slow1 needs m1 (cost 1) and Make1 supplies it. Under a cap of 1
 // the cheaper-looking Slow1 chain is cut at its second step, then Quick is found.
-const capDomain = () =>
+const capDomain = (): SchemaSet =>
   unwrap(
     SchemaSet.create([
       schema("Quick", { add: [fact("g")], cost: 5 }),
@@ -433,7 +433,7 @@ test("a branch rejected by a nogood does not set the flag", () => {
 
 // --- best-node tie-break ---
 
-function tieBreakDomain(costA: number, costB: number) {
+function tieBreakDomain(costA: number, costB: number): string[] {
   const schemas = unwrap(
     SchemaSet.create([
       schema("A", { pre: [fact("q1")], add: [fact("p")], cost: costA }),
@@ -441,7 +441,8 @@ function tieBreakDomain(costA: number, costB: number) {
     ]),
   );
   // The root (containing p) reads 2; both children read 1, so h ties between them.
-  const heuristic = (open: ReadonlyArray<Fact>) => (open.some((f) => f.functor === "p") ? 2 : 1);
+  const heuristic = (open: ReadonlyArray<Fact>): 1 | 2 =>
+    open.some((f) => f.functor === "p") ? 2 : 1;
   const f = failure(
     plan(State.empty(), schemas, Goal.of([fact("p")]), options({ maxIterations: 1, heuristic })),
   );

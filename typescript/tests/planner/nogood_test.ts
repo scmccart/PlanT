@@ -23,20 +23,20 @@ import {
 import { buildSelectionTables } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
-import { Fact, GroundFact } from "../../src/unification/fact.ts";
+import { type Fact, GroundFact } from "../../src/unification/fact.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { type Term, Variable } from "../../src/unification/term.ts";
+import type { Term, Variable } from "../../src/unification/term.ts";
 import { unifyFacts, unifyTerms } from "../../src/unification/unify.ts";
 import { factPair, variableHeavyTerm } from "../unification/arbitraries.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
 
-const cost = (n: number) => unwrap(Cost.create(n));
-const gfact = (functor: string, ...args: string[]) =>
+const cost = (n: number): Cost => unwrap(Cost.create(n));
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const schema = (
   name: string,
   spec: { params?: Variable[]; pre?: Fact[]; add?: Fact[]; del?: Fact[]; cost?: number },
-) =>
+): OperatorSchema =>
   unwrap(
     OperatorSchema.create({
       name,
@@ -47,10 +47,10 @@ const schema = (
       cost: ActionCost.static(cost(spec.cost ?? 1)),
     }),
   );
-const schemaSet = (...schemas: OperatorSchema[]) => unwrap(SchemaSet.create(schemas));
-const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}) =>
+const schemaSet = (...schemas: OperatorSchema[]): SchemaSet => unwrap(SchemaSet.create(schemas));
+const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}): PlannerOptions =>
   unwrap(PlannerOptions.create(init));
-const unify = (a: Term, b: Term, theta = Substitution.EMPTY) => {
+const unify = (a: Term, b: Term, theta = Substitution.EMPTY): Substitution => {
   const r = unifyTerms(a, b, theta);
   assert.ok(r !== undefined);
   return r;
@@ -61,7 +61,7 @@ const constrain = (deleted: Fact, needed: Fact): Nogood => {
   if (probe.kind !== "constrain") throw new Error("unreachable");
   return probe.nogood;
 };
-const sameNogood = (a: Nogood, b: Nogood) =>
+const sameNogood = (a: Nogood, b: Nogood): boolean =>
   a.deleted.equals(b.deleted) && a.needed.equals(b.needed);
 
 function drain(search: Search): SearchNode[] {
@@ -182,7 +182,9 @@ test("check: pairwise non-equivalent nogoods all survive", () => {
   const pending = checkNogoods(nogoods, Substitution.EMPTY);
   assert.ok(pending !== undefined);
   assert.equal(pending.length, 3);
-  pending.forEach((kept, i) => assert.ok(sameNogood(kept, nogoods[i])));
+  pending.forEach((kept, i) => {
+    assert.ok(sameNogood(kept, nogoods[i]));
+  });
 });
 
 // --- the chain domain: pending lists stay linear in depth ---
@@ -314,7 +316,7 @@ test("a groundable solution carrying a pending nogood is a planner bug", () => {
 
 // --- the corpus/Soundness scenarios, end to end ---
 
-const woodcutterSchemas = () =>
+const woodcutterSchemas = (): SchemaSet =>
   schemaSet(
     schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
     schema("ChopLog", {

@@ -8,9 +8,9 @@ import { type Term, Variable } from "../../src/unification/term.ts";
 import { unifyTerms } from "../../src/unification/unify.ts";
 import { c, unwrap } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
-const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
+const pattern = (functor: string, ...args: Term[]): Fact => unwrap(Fact.create(functor, args));
 
 test("counts conditions with no match in the initial state", () => {
   const state = State.fromFacts([gfact("mature", "oak3")]);

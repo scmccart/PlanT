@@ -8,24 +8,24 @@ import { Fact, GroundFact } from "../../src/unification/fact.ts";
 import { Constant, type Term, Variable } from "../../src/unification/term.ts";
 import { c, unwrap } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(
     GroundFact.create(
       functor,
       args.map((a) => unwrap(Constant.string(a))),
     ),
   );
-const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const cost = (n: number) => unwrap(Cost.create(n));
+const pattern = (functor: string, ...args: Term[]): Fact => unwrap(Fact.create(functor, args));
+const cost = (n: number): Cost => unwrap(Cost.create(n));
 
 const axeAvailable = gfact("axeAvailable");
 const hasAxe = gfact("hasAxe");
-const mature = (t: string) => gfact("mature", t);
-const log = (t: string) => gfact("log", t);
-const felled = (t: string) => gfact("felled", t);
+const mature = (t: string): GroundFact => gfact("mature", t);
+const log = (t: string): GroundFact => gfact("log", t);
+const felled = (t: string): GroundFact => gfact("felled", t);
 const hasFirewood = gfact("hasFirewood");
 
-const getAxe = () =>
+const getAxe = (): PlanStep =>
   unwrap(
     PlanStep.create({
       schemaName: "GetAxe",
@@ -34,7 +34,7 @@ const getAxe = () =>
       cost: cost(2),
     }),
   );
-const chopLog = (t: string) =>
+const chopLog = (t: string): PlanStep =>
   unwrap(
     PlanStep.create({
       schemaName: "ChopLog",
@@ -45,7 +45,7 @@ const chopLog = (t: string) =>
       cost: cost(4),
     }),
   );
-const makeFirewood = (t: string) =>
+const makeFirewood = (t: string): PlanStep =>
   unwrap(
     PlanStep.create({
       schemaName: "MakeFirewood",
@@ -56,8 +56,8 @@ const makeFirewood = (t: string) =>
       cost: cost(1),
     }),
   );
-const initialState = () => State.fromFacts([mature("oak3"), mature("birch7"), axeAvailable]);
-const firewoodPlan = () =>
+const initialState = (): State => State.fromFacts([mature("oak3"), mature("birch7"), axeAvailable]);
+const firewoodPlan = (): Plan =>
   Plan.create(
     [getAxe(), chopLog("oak3"), makeFirewood("oak3")],
     Goal.of([pattern("hasFirewood")]),

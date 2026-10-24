@@ -9,22 +9,22 @@ import { Constant, type Term } from "../../src/unification/term.ts";
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, unwrap, v } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(
     GroundFact.create(
       functor,
       args.map((a) => unwrap(Constant.string(a))),
     ),
   );
-const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const E = Substitution.EMPTY;
+const pattern = (functor: string, ...args: Term[]): Fact => unwrap(Fact.create(functor, args));
+const E: Substitution = Substitution.EMPTY;
 
-const byText = (a: GroundFact, b: GroundFact) => a.toString().localeCompare(b.toString());
+const byText = (a: GroundFact, b: GroundFact): number => a.toString().localeCompare(b.toString());
 const ascending: CandidateOrdering = byText;
-const descending: CandidateOrdering = (a, b) => byText(b, a);
+const descending: CandidateOrdering = (a: GroundFact, b: GroundFact) => byText(b, a);
 
 const holdsAll = pattern("holds", v("who"), v("what"));
-const matchedFacts = (state: State, pat: Fact, theta = E, ordering?: CandidateOrdering) =>
+const matchedFacts = (state: State, pat: Fact, theta = E, ordering?: CandidateOrdering): string[] =>
   [...state.matches(pat, theta, ordering)].map((m) => m.fact.toString());
 
 test("empty state has no facts", () => {
@@ -183,7 +183,7 @@ test("matches: absent ground pattern yields nothing", () => {
 
 test("matches: ground probe enumerates no bucket and never consults an ordering", () => {
   let calls = 0;
-  const counting: CandidateOrdering = (a, b) => {
+  const counting: CandidateOrdering = (a: GroundFact, b: GroundFact) => {
     calls++;
     return byText(a, b);
   };
@@ -234,7 +234,7 @@ test("matches: only the functor/arity bucket is enumerated", () => {
 
 test("matches is lazy: the bucket is not sorted until iteration begins", () => {
   let calls = 0;
-  const counting: CandidateOrdering = (a, b) => {
+  const counting: CandidateOrdering = (a: GroundFact, b: GroundFact) => {
     calls++;
     return byText(a, b);
   };

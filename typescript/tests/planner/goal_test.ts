@@ -7,15 +7,15 @@ import { Substitution } from "../../src/unification/substitution.ts";
 import { Constant, type Term } from "../../src/unification/term.ts";
 import { c, unwrap, v } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(
     GroundFact.create(
       functor,
       args.map((a) => unwrap(Constant.string(a))),
     ),
   );
-const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const E = Substitution.EMPTY;
+const pattern = (functor: string, ...args: Term[]): Fact => unwrap(Fact.create(functor, args));
+const E: Substitution = Substitution.EMPTY;
 
 test("ground goal with every condition present is satisfied with empty bindings", () => {
   const state = State.fromFacts([gfact("mature", "oak3"), gfact("axeAvailable")]);

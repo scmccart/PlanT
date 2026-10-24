@@ -64,7 +64,8 @@ export class Fact {
   }
 
   static {
-    makeFact = (functor, args, isGround, key) => new Fact(functor, args, isGround, key);
+    makeFact = (functor: string, args: ReadonlyArray<Term>, isGround: boolean, key: string): Fact =>
+      new Fact(functor, args, isGround, key);
   }
 
   /** Builds a fact; rejects an empty or whitespace-only functor. Copies `args`. */
@@ -114,7 +115,8 @@ export class GroundFact {
   }
 
   static {
-    makeGroundFact = (functor, args, key) => new GroundFact(functor, args, key);
+    makeGroundFact = (functor: string, args: ReadonlyArray<Constant>, key: string): GroundFact =>
+      new GroundFact(functor, args, key);
   }
 
   /** Builds a ground fact; rejects an empty or whitespace-only functor. Copies `args`. */

@@ -34,9 +34,9 @@ test("create with no options equals the defaults", () => {
 
 test("create applies supplied values", () => {
   const signal = new AbortController().signal;
-  const clock = () => 7;
-  const heuristic = () => 0;
-  const ordering = () => 0;
+  const clock = (): number => 7;
+  const heuristic = (): number => 0;
+  const ordering = (): number => 0;
   const o = unwrap(
     PlannerOptions.create({
       maxIterations: 5,

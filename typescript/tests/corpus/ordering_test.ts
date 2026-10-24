@@ -64,7 +64,7 @@ test("ordering/the eleven cases: default, ascending, reversed, eight shuffles", 
   );
   assert.equal(cases[0].ordering, undefined);
 
-  const sorted = (i: number) => [...facts].sort(cases[i].ordering).map(String);
+  const sorted = (i: number): string[] => [...facts].sort(cases[i].ordering).map(String);
   assert.deepEqual(sorted(1), ["a", "a(x)", "b", "c"]);
   assert.deepEqual(sorted(2), ["c", "b", "a(x)", "a"]);
   for (let i = 3; i < 11; i++) {

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Fact, factKeyOf, GroundFact } from "../../src/unification/fact.ts";
-import { Constant, type Term } from "../../src/unification/term.ts";
+import { Constant, type Term, type StringConstant } from "../../src/unification/term.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
-const ground = (f: string, ...args: Constant[]) => unwrap(GroundFact.create(f, args));
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const ground = (f: string, ...args: Constant[]): GroundFact => unwrap(GroundFact.create(f, args));
 
 test("Fact.create rejects empty and blank functors", () => {
   for (const bad of ["", "  ", "\u0085", "\t\n"]) {

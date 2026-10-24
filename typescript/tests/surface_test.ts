@@ -60,7 +60,7 @@ import assert from "node:assert/strict";
 import * as root from "../src/mod.ts";
 import type { Result } from "../src/unification/result.ts";
 
-const { unification, factStore, planner } = root;
+const { unification, factStore, planner }: typeof root = root;
 
 function sorted(names: string[]): string[] {
   return [...names].sort();

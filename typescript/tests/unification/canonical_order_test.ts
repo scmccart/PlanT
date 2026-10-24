@@ -1,18 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareCanonical, Fact, GroundFact } from "../../src/unification/fact.ts";
-import { Constant, mintVariable as mint } from "../../src/unification/term.ts";
+import { compareCanonical, type Fact, GroundFact } from "../../src/unification/fact.ts";
+import {
+  Constant,
+  mintVariable as mint,
+  type StringConstant,
+  type DoubleConstant,
+} from "../../src/unification/term.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
-const dbl = (d: number) => unwrap(Constant.double(d));
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const dbl = (d: number): DoubleConstant => unwrap(Constant.double(d));
 
-const sign = (n: number) => Math.sign(n);
-function less(a: Fact | GroundFact, b: Fact | GroundFact) {
+const sign = (n: number): number => Math.sign(n);
+function less(a: Fact | GroundFact, b: Fact | GroundFact): void {
   assert.equal(sign(compareCanonical(a, b)), -1, `${a} < ${b}`);
   assert.equal(sign(compareCanonical(b, a)), 1, `${b} > ${a}`);
 }
-function same(a: Fact | GroundFact, b: Fact | GroundFact) {
+function same(a: Fact | GroundFact, b: Fact | GroundFact): void {
   assert.equal(compareCanonical(a, b), 0, `${a} == ${b}`);
   assert.equal(compareCanonical(b, a), 0);
 }

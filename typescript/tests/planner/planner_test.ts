@@ -12,15 +12,16 @@ import {
   type PlanningOutcome,
   type PlanningSuccess,
   selectConditions,
+  type DischargeBranch,
 } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
-import { compareCanonical, Fact, GroundFact } from "../../src/unification/fact.ts";
+import { compareCanonical, type Fact, GroundFact } from "../../src/unification/fact.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { Variable } from "../../src/unification/term.ts";
+import type { Variable } from "../../src/unification/term.ts";
 
-const cost = (n: number) => unwrap(Cost.create(n));
-const gfact = (functor: string, ...args: string[]) =>
+const cost = (n: number): Cost => unwrap(Cost.create(n));
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
 
 interface SchemaSpec {
@@ -31,7 +32,7 @@ interface SchemaSpec {
   del?: Fact[];
   cost?: number;
 }
-const schema = (spec: SchemaSpec) =>
+const schema = (spec: SchemaSpec): OperatorSchema =>
   unwrap(
     OperatorSchema.create({
       name: spec.name,
@@ -42,7 +43,8 @@ const schema = (spec: SchemaSpec) =>
       cost: ActionCost.static(cost(spec.cost ?? 1)),
     }),
   );
-const schemaSet = (...specs: SchemaSpec[]) => unwrap(SchemaSet.create(specs.map(schema)));
+const schemaSet = (...specs: SchemaSpec[]): SchemaSet =>
+  unwrap(SchemaSet.create(specs.map(schema)));
 
 function success(outcome: PlanningOutcome): PlanningSuccess {
   if (outcome.kind !== "success") {
@@ -54,8 +56,8 @@ function failure(outcome: PlanningOutcome): PlanningFailure {
   if (outcome.kind !== "failure") throw new Error("expected a failure, got a plan");
   return outcome;
 }
-const names = (s: PlanningSuccess) => s.plan.steps.map((step) => step.schemaName);
-const options = (init: Parameters<typeof PlannerOptions.create>[0]) =>
+const names = (s: PlanningSuccess): string[] => s.plan.steps.map((step) => step.schemaName);
+const options = (init: Parameters<typeof PlannerOptions.create>[0]): PlannerOptions =>
   unwrap(PlannerOptions.create(init));
 
 // --- the firewood domain (docs/designs/planner.md's worked trace) ---
@@ -82,12 +84,12 @@ const makeFirewood: SchemaSpec = {
   del: [fact("log", v("log"))],
   cost: 1,
 };
-const firewoodSchemas = () => schemaSet(getAxe, chopLog, makeFirewood);
-const firewoodState = () =>
+const firewoodSchemas = (): SchemaSet => schemaSet(getAxe, chopLog, makeFirewood);
+const firewoodState = (): State =>
   State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7"), gfact("axeAvailable")]);
-const firewoodGoal = () => Goal.of([fact("hasFirewood")]);
+const firewoodGoal = (): Goal => Goal.of([fact("hasFirewood")]);
 // Descending by rendering puts oak3 before birch7, pinning candidate order the way a host would.
-const preferOak3 = (a: GroundFact, b: GroundFact) =>
+const preferOak3 = (a: GroundFact, b: GroundFact): 0 | 1 | -1 =>
   a.toString() < b.toString() ? 1 : a.toString() > b.toString() ? -1 : 0;
 
 function woodcutterState(): State {
@@ -156,7 +158,8 @@ test("a goal satisfied under bindings is also on the fast path", () => {
 });
 
 test("identical inputs produce identical plans and node counts twice", () => {
-  const run = () => success(plan(firewoodState(), firewoodSchemas(), firewoodGoal()));
+  const run = (): PlanningSuccess =>
+    success(plan(firewoodState(), firewoodSchemas(), firewoodGoal()));
   const first = run();
   const second = run();
   assert.ok(first.plan.equals(second.plan));
@@ -355,7 +358,12 @@ test("an instance that re-adds what it deletes is not pruned", () => {
 
 // --- discharge enumeration, probed directly ---
 
-function discharges(spec: SchemaSpec, open: Fact[], selected: Fact, theta = Substitution.EMPTY) {
+function discharges(
+  spec: SchemaSpec,
+  open: Fact[],
+  selected: Fact,
+  theta = Substitution.EMPTY,
+): readonly DischargeBranch[] {
   const standardized = schema(spec).standardizeApart();
   const openWithout = open.filter((f) => f !== selected);
   const order = openWithout
@@ -369,7 +377,7 @@ function discharges(spec: SchemaSpec, open: Fact[], selected: Fact, theta = Subs
 }
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
-const unifyOrUndefined = unifyFacts;
+const unifyOrUndefined: typeof unifyFacts = unifyFacts;
 
 const makeSpec: SchemaSpec = {
   name: "Make",

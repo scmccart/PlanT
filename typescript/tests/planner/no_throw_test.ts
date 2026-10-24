@@ -8,7 +8,7 @@ import { PlannerOptions } from "../../src/planner/options.ts";
 import { plan } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
-import { Fact, GroundFact } from "../../src/unification/fact.ts";
+import { type Fact, GroundFact } from "../../src/unification/fact.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
 
 // The no-throw promise: no caller-constructible input drives `plan`, `Plan.simulate`, or
@@ -18,12 +18,12 @@ import { c, fact, unwrap, v } from "../helpers.ts";
 // with `visited(?somewhere)` it reaches an unground solution, exercising extraction's failure
 // path. Computed host costs and cost sums near the float limit are outside this property.
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const one = ActionCost.static(unwrap(Cost.create(1)));
 
 function blueprint(name: string): OperatorSchema {
-  const make = (spec: Parameters<typeof OperatorSchema.create>[0]) =>
+  const make = (spec: Parameters<typeof OperatorSchema.create>[0]): OperatorSchema =>
     unwrap(OperatorSchema.create({ ...spec, cost: one }));
   switch (name) {
     case "GetResource":
@@ -51,12 +51,12 @@ function blueprint(name: string): OperatorSchema {
 
 const OBJECTS = ["a", "b", "c"];
 const goalShapes: ReadonlyArray<(object: string) => Fact[]> = [
-  () => [fact("gotResource")],
-  (o) => [fact("pred2", c(o))],
-  () => [fact("pred2", v("somewhere"))],
-  (o) => [fact("visited", c(o))],
-  () => [fact("visited", v("somewhere"))],
-  (o) => [fact("gotResource"), fact("pred2", c(o))],
+  (): Fact[] => [fact("gotResource")],
+  (o: string): Fact[] => [fact("pred2", c(o))],
+  (): Fact[] => [fact("pred2", v("somewhere"))],
+  (o: string): Fact[] => [fact("visited", c(o))],
+  (): Fact[] => [fact("visited", v("somewhere"))],
+  (o: string): Fact[] => [fact("gotResource"), fact("pred2", c(o))],
 ];
 
 interface Case {

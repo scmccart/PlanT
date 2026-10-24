@@ -255,7 +255,7 @@ export function pushNode(
 // `Instant::duration_since`: a host clock that runs backwards or returns NaN reads as no time.
 function elapsedSince(options: PlannerOptions, start: number): number {
   const elapsed = options.clock() - start;
-  return elapsed > 0 ? elapsed : 0;
+  return Math.max(elapsed || 0, 0);
 }
 
 function diagnosticsOf(
@@ -665,9 +665,12 @@ function buildRelations(schemas: SchemaSet): Relations {
   const needs = new Map<string, Set<string>>();
   const supplies = new Map<string, Set<string>>();
   const destroys = new Map<string, Set<string>>();
-  const extend = (table: Map<string, Set<string>>, key: string, items: Iterable<string>) => {
+  const extend = (table: Map<string, Set<string>>, key: string, items: Iterable<string>): void => {
     let set = table.get(key);
-    if (set === undefined) table.set(key, (set = new Set()));
+    if (set === undefined) {
+      set = new Set();
+      table.set(key, set);
+    }
     for (const item of items) set.add(item);
   };
   for (const schema of schemas.schemas) {
@@ -690,7 +693,7 @@ function buildRelations(schemas: SchemaSet): Relations {
  */
 export function buildSelectionTables(initial: State, schemas: SchemaSet): SelectionTables {
   const counts = new Map<string, number>();
-  const bump = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  const bump = (key: string): Map<string, number> => counts.set(key, (counts.get(key) ?? 0) + 1);
   for (const fact of initial.facts()) bump(conditionKey(fact));
   for (const schema of schemas.schemas) for (const add of schema.addList) bump(conditionKey(add));
   let relations: Relations | undefined;

@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { checkLoaded, collectScenarioFiles, REQUIRED_AREAS, testName } from "./check.ts";
 import { loadScenarioFile } from "./validate.ts";
 
-const dirname = import.meta.dirname;
+const dirname: string | undefined = import.meta.dirname;
 if (dirname === undefined) throw new Error("import.meta.dirname is unavailable");
 const corpusRoot = resolve(dirname, "../../../corpus");
 const files = collectScenarioFiles(corpusRoot);

@@ -171,7 +171,10 @@ test("substitution-equality fixture: unknown properties are rejected", () => {
 test("substitution-equality fixture: term-level problems are fixture errors", () => {
   assert.throws(() => termFrom("w", { string: "a", y: 1 }), /exactly one key/);
   assert.throws(() => termFrom("w", { y: 1 }), /unknown term key 'y'/);
-  assert.throws(() => termFrom("case 'c'", { long: 9007199254740993 }), /case 'c': long .*beyond/);
+  assert.throws(
+    () => termFrom("case 'c'", { long: Number("9007199254740993") }),
+    /case 'c': long .*beyond/,
+  );
   assert.throws(() => termFrom("w", { long: 1e300 }), /beyond 2\^53/);
 });
 

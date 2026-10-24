@@ -12,14 +12,15 @@ function unwrap<T, E extends { message: string }>(r: Result<T, E>): T {
   return r.value;
 }
 const v = (n: string): VariableType => unwrap<VariableType, TermError>(Variable.create(n));
-const fact = (functor: string, ...args: VariableType[]) => unwrap(Fact.create(functor, args));
+const fact = (functor: string, ...args: VariableType[]): Fact => unwrap(Fact.create(functor, args));
 const schema = (
   name: string,
   parameters: VariableType[],
   preconditions: Fact[],
   addList: Fact[],
   deleteList: Fact[],
-) => unwrap(OperatorSchema.create({ name, parameters, preconditions, addList, deleteList }));
+): OperatorSchema =>
+  unwrap(OperatorSchema.create({ name, parameters, preconditions, addList, deleteList }));
 
 // Firewood domain, one-parameter form: valid under every rule.
 function chopLog(name: string): OperatorSchema {
@@ -45,11 +46,11 @@ function chopLogWithAxeParameter(): OperatorSchema {
   );
 }
 
-const unboundEffectVariable = () => {
+const unboundEffectVariable = (): OperatorSchema => {
   const tree = v("tree");
   return schema("Careless", [tree], [fact("mature", tree)], [fact("marked", v("stray"))], []);
 };
-const unusedParameter = () => {
+const unusedParameter = (): OperatorSchema => {
   const tree = v("tree");
   return schema(
     "Wasteful",
@@ -59,7 +60,7 @@ const unusedParameter = () => {
     [],
   );
 };
-const deleteOnlyParameter = () => {
+const deleteOnlyParameter = (): OperatorSchema => {
   const spot = v("spot");
   const dirt = v("dirt");
   return schema(

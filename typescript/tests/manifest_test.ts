@@ -28,7 +28,7 @@ test("manifest/declares no runtime dependencies", () => {
 
 test("manifest/files excludes src and tests and includes dist", () => {
   const files = manifest.files ?? [];
-  const norm = (f: string) => f.replace(/^\.\//, "").replace(/\/+$/, "");
+  const norm = (f: string): string => f.replace(/^\.\//, "").replace(/\/+$/, "");
   assert.ok(files.map(norm).includes("dist"), "files must include dist/");
   for (const f of files) {
     const n = norm(f);

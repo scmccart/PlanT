@@ -50,7 +50,12 @@ export class SchemaValidationError {
   }
 
   static {
-    makeError = (schemaName, kind, offendingSymbol, message) =>
+    makeError = (
+      schemaName: string,
+      kind: SchemaValidationErrorKind,
+      offendingSymbol: string,
+      message: string,
+    ): SchemaValidationError =>
       new SchemaValidationError(schemaName, kind, offendingSymbol, message);
   }
 
@@ -74,7 +79,7 @@ export class SchemaValidationErrors implements Iterable<SchemaValidationError> {
   }
 
   static {
-    makeErrors = (errors) => {
+    makeErrors = (errors: ReadonlyArray<SchemaValidationError>): SchemaValidationErrors => {
       if (errors.length === 0) {
         throw new Error("Planner bug: SchemaValidationErrors must not be constructed empty");
       }

@@ -14,7 +14,7 @@ function failing(json: string, expectedName = "t"): string {
   return failure;
 }
 
-const BASE = (extra: string, expect = '{ "kind": "alreadySatisfied" }') =>
+const BASE = (extra: string, expect = '{ "kind": "alreadySatisfied" }'): string =>
   `{ "name": "t", ${extra} "expect": ${expect} }`;
 
 test("hardening/a valid scenario passes the checker", () => {
@@ -86,14 +86,14 @@ test("hardening/a wrong expectation is a failure, not a pass", () => {
     "t",
     BASE('"goal": ["unreachable"],', '{ "kind": "plan", "length": 1 }'),
   );
-  assert.ok(wrongKind !== undefined && wrongKind.includes("expected a plan"));
+  assert.ok(wrongKind?.includes("expected a plan"));
   const wrongPin = checkSource(
     "t.json",
     "t",
     `{ "name": "t", "facts": ["a"], "schemas": [ { "name": "Go", "preconditions": ["a"], "add": ["b"] } ],
       "goal": ["b"], "expect": { "kind": "plan", "length": 1, "nodesExpanded": 999 } }`,
   );
-  assert.ok(wrongPin !== undefined && wrongPin.includes("ordering 'default'"), String(wrongPin));
+  assert.ok(wrongPin?.includes("ordering 'default'"), String(wrongPin));
 });
 
 test("hardening/the walk enumerates every json file without content filtering", () => {
@@ -141,12 +141,15 @@ test("hardening/steps differing only by constant kind say so in the message", ()
 });
 
 test("hardening/the walk follows symlinked directories and fails loudly on broken symlinks", () => {
-  const entry = (name: string, kind: "dir" | "file" | "link") => ({
+  const entry = (
+    name: string,
+    kind: "dir" | "file" | "link",
+  ): { name: string; isDirectory: boolean; isSymlink: boolean } => ({
     name,
     isDirectory: kind === "dir",
     isSymlink: kind === "link",
   });
-  const stat = (path: string) => {
+  const stat = (path: string): { isDirectory: boolean } => {
     if (path === "linkdir") return { isDirectory: true };
     if (path === "linkfile.json") return { isDirectory: false };
     throw new Error("dangling");

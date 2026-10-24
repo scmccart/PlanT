@@ -31,7 +31,7 @@ const layerEntryPoints = layers.map((l) => join(srcRoot, l.dir, "mod.ts"));
 type FileRule = (file: string, target: string) => string | undefined;
 const fileRules: ReadonlyArray<FileRule> = [
   // Operators/Goals peer rule: goal.ts and schema.ts must not depend on each other.
-  (file, target) => {
+  (file: string, target: string): string | undefined => {
     const peers: ReadonlyArray<[string, string]> = [
       ["goal.ts", "schema.ts"],
       ["schema.ts", "goal.ts"],

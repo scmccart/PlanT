@@ -53,7 +53,7 @@ export class State {
   }
 
   static {
-    bucketsOf = (state) => state.#buckets;
+    bucketsOf = (state: State): Buckets => state.#buckets;
   }
 
   /** The state with no facts. */

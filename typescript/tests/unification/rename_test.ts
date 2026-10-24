@@ -2,11 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Renaming } from "../../src/unification/rename.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { Constant, mintVariable, Variable } from "../../src/unification/term.ts";
+import {
+  Constant,
+  mintVariable,
+  Variable,
+  type StringConstant,
+} from "../../src/unification/term.ts";
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
 
 test("renaming the same variable twice through one instance gives the same fresh variable", () => {
   const renaming = Renaming.fresh();
