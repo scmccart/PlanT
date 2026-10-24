@@ -26,14 +26,14 @@ jobs:
         with:
           ref: main
 
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          deno-version: 2.9.8
+          node-version-file: tools/release/.nvmrc
 
       # The title is untrusted text: it reaches the tool only through the environment, never
       # interpolated into this script.
       - name: Check title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: deno run --allow-env=PR_TITLE tools/release/main.ts check-title
+        run: node --permission --allow-fs-read=tools/release/ tools/release/main.ts check-title

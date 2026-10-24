@@ -277,7 +277,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 6
 
-- [ ] **Task 9: Release-tool workflows on Node and the release-path rehearsal**
+- [x] **Task 9: Release-tool workflows on Node and the release-path rehearsal**
   Add `.github/scripts/split-pending.mjs`, the inline `PENDING` script as plain JavaScript with
   the same output lines.
 

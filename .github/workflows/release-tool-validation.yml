@@ -1,7 +1,8 @@
 name: Release Tool Validation
 
 # Trigger on pull requests targeting main branch and on pushes to main. The three
-# version-declaration files are included because the tool's suite asserts they parse and agree.
+# version-declaration files are included because the tool's suite asserts they parse and agree;
+# every workflow and the scripts they call are included because the rehearse job lints and exercises them.
 on:
   pull_request:
     branches: [ main ]
@@ -9,16 +10,24 @@ on:
       - 'tools/release/**'
       - 'dotnet/Directory.Build.props'
       - 'rust/Cargo.toml'
-      - 'typescript/deno.json'
-      - '.github/workflows/release-tool-validation.yml'
+      - 'typescript/package.json'
+      - 'typescript/package-lock.json'
+      - 'typescript/.nvmrc'
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+      - '.github/actionlint.yaml'
   push:
     branches: [ main ]
     paths:
       - 'tools/release/**'
       - 'dotnet/Directory.Build.props'
       - 'rust/Cargo.toml'
-      - 'typescript/deno.json'
-      - '.github/workflows/release-tool-validation.yml'
+      - 'typescript/package.json'
+      - 'typescript/package-lock.json'
+      - 'typescript/.nvmrc'
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+      - '.github/actionlint.yaml'
 
 # Ensure only one workflow runs per ref to prevent resource contention
 concurrency:
@@ -29,32 +38,103 @@ concurrency:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: tools/release
-
 jobs:
   validate:
     name: Check, Test & Lint
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: tools/release
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          deno-version: 2.9.8
+          node-version-file: tools/release/.nvmrc
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Type-check
-        run: deno check
+        run: npm run check
 
+      # The suite runs without --permission: its tests spawn git, and Node's child-process grant is
+      # all-or-nothing. The guard fails a run that discovers no tests, which would otherwise pass.
       - name: Run tests
-        run: deno test --allow-read --allow-write --allow-run --allow-env
+        run: |
+          set -euo pipefail
+          npm run test 2>&1 | tee "$RUNNER_TEMP/release-test.log"
+          grep -Eq '^ℹ tests [1-9]' "$RUNNER_TEMP/release-test.log" || { echo "::error::the test run reported no tests."; exit 1; }
 
       - name: Check formatting
-        run: deno fmt --check
+        run: npm run fmt:check
 
       - name: Run lint
-        run: deno lint
+        run: npm run lint
+
+  # Runs the release path's commands, with the same flags as release.yml and pr-title.yml, against
+  # the real history and tags. A change that would only break on the next release breaks here.
+  rehearse:
+    name: Rehearse the release path
+    runs-on: ubuntu-latest
+
+    steps:
+      # The tool's git adapter refuses a shallow clone and reads every `<language>-v*` tag.
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: tools/release/.nvmrc
+
+      - name: Detect and split pending releases
+        run: |
+          set -euo pipefail
+          GITHUB_OUTPUT="$RUNNER_TEMP/detect-output" node tools/release/main.ts detect
+          PENDING="$(sed -n 's/^pending=//p' "$RUNNER_TEMP/detect-output")"
+          export PENDING
+          GITHUB_OUTPUT="$RUNNER_TEMP/split-output" node .github/scripts/split-pending.mjs
+
+      # Each language's notes at its latest tag's version, exactly as the release jobs read them.
+      - name: Read the release notes of the latest tags
+        run: |
+          set -euo pipefail
+          for language in dotnet rust typescript; do
+            latest="$(git tag --list "${language}-v*" --sort=-v:refname | head -n1)"
+            VERSION="${latest#"${language}-v"}"
+            if ! notes=$(node tools/release/main.ts notes "$language" "$VERSION"); then
+              printf '%s\n' "$notes"
+              exit 1
+            fi
+            printf '%s\n' "$notes" > "$RUNNER_TEMP/notes-$language.md"
+          done
+
+      - name: Check a valid and an invalid PR title
+        run: |
+          set -euo pipefail
+          PR_TITLE='feat(typescript): rehearsal' \
+            node --permission --allow-fs-read=tools/release/ tools/release/main.ts check-title
+          code=0
+          out="$(PR_TITLE='bad title' \
+            node --permission --allow-fs-read=tools/release/ tools/release/main.ts check-title 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          if [ "$code" -ne 1 ]; then
+            echo "::error::an invalid PR title should exit 1, but exited $code."
+            exit 1
+          fi
+          if ! printf '%s\n' "$out" | grep -qF '::error::Invalid PR title "bad title"'; then
+            echo "::error::the invalid-title run did not report the title as invalid."
+            exit 1
+          fi
+
+      # The docker image rather than the download script: the pinned tag is the whole install, and
+      # GitHub-hosted runners ship docker. It reads .github/actionlint.yaml from the mounted repo.
+      - name: Lint the workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
