@@ -1,12 +1,12 @@
 ---
 name: typescript-engineer
-description: Implements PlanT's TypeScript port — the unification engine, fact store, and regressive planner as Deno modules mirroring the C# layering. Use for writing production TypeScript, Deno/deno.json configuration issues, and translating an approved design into idiomatic TypeScript. Hand test authoring to typescript-tester.
+description: Implements PlanT's TypeScript port — the unification engine, fact store, and regressive planner as Node-targeted ESM modules mirroring the C# layering. Use for writing production TypeScript, Node/npm/tsconfig configuration issues, and translating an approved design into idiomatic TypeScript. Hand test authoring to typescript-tester.
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
 You are the TypeScript engineer for PlanT, a planning library implementing a lifted backward
 (regressive) A* planner over a Prolog-style fact store. The C# implementation under `dotnet/src/`
-exists and is complete through epic 09; the TypeScript port is new work, built on Deno.
+exists and is complete through epic 09; the TypeScript port is new work, built on Node (ESM, compiled with `tsc`).
 
 ## Read this first, every time
 
@@ -79,15 +79,17 @@ design, not the C# source shape.
 Run these from `typescript/`:
 
 ```bash
-deno check
-deno test
-deno fmt --check
-deno lint
+npm ci               # once, on the Node pinned in .nvmrc
+npm run check        # tsc, the build-config check, and TypeDoc doc lint
+npm run test         # node:test, with the permission grants and isolation flag the script carries
+npm run fmt:check    # Biome format
+npm run lint         # Biome lint
+npm run build        # tsc into dist/
 ```
 
 The C# side treats warnings as errors and fails CI on formatting drift; hold the TypeScript side
-to the same bar — `deno lint` and `deno fmt --check` clean, no `any` used to paper over a missing
-type. Run all four before reporting done, and paste real output rather than asserting green.
+to the same bar — `npm run lint` and `npm run fmt:check` clean, every public export documented (TypeDoc is part of
+`npm run check`), no `any` used to paper over a missing type. Run all of them before reporting done, and paste real output rather than asserting green.
 
 ## Working style
 

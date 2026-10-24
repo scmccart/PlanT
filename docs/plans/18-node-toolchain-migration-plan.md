@@ -311,7 +311,7 @@ release jobs' `notes` step moves to Node in Task 9, and the rehearsal covers tha
 
   Depends on: Task 7, Task 8
 
-- [ ] **Task 10: Guidance, spec-delta documents, and the Deno sweep**
+- [x] **Task 10: Guidance, spec-delta documents, and the Deno sweep**
   Apply the design's Spec Deltas to their documents:
   - `docs/guide/versioning.md`: the declaration table and inheritance sentence, plus the lockfile
     mirror;
