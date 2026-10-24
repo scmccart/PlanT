@@ -1,0 +1,12 @@
+{
+  "entryPoints": ["src/mod.ts"],
+  "tsconfig": "tsconfig.build.json",
+  "emit": "none",
+  "excludeInternal": true,
+  "validation": { "notExported": true, "notDocumented": true, "invalidLink": true },
+  "treatValidationWarningsAsErrors": true,
+  "requiredToBeDocumented": [
+    "Class", "Function", "Interface", "TypeAlias", "Variable", "Enum", "Method", "Property",
+    "Accessor", "Constructor", "Namespace"
+  ]
+}

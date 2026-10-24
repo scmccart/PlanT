@@ -255,7 +255,7 @@ export function pushNode(
 // `Instant::duration_since`: a host clock that runs backwards or returns NaN reads as no time.
 function elapsedSince(options: PlannerOptions, start: number): number {
   const elapsed = options.clock() - start;
-  return elapsed > 0 ? elapsed : 0;
+  return Math.max(elapsed || 0, 0);
 }
 
 function diagnosticsOf(
@@ -400,9 +400,8 @@ export function resolveMove(
     // Rule 2: a resolve records no nogood of its own, so only the parent's are walked under the
     // new substitution. A violated child is rejected before `pushNode` so it consumes no
     // sequence number.
-    const pending = node.nogoods.length === 0
-      ? node.nogoods
-      : checkNogoods(node.nogoods, match.bindings);
+    const pending =
+      node.nogoods.length === 0 ? node.nogoods : checkNogoods(node.nogoods, match.bindings);
     if (pending === undefined) continue;
     pushNode(search, options, initial, {
       open: openWithout,
@@ -430,9 +429,9 @@ export function regressMove(
   search: Search,
 ): void {
   // The canonical walk depends only on `openWithout`, so it is computed once per selection.
-  const canonicalOrder = openWithout.map((_, i) => i).sort((a, b) =>
-    compareCanonical(openWithout[a], openWithout[b])
-  );
+  const canonicalOrder = openWithout
+    .map((_, i) => i)
+    .sort((a, b) => compareCanonical(openWithout[a], openWithout[b]));
 
   for (const schema of schemas.schemas) {
     // Standardize apart once per (node, schema); every add effect below shares the copy.
@@ -442,9 +441,12 @@ export function regressMove(
       const thetaPrime = unifyFacts(condition, effect, node.theta);
       if (thetaPrime === undefined) continue;
 
-      for (
-        const branch of enumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithout)
-      ) {
+      for (const branch of enumerateDischarges(
+        canonicalOrder,
+        standardized,
+        thetaPrime,
+        openWithout,
+      )) {
         const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
 
         // Rule 1 (the clobber probe): each delete effect against `kept ∪ protected` under the
@@ -456,16 +458,18 @@ export function regressMove(
         // Rule 2 (the check): the parent's nogoods, then the new ones, under θ″ and before the
         // plan-length check, so `planLengthBoundPruned` is never set for a branch a constraint
         // already rules out. A violated child is not pushed and consumes no sequence number.
-        const pending = node.nogoods.length === 0 && recorded.length === 0
-          ? recorded
-          : checkNogoods([...node.nogoods, ...recorded], branch.theta);
+        const pending =
+          node.nogoods.length === 0 && recorded.length === 0
+            ? recorded
+            : checkNogoods([...node.nogoods, ...recorded], branch.theta);
         if (pending === undefined) continue;
 
         // maxPlanLength prunes the branch rather than aborting the call: a plan of exactly the cap
         // is legal, so the check is on the length the child WOULD have. It follows the nogood
         // check, so the flag is set only for a branch that was otherwise valid.
         if (
-          options.maxPlanLength !== undefined && planLength(node.plan) + 1 > options.maxPlanLength
+          options.maxPlanLength !== undefined &&
+          planLength(node.plan) + 1 > options.maxPlanLength
         ) {
           search.planLengthBoundPruned = true;
           continue;
@@ -546,10 +550,7 @@ function probeClobbers(
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
-export function checkNogoods(
-  nogoods: Iterable<Nogood>,
-  theta: Substitution,
-): Nogood[] | undefined {
+export function checkNogoods(nogoods: Iterable<Nogood>, theta: Substitution): Nogood[] | undefined {
   const pending: Nogood[] = [];
   const seen = new Set<string>();
   for (const nogood of nogoods) {
@@ -664,9 +665,12 @@ function buildRelations(schemas: SchemaSet): Relations {
   const needs = new Map<string, Set<string>>();
   const supplies = new Map<string, Set<string>>();
   const destroys = new Map<string, Set<string>>();
-  const extend = (table: Map<string, Set<string>>, key: string, items: Iterable<string>) => {
+  const extend = (table: Map<string, Set<string>>, key: string, items: Iterable<string>): void => {
     let set = table.get(key);
-    if (set === undefined) table.set(key, set = new Set());
+    if (set === undefined) {
+      set = new Set();
+      table.set(key, set);
+    }
     for (const item of items) set.add(item);
   };
   for (const schema of schemas.schemas) {
@@ -689,11 +693,11 @@ function buildRelations(schemas: SchemaSet): Relations {
  */
 export function buildSelectionTables(initial: State, schemas: SchemaSet): SelectionTables {
   const counts = new Map<string, number>();
-  const bump = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  const bump = (key: string): Map<string, number> => counts.set(key, (counts.get(key) ?? 0) + 1);
   for (const fact of initial.facts()) bump(conditionKey(fact));
   for (const schema of schemas.schemas) for (const add of schema.addList) bump(conditionKey(add));
   let relations: Relations | undefined;
-  return { counts, relations: () => relations ??= buildRelations(schemas) };
+  return { counts, relations: () => (relations ??= buildRelations(schemas)) };
 }
 
 // Scores `index` against the rest of `pool` (by index, not key: two pool members can share a key
@@ -749,17 +753,15 @@ export function selectConditions(
   if (branch) return tied.sort((a, b) => compareCanonical(open[a], open[b]));
 
   const { needs, supplies, destroys } = tables.relations();
-  const consumerTied = narrowToBestScoring(
-    tied,
-    (i) => tieBreakScore(open, tied, i, needs, supplies),
+  const consumerTied = narrowToBestScoring(tied, (i) =>
+    tieBreakScore(open, tied, i, needs, supplies),
   );
   if (consumerTied.length === 1) return consumerTied;
 
-  const destroyerTied = narrowToBestScoring(
-    consumerTied,
-    (i) => tieBreakScore(open, consumerTied, i, destroys, needs),
+  const destroyerTied = narrowToBestScoring(consumerTied, (i) =>
+    tieBreakScore(open, consumerTied, i, destroys, needs),
   );
-  const winner = destroyerTied.reduce((a, b) => compareCanonical(open[b], open[a]) < 0 ? b : a);
+  const winner = destroyerTied.reduce((a, b) => (compareCanonical(open[b], open[a]) < 0 ? b : a));
   return [winner];
 }
 
@@ -857,6 +859,6 @@ function groundFacts(
 // reported symbol is independent of the search's internal renaming.
 function displayWithoutGeneration(fact: Fact): string {
   if (fact.args.length === 0) return fact.functor;
-  const args = fact.args.map((arg) => isVariable(arg) ? `?${arg.name}` : String(arg));
+  const args = fact.args.map((arg) => (isVariable(arg) ? `?${arg.name}` : String(arg)));
   return `${fact.functor}(${args.join(", ")})`;
 }

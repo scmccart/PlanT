@@ -106,7 +106,7 @@ export class Variable {
   }
 
   static {
-    makeVariable = (name, generation) => new Variable(name, generation);
+    makeVariable = (name: string, generation: number): Variable => new Variable(name, generation);
   }
 
   /** Builds a generation-0 variable; rejects an empty or whitespace-only name. */
@@ -143,7 +143,7 @@ export class StringConstant {
   }
 
   static {
-    stringConstant = (value) => new StringConstant(value);
+    stringConstant = (value: string): StringConstant => new StringConstant(value);
   }
 
   /** Structural equality: another string constant with the same text. */
@@ -174,7 +174,7 @@ export class LongConstant {
   }
 
   static {
-    longConstant = (value) => new LongConstant(value);
+    longConstant = (value: bigint): LongConstant => new LongConstant(value);
   }
 
   /** Structural equality: another long constant with the same value. */
@@ -205,7 +205,7 @@ export class DoubleConstant {
   }
 
   static {
-    doubleConstant = (value) => new DoubleConstant(value);
+    doubleConstant = (value: number): DoubleConstant => new DoubleConstant(value);
   }
 
   /** Structural equality: another double constant with the same value. */
@@ -236,7 +236,7 @@ export class BoolConstant {
   }
 
   static {
-    boolConstant = (value) => new BoolConstant(value);
+    boolConstant = (value: boolean): BoolConstant => new BoolConstant(value);
   }
 
   /** Structural equality: another bool constant with the same value. */

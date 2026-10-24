@@ -10,7 +10,7 @@ import { COMMIT_TYPES, parseTitle, SCOPES, TITLE_FORMAT } from "../core/title.ts
 
 /** Runs `check-title`, writing with `write`, and returns the process exit code. */
 export function runCheckTitle(write: (line: string) => void = console.log): number {
-  const text = Deno.env.get("PR_TITLE");
+  const text = process.env.PR_TITLE;
   if (text === undefined) {
     write("::error::PR_TITLE is not set");
     return 1;

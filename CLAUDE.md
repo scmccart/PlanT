@@ -54,7 +54,7 @@ Per ADR-0004: divergence from the shared design in an actual algorithm or contra
 
 ## Repository Layout
 
-Each implementation lives in its own language folder (`dotnet/`, `rust/`, `typescript/`); `docs/`, `corpus/`, and `fixtures/` at the root are the shared inputs. `tools/` is the one root-level code folder: `tools/release/` (Deno) is the release tool. It lives at the root because it reads all three language folders and the shared version declarations, which no language folder may do.
+Each implementation lives in its own language folder (`dotnet/`, `rust/`, `typescript/`); `docs/`, `corpus/`, and `fixtures/` at the root are the shared inputs. `tools/` is the one root-level code folder: `tools/release/` (Node) is the release tool. It lives at the root because it reads all three language folders and the shared version declarations, which no language folder may do.
 
 ## Build, Test, Format
 

@@ -1,9 +1,10 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SearchHeap } from "../../src/planner/heap.ts";
 
-const entry = (f: number, sequence: number) => ({ f, sequence });
+const entry = (f: number, sequence: number): { f: number; sequence: number } => ({ f, sequence });
 
-Deno.test("pops by ascending f", () => {
+test("pops by ascending f", () => {
   const heap = new SearchHeap<{ f: number; sequence: number }>();
   for (const [i, f] of [5, 1, 4, 2, 3].entries()) heap.push(entry(f, i));
   const popped: number[] = [];
@@ -11,7 +12,7 @@ Deno.test("pops by ascending f", () => {
   assert.deepEqual(popped, [1, 2, 3, 4, 5]);
 });
 
-Deno.test("breaks f ties first-in first-out by sequence", () => {
+test("breaks f ties first-in first-out by sequence", () => {
   const heap = new SearchHeap<{ f: number; sequence: number }>();
   for (let i = 0; i < 20; i++) heap.push(entry(i % 2, i));
   const popped: number[] = [];
@@ -21,7 +22,7 @@ Deno.test("breaks f ties first-in first-out by sequence", () => {
   assert.deepEqual(popped, [...evens, ...odds]);
 });
 
-Deno.test("agrees with a sorted reference on pseudo-random input", () => {
+test("agrees with a sorted reference on pseudo-random input", () => {
   const heap = new SearchHeap<{ f: number; sequence: number }>();
   const all: { f: number; sequence: number }[] = [];
   let seed = 12345;
@@ -36,7 +37,7 @@ Deno.test("agrees with a sorted reference on pseudo-random input", () => {
   assert.equal(heap.size, 0);
 });
 
-Deno.test("popping an empty heap is an internal invariant break", () => {
+test("popping an empty heap is an internal invariant break", () => {
   const heap = new SearchHeap<{ f: number; sequence: number }>();
   assert.throws(() => heap.pop(), /Planner bug/);
 });

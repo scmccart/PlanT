@@ -1,4 +1,4 @@
-# PlanT (TypeScript / Deno)
+# PlanT (TypeScript)
 
 This is the TypeScript implementation of PlanT: a lifted backward (regressive) A* planner over a
 Prolog-style fact store, complete for the shared design's current scope (epic 17). It mirrors the
@@ -30,8 +30,7 @@ Then:
 npm install @scmccart/plant
 ```
 
-The package is generated with [dnt](https://github.com/denoland/dnt) and carries its own type
-declarations, so it works from Node-compatible tooling with no Deno toolchain. It is **ESM only**,
+The package is compiled with `tsc` and carries its own type declarations. It is **ESM only**,
 and its entry point is declared through an `exports` map — which means a TypeScript consumer must
 use a `moduleResolution` of **`node16`, `nodenext`, or `bundler`**. The legacy `node` resolution
 cannot read an `exports` map and will not find the package's types. The release workflow's smoke
@@ -152,8 +151,8 @@ what each TypeScript release contains.
 
 ## Toolchain
 
-Pinned Deno version: **2.9.8** (matches `deno-version` in
-[`.github/workflows/typescript-validation.yml`](../.github/workflows/typescript-validation.yml)).
+Node is pinned in [`.nvmrc`](.nvmrc) (`npm ci` installs the exact devDependencies from
+`package-lock.json`).
 
 ## Layout
 
@@ -161,17 +160,17 @@ Pinned Deno version: **2.9.8** (matches `deno-version` in
 - `src/unification/mod.ts` — unification engine layer (no dependencies).
 - `src/fact_store/mod.ts` — fact store layer (depends on unification).
 - `src/planner/mod.ts` — planner layer (depends on both).
-- `tests/` — Deno tests.
-- `build_npm.ts` — the dnt build that produces the npm package into `npm/` (git-ignored).
+- `tests/` — `node:test` tests.
+- `scripts/` — build helpers (`npm run build` compiles `src/` into `dist/`, git-ignored).
 
 ## Gates
 
 Run from this directory (`typescript/`):
 
 ```bash
-deno task check
-deno task test
-deno fmt --check
-deno lint
-deno run -A build_npm.ts
+npm run check
+npm run test
+npm run fmt:check
+npm run lint
+npm run build
 ```

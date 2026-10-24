@@ -5,9 +5,10 @@
  * comments, whitespace, and key order come through byte-identical. The functions take and return
  * text — reading and writing files is the shell's job.
  *
- * Rust is the only language with mirrors (see the design's "Version declarations — one per
- * language"): `[workspace.dependencies]` carries an exact `=X.Y.Z` requirement on each packaged
- * sibling, and `Cargo.lock` records the three workspace crates' versions.
+ * Rust and TypeScript have mirrors (see the design's "Version declarations — one per language"):
+ * Rust's `[workspace.dependencies]` carries an exact `=X.Y.Z` requirement on each packaged sibling
+ * and `Cargo.lock` records the three workspace crates' versions; TypeScript's
+ * `package-lock.json` records the package's version at the root and on its root entry.
  */
 
 import { type Language, LANGUAGE_INFO } from "./language.ts";
@@ -17,12 +18,14 @@ import { format, parse, type Version } from "./version.ts";
 /** The Rust lockfile, which mirrors `rust/Cargo.toml`'s version but is not a declaration itself. */
 export const RUST_LOCK_FILE = "rust/Cargo.lock";
 
+/**
+ * The TypeScript lockfile, which mirrors `typescript/package.json`'s version in two places but is
+ * not a declaration itself. `npm ci` does not notice when either drifts from the manifest.
+ */
+export const TYPESCRIPT_LOCK_FILE = "typescript/package-lock.json";
+
 /** The workspace crates the lockfile records, in the order they appear in `rust/Cargo.toml`. */
-const RUST_CRATES: readonly string[] = [
-  "plant-unification",
-  "plant-fact-store",
-  "plant-planner",
-];
+const RUST_CRATES: readonly string[] = ["plant-unification", "plant-fact-store", "plant-planner"];
 
 /** The siblings other crates depend on, which therefore need an exact version requirement. */
 const RUST_SIBLINGS: readonly string[] = ["plant-unification", "plant-fact-store"];
@@ -102,12 +105,12 @@ function table(text: string, header: string): { start: number; body: string } | 
 
 /** Matches `key = "<value>"` at the start of a line, capturing the value. */
 function keyPattern(key: string): RegExp {
-  return new RegExp(`^${key.replace(/[.\-]/g, "\\$&")}[ \\t]*=[ \\t]*"([^"]*)"`, "dm");
+  return new RegExp(`^${key.replace(/[.-]/g, "\\$&")}[ \\t]*=[ \\t]*"([^"]*)"`, "dm");
 }
 
 /** Matches an inline-table dependency's `version = "<value>"`, capturing the requirement. */
 function requirementPattern(crate: string): RegExp {
-  const escaped = crate.replace(/[.\-]/g, "\\$&");
+  const escaped = crate.replace(/[.-]/g, "\\$&");
   return new RegExp(`^${escaped}[ \\t]*=[ \\t]*\\{[^\\n}]*version[ \\t]*=[ \\t]*"([^"]*)"`, "dm");
 }
 
@@ -146,14 +149,14 @@ export function setRustVersion(text: string, version: Version): Result<string> {
   ];
 
   const edits = tokens.map(({ token, text: replacement }) =>
-    token === null ? null : { ...span(token.match, 1, token.offset), text: replacement }
+    token === null ? null : { ...span(token.match, 1, token.offset), text: replacement },
   );
   return applyEdits(text, edits, "rust", LANGUAGE_INFO.rust.declarationFile);
 }
 
 /** Matches one workspace crate's `[[package]]` entry in the lockfile, capturing its version. */
 function lockPattern(crate: string): RegExp {
-  const escaped = crate.replace(/[.\-]/g, "\\$&");
+  const escaped = crate.replace(/[.-]/g, "\\$&");
   return new RegExp(
     `^name[ \\t]*=[ \\t]*"${escaped}"[ \\t]*\\nversion[ \\t]*=[ \\t]*"([^"]*)"`,
     "dm",
@@ -169,8 +172,8 @@ export function setRustLockVersion(text: string, version: Version): Result<strin
   return applyEdits(text, edits, "rust", RUST_LOCK_FILE);
 }
 
-/** The top-level `"version"` string of `deno.json`, or `undefined` when there is not one. */
-function denoVersionToken(text: string): string | undefined {
+/** The top-level `"version"` string of `package.json`, or `undefined` when there is not one. */
+function packageVersionToken(text: string): string | undefined {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -185,15 +188,15 @@ function denoVersionToken(text: string): string | undefined {
   return typeof version === "string" ? version : undefined;
 }
 
-/** The `"version"` `build_npm.ts` copies into the generated `package.json`. */
-export function readDenoVersion(text: string): Result<Version> {
-  const token = denoVersionToken(text);
+/** The `"version"` npm publishes, declared in `typescript/package.json`. */
+export function readTypescriptVersion(text: string): Result<Version> {
+  const token = packageVersionToken(text);
   return token === undefined
     ? err({
-      kind: "DeclarationMissing",
-      language: "typescript",
-      file: LANGUAGE_INFO.typescript.declarationFile,
-    })
+        kind: "DeclarationMissing",
+        language: "typescript",
+        file: LANGUAGE_INFO.typescript.declarationFile,
+      })
     : parse(token);
 }
 
@@ -219,60 +222,125 @@ function skipWhitespace(text: string, start: number): number {
 }
 
 /**
- * The span of the top-level `"version"` value, located by nesting depth rather than by matching the
- * value it currently holds — a nested `"version"` anywhere earlier in the file is not the
- * declaration, however similar it looks. Strings are skipped whole, so braces and escaped quotes
- * inside a value cannot fool the depth count.
+ * The index just past the JSON value that starts at `start`, or `null` when it is malformed.
+ * Strings are skipped whole, so braces and escaped quotes inside a value cannot fool the depth
+ * count.
  */
-function denoVersionSpan(text: string): { start: number; end: number } | null {
-  let depth = 0;
-  let index = 0;
+function endOfValue(text: string, start: number): number | null {
+  const first = text[start];
+  if (first === '"') {
+    return endOfString(text, start);
+  }
 
-  while (index < text.length) {
-    const character = text[index];
-
-    if (character === '"') {
-      const stringEnd = endOfString(text, index);
-      if (stringEnd === null) {
-        return null;
-      }
-
-      const colon = skipWhitespace(text, stringEnd);
-      if (text[colon] !== ":") {
+  if (first === "{" || first === "[") {
+    let depth = 0;
+    let index = start;
+    while (index < text.length) {
+      const character = text[index];
+      if (character === '"') {
+        const stringEnd = endOfString(text, index);
+        if (stringEnd === null) {
+          return null;
+        }
         index = stringEnd;
         continue;
       }
-
-      if (depth === 1 && text.slice(index + 1, stringEnd - 1) === "version") {
-        const value = skipWhitespace(text, colon + 1);
-        if (text[value] !== '"') {
-          return null;
+      if (character === "{" || character === "[") {
+        depth++;
+      } else if (character === "}" || character === "]") {
+        depth--;
+        if (depth === 0) {
+          return index + 1;
         }
-        const valueEnd = endOfString(text, value);
-        return valueEnd === null ? null : { start: value + 1, end: valueEnd - 1 };
       }
-
-      index = colon + 1;
-      continue;
+      index++;
     }
-
-    if (character === "{" || character === "[") {
-      depth++;
-    } else if (character === "}" || character === "]") {
-      depth--;
-    }
-    index++;
+    return null;
   }
 
+  let index = start;
+  while (index < text.length && !/[\s,}\]]/.test(text[index])) {
+    index++;
+  }
+  return index === start ? null : index;
+}
+
+/** The index where `key`'s value starts in the object that opens at `objectStart`, or `null`. */
+function valueStart(text: string, objectStart: number, key: string): number | null {
+  if (text[objectStart] !== "{") {
+    return null;
+  }
+
+  let index = skipWhitespace(text, objectStart + 1);
+  while (text[index] === '"') {
+    const nameEnd = endOfString(text, index);
+    if (nameEnd === null) {
+      return null;
+    }
+    const colon = skipWhitespace(text, nameEnd);
+    if (text[colon] !== ":") {
+      return null;
+    }
+
+    const value = skipWhitespace(text, colon + 1);
+    if (text.slice(index + 1, nameEnd - 1) === key) {
+      return value;
+    }
+
+    const valueEnd = endOfValue(text, value);
+    if (valueEnd === null) {
+      return null;
+    }
+    const separator = skipWhitespace(text, valueEnd);
+    if (text[separator] !== ",") {
+      return null;
+    }
+    index = skipWhitespace(text, separator + 1);
+  }
   return null;
 }
 
 /**
- * Rewrites `deno.json`'s `"version"` as a text edit rather than a JSON round-trip, which would
+ * The span of the string value found by following `path` through nested objects, located by key
+ * structure rather than by matching the value it currently holds — a `"version"` of some other
+ * object, anywhere earlier in the file, is not the one asked for, however similar it looks.
+ */
+function stringSpan(text: string, path: readonly string[]): { start: number; end: number } | null {
+  let start = skipWhitespace(text, 0);
+  for (const key of path) {
+    const next = valueStart(text, start, key);
+    if (next === null) {
+      return null;
+    }
+    start = next;
+  }
+
+  if (text[start] !== '"') {
+    return null;
+  }
+  const end = endOfString(text, start);
+  return end === null ? null : { start: start + 1, end: end - 1 };
+}
+
+/**
+ * Rewrites `package.json`'s `"version"` as a text edit rather than a JSON round-trip, which would
  * reformat the whole file.
  */
-export function setDenoVersion(text: string, version: Version): Result<string> {
-  const found = denoVersionSpan(text);
+export function setTypescriptVersion(text: string, version: Version): Result<string> {
+  const found = stringSpan(text, ["version"]);
   const edit = found === null ? null : { ...found, text: format(version) };
   return applyEdits(text, [edit], "typescript", LANGUAGE_INFO.typescript.declarationFile);
+}
+
+/**
+ * Rewrites the two version tokens npm records in `typescript/package-lock.json` — the lockfile's
+ * own top-level `"version"` and the one on its `packages[""]` entry — as npm itself would, and
+ * nothing else: not `lockfileVersion`, not any dependency's `"version"`.
+ */
+export function setTypescriptLockVersion(text: string, version: Version): Result<string> {
+  const edits = [["version"], ["packages", "", "version"]].map((path) => {
+    const found = stringSpan(text, path);
+    return found === null ? null : { ...found, text: format(version) };
+  });
+  return applyEdits(text, edits, "typescript", TYPESCRIPT_LOCK_FILE);
 }

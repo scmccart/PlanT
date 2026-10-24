@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QueryMatch } from "../../src/fact_store/mod.ts";
 import { GroundFact } from "../../src/unification/fact.ts";
@@ -11,7 +12,7 @@ const fact = (name: string): GroundFact => {
   return g.value;
 };
 
-Deno.test("QueryMatch is frozen and compares fact and bindings structurally", () => {
+test("QueryMatch is frozen and compares fact and bindings structurally", () => {
   const m = QueryMatch.create(fact("a"), Substitution.EMPTY);
   assert.ok(Object.isFrozen(m));
   assert.ok(m.equals(QueryMatch.create(fact("a"), Substitution.EMPTY)));

@@ -41,12 +41,14 @@ jobs:
         working-directory: rust
         run: rustup toolchain install --no-self-update
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          deno-version: 2.9.8
+          node-version-file: typescript/.nvmrc
 
       - name: Pre-fetch dependencies
         run: |
           (cd dotnet && dotnet restore PlanT.slnx)
           (cd rust && cargo fetch)
+          (cd typescript && npm ci)
+          (cd tools/release && npm ci)

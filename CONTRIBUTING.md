@@ -49,7 +49,7 @@ requests opened after the release automation itself landed.
 You can check a title locally before you open the PR:
 
 ```bash
-PR_TITLE="fix(rust): handle empty goal" deno run --allow-env=PR_TITLE tools/release/main.ts check-title
+PR_TITLE="fix(rust): handle empty goal" node tools/release/main.ts check-title
 ```
 
 ## Types, and what each one releases
@@ -138,4 +138,5 @@ pull request; see [`docs/guide/releasing.md`](docs/guide/releasing.md).
 Run your language's gates from its own folder — none of them run from the repository root. The
 exact commands are in [`CLAUDE.md`](CLAUDE.md) under "Build, Test, Format": `dotnet build` /
 `test` / `format` from `dotnet/`, `cargo build` / `test` / `clippy` / `fmt` from `rust/`, and
-`deno check` / `test` / `fmt` / `lint` from `typescript/` and from `tools/release/`.
+`npm run check` / `test` / `fmt:check` / `lint` from `typescript/` and from `tools/release/` (run
+`npm ci` first, on the Node pinned in that folder's `.nvmrc`).

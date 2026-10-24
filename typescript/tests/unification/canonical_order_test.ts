@@ -1,22 +1,28 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareCanonical, Fact, GroundFact } from "../../src/unification/fact.ts";
-import { Constant, mintVariable as mint } from "../../src/unification/term.ts";
+import { compareCanonical, type Fact, GroundFact } from "../../src/unification/fact.ts";
+import {
+  Constant,
+  mintVariable as mint,
+  type StringConstant,
+  type DoubleConstant,
+} from "../../src/unification/term.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
-const dbl = (d: number) => unwrap(Constant.double(d));
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const dbl = (d: number): DoubleConstant => unwrap(Constant.double(d));
 
-const sign = (n: number) => Math.sign(n);
-function less(a: Fact | GroundFact, b: Fact | GroundFact) {
+const sign = (n: number): number => Math.sign(n);
+function less(a: Fact | GroundFact, b: Fact | GroundFact): void {
   assert.equal(sign(compareCanonical(a, b)), -1, `${a} < ${b}`);
   assert.equal(sign(compareCanonical(b, a)), 1, `${b} > ${a}`);
 }
-function same(a: Fact | GroundFact, b: Fact | GroundFact) {
+function same(a: Fact | GroundFact, b: Fact | GroundFact): void {
   assert.equal(compareCanonical(a, b), 0, `${a} == ${b}`);
   assert.equal(compareCanonical(b, a), 0);
 }
 
-Deno.test("functor compares by code point, not UTF-16 code unit", () => {
+test("functor compares by code point, not UTF-16 code unit", () => {
   // U+1F600 is a surrogate pair (0xD83D..) in UTF-16, so `<` puts it before U+FF5E.
   const astral = "\u{1F600}";
   const bmp = "～";
@@ -26,41 +32,38 @@ Deno.test("functor compares by code point, not UTF-16 code unit", () => {
   less(fact("a"), fact("ab"));
 });
 
-Deno.test("functor outranks arity, arity outranks arguments", () => {
+test("functor outranks arity, arity outranks arguments", () => {
   less(fact("a", str("z"), str("z")), fact("b"));
   less(fact("p", str("z")), fact("p", str("a"), str("a")));
   less(fact("p"), fact("p", str("a")));
 });
 
-Deno.test("constants come before variables", () => {
+test("constants come before variables", () => {
   less(fact("p", str("z")), fact("p", v("a")));
   less(fact("p", Constant.bool(true)), fact("p", v("a")));
 });
 
-Deno.test("constant kinds order string < long < double < bool", () => {
+test("constant kinds order string < long < double < bool", () => {
   less(fact("p", str("z")), fact("p", Constant.long(0n)));
   less(fact("p", Constant.long(100n)), fact("p", dbl(-5)));
   less(fact("p", dbl(1e9)), fact("p", Constant.bool(false)));
 });
 
-Deno.test("within-kind comparison: strings by code point, longs as bigint, doubles, bools", () => {
+test("within-kind comparison: strings by code point, longs as bigint, doubles, bools", () => {
   less(fact("p", str("～")), fact("p", str("\u{1F600}")));
   less(fact("p", Constant.long(2n)), fact("p", Constant.long(10n)));
   less(fact("p", Constant.long(-1n)), fact("p", Constant.long(0n)));
-  less(
-    fact("p", Constant.long(9007199254740993n)),
-    fact("p", Constant.long(9007199254740994n)),
-  );
+  less(fact("p", Constant.long(9007199254740993n)), fact("p", Constant.long(9007199254740994n)));
   less(fact("p", dbl(-2.5)), fact("p", dbl(1.5)));
   less(fact("p", dbl(2)), fact("p", dbl(10)));
   less(fact("p", Constant.bool(false)), fact("p", Constant.bool(true)));
 });
 
-Deno.test("-0 equals 0", () => {
+test("-0 equals 0", () => {
   same(fact("p", dbl(-0)), fact("p", dbl(0)));
 });
 
-Deno.test("variables compare by name (code point) then generation", () => {
+test("variables compare by name (code point) then generation", () => {
   less(fact("p", v("a")), fact("p", v("b")));
   less(fact("p", v("～")), fact("p", v("\u{1F600}")));
   const a0 = v("a");
@@ -70,12 +73,12 @@ Deno.test("variables compare by name (code point) then generation", () => {
   less(fact("p", mint("a", 9)), fact("p", v("b")));
 });
 
-Deno.test("arguments compare left to right", () => {
+test("arguments compare left to right", () => {
   less(fact("p", str("a"), str("z")), fact("p", str("b"), str("a")));
   less(fact("p", str("a"), str("a")), fact("p", str("a"), str("b")));
 });
 
-Deno.test("Fact and GroundFact compare identically; structural twins are equal", () => {
+test("Fact and GroundFact compare identically; structural twins are equal", () => {
   const f = fact("p", str("a"), Constant.long(1n));
   const g = unwrap(GroundFact.create("p", [str("a"), Constant.long(1n)]));
   same(f, g);

@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/10-multi-language-repo-layout.md`](../epics/10-multi-language-repo-layout.md)
 > **Design**: [`docs/designs/10-multi-language-repo-layout-design.md`](../designs/10-multi-language-repo-layout-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/plans/18-node-toolchain-migration-plan.md`](18-node-toolchain-migration-plan.md) — the TypeScript bootstrap tasks only
 
 ---
 

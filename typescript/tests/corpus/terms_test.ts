@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Constant, Fact, type Term, Variable } from "../../src/unification/mod.ts";
 import type { TermParseError } from "./error.ts";
@@ -39,7 +40,7 @@ function failure(input: string): TermParseError {
   return r.error;
 }
 
-Deno.test("terms/constant shapes type themselves lexically", () => {
+test("terms/constant shapes type themselves lexically", () => {
   assert.ok(parsed("f(abc)").equals(fact("f", [s("abc")])));
   assert.ok(parsed("f(42)").equals(fact("f", [Constant.long(42n)])));
   assert.ok(parsed("f(4.5)").equals(fact("f", [d(4.5)])));
@@ -50,39 +51,39 @@ Deno.test("terms/constant shapes type themselves lexically", () => {
   assert.ok(parsed("at(agent, camp)").equals(fact("at", [s("agent"), s("camp")])));
 });
 
-Deno.test("terms/true1 and Truex are strings, not bools", () => {
+test("terms/true1 and Truex are strings, not bools", () => {
   assert.ok(parsed("f(true1)").equals(fact("f", [s("true1")])));
   assert.ok(parsed("f(True)").equals(fact("f", [s("True")])));
 });
 
-Deno.test("terms/variables", () => {
+test("terms/variables", () => {
   assert.ok(parsed("mature(?tree)").equals(fact("mature", [v("tree")])));
   assert.ok(parsed("owns(?who, axe)").equals(fact("owns", [v("who"), s("axe")])));
 });
 
-Deno.test("terms/bare zero-arity functor is a zero-argument fact", () => {
+test("terms/bare zero-arity functor is a zero-argument fact", () => {
   assert.ok(parsed("axeAvailable").equals(fact("axeAvailable", [])));
 });
 
-Deno.test("terms/empty parens are rejected at the close paren", () => {
+test("terms/empty parens are rejected at the close paren", () => {
   const e = failure("hasAxe()");
   assert.equal(e.input, "hasAxe()");
   assert.equal(e.position, 7);
 });
 
-Deno.test("terms/nested compounds are rejected at the inner paren, naming flatness", () => {
+test("terms/nested compounds are rejected at the inner paren, naming flatness", () => {
   const e = failure("f(g(x))");
   assert.equal(e.input, "f(g(x))");
   assert.equal(e.position, 3);
   assert.match(e.expected.toLowerCase(), /flat/);
 });
 
-Deno.test("terms/whitespace is tolerated around arguments, commas and parentheses", () => {
+test("terms/whitespace is tolerated around arguments, commas and parentheses", () => {
   assert.ok(parsed("at( agent , camp )").equals(fact("at", [s("agent"), s("camp")])));
   assert.ok(parsed("  at(agent,camp)  ").equals(fact("at", [s("agent"), s("camp")])));
 });
 
-Deno.test("terms/malformed input is rejected at the expected position", () => {
+test("terms/malformed input is rejected at the expected position", () => {
   const cases: Array<[string, number]> = [
     ["", 0],
     ["f(", 2],
@@ -104,14 +105,14 @@ Deno.test("terms/malformed input is rejected at the expected position", () => {
   }
 });
 
-Deno.test("terms/error text names the input and position", () => {
+test("terms/error text names the input and position", () => {
   assert.equal(
     failure("f(a,)").toString(),
     "cannot parse term 'f(a,)' at position 4: expected a variable or constant.",
   );
 });
 
-Deno.test("terms/integers are 64-bit: the bounds parse exactly, beyond them is a lexical error", () => {
+test("terms/integers are 64-bit: the bounds parse exactly, beyond them is a lexical error", () => {
   assert.ok(
     parsed("f(9223372036854775807)").equals(fact("f", [Constant.long(9223372036854775807n)])),
   );
@@ -125,29 +126,29 @@ Deno.test("terms/integers are 64-bit: the bounds parse exactly, beyond them is a
   }
 });
 
-Deno.test("terms/integers keep full precision beyond Number.MAX_SAFE_INTEGER", () => {
+test("terms/integers keep full precision beyond Number.MAX_SAFE_INTEGER", () => {
   const f = parsed("f(9007199254740993)");
   assert.ok(f.equals(fact("f", [Constant.long(9007199254740993n)])));
 });
 
-Deno.test("terms/a decimal that overflows to infinity is rejected, not accepted as non-finite", () => {
+test("terms/a decimal that overflows to infinity is rejected, not accepted as non-finite", () => {
   const e = failure(`f(1${"0".repeat(400)}.0)`);
   assert.equal(e.position, 2);
   assert.match(e.expected, /finite/);
 });
 
-Deno.test("terms/negative zero decimal is the same constant as zero", () => {
+test("terms/negative zero decimal is the same constant as zero", () => {
   assert.ok(parsed("f(-0.0)").equals(parsed("f(0.0)")));
 });
 
-Deno.test("terms/positions count code points, not UTF-16 units", () => {
+test("terms/positions count code points, not UTF-16 units", () => {
   // "f(<astral> @)": the astral letter is one code point (two UTF-16 units), so '@' is at 4.
   const e = failure("f(\u{1D41A} @)");
   assert.equal(e.position, 4);
   assert.ok(parsed("f(\u{1D41A}b)").equals(fact("f", [s("\u{1D41A}b")])));
 });
 
-Deno.test("terms/parseGroundFact accepts constants and zero-arity facts", () => {
+test("terms/parseGroundFact accepts constants and zero-arity facts", () => {
   const g = parseGroundFact("at(agent, camp)");
   assert.ok(g.ok);
   assert.equal(g.value.functor, "at");
@@ -157,7 +158,7 @@ Deno.test("terms/parseGroundFact accepts constants and zero-arity facts", () => 
   assert.equal(bare.value.arity, 0);
 });
 
-Deno.test("terms/parseGroundFact rejects a variable at its position, naming it", () => {
+test("terms/parseGroundFact rejects a variable at its position, naming it", () => {
   const r = parseGroundFact("mature(?tree)");
   assert.ok(!r.ok);
   assert.equal(r.error.input, "mature(?tree)");
@@ -168,7 +169,7 @@ Deno.test("terms/parseGroundFact rejects a variable at its position, naming it",
   assert.equal(second.error.position, 9);
 });
 
-Deno.test("terms/parseGroundFact propagates lexical errors", () => {
+test("terms/parseGroundFact propagates lexical errors", () => {
   const r = parseGroundFact("f(g(x))");
   assert.ok(!r.ok);
   assert.equal(r.error.position, 3);

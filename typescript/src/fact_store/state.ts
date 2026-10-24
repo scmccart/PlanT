@@ -45,11 +45,7 @@ export class State {
   /** The number of facts in the state. */
   readonly size: number;
 
-  private constructor(
-    buckets: Buckets,
-    size: number,
-    ordering: CandidateOrdering | undefined,
-  ) {
+  private constructor(buckets: Buckets, size: number, ordering: CandidateOrdering | undefined) {
     this.#buckets = buckets;
     this.#ordering = ordering;
     this.size = size;
@@ -57,7 +53,7 @@ export class State {
   }
 
   static {
-    bucketsOf = (state) => state.#buckets;
+    bucketsOf = (state: State): Buckets => state.#buckets;
   }
 
   /** The state with no facts. */

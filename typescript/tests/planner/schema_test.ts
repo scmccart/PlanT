@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Fact } from "../../src/unification/fact.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
@@ -49,7 +50,7 @@ function onlyVariable(f: Fact): Variable {
   return arg;
 }
 
-Deno.test("create rejects an empty name as err", () => {
+test("create rejects an empty name as err", () => {
   const result = OperatorSchema.create({ name: "" });
   assert.ok(!result.ok);
   assert.ok(result.error instanceof SchemaShapeError);
@@ -62,11 +63,11 @@ Deno.test("create rejects an empty name as err", () => {
   );
 });
 
-Deno.test("create rejects a whitespace-only name", () => {
+test("create rejects a whitespace-only name", () => {
   assert.ok(!OperatorSchema.create({ name: "   " }).ok);
 });
 
-Deno.test("create round-trips all components and defaults the lists to empty", () => {
+test("create round-trips all components and defaults the lists to empty", () => {
   const tree = v("tree");
   const s = chopLog();
   assert.equal(s.name, "ChopLog");
@@ -87,7 +88,7 @@ Deno.test("create round-trips all components and defaults the lists to empty", (
   );
 });
 
-Deno.test("create copies and freezes its input arrays", () => {
+test("create copies and freezes its input arrays", () => {
   const tree = v("tree");
   const parameters = [tree];
   const s = schema({ name: "A", parameters });
@@ -100,7 +101,7 @@ Deno.test("create copies and freezes its input arrays", () => {
   assert.ok(Object.isFrozen(s.deleteList));
 });
 
-Deno.test("default cost is static 1; an explicit cost replaces it", () => {
+test("default cost is static 1; an explicit cost replaces it", () => {
   const def = chopLog().cost;
   assert.equal(def.kind, "static");
   assert.ok(def.kind === "static" && def.cost.equals(cost(1)));
@@ -109,7 +110,7 @@ Deno.test("default cost is static 1; an explicit cost replaces it", () => {
   assert.ok(explicit.kind === "static" && explicit.cost.equals(cost(4)));
 });
 
-Deno.test("ActionCost.static and computed build frozen tagged values", () => {
+test("ActionCost.static and computed build frozen tagged values", () => {
   const fixed = ActionCost.static(cost(4));
   assert.equal(fixed.kind, "static");
   assert.ok(Object.isFrozen(fixed));
@@ -129,11 +130,11 @@ Deno.test("ActionCost.static and computed build frozen tagged values", () => {
   assert.equal(calls[0][1], state);
 });
 
-Deno.test("equal schemas built separately are equal", () => {
+test("equal schemas built separately are equal", () => {
   assert.ok(chopLog().equals(chopLog()));
 });
 
-Deno.test("equality excludes cost, static or computed", () => {
+test("equality excludes cost, static or computed", () => {
   const a = chopLog({ cost: ActionCost.static(cost(4)) });
   const b = chopLog({ cost: ActionCost.static(cost(99)) });
   const c = chopLog({ cost: ActionCost.computed(() => cost(4)) });
@@ -141,7 +142,7 @@ Deno.test("equality excludes cost, static or computed", () => {
   assert.ok(a.equals(c));
 });
 
-Deno.test("schemas differing in name or any sequence are not equal", () => {
+test("schemas differing in name or any sequence are not equal", () => {
   const tree = v("tree");
   const log = v("log");
   const base = { name: "ChopLog", parameters: [tree] };
@@ -154,16 +155,18 @@ Deno.test("schemas differing in name or any sequence are not equal", () => {
   );
   assert.ok(!a.equals(schema({ ...base, preconditions: [fact("young", tree)] })));
   assert.ok(
-    !schema({ ...base, addList: [fact("log", tree)] })
-      .equals(schema({ ...base, addList: [fact("felled", tree)] })),
+    !schema({ ...base, addList: [fact("log", tree)] }).equals(
+      schema({ ...base, addList: [fact("felled", tree)] }),
+    ),
   );
   assert.ok(
-    !schema({ ...base, deleteList: [fact("mature", tree)] })
-      .equals(schema({ ...base, deleteList: [fact("young", tree)] })),
+    !schema({ ...base, deleteList: [fact("mature", tree)] }).equals(
+      schema({ ...base, deleteList: [fact("young", tree)] }),
+    ),
   );
 });
 
-Deno.test("standardizeApart keeps shared variables shared within one copy", () => {
+test("standardizeApart keeps shared variables shared within one copy", () => {
   const copy = chopLog().standardizeApart();
   const param = copy.parameters[0];
   assert.ok(onlyVariable(copy.preconditions[0]).equals(param));
@@ -172,7 +175,7 @@ Deno.test("standardizeApart keeps shared variables shared within one copy", () =
   assert.ok(onlyVariable(copy.deleteList[0]).equals(param));
 });
 
-Deno.test("standardizeApart is fresh against the original and across copies", () => {
+test("standardizeApart is fresh against the original and across copies", () => {
   const original = chopLog();
   const a = original.standardizeApart();
   const b = original.standardizeApart();
@@ -182,7 +185,7 @@ Deno.test("standardizeApart is fresh against the original and across copies", ()
   assert.ok(!a.parameters[0].equals(b.parameters[0]));
 });
 
-Deno.test("standardizeApart leaves the original unchanged and keeps name and ground facts", () => {
+test("standardizeApart leaves the original unchanged and keeps name and ground facts", () => {
   const original = chopLog();
   const copy = original.standardizeApart();
   assert.ok(original.equals(chopLog()));
@@ -191,12 +194,12 @@ Deno.test("standardizeApart leaves the original unchanged and keeps name and gro
   assert.ok(copy.preconditions[1].equals(fact("hasAxe")));
 });
 
-Deno.test("standardizeApart transfers the same cost untouched", () => {
+test("standardizeApart transfers the same cost untouched", () => {
   const cost0 = ActionCost.computed(() => Cost.ZERO);
   assert.equal(chopLog({ cost: cost0 }).standardizeApart().cost, cost0);
 });
 
-Deno.test("standardizeApart twice replaces the generation rather than stacking", () => {
+test("standardizeApart twice replaces the generation rather than stacking", () => {
   const twice = chopLog().standardizeApart().standardizeApart();
   assert.match(twice.parameters[0].toString(), /^\?tree#\d+$/);
 });

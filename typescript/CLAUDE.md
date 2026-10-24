@@ -1,17 +1,24 @@
 # TypeScript build, test, format
 
-Run from `typescript/` (Deno 2.9.8, pinned in `.github/workflows/typescript-validation.yml`):
+Run from `typescript/` (Node, version pinned in `.nvmrc`; `npm ci` first):
 
 ```bash
-deno task check          # type-check src/, tests/, build_npm.ts, and `deno doc --lint src/`
-deno task test           # all tests, including the shared corpus; read access is scoped by the task
-deno fmt --check
-deno lint
-deno run -A build_npm.ts # the dnt build into npm/ (git-ignored); fails on a runtime `dependencies` entry
+npm run check      # tsc on src/, scripts/, tests/; tsc --noEmit on the build config; and TypeDoc doc lint
+npm run test       # all tests, including the shared corpus
+npm run fmt:check  # Biome format
+npm run lint       # Biome lint
+npm run build      # tsc into dist/ (git-ignored)
 ```
 
-Use the `deno task` forms, not bare `deno check` / `deno test`: the tasks carry the file scope and
-the `--allow-read` permissions the tests need.
+Run `test` through `npm run`, not bare `node --test`: the script carries the `--permission` read
+grants (the package, `../corpus/`, `../fixtures/`) and `--test-isolation=none`, which the permission
+model needs because it denies spawning the per-file child processes. To run a subset, pass the
+pattern through `NODE_OPTIONS`, for example
+`NODE_OPTIONS=--test-name-pattern=manifest/declares npm run test` (arguments after `npm run test --`
+are appended after the script's file glob and do not filter).
+
+`tests/manifest_test.ts` checks that every `exports` target exists in `dist/`; that check is skipped
+(with a logged reason) until `npm run build` has produced `dist/`.
 
 The design contract is `docs/designs/planner.md` and the shared `corpus/`; idioms are in
 `docs/reference/typescript-immutable-value-libraries.md`. Layering is machine-checked by

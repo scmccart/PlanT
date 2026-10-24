@@ -1,14 +1,28 @@
 /**
  * The `release-pr` command against a temporary git repository: the real `git` CLI, a real history,
  * a local bare repository standing in for the remote, and a fake {@linkcode GitHub}. Every
- * repository lives under `Deno.makeTempDir()`; nothing here ever writes to the repository this file
+ * repository lives under `mkdtemp()`; nothing here ever writes to the repository this file
  * is in, and nothing here ever calls `gh`.
- *
- * The repository helpers below duplicate `integration_test.ts`'s: that file's helpers are
- * module-private, and importing it would re-register its own `Deno.test`s.
  */
 
-import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnAndWait } from "../src/shell/process.ts";
+import {
+  collector,
+  commit,
+  dotnetManifest,
+  git,
+  newRepo,
+  rustManifest,
+  typescriptLock,
+  typescriptManifest,
+  write,
+} from "./repo_fixtures.ts";
 import { createGit } from "../src/shell/git.ts";
 import { runDetect } from "../src/shell/commands.ts";
 import {
@@ -20,7 +34,9 @@ import {
   runReleasePr,
 } from "../src/shell/release_pr.ts";
 import type { GitHub, PullRequest, PullRequestContent } from "../src/shell/ports.ts";
-import { LANGUAGE_INFO } from "../src/core/language.ts";
+import { LANGUAGE_INFO, type Language } from "../src/core/language.ts";
+import type { LanguageRelease } from "../src/core/policy.ts";
+import type { Version } from "../src/core/version.ts";
 import { PUBLIC_API_HEADER } from "../src/core/public_api.ts";
 import { parseTitle } from "../src/core/title.ts";
 
@@ -30,56 +46,12 @@ const DATE = "2026-09-17";
 /** The token the tests push with; a local path remote ignores it, which is the point. */
 const TOKEN = "test-token";
 
-/** Runs one `git` command in a temporary repository and returns its stdout. */
-async function git(dir: string, ...args: string[]): Promise<string> {
-  const { code, stdout, stderr } = await new Deno.Command("git", {
-    args,
-    cwd: dir,
-    stdout: "piped",
-    stderr: "piped",
-  }).output();
-  const decoder = new TextDecoder();
-  assert(code === 0, `git ${args.join(" ")} failed: ${decoder.decode(stderr)}`);
-  return decoder.decode(stdout);
-}
-
-/** A fresh repository with an identity of its own, so the ambient git config is never consulted. */
-async function newRepo(): Promise<string> {
-  const dir = await Deno.makeTempDir({ prefix: "plant-release-pr-" });
-  await git(dir, "init", "-q", "-b", "main");
-  await git(dir, "config", "user.email", "release-tool@example.invalid");
-  await git(dir, "config", "user.name", "Release Tool Test");
-  return dir;
-}
-
 /** A bare repository standing in for `origin`, wired to `dir`. Nothing leaves `$TMPDIR`. */
 async function newRemote(dir: string): Promise<string> {
-  const remote = await Deno.makeTempDir({ prefix: "plant-release-remote-" });
+  const remote = await mkdtemp(join(tmpdir(), "plant-release-remote-"));
   await git(remote, "init", "-q", "--bare", "-b", "main");
   await git(dir, "remote", "add", "origin", remote);
   return remote;
-}
-
-/** Writes a file and the directories above it. */
-async function write(dir: string, path: string, text: string): Promise<void> {
-  const full = `${dir}/${path}`;
-  await Deno.mkdir(full.slice(0, full.lastIndexOf("/")), { recursive: true });
-  await Deno.writeTextFile(full, text);
-}
-
-/** `rust/Cargo.toml` as the real workspace shapes it: the version and both sibling requirements. */
-function rustManifest(version: string): string {
-  return `[workspace]
-members = ["crates/plant-planner"]
-
-[workspace.package]
-version = "${version}"
-edition = "2024"
-
-[workspace.dependencies]
-plant-unification = { path = "crates/plant-unification", version = "=${version}" }
-plant-fact-store = { path = "crates/plant-fact-store", version = "=${version}" }
-`;
 }
 
 /** `rust/Cargo.lock` as cargo writes it, with the three workspace crates and one outsider. */
@@ -110,39 +82,16 @@ version = "1.0.210"
 
 /** The declaration files (and the Rust lockfile) as the real repository shapes them. */
 async function writeDeclarations(dir: string, version: string): Promise<void> {
-  await write(
-    dir,
-    LANGUAGE_INFO.dotnet.declarationFile,
-    `<Project>\n  <PropertyGroup>\n    <VersionPrefix>${version}</VersionPrefix>\n  </PropertyGroup>\n</Project>\n`,
-  );
+  await write(dir, LANGUAGE_INFO.dotnet.declarationFile, dotnetManifest(version));
   await write(dir, LANGUAGE_INFO.rust.declarationFile, rustManifest(version));
   await write(dir, "rust/Cargo.lock", rustLock(version));
-  await write(
-    dir,
-    LANGUAGE_INFO.typescript.declarationFile,
-    `{\n  "name": "@scmccart/plant",\n  "version": "${version}"\n}\n`,
-  );
-}
-
-/** Commits everything in the working tree under one subject. */
-async function commit(dir: string, subject: string): Promise<string> {
-  await git(dir, "add", "-A");
-  const file = await Deno.makeTempFile({ prefix: "plant-release-message-" });
-  await Deno.writeTextFile(file, subject);
-  await git(dir, "commit", "-q", "-F", file);
-  await Deno.remove(file);
-  return (await git(dir, "rev-parse", "HEAD")).trim();
-}
-
-/** Collects the lines a command writes. */
-function collector(): { lines: string[]; write: (line: string) => void } {
-  const lines: string[] = [];
-  return { lines, write: (line) => lines.push(line) };
+  await write(dir, LANGUAGE_INFO.typescript.declarationFile, typescriptManifest(version));
+  await write(dir, "typescript/package-lock.json", typescriptLock(version));
 }
 
 /** A repository at 0.1.0, tagged `v0.1.0`, with a bare remote. */
 async function released(): Promise<{ dir: string; remote: string }> {
-  const dir = await newRepo();
+  const dir = await newRepo("plant-release-pr-");
   const remote = await newRemote(dir);
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 14: benchmarks");
@@ -197,18 +146,18 @@ async function filesOf(remote: string, ref: string): Promise<readonly string[]> 
     `${ref}^`,
     ref,
   );
-  return output.split("\n").filter((line) => line !== "").sort();
+  return output
+    .split("\n")
+    .filter((line) => line !== "")
+    .sort();
 }
 
 /** Whether the remote carries the release branch at all. */
 async function hasBranch(remote: string): Promise<boolean> {
-  const { code } = await new Deno.Command("git", {
-    args: ["rev-parse", "--verify", "--quiet", RELEASE_BRANCH],
+  const result = await spawnAndWait("git", ["rev-parse", "--verify", "--quiet", RELEASE_BRANCH], {
     cwd: remote,
-    stdout: "null",
-    stderr: "null",
-  }).output();
-  return code === 0;
+  });
+  return result.spawned && result.code === 0;
 }
 
 /** Runs the command over a temporary repository with the usual options. */
@@ -217,7 +166,7 @@ function releasePr(
   github: GitHub,
   write: (line: string) => void,
   token: string | null = TOKEN,
-) {
+): Promise<number> {
   return runReleasePr(
     createGit(dir),
     github,
@@ -226,8 +175,29 @@ function releasePr(
   );
 }
 
+// The design's scenario "TypeScript patch": the manifest and its lockfile move together.
+test("a typescript-only fix commits package.json and package-lock.json together", async () => {
+  const { dir, remote } = await released();
+  await write(dir, "typescript/src/planner/mod.ts", "// a fix\n");
+  await commit(dir, "fix(typescript): handle an empty goal (#12)");
+
+  deepStrictEqual(await releasePr(dir, fakeGitHub(), collector().write), 0);
+
+  deepStrictEqual(await filesOf(remote, RELEASE_BRANCH), [
+    "typescript/CHANGELOG.md",
+    "typescript/package-lock.json",
+    "typescript/package.json",
+  ]);
+  const manifest = await git(remote, "show", `${RELEASE_BRANCH}:typescript/package.json`);
+  deepStrictEqual(manifest, typescriptManifest("0.1.1"));
+  const lock = await git(remote, "show", `${RELEASE_BRANCH}:typescript/package-lock.json`);
+  deepStrictEqual(lock, typescriptLock("0.1.1"));
+  deepStrictEqual(lock.match(/"version": "0\.1\.1"/g)?.length, 2);
+  deepStrictEqual(lock.match(/0\.1\.0/g), null);
+});
+
 // The design's "A `fix` that touches only `rust/`": the release PR changes only Rust's files.
-Deno.test("a rust-only plan commits exactly the three rust files", async () => {
+test("a rust-only plan commits exactly the three rust files", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
@@ -235,17 +205,17 @@ Deno.test("a rust-only plan commits exactly the three rust files", async () => {
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
   const head = (await git(dir, "rev-parse", "HEAD")).trim();
-  assertEquals(await releasePr(dir, github, writeLine), 0, lines.join("\n"));
+  deepStrictEqual(await releasePr(dir, github, writeLine), 0, lines.join("\n"));
 
   // The invoking checkout is untouched: same commit, clean tree, and no worktree left behind.
-  assertEquals((await git(dir, "rev-parse", "HEAD")).trim(), head);
-  assertEquals(await git(dir, "status", "--porcelain"), "");
-  assertEquals(
+  deepStrictEqual((await git(dir, "rev-parse", "HEAD")).trim(), head);
+  deepStrictEqual(await git(dir, "status", "--porcelain"), "");
+  deepStrictEqual(
     (await git(dir, "worktree", "list", "--porcelain")).match(/^worktree /gm)?.length,
     1,
   );
 
-  assertEquals(await filesOf(remote, RELEASE_BRANCH), [
+  deepStrictEqual(await filesOf(remote, RELEASE_BRANCH), [
     "rust/CHANGELOG.md",
     "rust/Cargo.lock",
     "rust/Cargo.toml",
@@ -253,74 +223,76 @@ Deno.test("a rust-only plan commits exactly the three rust files", async () => {
 
   // The commit's own title is a conventional commit, because it becomes a subject on `main`.
   const subject = (await git(remote, "log", "-1", "--format=%s", RELEASE_BRANCH)).trim();
-  assertEquals(subject, "chore: release rust 0.1.1");
-  assert(parseTitle(subject).ok, `the release title does not parse: ${subject}`);
+  deepStrictEqual(subject, "chore: release rust 0.1.1");
+  ok(parseTitle(subject).ok, `the release title does not parse: ${subject}`);
 
   // Both mirrors move with the workspace version, named one by one: a count alone would pass if
   // the workspace version moved twice and a sibling requirement not at all.
   const manifest = await git(remote, "show", `${RELEASE_BRANCH}:rust/Cargo.toml`);
-  assertStringIncludes(manifest, '\nversion = "0.1.1"\n');
-  assertStringIncludes(
-    manifest,
-    'plant-unification = { path = "crates/plant-unification", version = "=0.1.1" }',
+  ok(manifest.includes('\nversion = "0.1.1"\n'));
+  ok(
+    manifest.includes(
+      'plant-unification = { path = "crates/plant-unification", version = "=0.1.1" }',
+    ),
   );
-  assertStringIncludes(
-    manifest,
-    'plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.1" }',
+  ok(
+    manifest.includes(
+      'plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.1" }',
+    ),
   );
   // And nothing is left behind at the old version, in either file.
-  assertEquals(manifest.match(/0\.1\.0/g), null);
+  deepStrictEqual(manifest.match(/0\.1\.0/g), null);
   const lock = await git(remote, "show", `${RELEASE_BRANCH}:rust/Cargo.lock`);
-  assertEquals(lock.match(/version = "0\.1\.1"/g)?.length, 3);
-  assertEquals(lock.match(/0\.1\.0/g), null);
+  deepStrictEqual(lock.match(/version = "0\.1\.1"/g)?.length, 3);
+  deepStrictEqual(lock.match(/0\.1\.0/g), null);
   const changelog = await git(remote, "show", `${RELEASE_BRANCH}:rust/CHANGELOG.md`);
-  assertStringIncludes(changelog, `## 0.1.1 - ${DATE}`);
-  assertStringIncludes(changelog, "handle an empty goal");
+  ok(changelog.includes(`## 0.1.1 - ${DATE}`));
+  ok(changelog.includes("handle an empty goal"));
 
   // One PR, with the release label, from the release branch onto `main`.
-  assertEquals(github.creates.length, 1);
-  assertEquals(github.edits.length, 0);
-  assertEquals(github.creates[0].title, subject);
-  assertEquals(github.creates[0].head, RELEASE_BRANCH);
-  assertEquals(github.creates[0].base, "main");
-  assertEquals(github.creates[0].label, RELEASE_LABEL);
-  assertStringIncludes(github.creates[0].body, "| rust | 0.1.0 | 0.1.1 |");
+  deepStrictEqual(github.creates.length, 1);
+  deepStrictEqual(github.edits.length, 0);
+  deepStrictEqual(github.creates[0].title, subject);
+  deepStrictEqual(github.creates[0].head, RELEASE_BRANCH);
+  deepStrictEqual(github.creates[0].base, "main");
+  deepStrictEqual(github.creates[0].label, RELEASE_LABEL);
+  ok(github.creates[0].body.includes("| rust | 0.1.0 | 0.1.1 |"));
 });
 
 // The design's scenario "Second merge updates the same PR".
-Deno.test("a second releasable merge updates the same PR rather than opening another", async () => {
+test("a second releasable merge updates the same PR rather than opening another", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
-  assertEquals(await releasePr(dir, github, collector().write), 0);
+  deepStrictEqual(await releasePr(dir, github, collector().write), 0);
   const first = (await git(remote, "rev-parse", RELEASE_BRANCH)).trim();
 
   await write(dir, "dotnet/src/PlanT/Planner.cs", "// a fix\n");
   await commit(dir, "fix(dotnet): reject an unbound goal (#13)");
-  assertEquals(await releasePr(dir, github, collector().write), 0);
+  deepStrictEqual(await releasePr(dir, github, collector().write), 0);
 
-  assertEquals(github.creates.length, 1, "a second PR was opened");
-  assertEquals(github.edits.length, 1);
-  assertEquals(github.edits[0].number, 42);
-  assertEquals(github.edits[0].content.title, "chore: release dotnet 0.1.1, rust 0.1.1");
-  assertStringIncludes(github.edits[0].content.body, "| dotnet | 0.1.0 | 0.1.1 |");
-  assertStringIncludes(github.edits[0].content.body, "| rust | 0.1.0 | 0.1.1 |");
+  deepStrictEqual(github.creates.length, 1, "a second PR was opened");
+  deepStrictEqual(github.edits.length, 1);
+  deepStrictEqual(github.edits[0].number, 42);
+  deepStrictEqual(github.edits[0].content.title, "chore: release dotnet 0.1.1, rust 0.1.1");
+  ok(github.edits[0].content.body.includes("| dotnet | 0.1.0 | 0.1.1 |"));
+  ok(github.edits[0].content.body.includes("| rust | 0.1.0 | 0.1.1 |"));
 
   // The branch is rebuilt from `main`, so it moved and still has exactly one commit on top of it.
   const second = (await git(remote, "rev-parse", RELEASE_BRANCH)).trim();
-  assert(first !== second, "the release branch did not move");
+  ok(first !== second, "the release branch did not move");
   const parent = (await git(remote, "rev-parse", `${RELEASE_BRANCH}^`)).trim();
-  assertEquals(parent, (await git(dir, "rev-parse", "HEAD")).trim());
+  deepStrictEqual(parent, (await git(dir, "rev-parse", "HEAD")).trim());
 });
 
 // The round trip: the half that writes the release commit and the half that detects it agree.
-Deno.test("the release commit, once on main, is what detect reports as pending", async () => {
+test("the release commit, once on main, is what detect reports as pending", async () => {
   const { dir } = await released();
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
-  assertEquals(await releasePr(dir, fakeGitHub(), collector().write), 0);
+  deepStrictEqual(await releasePr(dir, fakeGitHub(), collector().write), 0);
 
   // The release PR merges: `main` fast-forwards onto the release commit.
   await git(dir, "fetch", "-q", "origin", RELEASE_BRANCH);
@@ -328,45 +300,47 @@ Deno.test("the release commit, once on main, is what detect reports as pending",
   const releaseSha = (await git(dir, "rev-parse", "HEAD")).trim();
 
   const { lines, write: writeLine } = collector();
-  assertEquals(await runDetect(createGit(dir), {}, writeLine, undefined), 0);
-  assertEquals(JSON.parse(lines[0]), [
+  deepStrictEqual(await runDetect(createGit(dir), {}, writeLine, undefined), 0);
+  deepStrictEqual(JSON.parse(lines[0]), [
     { language: "rust", version: "0.1.1", tag: "rust-v0.1.1", sha: releaseSha },
   ]);
 });
 
 // Every language releases when one asks for a minor bump; the other two are `alignmentOnly`.
-Deno.test("a three-language plan releases all three and says so in the title", async () => {
+test("a three-language plan releases all three and says so in the title", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a feature\n");
   await commit(dir, "feat(rust): add a goal builder (#12)");
 
   const github = fakeGitHub();
-  assertEquals(await releasePr(dir, github, collector().write), 0);
+  deepStrictEqual(await releasePr(dir, github, collector().write), 0);
 
-  assertEquals(
+  deepStrictEqual(
     (await git(remote, "log", "-1", "--format=%s", RELEASE_BRANCH)).trim(),
     "chore: release dotnet 0.2.0, rust 0.2.0, typescript 0.2.0",
   );
-  assertEquals(await filesOf(remote, RELEASE_BRANCH), [
+  deepStrictEqual(await filesOf(remote, RELEASE_BRANCH), [
     "dotnet/CHANGELOG.md",
     "dotnet/Directory.Build.props",
     "rust/CHANGELOG.md",
     "rust/Cargo.lock",
     "rust/Cargo.toml",
     "typescript/CHANGELOG.md",
-    "typescript/deno.json",
+    "typescript/package-lock.json",
+    "typescript/package.json",
   ]);
 
   const dotnetChangelog = await git(remote, "show", `${RELEASE_BRANCH}:dotnet/CHANGELOG.md`);
-  assertStringIncludes(dotnetChangelog, "no changes");
-  assertStringIncludes(
-    await git(remote, "show", `${RELEASE_BRANCH}:typescript/deno.json`),
-    '"version": "0.2.0"',
+  ok(dotnetChangelog.includes("no changes"));
+  ok(
+    (await git(remote, "show", `${RELEASE_BRANCH}:typescript/package.json`)).includes(
+      '"version": "0.2.0"',
+    ),
   );
 });
 
 // The design's scenario "Unshipped entries".
-Deno.test("a dotnet release ships all three packages' public API", async () => {
+test("a dotnet release ships all three packages' public API", async () => {
   const { dir, remote } = await released();
   for (const project of ["PlanT", "PlanT.Storage", "PlanT.Storage.Files"]) {
     await write(dir, `dotnet/src/${project}/PublicAPI.Shipped.txt`, `${PUBLIC_API_HEADER}\n`);
@@ -378,9 +352,9 @@ Deno.test("a dotnet release ships all three packages' public API", async () => {
   }
   await commit(dir, "fix(dotnet): reject an unbound goal (#13)");
 
-  assertEquals(await releasePr(dir, fakeGitHub(), collector().write), 0);
+  deepStrictEqual(await releasePr(dir, fakeGitHub(), collector().write), 0);
 
-  assertEquals(await filesOf(remote, RELEASE_BRANCH), [
+  deepStrictEqual(await filesOf(remote, RELEASE_BRANCH), [
     "dotnet/CHANGELOG.md",
     "dotnet/Directory.Build.props",
     "dotnet/src/PlanT.Storage.Files/PublicAPI.Shipped.txt",
@@ -397,23 +371,23 @@ Deno.test("a dotnet release ships all three packages' public API", async () => {
       "show",
       `${RELEASE_BRANCH}:dotnet/src/${project}/PublicAPI.Shipped.txt`,
     );
-    assertEquals(shipped, `${PUBLIC_API_HEADER}\n${project}.One\n${project}.Two\n`);
+    deepStrictEqual(shipped, `${PUBLIC_API_HEADER}\n${project}.One\n${project}.Two\n`);
     const unshipped = await git(
       remote,
       "show",
       `${RELEASE_BRANCH}:dotnet/src/${project}/PublicAPI.Unshipped.txt`,
     );
-    assertEquals(unshipped, `${PUBLIC_API_HEADER}\n`);
+    deepStrictEqual(unshipped, `${PUBLIC_API_HEADER}\n`);
   }
 });
 
-Deno.test("an empty plan closes the open release PR and pushes nothing", async () => {
+test("an empty plan closes the open release PR and pushes nothing", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
-  assertEquals(await releasePr(dir, github, collector().write), 0);
+  deepStrictEqual(await releasePr(dir, github, collector().write), 0);
   const pushed = (await git(remote, "rev-parse", RELEASE_BRANCH)).trim();
 
   // The release merges and is tagged: nothing is pending any more.
@@ -422,15 +396,15 @@ Deno.test("an empty plan closes the open release PR and pushes nothing", async (
   await git(dir, "tag", "rust-v0.1.1");
 
   const { lines, write: writeLine } = collector();
-  assertEquals(await releasePr(dir, github, writeLine), 0);
-  assertStringIncludes(lines.join("\n"), "Nothing to release");
-  assertEquals(github.closed, [42]);
-  assertEquals(github.creates.length, 1);
-  assertEquals(github.edits.length, 0);
-  assertEquals((await git(remote, "rev-parse", RELEASE_BRANCH)).trim(), pushed);
+  deepStrictEqual(await releasePr(dir, github, writeLine), 0);
+  ok(lines.join("\n").includes("Nothing to release"));
+  deepStrictEqual(github.closed, [42]);
+  deepStrictEqual(github.creates.length, 1);
+  deepStrictEqual(github.edits.length, 0);
+  deepStrictEqual((await git(remote, "rev-parse", RELEASE_BRANCH)).trim(), pushed);
 });
 
-Deno.test("an Err plan pushes nothing and touches no pull request", async () => {
+test("an Err plan pushes nothing and touches no pull request", async () => {
   const { dir, remote } = await released();
   // Rust alone has released 0.2.0: the languages disagree on MAJOR.MINOR.
   await write(dir, LANGUAGE_INFO.rust.declarationFile, rustManifest("0.2.0"));
@@ -441,32 +415,32 @@ Deno.test("an Err plan pushes nothing and touches no pull request", async () => 
 
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
-  assertEquals(await releasePr(dir, github, writeLine), 1);
-  assertStringIncludes(lines.join("\n"), "::error::Languages disagree on MAJOR.MINOR");
+  deepStrictEqual(await releasePr(dir, github, writeLine), 1);
+  ok(lines.join("\n").includes("::error::Languages disagree on MAJOR.MINOR"));
 
-  assertEquals(await hasBranch(remote), false);
-  assertEquals(github.creates.length, 0);
-  assertEquals(github.edits.length, 0);
-  assertEquals(github.closed.length, 0);
+  deepStrictEqual(await hasBranch(remote), false);
+  deepStrictEqual(github.creates.length, 0);
+  deepStrictEqual(github.edits.length, 0);
+  deepStrictEqual(github.closed.length, 0);
 });
 
-Deno.test("an absent RELEASE_PR_TOKEN fails before anything is pushed", async () => {
+test("an absent RELEASE_PR_TOKEN fails before anything is pushed", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
-  assertEquals(await releasePr(dir, github, writeLine, null), 1);
-  assertStringIncludes(lines.join("\n"), "::error::RELEASE_PR_TOKEN is not set");
+  deepStrictEqual(await releasePr(dir, github, writeLine, null), 1);
+  ok(lines.join("\n").includes("::error::RELEASE_PR_TOKEN is not set"));
 
-  assertEquals(await hasBranch(remote), false);
-  assertEquals(github.creates.length, 0);
+  deepStrictEqual(await hasBranch(remote), false);
+  deepStrictEqual(github.creates.length, 0);
 });
 
 // An edit that cannot be applied is an expected failure, and it stops before the push — the release
 // branch must never carry a half-applied version bump.
-Deno.test("a missing Cargo.lock entry stops before the push", async () => {
+test("a missing Cargo.lock entry stops before the push", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/Cargo.lock", "# This file is automatically @generated by Cargo.\n");
   await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
@@ -474,16 +448,16 @@ Deno.test("a missing Cargo.lock entry stops before the push", async () => {
 
   const github = fakeGitHub();
   const { lines, write: writeLine } = collector();
-  assertEquals(await releasePr(dir, github, writeLine), 1);
-  assertStringIncludes(lines.join("\n"), "::error::No rust version declaration in rust/Cargo.lock");
+  deepStrictEqual(await releasePr(dir, github, writeLine), 1);
+  ok(lines.join("\n").includes("::error::No rust version declaration in rust/Cargo.lock"));
 
-  assertEquals(await hasBranch(remote), false);
-  assertEquals(github.creates.length, 0);
+  deepStrictEqual(await hasBranch(remote), false);
+  deepStrictEqual(github.creates.length, 0);
 });
 
-Deno.test("the release title lists only the releasing languages", () => {
-  const version = (patch: number) => ({ major: 0, minor: 1, patch });
-  const release = (language: "dotnet" | "rust" | "typescript") => ({
+test("the release title lists only the releasing languages", () => {
+  const version = (patch: number): Version => ({ major: 0, minor: 1, patch });
+  const release = (language: Language): LanguageRelease => ({
     language,
     from: version(0),
     to: version(1),
@@ -491,8 +465,8 @@ Deno.test("the release title lists only the releasing languages", () => {
     alignmentOnly: true,
   });
 
-  assertEquals(releaseTitle({ releases: [release("rust")] }), "chore: release rust 0.1.1");
-  assertEquals(
+  deepStrictEqual(releaseTitle({ releases: [release("rust")] }), "chore: release rust 0.1.1");
+  deepStrictEqual(
     releaseTitle({ releases: [release("dotnet"), release("rust"), release("typescript")] }),
     "chore: release dotnet 0.1.1, rust 0.1.1, typescript 0.1.1",
   );
@@ -500,27 +474,24 @@ Deno.test("the release title lists only the releasing languages", () => {
 
 // The regression guard for the credential in `git push`'s arguments: a process's argv is readable
 // on `/proc` for as long as it runs, so the token may appear in the environment and nowhere else.
-Deno.test("the push never puts the release token in git's arguments", () => {
+test("the push never puts the release token in git's arguments", () => {
   const push = pushCommand("SENTINELTOKEN123");
 
   for (const argument of push.args) {
-    assert(!argument.includes("SENTINELTOKEN123"), `the token is in an argument: ${argument}`);
+    ok(!argument.includes("SENTINELTOKEN123"), `the token is in an argument: ${argument}`);
   }
-  assertEquals(Object.values(push.env), ["SENTINELTOKEN123"]);
+  deepStrictEqual(Object.values(push.env), ["SENTINELTOKEN123"]);
 
   // The helper reaches the token by the name of the variable it is passed in.
   const helper = push.args[push.args.indexOf("-c") + 1];
-  assert(
-    push.args.includes(`credential.helper=`),
-    "the inherited credential helpers are not reset",
-  );
-  assertStringIncludes(push.args.join(" "), `$${Object.keys(push.env)[0]}`);
-  assertEquals(helper, "credential.helper=");
+  ok(push.args.includes(`credential.helper=`), "the inherited credential helpers are not reset");
+  ok(push.args.join(" ").includes(`$${Object.keys(push.env)[0]}`));
+  deepStrictEqual(helper, "credential.helper=");
 
   // The persisted `actions/checkout` credential is still cleared, and the branch is still
   // force-pushed to the named remote.
-  assertStringIncludes(push.args.join(" "), "http.https://github.com/.extraheader=");
-  assertEquals(push.args.slice(-4), [
+  ok(push.args.join(" ").includes("http.https://github.com/.extraheader="));
+  deepStrictEqual(push.args.slice(-4), [
     "--force",
     "--quiet",
     "origin",
@@ -530,14 +501,37 @@ Deno.test("the push never puts the release token in git's arguments", () => {
 
 // The release token can only reach a command line through the push URL, and a failed push prints
 // its command verbatim: the redaction is the one thing keeping the secret out of the annotation.
-Deno.test("a failure message hides a token that reached the command line", () => {
+test("a failure message hides a token that reached the command line", () => {
   const message = redact(
     "git push https://x-access-token:s3cret@github.com/scmccart/PlanT HEAD:refs/heads/release/next" +
       " exited 128: fatal: https://x-access-token:s3cret@github.com/scmccart/PlanT not found",
   );
-  assert(!message.includes("s3cret"), message);
-  assertStringIncludes(message, "//***@github.com/scmccart/PlanT");
+  ok(!message.includes("s3cret"), message);
+  ok(message.includes("//***@github.com/scmccart/PlanT"));
 
   const plain = "git push /tmp/bare.git HEAD:refs/heads/release/next exited 1: fatal: no such repo";
-  assertEquals(redact(plain), plain);
+  deepStrictEqual(redact(plain), plain);
+});
+
+// A leading UTF-8 byte-order mark is not part of the text: a changelog read from the checkout is
+// decoded without it, so the release commit does not carry the mark forward into the new file.
+test("a changelog with a leading BOM is released without it", async () => {
+  const { dir, remote } = await released();
+  await write(dir, "typescript/CHANGELOG.md", "﻿# Changelog\n\n## 0.1.0\n\n- first\n");
+  await commit(dir, "docs(typescript): add a changelog (#11)");
+  await write(dir, "typescript/src/planner/mod.ts", "// a fix\n");
+  await commit(dir, "fix(typescript): handle an empty goal (#12)");
+
+  deepStrictEqual(await releasePr(dir, fakeGitHub(), collector().write), 0);
+
+  // The raw bytes: the `git` helper decodes (and so would drop a BOM) itself.
+  const bytes = execFileSync("git", ["show", `${RELEASE_BRANCH}:typescript/CHANGELOG.md`], {
+    cwd: remote,
+  });
+  deepStrictEqual(
+    bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])),
+    false,
+    "the BOM must not be written back",
+  );
+  deepStrictEqual(bytes.subarray(0, 11).toString("utf8"), "# Changelog");
 });

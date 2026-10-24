@@ -37,7 +37,7 @@ export const LANGUAGE_INFO: Readonly<Record<Language, LanguageInfo>> = {
   typescript: {
     folder: "typescript",
     tagPrefix: "typescript-v",
-    declarationFile: "typescript/deno.json",
+    declarationFile: "typescript/package.json",
     changelogPath: "typescript/CHANGELOG.md",
   },
 };

@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QueryMatch, State } from "../../src/fact_store/mod.ts";
 import { bucketsOfState } from "../../src/fact_store/state.ts";
@@ -8,30 +9,31 @@ import { Constant, type Term } from "../../src/unification/term.ts";
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, unwrap, v } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
-  unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
-const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const E = Substitution.EMPTY;
+const gfact = (functor: string, ...args: string[]): GroundFact =>
+  unwrap(
+    GroundFact.create(
+      functor,
+      args.map((a) => unwrap(Constant.string(a))),
+    ),
+  );
+const pattern = (functor: string, ...args: Term[]): Fact => unwrap(Fact.create(functor, args));
+const E: Substitution = Substitution.EMPTY;
 
-const byText = (a: GroundFact, b: GroundFact) => a.toString().localeCompare(b.toString());
+const byText = (a: GroundFact, b: GroundFact): number => a.toString().localeCompare(b.toString());
 const ascending: CandidateOrdering = byText;
-const descending: CandidateOrdering = (a, b) => byText(b, a);
+const descending: CandidateOrdering = (a: GroundFact, b: GroundFact) => byText(b, a);
 
 const holdsAll = pattern("holds", v("who"), v("what"));
-const matchedFacts = (
-  state: State,
-  pat: Fact,
-  theta = E,
-  ordering?: CandidateOrdering,
-) => [...state.matches(pat, theta, ordering)].map((m) => m.fact.toString());
+const matchedFacts = (state: State, pat: Fact, theta = E, ordering?: CandidateOrdering): string[] =>
+  [...state.matches(pat, theta, ordering)].map((m) => m.fact.toString());
 
-Deno.test("empty state has no facts", () => {
+test("empty state has no facts", () => {
   const state = State.empty();
   assert.equal(state.size, 0);
   assert.deepEqual([...state.facts()], []);
 });
 
-Deno.test("add increases size and membership; remove reverses it", () => {
+test("add increases size and membership; remove reverses it", () => {
   const f = gfact("at", "agent", "camp");
   const added = State.empty().add(f);
   assert.equal(added.size, 1);
@@ -41,7 +43,7 @@ Deno.test("add increases size and membership; remove reverses it", () => {
   assert.ok(!removed.contains(f));
 });
 
-Deno.test("fromFacts deduplicates", () => {
+test("fromFacts deduplicates", () => {
   const state = State.fromFacts([
     gfact("at", "a", "b"),
     gfact("at", "a", "b"),
@@ -52,7 +54,7 @@ Deno.test("fromFacts deduplicates", () => {
   assert.ok(state.equals(State.fromFacts([gfact("at", "a", "c"), gfact("at", "a", "b")])));
 });
 
-Deno.test("apply deletes before adds: a fact in both lists stays present", () => {
+test("apply deletes before adds: a fact in both lists stays present", () => {
   const f = gfact("at", "agent", "camp");
   const state = State.fromFacts([f]);
   const result = state.apply([f], [f]);
@@ -61,12 +63,12 @@ Deno.test("apply deletes before adds: a fact in both lists stays present", () =>
   assert.ok(State.empty().apply([f], [f]).contains(f));
 });
 
-Deno.test("apply deletes then adds arithmetic", () => {
+test("apply deletes then adds arithmetic", () => {
   const state = State.fromFacts([gfact("at", "a", "b"), gfact("at", "c", "d")]);
-  const result = state.apply([gfact("at", "a", "b"), gfact("at", "zz", "zz")], [
-    gfact("holds", "a", "x"),
-    gfact("at", "c", "d"),
-  ]);
+  const result = state.apply(
+    [gfact("at", "a", "b"), gfact("at", "zz", "zz")],
+    [gfact("holds", "a", "x"), gfact("at", "c", "d")],
+  );
   assert.equal(result.size, 2);
   assert.ok(result.contains(gfact("at", "c", "d")));
   assert.ok(result.contains(gfact("holds", "a", "x")));
@@ -74,7 +76,7 @@ Deno.test("apply deletes then adds arithmetic", () => {
   assert.ok(state.contains(gfact("at", "a", "b")));
 });
 
-Deno.test("emptied buckets are removed so equality and bucket keys stay canonical", () => {
+test("emptied buckets are removed so equality and bucket keys stay canonical", () => {
   const state = State.fromFacts([gfact("at", "a", "b"), gfact("holds", "a", "x")]);
   const removed = state.remove(gfact("holds", "a", "x"));
   assert.deepEqual([...bucketsOfState(removed).keys()], ["at/2"]);
@@ -83,7 +85,7 @@ Deno.test("emptied buckets are removed so equality and bucket keys stay canonica
   assert.deepEqual([...bucketsOfState(viaApply).keys()], ["at/2"]);
 });
 
-Deno.test("no-op add/remove/apply return the same instance", () => {
+test("no-op add/remove/apply return the same instance", () => {
   const f = gfact("at", "a", "b");
   const state = State.fromFacts([f]);
   assert.equal(state.add(f), state);
@@ -93,7 +95,7 @@ Deno.test("no-op add/remove/apply return the same instance", () => {
   assert.equal(State.empty().apply([], []).size, 0);
 });
 
-Deno.test("add and remove share untouched buckets by reference", () => {
+test("add and remove share untouched buckets by reference", () => {
   const state = State.fromFacts([gfact("at", "a", "b"), gfact("holds", "a", "x")]);
   const before = bucketsOfState(state);
   for (const next of [state.add(gfact("at", "c", "d")), state.remove(gfact("at", "a", "b"))]) {
@@ -105,17 +107,17 @@ Deno.test("add and remove share untouched buckets by reference", () => {
   assert.equal(before.get("at/2")?.size, 1, "parent bucket untouched");
 });
 
-Deno.test("apply shares untouched buckets across the whole call", () => {
+test("apply shares untouched buckets across the whole call", () => {
   const state = State.fromFacts([
     gfact("at", "a", "b"),
     gfact("holds", "a", "x"),
     gfact("tree", "oak3"),
   ]);
   const before = bucketsOfState(state);
-  const result = state.apply([gfact("at", "a", "b")], [
-    gfact("at", "c", "d"),
-    gfact("lit", "fire"),
-  ]);
+  const result = state.apply(
+    [gfact("at", "a", "b")],
+    [gfact("at", "c", "d"), gfact("lit", "fire")],
+  );
   const after = bucketsOfState(result);
   assert.equal(after.get("holds/2"), before.get("holds/2"));
   assert.equal(after.get("tree/1"), before.get("tree/1"));
@@ -123,14 +125,14 @@ Deno.test("apply shares untouched buckets across the whole call", () => {
   assert.equal(after.get("at/2")?.size, 1);
 });
 
-Deno.test("adding an already-present fact to a bucket does not rebuild that bucket", () => {
+test("adding an already-present fact to a bucket does not rebuild that bucket", () => {
   const state = State.fromFacts([gfact("at", "a", "b"), gfact("holds", "a", "x")]);
   const before = bucketsOfState(state);
   const result = state.apply([], [gfact("at", "a", "b"), gfact("lit", "fire")]);
   assert.equal(bucketsOfState(result).get("at/2"), before.get("at/2"));
 });
 
-Deno.test("State, its maps, and its public surface are immutable", () => {
+test("State, its maps, and its public surface are immutable", () => {
   const state = State.fromFacts([gfact("at", "a", "b")]);
   assert.ok(Object.isFrozen(state));
   assert.throws(() => {
@@ -149,15 +151,22 @@ Deno.test("State, its maps, and its public surface are immutable", () => {
     ...Object.getOwnPropertyNames(state),
     ...Object.getOwnPropertyNames(Object.getPrototypeOf(state)),
   ];
-  assert.deepEqual(
-    surface.sort(),
-    ["add", "apply", "constructor", "contains", "equals", "facts", "matches", "remove", "size"],
-  );
+  assert.deepEqual(surface.sort(), [
+    "add",
+    "apply",
+    "constructor",
+    "contains",
+    "equals",
+    "facts",
+    "matches",
+    "remove",
+    "size",
+  ]);
   // Derived values come from fresh storage: results never alias a mutable parent map.
   for (const f of state.facts()) assert.ok(f instanceof GroundFact);
 });
 
-Deno.test("matches: present ground pattern yields one match with the theta unchanged", () => {
+test("matches: present ground pattern yields one match with the theta unchanged", () => {
   const state = State.fromFacts([gfact("at", "agent", "camp")]);
   const results = [...state.matches(pattern("at", c("agent"), c("camp")), E)];
   assert.equal(results.length, 1);
@@ -166,15 +175,15 @@ Deno.test("matches: present ground pattern yields one match with the theta uncha
   assert.equal(results[0].bindings, E);
 });
 
-Deno.test("matches: absent ground pattern yields nothing", () => {
+test("matches: absent ground pattern yields nothing", () => {
   const state = State.fromFacts([gfact("at", "agent", "camp")]);
   assert.deepEqual(matchedFacts(state, pattern("at", c("agent"), c("shed"))), []);
   assert.deepEqual(matchedFacts(State.empty(), pattern("at", c("agent"), c("shed"))), []);
 });
 
-Deno.test("matches: ground probe enumerates no bucket and never consults an ordering", () => {
+test("matches: ground probe enumerates no bucket and never consults an ordering", () => {
   let calls = 0;
-  const counting: CandidateOrdering = (a, b) => {
+  const counting: CandidateOrdering = (a: GroundFact, b: GroundFact) => {
     calls++;
     return byText(a, b);
   };
@@ -192,7 +201,7 @@ Deno.test("matches: ground probe enumerates no bucket and never consults an orde
   assert.ok(calls > 0);
 });
 
-Deno.test("matches applies theta before checking groundness", () => {
+test("matches applies theta before checking groundness", () => {
   const state = State.fromFacts([gfact("at", "agent", "camp")]);
   const pat = pattern("at", v("who"), c("camp"));
   const theta = unifyFacts(pattern("who", v("who")), pattern("who", c("agent")), E);
@@ -202,11 +211,11 @@ Deno.test("matches applies theta before checking groundness", () => {
   assert.equal(results[0].bindings, theta, "fast path hands theta back unchanged");
 });
 
-Deno.test("matches: missing bucket yields nothing", () => {
+test("matches: missing bucket yields nothing", () => {
   assert.deepEqual(matchedFacts(State.empty(), pattern("at", v("w"), v("x"))), []);
 });
 
-Deno.test("matches: non-ground pattern binds variables per candidate", () => {
+test("matches: non-ground pattern binds variables per candidate", () => {
   const state = State.fromFacts([gfact("at", "agent", "camp"), gfact("at", "axe1", "shed")]);
   const results = [...state.matches(pattern("at", c("agent"), v("where")), E)];
   assert.equal(results.length, 1);
@@ -214,7 +223,7 @@ Deno.test("matches: non-ground pattern binds variables per candidate", () => {
   assert.equal(results[0].bindings.walk(v("where")).toString(), "camp");
 });
 
-Deno.test("matches: only the functor/arity bucket is enumerated", () => {
+test("matches: only the functor/arity bucket is enumerated", () => {
   const state = State.fromFacts([
     gfact("at", "agent", "camp"),
     gfact("holds", "agent", "axe1"),
@@ -223,9 +232,9 @@ Deno.test("matches: only the functor/arity bucket is enumerated", () => {
   assert.deepEqual(matchedFacts(state, holdsAll), ["holds(agent, axe1)"]);
 });
 
-Deno.test("matches is lazy: the bucket is not sorted until iteration begins", () => {
+test("matches is lazy: the bucket is not sorted until iteration begins", () => {
   let calls = 0;
-  const counting: CandidateOrdering = (a, b) => {
+  const counting: CandidateOrdering = (a: GroundFact, b: GroundFact) => {
     calls++;
     return byText(a, b);
   };
@@ -236,7 +245,7 @@ Deno.test("matches is lazy: the bucket is not sorted until iteration begins", ()
   assert.ok(calls > 0);
 });
 
-Deno.test("ordering argument controls yield order", () => {
+test("ordering argument controls yield order", () => {
   const state = State.fromFacts([gfact("holds", "agent", "saw1"), gfact("holds", "agent", "axe1")]);
   assert.deepEqual(matchedFacts(state, holdsAll, E, ascending), [
     "holds(agent, axe1)",
@@ -248,7 +257,7 @@ Deno.test("ordering argument controls yield order", () => {
   ]);
 });
 
-Deno.test("per-call ordering wins over the default ordering", () => {
+test("per-call ordering wins over the default ordering", () => {
   const state = State.fromFacts(
     [gfact("holds", "agent", "axe1"), gfact("holds", "agent", "saw1")],
     ascending,
@@ -259,7 +268,7 @@ Deno.test("per-call ordering wins over the default ordering", () => {
   ]);
 });
 
-Deno.test("default ordering applies when no per-call ordering is given, and survives apply", () => {
+test("default ordering applies when no per-call ordering is given, and survives apply", () => {
   const state = State.fromFacts(
     [gfact("holds", "agent", "axe1"), gfact("holds", "agent", "saw1")],
     descending,
@@ -280,7 +289,7 @@ Deno.test("default ordering applies when no per-call ordering is given, and surv
   ]);
 });
 
-Deno.test("ordering never affects equality or the result set", () => {
+test("ordering never affects equality or the result set", () => {
   const facts = [gfact("at", "agent", "camp"), gfact("at", "axe1", "shed")];
   const plain = State.fromFacts(facts);
   const ordered = State.fromFacts(facts, () => 0);
@@ -292,7 +301,7 @@ Deno.test("ordering never affects equality or the result set", () => {
   );
 });
 
-Deno.test("equality ladder: insertion order, differing sets, differing sizes", () => {
+test("equality ladder: insertion order, differing sets, differing sizes", () => {
   const a = State.fromFacts([gfact("at", "a", "b"), gfact("holds", "a", "x")]);
   const b = State.fromFacts([gfact("holds", "a", "x"), gfact("at", "a", "b")]);
   assert.ok(a.equals(b));

@@ -26,12 +26,12 @@ Nothing else releases. No tag push triggers a workflow; no workflow triggers on 
 ## What decides which languages release
 
 The tool reads the first-parent commits on `main` since each language's last release tag, parses
-their subjects, and looks at the paths they touched. `deno run --allow-run=git --allow-read
---allow-env tools/release/main.ts plan` prints the same plan the workflow would compute, and
-touches nothing:
+their subjects, and looks at the paths they touched. `node tools/release/main.ts plan`
+(from the repository root, on the Node pinned in `tools/release/.nvmrc`) prints the same plan the
+workflow would compute, and touches nothing:
 
 ```
-$ deno run --allow-run=git --allow-read --allow-env tools/release/main.ts plan
+$ node tools/release/main.ts plan
 Nothing to release.
 ```
 
@@ -68,7 +68,7 @@ labelled `release`. It contains:
 
 - each releasing language's version-declaration bump — `dotnet/Directory.Build.props`,
   `rust/Cargo.toml` (workspace version plus the `=X.Y.Z` internal requirements) and
-  `rust/Cargo.lock`, `typescript/deno.json`;
+  `rust/Cargo.lock`, `typescript/package.json` and `typescript/package-lock.json`;
 - a new section in each releasing language's `CHANGELOG.md`, grouped into Breaking Changes,
   Features, Fixes, Performance, and Dependencies, each entry linking the PR that contributed it;
 - when .NET is releasing, the move of every `PublicAPI.Unshipped.txt` entry into
@@ -97,8 +97,16 @@ Each releasing language gets its own job, and every job runs the same fixed orde
 
 The order is the safety property. Reading the notes first means a version bumped by hand, with no
 changelog section, fails (`NotesMissing`) before any work happens. Gates before tagging means a
-failing test leaves no tag and nothing in a feed. Tagging before publishing means nothing reaches
-a feed that is not addressable by a tag.
+failing test leaves no tag and nothing in a feed. A language's gates are its build, test and lint;
+for TypeScript they also include doc lint (TypeDoc, run by `npm run check`), and the package smoke
+test follows them. Tagging before publishing means nothing reaches a feed that is not addressable
+by a tag.
+
+The release path itself is rehearsed before it runs for real: the release-tool validation workflow's
+`rehearse` job runs `detect`, the pending split, `notes` for each language's latest tag, and a valid
+and an invalid `check-title` with the same flags as the release and title-check workflows, and
+lints every workflow with actionlint. A change that would only break on the next release breaks
+there first.
 
 Every job checks out the **release commit** — the commit that changed that language's version
 declaration — not the commit the run happens to be triggered on, so a PR merged moments after the
@@ -109,6 +117,12 @@ release PR can never be swept, unlisted, into the tagged version.
 | .NET | `dotnet-vX.Y.Z` | "PlanT for .NET X.Y.Z", with the `.nupkg` and `.snupkg` files attached | `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files` to the GitHub Packages NuGet feed (`--skip-duplicate`) |
 | Rust | `rust-vX.Y.Z` | "PlanT for Rust X.Y.Z", with the three `.crate` files attached | nothing — GitHub Packages has no Cargo registry; consumers use the tag |
 | TypeScript | `typescript-vX.Y.Z` | "PlanT for TypeScript X.Y.Z" | `@scmccart/plant` to the GitHub Packages npm feed, after an `npm view` check |
+
+A TypeScript release publishes `@scmccart/plant` at the release version, with type declarations,
+to the GitHub Packages npm feed, built and tested on Node only. A consumer with the registry
+configured can `npm install @scmccart/plant@<version>`, and `import { planner } from
+"@scmccart/plant"` type-checks with `tsc` under `nodenext` and loads under Node; the release smoke
+test checks exactly this.
 
 Each release's notes are that language's changelog section for that version, so the changelog and
 the release can never disagree — which is also why recovery from a partial failure rolls forward
@@ -234,6 +248,12 @@ Use the manual entry point instead. On the Actions tab, run the **Release** work
 - it creates no tag and no version, and it does not touch the release PR.
 
 Running it again on a version that is already fully published succeeds and changes nothing.
+
+To re-publish a version tagged before the move to Node (the 0.2.0 releases and earlier), set *Use
+workflow from* to that version's tag, for example `typescript-v0.2.0`, instead of `main`. The tool
+and toolchain those tags carry are the previous ones, and `main` cannot run them: the run must use
+the workflow and toolchain recorded at the tag. Versions tagged after the move are dispatched from
+`main` as described above.
 
 ## Repository settings the owner applies
 

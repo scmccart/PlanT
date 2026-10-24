@@ -2,6 +2,7 @@
 
 > **Epic**: [`docs/epics/10-multi-language-repo-layout.md`](../epics/10-multi-language-repo-layout.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/designs/18-node-toolchain-migration-design.md`](18-node-toolchain-migration-design.md) — the TypeScript (Deno) Bootstrap scope and the TypeScript agents' Deno toolchain only
 > **Date**: 2026-08-02
 
 ---

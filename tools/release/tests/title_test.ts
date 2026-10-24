@@ -1,7 +1,8 @@
-import { assert, assertEquals } from "@std/assert";
+import { deepStrictEqual, ok } from "node:assert/strict";
+import { test } from "node:test";
 import { parseTitle, type Title } from "../src/core/title.ts";
 
-Deno.test("parseTitle accepts every valid form, with and without a trailing (#123)", () => {
+test("parseTitle accepts every valid form, with and without a trailing (#123)", () => {
   const cases: readonly { readonly text: string; readonly expected: Title }[] = [
     {
       text: "feat: add plan repair",
@@ -67,19 +68,19 @@ Deno.test("parseTitle accepts every valid form, with and without a trailing (#12
 
   for (const { text, expected } of cases) {
     const result = parseTitle(text);
-    assert(result.ok, `expected ${JSON.stringify(text)} to parse`);
-    assertEquals(result.value, expected, text);
+    ok(result.ok, `expected ${JSON.stringify(text)} to parse`);
+    deepStrictEqual(result.value, expected, text);
   }
 });
 
-Deno.test("parseTitle omits scope and pr rather than setting them undefined", () => {
+test("parseTitle omits scope and pr rather than setting them undefined", () => {
   const result = parseTitle("docs: clarify corpus format");
-  assert(result.ok);
-  assert(!("scope" in result.value), "scope should be absent");
-  assert(!("pr" in result.value), "pr should be absent");
+  ok(result.ok);
+  ok(!("scope" in result.value), "scope should be absent");
+  ok(!("pr" in result.value), "pr should be absent");
 });
 
-Deno.test("parseTitle accepts every allowed type and scope", () => {
+test("parseTitle accepts every allowed type and scope", () => {
   const types = [
     "feat",
     "fix",
@@ -107,18 +108,18 @@ Deno.test("parseTitle accepts every allowed type and scope", () => {
 
   for (const type of types) {
     const result = parseTitle(`${type}: do a thing`);
-    assert(result.ok, `expected type ${type} to be allowed`);
-    assertEquals(result.value.type, type);
+    ok(result.ok, `expected type ${type} to be allowed`);
+    deepStrictEqual(result.value.type, type);
   }
 
   for (const scope of scopes) {
     const result = parseTitle(`fix(${scope}): do a thing`);
-    assert(result.ok, `expected scope ${scope} to be allowed`);
-    assertEquals(result.value.scope, scope);
+    ok(result.ok, `expected scope ${scope} to be allowed`);
+    deepStrictEqual(result.value.scope, scope);
   }
 });
 
-Deno.test("parseTitle rejects every non-conforming title with its reason", () => {
+test("parseTitle rejects every non-conforming title with its reason", () => {
   const cases: readonly { readonly text: string; readonly reason: string }[] = [
     // GitHub's default revert title: there is no `revert` type, so it is rejected like any other
     // non-conforming title. A revert PR is titled by its effect instead.
@@ -141,7 +142,7 @@ Deno.test("parseTitle rejects every non-conforming title with its reason", () =>
 
   for (const { text, reason } of cases) {
     const result = parseTitle(text);
-    assert(!result.ok, `expected ${JSON.stringify(text)} to be rejected`);
-    assertEquals(result.error, { kind: "InvalidTitle", text, reason }, text);
+    ok(!result.ok, `expected ${JSON.stringify(text)} to be rejected`);
+    deepStrictEqual(result.error, { kind: "InvalidTitle", text, reason }, text);
   }
 });

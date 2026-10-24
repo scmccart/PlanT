@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
 import { Goal } from "../../src/planner/goal.ts";
@@ -6,25 +7,30 @@ import { Substitution } from "../../src/unification/substitution.ts";
 import { Constant, type Term } from "../../src/unification/term.ts";
 import { c, unwrap, v } from "../helpers.ts";
 
-const gfact = (functor: string, ...args: string[]) =>
-  unwrap(GroundFact.create(functor, args.map((a) => unwrap(Constant.string(a)))));
-const pattern = (functor: string, ...args: Term[]) => unwrap(Fact.create(functor, args));
-const E = Substitution.EMPTY;
+const gfact = (functor: string, ...args: string[]): GroundFact =>
+  unwrap(
+    GroundFact.create(
+      functor,
+      args.map((a) => unwrap(Constant.string(a))),
+    ),
+  );
+const pattern = (functor: string, ...args: Term[]): Fact => unwrap(Fact.create(functor, args));
+const E: Substitution = Substitution.EMPTY;
 
-Deno.test("ground goal with every condition present is satisfied with empty bindings", () => {
+test("ground goal with every condition present is satisfied with empty bindings", () => {
   const state = State.fromFacts([gfact("mature", "oak3"), gfact("axeAvailable")]);
   const goal = Goal.of([pattern("mature", c("oak3")), pattern("axeAvailable")]);
   assert.ok(goal.isSatisfiedBy(state)?.equals(E));
 });
 
-Deno.test("ground goal with one condition absent is not satisfied", () => {
+test("ground goal with one condition absent is not satisfied", () => {
   const state = State.fromFacts([gfact("mature", "oak3")]);
   const goal = Goal.of([pattern("mature", c("oak3")), pattern("axeAvailable")]);
   assert.equal(goal.isSatisfiedBy(state), undefined);
   assert.equal([...goal.satisfy(state)].length, 0);
 });
 
-Deno.test("existential goal binds the variable back to the caller", () => {
+test("existential goal binds the variable back to the caller", () => {
   const state = State.fromFacts([gfact("log", "oak3")]);
   const x = v("x");
   const bindings = Goal.of([pattern("log", x)]).isSatisfiedBy(state);
@@ -32,7 +38,7 @@ Deno.test("existential goal binds the variable back to the caller", () => {
   assert.equal(bindings.walk(x).toString(), "oak3");
 });
 
-Deno.test("shared variable needs one object meeting both conditions", () => {
+test("shared variable needs one object meeting both conditions", () => {
   const state = State.fromFacts([gfact("log", "oak3"), gfact("felled", "birch7")]);
   const x = v("x");
   const goal = Goal.of([pattern("log", x), pattern("felled", x)]);
@@ -40,7 +46,7 @@ Deno.test("shared variable needs one object meeting both conditions", () => {
   assert.equal([...goal.satisfy(state)].length, 0);
 });
 
-Deno.test("shared variable is consistent across every solution", () => {
+test("shared variable is consistent across every solution", () => {
   const state = State.fromFacts([
     gfact("log", "oak3"),
     gfact("log", "birch7"),
@@ -53,7 +59,7 @@ Deno.test("shared variable is consistent across every solution", () => {
   assert.equal(solutions[0].walk(x).toString(), "oak3");
 });
 
-Deno.test("shared variable prunes the cross product to consistent pairs", () => {
+test("shared variable prunes the cross product to consistent pairs", () => {
   const state = State.fromFacts([
     gfact("log", "oak3"),
     gfact("log", "birch7"),
@@ -65,16 +71,16 @@ Deno.test("shared variable prunes the cross product to consistent pairs", () => 
   assert.equal([...Goal.of([pattern("log", x), pattern("mature", x)]).satisfy(state)].length, 2);
 });
 
-Deno.test("multiple solutions are all enumerated", () => {
+test("multiple solutions are all enumerated", () => {
   const state = State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7")]);
   const t = v("t");
   const bound = [...Goal.of([pattern("mature", t)]).satisfy(state)].map((s) =>
-    s.walk(t).toString()
+    s.walk(t).toString(),
   );
   assert.deepEqual(bound.sort(), ["birch7", "oak3"]);
 });
 
-Deno.test("empty goal yields Substitution.EMPTY exactly once", () => {
+test("empty goal yields Substitution.EMPTY exactly once", () => {
   const state = State.fromFacts([gfact("mature", "oak3")]);
   const goal = Goal.of([]);
   const solutions = [...goal.satisfy(state)];
@@ -84,14 +90,14 @@ Deno.test("empty goal yields Substitution.EMPTY exactly once", () => {
   assert.equal([...goal.satisfy(State.empty())].length, 1);
 });
 
-Deno.test("unsatisfiable goal enumerates nothing", () => {
+test("unsatisfiable goal enumerates nothing", () => {
   const state = State.fromFacts([gfact("mature", "oak3")]);
   const goal = Goal.of([pattern("axeAvailable")]);
   assert.equal([...goal.satisfy(state)].length, 0);
   assert.equal(goal.isSatisfiedBy(state), undefined);
 });
 
-Deno.test("satisfy is lazy: nothing is computed until pulled, and only as far as pulled", () => {
+test("satisfy is lazy: nothing is computed until pulled, and only as far as pulled", () => {
   const state = State.fromFacts([
     gfact("mature", "oak3"),
     gfact("mature", "birch7"),
@@ -114,21 +120,18 @@ Deno.test("satisfy is lazy: nothing is computed until pulled, and only as far as
   assert.equal(goal.isSatisfiedBy(state) !== undefined, true);
 });
 
-Deno.test("early failure short-circuits later conditions without touching their candidates", () => {
+test("early failure short-circuits later conditions without touching their candidates", () => {
   let consulted = false;
-  const state = State.fromFacts(
-    [gfact("mature", "oak3"), gfact("mature", "birch7")],
-    () => {
-      consulted = true;
-      return 0;
-    },
-  );
+  const state = State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7")], () => {
+    consulted = true;
+    return 0;
+  });
   const goal = Goal.of([pattern("axeAvailable"), pattern("mature", v("t"))]);
   assert.equal([...goal.satisfy(state)].length, 0);
   assert.equal(consulted, false);
 });
 
-Deno.test("first-solution short-circuit never enumerates later conditions' buckets", () => {
+test("first-solution short-circuit never enumerates later conditions' buckets", () => {
   let consulted = 0;
   const state = State.fromFacts(
     [gfact("a", "1"), gfact("a", "2"), gfact("b", "1"), gfact("b", "2")],
@@ -145,14 +148,14 @@ Deno.test("first-solution short-circuit never enumerates later conditions' bucke
   assert.ok(consulted > afterFirst, "remaining solutions were computed only on later pulls");
 });
 
-Deno.test("goals with the same conditions in the same order are equal", () => {
+test("goals with the same conditions in the same order are equal", () => {
   const a = Goal.of([pattern("mature", c("oak3")), pattern("axeAvailable")]);
   const b = Goal.of([pattern("mature", c("oak3")), pattern("axeAvailable")]);
   assert.ok(a.equals(b));
   assert.ok(Goal.of([]).equals(Goal.of([])));
 });
 
-Deno.test("goals differing in conditions, count or order are not equal", () => {
+test("goals differing in conditions, count or order are not equal", () => {
   const m = pattern("mature", c("oak3"));
   const ax = pattern("axeAvailable");
   assert.ok(!Goal.of([m]).equals(Goal.of([pattern("mature", c("birch7"))])));
@@ -160,7 +163,7 @@ Deno.test("goals differing in conditions, count or order are not equal", () => {
   assert.ok(!Goal.of([m, ax]).equals(Goal.of([ax, m])));
 });
 
-Deno.test("conditions returns the conjunction in order and is frozen and copied", () => {
+test("conditions returns the conjunction in order and is frozen and copied", () => {
   const m = pattern("mature", c("oak3"));
   const ax = pattern("axeAvailable");
   const input = [m, ax];
@@ -173,7 +176,7 @@ Deno.test("conditions returns the conjunction in order and is frozen and copied"
 
 const DEPTH = 20_000;
 
-Deno.test("a 20,000-condition ground goal is satisfied without exhausting the stack", () => {
+test("a 20,000-condition ground goal is satisfied without exhausting the stack", () => {
   const names = Array.from({ length: DEPTH }, (_, i) => `n${i}`);
   const state = State.fromFacts(names.map((n) => gfact("p", n)));
   const goal = Goal.of(names.map((n) => pattern("p", c(n))));
@@ -181,7 +184,7 @@ Deno.test("a 20,000-condition ground goal is satisfied without exhausting the st
   assert.equal([...goal.satisfy(state)].length, 1);
 });
 
-Deno.test("a 20,000-link variable chain is satisfied without exhausting the stack", () => {
+test("a 20,000-link variable chain is satisfied without exhausting the stack", () => {
   const facts = Array.from({ length: DEPTH }, (_, i) => gfact(`e${i}`, `n${i}`, `n${i + 1}`));
   const state = State.fromFacts(facts);
   const vars = Array.from({ length: DEPTH + 1 }, (_, i) => v(`x${i}`));

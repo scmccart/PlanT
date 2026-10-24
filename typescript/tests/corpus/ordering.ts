@@ -91,7 +91,7 @@ export function orderingCases(
     { label: "canonical order ascending", ordering: compareCanonical, permutation: undefined },
     {
       label: "canonical order reversed",
-      ordering: (a, b) => compareCanonical(b, a),
+      ordering: (a: GroundFact, b: GroundFact) => compareCanonical(b, a),
       permutation: undefined,
     },
   ];
@@ -103,10 +103,10 @@ export function orderingCases(
     );
     const shuffled = indices.map((i) => canonical[i]);
     const position = new Map(shuffled.map((fact, i) => [factKey(fact), i]));
-    const at = (fact: GroundFact) => position.get(factKey(fact)) ?? Number.MAX_SAFE_INTEGER;
+    const at = (fact: GroundFact): number => position.get(factKey(fact)) ?? Number.MAX_SAFE_INTEGER;
     cases.push({
       label: `shuffle ${shuffleIndex}`,
-      ordering: (a, b) => at(a) - at(b),
+      ordering: (a: GroundFact, b: GroundFact) => at(a) - at(b),
       permutation: Object.freeze(shuffled),
     });
   }
@@ -121,8 +121,7 @@ export function nodesExpandedMismatchMessage(
   actual: number,
   permutation: ReadonlyArray<GroundFact> | undefined,
 ): string {
-  const base =
-    `scenario '${scenarioLabel}': expected nodesExpanded ${expected} under every ordering, but ordering '${caseLabel}' reported ${actual}.`;
+  const base = `scenario '${scenarioLabel}': expected nodesExpanded ${expected} under every ordering, but ordering '${caseLabel}' reported ${actual}.`;
   return permutation === undefined
     ? base
     : `${base} permutation: [${permutation.map(String).join(", ")}]`;

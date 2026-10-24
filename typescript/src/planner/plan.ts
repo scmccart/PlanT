@@ -3,7 +3,7 @@ import type { Fact, GroundFact } from "../unification/fact.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isBlank, TermError } from "../unification/term.ts";
-import { Cost } from "./cost.ts";
+import type { Cost } from "./cost.ts";
 import type { Goal } from "./goal.ts";
 
 /** The inputs to {@link PlanStep.create}; every field but `schemaName` and `cost` is optional. */
@@ -60,13 +60,15 @@ export class PlanStep {
 
   /** Structural equality over every component. */
   equals(other: PlanStep): boolean {
-    return this === other ||
+    return (
+      this === other ||
       (this.schemaName === other.schemaName &&
         this.cost.equals(other.cost) &&
         sameConstants(this.arguments, other.arguments) &&
         sameFacts(this.preconditions, other.preconditions) &&
         sameFacts(this.addList, other.addList) &&
-        sameFacts(this.deleteList, other.deleteList));
+        sameFacts(this.deleteList, other.deleteList))
+    );
   }
 
   /** Reference notation: `ChopLog(oak3)`, or just the schema name when zero-arity. */
@@ -118,7 +120,8 @@ export class SimulationTrace {
   }
 
   static {
-    makeTrace = (states) => new SimulationTrace(Object.freeze([...states]));
+    makeTrace = (states: ReadonlyArray<State>): SimulationTrace =>
+      new SimulationTrace(Object.freeze([...states]));
   }
 
   /** The last state reached: the state after every step applied. */
@@ -155,8 +158,12 @@ export class SimulationFailure {
   }
 
   static {
-    makeFailure = (index, step, missing, states) =>
-      new SimulationFailure(index, step, missing, states);
+    makeFailure = (
+      index: number,
+      step: PlanStep,
+      missing: ReadonlyArray<GroundFact>,
+      states: ReadonlyArray<State>,
+    ): SimulationFailure => new SimulationFailure(index, step, missing, states);
   }
 }
 
@@ -166,22 +173,27 @@ export class SimulationFailure {
  * makes illegal combinations (a goal failure carrying a step index) unrepresentable.
  */
 export type PlanValidity =
-  | { readonly kind: "valid" }
   | {
-    readonly kind: "preconditionsNotMet";
-    /** The index of the first step whose preconditions failed. */
-    readonly firstFailingStep: number;
-    /** The missing ground preconditions of that step; never empty. */
-    readonly missing: ReadonlyArray<GroundFact>;
-  }
+      /** Discriminant: every step applies and the goal holds at the end. */
+      readonly kind: "valid";
+    }
   | {
-    readonly kind: "goalNotSatisfied";
-    /**
-     * Every goal condition with no individual match in the final state, or, when each matches
-     * but the conjunction still fails, every goal condition; never empty.
-     */
-    readonly missing: ReadonlyArray<Fact>;
-  };
+      /** Discriminant: a step's preconditions do not hold when it is reached. */
+      readonly kind: "preconditionsNotMet";
+      /** The index of the first step whose preconditions failed. */
+      readonly firstFailingStep: number;
+      /** The missing ground preconditions of that step; never empty. */
+      readonly missing: ReadonlyArray<GroundFact>;
+    }
+  | {
+      /** Discriminant: every step applies but the goal does not hold in the final state. */
+      readonly kind: "goalNotSatisfied";
+      /**
+       * Every goal condition with no individual match in the final state, or, when each matches
+       * but the conjunction still fails, every goal condition; never empty.
+       */
+      readonly missing: ReadonlyArray<Fact>;
+    };
 
 const VALID: PlanValidity = Object.freeze({ kind: "valid" });
 
@@ -259,8 +271,8 @@ export class Plan {
     // Report every condition with no match at all; if each matches individually but the
     // conjunction fails (shared variables), no condition is the culprit, so report them all.
     const final = state;
-    const unmatched = this.goal.conditions.filter((condition) =>
-      final.matches(condition, Substitution.EMPTY).next().done === true
+    const unmatched = this.goal.conditions.filter(
+      (condition) => final.matches(condition, Substitution.EMPTY).next().done === true,
     );
     return Object.freeze({
       kind: "goalNotSatisfied",
@@ -270,11 +282,13 @@ export class Plan {
 
   /** Structural equality over steps, goal, and total cost. */
   equals(other: Plan): boolean {
-    return this === other ||
+    return (
+      this === other ||
       (this.totalCost.equals(other.totalCost) &&
         this.goal.equals(other.goal) &&
         this.steps.length === other.steps.length &&
-        this.steps.every((step, i) => step.equals(other.steps[i])));
+        this.steps.every((step, i) => step.equals(other.steps[i])))
+    );
   }
 
   /** `GetAxe → ChopLog(oak3)`, or `∅ (goal already satisfied)`; for logging, not parsing. */

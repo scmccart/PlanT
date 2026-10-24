@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { State } from "../../src/fact_store/state.ts";
@@ -22,32 +23,34 @@ import {
 import { buildSelectionTables } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
-import { Fact, GroundFact } from "../../src/unification/fact.ts";
+import { type Fact, GroundFact } from "../../src/unification/fact.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
-import { type Term, Variable } from "../../src/unification/term.ts";
+import type { Term, Variable } from "../../src/unification/term.ts";
 import { unifyFacts, unifyTerms } from "../../src/unification/unify.ts";
 import { factPair, variableHeavyTerm } from "../unification/arbitraries.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
 
-const cost = (n: number) => unwrap(Cost.create(n));
-const gfact = (functor: string, ...args: string[]) =>
+const cost = (n: number): Cost => unwrap(Cost.create(n));
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const schema = (
   name: string,
   spec: { params?: Variable[]; pre?: Fact[]; add?: Fact[]; del?: Fact[]; cost?: number },
-) =>
-  unwrap(OperatorSchema.create({
-    name,
-    parameters: spec.params,
-    preconditions: spec.pre,
-    addList: spec.add,
-    deleteList: spec.del,
-    cost: ActionCost.static(cost(spec.cost ?? 1)),
-  }));
-const schemaSet = (...schemas: OperatorSchema[]) => unwrap(SchemaSet.create(schemas));
-const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}) =>
+): OperatorSchema =>
+  unwrap(
+    OperatorSchema.create({
+      name,
+      parameters: spec.params,
+      preconditions: spec.pre,
+      addList: spec.add,
+      deleteList: spec.del,
+      cost: ActionCost.static(cost(spec.cost ?? 1)),
+    }),
+  );
+const schemaSet = (...schemas: OperatorSchema[]): SchemaSet => unwrap(SchemaSet.create(schemas));
+const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}): PlannerOptions =>
   unwrap(PlannerOptions.create(init));
-const unify = (a: Term, b: Term, theta = Substitution.EMPTY) => {
+const unify = (a: Term, b: Term, theta = Substitution.EMPTY): Substitution => {
   const r = unifyTerms(a, b, theta);
   assert.ok(r !== undefined);
   return r;
@@ -58,7 +61,7 @@ const constrain = (deleted: Fact, needed: Fact): Nogood => {
   if (probe.kind !== "constrain") throw new Error("unreachable");
   return probe.nogood;
 };
-const sameNogood = (a: Nogood, b: Nogood) =>
+const sameNogood = (a: Nogood, b: Nogood): boolean =>
   a.deleted.equals(b.deleted) && a.needed.equals(b.needed);
 
 function drain(search: Search): SearchNode[] {
@@ -81,13 +84,13 @@ function node(parts: Partial<SearchNode> & Pick<SearchNode, "open">): SearchNode
 
 // --- the probe ---
 
-Deno.test("probe: zero-argument facts are only noClobber or prune", () => {
+test("probe: zero-argument facts are only noClobber or prune", () => {
   const t = Substitution.EMPTY;
   assert.equal(probeClobber(fact("d"), fact("e"), t).kind, "noClobber");
   assert.equal(probeClobber(fact("d"), fact("d"), t).kind, "prune");
 });
 
-Deno.test("probe: one-argument facts take all three outcomes", () => {
+test("probe: one-argument facts take all three outcomes", () => {
   const t = Substitution.EMPTY;
   assert.equal(probeClobber(fact("d", c("a")), fact("d", c("b")), t).kind, "noClobber");
   assert.equal(probeClobber(fact("d", c("a")), fact("d", c("a")), t).kind, "prune");
@@ -99,7 +102,7 @@ Deno.test("probe: one-argument facts take all three outcomes", () => {
   }
 });
 
-Deno.test("probe: two-argument facts take all three outcomes", () => {
+test("probe: two-argument facts take all three outcomes", () => {
   const t = Substitution.EMPTY;
   assert.equal(
     probeClobber(fact("p", c("a"), c("b")), fact("p", c("a"), c("c")), t).kind,
@@ -112,13 +115,13 @@ Deno.test("probe: two-argument facts take all three outcomes", () => {
   );
 });
 
-Deno.test("probe: a binding already in theta makes the facts identical", () => {
+test("probe: a binding already in theta makes the facts identical", () => {
   const theta = unify(v("x"), c("a"));
   assert.equal(probeClobber(fact("d", v("x")), fact("d", c("a")), theta).kind, "prune");
   assert.equal(probeClobber(fact("d", v("x")), fact("d", c("b")), theta).kind, "noClobber");
 });
 
-Deno.test("property: unifyFacts returns theta itself exactly when no binding is added", () => {
+test("property: unifyFacts returns theta itself exactly when no binding is added", () => {
   fc.assert(
     fc.property(
       fc.array(factPair(variableHeavyTerm), { maxLength: 4 }),
@@ -140,7 +143,7 @@ Deno.test("property: unifyFacts returns theta itself exactly when no binding is 
 
 // --- the check ---
 
-Deno.test("check: a var-var nogood is settled, pending, or violated", () => {
+test("check: a var-var nogood is settled, pending, or violated", () => {
   const nogood = constrain(fact("p", v("a")), fact("p", v("b")));
   const settled = unify(v("b"), c("y"), unify(v("a"), c("x")));
   assert.deepEqual(checkNogoods([nogood], settled), []);
@@ -148,7 +151,7 @@ Deno.test("check: a var-var nogood is settled, pending, or violated", () => {
   assert.equal(checkNogoods([nogood], unify(v("a"), v("b"))), undefined);
 });
 
-Deno.test("check: a settled nogood is dropped and a pending one kept, in order", () => {
+test("check: a settled nogood is dropped and a pending one kept, in order", () => {
   const settledSource = constrain(fact("d", v("x")), fact("d", c("q")));
   const pendingSource = constrain(fact("e", v("y")), fact("e", c("r")));
   const theta = unify(v("x"), c("not-q"));
@@ -158,7 +161,7 @@ Deno.test("check: a settled nogood is dropped and a pending one kept, in order",
   assert.ok(sameNogood(pending[0], pendingSource));
 });
 
-Deno.test("check: an equivalent duplicate is dropped keeping the first", () => {
+test("check: an equivalent duplicate is dropped keeping the first", () => {
   const a = constrain(fact("p", v("x")), fact("p", c("q")));
   const duplicate = constrain(fact("p", v("y")), fact("p", c("q")));
   const other = constrain(fact("p", v("z")), fact("p", c("q")));
@@ -170,7 +173,7 @@ Deno.test("check: an equivalent duplicate is dropped keeping the first", () => {
   assert.ok(sameNogood(pending[1], other));
 });
 
-Deno.test("check: pairwise non-equivalent nogoods all survive", () => {
+test("check: pairwise non-equivalent nogoods all survive", () => {
   const nogoods = [
     constrain(fact("p", v("x")), fact("p", c("q"))),
     constrain(fact("r", v("y")), fact("r", c("q"))),
@@ -179,12 +182,14 @@ Deno.test("check: pairwise non-equivalent nogoods all survive", () => {
   const pending = checkNogoods(nogoods, Substitution.EMPTY);
   assert.ok(pending !== undefined);
   assert.equal(pending.length, 3);
-  pending.forEach((kept, i) => assert.ok(sameNogood(kept, nogoods[i])));
+  pending.forEach((kept, i) => {
+    assert.ok(sameNogood(kept, nogoods[i]));
+  });
 });
 
 // --- the chain domain: pending lists stay linear in depth ---
 
-Deno.test("nogood chain: pending lists stay linear, not quadratic, in depth", () => {
+test("nogood chain: pending lists stay linear, not quadratic, in depth", () => {
   const POP_BOUND = 60;
   const state = State.fromFacts([gfact("p0", "b"), gfact("p0", "c"), gfact("p2", "b")]);
   const schemas = schemaSet(
@@ -222,7 +227,7 @@ Deno.test("nogood chain: pending lists stay linear, not quadratic, in depth", ()
 
 // --- moves consume no sequence number when the child is violated ---
 
-Deno.test("a violated resolve child consumes no sequence number", () => {
+test("a violated resolve child consumes no sequence number", () => {
   const nogood = constrain(fact("d", v("x")), fact("d", c("a")));
   const state = State.fromFacts([gfact("d", "a"), gfact("d", "b"), gfact("d", "c")]);
   const condition = fact("d", v("x"));
@@ -237,11 +242,14 @@ Deno.test("a violated resolve child consumes no sequence number", () => {
   );
   const children = drain(search);
   assert.equal(children.length, 2, "binding ?x to a is violated and not pushed");
-  assert.deepEqual(children.map((child) => child.sequence), [0, 1]);
+  assert.deepEqual(
+    children.map((child) => child.sequence),
+    [0, 1],
+  );
   for (const child of children) assert.deepEqual(child.nogoods, []);
 });
 
-Deno.test("a violated regress child also consumes no sequence number", () => {
+test("a violated regress child also consumes no sequence number", () => {
   const schemas = schemaSet(schema("Act", { add: [fact("achieved")] }));
   const condition = fact("wants");
   const nogood = { deleted: fact("d", c("a")), needed: fact("d", c("a")) };
@@ -261,7 +269,7 @@ Deno.test("a violated regress child also consumes no sequence number", () => {
 
 // --- a binding-introducing match survives, one child carries a pending nogood ---
 
-Deno.test("free and binding discharges both survive; only the free one carries a nogood", () => {
+test("free and binding discharges both survive; only the free one carries a nogood", () => {
   const act = schema("Act", {
     params: [v("y")],
     add: [fact("selectedFact"), fact("p", c("a")), fact("p", v("y"))],
@@ -290,7 +298,7 @@ Deno.test("free and binding discharges both survive; only the free one carries a
 
 // --- the pending-at-solution invariant ---
 
-Deno.test("a groundable solution carrying a pending nogood is a planner bug", () => {
+test("a groundable solution carrying a pending nogood is a planner bug", () => {
   const solution = node({
     open: [],
     plan: {
@@ -308,7 +316,7 @@ Deno.test("a groundable solution carrying a pending nogood is a planner bug", ()
 
 // --- the corpus/Soundness scenarios, end to end ---
 
-const woodcutterSchemas = () =>
+const woodcutterSchemas = (): SchemaSet =>
   schemaSet(
     schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
     schema("ChopLog", {
@@ -346,7 +354,7 @@ function expectExhausted(outcome: PlanningOutcome, nodes: number): void {
   assert.equal(outcome.diagnostics.nodesExpanded, nodes);
 }
 
-Deno.test("clobber-prune-survives-step-reuse: a nogood lets the branch survive (7 nodes)", () => {
+test("clobber-prune-survives-step-reuse: a nogood lets the branch survive (7 nodes)", () => {
   const facts = Array.from({ length: 20 }, (_, i) => gfact("mature", `tree${i}`));
   const state = State.fromFacts([...facts, gfact("axeAvailable")]);
   const outcome = plan(
@@ -361,7 +369,7 @@ Deno.test("clobber-prune-survives-step-reuse: a nogood lets the branch survive (
   }
 });
 
-Deno.test("clobber-must-equal-still-prunes: the only tree turns the nogood into a violation (6 nodes)", () => {
+test("clobber-must-equal-still-prunes: the only tree turns the nogood into a violation (6 nodes)", () => {
   const state = State.fromFacts([gfact("mature", "tree0"), gfact("axeAvailable")]);
   expectExhausted(
     plan(state, woodcutterSchemas(), Goal.of([fact("hasFirewood"), fact("mature", c("tree0"))])),
@@ -369,7 +377,7 @@ Deno.test("clobber-must-equal-still-prunes: the only tree turns the nogood into 
   );
 });
 
-Deno.test("clobber-multi-argument: Cut(a, c) survives a whole-fact nogood (4 nodes)", () => {
+test("clobber-multi-argument: Cut(a, c) survives a whole-fact nogood (4 nodes)", () => {
   const cut = schema("Cut", {
     params: [v("x"), v("y")],
     pre: [fact("link", v("x"), v("y"))],
@@ -386,7 +394,7 @@ Deno.test("clobber-multi-argument: Cut(a, c) survives a whole-fact nogood (4 nod
   );
 });
 
-Deno.test("nogood-violated-by-regress-binding: the regress binding violates the nogood (4 nodes)", () => {
+test("nogood-violated-by-regress-binding: the regress binding violates the nogood (4 nodes)", () => {
   const schemas = schemaSet(
     schema("AchieveDone", {
       params: [v("x")],
@@ -407,7 +415,7 @@ Deno.test("nogood-violated-by-regress-binding: the regress binding violates the 
   );
 });
 
-Deno.test("clobber-conservative-prune: the resolve binding violates the nogood (3 nodes)", () => {
+test("clobber-conservative-prune: the resolve binding violates the nogood (3 nodes)", () => {
   const schemas = schemaSet(
     schema("AchieveDone", {
       params: [v("x")],
@@ -422,7 +430,7 @@ Deno.test("clobber-conservative-prune: the resolve binding violates the nogood (
 
 // --- default-rule behavior that only the complete check produces ---
 
-Deno.test("two-regressions-deep: the default rule exhausts after 10 nodes under nogoods", () => {
+test("two-regressions-deep: the default rule exhausts after 10 nodes under nogoods", () => {
   const schemas = schemaSet(
     schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
     schema("ChopLog", {
@@ -450,11 +458,18 @@ Deno.test("two-regressions-deep: the default rule exhausts after 10 nodes under 
   );
 });
 
-Deno.test("woodcutter three-condition goal: default options find the cost-13 plan in 10 nodes in all six orders", () => {
+test("woodcutter three-condition goal: default options find the cost-13 plan in 10 nodes in all six orders", () => {
   const facts = Array.from({ length: 20 }, (_, i) => gfact("mature", `tree${i}`));
   const state = State.fromFacts([...facts, gfact("axeAvailable")]);
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7")), fact("hasAxe")];
-  for (const p of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+  for (const p of [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ]) {
     const outcome = plan(state, woodcutterSchemas(), Goal.of(p.map((i) => conditions[i])));
     expectPlan(outcome, undefined, 5, 13, 10);
     if (outcome.kind === "success") assert.equal(outcome.plan.validate(state).kind, "valid");

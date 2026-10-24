@@ -194,16 +194,16 @@ standard library, the std-only answer mirrors the Rust one:
 
 ## `AbortSignal` for Cooperative Cancellation
 
-The platform's cancellation primitive is `AbortSignal`, and it exists in both Deno and Node, so a
-library does not need to invent a token class:
+The platform's cancellation primitive is `AbortSignal`, and it exists in every modern JavaScript
+runtime, so a library does not need to invent a token class:
 
 - The caller creates an `AbortController`, passes `controller.signal` in, and aborts when it
   wishes. The library **polls `signal.aborted`** at a defined checkpoint. It does not attach
   event listeners (a listener on a long-lived signal leaks) and does not throw `signal.reason`.
   A distinct failure value reports that the call stopped early.
 - **Type the option by what is read, not by the platform class.** `AbortSignal` is declared by
-  the DOM and Node type libraries; a package compiled with neither (for instance a dnt build
-  whose type check pulls in no ambient libs) cannot name it. Declare a structural interface
+  the DOM and Node type libraries; a package compiled with neither (for instance a build config with
+  `types: []` that pulls in no ambient libs) cannot name it. Declare a structural interface
   `{ readonly aborted: boolean }` — every `AbortSignal` satisfies it — and accept that.
 - The same reasoning applies to other platform globals a pure core touches, such as
   `performance.now`: inject a clock function (`() => number`) with the platform default, so tests
@@ -211,16 +211,20 @@ library does not need to invent a token class:
 - Cancellation is checked at the search's own checkpoints, so it is cooperative and not
   preemptive; a synchronous loop cannot be interrupted any other way.
 
-## Packaging a Zero-Dependency Library for Deno and npm
+## Packaging a Zero-Dependency Library for npm
 
 - **Runtime dependencies are a budget, spent reluctantly.** Dev-only imports (property testing)
-  live behind the import map and must never be reachable from `src/`. A published manifest with a
-  `dependencies` entry is a regression: assert its absence in the build script.
-- **Relative `.ts` specifiers only inside the source tree.** Deno requires file extensions; keep
-  every import relative so the same tree runs under Deno and converts for npm.
-- **Build the npm package from the Deno source** with [dnt](https://github.com/denoland/dnt):
-  ESM only, no shims, type-checked, with the version read from the single declaration in
-  `deno.json`. A CommonJS build doubles the surface for no consumer the repository targets.
+  are `devDependencies` and must never be reachable from `src/`. A published manifest with a
+  `dependencies` entry is a regression: assert its absence in a manifest test, not a build script.
+- **Relative `.ts` specifiers only inside the source tree.** Node runs `.ts` files directly, so
+  imports name the real file; keep every import relative. `allowImportingTsExtensions` lets the
+  source type-check, and `rewriteRelativeImportExtensions` makes `tsc` emit `.js` specifiers in
+  `dist/`. Set `erasableSyntaxOnly` so the source uses no enums, namespaces, or parameter
+  properties and stays runnable by Node's type stripping.
+- **Compile with `tsc` alone.** ESM only, with a separate build config (`tsconfig.build.json`)
+  that sets `types: []` so nothing in `src/` can reach a Node or DOM global the consumer may lack.
+  The package's `package.json` is the published manifest, so its `version` is the single
+  declaration. A CommonJS build doubles the surface for no consumer the repository targets.
 - **Declare the entry point through an `exports` map**, which means a TypeScript consumer needs
   `moduleResolution` of `node16`, `nodenext`, or `bundler`; the legacy `node` resolution cannot
   read the map and will not find the types. Verify the exact consumer configuration in CI by
@@ -232,9 +236,9 @@ library does not need to invent a token class:
 - **Machine-check the layering.** A test that scans each layer's import specifiers and fails when
   a lower layer imports a higher one turns the dependency rule from convention into a build
   failure; Rust gets this from crate boundaries, TypeScript needs a test or a lint rule.
-- **Document every export.** `deno doc --lint` fails on a public symbol without JSDoc, the
-  analog of Rust's `missing_docs`. Quick-start code in a README should be run, not just read.
-- **Pin the toolchain** (the Deno version) in CI and in the README, so formatting and lint
+- **Document every export.** TypeDoc with `requiredToBeDocumented` and warnings as errors fails on
+  a public symbol without a doc comment, the analog of Rust's `missing_docs`. Quick-start code in a README should be run, not just read.
+- **Pin the toolchain** (the Node version in `.nvmrc`, and exact devDependency versions) in CI and in the README, so formatting and lint
   results do not drift between machines.
 
 ## Testing Idioms
@@ -243,7 +247,7 @@ library does not need to invent a token class:
   round-trips, idempotence, commutativity up to renaming — with arbitraries as first-class
   values, so one type can have sparse and adversarial generators.
 - **Data-driven corpora**: enumerate the data files at runtime and register one named
-  `Deno.test` per case, so `deno test --filter` works and a failure names its case. Fail loudly
+  `test` per case, so `--test-name-pattern` works and a failure names its case. Fail loudly
   on a malformed or unreadable file rather than skipping it. Read the files with a strict,
   minimal JSON reader when the standard parser would silently lose information (for example
   integers beyond 2^53 or duplicate keys).

@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/15-automated-releases.md`](../epics/15-automated-releases.md)
 > **Design**: [`docs/designs/15-automated-releases-design.md`](../designs/15-automated-releases-design.md)
 > **Status**: Implemented <!-- lifecycle: Draft → Approved → Implemented → Superseded by [plan](…) -->
+> **Superseded in part by**: [`docs/plans/18-node-toolchain-migration-plan.md`](18-node-toolchain-migration-plan.md) — the TypeScript packaging and release-tool runtime tasks only
 > **Supersedes**: [`docs/plans/07-dotnet-packaging-and-docs-plan.md`](07-dotnet-packaging-and-docs-plan.md) (the NuGet Distribution scope only: per-project versions, the `v*` tag-push release workflow, and the manual release checklist)
 
 ---

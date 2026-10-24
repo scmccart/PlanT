@@ -112,8 +112,9 @@
         {
             "label": "typescript: test",
             "type": "shell",
-            "command": "deno",
+            "command": "npm",
             "args": [
+                "run",
                 "test"
             ],
             "options": {

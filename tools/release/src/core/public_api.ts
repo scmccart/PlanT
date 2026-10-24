@@ -25,9 +25,9 @@ export interface PublicApi {
 export function shipPublicApi(shipped: string, unshipped: string): PublicApi {
   const pending = entriesOf(unshipped);
   const removed = new Set(
-    pending.filter((entry) => entry.startsWith(REMOVED_PREFIX)).map((entry) =>
-      entry.slice(REMOVED_PREFIX.length)
-    ),
+    pending
+      .filter((entry) => entry.startsWith(REMOVED_PREFIX))
+      .map((entry) => entry.slice(REMOVED_PREFIX.length)),
   );
   const added = pending.filter((entry) => !entry.startsWith(REMOVED_PREFIX));
 
@@ -46,5 +46,5 @@ function entriesOf(text: string): readonly string[] {
 
 /** A `PublicAPI.*.txt` file: the header, the entries, and one trailing newline. */
 function render(entries: readonly string[]): string {
-  return [PUBLIC_API_HEADER, ...entries].join("\n") + "\n";
+  return `${[PUBLIC_API_HEADER, ...entries].join("\n")}\n`;
 }

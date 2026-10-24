@@ -1,5 +1,5 @@
 import type { State } from "../fact_store/state.ts";
-import { Fact } from "../unification/fact.ts";
+import type { Fact } from "../unification/fact.ts";
 import { Renaming } from "../unification/rename.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import type { Substitution } from "../unification/substitution.ts";
@@ -30,11 +30,18 @@ import { Cost } from "./cost.ts";
  * {@link OperatorSchema} equality excludes `cost`.
  */
 export type ActionCost =
-  | { readonly kind: "static"; readonly cost: Cost }
   | {
-    readonly kind: "computed";
-    readonly evaluate: (bindings: Substitution, state: State) => Cost;
-  };
+      /** Discriminant: a fixed cost. */
+      readonly kind: "static";
+      /** The fixed cost, the same at every binding and in every state. */
+      readonly cost: Cost;
+    }
+  | {
+      /** Discriminant: a cost computed by a host function. */
+      readonly kind: "computed";
+      /** The host function computing the cost from the bindings and the state. */
+      readonly evaluate: (bindings: Substitution, state: State) => Cost;
+    };
 
 /** Factories for {@link ActionCost}. */
 export const ActionCost: {
@@ -66,9 +73,9 @@ export class SchemaShapeError {
   /** Builds an error for the rejected `value`. */
   constructor(value: string) {
     this.value = value;
-    this.message = `operator schema name must not be empty or whitespace; got ${
-      JSON.stringify(value)
-    }`;
+    this.message = `operator schema name must not be empty or whitespace; got ${JSON.stringify(
+      value,
+    )}`;
     Object.freeze(this);
   }
 
@@ -165,7 +172,7 @@ export class OperatorSchema {
    */
   standardizeApart(): OperatorSchema {
     const renaming = Renaming.fresh();
-    const facts = (list: ReadonlyArray<Fact>) =>
+    const facts = (list: ReadonlyArray<Fact>): readonly Fact[] =>
       Object.freeze(list.map((f) => renaming.applyFact(f)));
     return new OperatorSchema(
       this.name,
@@ -179,11 +186,13 @@ export class OperatorSchema {
 
   /** Structural equality over the name and the four sequences, in order; cost is excluded. */
   equals(other: OperatorSchema): boolean {
-    return this.name === other.name &&
+    return (
+      this.name === other.name &&
       sameSequence(this.parameters, other.parameters) &&
       sameSequence(this.preconditions, other.preconditions) &&
       sameSequence(this.addList, other.addList) &&
-      sameSequence(this.deleteList, other.deleteList);
+      sameSequence(this.deleteList, other.deleteList)
+    );
   }
 }
 

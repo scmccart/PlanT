@@ -9,6 +9,7 @@
 import { runCheckTitle } from "./src/shell/check_title.ts";
 import { runDetect, runNotes, runPlan } from "./src/shell/commands.ts";
 import { createGit, ProcessFailure } from "./src/shell/git.ts";
+import type { Git } from "./src/shell/ports.ts";
 import { createGitHub } from "./src/shell/github.ts";
 import { runReleasePr } from "./src/shell/release_pr.ts";
 
@@ -64,7 +65,7 @@ function today(): string {
 /** Dispatches one command and returns its exit code. */
 export async function run(args: readonly string[]): Promise<number> {
   const [command, ...rest] = args;
-  const git = () => createGit(Deno.cwd());
+  const git = (): Git => createGit(process.cwd());
   switch (command) {
     case "check-title":
       return runCheckTitle();
@@ -89,11 +90,11 @@ export async function run(args: readonly string[]): Promise<number> {
     case "release-pr": {
       // The only command that writes. Its token is the one secret the tool reads, and it is used
       // for nothing but the release branch's push and the release PR itself.
-      const token = Deno.env.get("RELEASE_PR_TOKEN");
-      const repository = Deno.cwd();
+      const token = process.env.RELEASE_PR_TOKEN;
+      const repository = process.cwd();
       return await runReleasePr(
         createGit(repository),
-        createGitHub(token ?? "", Deno.env.get("GITHUB_REPOSITORY")),
+        createGitHub(token ?? "", process.env.GITHUB_REPOSITORY),
         { repository, token, date: today() },
       );
     }
@@ -105,12 +106,12 @@ export async function run(args: readonly string[]): Promise<number> {
 
 if (import.meta.main) {
   try {
-    Deno.exit(await run(Deno.args));
+    process.exitCode = await run(process.argv.slice(2));
   } catch (error) {
     if (!(error instanceof ProcessFailure)) {
       throw error;
     }
     console.log(`::error::${error.message}`);
-    Deno.exit(1);
+    process.exitCode = 1;
   }
 }

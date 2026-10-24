@@ -45,9 +45,10 @@ export class PlannerOptionsError {
     this.kind = kind;
     this.option = option;
     this.value = value;
-    this.message = kind === "negativeBound"
-      ? `${option} must not be negative; got ${value}`
-      : `${option} must be a finite whole number; got ${value}`;
+    this.message =
+      kind === "negativeBound"
+        ? `${option} must not be negative; got ${value}`
+        : `${option} must be a finite whole number; got ${value}`;
     Object.freeze(this);
   }
 
@@ -117,9 +118,8 @@ export class PlannerOptions {
   readonly signal: CancellationSignal | undefined;
 
   private constructor(init: PlannerOptionsInit) {
-    this.maxIterations = init.maxIterations === null
-      ? undefined
-      : init.maxIterations ?? DEFAULT_MAX_ITERATIONS;
+    this.maxIterations =
+      init.maxIterations === null ? undefined : (init.maxIterations ?? DEFAULT_MAX_ITERATIONS);
     this.timeoutMs = init.timeoutMs;
     this.maxPlanLength = init.maxPlanLength;
     this.branchOverTiedConditions = init.branchOverTiedConditions ?? false;
@@ -132,7 +132,8 @@ export class PlannerOptions {
 
   /** Builds options, rejecting a negative, fractional, or non-finite bound as a value. */
   static create(init: PlannerOptionsInit = {}): Result<PlannerOptions, PlannerOptionsError> {
-    const error = checkBound("maxIterations", init.maxIterations ?? undefined) ??
+    const error =
+      checkBound("maxIterations", init.maxIterations ?? undefined) ??
       checkBound("timeoutMs", init.timeoutMs) ??
       checkBound("maxPlanLength", init.maxPlanLength);
     return error === undefined ? ok(new PlannerOptions(init)) : err(error);

@@ -13,13 +13,18 @@
  * order they happen in.
  */
 
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { prependChangelog, renderChangelogSection } from "../core/changelog.ts";
 import {
   RUST_LOCK_FILE,
-  setDenoVersion,
   setDotnetVersion,
   setRustLockVersion,
   setRustVersion,
+  setTypescriptLockVersion,
+  setTypescriptVersion,
+  TYPESCRIPT_LOCK_FILE,
 } from "../core/declarations.ts";
 import { type Language, LANGUAGE_INFO } from "../core/language.ts";
 import type { ReleasePlan } from "../core/policy.ts";
@@ -28,6 +33,7 @@ import { shipPublicApi } from "../core/public_api.ts";
 import type { Result } from "../core/result.ts";
 import { format, type Version } from "../core/version.ts";
 import { ProcessFailure } from "./git.ts";
+import { spawnAndWait } from "./process.ts";
 import type { Git, GitHub, PullRequestContent } from "./ports.ts";
 import { computePlan, fail } from "./repository.ts";
 
@@ -87,8 +93,7 @@ const TOKEN_ENV = "PLANT_RELEASE_PR_TOKEN";
  * erase, no prompt. Written as a shell snippet because that is the only form `credential.helper`
  * takes; it dereferences the variable by name, so the token itself is never an argument.
  */
-const CREDENTIAL_HELPER =
-  `!f() { test "$1" = get && printf 'username=x-access-token\npassword=%s\n' "$${TOKEN_ENV}"; }; f`;
+const CREDENTIAL_HELPER = `!f() { test "$1" = get && printf 'username=x-access-token\npassword=%s\n' "$${TOKEN_ENV}"; }; f`;
 
 /**
  * The push that publishes the release branch, as the arguments and the environment it runs with.
@@ -152,29 +157,16 @@ async function runGit(
   args: readonly string[],
   env: Readonly<Record<string, string>> = {},
 ): Promise<string> {
-  let result: Deno.CommandOutput;
-  try {
-    result = await new Deno.Command("git", {
-      args: [...args],
-      cwd,
-      env,
-      stdout: "piped",
-      stderr: "piped",
-    }).output();
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new ProcessFailure(redact(`could not run git ${args.join(" ")}: ${reason}`));
+  const result = await spawnAndWait("git", args, { cwd, env });
+  if (!result.spawned) {
+    throw new ProcessFailure(redact(`could not run git ${args.join(" ")}: ${result.reason}`));
   }
-
-  const decoder = new TextDecoder();
   if (result.code !== 0) {
     throw new ProcessFailure(
-      redact(
-        `git ${args.join(" ")} exited ${result.code}: ${decoder.decode(result.stderr).trim()}`,
-      ),
+      redact(`git ${args.join(" ")} exited ${result.code}: ${result.stderr.trim()}`),
     );
   }
-  return decoder.decode(result.stdout);
+  return result.stdout;
 }
 
 /**
@@ -184,15 +176,16 @@ async function runGit(
  * from is the core's business — the editors answer `DeclarationMissing` for empty text.
  */
 async function read(checkout: string, path: string): Promise<string> {
-  return await readOrNull(checkout, path) ?? "";
+  return (await readOrNull(checkout, path)) ?? "";
 }
 
 /** A file's text in the fresh checkout, or `null` when it is not there at all. */
 async function readOrNull(checkout: string, path: string): Promise<string | null> {
   try {
-    return await Deno.readTextFile(`${checkout}/${path}`);
+    // `TextDecoder`, not the `"utf8"` option: it drops a leading byte-order mark, which that keeps.
+    return new TextDecoder().decode(await readFile(`${checkout}/${path}`));
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return null;
     }
     throw error;
@@ -211,8 +204,24 @@ async function declarationEdits(
   if (language === "dotnet") {
     return single(setDotnetVersion(declaration, version), file);
   }
+
   if (language === "typescript") {
-    return single(setDenoVersion(declaration, version), file);
+    // The manifest and its lockfile move together, for the same reason as Rust's below.
+    const manifest = setTypescriptVersion(declaration, version);
+    if (!manifest.ok) {
+      return manifest;
+    }
+    const lock = setTypescriptLockVersion(await read(checkout, TYPESCRIPT_LOCK_FILE), version);
+    if (!lock.ok) {
+      return lock;
+    }
+    return {
+      ok: true,
+      value: [
+        { path: file, text: manifest.value },
+        { path: TYPESCRIPT_LOCK_FILE, text: lock.value },
+      ],
+    };
   }
 
   // Rust's version lives in three files' worth of tokens; they move in one edit or not at all, so
@@ -227,7 +236,10 @@ async function declarationEdits(
   }
   return {
     ok: true,
-    value: [{ path: file, text: manifest.value }, { path: RUST_LOCK_FILE, text: lock.value }],
+    value: [
+      { path: file, text: manifest.value },
+      { path: RUST_LOCK_FILE, text: lock.value },
+    ],
   };
 }
 
@@ -282,7 +294,7 @@ async function releaseEdits(
     edits.push({ path, text: prependChangelog(await read(checkout, path), section) });
 
     if (release.language === "dotnet") {
-      edits.push(...await publicApiEdits(checkout));
+      edits.push(...(await publicApiEdits(checkout)));
     }
   }
   return { ok: true, value: edits };
@@ -291,8 +303,8 @@ async function releaseEdits(
 /** Writes one edit into the fresh checkout, creating the directories above it. */
 async function apply(checkout: string, edit: FileEdit): Promise<void> {
   const full = `${checkout}/${edit.path}`;
-  await Deno.mkdir(full.slice(0, full.lastIndexOf("/")), { recursive: true });
-  await Deno.writeTextFile(full, edit.text);
+  await mkdir(full.slice(0, full.lastIndexOf("/")), { recursive: true });
+  await writeFile(full, edit.text);
 }
 
 /**
@@ -307,14 +319,14 @@ async function withCheckout<T>(
   base: string,
   work: (checkout: string) => Promise<T>,
 ): Promise<T> {
-  const parent = await Deno.makeTempDir({ prefix: "plant-release-checkout-" });
+  const parent = await mkdtemp(join(tmpdir(), "plant-release-checkout-"));
   const checkout = `${parent}/release`;
   await runGit(repository, ["worktree", "add", "--detach", "--quiet", checkout, base]);
   try {
     return await work(checkout);
   } finally {
     await runGit(repository, ["worktree", "remove", "--force", checkout]);
-    await Deno.remove(parent, { recursive: true });
+    await rm(parent, { recursive: true, force: true });
   }
 }
 

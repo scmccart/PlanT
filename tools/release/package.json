@@ -1,0 +1,17 @@
+{
+  "name": "plant-release-tool",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "node --test \"tests/**/*_test.ts\"",
+    "fmt": "biome format --write",
+    "fmt:check": "biome format",
+    "lint": "biome lint"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.3",
+    "@types/node": "26.6.5",
+    "typescript": "6.0.3"
+  }
+}

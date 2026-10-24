@@ -28,13 +28,18 @@ Each language declares that version in exactly one place:
 |----------|-------------|
 | .NET | `dotnet/Directory.Build.props` → `<VersionPrefix>` |
 | Rust | `rust/Cargo.toml` → `[workspace.package] version` (with the workspace's own `=X.Y.Z` internal requirements and `rust/Cargo.lock` kept in step by the release tool) |
-| TypeScript | `typescript/deno.json` → `"version"` |
+| TypeScript | `typescript/package.json` → `"version"` (with the root `version` and `packages[""].version` of `typescript/package-lock.json` kept in step by the release tool) |
 
 No package may override its language's declaration. A project under `dotnet/src` that declares its
 own `Version`, `VersionPrefix`, or `PackageVersion` **fails .NET validation**, naming the file —
 so adding `<VersionPrefix>0.9.0</VersionPrefix>` to `PlanT.Storage.csproj` cannot reach `main`.
-Rust crates inherit with `version.workspace = true`, and the npm package's version is read from
-`deno.json` at build time.
+Rust crates inherit with `version.workspace = true`, and the npm package has no separate
+version: `typescript/package.json` is the published manifest itself.
+
+The TypeScript lockfile mirrors the declaration, the way `rust/Cargo.lock` does:
+`typescript/package-lock.json`'s root version must equal `typescript/package.json`'s on every
+commit to `main`. A PR that changes only `package.json`'s `"version"` fails the release-tool
+validation workflow, naming `typescript/package-lock.json`.
 
 The release tool writes all of these. Bumping one by hand is a mistake the release process
 refuses; see the failure table in [`releasing.md`](releasing.md#failures-you-can-meet).

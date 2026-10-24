@@ -2,6 +2,7 @@
 
 > **Epic**: [`docs/epics/17-typescript-port.md`](../epics/17-typescript-port.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/designs/18-node-toolchain-migration-design.md`](18-node-toolchain-migration-design.md) — the dnt build, the `deno task` gates, and the Deno packaging guidance only; every type, algorithm, and surface decision is untouched
 > **Date**: 2026-10-22
 
 ---

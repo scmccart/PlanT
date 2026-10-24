@@ -4,6 +4,7 @@
 //
 // Failures inside this module travel as `Result` values; the private `Step` helper threads them.
 
+import { readFileSync } from "node:fs";
 import { parse } from "node:path";
 import { Cost } from "../../src/planner/cost.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
@@ -57,7 +58,7 @@ const SCHEMA_ERROR_KINDS: ReadonlyArray<ExpectedSchemaErrorKind> = [
 export function loadScenarioFile(path: string): Result<Scenario, ScenarioLoadError> {
   let json: string;
   try {
-    json = Deno.readTextFileSync(path);
+    json = readFileSync(path, "utf8");
   } catch (e) {
     return err(new ScenarioLoadError(path, `the file could not be read: ${String(e)}`));
   }
@@ -142,10 +143,7 @@ function buildSchema(dto: SchemaDto | null, goal: ReadonlyArray<Fact>): Step<Ope
 
   const parameters = all(dto.parameters, (token) => parameter(name, token));
   if (!parameters.ok) return parameters;
-  const preconditions = all(
-    dto.preconditions,
-    (t) => fact(`schema '${name}' precondition`, t),
-  );
+  const preconditions = all(dto.preconditions, (t) => fact(`schema '${name}' precondition`, t));
   if (!preconditions.ok) return preconditions;
   const addList = all(dto.add, (t) => fact(`schema '${name}' add`, t));
   if (!addList.ok) return addList;
@@ -229,7 +227,7 @@ function costFunction(
   // name a goal variable"); a token absent from the goal would silently stay unbound.
   const watched = variable.value;
   const occursInGoal = goal.some((condition) =>
-    condition.args.some((term) => isVariable(term) && term.equals(watched))
+    condition.args.some((term) => isVariable(term) && term.equals(watched)),
   );
   if (!occursInGoal) {
     return err(
@@ -252,7 +250,9 @@ function costFunction(
 
   const [unboundCost, boundCost] = [unbound.value, bound.value];
   return ok(
-    ActionCost.computed((bindings) => isVariable(bindings.walk(watched)) ? unboundCost : boundCost),
+    ActionCost.computed((bindings) =>
+      isVariable(bindings.walk(watched)) ? unboundCost : boundCost,
+    ),
   );
 }
 
@@ -269,12 +269,14 @@ function buildOptions(dto: OptionsDto | undefined): Step<ScenarioOptions> {
   if (!timeoutMs.ok) return timeoutMs;
   const maxPlanLength = nonNegative("options.maxPlanLength", dto?.maxPlanLength);
   if (!maxPlanLength.ok) return maxPlanLength;
-  return ok(Object.freeze({
-    maxIterations: maxIterations.value,
-    timeoutMs: timeoutMs.value,
-    maxPlanLength: maxPlanLength.value,
-    branchOverTiedConditions: dto?.branchOverTiedConditions,
-  }));
+  return ok(
+    Object.freeze({
+      maxIterations: maxIterations.value,
+      timeoutMs: timeoutMs.value,
+      maxPlanLength: maxPlanLength.value,
+      branchOverTiedConditions: dto?.branchOverTiedConditions,
+    }),
+  );
 }
 
 function buildExpectation(dto: ExpectDto | undefined): Step<Expectation> {
@@ -327,21 +329,25 @@ function expectPlan(dto: ExpectDto): Step<Expectation> {
   if (!nodesExpanded.ok) return nodesExpanded;
 
   if (
-    steps === undefined && length.value === undefined && totalCost.value === undefined &&
+    steps === undefined &&
+    length.value === undefined &&
+    totalCost.value === undefined &&
     maxTotalCost.value === undefined
   ) {
     return err(
       "expect.kind 'plan' requires at least one of 'steps', 'length', 'totalCost', or 'maxTotalCost'",
     );
   }
-  return ok(Object.freeze({
-    kind: "plan",
-    steps: steps === undefined ? undefined : Object.freeze(steps),
-    length: length.value,
-    totalCost: totalCost.value,
-    maxTotalCost: maxTotalCost.value,
-    nodesExpanded: nodesExpanded.value,
-  }));
+  return ok(
+    Object.freeze({
+      kind: "plan",
+      steps: steps === undefined ? undefined : Object.freeze(steps),
+      length: length.value,
+      totalCost: totalCost.value,
+      maxTotalCost: maxTotalCost.value,
+      nodesExpanded: nodesExpanded.value,
+    }),
+  );
 }
 
 function optionalCost(context: string, value: number | undefined): Step<Cost | undefined> {
@@ -367,13 +373,15 @@ function expectFailure(dto: ExpectDto): Step<Expectation> {
   }
   const nodesExpanded = nonNegative("expect.nodesExpanded", dto.nodesExpanded);
   if (!nodesExpanded.ok) return nodesExpanded;
-  return ok(Object.freeze({
-    kind: "failure",
-    failureKind,
-    ungroundedSchema: dto.ungroundedSchema,
-    ungroundedSymbol: dto.ungroundedSymbol,
-    nodesExpanded: nodesExpanded.value,
-  }));
+  return ok(
+    Object.freeze({
+      kind: "failure",
+      failureKind,
+      ungroundedSchema: dto.ungroundedSchema,
+      ungroundedSymbol: dto.ungroundedSymbol,
+      nodesExpanded: nodesExpanded.value,
+    }),
+  );
 }
 
 function expectSchemaRejection(dto: ExpectDto): Step<Expectation> {

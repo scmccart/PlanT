@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { State } from "../../src/fact_store/state.ts";
@@ -7,7 +8,7 @@ import { PlannerOptions } from "../../src/planner/options.ts";
 import { plan } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
-import { Fact, GroundFact } from "../../src/unification/fact.ts";
+import { type Fact, GroundFact } from "../../src/unification/fact.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
 
 // The no-throw promise: no caller-constructible input drives `plan`, `Plan.simulate`, or
@@ -17,12 +18,12 @@ import { c, fact, unwrap, v } from "../helpers.ts";
 // with `visited(?somewhere)` it reaches an unground solution, exercising extraction's failure
 // path. Computed host costs and cost sums near the float limit are outside this property.
 
-const gfact = (functor: string, ...args: string[]) =>
+const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
 const one = ActionCost.static(unwrap(Cost.create(1)));
 
 function blueprint(name: string): OperatorSchema {
-  const make = (spec: Parameters<typeof OperatorSchema.create>[0]) =>
+  const make = (spec: Parameters<typeof OperatorSchema.create>[0]): OperatorSchema =>
     unwrap(OperatorSchema.create({ ...spec, cost: one }));
   switch (name) {
     case "GetResource":
@@ -50,12 +51,12 @@ function blueprint(name: string): OperatorSchema {
 
 const OBJECTS = ["a", "b", "c"];
 const goalShapes: ReadonlyArray<(object: string) => Fact[]> = [
-  () => [fact("gotResource")],
-  (o) => [fact("pred2", c(o))],
-  () => [fact("pred2", v("somewhere"))],
-  (o) => [fact("visited", c(o))],
-  () => [fact("visited", v("somewhere"))],
-  (o) => [fact("gotResource"), fact("pred2", c(o))],
+  (): Fact[] => [fact("gotResource")],
+  (o: string): Fact[] => [fact("pred2", c(o))],
+  (): Fact[] => [fact("pred2", v("somewhere"))],
+  (o: string): Fact[] => [fact("visited", c(o))],
+  (): Fact[] => [fact("visited", v("somewhere"))],
+  (o: string): Fact[] => [fact("gotResource"), fact("pred2", c(o))],
 ];
 
 interface Case {
@@ -71,16 +72,15 @@ interface Case {
 
 const caseArb: fc.Arbitrary<Case> = fc.record({
   schemas: fc.subarray(["GetResource", "NoOp", "Transform", "Explore"]),
-  facts: fc.tuple(
-    fc.boolean(),
-    fc.boolean(),
-    fc.array(fc.boolean(), { minLength: 3, maxLength: 3 }),
-  ).map(([resource, gate, pred1]) => [
-    ...(resource ? [gfact("resource")] : []),
-    ...(gate ? [gfact("gate")] : []),
-    ...OBJECTS.filter((_, i) => pred1[i]).map((o) => gfact("pred1", o)),
-  ]),
-  goal: fc.tuple(fc.nat(goalShapes.length - 1), fc.constantFrom(...OBJECTS))
+  facts: fc
+    .tuple(fc.boolean(), fc.boolean(), fc.array(fc.boolean(), { minLength: 3, maxLength: 3 }))
+    .map(([resource, gate, pred1]) => [
+      ...(resource ? [gfact("resource")] : []),
+      ...(gate ? [gfact("gate")] : []),
+      ...OBJECTS.filter((_, i) => pred1[i]).map((o) => gfact("pred1", o)),
+    ]),
+  goal: fc
+    .tuple(fc.nat(goalShapes.length - 1), fc.constantFrom(...OBJECTS))
     .map(([shape, object]) => goalShapes[shape](object)),
   maxIterations: fc.oneof(fc.constant(null), fc.nat(40)),
   maxPlanLength: fc.option(fc.nat(5), { nil: undefined }),
@@ -96,14 +96,16 @@ function run(testCase: Case): "success" | "ungroundPlanStep" | "other" {
   let ticks = 0;
   const controller = new AbortController();
   if (testCase.aborted) controller.abort();
-  const options = unwrap(PlannerOptions.create({
-    maxIterations: testCase.maxIterations,
-    maxPlanLength: testCase.maxPlanLength,
-    timeoutMs: testCase.timeoutMs,
-    branchOverTiedConditions: testCase.branch,
-    clock: () => ticks++,
-    signal: controller.signal,
-  }));
+  const options = unwrap(
+    PlannerOptions.create({
+      maxIterations: testCase.maxIterations,
+      maxPlanLength: testCase.maxPlanLength,
+      timeoutMs: testCase.timeoutMs,
+      branchOverTiedConditions: testCase.branch,
+      clock: () => ticks++,
+      signal: controller.signal,
+    }),
+  );
   const outcome = plan(state, schemas, goal, options);
   if (outcome.kind === "failure") {
     return outcome.failureKind === "ungroundPlanStep" ? "ungroundPlanStep" : "other";
@@ -116,11 +118,14 @@ function run(testCase: Case): "success" | "ungroundPlanStep" | "other" {
   return "success";
 }
 
-Deno.test("property: plan, simulate, and validate never throw on generated domains", () => {
-  fc.assert(fc.property(caseArb, (testCase) => void run(testCase)), { numRuns: 500 });
+test("property: plan, simulate, and validate never throw on generated domains", () => {
+  fc.assert(
+    fc.property(caseArb, (testCase) => void run(testCase)),
+    { numRuns: 500 },
+  );
 });
 
-Deno.test("the generator reaches success, ungrounded, and other outcomes", () => {
+test("the generator reaches success, ungrounded, and other outcomes", () => {
   const counts = { success: 0, ungroundPlanStep: 0, other: 0 };
   for (const testCase of fc.sample(caseArb, { numRuns: 500, seed: 1 })) counts[run(testCase)]++;
   assert.ok(counts.success > 0, JSON.stringify(counts));

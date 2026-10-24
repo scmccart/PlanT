@@ -8,7 +8,11 @@
  * tool's *expected* failures all come from the core.
  */
 
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ProcessFailure } from "./git.ts";
+import { spawnAndWait } from "./process.ts";
 import type { GitHub, PullRequest, PullRequestContent } from "./ports.ts";
 
 /** The number at the end of a pull request's URL, which is all `gh pr create` prints. */
@@ -61,26 +65,16 @@ export function createGitHub(token: string, repository?: string): GitHub {
    * as a non-zero exit does below.
    */
   async function run(...args: string[]): Promise<string> {
-    let result: Deno.CommandOutput;
-    try {
-      result = await new Deno.Command("gh", {
-        args,
-        env: { GH_TOKEN: token },
-        stdout: "piped",
-        stderr: "piped",
-      }).output();
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new ProcessFailure(`could not run gh ${args.join(" ")}: ${reason}`);
+    const result = await spawnAndWait("gh", args, { env: { GH_TOKEN: token } });
+    if (!result.spawned) {
+      throw new ProcessFailure(`could not run gh ${args.join(" ")}: ${result.reason}`);
     }
-
-    const decoder = new TextDecoder();
     if (result.code !== 0) {
       throw new ProcessFailure(
-        `gh ${args.join(" ")} exited ${result.code}: ${decoder.decode(result.stderr).trim()}`,
+        `gh ${args.join(" ")} exited ${result.code}: ${result.stderr.trim()}`,
       );
     }
-    return decoder.decode(result.stdout);
+    return result.stdout;
   }
 
   /**
@@ -88,12 +82,13 @@ export function createGitHub(token: string, repository?: string): GitHub {
    * and backticks in it; a file keeps it out of the argument list entirely.
    */
   async function withBody(body: string, build: (file: string) => string[]): Promise<string> {
-    const file = await Deno.makeTempFile({ prefix: "plant-release-body-" });
+    const directory = await mkdtemp(join(tmpdir(), "plant-release-body-"));
+    const file = join(directory, "body.md");
     try {
-      await Deno.writeTextFile(file, body);
+      await writeFile(file, body);
       return await run(...build(file));
     } finally {
-      await Deno.remove(file);
+      await rm(directory, { recursive: true, force: true });
     }
   }
 

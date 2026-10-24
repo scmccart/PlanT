@@ -13,10 +13,11 @@
  * this module can produce come from the core (`DeclarationMissing`, via the declaration readers).
  */
 
-import { readDenoVersion, readDotnetVersion, readRustVersion } from "../core/declarations.ts";
+import { readDotnetVersion, readRustVersion, readTypescriptVersion } from "../core/declarations.ts";
 import { type Language, LANGUAGE_INFO } from "../core/language.ts";
 import type { Commit } from "../core/policy.ts";
 import type { Result } from "../core/result.ts";
+import { type Exited, spawnAndWait } from "./process.ts";
 import { parseTitle } from "../core/title.ts";
 import { format, type Version } from "../core/version.ts";
 import type { Git } from "./ports.ts";
@@ -41,7 +42,7 @@ export class ProcessFailure extends Error {
 const READERS: Readonly<Record<Language, (text: string) => Result<Version>>> = {
   dotnet: readDotnetVersion,
   rust: readRustVersion,
-  typescript: readDenoVersion,
+  typescript: readTypescriptVersion,
 };
 
 /** Separates a record's fields inside one NUL-terminated `git log` record. */
@@ -70,36 +71,27 @@ export function createGit(repository: string): Git {
    * that failed. It becomes a {@linkcode ProcessFailure} here, which is the shell's fatal form, and
    * so is kept distinct from a command that ran and exited non-zero.
    */
-  async function output(
-    args: readonly string[],
-    stderr: "piped" | "null",
-  ): Promise<Deno.CommandOutput> {
-    try {
-      return await new Deno.Command("git", {
-        args: ["-C", repository, ...args],
-        stdout: "piped",
-        stderr,
-      }).output();
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new ProcessFailure(`could not run git ${args.join(" ")}: ${reason}`);
+  async function output(args: readonly string[]): Promise<Exited> {
+    const result = await spawnAndWait("git", ["-C", repository, ...args]);
+    if (!result.spawned) {
+      throw new ProcessFailure(`could not run git ${args.join(" ")}: ${result.reason}`);
     }
+    return result;
   }
 
   /** Runs `git` and returns its stdout, or throws when it exits non-zero. */
   async function run(...args: string[]): Promise<string> {
-    const { code, stdout, stderr } = await output(args, "piped");
-    const decoder = new TextDecoder();
+    const { code, stdout, stderr } = await output(args);
     if (code !== 0) {
-      throw ProcessFailure.ofCommand(args, code, decoder.decode(stderr));
+      throw ProcessFailure.ofCommand(args, code, stderr);
     }
-    return decoder.decode(stdout);
+    return stdout;
   }
 
   /** Runs `git` where a non-zero exit is an answer — "no such ref", "no such path" — not a fault. */
   async function tryRun(...args: string[]): Promise<string | null> {
-    const { code, stdout } = await output(args, "null");
-    return code === 0 ? new TextDecoder().decode(stdout) : null;
+    const { code, stdout } = await output(args);
+    return code === 0 ? stdout : null;
   }
 
   /**
@@ -121,9 +113,10 @@ export function createGit(repository: string): Git {
   async function filesOf(sha: string): Promise<readonly string[]> {
     // The two-tree form, because single-argument `diff-tree` prints nothing for a merge commit.
     const parent = await tryRun("rev-parse", "--verify", "--quiet", `${sha}^1`);
-    const output = parent === null
-      ? await run("diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--root", sha)
-      : await run("diff-tree", "-r", "-z", "--name-only", parent.trim(), sha);
+    const output =
+      parent === null
+        ? await run("diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--root", sha)
+        : await run("diff-tree", "-r", "-z", "--name-only", parent.trim(), sha);
     return output.split("\0").filter((path) => path !== "");
   }
 

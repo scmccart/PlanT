@@ -15,7 +15,7 @@ PlanT is a multi-language library: one design, implemented per language. See
 - [`dotnet/`](dotnet/) — the complete, released implementation (epics 01–09). Zero runtime
   package dependencies — everything it needs ships in the base class library.
 - [`rust/`](rust/) — Cargo workspace with the complete Epic 01–06 port (unification, fact store, planner, plan values), passing the full shared scenario corpus.
-- [`typescript/`](typescript/) — Deno skeleton, bootstrapped and buildable, awaiting its port epic.
+- [`typescript/`](typescript/) — the TypeScript port on Node: complete for the shared design's current scope, passing the shared scenario corpus.
 - [`docs/`](docs/) — the shared design contract (ADRs, design docs, epics, plans, theory
   references) every implementation reads and tracks.
 - [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth

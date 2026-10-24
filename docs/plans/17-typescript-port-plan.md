@@ -3,6 +3,7 @@
 > **Epic**: [`docs/epics/17-typescript-port.md`](../epics/17-typescript-port.md)
 > **Design**: [`docs/designs/17-typescript-port-design.md`](../designs/17-typescript-port-design.md)
 > **Status**: Implemented
+> **Superseded in part by**: [`docs/plans/18-node-toolchain-migration-plan.md`](18-node-toolchain-migration-plan.md) — the dnt build and Deno gate plumbing only
 
 ---
 

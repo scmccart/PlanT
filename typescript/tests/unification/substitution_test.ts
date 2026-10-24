@@ -1,20 +1,21 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bind, Substitution } from "../../src/unification/substitution.ts";
-import { Constant, type Term } from "../../src/unification/term.ts";
+import { Constant, type Term, type StringConstant } from "../../src/unification/term.ts";
 import { fact, unwrap, v } from "../helpers.ts";
 
-const str = (s: string) => unwrap(Constant.string(s));
-const E = Substitution.EMPTY;
+const str = (s: string): StringConstant => unwrap(Constant.string(s));
+const E: Substitution = Substitution.EMPTY;
 const [oak3, birch7, camp, junk, a, b] = ["oak3", "birch7", "camp", "junk", "a", "b"].map(str);
 const [x, y, z] = ["x", "y", "z"].map(v);
 
-Deno.test("empty has no bindings", () => {
+test("empty has no bindings", () => {
   assert.equal(E.size, 0);
   assert.equal([...E.entries()].length, 0);
   assert.ok(E.equals(Substitution.EMPTY));
 });
 
-Deno.test("walk: unbound variable, constant, direct and chained bindings", () => {
+test("walk: unbound variable, constant, direct and chained bindings", () => {
   assert.equal(E.walk(x), x);
   assert.equal(E.walk(oak3), oak3);
   assert.equal(bind(E, x, oak3).walk(x), oak3);
@@ -24,20 +25,20 @@ Deno.test("walk: unbound variable, constant, direct and chained bindings", () =>
   assert.equal(bind(E, x, y).walk(x), y);
 });
 
-Deno.test("get is one hop while walk follows the whole chain", () => {
+test("get is one hop while walk follows the whole chain", () => {
   const theta = bind(bind(E, x, y), y, oak3);
   assert.equal(theta.get(x), y);
   assert.equal(theta.walk(x), oak3);
   assert.equal(E.get(x), undefined);
 });
 
-Deno.test("applyFact substitutes through chains in every position", () => {
+test("applyFact substitutes through chains in every position", () => {
   const theta = bind(bind(E, v("log"), v("tree")), v("tree"), oak3);
   const applied = theta.applyFact(fact("at", v("log"), v("tree")));
   assert.ok(applied.equals(fact("at", oak3, oak3)));
 });
 
-Deno.test("applyFact returns the same instance when nothing changes", () => {
+test("applyFact returns the same instance when nothing changes", () => {
   const ground = fact("mature", oak3);
   assert.equal(bind(E, x, oak3).applyFact(ground), ground);
   const open = fact("at", str("agent"), v("place"));
@@ -45,13 +46,13 @@ Deno.test("applyFact returns the same instance when nothing changes", () => {
   assert.equal(bind(E, x, oak3).applyFact(open), open);
 });
 
-Deno.test("applyFact substitutes only the bound arguments", () => {
+test("applyFact substitutes only the bound arguments", () => {
   const theta = bind(E, v("place"), camp);
   const applied = theta.applyFact(fact("at", str("agent"), v("place"), v("other")));
   assert.ok(applied.equals(fact("at", str("agent"), camp, v("other"))));
 });
 
-Deno.test("bind returns a new instance and ancestors stay valid", () => {
+test("bind returns a new instance and ancestors stay valid", () => {
   const withX = bind(E, x, oak3);
   const withXY = bind(withX, y, birch7);
   assert.equal(E.size, 0);
@@ -63,35 +64,38 @@ Deno.test("bind returns a new instance and ancestors stay valid", () => {
   assert.equal(withXY.walk(y), birch7);
 });
 
-Deno.test("size counts distinct variables and entries yields the newest binding, oldest first", () => {
+test("size counts distinct variables and entries yields the newest binding, oldest first", () => {
   const theta = bind(bind(bind(E, x, junk), y, birch7), x, oak3);
   assert.equal(theta.size, 2);
   const pairs = [...theta.entries()];
-  assert.deepEqual(pairs.map(([k]) => k.name), ["y", "x"]);
+  assert.deepEqual(
+    pairs.map(([k]) => k.name),
+    ["y", "x"],
+  );
   assert.equal(pairs[1][1], oak3);
 });
 
-Deno.test("equality: same bindings, any binding order", () => {
+test("equality: same bindings, any binding order", () => {
   assert.ok(bind(E, x, oak3).equals(bind(E, x, oak3)));
   const p = bind(bind(E, x, oak3), y, birch7);
   const q = bind(bind(E, y, birch7), x, oak3);
   assert.ok(p.equals(q) && q.equals(p));
 });
 
-Deno.test("equality: different bindings or variable sets are unequal", () => {
+test("equality: different bindings or variable sets are unequal", () => {
   assert.ok(!bind(E, x, oak3).equals(bind(E, x, birch7)));
   assert.ok(!bind(E, x, oak3).equals(bind(E, y, oak3)));
   assert.ok(!bind(E, x, oak3).equals(E));
   assert.ok(!E.equals(bind(E, x, oak3)));
 });
 
-Deno.test("equality follows walked resolution, not literal chain shape", () => {
+test("equality follows walked resolution, not literal chain shape", () => {
   const indirect = bind(bind(E, x, y), y, a);
   const direct = bind(bind(E, y, a), x, a);
   assert.ok(indirect.equals(direct) && direct.equals(indirect));
 });
 
-Deno.test("equality: different unbound terminals are unequal", () => {
+test("equality: different unbound terminals are unequal", () => {
   assert.ok(!bind(E, x, y).equals(bind(E, x, z)));
 });
 
@@ -104,7 +108,12 @@ function longIndirect(prefix: string, count: number, terminal: Term): Substituti
   return theta;
 }
 
-function longDirect(prefix: string, count: number, terminal: Constant, last = terminal) {
+function longDirect(
+  prefix: string,
+  count: number,
+  terminal: Constant,
+  last = terminal,
+): Substitution {
   let theta = E;
   for (let i = 0; i < count; i++) {
     theta = bind(theta, v(`${prefix}${i}`), i + 1 === count ? last : terminal);
@@ -112,13 +121,13 @@ function longDirect(prefix: string, count: number, terminal: Constant, last = te
   return theta;
 }
 
-Deno.test("long chains: equal despite different shape, unequal on one differing terminal", () => {
+test("long chains: equal despite different shape, unequal on one differing terminal", () => {
   assert.ok(longIndirect("v", 40, a).equals(longDirect("v", 40, a)));
   assert.ok(!longDirect("w", 40, a).equals(longDirect("w", 40, a, b)));
   assert.ok(!longIndirect("w", 40, a).equals(longIndirect("w", 40, b)));
 });
 
-Deno.test("mixed sizes: short and padded-long sides with shadowed bindings compare equal", () => {
+test("mixed sizes: short and padded-long sides with shadowed bindings compare equal", () => {
   const short = bind(bind(bind(E, x, oak3), y, birch7), z, camp);
   let long = E;
   for (let i = 0; i < 40; i++) long = bind(bind(bind(long, x, junk), y, junk), z, junk);
@@ -128,13 +137,13 @@ Deno.test("mixed sizes: short and padded-long sides with shadowed bindings compa
   assert.ok(!short.equals(different) && !different.equals(short));
 });
 
-Deno.test("toString renders empty, single, and multiple bindings", () => {
+test("toString renders empty, single, and multiple bindings", () => {
   assert.equal(E.toString(), "{}");
   assert.equal(bind(E, x, oak3).toString(), "{?x ↦ oak3}");
   assert.equal(bind(bind(E, x, oak3), y, x).toString(), "{?x ↦ oak3, ?y ↦ ?x}");
 });
 
-Deno.test("equality is linear in chain length", () => {
+test("equality is linear in chain length", () => {
   // Wall-clock timing, but the gap between linear (x8) and quadratic (x64) is wide: compare the
   // best of several runs at 2k and 16k links and allow a ratio of 30. Includes the indirect
   // chain, whose naive per-variable walk is quadratic.

@@ -46,9 +46,11 @@ export class Goal {
 
   /** Whether `other` has the same conditions in the same order. */
   equals(other: Goal): boolean {
-    return this === other ||
+    return (
+      this === other ||
       (this.conditions.length === other.conditions.length &&
-        this.conditions.every((condition, i) => condition.equals(other.conditions[i])));
+        this.conditions.every((condition, i) => condition.equals(other.conditions[i])))
+    );
   }
 
   // Iterative so the depth (one frame per condition) never touches the call stack: a goal of
@@ -61,9 +63,7 @@ export class Goal {
       yield Substitution.EMPTY;
       return;
     }
-    const stack: Iterator<QueryMatch>[] = [
-      state.matches(this.conditions[0], Substitution.EMPTY),
-    ];
+    const stack: Iterator<QueryMatch>[] = [state.matches(this.conditions[0], Substitution.EMPTY)];
     while (stack.length > 0) {
       const next = stack[stack.length - 1].next();
       if (next.done) {
