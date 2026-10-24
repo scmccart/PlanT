@@ -87,6 +87,11 @@ npm run lint         # Biome lint
 npm run build        # tsc into dist/
 ```
 
+Tests use `node:test` (`test`, and an awaited `t.test` for subtests) with `node:assert/strict`;
+typescript-tester authors them. Always go through `npm run test` (its script carries the permission
+grants and isolation flag). To run one test, pass the pattern through `NODE_OPTIONS`:
+`NODE_OPTIONS=--test-name-pattern="<name>" npm run test` (arguments after `npm run test --` do not filter).
+
 The C# side treats warnings as errors and fails CI on formatting drift; hold the TypeScript side
 to the same bar — `npm run lint` and `npm run fmt:check` clean, every public export documented (TypeDoc is part of
 `npm run check`), no `any` used to paper over a missing type. Run all of them before reporting done, and paste real output rather than asserting green.
