@@ -16,7 +16,6 @@ permissions:
   contents: read
 
 env:
-  DOTNET_VERSION: '10.0.x'
   SOLUTION_PATH: 'PlanT.slnx'
   
 jobs:
@@ -35,7 +34,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: dotnet/global.json
           
       - name: Cache NuGet packages
         uses: actions/cache@v4
