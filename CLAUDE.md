@@ -60,7 +60,7 @@ Each implementation lives in its own language folder (`dotnet/`, `rust/`, `types
 
 Each language builds, tests, and formats from its own folder; none of these commands run from the repo root. The release tool under `tools/release/` builds from its own folder the same way. The exact commands and toolchain conventions live in each folder's own `CLAUDE.md` (`dotnet/`, `rust/`, `typescript/`, `tools/release/`).
 
-Per-language CI (`.github/workflows/dotnet-*.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**`, `fixtures/**`, and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` or `fixtures/` change triggers all three. `release-tool-validation.yml` does the same for `tools/release/**` plus the three version-declaration files the tool reads.
+Per-language CI (`.github/workflows/dotnet-validation.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**`, `fixtures/**`, and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` or `fixtures/` change triggers all three. `release-tool-validation.yml` does the same for `tools/release/**` plus the three version-declaration files the tool reads.
 
 ## Agent Routing
 
