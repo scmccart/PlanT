@@ -55,7 +55,7 @@ hierarchies as the discriminated-union substitute.
 
 ## Build environment
 
-C# 14 on .NET 10, SDK pinned by `global.json` (10.0.301). `Directory.Build.props` sets
+C# 14 on .NET 10, SDK pinned by `global.json` (10.0.402). `Directory.Build.props` sets
 `TreatWarningsAsErrors`, `AnalysisLevel=latest-recommended`, `EnforceCodeStyleInBuild`,
 `Nullable=enable`, and artifacts output (`artifacts/`, not per-project bin/obj).
 

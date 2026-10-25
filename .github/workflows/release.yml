@@ -31,7 +31,6 @@ permissions:
   packages: write
 
 env:
-  DOTNET_VERSION: '10.0.x'
   SOLUTION_PATH: 'PlanT.slnx'
 
 jobs:
@@ -131,7 +130,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: dotnet/global.json
 
       # The GitHub Release's notes are this version's changelog section. The tool fails with
       # `NotesMissing` when there is none, which is why this runs before any build.
