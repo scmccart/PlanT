@@ -1,6 +1,6 @@
 # Design: TypeScript Port
 
-> Formerly `typescript-port`'s technical design. Archived as Implemented (2026-10-24). Written 2026-10-22.
+> Formerly Epic 17's technical design. Archived as Implemented (2026-10-24). Written 2026-10-22.
 > **Superseded in part by**: `node-toolchain-migration` (formerly Epic 18) — the dnt build, the `deno task` gates, and the Deno packaging guidance only; every type, algorithm, and surface decision is untouched
 
 ---

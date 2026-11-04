@@ -1,6 +1,6 @@
 # Tasks: Rust Port
 
-> Formerly `rust-port`'s implementation plan (formerly Epic 11). All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 11's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `post-port-hardening` (formerly Epic 12) — the `Constant::Double` representation and the three marked hot paths
 > **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — `Cost` and `CostError` rendering
 > **Superseded in part by**: `regression-completeness-step-reuse` (formerly Epic 14) — the Rust planner's regress move and condition selection

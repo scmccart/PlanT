@@ -1,6 +1,6 @@
 # Design: Operator Schemas and Goals
 
-> Formerly `operator-schemas-and-goals`'s technical design. Archived as Implemented (2026-07-07). Written 2026-07-04.
+> Formerly Epic 03's technical design. Archived as Implemented (2026-07-07). Written 2026-07-04.
 > **Superseded in part by**: `post-port-hardening` (formerly Epic 12) — registration-time validation rules
 
 ---

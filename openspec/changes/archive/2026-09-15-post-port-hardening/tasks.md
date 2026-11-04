@@ -1,6 +1,6 @@
 # Tasks: Post-Port Correctness and Hardening
 
-> Formerly `post-port-hardening`'s implementation plan (Epic 12). All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 12's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — `Constant::Double` rendering
 > **Supersedes**: the registration validation of `operator-schemas-and-goals`, the corpus format and coverage of `scenario-test-corpus`, and the `Constant::Double` representation and three marked hot paths of `rust-port`
 

@@ -1,6 +1,6 @@
 # Design: Node.js Toolchain Migration
 
-> Formerly `node-toolchain-migration`'s technical design. Archived as Implemented (2026-10-24). Written 2026-10-24.
+> Formerly Epic 18's technical design. Archived as Implemented (2026-10-24). Written 2026-10-24.
 > **Supersedes**: `multi-language-repo-layout` (formerly Epic 10) — the TypeScript (Deno) Bootstrap scope and the TypeScript agents' Deno toolchain only
 > **Supersedes**: `automated-releases` (formerly Epic 15) — the TypeScript package shape, the `typescript/deno.json` version declaration, the release tool's Deno runtime, and the `release-typescript` gates only; the release policy is untouched
 > **Supersedes**: `typescript-port` (formerly Epic 17) — the dnt build, the `deno task` gates, and the Deno packaging guidance only; every type, algorithm, and surface decision is untouched

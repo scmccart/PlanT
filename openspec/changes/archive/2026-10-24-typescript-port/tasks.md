@@ -1,6 +1,6 @@
 # Tasks: TypeScript Port
 
-> Formerly `typescript-port`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 17's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `node-toolchain-migration` (formerly Epic 18) — the dnt build and Deno gate plumbing only
 
 ---

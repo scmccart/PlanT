@@ -1,6 +1,6 @@
 # Design: Plan Values and Execution Support
 
-> Formerly `plan-values-and-execution-support`'s technical design. Archived as Implemented (2026-07-07). Written 2026-07-06.
+> Formerly Epic 05's technical design. Archived as Implemented (2026-07-07). Written 2026-07-06.
 
 ---
 

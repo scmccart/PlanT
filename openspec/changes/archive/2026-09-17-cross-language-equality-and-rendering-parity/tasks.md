@@ -1,6 +1,6 @@
 # Tasks: Cross-Language Equality and Rendering Parity
 
-> Formerly `cross-language-equality-and-rendering-parity`'s implementation plan (Epic 13). All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 13's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Supersedes**: the `Substitution` equality contract of `unification-engine`, `QueryMatch.Bindings` equality of `fact-store`, `Cost` and `CostError` rendering of `rust-port`, and `Constant::Double` rendering of `post-port-hardening`
 
 ---

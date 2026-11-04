@@ -1,6 +1,6 @@
 # Design: Regression Completeness: Step Reuse
 
-> Formerly `regression-completeness-step-reuse`'s technical design. Archived as Implemented (2026-09-21). Written 2026-09-17.
+> Formerly Epic 14's technical design. Archived as Implemented (2026-09-21). Written 2026-09-17.
 > **Supersedes**: `regressive-planner` design (decision 4's clobber inputs and decision 5's condition selection — this design changes both), `scenario-test-corpus` design (corpus coverage of regression completeness, and the `options` grammar), `rust-port` design (the Rust planner's regress move, condition selection, and options type mirror the change)
 > **Superseded in part by**: `complete-clobber-check-disequality-constraints` — the completeness-boundary requirement and the corpus pins that name it
 

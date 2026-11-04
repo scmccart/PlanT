@@ -35,9 +35,6 @@ The system SHALL reject a schema whose add or delete list uses a variable appear
 - **WHEN** a schema collection has several validation problems
 - **THEN** one failure result reports every finding
 
-### Requirement: Unbindable parameters are rejected
-The system SHALL reject a schema with a declared parameter that appears in no precondition and in no add-list fact, because nothing in the search can ever choose a value for it, and SHALL report the error naming the schema, the parameter, and the fix.
-
 #### Scenario: Delete-only parameter rejected
 - **WHEN** a schema `Clean(?spot, ?dirt)` has precondition `at(agent, ?spot)`, add `clean(?spot)`, and delete `dirty(?dirt)`
 - **THEN** registration fails with an unbindable-parameter error naming the schema and `?dirt` and stating the fix
@@ -69,9 +66,6 @@ A schema SHALL carry a static cost or a cost function of the candidate bindings 
 - **WHEN** a schema is defined with no explicit cost
 - **THEN** it has the documented default cost
 
-### Requirement: Costs render canonically
-A cost SHALL render, in plan displays, diagnostics, and cost-validation error messages, in the same canonical form as a floating-point constant (shortest round-trip digits; plain decimal for zero and magnitudes in `[1e-4, 1e17)`, otherwise scientific notation with uppercase `E`, explicit sign, and an exponent of at least two digits), identically in every implementation.
-
 #### Scenario: Large cost renders canonically
 - **WHEN** a cost of 1e17 is rendered as a value
 - **THEN** it reads `1E+17` in every implementation, and an invalid cost's error message embeds its value in the same form (for example `cost value must be finite and non-negative; got '-1'`)
@@ -90,3 +84,17 @@ The system SHALL express a goal as one or more facts with existentially read var
 #### Scenario: Unsatisfied goal
 - **WHEN** no solution exists
 - **THEN** satisfaction yields no bindings
+
+### Requirement: Unbindable parameters are rejected
+The system SHALL reject a schema with a declared parameter that appears in no precondition and in no add-list fact, because nothing in the search can ever choose a value for it, and SHALL report the error naming the schema, the parameter, and the fix.
+
+#### Scenario: Precondition-bound parameter accepted
+- **WHEN** a schema's parameter appears in a precondition but in no effect
+- **THEN** registration accepts the schema, because resolving that precondition binds the parameter
+
+### Requirement: Costs render canonically
+A cost SHALL render, in plan displays, diagnostics, and cost-validation error messages, in the same canonical form as a floating-point constant (shortest round-trip digits; plain decimal for zero and magnitudes in `[1e-4, 1e17)`, otherwise scientific notation with uppercase `E`, explicit sign, and an exponent of at least two digits), identically in every implementation.
+
+#### Scenario: Everyday cost renders plainly
+- **WHEN** a plan whose total cost is 7 is displayed
+- **THEN** the cost reads `7` in every implementation

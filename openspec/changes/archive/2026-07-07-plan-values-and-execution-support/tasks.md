@@ -1,6 +1,6 @@
 # Tasks: Plan Values and Execution Support
 
-> Formerly `plan-values-and-execution-support`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 05's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 
 ## Overview
 

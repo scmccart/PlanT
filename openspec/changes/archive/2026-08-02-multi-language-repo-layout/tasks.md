@@ -1,6 +1,6 @@
 # Tasks: Multi-Language Repository Layout
 
-> Formerly `multi-language-repo-layout`'s implementation plan (formerly Epic 10). All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 10's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `node-toolchain-migration` (formerly Epic 18) — the TypeScript bootstrap tasks only
 
 ## Overview

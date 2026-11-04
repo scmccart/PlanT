@@ -1,6 +1,6 @@
 # Design: Multi-Language Repository Layout
 
-> Formerly `multi-language-repo-layout`'s technical design (formerly Epic 10). Archived as Implemented (2026-08-02). Written 2026-08-02.
+> Formerly Epic 10's technical design. Archived as Implemented (2026-08-02). Written 2026-08-02.
 > **Superseded in part by**: `node-toolchain-migration` (formerly Epic 18) — the TypeScript (Deno) Bootstrap scope and the TypeScript agents' Deno toolchain only
 
 ---

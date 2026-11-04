@@ -1,6 +1,6 @@
 # Tasks: Regressive Planner
 
-> Formerly `regressive-planner`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 04's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `regression-completeness-step-reuse` (formerly Epic 14) — the regress move's clobber inputs and condition selection
 > **Superseded in part by**: `complete-clobber-check-disequality-constraints` (formerly Epic 16) — the clobber check
 

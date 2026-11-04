@@ -1,6 +1,6 @@
 # Tasks: Fact Store and Immutable State
 
-> Formerly `fact-store`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 02's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — `QueryMatch.Bindings` equality
 
 ## Overview

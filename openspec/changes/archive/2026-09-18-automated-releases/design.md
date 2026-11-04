@@ -1,6 +1,6 @@
 # Design: Automated Releases
 
-> Formerly `automated-releases`'s technical design. Archived as Implemented (2026-09-18). Written 2026-09-17.
+> Formerly Epic 15's technical design. Archived as Implemented (2026-09-18). Written 2026-09-17.
 > **Superseded in part by**: `node-toolchain-migration` — the TypeScript package shape, the `typescript/deno.json` version declaration, the release tool's Deno runtime, and the `release-typescript` gates only; the release policy is untouched
 > **Supersedes**: `dotnet-packaging-and-docs` (formerly Epic 07) — the NuGet Distribution scope only: per-project `VersionPrefix`, the `v*` tag-push `release.yml` flow in "Release flow" and "Use Case: Release 0.2.0", the manual `PublicAPI` move, and the "What triggers 1.0.0" policy. Package metadata, SourceLink, the PublicAPI analyzers, the smoke test's content, the examples, and the guides are untouched.
 
@@ -646,7 +646,7 @@ SHALL remain unchanged.
 ##### Requirement: What triggers 1.0.0
 Moving to `1.0.0` SHALL be a deliberate maintainer decision recorded in its own ADR; no PR title,
 including a breaking one, moves a `0.x` version to `1.0.0`. (Replaces: "PlanT reaches 1.0.0 once
-the `scenario-test-corpus` and the `benchmarking-and-performance` baselines both exist.")
+the epic 06 scenario test corpus and the epic 09 performance baselines both exist.")
 
 ###### Scenario: Breaking change below 1.0
 - GIVEN all languages at 0.9.x

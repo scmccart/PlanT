@@ -1,6 +1,6 @@
 # Design: Regressive Planner
 
-> Formerly `regressive-planner`'s technical design. Archived as Implemented (2026-07-07). Written 2026-07-06.
+> Formerly Epic 04's technical design. Archived as Implemented (2026-07-07). Written 2026-07-06.
 > **Superseded in part by**: `regression-completeness-step-reuse` (formerly Epic 14) — decision 4's clobber-check inputs and decision 5's condition selection
 > **Superseded in part by**: `complete-clobber-check-disequality-constraints` (formerly Epic 16) — decision 4, the clobber check
 

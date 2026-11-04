@@ -1,6 +1,6 @@
 # Design: Complete Clobber Check Through Disequality Constraints
 
-> Formerly `complete-clobber-check-disequality-constraints`'s technical design. Archived as Implemented (2026-09-24). Written 2026-09-21.
+> Formerly Epic 16's technical design. Archived as Implemented (2026-09-24). Written 2026-09-21.
 > **Supersedes**: `regressive-planner` design (decision 4, the clobber check), `scenario-test-corpus` design (corpus coverage of the clobber check, and the `expect` grammar), `rust-port` design (the Rust planner's clobber check mirrors the change), `regression-completeness-step-reuse` design (its completeness-boundary requirement and the corpus pins that name this change)
 
 ---

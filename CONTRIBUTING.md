@@ -1,7 +1,8 @@
 # Contributing to PlanT
 
-PlanT is a docs-first project: scope becomes an epic, an epic becomes an approved design, a design
-becomes a plan, and only then does code get written. `CLAUDE.md` describes that workflow and the
+PlanT is a spec-driven project: non-trivial scope becomes an [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+change (proposal, spec deltas, design, tasks) that is approved before code gets written, and
+completed changes are archived under `openspec/`. `CLAUDE.md` describes that workflow and the
 architecture constraints every change is held to. This page covers the mechanics of getting a
 change onto `main`: how to title your pull request, and what that title causes.
 

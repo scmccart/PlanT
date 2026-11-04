@@ -1,6 +1,6 @@
 # Tasks: Automated Releases
 
-> Formerly `automated-releases`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 15's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `node-toolchain-migration` — the TypeScript packaging and release-tool runtime tasks only
 > **Supersedes**: `dotnet-packaging-and-docs` (formerly Epic 07) — the NuGet Distribution scope only: per-project versions, the `v*` tag-push release workflow, and the manual release checklist
 

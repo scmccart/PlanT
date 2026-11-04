@@ -1,6 +1,6 @@
 # Design: Fact Store and Immutable State
 
-> Formerly `fact-store`'s technical design. Archived as Implemented (2026-07-07). Written 2026-07-04.
+> Formerly Epic 02's technical design. Archived as Implemented (2026-07-07). Written 2026-07-04.
 > **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — `QueryMatch.Bindings` equality
 
 ---

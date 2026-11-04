@@ -16,8 +16,10 @@ PlanT is a multi-language library: one design, implemented per language. See
   package dependencies — everything it needs ships in the base class library.
 - [`rust/`](rust/) — Cargo workspace with the complete Epic 01–06 port (unification, fact store, planner, plan values), passing the full shared scenario corpus.
 - [`typescript/`](typescript/) — the TypeScript port on Node: complete for the shared design's current scope, passing the shared scenario corpus.
-- [`docs/`](docs/) — the shared design contract (ADRs, design docs, epics, plans, theory
+- [`docs/`](docs/) — the shared design contract (ADRs, the planner design, user guide, theory
   references) every implementation reads and tracks.
+- [`openspec/`](openspec/) — the living behavioral specs (`specs/`) and the history of how they
+  came to be (`changes/archive/`, including the former epics 01–18).
 - [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth
   every language's test suite runs against.
 

@@ -12,9 +12,6 @@ The system SHALL define a data format that fully describes a planning problem (f
 - **WHEN** a contributor writes a scenario file with facts, schemas, a goal, and options
 - **THEN** the corpus runner can build and run the problem without any scenario-specific code
 
-### Requirement: Scenario costs use a fixed named registry
-A schema's cost in a scenario SHALL be either a number or a reference to a fixed named cost-function registry containing exactly one function, `goalVariableBound`, which takes `variable`, `unbound`, and `bound`, resolves `variable` through the supplied substitution, and yields `bound` when it resolves to a constant and `unbound` otherwise. An unknown function name, an extra property, or a non-number, non-object cost SHALL be a loud validation failure of the scenario file.
-
 #### Scenario: Named cost function evaluated under ground bindings
 - **WHEN** an operator carries `"cost": { "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }` and a plan is returned
 - **THEN** each step's reported cost equals the value computed under that step's fully ground bindings, and the total cost is their sum
@@ -82,23 +79,17 @@ The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bound
 - **WHEN** an operator's add and delete lists overlap on one fact and the plan is simulated
 - **THEN** the scenario requires `result = (state − deletes) ∪ adds`, so reversed application fails it
 
-### Requirement: Remaining limitations are pinned, not undocumented
-The corpus SHALL pin each solvable problem that the planner still reports as `SearchExhausted` with a description naming the scope that addresses the loss, and SHALL describe every scenario whose description blamed conservative pruning with the rule it now pins or change its expectation in the same change.
-
 #### Scenario: Remaining conservative-prune loss pinned
 - **WHEN** the corpus is enumerated
-- **THEN** the woodcutter goal `[hasFirewood, mature(tree7)]` no longer expects `searchExhausted`; it is pinned as a recovered plan, and any remaining `SearchExhausted` scenario names the scope that addresses its loss
+- **THEN** the woodcutter goal `[hasFirewood, mature(tree7)]` expects a plan, not `searchExhausted`, and every scenario that expects `searchExhausted` for a solvable problem names the scope that addresses its loss
+
+#### Scenario: Recovered plan pinned by properties
+- **WHEN** the woodcutter goal `[hasFirewood, mature(tree7)]` scenario is run
+- **THEN** the runner requires a plan of length 3 and total cost 7 that reaches the goal, with 7 nodes expanded
 
 #### Scenario: Constraint enforcement pinned, not conservatism
 - **WHEN** the scenario in which `?x ≠ oak3` is recorded and the sole `taggable(oak3)` would violate it is run
 - **THEN** the planner returns `SearchExhausted` because the constraint is enforced, and the scenario's description says so
-
-### Requirement: The recovered woodcutter plan is pinned by properties
-The corpus SHALL pin the woodcutter goal `[hasFirewood, mature(tree7)]` as a recovered plan with an expected length and total cost rather than exact steps, since any tree other than `tree7` is equally valid.
-
-#### Scenario: Recovered plan pinned by properties
-- **WHEN** the woodcutter goal `[hasFirewood, mature(tree7)]` is run
-- **THEN** the planner returns a plan of length 3 and total cost 7 that does not chop `tree7`
 
 ### Requirement: Every corpus case runs in the normal test run
 The corpus SHALL live at the repository root, outside any language folder, as the single source of behavioral truth for every implementation. Each implementation's test suite SHALL load and run every corpus case from that shared location without copying or transforming it, discover new files automatically, and fail with a message naming the case and the divergence on a mismatch.
@@ -116,8 +107,8 @@ The corpus SHALL live at the repository root, outside any language folder, as th
 - **THEN** the corpus data and its format documentation are at the repository root, not inside any language implementation's folder
 
 #### Scenario: Relocation loses no coverage
-- **WHEN** the corpus is moved to its shared location
-- **THEN** the .NET scenario runner consumes it from there and the number of corpus files and executed tests equals the pre-move baseline
+- **WHEN** the .NET scenario runner executes
+- **THEN** it consumes the corpus from the repository root and executes a test for every corpus file there
 
 #### Scenario: Another implementation reuses the corpus
 - **WHEN** a new language implementation points its runner at the shared corpus
@@ -146,8 +137,8 @@ The corpus SHALL include scenarios pinning the step-reuse recovery on the woodcu
 - **THEN** it contains a scenario whose only valid plan reuses one action instance because a second instance would be clobbered, distinct from a scenario where a second instance is merely more expensive
 
 #### Scenario: Existing expectations unchanged
-- **WHEN** every pre-existing corpus scenario is run under the new regression rule
-- **THEN** its expected plan is unchanged, or the change is to a cheaper valid plan that the scenario records explicitly with its reason
+- **WHEN** every corpus scenario is run under the step-reuse regression rule
+- **THEN** it returns its expected plan, and any scenario whose expected plan is cheaper because of step reuse states that reason in its description
 
 ### Requirement: Optional node-count pin
 A scenario's plan or failure expectation MAY carry an integer `nodesExpanded`, and runners SHALL fail the scenario unless the planner reports exactly that count under every ordering the format specifies: the default, the canonical order ascending, that order reversed, and a fixed set of seeded shuffles whose derivation the format states constant by constant.
@@ -161,7 +152,7 @@ A scenario's plan or failure expectation MAY carry an integer `nodesExpanded`, a
 - **THEN** its shuffles are drawn from the new name, and the pin must be re-run and confirmed before the rename is committed
 
 #### Scenario: A failing shuffle is reproducible in both languages
-- **WHEN** either runner executes a scenario whose count differs under one seeded shuffle
+- **WHEN** any implementation's runner executes a scenario whose count differs under one seeded shuffle
 - **THEN** the scenario fails, the message names the shuffle index and prints its permutation, and every other implementation's runner fails on the same shuffle index
 
 ### Requirement: Corpus pins constraint behavior with ablations
@@ -182,3 +173,24 @@ The corpus SHALL include scenarios pinning a multi-argument clobber whose only v
 #### Scenario: Genuine clobber still pruned
 - **WHEN** a scenario whose delete effect and protected condition must denote the same fact is run
 - **THEN** the planner returns `SearchExhausted`
+
+### Requirement: Scenario costs use a fixed named registry
+A schema's cost in a scenario SHALL be either a number or a reference to a fixed named cost-function registry containing exactly one function, `goalVariableBound`, which takes `variable`, `unbound`, and `bound`, resolves `variable` through the supplied substitution, and yields `bound` when it resolves to a constant and `unbound` otherwise. An unknown function name, an extra property, or a non-number, non-object cost SHALL be a loud validation failure of the scenario file.
+
+#### Scenario: Numeric cost
+- **WHEN** a scenario's schema gives its cost as a number
+- **THEN** every step of that schema in the returned plan reports that cost
+
+### Requirement: Remaining limitations are pinned, not undocumented
+The corpus SHALL pin each solvable problem that the planner reports as `SearchExhausted` with a description naming the scope that addresses the loss, and no scenario's description SHALL attribute its expectation to conservative clobber pruning; each states the rule it pins.
+
+#### Scenario: Description states the forcing rule
+- **WHEN** the description of a scenario that expects `searchExhausted` is read
+- **THEN** it states the rule or planner limit that forces that outcome, and does not blame conservative clobber pruning
+
+### Requirement: The recovered woodcutter plan is pinned by properties
+The corpus SHALL pin the woodcutter goal `[hasFirewood, mature(tree7)]` as a recovered plan with an expected length and total cost rather than exact steps, since any tree other than `tree7` is equally valid.
+
+#### Scenario: Any tree but tree7 passes
+- **WHEN** the planner returns a three-step plan of cost 7 for that goal that chops any tree other than `tree7`
+- **THEN** the scenario passes, because it pins length and total cost rather than which tree is chopped

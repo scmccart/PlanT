@@ -1,6 +1,6 @@
 # Tasks: Complete Clobber Check Through Disequality Constraints
 
-> Formerly `complete-clobber-check-disequality-constraints`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 16's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Supersedes**: `regressive-planner` plan (the clobber check), `scenario-test-corpus` plan (corpus coverage of the clobber check, and the `expect` grammar), `rust-port` plan (the Rust planner's clobber check), `regression-completeness-step-reuse` plan (its completeness-boundary text and the corpus pins that name this change)
 
 ---

@@ -1,6 +1,6 @@
 # Design: Rust Port
 
-> Formerly `rust-port`'s technical design (formerly Epic 11). Archived as Implemented (2026-08-03). Written 2026-08-02.
+> Formerly Epic 11's technical design. Archived as Implemented (2026-08-03). Written 2026-08-02.
 > **Superseded in part by**: `post-port-hardening` (formerly Epic 12) — the `Constant::Double` representation and the three marked hot paths
 > **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — `Cost` and `CostError` rendering
 > **Superseded in part by**: `regression-completeness-step-reuse` (formerly Epic 14) — the Rust planner's regress move, condition selection, and options type

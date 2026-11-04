@@ -1,6 +1,6 @@
 # Design: Post-Port Correctness and Hardening
 
-> Formerly `post-port-hardening`'s technical design (Epic 12). Archived as Implemented (2026-09-15). Written 2026-08-04.
+> Formerly Epic 12's technical design. Archived as Implemented (2026-09-15). Written 2026-08-04.
 > **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — `Constant::Double` rendering
 > **Supersedes**: the registration-time validation rules of `operator-schemas-and-goals`, the corpus format and coverage of `scenario-test-corpus`, and the `Constant::Double` representation and three marked hot paths of `rust-port`
 

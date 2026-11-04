@@ -1,6 +1,6 @@
 # Tasks: Operator Schemas and Goals
 
-> Formerly `operator-schemas-and-goals`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 03's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Superseded in part by**: `post-port-hardening` (formerly Epic 12) — registration-time validation rules
 
 ## Overview

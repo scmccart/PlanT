@@ -1,7 +1,7 @@
 # repository-layout Specification
 
 ## Purpose
-The multi-language repository layout: each implementation in its own self-contained root folder, a shared root contract of documentation and scenario corpus, buildable skeletons for new ports, and per-language path-filtered validation.
+The multi-language repository layout: each implementation in its own self-contained root folder, a shared root contract of documentation, scenario corpus, and fixtures, each language folder a self-contained buildable workspace that encodes the layering, and per-language path-filtered validation.
 
 ## Requirements
 
@@ -42,38 +42,24 @@ Moving the .NET library into `dotnet/` SHALL leave the published package unchang
 - **WHEN** the package is produced from the new location
 - **THEN** its content, identity, and versioning are unchanged by the move
 
-### Requirement: The Rust skeleton is buildable and encodes the layering
-The `rust/` folder SHALL contain a buildable Cargo workspace whose crate dependency graph encodes the layering contract (unification engine depends on nothing; fact store only on unification; planner on both), with formatting and lint checks configured and passing and placeholder tests running green.
-
-#### Scenario: Skeleton gates pass
-- **WHEN** the workspace build, test, lint (warnings denied), and format checks run
-- **THEN** all pass
-
-#### Scenario: Layering is structural
-- **WHEN** the crate dependencies are inspected
-- **THEN** the unification crate has no internal dependencies, the fact-store crate depends only on it, and the planner crate depends on both
-
-### Requirement: The TypeScript skeleton is buildable
-The `typescript/` folder SHALL contain a project that type-checks, formats, and lints cleanly under pinned toolchain configuration, with placeholder tests running green and modules mirroring the layering contract.
-
-#### Scenario: Skeleton gates pass
-- **WHEN** the type-check, test, format-check, and lint commands run
-- **THEN** all pass
-
 ### Requirement: CI validates each language independently
-Each language SHALL have its own validation workflow, path-filtered to its own folder plus the shared files it depends on (the corpus and the workflow itself). A change confined to one language's folder SHALL trigger only that language's workflow, and a change to the shared corpus SHALL trigger every implementation that consumes it.
+Each language SHALL have its own validation workflow, path-filtered to its own folder plus the shared inputs it depends on (`corpus/**`, `fixtures/**`, and the workflow file itself). A change confined to one language's folder SHALL trigger only that language's workflow, and a change to the shared corpus or fixtures SHALL trigger every language's workflow. The release tool SHALL have its own `release-tool-validation` workflow, path-filtered to `tools/release/**` and the version files it reads.
 
 #### Scenario: Single-language change
 - **WHEN** a change touches only files under one language folder
-- **THEN** only that language's validation workflow runs
+- **THEN** that language's validation workflow runs and no other language's validation workflow does
 
 #### Scenario: Corpus change
-- **WHEN** a change touches the shared scenario corpus
+- **WHEN** a change touches the shared scenario corpus or the shared fixtures
 - **THEN** every language's validation workflow runs
 
 #### Scenario: Documentation-only change
 - **WHEN** a change touches only documentation
 - **THEN** no language validation workflow runs
+
+#### Scenario: Release-tool change
+- **WHEN** a change touches only files under `tools/release/`
+- **THEN** the `release-tool-validation` workflow runs and no language validation workflow runs
 
 ### Requirement: Development-process agents cover every language
 Every implementation SHALL have an engineer/tester agent pair with the same division of responsibility (engineer writes production code, tester authors and runs tests), the agent definitions SHALL be tracked in the repository, and agent definitions and repository guidance SHALL describe the multi-language layout rather than a .NET-only repository.
@@ -85,3 +71,21 @@ Every implementation SHALL have an engineer/tester agent pair with the same divi
 #### Scenario: No stale paths
 - **WHEN** an agent definition or repository guidance file is inspected
 - **THEN** it references no pre-move path and does not describe PlanT as .NET-only
+
+### Requirement: The Rust workspace is self-contained, buildable, and encodes the layering
+The `rust/` folder SHALL contain a self-contained, buildable Cargo workspace whose crate dependency graph encodes the layering contract (unification engine depends on nothing; fact store only on unification; planner on both), with formatting and lint checks configured and passing and its full test suite running green.
+
+#### Scenario: Workspace gates pass
+- **WHEN** the workspace build, test, lint (warnings denied), and format checks run
+- **THEN** all pass
+
+#### Scenario: Crate graph encodes the layering
+- **WHEN** the crate dependencies are inspected
+- **THEN** the unification crate has no internal dependencies, the fact-store crate depends only on it, and the planner crate depends on both
+
+### Requirement: The TypeScript project is self-contained, buildable, and encodes the layering
+The `typescript/` folder SHALL contain a self-contained project that type-checks, formats, and lints cleanly under pinned toolchain configuration, with its full test suite running green and modules encoding the layering contract (unification imports nothing from the other layers; fact store only unification; planner both).
+
+#### Scenario: Project gates pass
+- **WHEN** the type-check, test, format-check, and lint commands run
+- **THEN** all pass

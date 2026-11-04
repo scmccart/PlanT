@@ -1,6 +1,6 @@
 # Tasks: Node.js Toolchain Migration
 
-> Formerly `node-toolchain-migration`'s implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
+> Formerly Epic 18's implementation plan. All tasks complete. Proposal: [proposal.md](proposal.md); design: [design.md](design.md).
 > **Supersedes**: `multi-language-repo-layout` (formerly Epic 10) — TypeScript bootstrap tasks only
 > **Supersedes**: `automated-releases` (formerly Epic 15) — the TypeScript packaging and release-tool runtime tasks only
 > **Supersedes**: `typescript-port` (formerly Epic 17) — the dnt build and Deno gate plumbing only

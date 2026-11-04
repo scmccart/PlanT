@@ -1,7 +1,7 @@
 # regressive-planning Specification
 
 ## Purpose
-Lifted backward A* plan search over the fact store, with a conservative clobber check, pluggable search guidance, and bounded planning that fails with diagnostics rather than exceptions.
+Lifted backward A* plan search over the fact store, with step reuse, a clobber check that prunes only must-equal clobbers and records disequality constraints otherwise, pluggable search guidance, and bounded planning that fails with diagnostics rather than exceptions.
 
 ## Requirements
 
@@ -15,9 +15,6 @@ The system SHALL accept an initial state, registered schemas, a goal, and option
 #### Scenario: Goal already satisfied
 - **WHEN** the initial state already satisfies the goal
 - **THEN** the planner returns an empty plan with cost zero and reports zero nodes expanded
-
-### Requirement: Ungrounded plan steps are failure values that do not end the search
-A solution node whose plan step cannot be fully grounded SHALL be reported as a failure value naming the schema and parameter that failed to ground, and SHALL NOT end the search: the planner SHALL return a groundable plan if the search finds one, and SHALL return the ungrounded-plan-step failure only on exhaustion after skipping at least one unground solution.
 
 #### Scenario: Ungrounded plan step is a failure value
 - **WHEN** the only solution requires an `Explore(?to)` step whose parameter is bound by no precondition (schema `Explore(?to)` with precondition `hasMap` and add `visited(?to)`, facts `[hasMap]`, goal `visited(?somewhere)`)
@@ -64,9 +61,6 @@ The planner SHALL NOT extend a plan with an action whose delete effects must des
 - **WHEN** the clobber check unifies a delete effect against a condition
 - **THEN** the probe substitution is discarded and never merged into the search state, and recording a constraint commits no bindings
 
-### Requirement: Returned plans are sound
-The clobber check SHALL NOT admit an unsound plan: every returned plan passes plan validation from the initial state, and no returned plan contains a step that deletes a condition a later step depends on.
-
 #### Scenario: Soundness preserved
 - **WHEN** any plan is returned under the complete check
 - **THEN** simulating it from the initial state reaches the goal
@@ -94,7 +88,7 @@ The planner SHALL honor caps on maximum iterations, wall-clock timeout, and maxi
 - **THEN** the failure is reported as exhausted, distinct from any tripped bound
 
 #### Scenario: Cancellation
-- **WHEN** the cancellation token is triggered
+- **WHEN** the host's cancellation signal is triggered
 - **THEN** the planner returns a cancelled failure rather than throwing
 
 ### Requirement: Failures carry diagnostics
@@ -176,19 +170,19 @@ The planner design and guide SHALL state the clobber check in terms of constrain
 - **THEN** the text lists the remaining causes (unground solutions, tied-selection reach, and selection commitment), each naming a corpus example and whether `branchOverTiedConditions` helps, and does not blame clobber conservatism
 
 #### Scenario: The example is real and pinned
-- **WHEN** the planner runs with an ample iteration budget on the woodcutter domain with 20 mature trees and the goal `[hasFirewood, mature(tree7)]`
-- **THEN** it now returns a plan that chops any other tree, because the complete clobber check no longer prunes it, and the corpus pins the recovered plan instead of `SearchExhausted`
+- **WHEN** the corpus is searched for the 20-tree woodcutter goal `[hasFirewood, mature(tree7)]`
+- **THEN** it pins a recovered plan rather than `SearchExhausted`, so that goal lies inside the stated boundary, not among the problems the planner can miss
 
 #### Scenario: Selection loss resolved by the complete check
-- **WHEN** the planner runs on the scenario that previously lost its order-independent plan to conservative pruning
+- **WHEN** the planner runs on the `selection-loses-order-independent-plan` corpus scenario
 - **THEN** it returns the plan `S0(b), S3, S2` at cost 3
 
 ### Requirement: A possible clobber constrains instead of pruning
 When a delete effect unifies with, but is not identical to, a protected or open condition under the branch's substitution, the planner SHALL keep the branch and SHALL record a constraint, the negation of the whole unifier, that forbids the two from ever becoming the same fact; a constraint SHALL be violated only when every binding in that unifier holds at once, and a multi-argument clobber SHALL NOT forbid a binding that deletes a different fact than the protected one.
 
 #### Scenario: Chopping another tree
-- **WHEN** the planner runs with default options on the woodcutter domain with 20 mature trees and the goal `[hasFirewood, mature(tree7)]`
-- **THEN** it returns a three-step plan of cost 7 that does not chop `tree7`, instead of `SearchExhausted`
+- **WHEN** the planner runs with an ample iteration budget on the woodcutter domain with 20 mature trees and the goal `[hasFirewood, mature(tree7)]`
+- **THEN** it returns a three-step plan of cost 7 that chops a tree other than `tree7`
 
 #### Scenario: A multi-argument clobber forbids only the same fact
 - **WHEN** the state holds `link(a, b)` and `link(a, c)`, the schema `Cut(?x, ?y)` deletes `link(?x, ?y)`, and the goal is `[done, link(a, b)]`
@@ -221,15 +215,22 @@ For a problem in which no constraint is ever recorded, the planner SHALL expand 
 
 #### Scenario: Worked trace unchanged
 - **WHEN** the planner runs on the worked-trace domain
-- **THEN** it returns `GetAxe, ChopLog(oak3), MakeFirewood(oak3)` with the same nodes expanded as before constraints were introduced
+- **THEN** it returns `GetAxe, ChopLog(oak3), MakeFirewood(oak3)` with the nodes-expanded count its corpus case pins, which is the count a search without constraint support reports
 
 #### Scenario: Identical counts across implementations
 - **WHEN** any scenario carrying a nodes-expanded pin is run in every implementation
 - **THEN** each reports that count
 
-### Requirement: Branches that now survive may end unground
-A branch that the conservative check used to prune MAY now reach a solution whose steps are not ground, and the planner SHALL skip such a solution and continue the search, returning `UngroundPlanStep` only if the search exhausts after skipping one.
+### Requirement: Ungrounded plan steps are failure values that do not end the search
+A solution node whose plan step cannot be fully grounded SHALL be reported as a failure value naming the schema and parameter that failed to ground, and SHALL NOT end the search: the planner SHALL return a groundable plan if the search finds one, and SHALL return the ungrounded-plan-step failure only on exhaustion after skipping at least one unground solution.
 
 #### Scenario: Unground solution skipped
-- **WHEN** a surviving branch reaches a solution with an unbound step parameter and another branch yields a ground plan
+- **WHEN** a branch kept alive by a recorded constraint reaches a solution with an unbound step parameter and another branch yields a ground plan
 - **THEN** the planner returns the ground plan
+
+### Requirement: Returned plans are sound
+The clobber check SHALL NOT admit an unsound plan: every returned plan passes plan validation from the initial state, and no returned plan contains a step that deletes a condition a later step depends on.
+
+#### Scenario: Returned plan validates
+- **WHEN** any returned plan is validated against the initial state it was planned from
+- **THEN** validation reports it valid, and no step deletes a condition that a later step or the goal depends on
