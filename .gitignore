@@ -20,6 +20,10 @@ obj/
 # Re-include the repo-root agent definitions; this must follow both patterns above,
 # because the last matching pattern wins and `**/.claude/*` also matches the root
 !.claude/agents/
+!.claude/skills/
+!.claude/rules/
+!.claude/commands/
+!.claude/settings.json
 
 # Claude Code sandbox mount masks — the sandbox creates empty placeholder files
 # for protected paths that don't exist yet, and they stay on disk after the
