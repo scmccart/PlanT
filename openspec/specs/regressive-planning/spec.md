@@ -6,7 +6,7 @@ Lifted backward A* plan search over the fact store, with a conservative clobber 
 ## Requirements
 
 ### Requirement: The planner returns a plan or a failure result
-The system SHALL accept an initial state, registered schemas, a goal, and options, and SHALL return either a plan or a failure result, never throwing or panicking for expected failures. A solution node whose plan step cannot be fully grounded SHALL be reported as a failure value naming the schema and parameter that failed to ground, and SHALL NOT end the search: the planner SHALL return a groundable plan if the search finds one, and SHALL return the ungrounded-plan-step failure only on exhaustion after skipping at least one unground solution.
+The system SHALL accept an initial state, registered schemas, a goal, and options, and SHALL return either a plan or a failure result, never throwing or panicking for expected failures.
 
 #### Scenario: Plan found
 - **WHEN** the planner is called on a solvable problem
@@ -15,6 +15,9 @@ The system SHALL accept an initial state, registered schemas, a goal, and option
 #### Scenario: Goal already satisfied
 - **WHEN** the initial state already satisfies the goal
 - **THEN** the planner returns an empty plan with cost zero and reports zero nodes expanded
+
+### Requirement: Ungrounded plan steps are failure values that do not end the search
+A solution node whose plan step cannot be fully grounded SHALL be reported as a failure value naming the schema and parameter that failed to ground, and SHALL NOT end the search: the planner SHALL return a groundable plan if the search finds one, and SHALL return the ungrounded-plan-step failure only on exhaustion after skipping at least one unground solution.
 
 #### Scenario: Ungrounded plan step is a failure value
 - **WHEN** the only solution requires an `Explore(?to)` step whose parameter is bound by no precondition (schema `Explore(?to)` with precondition `hasMap` and add `visited(?to)`, facts `[hasMap]`, goal `visited(?somewhere)`)
@@ -47,7 +50,7 @@ The planner SHALL prefer lower-cost plans, returning a near-optimal plan under i
 - **THEN** it states that step reuse lets one instance discharge several conditions, rather than leaving the reason implied
 
 ### Requirement: The clobber check keeps plans sound under interference
-The planner SHALL NOT extend a plan with an action whose delete effects must destroy a condition the plan still depends on, and SHALL prune a branch only when a delete effect and a protected or open condition must denote the same fact under the branch's constraints; where they merely could, the planner SHALL keep the branch and record a constraint. The check SHALL NOT admit an unsound plan: every returned plan passes plan validation from the initial state, and no returned plan contains a step that deletes a condition a later step depends on.
+The planner SHALL NOT extend a plan with an action whose delete effects must destroy a condition the plan still depends on, and SHALL prune a branch only when a delete effect and a protected or open condition must denote the same fact under the branch's constraints; where they merely could, the planner SHALL keep the branch and record a constraint.
 
 #### Scenario: Interfering action pruned
 - **WHEN** a candidate action's delete effect must denote the same fact as a protected or open condition under the branch's constraints
@@ -60,6 +63,9 @@ The planner SHALL NOT extend a plan with an action whose delete effects must des
 #### Scenario: Probe bindings do not leak
 - **WHEN** the clobber check unifies a delete effect against a condition
 - **THEN** the probe substitution is discarded and never merged into the search state, and recording a constraint commits no bindings
+
+### Requirement: Returned plans are sound
+The clobber check SHALL NOT admit an unsound plan: every returned plan passes plan validation from the initial state, and no returned plan contains a step that deletes a condition a later step depends on.
 
 #### Scenario: Soundness preserved
 - **WHEN** any plan is returned under the complete check
@@ -163,7 +169,7 @@ The planner SHALL offer a per-call option that expands every condition tied for 
 - **THEN** it returns `GetAxe, ChopLog(tree0), MakePlank(tree0), MakeFirewood(tree0)` at total cost 8
 
 ### Requirement: The completeness boundary is stated
-The planner design and guide SHALL state the clobber check in terms of constraints rather than unifiability, including where constraints are recorded, where they are checked (resolve, regress, and step-reuse discharge), and how standardize-apart renames them, and SHALL state which solvable problems the planner can still miss after the change, so the boundary is written down rather than implied; the design SHALL NOT list disequality constraints as deferred and SHALL NOT describe the clobber check as conservative.
+The planner design and guide SHALL state the clobber check in terms of constraints rather than unifiability (where they are recorded, where they are checked, and how standardize-apart renames them) and SHALL state which solvable problems the planner can still miss, so the boundary is written down rather than implied; the design SHALL NOT list disequality constraints as deferred or describe the clobber check as conservative. Constraints are checked at resolve, regress, and step-reuse discharge.
 
 #### Scenario: Remaining boundary stated
 - **WHEN** a reader consults the design or guide for why a solvable goal returned `SearchExhausted`

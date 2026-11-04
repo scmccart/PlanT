@@ -6,11 +6,14 @@ A declarative corpus of planning scenarios, expressed as data files and run auto
 ## Requirements
 
 ### Requirement: Problems are described declaratively
-The system SHALL define a data format that fully describes a planning problem (facts, operator schemas, goal, planner options) with no code required per scenario. A schema's cost SHALL be either a number or a reference to a fixed named cost-function registry containing exactly one function, `goalVariableBound`, which takes `variable`, `unbound`, and `bound`, resolves `variable` through the supplied substitution, and yields `bound` when it resolves to a constant and `unbound` otherwise. An unknown function name, or a cost object carrying any other property or a non-number, non-object shape, SHALL be a loud validation failure of the scenario file.
+The system SHALL define a data format that fully describes a planning problem (facts, operator schemas, goal, planner options) with no code required per scenario.
 
 #### Scenario: Complete problem as data
 - **WHEN** a contributor writes a scenario file with facts, schemas, a goal, and options
 - **THEN** the corpus runner can build and run the problem without any scenario-specific code
+
+### Requirement: Scenario costs use a fixed named registry
+A schema's cost in a scenario SHALL be either a number or a reference to a fixed named cost-function registry containing exactly one function, `goalVariableBound`, which takes `variable`, `unbound`, and `bound`, resolves `variable` through the supplied substitution, and yields `bound` when it resolves to a constant and `unbound` otherwise. An unknown function name, an extra property, or a non-number, non-object cost SHALL be a loud validation failure of the scenario file.
 
 #### Scenario: Named cost function evaluated under ground bindings
 - **WHEN** an operator carries `"cost": { "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }` and a plan is returned
@@ -61,7 +64,7 @@ The corpus SHALL include the worked domains from the design and reference docs a
 - **THEN** it contains multiple-candidate-object cases, shared-variable cases across preconditions and effects, and standardize-apart collision cases
 
 ### Requirement: Corpus covers failure and soundness behavior
-The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bounds, schema validation rejections, cases where a naive planner would return a clobbered plan, and the behaviors implementations rely on that would otherwise be unpinned: the already-satisfied early exit, two-phase cost evaluation, delete-before-add effect ordering, and the ungrounded-plan-step failure and skip-and-continue behavior. Each such scenario SHALL fail against a deliberately broken implementation. The corpus SHALL also pin each solvable problem that the planner still reports as `SearchExhausted` with a description naming the scope that addresses the loss, so a remaining limitation is pinned rather than undocumented, and SHALL pin the woodcutter goal `[hasFirewood, mature(tree7)]` as a recovered plan with an expected length and total cost rather than exact steps, since any tree other than `tree7` is equally valid, and SHALL describe every scenario whose description blamed conservative pruning with the rule it now pins or change its expectation in the same change.
+The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bounds, schema validation rejections, cases where a naive planner would return a clobbered plan, and the behaviors implementations rely on that would otherwise be unpinned: the already-satisfied early exit, two-phase cost evaluation, delete-before-add effect ordering, and the ungrounded-plan-step failure and skip-and-continue behavior. Each such scenario SHALL fail against a deliberately broken implementation.
 
 #### Scenario: Failure kinds pinned
 - **WHEN** the corpus is enumerated
@@ -79,17 +82,23 @@ The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bound
 - **WHEN** an operator's add and delete lists overlap on one fact and the plan is simulated
 - **THEN** the scenario requires `result = (state − deletes) ∪ adds`, so reversed application fails it
 
+### Requirement: Remaining limitations are pinned, not undocumented
+The corpus SHALL pin each solvable problem that the planner still reports as `SearchExhausted` with a description naming the scope that addresses the loss, and SHALL describe every scenario whose description blamed conservative pruning with the rule it now pins or change its expectation in the same change.
+
 #### Scenario: Remaining conservative-prune loss pinned
 - **WHEN** the corpus is enumerated
 - **THEN** the woodcutter goal `[hasFirewood, mature(tree7)]` no longer expects `searchExhausted`; it is pinned as a recovered plan, and any remaining `SearchExhausted` scenario names the scope that addresses its loss
 
-#### Scenario: Recovered plan pinned by properties
-- **WHEN** the woodcutter goal `[hasFirewood, mature(tree7)]` is run
-- **THEN** the planner returns a plan of length 3 and total cost 7 that does not chop `tree7`
-
 #### Scenario: Constraint enforcement pinned, not conservatism
 - **WHEN** the scenario in which `?x ≠ oak3` is recorded and the sole `taggable(oak3)` would violate it is run
 - **THEN** the planner returns `SearchExhausted` because the constraint is enforced, and the scenario's description says so
+
+### Requirement: The recovered woodcutter plan is pinned by properties
+The corpus SHALL pin the woodcutter goal `[hasFirewood, mature(tree7)]` as a recovered plan with an expected length and total cost rather than exact steps, since any tree other than `tree7` is equally valid.
+
+#### Scenario: Recovered plan pinned by properties
+- **WHEN** the woodcutter goal `[hasFirewood, mature(tree7)]` is run
+- **THEN** the planner returns a plan of length 3 and total cost 7 that does not chop `tree7`
 
 ### Requirement: Every corpus case runs in the normal test run
 The corpus SHALL live at the repository root, outside any language folder, as the single source of behavioral truth for every implementation. Each implementation's test suite SHALL load and run every corpus case from that shared location without copying or transforming it, discover new files automatically, and fail with a message naming the case and the divergence on a mismatch.

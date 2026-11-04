@@ -21,7 +21,7 @@ The system SHALL let a user define an operator schema with a name, parameters, p
 - **THEN** it can be supplied to many planning calls without re-registration
 
 ### Requirement: Malformed schemas are rejected at registration
-The system SHALL reject a schema whose add or delete list uses a variable appearing in no parameter or precondition, SHALL reject a schema with a declared parameter that appears in no precondition and in no add-list fact (because nothing in the search can ever choose a value for it), SHALL report errors naming the schema, the offending symbol, and a likely fix, and SHALL guarantee a collection that passes registration is safe to instantiate during search. Acceptance and rejection decisions, and diagnostic content, SHALL be identical in every implementation.
+The system SHALL reject a schema whose add or delete list uses a variable appearing in no parameter or precondition, SHALL report errors naming the schema, the offending symbol, and a likely fix, and SHALL guarantee a collection that passes registration is safe to instantiate during search. Acceptance and rejection decisions, and diagnostic content, SHALL be identical in every implementation.
 
 #### Scenario: Unbound effect variable
 - **WHEN** an effect list uses a variable found in no parameter or precondition
@@ -34,6 +34,9 @@ The system SHALL reject a schema whose add or delete list uses a variable appear
 #### Scenario: All findings reported
 - **WHEN** a schema collection has several validation problems
 - **THEN** one failure result reports every finding
+
+### Requirement: Unbindable parameters are rejected
+The system SHALL reject a schema with a declared parameter that appears in no precondition and in no add-list fact, because nothing in the search can ever choose a value for it, and SHALL report the error naming the schema, the parameter, and the fix.
 
 #### Scenario: Delete-only parameter rejected
 - **WHEN** a schema `Clean(?spot, ?dirt)` has precondition `at(agent, ?spot)`, add `clean(?spot)`, and delete `dirty(?dirt)`
@@ -48,7 +51,7 @@ The system SHALL reject a schema whose add or delete list uses a variable appear
 - **THEN** one failure result reports both errors
 
 ### Requirement: Action costs are non-negative
-A schema SHALL carry a static cost or a cost function of the candidate bindings and current facts, SHALL default to a documented cost when none is given, and SHALL reject negative, NaN, or infinite costs. A cost SHALL render, in plan displays, diagnostics, and cost-validation error messages, in the same canonical form as a floating-point constant (shortest round-trip digits; plain decimal for zero and magnitudes in `[1e-4, 1e17)`, otherwise scientific notation with uppercase `E`, explicit sign, and an exponent of at least two digits), identically in every implementation.
+A schema SHALL carry a static cost or a cost function of the candidate bindings and current facts, SHALL default to a documented cost when none is given, and SHALL reject negative, NaN, or infinite costs.
 
 #### Scenario: Static cost
 - **WHEN** a schema is given a static cost
@@ -65,6 +68,9 @@ A schema SHALL carry a static cost or a cost function of the candidate bindings 
 #### Scenario: Default cost
 - **WHEN** a schema is defined with no explicit cost
 - **THEN** it has the documented default cost
+
+### Requirement: Costs render canonically
+A cost SHALL render, in plan displays, diagnostics, and cost-validation error messages, in the same canonical form as a floating-point constant (shortest round-trip digits; plain decimal for zero and magnitudes in `[1e-4, 1e17)`, otherwise scientific notation with uppercase `E`, explicit sign, and an exponent of at least two digits), identically in every implementation.
 
 #### Scenario: Large cost renders canonically
 - **WHEN** a cost of 1e17 is rendered as a value

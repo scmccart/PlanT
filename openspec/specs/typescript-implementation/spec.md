@@ -115,7 +115,7 @@ The unification module SHALL import nothing from the other layers, the fact-stor
 - **THEN** the layering check fails
 
 ### Requirement: Public API documented and quality gates pass
-The public API SHALL be documented and the TypeScript project SHALL pass its type-check, test, format, lint, and doc-lint gates on a pinned Node.js toolchain with no Deno installed, each runnable by one documented command from the TypeScript folder; the formatter SHALL keep the existing style settings; an exported symbol without a doc comment SHALL fail the doc-lint gate; and any behavioral divergence from the .NET or Rust implementation SHALL be resolved by fixing the deviating side or by a new or amended ADR, never left as silent drift.
+The public API SHALL be documented and the TypeScript project SHALL pass its type-check, test, format, lint, and doc-lint gates on a pinned Node.js toolchain with no Deno installed, each runnable by one documented command from the TypeScript folder; the formatter SHALL keep the existing style settings; and an exported symbol without a doc comment SHALL fail the doc-lint gate.
 
 #### Scenario: Gates pass
 - **WHEN** the type-check, test, format, lint, and doc-lint commands run from the TypeScript folder
@@ -129,12 +129,15 @@ The public API SHALL be documented and the TypeScript project SHALL pass its typ
 - **WHEN** an exported symbol lacks a doc comment
 - **THEN** the doc-lint gate fails
 
+### Requirement: Divergence from other implementations is resolved
+Any behavioral divergence from the .NET or Rust implementation SHALL be resolved by fixing the deviating side or by a new or amended ADR, never left as silent drift.
+
 #### Scenario: Divergence resolved
 - **WHEN** a behavioral divergence from another implementation is found
 - **THEN** it is resolved by a fix or an ADR rather than left in place
 
 ### Requirement: Published package carries the port
-The published npm package SHALL be built directly from the TypeScript source and SHALL ship the unification, fact-store, and planner layers with type declarations under the same package name, ESM only, usable from Node-compatible tooling with no Deno toolchain, with an entry point keeping the three-namespace shape, a README taking a user from install to a first plan on a small worked domain, and an exported API identical to the last Deno-built release; the package build SHALL fail if the published manifest declares any runtime dependency, and a consumer type-check against the built package SHALL pass.
+The published npm package SHALL be built directly from the TypeScript source and SHALL ship the unification, fact-store, and planner layers with type declarations under the same package name, ESM only, usable from Node-compatible tooling with no Deno toolchain, with an entry point keeping the three-namespace shape, a README taking a user from install to a first plan on a small worked domain, and an exported API identical to the last Deno-built release.
 
 #### Scenario: Install and plan
 - **WHEN** a user installs the package from the GitHub Packages feed and follows the README
@@ -143,6 +146,9 @@ The published npm package SHALL be built directly from the TypeScript source and
 #### Scenario: Entry point shape
 - **WHEN** a consumer imports the package entry point
 - **THEN** it exposes the `unification`, `factStore`, and `planner` namespaces with type declarations
+
+### Requirement: Published package has no runtime dependencies and type-checks for consumers
+The package build SHALL fail if the published manifest declares any runtime dependency, and a consumer type-check against the built package SHALL pass.
 
 #### Scenario: Runtime dependency rejected
 - **WHEN** the published manifest declares a runtime dependency
