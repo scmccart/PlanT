@@ -6,18 +6,34 @@ A declarative corpus of planning scenarios, expressed as data files and run auto
 ## Requirements
 
 ### Requirement: Problems are described declaratively
-The system SHALL define a data format that fully describes a planning problem (facts, operator schemas, goal, planner options) with no code required per scenario.
+The system SHALL define a data format that fully describes a planning problem (facts, operator schemas, goal, planner options) with no code required per scenario. A schema's cost SHALL be either a number or a reference to a fixed named cost-function registry containing exactly one function, `goalVariableBound`, which takes `variable`, `unbound`, and `bound`, resolves `variable` through the supplied substitution, and yields `bound` when it resolves to a constant and `unbound` otherwise. An unknown function name, or a cost object carrying any other property or a non-number, non-object shape, SHALL be a loud validation failure of the scenario file.
 
 #### Scenario: Complete problem as data
 - **WHEN** a contributor writes a scenario file with facts, schemas, a goal, and options
 - **THEN** the corpus runner can build and run the problem without any scenario-specific code
 
+#### Scenario: Named cost function evaluated under ground bindings
+- **WHEN** an operator carries `"cost": { "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }` and a plan is returned
+- **THEN** each step's reported cost equals the value computed under that step's fully ground bindings, and the total cost is their sum
+
+#### Scenario: Malformed cost rejected loudly
+- **WHEN** a scenario's cost names an unknown function, carries an extra property, or is an array
+- **THEN** loading the scenario fails with a validation error in every runner
+
 ### Requirement: Expected outcomes are expressible
-The format SHALL express a successful plan (steps, bindings, cost), goal-already-satisfied, or a failure with its expected failure kind.
+The format SHALL express a successful plan (steps, bindings, cost), goal-already-satisfied, or a failure with its expected failure kind, including the ungrounded-plan-step failure kind and the unbindable-parameter schema-rejection kind. An already-satisfied expectation SHALL require the empty plan with cost zero and zero nodes expanded.
 
 #### Scenario: Each outcome kind
 - **WHEN** a scenario states a plan, already-satisfied, planning failure, or schema rejection expectation
 - **THEN** the runner checks the actual result against that expectation
+
+#### Scenario: Already satisfied pins zero nodes expanded
+- **WHEN** a scenario's goal is entailed by its facts and expects already-satisfied
+- **THEN** the runner requires no steps, total cost zero, and zero nodes expanded in the diagnostics
+
+#### Scenario: Unbindable parameter rejection expressible
+- **WHEN** a scenario expects a schema rejection of kind unbindable-parameter naming `?dirt`
+- **THEN** the runner passes only if registration fails with that kind
 
 ### Requirement: Nondeterminism is tolerated
 The format SHALL allow an expectation to state properties (length, cost, goal satisfaction) instead of an exact step sequence where several plans are equally acceptable.
@@ -45,7 +61,7 @@ The corpus SHALL include the worked domains from the design and reference docs a
 - **THEN** it contains multiple-candidate-object cases, shared-variable cases across preconditions and effects, and standardize-apart collision cases
 
 ### Requirement: Corpus covers failure and soundness behavior
-The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bounds, schema validation rejections, and cases where a naive planner would return a clobbered plan.
+The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bounds, schema validation rejections, cases where a naive planner would return a clobbered plan, and the behaviors implementations rely on that would otherwise be unpinned: the already-satisfied early exit, two-phase cost evaluation, delete-before-add effect ordering, and the ungrounded-plan-step failure and skip-and-continue behavior. Each such scenario SHALL fail against a deliberately broken implementation. The corpus SHALL also pin each solvable problem that the planner still reports as `SearchExhausted` with a description naming the scope that addresses the loss, so a remaining limitation is pinned rather than undocumented, and SHALL pin the woodcutter goal `[hasFirewood, mature(tree7)]` as a recovered plan with an expected length and total cost rather than exact steps, since any tree other than `tree7` is equally valid, and SHALL describe every scenario whose description blamed conservative pruning with the rule it now pins or change its expectation in the same change.
 
 #### Scenario: Failure kinds pinned
 - **WHEN** the corpus is enumerated
@@ -55,8 +71,28 @@ The corpus SHALL cover unsolvable goals, tripped iteration and plan-length bound
 - **WHEN** a soundness scenario is run
 - **THEN** the planner returns the sound plan and simulating it reaches the goal
 
+#### Scenario: Two-phase cost distinguished
+- **WHEN** the two-phase cost scenario is run
+- **THEN** its expected total equals the sum of costs evaluated under fully ground bindings, so reporting the regress-time estimate or dropping the second evaluation fails it
+
+#### Scenario: Delete-before-add distinguished
+- **WHEN** an operator's add and delete lists overlap on one fact and the plan is simulated
+- **THEN** the scenario requires `result = (state − deletes) ∪ adds`, so reversed application fails it
+
+#### Scenario: Remaining conservative-prune loss pinned
+- **WHEN** the corpus is enumerated
+- **THEN** the woodcutter goal `[hasFirewood, mature(tree7)]` no longer expects `searchExhausted`; it is pinned as a recovered plan, and any remaining `SearchExhausted` scenario names the scope that addresses its loss
+
+#### Scenario: Recovered plan pinned by properties
+- **WHEN** the woodcutter goal `[hasFirewood, mature(tree7)]` is run
+- **THEN** the planner returns a plan of length 3 and total cost 7 that does not chop `tree7`
+
+#### Scenario: Constraint enforcement pinned, not conservatism
+- **WHEN** the scenario in which `?x ≠ oak3` is recorded and the sole `taggable(oak3)` would violate it is run
+- **THEN** the planner returns `SearchExhausted` because the constraint is enforced, and the scenario's description says so
+
 ### Requirement: Every corpus case runs in the normal test run
-The test suite SHALL load and run every corpus case, discover new files automatically, and fail with a message naming the case and the divergence on a mismatch.
+The corpus SHALL live at the repository root, outside any language folder, as the single source of behavioral truth for every implementation. Each implementation's test suite SHALL load and run every corpus case from that shared location without copying or transforming it, discover new files automatically, and fail with a message naming the case and the divergence on a mismatch.
 
 #### Scenario: Mismatch fails the build
 - **WHEN** a scenario's actual outcome diverges from its expectation
@@ -65,3 +101,75 @@ The test suite SHALL load and run every corpus case, discover new files automati
 #### Scenario: New file discovered
 - **WHEN** a new corpus file is added
 - **THEN** it is run without any runner code change
+
+#### Scenario: Corpus lives outside any language folder
+- **WHEN** the repository layout is inspected
+- **THEN** the corpus data and its format documentation are at the repository root, not inside any language implementation's folder
+
+#### Scenario: Relocation loses no coverage
+- **WHEN** the corpus is moved to its shared location
+- **THEN** the .NET scenario runner consumes it from there and the number of corpus files and executed tests equals the pre-move baseline
+
+#### Scenario: Another implementation reuses the corpus
+- **WHEN** a new language implementation points its runner at the shared corpus
+- **THEN** it runs the same files without copying them into its own folder
+
+### Requirement: The corpus can pin the tied-condition branching option
+The scenario `options` object SHALL accept a boolean `branchOverTiedConditions`, defaulting to `false`, mapping to the planner option of the same meaning in every implementation, and an implementation that does not know the field SHALL fail loading with the format's unknown-property error rather than silently ignoring it.
+
+#### Scenario: Every runner honors the field
+- **WHEN** each implementation's corpus runner executes a scenario whose options set `branchOverTiedConditions` to `true`
+- **THEN** the scenario loads without error and the planner runs with the option set
+
+#### Scenario: A port that has not learned the field fails loudly
+- **WHEN** an implementation whose loader does not know `branchOverTiedConditions` loads that scenario
+- **THEN** loading fails with the unknown-property error
+
+### Requirement: Corpus pins the step-reuse recoveries and goal-order independence
+The corpus SHALL include scenarios pinning the step-reuse recovery on the woodcutter problem, the same problem with its goal conditions in reverse order returning the same plan and cost, a problem whose only valid plan uses one action instance for two goal conditions, and the opt-in tied-condition branching recovery, each with a description stating which rule it pins and why the expected outcome is the only possible one.
+
+#### Scenario: Step reuse and order independence pinned
+- **WHEN** the corpus is enumerated
+- **THEN** it contains the woodcutter goal `[hasFirewood, felled(tree7)]` with its expected plan and cost, and the same problem with `[felled(tree7), hasFirewood]` expecting the identical plan and cost
+
+#### Scenario: A clobbered second instance pinned separately from a costlier one
+- **WHEN** the corpus is enumerated
+- **THEN** it contains a scenario whose only valid plan reuses one action instance because a second instance would be clobbered, distinct from a scenario where a second instance is merely more expensive
+
+#### Scenario: Existing expectations unchanged
+- **WHEN** every pre-existing corpus scenario is run under the new regression rule
+- **THEN** its expected plan is unchanged, or the change is to a cheaper valid plan that the scenario records explicitly with its reason
+
+### Requirement: Optional node-count pin
+A scenario's plan or failure expectation MAY carry an integer `nodesExpanded`, and runners SHALL fail the scenario unless the planner reports exactly that count under every ordering the format specifies: the default, the canonical order ascending, that order reversed, and a fixed set of seeded shuffles whose derivation the format states constant by constant.
+
+#### Scenario: Ordering-sensitive pin rejected
+- **WHEN** a runner executes a scenario whose count differs under the reversed ordering
+- **THEN** the scenario fails and the message names the ordering that disagreed
+
+#### Scenario: Renaming a pinned scenario revalidates it
+- **WHEN** a scenario carrying `nodesExpanded` has its `name` changed
+- **THEN** its shuffles are drawn from the new name, and the pin must be re-run and confirmed before the rename is committed
+
+#### Scenario: A failing shuffle is reproducible in both languages
+- **WHEN** either runner executes a scenario whose count differs under one seeded shuffle
+- **THEN** the scenario fails, the message names the shuffle index and prints its permutation, and every other implementation's runner fails on the same shuffle index
+
+### Requirement: Corpus pins constraint behavior with ablations
+The corpus SHALL include scenarios pinning a multi-argument clobber whose only valid plan binds exactly one argument to the protected value, a case where a constraint recorded early causes a later binding to fail, and a case where the delete effect and the protected condition must denote the same fact so the check still prunes.
+
+#### Scenario: Descriptions state rule, uniqueness, and ablation
+- **WHEN** a new or re-aimed scenario's description is read
+- **THEN** it states which rule it pins, why the expected outcome is the only possible one, and the ablation that proves it, where removing the mechanism it pins makes the scenario fail
+
+#### Scenario: Disjunctive shape covered
+- **WHEN** the corpus is enumerated
+- **THEN** it contains a multi-argument clobber scenario that fails if the constraint is recorded as independent disequalities
+
+#### Scenario: Constraint propagation covered
+- **WHEN** a scenario whose constraint is recorded early and violated by a later resolve or regress is run
+- **THEN** the planner returns the failure the constraint forces, and the planner would return an unsound plan if constraints were recorded but never checked
+
+#### Scenario: Genuine clobber still pruned
+- **WHEN** a scenario whose delete effect and protected condition must denote the same fact is run
+- **THEN** the planner returns `SearchExhausted`

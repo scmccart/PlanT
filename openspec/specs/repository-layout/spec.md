@@ -1,0 +1,87 @@
+# repository-layout Specification
+
+## Purpose
+The multi-language repository layout: each implementation in its own self-contained root folder, a shared root contract of documentation and scenario corpus, buildable skeletons for new ports, and per-language path-filtered validation.
+
+## Requirements
+
+### Requirement: Each language lives in its own self-contained folder
+The repository root SHALL contain `dotnet/`, `rust/`, and `typescript/` implementation folders, and building or testing one language SHALL NOT require the toolchain of another. Nothing under one language folder SHALL reference another language folder.
+
+#### Scenario: Build one language in isolation
+- **WHEN** a developer builds and tests the Rust implementation on a machine without the .NET or TypeScript toolchains
+- **THEN** the build and tests succeed
+
+#### Scenario: No cross-language references
+- **WHEN** the contents of any language folder are inspected
+- **THEN** they reference neither of the other language folders; the only shared inputs are the root documentation and the shared corpus
+
+### Requirement: The shared contract stays at the repository root
+The language-agnostic contract (ADRs, design documents, scope records, reference documentation) and the scenario corpus SHALL remain at the repository root and SHALL NOT be duplicated into any language folder. The top-level README SHALL explain the multi-language layout and point to each implementation and to the shared documentation.
+
+#### Scenario: Newcomer orientation
+- **WHEN** a newcomer reads the top-level README
+- **THEN** it explains the layout and links each implementation and the shared documentation
+
+#### Scenario: No duplicated contract
+- **WHEN** a language folder is inspected
+- **THEN** it contains no copy of the shared ADRs, designs, or corpus
+
+### Requirement: Relocating the .NET implementation causes no regression
+Moving the .NET library into `dotnet/` SHALL leave the published package unchanged in content, identity, and versioning; the full build, test suite, formatting check, and packaging pipeline SHALL pass from the new location; and file history SHALL be preserved as renames.
+
+#### Scenario: Gates pass after the move
+- **WHEN** the .NET build, tests, and formatting check run from `dotnet/`
+- **THEN** they pass and the executed test count equals the pre-move baseline
+
+#### Scenario: History preserved
+- **WHEN** the history of a moved source file is followed
+- **THEN** it shows the commits from before the move
+
+#### Scenario: Package unchanged
+- **WHEN** the package is produced from the new location
+- **THEN** its content, identity, and versioning are unchanged by the move
+
+### Requirement: The Rust skeleton is buildable and encodes the layering
+The `rust/` folder SHALL contain a buildable Cargo workspace whose crate dependency graph encodes the layering contract (unification engine depends on nothing; fact store only on unification; planner on both), with formatting and lint checks configured and passing and placeholder tests running green.
+
+#### Scenario: Skeleton gates pass
+- **WHEN** the workspace build, test, lint (warnings denied), and format checks run
+- **THEN** all pass
+
+#### Scenario: Layering is structural
+- **WHEN** the crate dependencies are inspected
+- **THEN** the unification crate has no internal dependencies, the fact-store crate depends only on it, and the planner crate depends on both
+
+### Requirement: The TypeScript skeleton is buildable
+The `typescript/` folder SHALL contain a project that type-checks, formats, and lints cleanly under pinned toolchain configuration, with placeholder tests running green and modules mirroring the layering contract.
+
+#### Scenario: Skeleton gates pass
+- **WHEN** the type-check, test, format-check, and lint commands run
+- **THEN** all pass
+
+### Requirement: CI validates each language independently
+Each language SHALL have its own validation workflow, path-filtered to its own folder plus the shared files it depends on (the corpus and the workflow itself). A change confined to one language's folder SHALL trigger only that language's workflow, and a change to the shared corpus SHALL trigger every implementation that consumes it.
+
+#### Scenario: Single-language change
+- **WHEN** a change touches only files under one language folder
+- **THEN** only that language's validation workflow runs
+
+#### Scenario: Corpus change
+- **WHEN** a change touches the shared scenario corpus
+- **THEN** every language's validation workflow runs
+
+#### Scenario: Documentation-only change
+- **WHEN** a change touches only documentation
+- **THEN** no language validation workflow runs
+
+### Requirement: Development-process agents cover every language
+Every implementation SHALL have an engineer/tester agent pair with the same division of responsibility (engineer writes production code, tester authors and runs tests), the agent definitions SHALL be tracked in the repository, and agent definitions and repository guidance SHALL describe the multi-language layout rather than a .NET-only repository.
+
+#### Scenario: Agent pair per language
+- **WHEN** the tracked agent definitions are listed
+- **THEN** each of the three implementations has an engineer and a tester agent
+
+#### Scenario: No stale paths
+- **WHEN** an agent definition or repository guidance file is inspected
+- **THEN** it references no pre-move path and does not describe PlanT as .NET-only
