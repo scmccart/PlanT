@@ -1,7 +1,7 @@
 # Design: Unification Engine
 
 > Formerly Epic 01's technical design. Archived as Implemented (2026-07-07). Written 2026-07-04.
-> **Superseded in part by**: `walked-resolution-equality` (formerly Epic 13) — the `Substitution` equality contract
+> **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — the `Substitution` equality contract
 
 ---
 

@@ -1,7 +1,7 @@
 # Proposal: Unification Engine
 
 > Formerly Epic 01. Archived as Implemented (2026-07-07).
-> **Superseded in part by**: `walked-resolution-equality` (formerly Epic 13) — the substitution equality contract.
+> **Superseded in part by**: `cross-language-equality-and-rendering-parity` (formerly Epic 13) — the substitution equality contract.
 
 ## Why
 
