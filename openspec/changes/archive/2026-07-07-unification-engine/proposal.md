@@ -1,13 +1,13 @@
-# Epic 01 — Unification Engine
+# Proposal: Unification Engine
 
-> **Status**: Implemented
-> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity.md) — feature Substitutions and Most General Unifier (the substitution equality contract)
+> Formerly Epic 01. Archived as Implemented (2026-07-07).
+> **Superseded in part by**: `walked-resolution-equality` (formerly Epic 13) — the substitution equality contract.
 
-Delivers the term model and unification machinery that every other layer of PlanT is built on.
-Per ADR-0001, one unification engine serves both the fact store's queries and the planner's
-precondition matching — this epic is that single engine. It has no dependencies on other epics.
+## Why
 
-## Features
+Per [ADR-0001](../../../../docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), one unification engine serves both the fact store's queries and the planner's precondition matching. This change delivers the term model and unification machinery that every other layer of PlanT is built on. It has no dependencies on other changes.
+
+## What Changes
 
 ### Feature: Term Model
 
@@ -33,7 +33,7 @@ Computes bindings that make two terms equal, and applies those bindings to terms
 - As a developer, unification can extend an existing substitution, so bindings accumulate correctly
   across a sequence of matches
 - As a developer, the known silent-wrong-answer failure modes of unification (per the
-  [Unification reference](../reference/unification.md)) are each covered by a test that would
+  [Unification reference](../../../../docs/reference/unification.md)) are each covered by a test that would
   catch the bug
 
 ### Feature: Standardize-Apart Renaming
@@ -44,3 +44,17 @@ Renames a term set's variables to fresh names so independent uses never share bi
   structure with every variable renamed to a globally fresh name
 - As a developer, two standardized-apart copies of the same source never produce colliding
   variable names, even across concurrent planning sessions
+
+## Capabilities
+
+### New Capabilities
+
+- `unification`: the flat term model, substitutions and most general unifier, and standardize-apart renaming
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+The .NET core (`dotnet/src/PlanT`), the first layer of the strict layering in ADR-0001. Out of scope: the fact store (see `fact-store`), operator schemas, and an occurs check (unrepresentable by construction, per ADR-0001).

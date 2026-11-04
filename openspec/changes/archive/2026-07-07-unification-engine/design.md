@@ -1,11 +1,13 @@
-# Epic 01 — Unification Engine: Technical Design
+# Design: Unification Engine
 
-> **Epic**: [`docs/epics/01-unification-engine.md`](../epics/01-unification-engine.md)
-> **Status**: Implemented
-> **Superseded in part by**: [Epic 13 — Cross-Language Equality and Rendering Parity](13-cross-language-equality-and-rendering-parity-design.md) — the `Substitution` equality contract
-> **Date**: 2026-07-04
+> Formerly Epic 01's technical design. Archived as Implemented (2026-07-07). Written 2026-07-04.
+> **Superseded in part by**: `walked-resolution-equality` (formerly Epic 13) — the `Substitution` equality contract
 
 ---
+
+## Context
+
+See [proposal.md](proposal.md) for motivation and [ADR-0001](../../../../docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) for the foundation.
 
 ## Goals
 
@@ -19,14 +21,14 @@
 - Standardize-apart renaming that produces globally fresh variable names, safe under concurrent
   planning sessions.
 - A test per silent-wrong-answer failure mode catalogued in
-  [Unification § Practical Considerations](../reference/unification.md#practical-considerations).
+  [Unification § Practical Considerations](../../../../docs/reference/unification.md#practical-considerations).
 
 ## Non-Goals
 
 - The fact store, indexing, or states — Epic 02.
 - Operator schemas, goals, validation — Epic 03.
 - An **occurs check** — deliberately omitted, and safe to omit: flat facts make the infinite-term
-  case unrepresentable (per [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)
+  case unrepresentable (per [ADR-0001](../../../../docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)
   and the planner design's term model).
 - A text syntax / parser for terms (`"mature(?tree)"`): terms are built through the API. A
   language-neutral data format arrives with the scenario corpus (Epic 06).
@@ -59,7 +61,7 @@ xUnit v3 packages and ArchUnitNET's xUnit v3 adapter, `TngTech.ArchUnitNET.xUnit
 exclusively by the test projects). A codebase-wide convention starts here:
 **invalid state is unrepresentable** — invariants are pushed to the type shape where possible and
 to validated construction otherwise, per the new reference
-[Make Illegal States Unrepresentable](../reference/make-illegal-states-unrepresentable.md);
+[Make Illegal States Unrepresentable](../../../../docs/reference/make-illegal-states-unrepresentable.md);
 the term model below applies it three times (flatness, groundness, variable provenance). Because the solution lives at the
 **repo root** (resolved layout decision — root `PlanT.slnx` with `src/` and `tests/` beside it),
 this epic also updates the CI workflows, `.vscode/tasks.json`, and CLAUDE.md, which currently
@@ -181,7 +183,7 @@ How bindings are tracked (see also decision 6): `Substitution` wraps an
 ### Design decisions
 
 1. **Invalid state is unrepresentable** (per the
-   [reference](../reference/make-illegal-states-unrepresentable.md)) — the term model applies the
+   [reference](../../../../docs/reference/make-illegal-states-unrepresentable.md)) — the term model applies the
    tactic three times:
    - *Flatness by shape*: the epic asks that nested compounds be "rejected at construction with a
      clear error"; making `Fact` a non-`Term` makes the error a compile error instead.

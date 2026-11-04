@@ -1,32 +1,30 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  PlanT is a multi-language planning library: a lifted backward (regressive) A* planner over a
+  Prolog-style fact store. It is implemented once per language (dotnet/, rust/, typescript/)
+  against ONE language-agnostic design: docs/designs/planner.md. ADR-0001 is the foundation;
+  ADR-0004 records the multi-language repository decision.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  - Specs under openspec/specs/ describe language-agnostic behavior. Language-specific
+    capabilities (distribution, idiom) are named for their language.
+  - Strict layering in every implementation: the unification engine has no dependencies, the
+    fact store depends only on it, the planner depends on both.
+  - The shared scenario corpus (corpus/, FORMAT.md) is the behavioral acceptance bar every
+    language is judged against. Behavioral expectations belong there as data-driven tests.
+  - Architectural departures from ADR-0001 or planner.md (planning graph, STRIPS extensions,
+    multi-agent) require a new ADR before a change may propose them.
+  - Archived changes are immutable. Changed scope arrives as a new change whose specs use
+    MODIFIED requirements; never edit an archived change's body (typo/link fixes excepted).
+  - docs/reference/ is implementation-agnostic theory; never put implementation detail there.
+  - Expected failures are values, not exceptions; invariants live in type shape where possible.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - List the ADRs the change relies on, extends, or supersedes.
+    - State what is out of scope.
+  design:
+    - Use the language-agnostic vocabulary of docs/designs/planner.md; per-language idiom belongs in tasks.
+  tasks:
+    - Break work into feature slices; each task leaves the build, tests, and formatters green for every affected language.
+    - Name the corpus cases that pin new behavior.
