@@ -14,7 +14,7 @@ using Xunit;
 namespace PlanT.Tests.Planning;
 
 /// <summary>
-/// Epic 04 Task 4: the clobber check (docs/designs/04-regressive-planner-design.md decision 4;
+/// Epic 04 Task 4: the clobber check (openspec/changes/archive/2026-07-07-regressive-planner/design.md decision 4;
 /// docs/designs/planner.md's "The Clobber Check"). Each domain here is minimal and purpose-built
 /// to isolate one clobber scenario — deliberately separate from <see cref="FirewoodDomain"/>,
 /// which has no interference and so cannot exercise pruning at all.

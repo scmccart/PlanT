@@ -16,7 +16,7 @@ namespace PlanT.Storage.Files;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Atomicity (design decision 4, docs/designs/08-persistent-storage-design.md).</b> Every
+/// <b>Atomicity (design decision 4, openspec/changes/archive/2026-07-07-persistent-storage/design.md).</b> Every
 /// commit serializes the new state to <c>{path}.tmp</c>, forces it to disk
 /// (<see cref="System.IO.FileStream.Flush(bool)"/> with <c>flushToDisk: true</c>), then promotes
 /// it onto <c>{path}</c> with <see cref="System.IO.File.Move(string, string, bool)"/> using

@@ -254,7 +254,7 @@ impl PlanningSuccess {
     }
 }
 
-// --- internal search machinery (docs/designs/11-rust-port-design.md, "Internal search machinery") ---
+// --- internal search machinery (openspec/changes/archive/2026-08-03-rust-port/design.md, "Internal search machinery") ---
 
 // One node in the regressive A* search: the conditions not yet accounted for (`open`), the
 // conditions already resolved directly against the initial state (`protected`), the substitution
@@ -3643,7 +3643,7 @@ mod tests {
         }
     }
 
-    // The branch-review chain domain (docs/designs/16-…-design.md's "Amendment, 2026-09-23
+    // The branch-review chain domain (openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md's "Amendment, 2026-09-23
     // (branch review: duplicate nogoods)"; corpus/Soundness/nogood-chain-stays-bounded.json):
     // `S0` (no preconditions) adds `p2(a)` and `p0(b)`; `S2(?x)` needs `p0(?x)` and `p2(?z)`, adds
     // `p2(?z)`, and deletes `p0(?z)` and `p2(?x)`. Regressing `p2(c)` through `S2` binds `?z ↦ c`

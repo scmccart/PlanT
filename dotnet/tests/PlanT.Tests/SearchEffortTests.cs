@@ -12,7 +12,7 @@ using Xunit;
 namespace PlanT.Tests;
 
 /// <summary>
-/// Epic 09 Task 2's tier-1 regression net (docs/designs/09-benchmarking-and-performance-design.md
+/// Epic 09 Task 2's tier-1 regression net (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md
 /// design decision 2): for each pinned problem — the Epic 06 corpus domains plus one midpoint
 /// problem per Epic 09 scaling axis — asserts <see cref="PlanningDiagnostics.NodesExpanded"/> stays
 /// within the committed budget in <c>benchmarks/baselines/budgets.json</c>. The planner is

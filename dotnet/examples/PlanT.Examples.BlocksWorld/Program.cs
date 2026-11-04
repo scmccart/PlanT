@@ -79,7 +79,7 @@ var plan = planResult.Value.Plan;
 Console.WriteLine($"Plan: {plan}");
 Console.WriteLine($"Total cost: {plan.TotalCost.Value}");
 
-// Property-based per the corpus (docs/designs/06-scenario-test-corpus-design.md): several
+// Property-based per the corpus (openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md): several
 // differently-ordered 3-step plans solve this correctly, so length/cost plus a soundness check
 // is the right assertion here — not the exact step sequence.
 var failed = false;

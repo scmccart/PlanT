@@ -3,7 +3,7 @@
 //! agree under, and the comparison-and-message logic used to check them.
 //!
 //! Two pieces here have no production equivalent this test code can reuse, by design-doc
-//! instruction (`docs/designs/16-...md`, "The `nodesExpanded` expectation"):
+//! instruction (`openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md`, "The `nodesExpanded` expectation"):
 //!
 //! - the canonical fact order (`docs/designs/planner.md`, "The Canonical Condition Order") is
 //!   `src`-private (`compare_conditions` in `rust/crates/plant-planner/src/planner.rs`), so

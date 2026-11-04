@@ -11,7 +11,7 @@ using PlanT.Terms;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// Lever demonstration 2 (docs/designs/09-benchmarking-and-performance-design.md design
+/// Lever demonstration 2 (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md design
 /// decision 6): uniform vs. informative <see cref="ActionCost"/> values on a domain built to make
 /// the difference visible in <c>NodesExpanded</c>, not just in plan cost. A self-contained private
 /// domain (not <see cref="DomainGenerator"/> - see the plan's file-ownership note) with a single
@@ -40,7 +40,7 @@ namespace PlanT.Benchmarks;
 /// so they were never a real alternative) - only search effort differs, which is the point: an
 /// informative cost model doesn't change what the optimal plan is here, but it lets the planner
 /// find it without paying to rule out every dead end. Verified empirically via a scratch spike
-/// (docs/plans/09-benchmarking-and-performance-plan.md Task 5's Think in Code discipline) before
+/// (openspec/changes/archive/2026-07-07-benchmarking-and-performance/tasks.md Task 5's Think in Code discipline) before
 /// this domain shape was picked; see <c>docs/guide/performance.md</c> for the measured pair.
 /// </para>
 /// </remarks>

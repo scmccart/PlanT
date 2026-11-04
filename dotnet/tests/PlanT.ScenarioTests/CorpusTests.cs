@@ -9,14 +9,14 @@ namespace PlanT.ScenarioTests;
 /// The corpus's single acceptance theory: every file under <c>Corpus/**/*.json</c> (copied to the
 /// output directory as <c>Content</c>) becomes one test case, auto-discovered by
 /// <see cref="ScenarioFiles"/> — dropping a new file in the corpus adds a test, no runner change
-/// (docs/designs/06-scenario-test-corpus-design.md design decision 3).
+/// (openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md design decision 3).
 /// </summary>
 public class CorpusTests
 {
     private static readonly string CorpusRoot = Path.Combine(AppContext.BaseDirectory, "Corpus");
 
     /// <summary>
-    /// Every area the corpus's coverage plan calls for (docs/designs/06-scenario-test-corpus-design.md's
+    /// Every area the corpus's coverage plan calls for (openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md's
     /// Corpus Coverage Plan): Domains, Bindings, Soundness, Failures, Validation. Populated in full
     /// as of Epic 06 Task 5 — the meta-test now runs at the design's full strength.
     /// </summary>

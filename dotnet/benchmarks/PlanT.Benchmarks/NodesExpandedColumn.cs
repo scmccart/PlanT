@@ -11,7 +11,7 @@ namespace PlanT.Benchmarks;
 
 /// <summary>
 /// A BenchmarkDotNet <see cref="IColumn"/> surfacing <see cref="PlanningDiagnostics.NodesExpanded"/>
-/// beside every benchmark's time and allocation columns (docs/designs/09-benchmarking-and-performance-design.md
+/// beside every benchmark's time and allocation columns (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md
 /// design decision 4). Node counts are never measured inside a timed <c>[Benchmark]</c> method —
 /// each benchmark class plans its param set exactly once in <c>[GlobalSetup]</c>, outside the
 /// timed loop, and reports the result here via <see cref="Record"/>; the same call's success/failure

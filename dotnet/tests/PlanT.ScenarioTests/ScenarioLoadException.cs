@@ -4,7 +4,7 @@ namespace PlanT.ScenarioTests;
 /// Thrown by <see cref="ScenarioLoader"/> when a scenario file fails to parse or validate.
 /// Carries the offending path (or, from unit tests, a synthetic identifier) so a failing corpus
 /// test names exactly which file diverged — a malformed scenario is a failing test, never a
-/// skipped one (docs/designs/06-scenario-test-corpus-design.md design decision 4).
+/// skipped one (openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md design decision 4).
 /// </summary>
 internal sealed class ScenarioLoadException : Exception
 {

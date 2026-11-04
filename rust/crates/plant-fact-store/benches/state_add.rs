@@ -1,6 +1,6 @@
 //! Measures `State::add`, `State::from_facts`, and `State::apply` — the cases the
 //! fold-per-fact bucket-copy defect (Task 10) hurts, plus the common cases that must not
-//! regress. Measurement only — see `docs/designs/12-post-port-hardening-design.md`'s
+//! regress. Measurement only — see `openspec/changes/archive/2026-09-15-post-port-hardening/design.md`'s
 //! Non-Goals: no budgets, no regression gates, no baseline files.
 #![allow(missing_docs)] // criterion_group!/criterion_main! expand to undocumented items.
 

@@ -6,7 +6,7 @@ namespace PlanT.Storage.Tests;
 /// <summary>
 /// Instantiates <see cref="StateStoreContractTests"/> against <see cref="InMemoryStateStore"/> —
 /// the contract's executable specification (design decision 6,
-/// docs/designs/08-persistent-storage-design.md).
+/// openspec/changes/archive/2026-07-07-persistent-storage/design.md).
 /// </summary>
 public sealed class InMemoryStateStoreContractTests : StateStoreContractTests
 {

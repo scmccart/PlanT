@@ -8,7 +8,7 @@ using PlanT.Planning;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// The candidate-fanout scaling axis (docs/designs/09-benchmarking-and-performance-design.md's
+/// The candidate-fanout scaling axis (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md's
 /// matrix): branching factor from interchangeable resolve candidates, and the value of candidate
 /// ordering (<see cref="DomainGenerator.CandidateFanout"/>'s cost gradient).
 /// </summary>

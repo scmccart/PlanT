@@ -90,7 +90,7 @@ jobs:
         id: compare
         continue-on-error: true
         run: |
-          # Same code path as the local drills (docs/designs/09-benchmarking-and-performance-design.md
+          # Same code path as the local drills (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md
           # Testing Approach -> Infrastructure verification): no comparison logic lives in this YAML.
           # If benchmarks/baselines/benchmark-baseline.json does not exist yet (the very first run,
           # before a baseline is bootstrapped from a hosted-runner artifact), the script prints
@@ -109,7 +109,7 @@ jobs:
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           gh issue create \
             --title "Benchmark regression detected - run ${{ github.run_id }}" \
-            --body "$(printf 'The tier-2 benchmark run detected a regression exceeding the documented thresholds (>50%% slower time or >30%% more allocation on any benchmark - docs/designs/09-benchmarking-and-performance-design.md design decision 3).\n\nOffending benchmarks:\n%s\n\nRun: %s\n\nSee the run summary for the full comparison table. If the regression is expected (a legitimate performance trade-off), refresh %s from this run'\''s artifact in the PR that explains why.' "$OFFENDERS" "$RUN_URL" "${{ env.BASELINE_PATH }}")"
+            --body "$(printf 'The tier-2 benchmark run detected a regression exceeding the documented thresholds (>50%% slower time or >30%% more allocation on any benchmark - openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md design decision 3).\n\nOffending benchmarks:\n%s\n\nRun: %s\n\nSee the run summary for the full comparison table. If the regression is expected (a legitimate performance trade-off), refresh %s from this run'\''s artifact in the PR that explains why.' "$OFFENDERS" "$RUN_URL" "${{ env.BASELINE_PATH }}")"
 
       - name: Fail job on regression
         if: steps.compare.outcome == 'failure'

@@ -18,7 +18,7 @@ namespace PlanT.Storage;
 /// this store last committed. Because <see cref="State"/> is already an immutable value,
 /// observing a consistent snapshot while a write is in flight costs one reference read — there is
 /// nothing to lock and nothing to await on the read path (design decision 1,
-/// docs/designs/08-persistent-storage-design.md).
+/// openspec/changes/archive/2026-07-07-persistent-storage/design.md).
 /// </para>
 /// <para>
 /// <b>Writes are async from the start.</b> <see cref="ApplyAsync"/> and <see cref="ReplaceAsync"/>

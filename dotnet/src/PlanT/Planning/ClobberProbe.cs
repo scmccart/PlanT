@@ -2,7 +2,7 @@ namespace PlanT.Planning;
 
 /// <summary>
 /// The outcome of probing one delete effect against one needed condition under a substitution
-/// (ADR-0009; docs/designs/16-complete-clobber-check-disequality-constraints-design.md's "New
+/// (ADR-0009; openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md's "New
 /// Types"). The same probe answers both of the constraint rules: rule 1 (recording — called with
 /// the branch's own θ over a candidate regress instance's delete list) and rule 2 (checking —
 /// called with a child's θ against an existing <see cref="Nogood"/>'s two facts). The underlying

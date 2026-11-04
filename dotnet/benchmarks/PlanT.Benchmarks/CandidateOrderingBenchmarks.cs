@@ -9,7 +9,7 @@ using PlanT.Terms;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// Lever demonstration 1 (docs/designs/09-benchmarking-and-performance-design.md design
+/// Lever demonstration 1 (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md design
 /// decision 6, docs/guide/tutorials/03-candidate-ordering.md): default resolve-candidate
 /// enumeration vs. a nearest-first <see cref="PlannerOptions.CandidateOrdering"/> comparer, on
 /// <see cref="DomainGenerator.CandidateFanout"/>'s fan-out domain (50 interchangeable candidates,

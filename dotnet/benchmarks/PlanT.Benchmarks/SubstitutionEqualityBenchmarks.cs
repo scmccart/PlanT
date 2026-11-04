@@ -6,7 +6,7 @@ using PlanT.Unification;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// Epic 13 (docs/designs/13-cross-language-equality-and-rendering-parity-design.md, "Testing
+/// Epic 13 (openspec/changes/archive/2026-09-17-cross-language-equality-and-rendering-parity/design.md, "Testing
 /// Approach -&gt; .NET benchmark"): the cost of <see cref="Substitution.Equals(Substitution?)"/>
 /// and <see cref="Substitution.GetHashCode"/> over two independently built binding chains
 /// <c>?v0 -&gt; ?v1 -&gt; ... -&gt; ?v(n-1) -&gt; tail</c> of <see cref="ChainLength"/> frames. The

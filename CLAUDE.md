@@ -6,36 +6,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 PlanT is a multi-language planning library: a **lifted backward (regressive) A\* planner over a Prolog-style fact store**, combining STRIPS representation, Prolog-style unification/storage, and GOAP-style cost-driven search. The unifying idea is **one engine** — the unification machinery the fact store needs is also the planner's inner loop — implemented once per language against a single, language-agnostic design. See [ADR-0001](docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md), and the authoritative [planner design](docs/designs/planner.md).
 
-One repository hosts every implementation. `dotnet/` is the complete implementation (epics 01–09); `rust/` is a complete port covering epics 01–06 scope (unification, fact store, operator schemas and goals, the regressive planner, plan values, and full scenario-corpus conformance); `typescript/` is a complete port (epic 17) of the shared design's current scope, including full scenario-corpus conformance. All three read the same design contract and scenario corpus at the repo root — see "Repository Layout" below.
+One repository hosts every implementation. `dotnet/` is the complete implementation; `rust/` is a complete port (unification, fact store, operator schemas and goals, the regressive planner, plan values, and full scenario-corpus conformance); `typescript/` is a complete port of the shared design's current scope, including full scenario-corpus conformance. All three read the same design contract and scenario corpus at the repo root — see "Repository Layout" below.
 
-The repo is in a **docs-first restart**: the documentation is the contract.
+The repo is **spec-driven**: the OpenSpec specs and the planner design are the contract.
 
-## Design and Plan Before Code — Non-Negotiable
+## Spec Before Code — Non-Negotiable
 
-Never start implementing an epic (or any non-trivial feature) without an approved design and an implementation plan. The workflow is skill-driven:
+Work is tracked with [OpenSpec](https://github.com/Fission-AI/OpenSpec) under `openspec/`. Never start implementing a non-trivial change without an approved proposal, specs, design, and tasks. The flow is skill-driven (`/opsx:*` commands):
 
-1. **define-epic** — new scope becomes an epic file in `docs/epics/` (and an entry in its README index).
-2. **design-epic** — produces the epic's technical design document; iterate until the user marks it **Status: Approved** with no open questions.
-3. **plan-epic** — turns an *approved* design into an implementation plan of feature-slice tasks (it refuses without an approved design).
-4. Only then implement, task by task, against the plan. When the epic lands, implement-epic marks the epic, design, and plan **Status: Implemented**.
+1. **`/opsx:explore`** (optional) — think through the idea before committing to it.
+2. **`/opsx:propose`** (or `/opsx:ff`) — creates `openspec/changes/<name>/` with `proposal.md` (why, what changes, capabilities, impact), `specs/<capability>/spec.md` deltas (ADDED / MODIFIED / REMOVED requirements, each with WHEN/THEN scenarios), `design.md`, and `tasks.md`. Iterate until the user approves the artifacts.
+3. **`/opsx:apply`** — implement `tasks.md` task by task, checking items off. Each task leaves the build, tests, and formatters green for every affected language.
+4. **`/opsx:verify`** — check the implementation against the change's artifacts.
+5. **`/opsx:archive`** — merges the spec deltas into `openspec/specs/` and moves the change to `openspec/changes/archive/<date>-<name>/`.
 
-Epic, design, and plan documents share one lifecycle: `Draft` → `Approved` → `Implemented` → `Superseded by […]`. **Implemented documents are immutable** — never edit their bodies (typo/link fixes excepted). Changes to implemented scope arrive as a new superseding epic: define-epic records a `Supersedes` link on the new epic (and design-epic/plan-epic mirror it), and when the superseding epic lands, implement-epic writes the `Superseded by` back-links onto the old documents. All nine current epics are Implemented and frozen.
+`openspec/specs/` is the living, language-agnostic behavioral contract. **Archived changes are immutable** — never edit their bodies (typo/link fixes excepted). Changed scope arrives as a new change whose specs use `MODIFIED Requirements` (restating the full requirement, including every scenario). `openspec/config.yaml` holds project context and per-artifact rules. The 18 former epics (01–18) are archived changes; each proposal notes its former epic number (`Formerly Epic NN`), and later changes refer to earlier ones by slug.
 
-For smaller changes that don't warrant the full skill flow, still write the design intent down (or use plan mode) and get agreement before editing code. Architectural departures from ADR-0001 or the planner design (planning graph, disequality constraints, STRIPS extensions like conditional effects or numeric fluents, multi-agent) are **deferred by decision** and require a new ADR — do not slip them in.
+For smaller changes that don't warrant a full change, still write the design intent down (or use plan mode) and get agreement before editing code. Architectural departures from ADR-0001 or the planner design (planning graph, STRIPS extensions like conditional effects or numeric fluents, multi-agent) are **deferred by decision** and require a new ADR — do not slip them in.
 
 ## Think in Code
 
 Reason about planner behavior by executing, not by speculating in prose:
 
 - Encode any claim about algorithm behavior (unification edge cases, clobber-check pruning, heuristic ordering) as a runnable test or scratch program and run it. The unification reference's "silent wrong answer" failure modes exist precisely because prose reasoning misses them.
-- The scenario test corpus (epic 06) is the acceptance mechanism: behavioral expectations belong there as data-driven failing tests, not as documentation footnotes.
+- The scenario test corpus (the `scenario-corpus` capability) is the acceptance mechanism: behavioral expectations belong there as data-driven failing tests, not as documentation footnotes.
 - When exploring a design question, prefer a small executable spike over an abstract argument; record the conclusion in the relevant design doc.
 
 ## Documentation Map
 
 - `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision.
 - `docs/designs/planner.md` — authoritative design, language-agnostic: term model (facts are **flat** — no nested compounds, so no occurs check), immutable fact-set states (`result = (state − deletes) ∪ adds`), regressive A\* over goal sets (resolve vs. regress moves, clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate. Every port implements this same design.
-- `docs/epics/` — the scope contract, ordered by dependency. Epics 01–05 (unification → fact store → operator schemas → planner → plan values) are the .NET core and must land in order; 06–09 build on them; 10 reinstates multi-language scope and bootstraps the Rust/TypeScript skeletons. Epic 11 carried out the Rust port; epic 17 carried out the TypeScript port.
+- `openspec/specs/` — the living behavioral contract, one folder per capability (`unification`, `fact-store`, `operator-schemas`, `regressive-planning`, `plan-values`, `scenario-corpus`, `persistent-storage`, `benchmarking`, `dotnet-distribution`, `rust-implementation`, `typescript-implementation`, `repository-layout`, `release-automation`).
+- `openspec/changes/` — in-flight changes; `openspec/changes/archive/` — completed changes (the former epics, each with its proposal, design, tasks, and spec deltas, in dependency order: unification → fact store → operator schemas → planner → plan values form the core; the rest build on them).
 - `docs/reference/` — **implementation-agnostic theory** (GOAP, STRIPS, unification, FCIS, ROP, make-illegal-states-unrepresentable). Never add implementation detail here; that belongs in design docs.
 - `corpus/` — the shared, data-driven scenario corpus (`FORMAT.md` + JSON cases). Every language's test suite runs it; it is the single behavioral truth ports are judged against.
 

@@ -8,7 +8,7 @@ using PlanT.Planning;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// The fact-count scaling axis (docs/designs/09-benchmarking-and-performance-design.md's matrix):
+/// The fact-count scaling axis (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md's matrix):
 /// resolve cost should track the matched functor/arity bucket's size, not the store's total size.
 /// </summary>
 [MemoryDiagnoser]

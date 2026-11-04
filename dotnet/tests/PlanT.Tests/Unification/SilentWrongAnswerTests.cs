@@ -8,7 +8,7 @@ namespace PlanT.Tests.Unification;
 /// <summary>
 /// One named test per silent-wrong-answer failure mode from
 /// docs/reference/unification.md#practical-considerations, cross-referenced against the design's
-/// failure-mode table (docs/designs/01-unification-engine-design.md, "Testing Approach"). This is
+/// failure-mode table (openspec/changes/archive/2026-07-07-unification-engine/design.md, "Testing Approach"). This is
 /// the epic's explicit acceptance criterion (Epic 01, Task 7): a single, self-contained place that
 /// names every mode, even where an equivalent scenario already exists elsewhere in the suite (the
 /// pre-existing test is cross-referenced in each case below).

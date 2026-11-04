@@ -11,7 +11,7 @@ using PlanT.Terms;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// Lever demonstration 3 (docs/designs/09-benchmarking-and-performance-design.md design
+/// Lever demonstration 3 (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md design
 /// decision 6, docs/guide/tutorials/04-performance-controls.md): unbounded vs. budgeted failure
 /// latency on a genuinely unsolvable goal. Both variants are EXPECTED to fail - that is the thing
 /// being measured, so this class inverts the suite's usual loud-failure convention (see

@@ -20,7 +20,7 @@ goal. [`docs/designs/planner.md`](../designs/planner.md) named this behavior "so
 conservative" and listed disequality constraints, under the planner design's Deferred list, as the
 complete alternative. [ADR-0008](0008-step-reuse-in-regression.md) decision 8 recorded the loss —
 pinned as `corpus/Soundness/clobber-prune-survives-step-reuse.json` — and assigned it to this ADR
-and [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md).
+and [Epic 16](../../openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/proposal.md).
 
 In the multi-argument case the condition for a genuine clobber is not a single disequality: a delete
 `on(?x, ?y)` probed against a protected `on(a, b)` forbids the conjunction `?x = a ∧ ?y = b`, i.e.
@@ -37,7 +37,7 @@ selection reach combined with that conservatism:
 Rust planner (about 60 lines in `planner.rs`, not committed) measured both claims directly, per the
 repository's think-in-code rule, and the results are load-bearing for this decision — see "What the
 spike measured" in
-[the Epic 16 design](../designs/16-complete-clobber-check-disequality-constraints-design.md) for the
+[the Epic 16 design](../../openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md) for the
 full figures quoted below.
 
 ## Decision
@@ -336,7 +336,7 @@ question rather than keep chasing it by inference, nogoods now live in a `HashMa
 per-call `Search` state, keyed by each node's sequence number, rather than as a field on `SearchNode`
 itself. `SearchNode` is back to its exact pre-epic field list and size — the open list's
 `BinaryHeap<SearchNode>` now moves precisely the bytes it moved before this epic, on every workload,
-constraint-recording or not. `docs/designs/16-complete-clobber-check-disequality-constraints-design.md`
+constraint-recording or not. `openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md`
 records this as an amendment under "Modified Types": rules 1–6, push order, and every corpus pin and
 fuzz floor are unchanged — this is a representation change, not a behavior change, exactly as
 `054f85b` was.

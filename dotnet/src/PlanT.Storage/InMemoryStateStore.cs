@@ -11,7 +11,7 @@ namespace PlanT.Storage;
 /// store for hosts that need the contract's semantics (atomic batches, single-writer
 /// serialization, non-blocking snapshot reads) without persistence. Also the contract's
 /// executable specification (design decision 6,
-/// docs/designs/08-persistent-storage-design.md) — the shared contract test suite
+/// openspec/changes/archive/2026-07-07-persistent-storage/design.md) — the shared contract test suite
 /// (<c>StateStoreContractTests</c>) runs against this store first, and again, unmodified, against
 /// every durable backend.
 /// </summary>

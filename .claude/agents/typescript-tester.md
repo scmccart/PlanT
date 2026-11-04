@@ -12,7 +12,7 @@ fact store. Your output is executable evidence, not assurances.
 The TypeScript port implements the **same design** as the C# implementation, so the strongest test
 you can write is usually a conformance test, not a fresh one:
 
-- `corpus/**/*.json` is the acceptance corpus (epic 06) and is **language-agnostic data**. Read
+- `corpus/**/*.json` is the acceptance corpus (the `scenario-corpus` capability) and is **language-agnostic data**. Read
   `corpus/FORMAT.md` for the schema. The TypeScript port should load and pass the same corpus; a
   scenario that passes in C# and fails in TypeScript is a parity bug, and that is exactly the
   signal worth having.
