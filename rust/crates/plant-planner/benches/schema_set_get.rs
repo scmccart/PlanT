@@ -1,5 +1,5 @@
 //! Measures `SchemaSet::get`, the planner's hot-path schema lookup, over a realistically-sized
-//! `SchemaSet`. Measurement only — see `docs/designs/12-post-port-hardening-design.md`'s
+//! `SchemaSet`. Measurement only — see `openspec/changes/archive/2026-09-15-post-port-hardening/design.md`'s
 //! Non-Goals: no budgets, no regression gates, no baseline files.
 #![allow(missing_docs)] // criterion_group!/criterion_main! expand to undocumented items.
 

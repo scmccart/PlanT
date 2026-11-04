@@ -7,7 +7,7 @@
 //!   the case most likely to regress from an `eq` that now allocates two `HashMap`s per
 //!   comparison.
 //!
-//! Measurement only — see `docs/designs/12-post-port-hardening-design.md`'s Non-Goals: no
+//! Measurement only — see `openspec/changes/archive/2026-09-15-post-port-hardening/design.md`'s Non-Goals: no
 //! budgets, no regression gates, no baseline files.
 #![allow(missing_docs)] // criterion_group!/criterion_main! expand to undocumented items.
 

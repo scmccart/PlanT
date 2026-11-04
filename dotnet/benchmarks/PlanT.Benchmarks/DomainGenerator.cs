@@ -60,7 +60,7 @@ public sealed record CandidateFanoutDomain(
 /// <see cref="State"/>/schema/goal content, which the generator smoke tests
 /// (<c>tests/PlanT.Tests/DomainGeneratorTests.cs</c>) depend on directly. Generators live in this
 /// benchmarks project only; the Epic 06 scenario corpus stays literal, hand-authored data and does
-/// not depend on them (design decision 5, docs/designs/09-benchmarking-and-performance-design.md).
+/// not depend on them (design decision 5, openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md).
 /// </summary>
 /// <remarks>
 /// <para>

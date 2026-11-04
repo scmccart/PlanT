@@ -11,8 +11,8 @@ using PlanT.Terms;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// Epic 14 Task 1's multi-condition-goal workload (docs/plans/14-regression-completeness-step-reuse-plan.md,
-/// docs/designs/14-regression-completeness-step-reuse-design.md): every other benchmark class in
+/// Epic 14 Task 1's multi-condition-goal workload (openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/tasks.md,
+/// openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/design.md): every other benchmark class in
 /// this suite plans toward a single-condition goal, so none of them exercises discharge
 /// enumeration or the tied-condition selection scan the epic's regress-move change adds. This
 /// class plans the design's own woodcutter domain (<c>GetAxe</c> cost 2, <c>ChopLog(?tree)</c>

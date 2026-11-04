@@ -9,7 +9,7 @@
 // Usage:
 //   dotnet run benchmarks/compare-baselines.cs -- <current-report.json> <baseline.json> [offenders-output.txt]
 //
-// Contract (docs/designs/09-benchmarking-and-performance-design.md, design decision 3):
+// Contract (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md, design decision 3):
 //   regression = current mean time > 1.5x baseline mean time, OR
 //                current allocated bytes > 1.3x baseline allocated bytes.
 // Benchmarks present on only one side are reported informationally and never count as a breach.

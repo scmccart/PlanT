@@ -1,4 +1,4 @@
-//! Property test for the epic's headline no-panic promise (`docs/designs/12-post-port-hardening-design.md`,
+//! Property test for the epic's headline no-panic promise (`openspec/changes/archive/2026-09-15-post-port-hardening/design.md`,
 //! "The `unreachable!`/`throw` sites are removed, not merely bypassed: after this epic the
 //! extraction path has no panic or throw on any caller-constructible input, asserted by a 'no
 //! panics on caller input' property test over the planner"). The property checked is narrower

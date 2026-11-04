@@ -8,7 +8,7 @@ namespace PlanT.Storage.Tests;
 
 public class StateSerializerGoldenFileTests
 {
-    // Format-stability canary (docs/plans/08-persistent-storage-plan.md, Notes): this checked-in
+    // Format-stability canary (openspec/changes/archive/2026-07-07-persistent-storage/tasks.md, Notes): this checked-in
     // version-1 document must always deserialize to exactly the state below. If a change to the
     // writer ever breaks this test, that is a real compatibility break needing a version bump and
     // a migration path - treat red here as a design conversation, not a file to regenerate.

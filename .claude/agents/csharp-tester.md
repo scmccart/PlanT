@@ -12,7 +12,7 @@ store. Your output is executable evidence, not assurances.
 | Project | Purpose |
 |---|---|
 | `dotnet/tests/PlanT.Tests` | Unit tests (xUnit v3). References the benchmarks project and the scenario corpus. |
-| `dotnet/tests/PlanT.ScenarioTests` | The **acceptance mechanism** (epic 06): a data-driven corpus of JSON scenarios plus `ScenarioLoader`, `TermParser`, `ExpectationChecker`, linked from the root `corpus/`. |
+| `dotnet/tests/PlanT.ScenarioTests` | The **acceptance mechanism** (the `scenario-corpus` capability): a data-driven corpus of JSON scenarios plus `ScenarioLoader`, `TermParser`, `ExpectationChecker`, linked from the root `corpus/`. |
 | `dotnet/tests/PlanT.ArchitectureTests` | ArchUnitNET layering rules — the machine-checked form of ADR-0001. |
 | `dotnet/tests/PlanT.Storage.Tests` | Storage port and file-system adapter. |
 | `dotnet/benchmarks/` | BenchmarkDotNet suites; `dotnet/benchmarks/baselines/budgets.json` holds the perf budgets. |

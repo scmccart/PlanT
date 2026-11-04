@@ -25,7 +25,7 @@ against both implementations (2026-09-15) established the facts:
   `PartialEq` resolves every bound variable through its chain and compares the terminals.
 
 Neither port was wrong against the written design, because the design never chose. The
-[unification engine design](../designs/01-unification-engine-design.md) lists `Substitution` in
+[unification engine design](../../openspec/changes/archive/2026-07-07-unification-engine/design.md) lists `Substitution` in
 its Key Types table as "Bindings `Variable ↦ Term` with walk/apply; structural equality" and says
 nothing more; "structural equality" admits both the literal-entry reading .NET took and the
 resolved reading Rust took. The same design's decision 6 does guarantee the property that makes

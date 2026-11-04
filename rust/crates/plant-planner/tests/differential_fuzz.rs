@@ -1,5 +1,5 @@
 //! Differential fuzz of the planner against a brute-force forward search, for Epic 16 (the
-//! complete clobber check, `docs/designs/16-complete-clobber-check-disequality-constraints-design.md`,
+//! complete clobber check, `openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md`,
 //! "Testing Approach → Differential fuzz"; see also
 //! `docs/adr/0009-complete-clobber-check-through-nogoods.md` for the recorded figures).
 //!

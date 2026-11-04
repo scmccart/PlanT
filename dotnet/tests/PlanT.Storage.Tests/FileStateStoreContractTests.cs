@@ -10,7 +10,7 @@ namespace PlanT.Storage.Tests;
 /// Instantiates <see cref="StateStoreContractTests"/> against <see cref="FileStateStore"/> — the
 /// shared contract suite runs unmodified against the durable file-system adapter, exactly as it
 /// does against <c>InMemoryStateStore</c> (design decision 6,
-/// docs/designs/08-persistent-storage-design.md). Each test instance gets its own temporary
+/// openspec/changes/archive/2026-07-07-persistent-storage/design.md). Each test instance gets its own temporary
 /// directory, removed afterward via <see cref="IAsyncLifetime"/>.
 /// </summary>
 public sealed class FileStateStoreContractTests : StateStoreContractTests, IAsyncLifetime

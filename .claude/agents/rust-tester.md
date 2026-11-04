@@ -12,7 +12,7 @@ store. Your output is executable evidence, not assurances.
 The Rust port implements the **same design** as the C# implementation, so the strongest test you
 can write is usually a conformance test, not a fresh one:
 
-- `corpus/**/*.json` is the acceptance corpus (epic 06) and is
+- `corpus/**/*.json` is the acceptance corpus (the `scenario-corpus` capability) and is
   **language-agnostic data**. Read `corpus/FORMAT.md` for the schema. The Rust
   port should load and pass the same corpus; a scenario that passes in C# and fails in Rust is a
   parity bug, and that is exactly the signal worth having.

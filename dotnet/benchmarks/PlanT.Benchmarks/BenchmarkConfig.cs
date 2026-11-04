@@ -7,7 +7,7 @@ namespace PlanT.Benchmarks;
 
 /// <summary>
 /// The one config every benchmark class in this suite shares, so a single run produces the one
-/// machine-readable artifact the design calls for (docs/designs/09-benchmarking-and-performance-design.md
+/// machine-readable artifact the design calls for (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md
 /// design decision 4: "one artifact carries all three metrics per problem").
 /// </summary>
 public static class BenchmarkConfig

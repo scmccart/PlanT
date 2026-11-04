@@ -10,7 +10,7 @@ namespace PlanT.Storage;
 
 /// <summary>
 /// Pure, total <see cref="State"/> &#8646; JSON conversion — the documented interchange format
-/// (design decision 2 in <c>docs/designs/08-persistent-storage-design.md</c>): a
+/// (design decision 2 in <c>openspec/changes/archive/2026-07-07-persistent-storage/design.md</c>): a
 /// <c>format</c>/<c>version</c> header as the migration seam, and facts with explicit
 /// single-letter typed-argument tags (<c>s</c> string, <c>i</c> long, <c>f</c> double, <c>b</c>
 /// bool) so every constant round-trips exactly — a corpus string like <c>count(3)</c> cannot

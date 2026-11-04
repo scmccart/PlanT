@@ -5,7 +5,7 @@ search cost scales along PlanT's four axes, a frame-budget rule of thumb for GOA
 what the three levers a host controls (candidate ordering, cost functions, planner bounds) actually
 buy, and how the repository catches a performance regression before it ships. Every number below
 names the benchmark and the run that produced it — see
-[`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md)
+[`openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md`](../../openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md)
 for the full design, including why nodes expanded (not wall-clock) is the primary regression
 signal.
 
@@ -92,7 +92,7 @@ and time grow with plan length, roughly linearly at these sizes — no blow-up t
 A 60 fps game loop has roughly **16 ms** per frame for everything, planning included. As a concrete
 reference point, `GameScenarioBenchmarks.Plan` — the survival-agent GOAP scenario (~40 schemas,
 ~300 facts, gather/craft/eat/shelter chains with genuine cost trade-offs; see
-[`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md#the-scaling-axis-matrix))
+[`openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md`](../../openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md#the-scaling-axis-matrix))
 — plans in:
 
 - **3.03 ms** on the hosted CI baseline (run 28894999606), `NodesExpanded = 164`.
@@ -140,7 +140,7 @@ interchangeable candidates, ordering cannot reduce search effort. The measured t
 is comparer overhead (a dictionary lookup per comparison), not search cost. This matches what
 Tutorial 03 already teaches: the value of `CandidateOrdering` for an interchangeable-candidate
 domain is **predictability** (which of several equally-valid plans you get, deterministically),
-not raw speed. `docs/designs/09-benchmarking-and-performance-design.md`'s remarks on
+not raw speed. `openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md`'s remarks on
 `CandidateFanoutDomain` explain the mechanism in full. For a domain where the "wrong" candidate
 actually leads to a dead end, ordering *does* move `NodesExpanded` — see the cost-function lever
 below, which demonstrates exactly that shape.
@@ -192,7 +192,7 @@ retry with a relaxed goal) than pay to fully confirm a goal is unreachable. Tuto
 "raise the budget or simplify the domain," never "this goal is impossible" — only
 `SearchExhausted` with no length-bound pruning means that.
 
-[Epic 14](../epics/14-regression-completeness-step-reuse.md) re-checked this table's
+[Epic 14](../../openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/proposal.md) re-checked this table's
 `NodesExpanded` column against the current planner, since that epic changed exactly the kind of
 search behavior (condition selection, step reuse) that could move it: both figures, 211 and 20,
 are unchanged.
@@ -249,7 +249,7 @@ scenario holds at or below the figures the epic's Verification Gates commit to; 
 | `Domains/blocks-world-sussman` | 17 | 730 | ~42.9x |
 
 Both figures are re-measured here against the current Rust planner (not copied from any design
-doc). `survival-agent` lands exactly on the numbers `docs/designs/14-regression-completeness-step-reuse-design.md`
+doc). `survival-agent` lands exactly on the numbers `openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/design.md`
 recorded from its own spike, unchanged since — its clobber structure is deliberately collision-free
 (see the corpus scenario's own description), so [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md)'s
 complete clobber check has nothing to constrain there. `blocks-world-sussman`'s figures moved from
@@ -337,13 +337,13 @@ commit the new `benchmark-baseline.json` in the PR that explains the legitimate 
 - [Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) and
   [Tutorial 04: Performance Controls](tutorials/04-performance-controls.md) — the two levers'
   public API, with worked examples.
-- [`docs/designs/09-benchmarking-and-performance-design.md`](../designs/09-benchmarking-and-performance-design.md) —
+- [`openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md`](../../openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md) —
   the full design behind every number on this page, including the scaling-axis matrix and the
   regression-policy design decisions.
 - [`docs/adr/0001-lifted-backward-search-over-prolog-style-fact-store.md`](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) —
   the architecture choice (weaker heuristic, in exchange for simplicity) the plan-length curve
   measures the cost of.
 - [`docs/adr/0008-step-reuse-in-regression.md`](../adr/0008-step-reuse-in-regression.md) and
-  [`docs/designs/14-regression-completeness-step-reuse-design.md`](../designs/14-regression-completeness-step-reuse-design.md) —
+  [`openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/design.md`](../../openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/design.md) —
   the discharge and consumer-first selection rules the fourth lever and `BranchOverTiedConditions`
   measure the cost of.

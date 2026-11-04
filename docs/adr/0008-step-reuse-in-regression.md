@@ -39,7 +39,7 @@ The existing design acknowledged the first property only indirectly — a heuris
 Changing how a regress transforms a search node is an algorithm change, which under
 [ADR-0004](0004-multi-language-implementations-in-one-repository.md) must be decided once for every
 implementation rather than per port. The design work is
-[Epic 14's design](../designs/14-regression-completeness-step-reuse-design.md); every claim below
+[Epic 14's design](../../openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/design.md); every claim below
 was measured by running the rules against the Rust implementation rather than argued in prose, per
 the repository's think-in-code rule.
 
@@ -143,7 +143,7 @@ state, and the corpus runner checks exactly that for every `plan` expectation it
 **8. Conservative-prune losses are knowingly left in place.** A delete effect that is merely
 *unifiable* with a needed condition still prunes the branch, so a solvable goal can still return
 `SearchExhausted` — the woodcutter goal `[hasFirewood, mature(tree7)]` does, although chopping any
-other tree achieves it. [Epic 16](../epics/16-complete-clobber-check-disequality-constraints.md)
+other tree achieves it. [Epic 16](../../openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/proposal.md)
 owns that loss and the disequality constraints that would lift it; [`docs/designs/planner.md`](../designs/planner.md)'s
 Deferred list keeps the entry, now pointing at that epic.
 
@@ -211,7 +211,7 @@ including the `branchOverTiedConditions` option in the corpus format.
 **Amendment, 2026-09-23 (decision 3's closing sentence, half right).** Decision 3 says of the
 woodcutter goal `[hasFirewood, felled(tree7), hasAxe]` — whose two surviving conditions tie at
 consumer score 1 and destroy score 0 — that "that case's blocker is conservative clobber pruning
-rather than selection, and Epic 16 owns it." [Epic 16's design](../designs/16-complete-clobber-check-disequality-constraints-design.md)
+rather than selection, and Epic 16 owns it." [Epic 16's design](../../openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/design.md)
 measured this and found it half right. With the complete clobber check
 ([ADR-0009](0009-complete-clobber-check-through-nogoods.md)) and default options, the goal now
 succeeds in all six goal orders (10 nodes each), returning the five-step, cost-13 plan

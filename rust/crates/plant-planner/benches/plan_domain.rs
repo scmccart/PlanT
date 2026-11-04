@@ -1,7 +1,7 @@
 //! Measures an ordinary, successful `plan` call end to end over the planner design's woodcutter
 //! domain (GetAxe/ChopLog/MakeFirewood), once as the worked trace and once widened to 20 trees so
 //! every candidate lookup fans out further. Measurement only — see
-//! `docs/designs/12-post-port-hardening-design.md`'s Non-Goals: no budgets, no regression gates,
+//! `openspec/changes/archive/2026-09-15-post-port-hardening/design.md`'s Non-Goals: no budgets, no regression gates,
 //! no baseline files.
 #![allow(missing_docs)] // criterion_group!/criterion_main! expand to undocumented items.
 

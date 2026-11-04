@@ -3,7 +3,7 @@
 //!
 //! Walks every scenario file under the shared root-level `corpus/`, loads it via
 //! [`corpus::validate::load_scenario_file`] (Task 15), and checks its `expect`ation by mirroring
-//! `dotnet/tests/PlanT.ScenarioTests/ExpectationChecker.cs` (`docs/designs/11-rust-port-design.md`,
+//! `dotnet/tests/PlanT.ScenarioTests/ExpectationChecker.cs` (`openspec/changes/archive/2026-08-03-rust-port/design.md`,
 //! "Use Case: Corpus conformance run"). Any load failure is itself a failed trial — never a
 //! skip — and every check failure names the case and the specific mismatch.
 
@@ -24,7 +24,7 @@ use plant_planner::{
 use plant_unification::GroundFact;
 
 /// The areas the corpus's coverage plan calls for
-/// (`docs/designs/06-scenario-test-corpus-design.md`'s Corpus Coverage Plan) — mirrors
+/// (`openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md`'s Corpus Coverage Plan) — mirrors
 /// `dotnet/tests/PlanT.ScenarioTests/CorpusTests.cs`'s `RequiredAreas`.
 const REQUIRED_AREAS: &[&str] = &["Bindings", "Domains", "Failures", "Soundness", "Validation"];
 

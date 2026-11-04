@@ -22,7 +22,7 @@ public abstract record ActionCost
     /// </summary>
     /// <remarks>
     /// For a <see cref="ComputedCost"/>, the planner calls this twice per step, under the two-phase
-    /// scheme (docs/designs/04-regressive-planner-design.md decision 7): once at regress time, when
+    /// scheme (openspec/changes/archive/2026-07-07-regressive-planner/design.md decision 7): once at regress time, when
     /// <paramref name="bindings"/> may still leave some of the operator's variables unbound (a host
     /// function should return a lower-bound estimate in that case, for the best search ordering) —
     /// that value drives the search's <c>g</c> — and once more at solution extraction, with every

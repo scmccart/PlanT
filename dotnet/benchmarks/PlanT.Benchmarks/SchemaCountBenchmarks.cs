@@ -8,7 +8,7 @@ using PlanT.Planning;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// The schema-count scaling axis (docs/designs/09-benchmarking-and-performance-design.md's
+/// The schema-count scaling axis (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md's
 /// matrix): regress-move fanout - every schema's add effects are probed per open condition.
 /// </summary>
 [MemoryDiagnoser]

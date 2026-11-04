@@ -13,7 +13,7 @@ namespace PlanT.Storage.Tests;
 /// The shared behavioral contract every <see cref="IStateStore"/> implementation must satisfy —
 /// run here against <see cref="InMemoryStateStore"/> (see <see cref="InMemoryStateStoreContractTests"/>,
 /// the contract's executable specification per design decision 6 in
-/// docs/designs/08-persistent-storage-design.md) and, unmodified, against every durable backend
+/// openspec/changes/archive/2026-07-07-persistent-storage/design.md) and, unmodified, against every durable backend
 /// (Epic 08 Task 3's file-system adapter). A concrete subclass supplies only
 /// <see cref="CreateStoreAsync"/>; every test method here is identical across stores. In the
 /// spirit of <c>PlanT.Tests.States.StateConcurrencyTests</c>, the concurrency tests are

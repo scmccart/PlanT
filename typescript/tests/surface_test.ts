@@ -1,4 +1,4 @@
-// Public-surface audit for epic 17 (docs/designs/17-typescript-port-design.md, "Key Types and
+// Public-surface audit for epic 17 (openspec/changes/archive/2026-10-24-typescript-port/design.md, "Key Types and
 // Interfaces"): the three namespaces export exactly the design's runtime values, and every public
 // class freezes its instances. Types and interfaces have no runtime presence, so only values are
 // listed; the type-only exports (Result, Term, CandidateOrdering, ...) are checked by `tsc` (`npm run check`).

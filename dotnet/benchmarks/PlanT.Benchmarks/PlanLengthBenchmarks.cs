@@ -8,7 +8,7 @@ using PlanT.Planning;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// The plan-length scaling axis (docs/designs/09-benchmarking-and-performance-design.md's
+/// The plan-length scaling axis (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md's
 /// matrix): where the lifted backward heuristic's weakness (ADR-0001's accepted risk) starts to
 /// cost search effort as plans lengthen.
 /// </summary>

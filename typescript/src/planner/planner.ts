@@ -145,7 +145,7 @@ export class PlanningFailure {
 /** The result of a planning call; switch on `kind` (or on `failureKind` within a failure). */
 export type PlanningOutcome = PlanningSuccess | PlanningFailure;
 
-// --- internal search machinery (docs/designs/17-typescript-port-design.md) ---
+// --- internal search machinery (openspec/changes/archive/2026-10-24-typescript-port/design.md) ---
 
 /**
  * A pending constraint recorded by a clobber probe (ADR-0009): `deleted` and `needed` were found

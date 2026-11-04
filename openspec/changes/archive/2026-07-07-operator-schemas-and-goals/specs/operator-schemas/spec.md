@@ -1,0 +1,70 @@
+# Spec Delta
+
+## Purpose
+Lifted STRIPS operator schemas with eager registration-time validation, non-negative action costs, and conjunctive goal expressions with satisfaction checking.
+
+## ADDED Requirements
+
+### Requirement: Operator schemas are defined in STRIPS form
+The system SHALL let a user define an operator schema with a name, parameters, preconditions, an add list, and a delete list, where preconditions and effects may share variables, and SHALL let a collection of schemas be registered once and reused across planning calls.
+
+#### Scenario: Define a schema
+- **WHEN** `ChopLog(?tree)` is defined with precondition `mature(?tree)`
+- **THEN** the schema is constructed with its parameters, preconditions, and effect lists
+
+#### Scenario: Shared variables
+- **WHEN** a precondition and an effect use the same variable
+- **THEN** the object bound by the precondition flows into the effect
+
+#### Scenario: Register once, reuse
+- **WHEN** a schema collection is registered
+- **THEN** it can be supplied to many planning calls without re-registration
+
+### Requirement: Malformed schemas are rejected at registration
+The system SHALL reject a schema whose add or delete list uses a variable appearing in no parameter or precondition, SHALL report errors naming the schema, the offending symbol, and a likely fix, and SHALL guarantee a collection that passes registration is safe to instantiate during search.
+
+#### Scenario: Unbound effect variable
+- **WHEN** an effect list uses a variable found in no parameter or precondition
+- **THEN** registration fails with an error naming the schema and the variable and suggesting a fix
+
+#### Scenario: Nested terms unrepresentable
+- **WHEN** a schema would contain a nested non-flat term
+- **THEN** it cannot be constructed, by the term model
+
+#### Scenario: All findings reported
+- **WHEN** a schema collection has several validation problems
+- **THEN** one failure result reports every finding
+
+### Requirement: Action costs are non-negative
+A schema SHALL carry a static cost or a cost function of the candidate bindings and current facts, SHALL default to a documented cost when none is given, and SHALL reject negative, NaN, or infinite costs.
+
+#### Scenario: Static cost
+- **WHEN** a schema is given a static cost
+- **THEN** evaluating it returns that cost
+
+#### Scenario: Computed cost
+- **WHEN** a schema is given a cost function
+- **THEN** it receives the exact bindings and state supplied at evaluation
+
+#### Scenario: Negative cost rejected
+- **WHEN** a negative cost is constructed, statically or inside a cost function
+- **THEN** it is rejected with a clear error
+
+#### Scenario: Default cost
+- **WHEN** a schema is defined with no explicit cost
+- **THEN** it has the documented default cost
+
+### Requirement: Goals are conjunctions read existentially
+The system SHALL express a goal as one or more facts with existentially read variables, and SHALL report whether a state satisfies it together with the satisfying bindings.
+
+#### Scenario: Satisfied goal
+- **WHEN** a goal `log(?any) ∧ at(agent, camp)` is checked against a state containing both
+- **THEN** it is satisfied and the bindings for `?any` are returned
+
+#### Scenario: Shared variables must agree
+- **WHEN** `log(?x) ∧ felled(?x)` is checked against a state with only `log(oak3)` and `felled(birch7)`
+- **THEN** the goal is not satisfied
+
+#### Scenario: Unsatisfied goal
+- **WHEN** no solution exists
+- **THEN** satisfaction yields no bindings

@@ -1,0 +1,236 @@
+# regressive-planning Specification
+
+## Purpose
+Lifted backward A* plan search over the fact store, with step reuse, a clobber check that prunes only must-equal clobbers and records disequality constraints otherwise, pluggable search guidance, and bounded planning that fails with diagnostics rather than exceptions.
+
+## Requirements
+
+### Requirement: The planner returns a plan or a failure result
+The system SHALL accept an initial state, registered schemas, a goal, and options, and SHALL return either a plan or a failure result, never throwing or panicking for expected failures.
+
+#### Scenario: Plan found
+- **WHEN** the planner is called on a solvable problem
+- **THEN** it returns a plan with diagnostics
+
+#### Scenario: Goal already satisfied
+- **WHEN** the initial state already satisfies the goal
+- **THEN** the planner returns an empty plan with cost zero and reports zero nodes expanded
+
+#### Scenario: Ungrounded plan step is a failure value
+- **WHEN** the only solution requires an `Explore(?to)` step whose parameter is bound by no precondition (schema `Explore(?to)` with precondition `hasMap` and add `visited(?to)`, facts `[hasMap]`, goal `visited(?somewhere)`)
+- **THEN** planning fails with an ungrounded-plan-step failure naming schema `Explore` and parameter `?to`, rather than panicking or throwing
+
+#### Scenario: Unground solution does not hide a groundable plan
+- **WHEN** a cheaper solution node is unground and a costlier solution is groundable (`Explore(?x)` cost 1 and `VisitKnown(?x)` cost 5 with precondition `known(?x)`, facts `[hasMap, known(a)]`, goal `visited(?s)`)
+- **THEN** the planner skips the unground node and returns `[VisitKnown(a)]` with total cost 5
+
+### Requirement: Plans are ground, ordered, and sound
+A returned plan SHALL be a sequence of fully ground operator instances in execution order, with object choices recorded in the steps, and executing it step by step from the initial state SHALL reach a state satisfying the goal.
+
+#### Scenario: Bindings recorded in steps
+- **WHEN** several objects could satisfy a precondition
+- **THEN** the planner commits to one declaratively and the plan records it, e.g. `ChopLog(oak3)`
+
+#### Scenario: Plan is executable
+- **WHEN** the returned plan is stepped through from the initial state
+- **THEN** every step's preconditions hold and the goal holds at the end
+
+### Requirement: Lower-cost plans are preferred
+The planner SHALL prefer lower-cost plans, returning a near-optimal plan under its documented heuristic, and the design SHALL state that the default heuristic is not admissible, because one operator instance may discharge several open conditions under step reuse and because a condition count is not a cost, so returned plans are near-optimal rather than provably optimal.
+
+#### Scenario: Cheaper operator wins
+- **WHEN** two operators achieve the same condition at different costs
+- **THEN** the cheaper one is chosen
+
+#### Scenario: The caveat names step reuse as its reason
+- **WHEN** a reader reads the admissibility caveat in the design's heuristic section
+- **THEN** it states that step reuse lets one instance discharge several conditions, rather than leaving the reason implied
+
+### Requirement: The clobber check keeps plans sound under interference
+The planner SHALL NOT extend a plan with an action whose delete effects must destroy a condition the plan still depends on, and SHALL prune a branch only when a delete effect and a protected or open condition must denote the same fact under the branch's constraints; where they merely could, the planner SHALL keep the branch and record a constraint.
+
+#### Scenario: Interfering action pruned
+- **WHEN** a candidate action's delete effect must denote the same fact as a protected or open condition under the branch's constraints
+- **THEN** that branch is pruned
+
+#### Scenario: A genuine clobber still prunes
+- **WHEN** the planner runs on the woodcutter domain with only `mature(tree0)` and the goal `[hasFirewood, mature(tree0)]`
+- **THEN** it returns `SearchExhausted`, because a second chop must delete the protected `mature(tree0)`
+
+#### Scenario: Probe bindings do not leak
+- **WHEN** the clobber check unifies a delete effect against a condition
+- **THEN** the probe substitution is discarded and never merged into the search state, and recording a constraint commits no bindings
+
+#### Scenario: Soundness preserved
+- **WHEN** any plan is returned under the complete check
+- **THEN** simulating it from the initial state reaches the goal
+
+### Requirement: Search guidance is documented and pluggable
+The default heuristic and condition-selection strategy SHALL be documented, and a host SHALL be able to substitute its own heuristic and candidate ordering without modifying the planner.
+
+#### Scenario: Host heuristic
+- **WHEN** a host supplies its own heuristic
+- **THEN** it changes expansion order but not soundness
+
+#### Scenario: Host candidate ordering
+- **WHEN** a host supplies a candidate ordering preferring `birch7`
+- **THEN** the returned plan commits to that binding
+
+### Requirement: Planning is bounded with graceful failures
+The planner SHALL honor caps on maximum iterations, wall-clock timeout, and maximum plan length, and SHALL report an exceeded bound as a failure value naming the bound, distinct from an exhausted search.
+
+#### Scenario: Iteration cap
+- **WHEN** the iteration cap is reached before a plan is found
+- **THEN** the planner returns a failure naming that bound, not an exception
+
+#### Scenario: Search exhausted
+- **WHEN** no plan exists within bounds
+- **THEN** the failure is reported as exhausted, distinct from any tripped bound
+
+#### Scenario: Cancellation
+- **WHEN** the host's cancellation signal is triggered
+- **THEN** the planner returns a cancelled failure rather than throwing
+
+### Requirement: Failures carry diagnostics
+A failure result SHALL carry nodes expanded, elapsed time, and the deepest goal set reached.
+
+#### Scenario: Diagnosing a failure
+- **WHEN** planning fails
+- **THEN** the diagnostics let the host tell an unsolvable goal from an under-budgeted one
+
+### Requirement: Concurrent planning does not interfere
+Multiple planner invocations SHALL run concurrently without shared mutable state.
+
+#### Scenario: Parallel planning
+- **WHEN** many planning calls run in parallel over shared states and schema sets
+- **THEN** each returns the same correct plan as a sequential call
+
+### Requirement: A regress discharges every condition the instance achieves
+A regress move SHALL remove from the child's open set every open condition that the chosen operator instance's add list unifies with under the child's substitution, in addition to the selected condition, and a reused step SHALL appear once in the plan and be charged once in its cost.
+
+#### Scenario: One chop serves two goal conditions
+- **WHEN** the planner runs with default options on the woodcutter domain with the goal `[hasFirewood, felled(tree7)]`
+- **THEN** it returns `GetAxe, ChopLog(tree7), MakeFirewood(tree7)` at total cost 7 rather than `SearchExhausted`
+
+#### Scenario: A reused step is charged once
+- **WHEN** the planner returns a plan for the goal `[felled(tree1), felled(tree2)]` in the woodcutter domain
+- **THEN** the plan contains one `GetAxe` step, has three steps in total, and costs 10
+
+#### Scenario: One action instance achieves two ground goal conditions
+- **WHEN** the planner runs on a problem whose only valid plan uses one action instance for the fully ground goal `[log(tree7), felled(tree7)]`
+- **THEN** it returns that plan
+
+### Requirement: A discharge that introduces bindings is a branch, not a commitment
+Where discharging an open condition would add bindings to the substitution, the planner SHALL also retain a branch in which that condition is not discharged; where discharging adds no bindings, the planner SHALL discharge it without branching.
+
+#### Scenario: A forced binding does not destroy the only plan
+- **WHEN** the state holds `ready(b)` and `q(a)`, the schema `Make(?y)` has precondition `ready(?y)` and adds `p(?y)` and `q(?y)`, and the goal is `[p(?x), q(a)]`
+- **THEN** the planner returns the plan `Make(b)`
+
+### Requirement: A delete effect does not clobber a condition the same instance adds
+The clobber check SHALL probe an instance's delete list only against `(open − selected − discharged) ∪ protected`, under the substitution that results from every discharge, so that an instance which re-adds what it deletes is not pruned.
+
+#### Scenario: An instance that re-adds what it deletes is not pruned
+- **WHEN** the state is empty, the sole schema `Refresh(?x)` has no preconditions, adds `p(?x)` and `q(?x)` and deletes `p(?x)`, and the goal is `[q(a), p(a)]`
+- **THEN** the planner returns the single-step plan `Refresh(a)` at total cost 1
+
+### Requirement: Condition selection does not depend on goal order
+Condition selection SHALL be a function of the open conditions, the initial state, and the registered schemas only, never of the order conditions are written in, so that permuting a goal's conditions changes neither the returned plan nor its total cost.
+
+#### Scenario: A reversed goal returns the same plan
+- **WHEN** the woodcutter goal is written `[felled(tree7), hasFirewood]` instead of `[hasFirewood, felled(tree7)]`
+- **THEN** the returned plan and total cost are the same
+
+### Requirement: Among tied conditions the consumer is regressed first
+Where several open conditions tie for the fewest candidates, the planner SHALL prefer one whose achievers' preconditions share a functor and arity with another tied condition's achievers' add effects, breaking remaining ties by a canonical structural condition order, and the design SHALL state that this rule is a heuristic with a stated reach.
+
+#### Scenario: The rule is a heuristic with a stated limit
+- **WHEN** the planner runs with default options on a domain where the reuse opportunity is two regressions deep, so no tied condition's achiever directly supplies another's precondition
+- **THEN** it returns `SearchExhausted`, and the design states this limit rather than claiming completeness
+
+### Requirement: Diagnostics do not leak goal order
+The planner SHALL report `closestGoalSet` in the canonical condition order, so that two permutations of the same goal produce identical diagnostics.
+
+#### Scenario: Two goal orders produce identical diagnostics
+- **WHEN** a goal whose search trips a bound and the same goal with its conditions permuted are each planned
+- **THEN** the two calls' `closestGoalSet` are element-for-element identical
+
+### Requirement: A host can branch over every tied condition
+The planner SHALL offer a per-call option that expands every condition tied for the fewest candidates instead of one, and the option SHALL be off by default.
+
+#### Scenario: The option recovers a plan the default rule misses
+- **WHEN** the planner runs with the tied-condition branching option set on the two-regressions-deep domain
+- **THEN** it returns `GetAxe, ChopLog(tree0), MakePlank(tree0), MakeFirewood(tree0)` at total cost 8
+
+### Requirement: The completeness boundary is stated
+The planner design and guide SHALL state the clobber check in terms of constraints rather than unifiability (where they are recorded, where they are checked, and how standardize-apart renames them) and SHALL state which solvable problems the planner can still miss, so the boundary is written down rather than implied; the design SHALL NOT list disequality constraints as deferred or describe the clobber check as conservative. Constraints are checked at resolve, regress, and step-reuse discharge.
+
+#### Scenario: Remaining boundary stated
+- **WHEN** a reader consults the design or guide for why a solvable goal returned `SearchExhausted`
+- **THEN** the text lists the remaining causes (unground solutions, tied-selection reach, and selection commitment), each naming a corpus example and whether `branchOverTiedConditions` helps, and does not blame clobber conservatism
+
+#### Scenario: The example is real and pinned
+- **WHEN** the corpus is searched for the 20-tree woodcutter goal `[hasFirewood, mature(tree7)]`
+- **THEN** it pins a recovered plan rather than `SearchExhausted`, so that goal lies inside the stated boundary, not among the problems the planner can miss
+
+#### Scenario: Selection loss resolved by the complete check
+- **WHEN** the planner runs on the `selection-loses-order-independent-plan` corpus scenario
+- **THEN** it returns the plan `S0(b), S3, S2` at cost 3
+
+### Requirement: A possible clobber constrains instead of pruning
+When a delete effect unifies with, but is not identical to, a protected or open condition under the branch's substitution, the planner SHALL keep the branch and SHALL record a constraint, the negation of the whole unifier, that forbids the two from ever becoming the same fact; a constraint SHALL be violated only when every binding in that unifier holds at once, and a multi-argument clobber SHALL NOT forbid a binding that deletes a different fact than the protected one.
+
+#### Scenario: Chopping another tree
+- **WHEN** the planner runs with an ample iteration budget on the woodcutter domain with 20 mature trees and the goal `[hasFirewood, mature(tree7)]`
+- **THEN** it returns a three-step plan of cost 7 that chops a tree other than `tree7`
+
+#### Scenario: A multi-argument clobber forbids only the same fact
+- **WHEN** the state holds `link(a, b)` and `link(a, c)`, the schema `Cut(?x, ?y)` deletes `link(?x, ?y)`, and the goal is `[done, link(a, b)]`
+- **THEN** the planner returns a plan with `Cut(a, c)`, which deletes a different fact than the protected `link(a, b)`
+
+#### Scenario: Constraints recorded as independent disequalities would over-prune
+- **WHEN** a delete `on(?x, ?y)` is probed against a protected `on(a, b)` and the only valid plan binds exactly one of the two arguments to the protected value
+- **THEN** the planner returns that plan, which independent per-argument disequalities `?x ≠ a` and `?y ≠ b` would have rejected
+
+### Requirement: Constraints bind every later move
+A constraint recorded on a branch SHALL constrain every later binding on that branch, whether it comes from resolving an open condition against the state, regressing through an operator, or discharging further open conditions through step reuse, and the planner SHALL NOT push a child whose substitution makes a constraint on its branch violated; a constraint whose terms are still variables when recorded SHALL take effect once those variables are bound.
+
+#### Scenario: Violated at resolve
+- **WHEN** a constraint `?x ≠ oak3` is recorded and resolving `taggable(?x)` against the sole fact `taggable(oak3)` would bind `?x` to `oak3`
+- **THEN** that resolve is rejected and the planner returns `SearchExhausted` rather than the unsound `AchieveDone(oak3)`
+
+#### Scenario: Violated at regress
+- **WHEN** `AchieveDone(?x)` needs `ready(?x)` and deletes `tag(?x)`, `Prep` adds `ready(oak3)`, the state holds `tag(oak3)`, and the goal is `[done, tag(oak3)]`
+- **THEN** the planner returns `SearchExhausted`
+
+### Requirement: Constraints are renamed with their branch and distinguish nodes
+Standardize-apart SHALL rename the variables in a constraint together with the variables of the branch that carries it, so a constraint never binds a fresh copy of a schema variable by accident, and two branches that agree on everything but their constraints SHALL be treated as distinct.
+
+#### Scenario: Constrained branch not discarded
+- **WHEN** two search nodes have the same open set, substitution, and plan but different constraints
+- **THEN** both are retained and the constrained node is not dropped in favor of the unconstrained one
+
+### Requirement: No constraint, no change
+For a problem in which no constraint is ever recorded, the planner SHALL expand the same nodes in the same order as without constraint support, and the planner SHALL specify the order in which search nodes receive sequence numbers so that ties on cost are decided identically in every implementation.
+
+#### Scenario: Worked trace unchanged
+- **WHEN** the planner runs on the worked-trace domain
+- **THEN** it returns `GetAxe, ChopLog(oak3), MakeFirewood(oak3)` with the nodes-expanded count its corpus case pins, which is the count a search without constraint support reports
+
+#### Scenario: Identical counts across implementations
+- **WHEN** any scenario carrying a nodes-expanded pin is run in every implementation
+- **THEN** each reports that count
+
+### Requirement: Ungrounded plan steps are failure values that do not end the search
+A solution node whose plan step cannot be fully grounded SHALL be reported as a failure value naming the schema and parameter that failed to ground, and SHALL NOT end the search: the planner SHALL return a groundable plan if the search finds one, and SHALL return the ungrounded-plan-step failure only on exhaustion after skipping at least one unground solution.
+
+#### Scenario: Unground solution skipped
+- **WHEN** a branch kept alive by a recorded constraint reaches a solution with an unbound step parameter and another branch yields a ground plan
+- **THEN** the planner returns the ground plan
+
+### Requirement: Returned plans are sound
+The clobber check SHALL NOT admit an unsound plan: every returned plan passes plan validation from the initial state, and no returned plan contains a step that deletes a condition a later step depends on.
+
+#### Scenario: Returned plan validates
+- **WHEN** any returned plan is validated against the initial state it was planned from
+- **THEN** validation reports it valid, and no step deletes a condition that a later step or the goal depends on

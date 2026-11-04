@@ -9,7 +9,7 @@ using PlanT.Terms;
 namespace PlanT.Benchmarks;
 
 /// <summary>
-/// The Epic 09 game scenario (docs/designs/09-benchmarking-and-performance-design.md): a
+/// The Epic 09 game scenario (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md): a
 /// ~40-schema, ~300-fact survival-agent domain with gather/craft/eat/shelter chains and genuine
 /// cost trade-offs (cheap-but-plain vs. expensive-but-better alternatives for shelter, water, and
 /// food). Consumable predicates are kept branch-exclusive across the four top-level branches

@@ -1,5 +1,5 @@
-//! Epic 14 Task 1's multi-condition-goal workload (`docs/plans/14-regression-completeness-step-reuse-plan.md`,
-//! `docs/designs/14-regression-completeness-step-reuse-design.md`): `plan_domain.rs`'s goal is a
+//! Epic 14 Task 1's multi-condition-goal workload (`openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/tasks.md`,
+//! `openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/design.md`): `plan_domain.rs`'s goal is a
 //! single condition (`[hasFirewood]`), so it cannot exercise discharge enumeration or the
 //! tied-condition selection scan the epic's regress-move and selection changes add. This bench
 //! plans the same woodcutter domain toward the design's own two-condition goal
