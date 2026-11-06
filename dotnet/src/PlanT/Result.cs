@@ -5,7 +5,7 @@ namespace PlanT;
 /// failure carrying a <typeparamref name="TError"/>, never both. This is the shape for
 /// expected-failure boundaries throughout the codebase — errors that are values, returned, never
 /// thrown (see docs/reference/railway-oriented-programming.md). The first consumer is
-/// <c>SchemaSet.Create</c> (Epic 03); later epics reuse it, or define their own domain-specific
+/// <c>SchemaSet.Create</c>; later APIs reuse it, or define their own domain-specific
 /// failure type, as their error shape warrants.
 /// </summary>
 /// <remarks>

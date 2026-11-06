@@ -11,7 +11,7 @@ namespace PlanT.Plans;
 /// schema parameter order, the ground preconditions/add/delete lists under the plan's final
 /// substitution, and the cost actually incurred by applying it. Construction validates only local
 /// *shape* — a non-empty name and non-null lists — mirroring <see cref="OperatorSchema"/>; the
-/// planner (Epic 04's search, landing in later tasks) is the only producer and is responsible
+/// planner is the only producer and is responsible
 /// for the semantic guarantee that every list here is ground.
 /// </summary>
 public sealed record PlanStep

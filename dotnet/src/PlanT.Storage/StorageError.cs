@@ -2,7 +2,7 @@ namespace PlanT.Storage;
 
 /// <summary>
 /// The kinds of expected failure <see cref="StateSerializer"/> and the storage backends (the
-/// <c>IStateStore</c> contract and its implementations, Epic 08 Tasks 2-3) can report. Failures
+/// <c>IStateStore</c> contract and its implementations) can report. Failures
 /// here are railway values, never exceptions (see
 /// docs/reference/railway-oriented-programming.md) — a persistence layer's environment troubles
 /// (corrupt files, IO errors) are expected outcomes a host handles, not bugs.
@@ -30,7 +30,7 @@ public enum StorageErrorKind
 
     /// <summary>
     /// An IO operation failed (permissions, disk full, a lock conflict). Produced by store
-    /// implementations (Epic 08 Tasks 2-3) at the IO call site; never produced by
+    /// implementations at the IO call site; never produced by
     /// <see cref="StateSerializer"/>, which performs no IO.
     /// </summary>
     IoFailure,
@@ -44,7 +44,7 @@ public enum StorageErrorKind
 /// <param name="Message">A human-readable message: what is wrong, then how to act.</param>
 /// <param name="InnerExceptionMessage">
 /// The message of the underlying exception this error wraps, if any. Populated only for
-/// <see cref="StorageErrorKind.IoFailure"/> results produced by store implementations (Epic 08
-/// Tasks 2-3); <see cref="StateSerializer"/> never sets it.
+/// <see cref="StorageErrorKind.IoFailure"/> results produced by store implementations;
+/// <see cref="StateSerializer"/> never sets it.
 /// </param>
 public sealed record StorageError(StorageErrorKind Kind, string Message, string? InnerExceptionMessage = null);

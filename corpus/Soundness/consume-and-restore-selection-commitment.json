@@ -1,0 +1,13 @@
+{
+  "name": "consume-and-restore-selection-commitment",
+  "description": "PINS COMPLETENESS BOUNDARY CLASS 3, SELECTION COMMITMENT, IN THE CONSUME-AND-RESTORE IDIOM (docs/designs/planner.md Completeness Boundary, class 3; docs/guide/concepts.md 'Selection commitment'). The state holds key. Use needs key, adds item and deletes key; Return adds key and needs nothing; Op2 needs item and key and adds done. The goal [done] is a single condition, so goal order is not even in play, and it is solvable: Use, Return, Op2 -- Use consumes the key, Return restores it before Op2 needs both. The planner never finds it. After Op2 is regressed the open set is {item, key}. Selection counts candidates per functor and arity, matching initial-state facts plus add effects: item has ONE candidate (Use) while key has TWO (the fact key and Return's add), so item is selected and Use becomes the step immediately before Op2. Use's delete of key is identical to the kept open condition key that Op2 still needs, so the complete clobber check correctly prunes the branch and the search exhausts. The sound plan needs key selected first, so that Return is placed after Use; the candidate counts are never tied, so no selection order tries it, and branchOverTiedConditions (which only expands conditions tied for the fewest candidates) cannot help either. searchExhausted here means 'this search found no plan', never 'no plan exists'. Ablation (confirmed in a scratch run): dropping Use's delete of key flips the domain to a plan, which confirms the diagnosis; adding a second achiever of item changes the counts so that they tie and likewise recovers it under branchOverTiedConditions.",
+  "facts": ["key"],
+  "schemas": [
+    { "name": "Use", "preconditions": ["key"], "add": ["item"], "delete": ["key"], "cost": 1 },
+    { "name": "Return", "add": ["key"], "cost": 1 },
+    { "name": "Op2", "preconditions": ["item", "key"], "add": ["done"], "cost": 1 }
+  ],
+  "goal": ["done"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 2 }
+}

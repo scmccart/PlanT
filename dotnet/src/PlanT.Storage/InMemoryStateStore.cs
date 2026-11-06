@@ -103,7 +103,7 @@ public sealed class InMemoryStateStore : IStateStore
     /// <see cref="ObjectDisposedException"/>. A no-op beyond that flag: this store holds no OS
     /// resources to release. <see cref="IAsyncDisposable"/> is still the right shape here — it is
     /// part of the <see cref="IStateStore"/> contract every implementation shares, including
-    /// durable backends (Epic 08 Task 3) that do hold resources such as open file handles and OS
+    /// durable backends (such as the file store) that do hold resources such as open file handles and OS
     /// locks.
     /// </summary>
     public ValueTask DisposeAsync()

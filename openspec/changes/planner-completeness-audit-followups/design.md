@@ -307,6 +307,13 @@ validates against the initial state. Unpatched: all six fail.
 The default-seed counts are the figures task 3.4 raises the floors to (current floors 521 and 526,
 so each rises by one). The debug run has the solution-node assertion active.
 
+### Hindsight correction (task 7.2)
+
+The audit's "F1 and F2 unfixed" note is superseded by the Hindsight document
+`correction-planner-clobber-check-and-step-reuse-completeness-defects-f1-and-f2-are-fixed`, which
+states both fixes, the corpus cases that pin them, the three moved pins, and the remaining
+completeness-boundary classes.
+
 ### Where the spike lives
 
 Scratch tree (a full copy of `rust/`, plus the shared `corpus/` and `fixtures/` beside it so the

@@ -70,7 +70,7 @@ public sealed record Plan
     /// Applies this plan's steps to <paramref name="from"/> in order, folding
     /// <c>state = state.Apply(step.DeleteList, step.AddList)</c> after checking each step's
     /// preconditions hold as ground membership in the current state (design decision 1: no
-    /// unification needed at simulate time — a plan's steps are ground by Epic 04's invariant).
+    /// unification needed at simulate time — a plan's steps are ground by the planner's invariant).
     /// Returns every state passed through, starting state first (<see cref="SimulationTrace"/>),
     /// or a <see cref="SimulationFailure"/> naming the first step whose preconditions did not
     /// hold, the missing facts, and the states reached before it. Never mutates
@@ -149,7 +149,7 @@ public sealed record Plan
     }
 
     // Shared by Simulate and Validate: checks step's preconditions against state as ground
-    // membership (no unification — a plan's steps are ground by Epic 04's invariant) and, if
+    // membership (no unification — a plan's steps are ground by the planner's invariant) and, if
     // satisfied, applies its effects. Returns false with the unsatisfied facts and state
     // unchanged otherwise. A private, Plan-internal helper — not a public seam.
     private static bool TryApplyStep(State state, PlanStep step, out State next, out ImmutableArray<GroundFact> missing)
@@ -171,7 +171,7 @@ public sealed record Plan
     /// <see cref="PlanStep.ToString"/>, e.g. <c>"GetAxe → ChopLog(oak3) → MakeFirewood(oak3)"</c>),
     /// or <c>"∅ (goal already satisfied)"</c> for an empty plan. Logging/debugging output only —
     /// deliberately not a stable machine format (design decision 5); nothing parses this back, and
-    /// the Epic 06 scenario corpus compares structured step data, never rendered strings.
+    /// the shared scenario corpus compares structured step data, never rendered strings.
     /// </summary>
     public override string ToString() => IsEmpty ? "∅ (goal already satisfied)" : string.Join(" → ", Steps);
 }

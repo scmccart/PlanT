@@ -5,6 +5,7 @@ import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isVariable, type Variable } from "../unification/term.ts";
 import { unifyFacts } from "../unification/unify.ts";
 import { Cost } from "./cost.ts";
+import { debugAssert } from "./debug_assert.ts";
 import type { Goal } from "./goal.ts";
 import { type HeapKeyed, SearchHeap } from "./heap.ts";
 import { PlannerOptions } from "./options.ts";
@@ -22,7 +23,8 @@ import type { SchemaSet } from "./schema_set.ts";
  * - `timeoutReached`: `timeoutMs` elapsed before a solution was found.
  * - `cancelled`: the host's `AbortSignal` was aborted before a solution was found.
  * - `ungroundPlanStep`: the search exhausted having reached only solution nodes whose steps could
- *   not be fully grounded (ADR-0005); `PlanningFailure.ungrounded` names the first.
+ *   not be fully grounded (ADR-0005); `PlanningFailure.ungrounded` names the first. Remedy: pass
+ *   a ground goal, or give the schema a precondition that binds the parameter against a state fact.
  */
 export type PlanningFailureKind =
   | "searchExhausted"
@@ -841,12 +843,13 @@ export function extractSolution(
   // Rule 4: a groundable solution carries no pending nogood. Every deleted fact is a step's
   // (now proven ground) delete fact and every needed fact was resolved or discharged to a ground
   // one, so a survivor means rule 2 let a violating child through: a defect, never a failure value.
-  // TypeScript has no debug builds, so this is an unconditional, O(1) invariant check.
-  if (node.nogoods.length > 0) {
-    throw new Error(
-      `Planner bug: a groundable solution carries ${node.nogoods.length} pending nogood(s)`,
-    );
-  }
+  // This is a debug/test-time defect check, matching the debug-only assertions in the .NET and Rust
+  // ports: it is a no-op unless PLANT_DEBUG_ASSERTIONS=1 (set by `npm run test`), so `plan` never
+  // throws for a consumer.
+  debugAssert(
+    node.nogoods.length === 0,
+    () => `Planner bug: a groundable solution carries ${node.nogoods.length} pending nogood(s)`,
+  );
   return ok(Plan.create(steps, goal, total));
 }
 

@@ -13,7 +13,7 @@ namespace PlanT.Operators;
 /// cross-schema invariants (bindable effect variables, unique name/arity signatures, no unused
 /// parameters) with no further definition checks needed at plan time. A bare
 /// <see cref="OperatorSchema"/> is unvalidated authoring data; consumers that need the invariants
-/// (the planner, Epic 04) accept only a <see cref="SchemaSet"/>.
+/// (the planner) accept only a <see cref="SchemaSet"/>.
 /// </summary>
 public sealed class SchemaSet
 {

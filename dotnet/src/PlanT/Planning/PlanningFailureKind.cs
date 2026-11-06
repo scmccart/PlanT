@@ -56,6 +56,9 @@ public enum PlanningFailureKind
     /// </summary>
     /// <remarks>
     /// Per ADR-0005, this is a residual, caller-reachable outcome of the search — not a defect.
+    /// <b>Remedy:</b> pass a ground goal, or give the schema a precondition that binds the
+    /// parameter against a state fact.
+    /// <para/>
     /// <c>SchemaSet.Create</c>'s bindable-parameter rule (also ADR-0005) rejects the class of
     /// schema that can *never* ground, but it cannot see the goal a schema is eventually planned
     /// against: a schema that is well-formed under that rule can still resolve a goal condition

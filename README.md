@@ -91,7 +91,12 @@ var schemas = SchemaSet.Create([
 
 var goal = Goal.Of(new Fact("hasAxe"));
 
-var result = Planner.Plan(state, schemas.Value, goal);
+// The default iteration cap counts nodes, not time, so set a timeout as well.
+var result = Planner.Plan(
+    state,
+    schemas.Value,
+    goal,
+    new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
 
 if (result.IsSuccess)
 {

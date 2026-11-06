@@ -1,0 +1,14 @@
+{
+  "name": "fetch-and-return-selection-commitment",
+  "description": "PINS COMPLETENESS BOUNDARY CLASS 3, SELECTION COMMITMENT, IN THE MOST COMMON GOAP SHAPE (docs/designs/planner.md Completeness Boundary, class 3; docs/guide/concepts.md 'Selection commitment'). The agent stands at the yard and path(yard, shop), path(shop, home) are facts. Walk(?x, ?y) needs at(?x) and path(?x, ?y), adds at(?y) and deletes at(?x); PickUp needs at(shop) and adds has(item). The goal [has(item), at(home)] is solvable -- Walk(yard, shop), PickUp, Walk(shop, home) -- and the planner never finds it. Selection counts candidates per functor and arity, matching initial-state facts plus add effects: has/1 has ONE candidate (PickUp's add) while at/1 has TWO (the fact at(yard) and Walk's add), so has(item) is selected first and PickUp becomes the LAST step of the plan. The goal's other condition at(home) must then hold BEFORE PickUp, alongside PickUp's precondition at(shop): a Walk that achieves at(home) deletes at(?x), which must not equal the kept open at(shop), and the only fact supporting path(?x, home) binds ?x to shop, making that delete identical to the kept condition, so the complete clobber check prunes it; the alternative is a longer and longer chain of Walks that never ends. The sound plan achieves at(home) LAST, which needs at(home) selected first, and no tie ever puts it first, so branchOverTiedConditions (set here) and goal order do not change the outcome. maxPlanLength 3 bounds the search so it fails fast with searchExhausted after the measured node count; without the bound the lifted Walk chain keeps regressing (the closest goal set shows chains of at(??x) and path(??x, ??y)) and the search runs to the default 20,000-node iteration cap, so the failure arrives as iterationLimitReached. Either way it means 'this search found no plan', never 'no plan exists'. Ablation (confirmed in a scratch run): removing PickUp's precondition at(shop) leaves nothing for the Walk's delete to clash with, and the same options return the plan Walk(yard, shop), Walk(shop, home), PickUp -- so selection commitment against that precondition, not the domain, loses the plan. Adding a second achiever of has(item) with the same precondition, together with branchOverTiedConditions, also recovers the valid plan, because the achiever count then ties.",
+  "facts": ["at(yard)", "path(yard, shop)", "path(shop, home)"],
+  "schemas": [
+    { "name": "Walk", "parameters": ["?x", "?y"],
+      "preconditions": ["at(?x)", "path(?x, ?y)"],
+      "add": ["at(?y)"], "delete": ["at(?x)"], "cost": 1 },
+    { "name": "PickUp", "preconditions": ["at(shop)"], "add": ["has(item)"], "cost": 1 }
+  ],
+  "goal": ["has(item)", "at(home)"],
+  "options": { "maxPlanLength": 3, "branchOverTiedConditions": true },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 59 }
+}

@@ -22,14 +22,16 @@ namespace PlanT.Planning;
 /// locking (design decision 1).
 /// </summary>
 /// <remarks>
-/// This slice of the search (Epic 04 Tasks 3–5) implements the happy path, the clobber check, and
-/// every bound: the goal-already-satisfied fast path, the resolve/regress moves,
-/// fewest-candidates-first condition selection, solution extraction under the two-phase cost
-/// scheme, pruning regress branches whose delete effects would destroy a condition the plan still
-/// depends on, and the per-expansion checkpoint — <see cref="PlannerOptions.MaxIterations"/>,
-/// <see cref="PlannerOptions.Timeout"/>, <see cref="PlannerOptions.MaxPlanLength"/> (as branch
-/// pruning), and cooperative cancellation — each exiting as a distinct
-/// <see cref="PlanningFailureKind"/> carrying full diagnostics.
+/// The search implements the goal-already-satisfied fast path and the resolve/regress moves.
+/// A regress discharges every open or protected condition the chosen step achieves (step reuse).
+/// Condition selection is fewest-candidates-first with consumer-first and destroyers-first
+/// tie-breaks, widened by <see cref="PlannerOptions.BranchOverTiedConditions"/>. The complete
+/// clobber check prunes a branch only when a delete must equal a needed condition, and otherwise
+/// records a nogood constraint. Solutions are extracted under the two-phase cost scheme, and every
+/// bound — <see cref="PlannerOptions.MaxIterations"/>, <see cref="PlannerOptions.Timeout"/>,
+/// <see cref="PlannerOptions.MaxPlanLength"/> (as branch pruning), and cooperative cancellation —
+/// exits as a distinct <see cref="PlanningFailureKind"/> carrying full diagnostics. The search is
+/// not complete; see the "Completeness Boundary" in docs/designs/planner.md.
 /// </remarks>
 public static class Planner
 {

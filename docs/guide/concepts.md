@@ -116,6 +116,8 @@ length-bound pruning, there are three remaining causes, all explained in full in
 - **Unground solutions.** The only plan the search finds leaves a parameter unbound, and the
   planner does not choose a constant for it — it skips that solution and keeps looking for a
   groundable one. `branchOverTiedConditions` does not help: this is not a selection problem.
+  The remedy is to pass a ground goal, or to give the schema a precondition that binds the
+  parameter against a state fact.
   You'll see `UngroundPlanStep` rather than `SearchExhausted` if no groundable plan exists at all
   ([`corpus/Failures/unground-plan-step.json`](../../corpus/Failures/unground-plan-step.json)), or a
   costlier but ground plan if one does
@@ -138,17 +140,46 @@ length-bound pruning, there are three remaining causes, all explained in full in
   ([`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json),
   [`-branching`](../../corpus/Domains/woodcutter-three-condition-branching.json)). Prefer trying it
   per call on a goal that exhausted, not as a default.
-- **Selection commitment.** Selecting a condition makes its achiever the *last* step of the plan.
-  If the condition with the fewest candidates has an achiever that deletes another goal condition,
-  that delete is forced to equal the goal condition, so the clobber check correctly prunes the only
-  route through it — and the plan that achieves the other condition last, which would have been
-  sound, is never generated. `branchOverTiedConditions` does not help here, because the conditions
-  were never tied on candidate count in the first place; only removing the achiever that made one
-  condition uniquely cheapest would. This case predates the clobber check's fix — it was previously
-  masked because the conservative check exhausted the same goal for the wrong reason
-  ([`corpus/Soundness/selection-commitment-boundary.json`](../../corpus/Soundness/selection-commitment-boundary.json)).
+- **Selection commitment.** See the next section.
 
-**Unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
+### Selection commitment
+
+Selecting a condition makes its achiever the *last* step of the plan. The planner selects the
+condition with the fewest candidates, counted per predicate and arity as matching facts plus
+schemas that add it. If that achiever deletes another condition the plan still needs, the clobber
+check correctly prunes the only route through it, and the plan that achieves the other condition
+last, which would have been sound, is never generated. The two most common GOAP idioms hit this:
+
+- **Fetch-and-return.** Walk from the yard to a shop, pick something up, walk home: goal
+  `[has(item), at(home)]`, with `PickUp` needing `at(shop)` and `Walk` deleting the place it leaves.
+  `has(item)` has one candidate and `at(...)` has two, so `PickUp` is forced last and `at(home)`
+  can then only be achieved by a `Walk` that deletes the `at(shop)` `PickUp` needs. The valid plan
+  `Walk(yard, shop), PickUp, Walk(shop, home)` is never reached. Because the lifted `Walk` chain
+  can regress without bound, the default options run to the 20,000-node iteration cap and report
+  `IterationLimitReached`; with `maxPlanLength: 3` the same domain reports `SearchExhausted`
+  ([`corpus/Domains/fetch-and-return-selection-commitment.json`](../../corpus/Domains/fetch-and-return-selection-commitment.json)).
+- **Consume-and-restore.** `Use` consumes `key` and adds `item`, `Return` restores `key`, and
+  `Op2` needs both `item` and `key`: goal `[done]`. `item` has one candidate and `key` has two, so
+  `Use` is placed immediately before `Op2`, and its delete of `key` is identical to the `key` that
+  `Op2` still needs. The valid plan `Use, Return, Op2` is never reached
+  ([`corpus/Soundness/consume-and-restore-selection-commitment.json`](../../corpus/Soundness/consume-and-restore-selection-commitment.json)).
+  The smallest case is
+  [`corpus/Soundness/selection-commitment-boundary.json`](../../corpus/Soundness/selection-commitment-boundary.json).
+
+`branchOverTiedConditions` only helps tied-selection misses. It does not help here, because the
+conditions were never tied on candidate count. Three workarounds, in the order to try them:
+
+1. **Plan the sub-goals in sequence and replan from the resulting state**: plan `has(item)`, apply
+   the plan, then plan `at(home)`. This is the loop a GOAP host already runs.
+2. **Drop a delete the model does not need**, for example `Use` need not delete `key` if nothing
+   relies on its absence.
+3. **Add a second achiever** of the condition that is being forced last. It changes the candidate
+   counts, and with them the selection order.
+
+For `SearchExhausted` and `IterationLimitReached` alike, the result means "this search found no
+plan", never "the goal is unreachable".
+
+**The second gotcha: unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
 trees, for instance), the store's default candidate enumeration does not promise a stable order
 across runs. If your domain has more than one equally-valid branch and you need deterministic
 output — for tests, for reproducible traces, for a UI — supply `PlannerOptions.CandidateOrdering`

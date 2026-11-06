@@ -182,15 +182,15 @@ finite space exhaust) against a tight budget (`MaxIterations = 20`):
 
 Unbounded search on this domain takes **~10.6x longer** and allocates **~10.4x more** than the
 budgeted variant, because it must visit every dead end at every stage before it can report
-`SearchExhausted` — proof of absence, as
-[Tutorial 04: Performance Controls](tutorials/04-performance-controls.md) explains, is the
-strongest failure signal PlanT gives, but it costs proportionally to the size of the space it had
-to rule out. A tight `MaxIterations` (or `MaxPlanLength`) trades that proof away for a fast
-`IterationLimitReached` — the right choice whenever a host would rather fail fast and move on (or
-retry with a relaxed goal) than pay to fully confirm a goal is unreachable. Tutorial 04's
-"unsolvable vs. under-budgeted" distinction is exactly the caveat: `IterationLimitReached` means
-"raise the budget or simplify the domain," never "this goal is impossible" — only
-`SearchExhausted` with no length-bound pruning means that.
+`SearchExhausted`. That result means no plan was found by this search, as
+[Tutorial 04: Performance Controls](tutorials/04-performance-controls.md) explains, and it costs
+proportionally to the size of the space the search had to cover. A tight `MaxIterations` (or
+`MaxPlanLength`) trades that full sweep away for a fast `IterationLimitReached`, the right choice
+whenever a host would rather fail fast and move on (or retry with a relaxed goal). Tutorial 04's
+"unsolvable vs. under-budgeted" distinction is the caveat: `IterationLimitReached` means "raise
+the budget or simplify the domain," never "this goal is impossible", and `SearchExhausted` does
+not prove impossibility either (see the boundary section in
+[Concepts](concepts.md#two-practical-gotchas)).
 
 [Epic 14](../../openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/proposal.md) re-checked this table's
 `NodesExpanded` column against the current planner, since that epic changed exactly the kind of
