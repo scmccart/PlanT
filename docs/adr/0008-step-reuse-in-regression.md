@@ -79,7 +79,7 @@ and, for a condition `c′` and an add effect `e′` of that same instance with
   to a binding-introducing discharge of the same `c′` through a different add effect, and a planner
   that stopped at the first free match would lose plans: because the clobber check probes the
   substitution as it stands (decision 2) rather than as it could later become, the free branch is
-  the least-bound and so the most exposed to conservative pruning. A schema whose add list holds
+  the least-bound and so the most exposed to conservative pruning. [Rationale superseded by ADR-0009, which removed conservative pruning; see the 2026-11-04 amendment below on this decision's no-fork rule.] A schema whose add list holds
   both `p(a)` and `p(?y)`, deleting `d(?y)`, demonstrates it — discharging `p(a)` for free leaves
   `?y` unbound, so the probe `unify(d(?y), d(c))` prunes the branch, while the bound alternative
   `?y ↦ a` makes the same probe fail and survives. Adding an add effect would then *reduce* the set
@@ -140,7 +140,7 @@ goal's conditions changes neither the plan, nor its cost, nor the diagnostics.
 **7. Soundness is not weakened.** Every returned plan still simulates to the goal from the initial
 state, and the corpus runner checks exactly that for every `plan` expectation it evaluates.
 
-**8. Conservative-prune losses are knowingly left in place.** A delete effect that is merely
+**8. Conservative-prune losses are knowingly left in place.** [Superseded by [ADR-0009](0009-complete-clobber-check-through-nogoods.md), which discharged this decision.] A delete effect that is merely
 *unifiable* with a needed condition still prunes the branch, so a solvable goal can still return
 `SearchExhausted` — the woodcutter goal `[hasFirewood, mature(tree7)]` does, although chopping any
 other tree achieves it. [Epic 16](../../openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/proposal.md)
@@ -226,6 +226,53 @@ rule and the cheaper plan — the tie-break among tied conditions, i.e. tied-sel
 blocks the *optimum*. Recorded here, in the same change as ADR-0009, so no accepted ADR is left asserting
 something Epic 16 disproved. Decision 8's disposition (the loss itself, and the disequality
 constraints that lift it) is unchanged by this amendment; see ADR-0009 for that.
+
+## Amendment (2026-11-04): free-match discharge is not dominating
+
+A planner audit on 2026-11-04 (a formal argument plus a differential fuzz of about 54,000 random
+domains against brute-force forward search) found that decision 1's no-fork rule for free matches,
+and the sentence "Today's search tree is therefore a subset of the new one", are wrong under
+[ADR-0005](0005-bindable-parameters-and-ungrounded-plan-steps.md)'s groundness rule. Decision 1
+called a free discharge "strictly dominating". That argument is sound for goal-set regression and
+unsound for groundability: the discharged child is a *relaxation* of the kept child (same
+substitution, same plan, same `g`, a subset of the open set, a subset of the nogoods), but the
+condition the kept child leaves open is also a *binding site*. A later instance's add effect can
+unify with it and bind a parameter that otherwise stays free, and ADR-0005 then skips the relaxed
+branch's solution as unground. Relaxation does not preserve groundability.
+
+**The counterexample.** Schemas `Mk` (precondition `k`; adds `g`, `h(a)`) and `Sx(?x)` (adds
+`h(?x)`, `k`), empty state, goal `[g, h(a)]`. Regressing `g` through `Mk` matches `h(a)` freely, so
+under decision 1 it is discharged with no fork. The open set is `{k}`; regressing `k` through
+`Sx(?x)` never binds `?x`; the search returns `UngroundPlanStep` after 3 nodes in every port. The
+plan `Sx(a), Mk` is valid at cost 2, and the planner as it stood before this ADR found it: the kept
+branch leaves `h(a)` open, so `Sx`'s binding fork on `h(?x)` grounds `?x` to `a`. The fuzz put the
+loss at about 0.1% of solvable random domains, found no unsound plan either way, and found that
+keeping the kept branch recovers the plans and loses none.
+[`corpus/Soundness/free-discharge-keeps-grounding-branch.json`](../../corpus/Soundness/free-discharge-keeps-grounding-branch.json)
+pins it, with the ablation that drops the kept branch.
+
+**The replacement rule.** Every discharge is a fork, free or binding: for each remaining condition
+and each add effect of the instance that unifies with it, the planner produces the discharging
+branch and keeps a branch that leaves the condition in place. A free match keeps its place first in
+push order, and the collapse of effects that yield the same substitution for one condition is
+unchanged. The not-discharged branch is enumerated last for its condition. Decision 1's "free
+matches suppress only the not-discharged fork" is withdrawn; its binding-fork half stands. The
+pre-step-reuse tree is again a subset of the planner's, because the branch in which nothing beyond
+the selected condition is discharged is always present. The rule is stated once, in the design
+section "Step Reuse" of [`docs/designs/planner.md`](../designs/planner.md), with the push order
+written down in "Push order".
+
+**Cost.** Extra children consume push-order sequence numbers, so some pinned `nodesExpanded`
+values rose. On the corpus three pins moved (5 to 6, 8 to 10, and 10 to 15), none by more than
+1.5 times, and no returned plan, cost, or failure kind changed; the change's design record has the
+table and the benchmark comparison, which showed no regression beyond noise.
+
+**This amendment does not alter the rest of decision 1.** The binding-introducing fork, the
+duplicate-effect collapse, and the dominance of a discharge over the not-discharged alternative *as
+a goal-set regression* all stand. Decision 8 and the line-82 rationale carry a one-line marker
+pointing at ADR-0009, which this record's body had not been marked as superseded by. ADR-0009's own
+2026-11-04 amendment extends the add-wins exemption of decision 2 to protected conditions, which
+the same walk now covers.
 
 ## Consequences
 

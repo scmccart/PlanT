@@ -342,6 +342,35 @@ public class PlannerClobberTests
     }
 
     [Fact]
+    public void ADischargedProtectedConditionIsNotProbedButAKeptOneIs()
+    {
+        // Refresh deletes p(a) and adds it back. Protected p(a): the discharging branch drops it
+        // from Protected (and does not move it to Open) and is not probed; the kept branch is
+        // probed, the delete is identical to the protected fact, and it is pruned (design D2).
+        var refresh = new OperatorSchema(
+            "Refresh", parameters: [], preconditions: [],
+            addList: [new Fact("p", Constant.Of("a")), new Fact("q")],
+            deleteList: [new Fact("p", Constant.Of("a"))],
+            cost: new StaticCost(new Cost(1)));
+        var schemas = CreateSchemas(refresh);
+        var node = new SearchNode(
+            Open: ImmutableList.Create(new Fact("q")),
+            Protected: ImmutableList.Create(new Fact("p", Constant.Of("a"))),
+            Theta: Substitution.Empty,
+            Plan: ImmutableList<OperatorSchema>.Empty,
+            Nogoods: ImmutableList<Nogood>.Empty,
+            G: 0,
+            Sequence: 0);
+
+        var children = RunRegressMove(
+            node, new Fact("q"), ImmutableList<Fact>.Empty, State.Empty, schemas);
+
+        var child = Assert.Single(children);
+        Assert.Empty(child.Protected);
+        Assert.Empty(child.Open);
+    }
+
+    [Fact]
     public void AViolatedResolveChild_ConsumesNoSequenceNumber()
     {
         // Node carries a nogood d(?x) ≠ d(a), as a prior regress move would have recorded it.

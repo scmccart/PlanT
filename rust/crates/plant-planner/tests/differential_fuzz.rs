@@ -15,8 +15,8 @@
 //!   effect list), it is not cheaper than the brute-force optimum, and brute force agrees a plan
 //!   exists at all within 5 steps. This does **not** assert optimality: `PlanT`'s heuristic is not
 //!   admissible (see `docs/designs/planner.md`), so the planner is free to return a plan costlier
-//!   than brute force's — and often does (a mutation run found 26 of 521 default-option solves in
-//!   the default seed set are strictly suboptimal, and correctly accepted as sound);
+//!   than brute force's — and often does (26 of the 522 default-option solves in the default
+//!   seed set are strictly suboptimal, and correctly accepted as sound);
 //! - the planner solves at least a floor count of the domains the brute-force search proves
 //!   solvable.
 //!
@@ -564,8 +564,8 @@ const DEFAULT_SEED_BASE: u64 = 1;
 /// variance to leave headroom for). Any drop below these is a real regression. Only meaningful
 /// for the default seed set (`DEFAULT_SEED_COUNT` seeds starting at `DEFAULT_SEED_BASE`); the
 /// test skips the floor assertions when overridden via `PLANT_FUZZ_N`/`PLANT_FUZZ_BASE`.
-const DEFAULT_SOLVED_FLOOR: u64 = 521;
-const BRANCHING_SOLVED_FLOOR: u64 = 526;
+const DEFAULT_SOLVED_FLOOR: u64 = 522;
+const BRANCHING_SOLVED_FLOOR: u64 = 527;
 
 #[test]
 #[ignore = "opt-in differential fuzz sweep; run with \

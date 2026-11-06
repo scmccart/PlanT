@@ -206,3 +206,119 @@ pins revert with it.
 
 None that affect the specs or the task breakdown. D6's measurement decides between D1 and its
 fallback inside the first task; the design is amended if the fallback is taken.
+
+## What the spike measured
+
+Measured 2026-11-04 on the Rust workspace (tasks 1.1 and 1.2). Nothing here is committed; the
+scratch copy and patch are named at the end.
+
+### The patch
+
+Three edits, all in the Rust planner's regress step:
+
+- **Discharge enumeration (D1).** After the free-match discharge and the binding-introducing
+  discharges for a condition, the not-discharged branch is now always emitted. Before, it was
+  emitted only when no effect matched freely. The per-condition collapse of effects yielding the
+  same post-discharge substitution is unchanged.
+- **Walk order (D2, D3).** The walk's condition list is `open − selected` in canonical order
+  followed by `protected` in canonical order, as one indexed list. A discharged index at or past
+  the open count is a discharged protected condition.
+- **Regress move (D2).** Per branch, the kept open set and the kept protected set are computed
+  separately. The clobber probe runs over `(kept open) ∪ (kept protected)` under the branch's
+  post-discharge substitution, and the child's `protected` is the kept protected set.
+
+### Corpus: `nodesExpanded` before and after
+
+All 42 scenarios that carry a `nodesExpanded` pin were measured under the default ordering and
+the runner's other ten orderings (canonical ascending, canonical reversed, 8 seeded shuffles; the
+ten non-default ones were dumped and every ordering agreed with every other in both trees, and the
+default ordering passes or fails the pin in the runner). 39 pins are unchanged. 3 moved. With the node pin check disabled, the
+runner passes all 50 scenarios, so **no existing scenario's returned plan, cost, or failure kind
+changed**.
+
+| Scenario | Before | After | Why it moved |
+|---|---|---|---|
+| `Domains/woodcutter-reuse-ground-goal` | 5 | 6 | Regressing `ChopLog` for `felled(tree7)` freely discharges `log(tree7)`. The kept branch (`log(tree7)` still open, `f` 6) is now pushed second, ahead of the `GetAxe` child (`f` 6) that is the solution's ancestor. It is popped first and is a dead end. One extra pop. |
+| `Domains/selection-loses-order-independent-plan-branching` | 8 | 10 | Under tied-condition branching, regressing `S0` for `t(?g0)` freely discharges `r`. The kept branch (`r` still open, `f` 2) takes the sequence number before the `S4` child that is the solution's ancestor (`f` 3). It is popped, and its own `f` 2 child is popped too. Two extra pops. |
+| `Domains/woodcutter-three-condition-default` | 10 | 15 | The goal's `hasAxe` and `ChopLog`'s `hasAxe` precondition are two identical open conditions. Regressing `GetAxe` for one freely discharges the other. The kept branch (`f` 8) ties the solution chain's `f` 8 node with a lower sequence number, and its subtree (a plan with two `GetAxe` steps, `f` 8 to 10) all sits below the chain's `f` 12 node. Five extra pops. |
+
+The largest growth is 1.5 times. No domain approaches an order of magnitude. The fuzz found 3
+more solved domains in 3000 seeds (below), so the extra branches do recover plans.
+
+The third row shows a cost to watch: an exact duplicate of an already-ground open condition
+forks. When the condition is ground, the kept copy can still serve as a binding site for a later
+instance's variables, as in F1, so D1 does not special-case it. Whether an identical duplicate
+condition needs its own kept branch was not investigated.
+
+### Benchmarks
+
+`cargo bench -p plant-planner` (criterion), unpatched, then patched, then unpatched again, in one
+session. The second unpatched run bounds run-to-run noise, which is as large as the effect.
+
+| Bench | Unpatched | Patched | Unpatched, rerun |
+|---|---|---|---|
+| plan woodcutter forest, multi-condition goal | 15.00 us | 14.84 us | 14.61 us |
+| plan woodcutter worked trace | 8.56 us | 7.87 us | 7.84 us |
+| plan woodcutter forest (20 trees) | 12.96 us | 13.36 us | 12.44 us |
+| `SchemaSet::get` hit | 29.04 ns | 27.14 ns | 27.09 ns |
+| `SchemaSet::get` miss | 13.24 ns | 12.32 ns | 12.27 ns |
+
+The two unpatched runs differ by up to 8 percent. Patched sits inside that band on every bench.
+The 20-tree forest is the only one nominally slower (+3 to +7 percent), and the extra work there is
+the per-regress walk list built from the open and protected conditions, not extra search.
+
+**.NET benches (task 3.5, measured after the port landed).** BenchmarkDotNet `ShortRun`, all 25
+benchmarks, pre-change tree (a copy of `dotnet/` with `Planner.cs` restored from the proposal
+commit) then the post-change tree, back-to-back in one session; compared with the repository's
+`benchmarks/compare-baselines.cs` (breach = mean time > 1.5× or allocations > 1.3×). Result: **no
+regressions out of 25**. Largest time deltas: `GameScenarioBenchmarks.Plan` +7.8% (1.87 → 2.02 ms),
+`CostFunctionBenchmarks.Plan(UseInformativeCosts: False)` +7.7%, `PlanLengthBenchmarks.Plan(3)` +7.4%;
+`SchemaCountBenchmarks.Plan(20)` −8.4% in the other direction, which bounds the ShortRun noise at
+about the same size as every delta. Allocations rose by at most +6.6% (the extra kept children that
+are pushed and never popped). `SearchEffortTests` did not trip, so `benchmarks/baselines/budgets.json`
+was not re-baselined.
+
+### D6 verdict: D1 stands
+
+No corpus domain grows by more than 1.5 times and the benches show no regression beyond noise.
+The fallback (a single "nothing further discharged" branch) was not implemented or measured, and D1,
+D3, and the `regressive-planning` delta stand as written.
+
+### The three reproductions (task 1.2)
+
+An untracked integration test asserts each plan under default options and under
+`branchOverTiedConditions`. Patched: all six runs return the expected plan, cost 2, and the plan
+validates against the initial state. Unpatched: all six fail.
+
+| Reproduction | Expected | Patched (default / branching nodes) | Unpatched |
+|---|---|---|---|
+| F1: `Mk`, `Sx(?x)`, goal `[g, h(a)]` | `Sx(a), Mk` | pass (5 / 5) | `UngroundPlanStep` |
+| F2 ground: `Refresh`, `Op1`, two decoys, goal `[p(a), s]` | `Refresh, Op1` | pass (9 / 9) | `SearchExhausted` |
+| F2 binding: `Refresh2(?y)`, fact `r(a)`, same decoys | `Refresh2(a), Op1` | pass (11 / 14) | `SearchExhausted` |
+
+### Differential fuzz
+
+| Run | Default solved | Branching solved | Unsound |
+|---|---|---|---|
+| Unpatched, 3000 seeds, debug | 754 | 759 | 0 |
+| Patched, 3000 seeds, debug (`PLANT_FUZZ_N=3000`) | 755 | 760 | 0 |
+| Patched, default seed set (2000 seeds), release | 522 | 527 | 0 |
+
+The default-seed counts are the figures task 3.4 raises the floors to (current floors 521 and 526,
+so each rises by one). The debug run has the solution-node assertion active.
+
+### Where the spike lives
+
+Scratch tree (a full copy of `rust/`, plus the shared `corpus/` and `fixtures/` beside it so the
+runner's relative corpus path resolves), outside the repository:
+
+- Patched: `/tmp/claude-1000/-home-scmccart-src-PlanT/47c19dae-8bac-44e4-8b7f-1ff422c8de07/scratchpad/spike/`
+- Unpatched control: `.../scratchpad/spike_base/`
+- Patch (planner source only): `.../scratchpad/spike-d1d2.patch`
+- Reproductions: `.../scratchpad/spike_repros.rs`, copied into each tree's `tests/`
+- Counts per scenario per ordering: `.../scratchpad/dump_spike.tsv` and `dump_spike_base.tsv`
+- Traced planner (push and pop events by sequence number, for explaining pins):
+  `.../scratchpad/spike/planner_traced.rs.txt`
+
+Both trees also carry a corpus-runner edit that prints each ordering's count instead of stopping
+at the first mismatch. That edit is a measurement aid and is not part of the rule change.

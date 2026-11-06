@@ -356,24 +356,111 @@ test("an instance that re-adds what it deletes is not pruned", () => {
   assert.equal(result.plan.totalCost.value, 1);
 });
 
+// --- F1 and F2 (planner-completeness-audit-followups, design D1 and D2) ---
+
+const stepNames = (s: PlanningSuccess): string[] =>
+  s.plan.steps.map((step) =>
+    step.arguments.length === 0
+      ? step.schemaName
+      : `${step.schemaName}(${step.arguments.map(String).join(",")})`,
+  );
+
+// `Op1` needs `q` and adds `s`; two decoys also add `s` behind an unsatisfiable precondition.
+// With three achievers of `s` against one resolution of `p(a)`, the default selection rule picks
+// `p(a)` first, so it is resolved against the state and protected before `s` is regressed.
+const refreshDomain = (refresh: SchemaSpec): SchemaSet =>
+  schemaSet(
+    refresh,
+    { name: "Op1", pre: [fact("q")], add: [fact("s")] },
+    { name: "Dec1", pre: [fact("never")], add: [fact("s")] },
+    { name: "Dec2", pre: [fact("never")], add: [fact("s")] },
+  );
+
+const bothBranchings = [false, true];
+const planWith = (
+  state: State,
+  schemas: SchemaSet,
+  goal: Goal,
+  branching: boolean,
+): PlanningSuccess =>
+  success(plan(state, schemas, goal, options({ branchOverTiedConditions: branching })));
+
+test("a free discharge keeps the branch that grounds the plan (F1)", () => {
+  // Regressing Mk for g freely discharges h(a); only the kept branch lets Sx(?x) regress for
+  // h(a) and bind ?x to a. The relaxed branch reaches Sx(?x) for k alone and ends unground.
+  const schemas = schemaSet(
+    { name: "Mk", pre: [fact("k")], add: [fact("g"), fact("h", c("a"))] },
+    { name: "Sx", parameters: [v("x")], add: [fact("h", v("x")), fact("k")] },
+  );
+  const goal = Goal.of([fact("g"), fact("h", c("a"))]);
+  for (const branching of bothBranchings) {
+    const result = planWith(State.empty(), schemas, goal, branching);
+    assert.deepEqual(stepNames(result), ["Sx(a)", "Mk"]);
+    assert.equal(result.plan.totalCost.value, 2);
+  }
+});
+
+test("a step that re-adds a protected ground condition is not pruned (F2 ground)", () => {
+  const state = State.fromFacts([gfact("p", "a"), gfact("fuel")]);
+  const schemas = refreshDomain({
+    name: "Refresh",
+    pre: [fact("fuel")],
+    add: [fact("p", c("a")), fact("q")],
+    del: [fact("p", c("a")), fact("fuel")],
+  });
+  const goal = Goal.of([fact("p", c("a")), fact("s")]);
+  for (const branching of bothBranchings) {
+    const result = planWith(state, schemas, goal, branching);
+    assert.deepEqual(stepNames(result), ["Refresh", "Op1"]);
+    assert.equal(result.plan.totalCost.value, 2);
+  }
+});
+
+test("a step that re-adds a protected condition through a binding is not pruned (F2 binding)", () => {
+  // At probe time p(?y) only unifies with the protected p(a); the discharging branch binds
+  // ?y to a and drops p(a) from protected.
+  const state = State.fromFacts([gfact("p", "a"), gfact("r", "a"), gfact("fuel")]);
+  const schemas = refreshDomain({
+    name: "Refresh2",
+    parameters: [v("y")],
+    pre: [fact("fuel"), fact("r", v("y"))],
+    add: [fact("p", v("y")), fact("q")],
+    del: [fact("p", c("a")), fact("fuel")],
+  });
+  const goal = Goal.of([fact("p", c("a")), fact("s")]);
+  for (const branching of bothBranchings) {
+    const result = planWith(state, schemas, goal, branching);
+    assert.deepEqual(stepNames(result), ["Refresh2(a)", "Op1"]);
+    assert.equal(result.plan.totalCost.value, 2);
+  }
+});
+
 // --- discharge enumeration, probed directly ---
 
 function discharges(
   spec: SchemaSpec,
   open: Fact[],
   selected: Fact,
+  protectedConditions: Fact[] = [],
   theta = Substitution.EMPTY,
 ): readonly DischargeBranch[] {
   const standardized = schema(spec).standardizeApart();
   const openWithout = open.filter((f) => f !== selected);
-  const order = openWithout
-    .map((_, i) => i)
-    .sort((a, b) => compareCanonical(openWithout[a], openWithout[b]));
+  // Open conditions in canonical order, then protected ones (offset by the open count).
+  const order = [
+    ...openWithout
+      .map((_, i) => i)
+      .sort((a, b) => compareCanonical(openWithout[a], openWithout[b])),
+    ...protectedConditions
+      .map((_, i) => i)
+      .sort((a, b) => compareCanonical(protectedConditions[a], protectedConditions[b]))
+      .map((i) => openWithout.length + i),
+  ];
   const thetaPrime = standardized.addList
     .map((e) => unifyOrUndefined(selected, e, theta))
     .find((t) => t !== undefined);
   assert.ok(thetaPrime !== undefined);
-  return enumerateDischarges(order, standardized, thetaPrime, openWithout);
+  return enumerateDischarges(order, standardized, thetaPrime, openWithout, protectedConditions);
 }
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
@@ -386,11 +473,30 @@ const makeSpec: SchemaSpec = {
   add: [fact("p", v("y")), fact("q", v("y"))],
 };
 
-test("a free discharge produces one branch, not two", () => {
+test("a free discharge forks: the discharging branch is pushed before the kept one", () => {
   const selected = fact("q", c("a"));
   const branches = discharges(makeSpec, [selected, fact("p", c("a"))], selected);
-  assert.equal(branches.length, 1);
+  assert.equal(branches.length, 2);
   assert.deepEqual(branches[0].discharged, [0]);
+  assert.deepEqual(branches[1].discharged, []);
+});
+
+test("the protected walk follows the open walk in push order", () => {
+  // Open [q, o(a)] (q selected), protected [p(a)]; the instance adds all three freely. Per
+  // condition the discharge precedes the kept branch, so the product runs
+  // discharge/discharge, discharge/kept, kept/discharge, kept/kept (open, protected).
+  const addsAll: SchemaSpec = {
+    name: "AddsAll",
+    add: [fact("q"), fact("o", c("a")), fact("p", c("a"))],
+  };
+  const selected = fact("q");
+  const branches = discharges(addsAll, [selected, fact("o", c("a"))], selected, [
+    fact("p", c("a")),
+  ]);
+  assert.deepEqual(
+    branches.map((b) => b.discharged),
+    [[0, 1], [0], [1], []],
+  );
 });
 
 test("a binding-introducing discharge keeps the not-discharged branch", () => {
@@ -409,9 +515,12 @@ test("a binding match survives beside a free match for the same condition", () =
   };
   const selected = fact("selectedFact");
   const branches = discharges(act, [selected, fact("p", c("a")), fact("d", c("c"))], selected);
-  // Free p(a) first, then the binding p(?y) fork; no not-discharged branch for p(a).
-  assert.equal(branches.length, 2);
-  assert.ok(branches.every((b) => b.discharged.length === 1));
+  // Push order: free p(a), the binding p(?y) fork, then the not-discharged branch.
+  assert.equal(branches.length, 3);
+  assert.deepEqual(
+    branches.map((b) => b.discharged.length),
+    [1, 1, 0],
+  );
   assert.ok(branches[0].theta.size < branches[1].theta.size);
 });
 
@@ -426,6 +535,8 @@ test("a condition matching two binding effects forks once per effect plus not-di
   assert.equal(branches.length, 3);
   assert.equal(branches.filter((b) => b.discharged.length === 1).length, 2);
   assert.equal(branches.filter((b) => b.discharged.length === 0).length, 1);
+  // Design D3: the binding forks first, the not-discharged branch last.
+  assert.equal(branches[2].discharged.length, 0);
 });
 
 test("branches from different effects with the same substitution collapse", () => {
@@ -436,8 +547,9 @@ test("branches from different effects with the same substitution collapse", () =
   };
   const selected = fact("sel");
   const branches = discharges(dup, [selected, fact("p", c("a")), fact("p", v("x"))], selected);
-  // Uncollapsed there would be 6, one pair structurally identical.
-  assert.equal(branches.length, 5);
+  // Uncollapsed there would be 9, one pair structurally identical. Collapsed: free + binding +
+  // kept for p(a) (3 branches), then 3 + 2 + 3 for p(?x) under each of them.
+  assert.equal(branches.length, 8);
   for (let i = 0; i < branches.length; i++) {
     for (let j = i + 1; j < branches.length; j++) {
       const same =
@@ -623,5 +735,5 @@ test("branching recovers a plan cheaper than any pre-epic goal order found", () 
   assert.deepEqual(names(result), ["S0", "S4"]);
   assert.deepEqual(result.plan.steps[0].arguments, [c("a")]);
   assert.equal(result.plan.totalCost.value, 2);
-  assert.equal(result.diagnostics.nodesExpanded, 8);
+  assert.equal(result.diagnostics.nodesExpanded, 10);
 });

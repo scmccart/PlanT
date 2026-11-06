@@ -293,11 +293,12 @@ public static class Planner
 
     // Move 2: REGRESS through an operator whose add list achieves the condition. Per ADR-0008
     // decision 1, a regress discharges every open condition the chosen instance's add list
-    // achieves, not only the selected one — EnumerateDischarges walks the remaining open
-    // conditions in the canonical order and yields one branch per reachable
+    // achieves, not only the selected one — and, per design D2, every protected condition it
+    // re-adds. EnumerateDischarges walks the remaining open conditions and then the protected
+    // ones, each in canonical order, and yields one branch per reachable
     // (substitution, discharged-set) pair. The clobber check (design decision 4 / ADR-0008
     // decision 2) is therefore run per branch, against
-    // (open − selected − discharged) ∪ protected under that branch's post-discharge
+    // (open − selected − discharged) ∪ (protected − discharged) under that branch's post-discharge
     // substitution — it varies by schema, add effect, AND discharge branch now, so it can
     // no longer be hoisted out of the inner loops the way the pre-Epic-14 version hoisted it.
     // A free-standing method (rather than staying inlined in <see cref="Plan"/>) so discharge
@@ -319,9 +320,18 @@ public static class Planner
         // `openWithoutCondition` alone (design "Expanding a node" step 4.1) — invariant across
         // every (schema, add effect) pair below, so it is computed once per selected condition
         // here rather than re-sorted inside the innermost loop.
-        var canonicalOrder = Enumerable.Range(0, openWithoutCondition.Count).ToList();
+        // The walk covers `open − selected` in canonical order, then `protected` in canonical
+        // order (design D2/D3). Indices address the two lists taken as one sequence: an index at or
+        // past openLength names the protected condition at `index − openLength`.
+        var openLength = openWithoutCondition.Count;
+        var protectedConditions = node.Protected;
+        var canonicalOrder = Enumerable.Range(0, openLength).ToList();
         canonicalOrder.Sort((a, b) =>
             ConditionOrder.CompareConditions(openWithoutCondition[a], openWithoutCondition[b]));
+        var protectedOrder = Enumerable.Range(openLength, protectedConditions.Count).ToList();
+        protectedOrder.Sort((a, b) =>
+            ConditionOrder.CompareConditions(protectedConditions[a - openLength], protectedConditions[b - openLength]));
+        canonicalOrder.AddRange(protectedOrder);
 
         foreach (var schema in schemas.Schemas)
         {
@@ -334,7 +344,7 @@ public static class Planner
                     continue;
                 }
 
-                foreach (var branch in EnumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithoutCondition))
+                foreach (var branch in EnumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithoutCondition, protectedConditions))
                 {
                     // The open conditions this instance did NOT discharge — open − selected −
                     // discharged — by original position, so a duplicate fact in `open` is
@@ -347,14 +357,20 @@ public static class Planner
                     var kept = ImmutableList.CreateRange(
                         openWithoutCondition.Where((_, index) => !branch.Discharged.Contains(index)));
 
+                    // The protected conditions this instance did not re-add (design D2). A
+                    // discharged protected condition leaves `Protected`: the instance supplies it,
+                    // so it is not moved to `Open` and is not probed.
+                    var keptProtected = ImmutableList.CreateRange(
+                        protectedConditions.Where((_, index) => !branch.Discharged.Contains(openLength + index)));
+
                     // Clobber check, step 3.1 (rule 1, recording): probe unifications are
                     // discarded, never merged into θ. The conditions the plan still depends on are
-                    // kept ∪ protected, probed in that order (design "Expanding a node" step 3.1)
+                    // kept ∪ keptProtected, probed in that order (design "Expanding a node" step 3.1)
                     // — load-bearing for nodesExpanded. A must-equal hit prunes the branch
                     // outright; anything merely unifiable is collected as a new Nogood instead of
                     // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
                     // constrained).
-                    var (pruned, newNogoods) = ProbeClobbers(standardized.DeleteList, kept, node.Protected, branch.Theta);
+                    var (pruned, newNogoods) = ProbeClobbers(standardized.DeleteList, kept, keptProtected, branch.Theta);
                     if (pruned)
                     {
                         continue;
@@ -388,6 +404,7 @@ public static class Planner
                     consider(node with
                     {
                         Open = kept.AddRange(standardized.Preconditions),
+                        Protected = keptProtected,
                         Theta = branch.Theta,
                         Plan = node.Plan.Insert(0, standardized),
                         Nogoods = pending,
@@ -781,58 +798,48 @@ public static class Planner
     // 4.1; ADR-0008 decision 1).
     internal sealed record DischargeBranch(Substitution Theta, ImmutableList<int> Discharged);
 
-    // ADR-0008 decision 1 (amended) / design "Expanding a node" step 4.1: walk the remaining open
-    // conditions in the canonical order, carrying a substitution, and fork only where a discharge
-    // would introduce a binding. `standardized`'s add list is the same one `thetaPrime` was
-    // already unified against for the selected condition; this enumerates what else that same
-    // instance achieves.
+    // Design D1/D2/D3 (ADR-0008 decision 1, amended): walk the remaining open conditions and then
+    // the protected conditions, each in canonical order, carrying a substitution. `standardized`'s
+    // add list is the same one `thetaPrime` was already unified against for the selected condition;
+    // this enumerates what else that same instance achieves. Indices in `canonicalOrder` address
+    // `openWithoutCondition` first and `protectedConditions` after it (see RegressMove).
     //
-    // A free match (θ″ = θ, per Substitution's ADR-0006 walked-resolution equality) suppresses
-    // only the not-discharged branch for that condition — it does NOT dominate a
-    // binding-introducing discharge of the same condition through a different add effect.
-    // Early-exiting on the first free match is unsound even under the complete clobber check
-    // (ADR-0009): the free branch is no longer PRUNED by a clobber probe the way it was before
-    // Epic 16 (a merely-unifiable delete now survives under a Nogood instead), but it can still
-    // end UNGROUND, and only a binding-introducing fork of the same condition grounds the plan.
-    // Minimal case (design "What the spike measured", "Is the free-match binding fork still
-    // needed?"): schema `Act(?y)` adds `g`, `p(a)`, `p(?y)`; goal `[g, p(a)]`. The free discharge
-    // through `p(a)` leaves `?y` unbound forever; only the fork through `p(?y)` grounds the plan as
-    // `Act(a)`. Every add effect of the instance that unifies with the condition is therefore
-    // evaluated, and every binding-introducing one forks its own branch — one per effect, per the
-    // design — whether or not a free match was also found. Where NO match is free, the
-    // not-discharged branch is retained too, which is what keeps `[p(?x), q(a)]` reachable (design
-    // Spec Deltas, "A forced binding does not destroy the only plan").
+    // EVERY match forks: for each condition and each add effect that unifies with it there is a
+    // branch that discharges the condition, and the branch that leaves it in place is always
+    // emitted, free match or not. A free discharge is a relaxation of the kept branch (same
+    // substitution and plan, fewer open conditions), but relaxation does not preserve
+    // groundability: the kept condition is also a binding site that a later instance can use to
+    // bind a parameter that would otherwise stay free, and ADR-0005 skips an unground solution.
+    // Minimal case: `Mk` (precondition `k`, adds `g` and `h(a)`) and `Sx(?x)` (adds `h(?x)` and
+    // `k`), goal `[g, h(a)]`; only the branch that keeps `h(a)` open lets `Sx(?x)` bind `?x` to
+    // `a`. The same holds for a protected condition.
+    //
+    // Two add effects that yield the same substitution for one condition collapse to one
+    // discharging branch.
     // Takes the canonical-order index list precomputed by the caller (RegressMove): that order
-    // depends only on `openWithoutCondition`, which is fixed for the whole regress move, so
+    // depends only on the open and protected lists, which are fixed for the whole regress move, so
     // RegressMove computes it once per selected condition instead of once per (schema, add
     // effect) pair.
     internal static List<DischargeBranch> EnumerateDischarges(
         List<int> canonicalOrder,
         OperatorSchema standardized,
         Substitution thetaPrime,
-        ImmutableList<Fact> openWithoutCondition)
+        ImmutableList<Fact> openWithoutCondition,
+        ImmutableList<Fact> protectedConditions)
     {
         var branches = new List<DischargeBranch> { new(thetaPrime, ImmutableList<int>.Empty) };
 
         foreach (var index in canonicalOrder)
         {
-            var remainingCondition = openWithoutCondition[index];
+            var remainingCondition = index < openWithoutCondition.Count
+                ? openWithoutCondition[index]
+                : protectedConditions[index - openWithoutCondition.Count];
             var nextBranches = new List<DischargeBranch>(branches.Count);
 
             foreach (var branch in branches)
             {
                 // Evaluate EVERY add effect that unifies with `remainingCondition` — no early
-                // exit. ADR-0008 decision 1 (amended): a free match's dominance is over the
-                // not-discharged alternative alone, not over a binding-introducing discharge of
-                // the same condition through a DIFFERENT add effect. Stopping at the first free
-                // match can still lose plans under the complete check (ADR-0009): the free branch
-                // is no longer pruned by a merely-unifiable clobber probe, but it can leave a
-                // parameter unbound forever, where only a binding-introducing alternative grounds
-                // the plan. A schema whose add list holds both p(a) and p(?y) demonstrates it (the
-                // `Act(?y)` case above): discharging p(a) for free leaves ?y unbound, so the plan
-                // is skipped as unground, while the bound alternative ?y ↦ a grounds it. Every
-                // binding-introducing effect therefore still forks its own branch even once a free
-                // match is found.
+                // exit.
                 Substitution? freeMatch = null;
                 var bindingMatches = new List<Substitution>();
 
@@ -853,41 +860,28 @@ public static class Planner
                         // Two different add effects can still produce the SAME resulting
                         // substitution (e.g. once an earlier discharge has already bound ?y,
                         // unifying the remaining condition against p(a) and against p(?y) yields
-                        // an identical θ). ADR-0008 decision 1 forks "once per effect" meaning once
-                        // per distinct alternative — two forks holding the same (theta, discharged)
-                        // are the same branch counted twice, not two alternatives, and would
-                        // inflate the very node counts this epic is gated on.
+                        // an identical θ). Two forks holding the same (theta, discharged) are the
+                        // same branch counted twice, not two alternatives.
                         bindingMatches.Add(thetaDoublePrime);
                     }
                 }
 
-                // NOTE: push order here is load-bearing, not cosmetic — the SearchNode's tie-break
-                // Sequence is assigned at the order Consider sees each branch in, so reordering
-                // these pushes (even to a logically-equivalent form) changes which node wins an f
-                // tie and can change NodesExpanded. Keep the free-branch push (when present) ahead
-                // of the binding-match pushes; only the free-vs-not-discharged tail differs.
+                // NOTE: push order here is load-bearing, not cosmetic (design D3) — the
+                // SearchNode's tie-break Sequence is assigned at the order Consider sees each
+                // branch in, so reordering these pushes changes which node wins an f tie and can
+                // change NodesExpanded. Order: the free discharge, then the binding discharges in
+                // add-list order, then the not-discharged branch.
                 if (freeMatch is not null)
                 {
-                    // The free discharge dominates the not-discharged alternative alone (same
-                    // substitution, strictly smaller open set), so that one branch is not emitted
-                    // — but every binding-introducing match still forks its own branch alongside
-                    // it.
                     nextBranches.Add(new DischargeBranch(freeMatch, branch.Discharged.Add(index)));
-
-                    foreach (var theta in bindingMatches)
-                    {
-                        nextBranches.Add(new DischargeBranch(theta, branch.Discharged.Add(index)));
-                    }
                 }
-                else
+
+                foreach (var theta in bindingMatches)
                 {
-                    foreach (var theta in bindingMatches)
-                    {
-                        nextBranches.Add(new DischargeBranch(theta, branch.Discharged.Add(index)));
-                    }
-
-                    nextBranches.Add(branch);
+                    nextBranches.Add(new DischargeBranch(theta, branch.Discharged.Add(index)));
                 }
+
+                nextBranches.Add(branch);
             }
 
             branches = nextBranches;
