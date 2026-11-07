@@ -1,0 +1,12 @@
+{
+  "name": "free-discharge-keeps-grounding-branch",
+  "description": "PINS THAT EVERY STEP-REUSE DISCHARGE FORKS, FREE MATCHES INCLUDED (planner-completeness-audit-followups design D1; amends ADR-0008 decision 1). Mk (precondition k) adds g and h(a); Sx(?x) adds h(?x) and k; the goal is [g, h(a)] from an empty state. Regressing Mk for g freely discharges h(a), because Mk's own add h(a) matches it with no new binding. The relaxed child then needs only k, Sx(?x) achieves k, and the plan Sx(?x), Mk is skipped as unground because nothing ever binds ?x (ADR-0005). The only groundable plan keeps h(a) open past Mk, so that the later regress through Sx(?x) for h(a) binds ?x to a: Sx(a), Mk at total cost 2. That is the only possible outcome, because Mk is the sole achiever of g, Sx the sole achiever of k and h(?x), and no precondition or goal condition can bind ?x any other way, so every plan that uses Sx without the h(a) unification is unground and any plan that omits Sx cannot supply k. Ablation: dropping the kept branch of a free match (the pre-amendment rule, where a free match suppresses the not-discharged child) turns this scenario into failure kind ungroundPlanStep, and no other scenario's returned plan or failure kind changes (three nodesExpanded pins move back).",
+  "facts": [],
+  "schemas": [
+    { "name": "Mk", "preconditions": ["k"], "add": ["g", "h(a)"], "cost": 1 },
+    { "name": "Sx", "parameters": ["?x"], "add": ["h(?x)", "k"], "cost": 1 }
+  ],
+  "goal": ["g", "h(a)"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["Sx(a)", "Mk"], "totalCost": 2, "nodesExpanded": 5 }
+}

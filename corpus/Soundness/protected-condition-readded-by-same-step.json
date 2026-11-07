@@ -1,0 +1,14 @@
+{
+  "name": "protected-condition-readded-by-same-step",
+  "description": "PINS THAT THE ADD-WINS EXEMPTION COVERS PROTECTED CONDITIONS, NOT ONLY OPEN ONES (planner-completeness-audit-followups design D2; extends ADR-0009). The state is {p(a), fuel}. Refresh (precondition fuel) adds p(a) and q and deletes p(a) and fuel, so within the one action the add wins (result = (state - deletes) U adds) and p(a) still holds afterwards. Op1 turns q into s. Dec1 and Dec2 also add s behind the unsatisfiable precondition never; they give s three candidates against one for p(a), so the default selection rule picks p(a) first, resolves it against the state, and protects it before s is regressed. Regressing Op1 and then Refresh for q must therefore walk the protected p(a): Refresh re-adds it, so the discharging branch drops it from the protected set unprobed. The plan Refresh, Op1 at total cost 2 is the only possible outcome: Refresh is the only achiever of q, the decoys can never run, and a plan without Refresh cannot supply q. Ablation: probing protected conditions that the instance re-adds (the pre-amendment open-only exemption) sees Refresh's delete p(a) identical to the protected p(a) and prunes the only route, turning this scenario into searchExhausted.",
+  "facts": ["p(a)", "fuel"],
+  "schemas": [
+    { "name": "Refresh", "preconditions": ["fuel"], "add": ["p(a)", "q"], "delete": ["p(a)", "fuel"], "cost": 1 },
+    { "name": "Op1", "preconditions": ["q"], "add": ["s"], "cost": 1 },
+    { "name": "Dec1", "preconditions": ["never"], "add": ["s"], "cost": 1 },
+    { "name": "Dec2", "preconditions": ["never"], "add": ["s"], "cost": 1 }
+  ],
+  "goal": ["p(a)", "s"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["Refresh", "Op1"], "totalCost": 2, "nodesExpanded": 9 }
+}

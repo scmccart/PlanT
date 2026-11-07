@@ -7,8 +7,41 @@ It implements the same language-agnostic design as the .NET implementation (`dot
 same shared scenario corpus ([`corpus/`](../corpus/)), which is the behavioral contract every port
 is judged against.
 
-This workspace covers the Epic 01–06 scope: unification, the fact store, operator schemas and
-goals, the regressive planner, plan values, and full corpus conformance.
+This workspace covers the shared design's current scope: unification, the fact store, operator
+schemas and goals, the regressive planner (step reuse, reuse-aware condition selection, the
+complete clobber check with disequality constraints, and the optional `branch_over_tied_conditions`
+widening), plan values with simulate and validate, and full corpus conformance.
+
+## Usage
+
+```rust
+use std::time::Duration;
+
+use plant_fact_store::State;
+use plant_planner::{Goal, OperatorSchema, PlannerOptions, SchemaSet, plan};
+use plant_unification::{Fact, GroundFact};
+
+let state = State::from_facts([GroundFact::new("axeAvailable", []).unwrap()]);
+let get_axe = OperatorSchema::new(
+    "GetAxe",
+    [],
+    [Fact::new("axeAvailable", []).unwrap()],
+    [Fact::new("hasAxe", []).unwrap()],
+    [],
+)
+.unwrap();
+let schemas = SchemaSet::create([get_axe]).unwrap();
+let goal = Goal::of([Fact::new("hasAxe", []).unwrap()]);
+
+let options = PlannerOptions::default().with_timeout(Some(Duration::from_secs(1)));
+match plan(&state, &schemas, &goal, &options) {
+    Ok(success) => println!("{}", success.plan()),
+    Err(failure) => eprintln!("planning failed: {:?}", failure.kind()),
+}
+```
+
+The default iteration cap (20,000 nodes) counts nodes, not time, so a domain whose expansions are
+slow can run far longer than the cap suggests; set a timeout as above.
 
 ## Crates
 

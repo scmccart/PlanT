@@ -85,7 +85,7 @@ public static class StateSerializer
     /// a supported <c>version</c>; and, per fact, a non-empty <c>functor</c>, a well-formed
     /// <c>args</c> array, exactly one known type tag per argument, and a finite value for
     /// <c>f</c>-tagged arguments. A fact assembled from validated tags is ground and flat by
-    /// construction (Epic 01's closed <see cref="Constant"/> hierarchy admits no other shape), so
+    /// construction (the term model's closed <see cref="Constant"/> hierarchy admits no other shape), so
     /// no separate groundness check is needed once every argument tag has been validated.
     /// </summary>
     /// <param name="json">The document text to parse.</param>

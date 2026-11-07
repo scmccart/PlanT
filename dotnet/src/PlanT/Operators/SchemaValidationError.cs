@@ -4,7 +4,7 @@ namespace PlanT.Operators;
 /// The registration-time semantic rules <see cref="SchemaSet.Create"/> checks across a whole
 /// collection of schemas — cross-schema invariants no single <see cref="OperatorSchema"/> can
 /// enforce on itself. Two further criteria from the epic — nested (non-flat) terms and negative
-/// static costs — are unrepresentable by construction (Epic 01's term model and <see cref="Cost"/>
+/// static costs — are unrepresentable by construction (the term model and <see cref="Cost"/>
 /// respectively) and so have no corresponding case here.
 ///
 /// Exhaustive by design: this is a closed, ADR-governed contract (see ADR-0004 and ADR-0005), and

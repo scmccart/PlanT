@@ -208,14 +208,14 @@ public class PlannerStepReuseTests
         Sequence: 0);
 
     [Fact]
-    public void RegressMove_FreeDischarge_ProducesOneChildNotTwo()
+    public void RegressMove_FreeDischarge_ForksIntoADischargedChildPushedBeforeTheKeptChild()
     {
         // Selected condition q(a) regressed through Make(?y) (no deletes) binds ?y ↦ a; the
         // remaining open condition p(a) then unifies with Make's own p(?y) effect under that SAME
-        // binding — no new binding, so it is a free, no-branch discharge. An always-fork rule
-        // would produce two children ([ready(?y)] discharged, [p(a), ready(?y)] not discharged);
-        // Make has no delete list for the not-discharged branch's clobber check to prune, ruling
-        // out a clobber-driven collapse as the explanation for one child.
+        // binding — no new binding, so it is a free discharge. Design D1: every match forks, free
+        // ones included, because the kept p(a) is still a binding site for a later instance (the
+        // F1 shape). Two children: [ready(?y)] (discharged) pushed first, then [p(a), ready(?y)]
+        // (kept) — design D3 push order.
         var schemas = PlanAssertions.CreateSchemas(MakeSchema());
         var condition = new Fact("q", Constant.Of("a"));
         var openWithoutCondition = ImmutableList.Create(new Fact("p", Constant.Of("a")));
@@ -223,9 +223,11 @@ public class PlannerStepReuseTests
 
         var children = RunRegressMove(node, condition, openWithoutCondition, State.Empty, schemas);
 
-        Assert.Single(children);
+        Assert.Equal(2, children.Count);
         Assert.Single(children[0].Open);
         Assert.Equal("ready", children[0].Open[0].Functor);
+        Assert.Equal(2, children[1].Open.Count);
+        Assert.Contains(children[1].Open, f => f.Functor == "p");
     }
 
     [Fact]
@@ -286,23 +288,22 @@ public class PlannerStepReuseTests
 
         var children = RunRegressMove(node, condition, openWithoutCondition, State.Empty, schemas);
 
-        // Expected two surviving children: the free discharge (constrained by a Nogood) and the
-        // binding-introducing discharge (permanently clobber-free).
-        Assert.Equal(2, children.Count);
+        // Three surviving children in push order (design D3): the free discharge (constrained by
+        // a Nogood), the binding-introducing discharge (permanently clobber-free), then the
+        // not-discharged branch (which keeps p(a) open and is constrained by a Nogood too).
+        Assert.Equal(3, children.Count);
 
-        // Both children discharged p(a) (it is not in the open set) but kept d(c) open — the
-        // clobber check no longer removes the free branch from the frontier, it constrains it.
-        Assert.All(children, child =>
-        {
-            Assert.DoesNotContain(child.Open, f => f.Functor == "p");
-            Assert.Contains(child.Open, f => f.Functor == "d");
-        });
+        // Every child keeps d(c) open — the clobber check no longer removes the free branch from
+        // the frontier, it constrains it. Only the last keeps p(a).
+        Assert.All(children, child => Assert.Contains(child.Open, f => f.Functor == "d"));
+        Assert.DoesNotContain(children[0].Open, f => f.Functor == "p");
+        Assert.DoesNotContain(children[1].Open, f => f.Functor == "p");
+        Assert.Contains(children[2].Open, f => f.Functor == "p");
 
-        // Exactly one child carries a pending nogood (the free branch: ?y is still unbound, so
-        // d(?y) vs d(c) remains merely unifiable); the other's binding already rules out ever
-        // colliding, so it carries none.
-        var pendingCounts = children.Select(child => child.Nogoods.Count).OrderBy(count => count).ToArray();
-        Assert.Equal([0, 1], pendingCounts);
+        // The free branch and the kept branch leave ?y unbound, so d(?y) vs d(c) remains merely
+        // unifiable and each carries a pending nogood; the binding branch's ?y ↦ a already rules
+        // out ever colliding, so it carries none.
+        Assert.Equal([1, 0, 1], children.Select(child => child.Nogoods.Count).ToArray());
     }
 
     // ActTwoBinders(?y, ?z) — add = [selectedFact, p(?y), p(?z)] — a condition matching two
@@ -358,9 +359,10 @@ public class PlannerStepReuseTests
 
         // Without the dedupe, the branch that already bound ?y ↦ a (from discharging p(a) for
         // free) would fork identically through both p(a) and p(?y) against the remaining p(?x)
-        // condition, producing 6 children with one pair structurally identical. With the dedupe,
-        // that pair collapses to one: 5.
-        Assert.Equal(5, children.Count);
+        // condition, producing one more child, structurally identical to another. With the dedupe
+        // that pair collapses to one. Per p(a) branch (free, binding, kept) the p(?x) walk gives
+        // 3 (free), 2 (binding, collapsed) and 3 (kept) children: 8 in total (design D1).
+        Assert.Equal(8, children.Count);
 
         for (var i = 0; i < children.Count; i++)
         {
@@ -370,5 +372,139 @@ public class PlannerStepReuseTests
                 Assert.False(duplicate, $"children[{i}] and children[{j}] are duplicate branches");
             }
         }
+    }
+
+    // --- F1 and F2 (planner-completeness-audit-followups, design D1 and D2) ---
+
+    private static IEnumerable<PlannerOptions> BothSelectionModes()
+    {
+        yield return new PlannerOptions();
+        yield return new PlannerOptions { BranchOverTiedConditions = true };
+    }
+
+    private static string StepText(PlanT.Plans.PlanStep step) => step.ToString();
+
+    private static OperatorSchema Schema(
+        string name, string[] parameters, Fact[] pre, Fact[] add, Fact[] del) => new(
+        name,
+        parameters: [.. parameters.Select(static p => new Variable(p))],
+        preconditions: pre,
+        addList: add,
+        deleteList: del,
+        cost: new StaticCost(new Cost(1)));
+
+    [Fact]
+    public void Plan_AFreeDischargeKeepsTheBranchThatGroundsThePlan()
+    {
+        // F1: Mk (pre k) adds g and h(a); Sx(?x) adds h(?x) and k; goal [g, h(a)]. Regressing Mk
+        // for g freely discharges h(a). Only the kept branch lets Sx(?x) regress for h(a) and bind
+        // ?x ↦ a; the relaxed branch reaches Sx(?x) for k alone and ends unground.
+        var schemas = PlanAssertions.CreateSchemas(
+            Schema("Mk", [], [new Fact("k")], [new Fact("g"), new Fact("h", Constant.Of("a"))], []),
+            Schema("Sx", ["x"], [], [new Fact("h", new Variable("x")), new Fact("k")], []));
+        var goal = Goal.Of(new Fact("g"), new Fact("h", Constant.Of("a")));
+
+        foreach (var options in BothSelectionModes())
+        {
+            var result = Planner.Plan(
+                State.Empty, schemas, goal, options, TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            var plan = result.Value.Plan;
+            Assert.Equal(["Sx(a)", "Mk"], plan.Steps.Select(StepText));
+            Assert.Equal(new Cost(2), plan.TotalCost);
+            PlanAssertions.AssertPlanIsSound(State.Empty, plan);
+        }
+    }
+
+    private static SchemaSet RefreshDomain(OperatorSchema refresh) => PlanAssertions.CreateSchemas(
+        refresh,
+        Schema("Op1", [], [new Fact("q")], [new Fact("s")], []),
+        Schema("Dec1", [], [new Fact("never")], [new Fact("s")], []),
+        Schema("Dec2", [], [new Fact("never")], [new Fact("s")], []));
+
+    [Fact]
+    public void Plan_AStepThatReAddsAProtectedGroundConditionIsNotPruned()
+    {
+        // F2 ground: state {p(a), fuel}; Refresh (pre fuel) adds p(a), q and deletes p(a), fuel;
+        // goal [p(a), s]. p(a) resolves against the state and is protected; Refresh then re-adds
+        // it, so the add wins and the delete must not prune.
+        var state = State.From([new GroundFact("p", Constant.Of("a")), new GroundFact("fuel")]);
+        var schemas = RefreshDomain(Schema(
+            "Refresh",
+            [],
+            [new Fact("fuel")],
+            [new Fact("p", Constant.Of("a")), new Fact("q")],
+            [new Fact("p", Constant.Of("a")), new Fact("fuel")]));
+        var goal = Goal.Of(new Fact("p", Constant.Of("a")), new Fact("s"));
+
+        foreach (var options in BothSelectionModes())
+        {
+            var result = Planner.Plan(state, schemas, goal, options, TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            var plan = result.Value.Plan;
+            Assert.Equal(["Refresh", "Op1"], plan.Steps.Select(StepText));
+            Assert.Equal(new Cost(2), plan.TotalCost);
+            PlanAssertions.AssertPlanIsSound(state, plan);
+        }
+    }
+
+    [Fact]
+    public void Plan_AStepThatReAddsAProtectedConditionThroughABindingIsNotPruned()
+    {
+        // F2 binding: Refresh2(?y) (pre fuel, r(?y)) adds p(?y), q and deletes p(a), fuel; the
+        // state also holds r(a). At probe time p(?y) only unifies with the protected p(a); the
+        // discharging branch binds ?y ↦ a and drops p(a) from Protected.
+        var state = State.From([
+            new GroundFact("p", Constant.Of("a")),
+            new GroundFact("r", Constant.Of("a")),
+            new GroundFact("fuel"),
+        ]);
+        var schemas = RefreshDomain(Schema(
+            "Refresh2",
+            ["y"],
+            [new Fact("fuel"), new Fact("r", new Variable("y"))],
+            [new Fact("p", new Variable("y")), new Fact("q")],
+            [new Fact("p", Constant.Of("a")), new Fact("fuel")]));
+        var goal = Goal.Of(new Fact("p", Constant.Of("a")), new Fact("s"));
+
+        foreach (var options in BothSelectionModes())
+        {
+            var result = Planner.Plan(state, schemas, goal, options, TestContext.Current.CancellationToken);
+
+            Assert.True(result.IsSuccess);
+            var plan = result.Value.Plan;
+            Assert.Equal(["Refresh2(a)", "Op1"], plan.Steps.Select(StepText));
+            Assert.Equal(new Cost(2), plan.TotalCost);
+            PlanAssertions.AssertPlanIsSound(state, plan);
+        }
+    }
+
+    [Fact]
+    public void RegressMove_TheProtectedWalkFollowsTheOpenWalkInPushOrder()
+    {
+        // Open [q, o(a)], protected [p(a)], selected q. Design D3: the walk visits o(a) then p(a),
+        // and per condition pushes the discharge before the kept branch, so the depth-first
+        // product is (open, protected) = discharge/discharge, discharge/kept, kept/discharge,
+        // kept/kept. Were the protected condition walked first the middle two would swap.
+        var schemas = PlanAssertions.CreateSchemas(Schema(
+            "AddsAll",
+            [],
+            [],
+            [new Fact("q"), new Fact("o", Constant.Of("a")), new Fact("p", Constant.Of("a"))],
+            []));
+        var condition = new Fact("q");
+        var openWithoutCondition = ImmutableList.Create(new Fact("o", Constant.Of("a")));
+        var node = NodeWithOpen(condition, openWithoutCondition[0]) with
+        {
+            Protected = ImmutableList.Create(new Fact("p", Constant.Of("a"))),
+        };
+
+        var children = RunRegressMove(node, condition, openWithoutCondition, State.Empty, schemas);
+
+        Assert.Equal(
+            [(0, 0), (0, 1), (1, 0), (1, 1)],
+            children.Select(static child => (child.Open.Count, child.Protected.Count)));
     }
 }

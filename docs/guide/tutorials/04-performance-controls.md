@@ -52,7 +52,8 @@ Every failed `Planner.Plan` call returns a `PlanningFailure` with a `Kind` and `
 
 | `PlanningFailureKind` | Meaning |
 |---|---|
-| `SearchExhausted` | The open list emptied with no solution found — proof of absence *within these bounds*, the strongest failure signal PlanT gives. |
+| `SearchExhausted` | The open list emptied with no solution found. No plan was found by this search; a solvable goal can still exhaust (see [Concepts](../concepts.md#two-practical-gotchas)). |
+| `UngroundPlanStep` | The only plans the search found leave a parameter unbound, and the planner does not pick a constant for it. Pass a ground goal, or give the schema a precondition that binds the parameter against a state fact. |
 | `IterationLimitReached` | `MaxIterations` was hit before a solution was found. The goal may still be reachable with more budget. |
 | `TimeoutReached` | `Timeout` elapsed before a solution was found. |
 | `Cancelled` | The caller's `CancellationToken` was signaled. Per ADR-0002, this is an expected outcome, not a defect. |
@@ -65,8 +66,7 @@ Every failed `Planner.Plan` call returns a `PlanningFailure` with a `Kind` and `
   first thing to inspect when a goal that "should" be reachable comes back `SearchExhausted`.
 - `ClosestPartialPlanLength` — how many steps the partial plan for `ClosestGoalSet` had.
 - `PlanLengthBoundPruned` — whether `MaxPlanLength` cut off any branch. If this is `true` alongside
-  `SearchExhausted`, the exhaustion may be an artifact of too tight a length cap, not proof that no
-  plan exists at all.
+  `SearchExhausted`, the exhaustion may be an artifact of too tight a length cap.
 
 ## Unsolvable vs. under-budgeted
 
@@ -74,10 +74,10 @@ The `FailurePaths` example makes the distinction concrete with two scenarios tha
 mean opposite things:
 
 **(a) Genuinely unsolvable.** The goal `hasThrone` is never in *any* schema's add list — no
-sequence of operators can ever produce it. Under the default (effectively unbounded)
-`MaxIterations`, the search exhausts every branch and reports `SearchExhausted` with
-`PlanLengthBoundPruned = false`. That combination — exhaustion, with no length cap in the way — is
-as close to "proof this is impossible" as bounded search gets.
+sequence of operators can ever produce it. Under the default `MaxIterations` of
+20,000 nodes, the search exhausts every branch and reports `SearchExhausted` with
+`PlanLengthBoundPruned = false`. Here that is correct, because no schema can add the goal, but the
+result itself only says that this search found no plan.
 
 **(b) Solvable, but starved.** A two-step domain (`MakePart` → `Assemble`) is trivially solvable,
 but calling `Planner.Plan` with `MaxIterations = 1` stops the search after the very first
@@ -85,9 +85,11 @@ expansion, before regression even reaches `MakePart`. The result is `IterationLi
 the example proves the contrast by calling the *same* domain again with default options, which
 succeeds immediately.
 
-The takeaway: `SearchExhausted` means "not reachable under these rules," `IterationLimitReached` /
-`TimeoutReached` mean "raise the budget or simplify the domain, then try again" — never "this goal
-is impossible." Confusing the two is the most common debugging mistake with a new domain.
+The takeaway: `SearchExhausted` means "no plan found by this search" and, for a goal that looks
+reachable, points at the completeness boundary in [Concepts](../concepts.md#two-practical-gotchas).
+`IterationLimitReached` / `TimeoutReached` mean "raise the budget or simplify the domain, then try
+again". Neither means "this goal is impossible." Confusing them is the most common debugging
+mistake with a new domain.
 
 ## Schema rejection: a different kind of failure entirely
 

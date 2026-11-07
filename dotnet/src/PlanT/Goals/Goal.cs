@@ -13,10 +13,10 @@ namespace PlanT.Goals;
 /// satisfies both conditions simultaneously — a shared variable is forced to the same binding
 /// everywhere it appears — not whether each condition holds independently. A <see cref="Goal"/>
 /// is check-only: it answers "does this state already satisfy me, and under what bindings",
-/// never producing or consuming a plan (Epic 04's concern).
+/// never producing or consuming a plan (the planner's concern).
 /// </summary>
 /// <remarks>
-/// Deliberately consumes only Epic 02's
+/// Deliberately consumes only the fact store's
 /// <see cref="State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
 /// surface, keeping this namespace a peer of <c>PlanT.Operators</c> rather than depending on it.
 /// </remarks>

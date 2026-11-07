@@ -1,0 +1,63 @@
+# Tasks: Planner Completeness Audit Follow-ups
+
+Proposal: [proposal.md](proposal.md); design: [design.md](design.md); specs: [specs/](specs/).
+
+## Verification Gates
+
+Every task leaves these green for every language it touches (a `corpus/` change touches all three).
+
+- **Rust** (from `rust/`): `cargo build --workspace`, `cargo test --workspace`,
+  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check`.
+- **.NET** (from `dotnet/`): `dotnet build PlanT.slnx`, `dotnet test PlanT.slnx`,
+  `dotnet format PlanT.slnx --verify-no-changes`.
+- **TypeScript** (from `typescript/`, after `npm ci`): `npm run check`, `npm run test`,
+  `npm run fmt:check`, `npm run lint`.
+- **OpenSpec**: `openspec validate planner-completeness-audit-followups --strict`.
+
+## 1. Measure before deciding (design D6)
+
+- [x] 1.1 In a scratch copy of the Rust workspace (not committed), apply D1 (every discharge forks) and D2 (protected conditions join the walk; probe set `(open − selected − discharged) ∪ (protected − discharged)`), run the full corpus runner and record `nodesExpanded` before/after for every pinned scenario, and run `cargo bench -p plant-planner` back-to-back against the unpatched tree in the same session. Verify by writing the table and bench deltas into design.md under a new "What the spike measured" section, and by stating there whether D1 stands or its fallback (one "nothing further discharged" branch) is taken. If the fallback is taken, amend D1, D3, and the `regressive-planning` spec delta's "A discharge that introduces bindings is a branch, not a commitment" requirement before continuing.
+- [x] 1.2 Re-run the audit's two reproductions in the scratch copy — F1 (`Mk`/`Sx(?x)`, goal `[g, h(a)]` → `Sx(a), Mk`) and F2 ground and binding variants (`Refresh`/`Refresh2(?y)` with `Op1` and two decoys, goal `[p(a), s]`) — and the existing differential fuzz with `PLANT_FUZZ_N=3000` in debug mode. Verify: all three reproductions return their plans, `unsound=0`, and the solved counts are recorded in the same design section.
+
+## 2. Contract documents (design D7)
+
+- [x] 2.1 Amend `docs/adr/0008-step-reuse-in-regression.md` with a dated "Amendment (2026-11-xx): free-match discharge is not dominating" section stating the F1 counterexample, that decision 1's no-fork rule and the "strict subset" sentence were wrong under ADR-0005 and are replaced by design D1, and adding a one-line "superseded by ADR-0009" marker to decision 8 (and to the line-82 "most exposed to conservative pruning" rationale). Verify: the amendment cites `corpus/Soundness/free-discharge-keeps-grounding-branch.json` by name and `rg -n "strict subset" docs/adr/0008-*` shows the sentence only inside the historical body with the amendment pointing at it.
+- [x] 2.2 Amend `docs/adr/0009-complete-clobber-check-through-nogoods.md` with a dated amendment extending the add-wins exemption to protected conditions (design D2) and giving the soundness argument. Verify: the amendment cites `corpus/Soundness/protected-condition-readded-by-same-step.json` and its `-with-binding` twin by name.
+- [x] 2.3 Rewrite `docs/designs/planner.md`: Step Reuse (every match forks; the dominance paragraph becomes the relaxation-vs-binding-site explanation; the "Today's (pre-discharge) search tree is a strict subset" sentence becomes true again and says why), The Clobber Check rule 1 (new probe set; protected conditions in the walk; the `Refresh(?x)` sentence now covers protected conditions), Push order (design D3 verbatim: free, binding forks, not-discharged last; open then protected), Pseudocode (`dischargeSets` ranges over `(n.open − c) ∪ n.protected` and yields `(θ″, dischargedOpen, dischargedProtected)`; `protected: n.protected − dischargedProtected`), line 89 ("Costs must be non-negative; the search assumes it" instead of "A*'s optimality guarantee depends on it"). Verify: `rg -n "strictly dominating|optimality guarantee" docs/designs/planner.md` returns nothing; the Pseudocode block parses as a consistent algorithm by reading it end to end.
+- [x] 2.4 Extend planner.md "Completeness Boundary" item 3 with the fetch-and-return and consume-and-restore domains (naming `corpus/Domains/fetch-and-return-selection-commitment.json` and `corpus/Soundness/consume-and-restore-selection-commitment.json`), the note that the failure can arrive as `IterationLimitReached` because the lifted movement chain regresses indefinitely, and the three workarounds (sequence sub-goals and replan; drop an unneeded delete; add a second achiever). Verify: the section names both files and all three workarounds.
+
+## 3. The algorithm, the corpus, and the three ports (design D4, D5)
+
+- [x] 3.1 Land D1 and D2 in all three ports in one commit, Rust first: `rust/crates/plant-planner/src/planner.rs` (discharge enumeration, `probe_clobbers`, `regress_move`), `dotnet/src/PlanT/Planning/Planner.cs` (`EnumerateDischarges`, `ProbeClobbers`, `RegressMove`), `typescript/src/planner/planner.ts` (the same three). Extend each port's step-reuse and clobber unit tests (`PlannerStepReuseTests.cs`, `PlannerClobberTests.cs`; the Rust planner tests; `typescript/tests/planner/` step-reuse and nogood tests) with the F1 case, the F2 ground case, the F2 binding case, and a push-order test showing the not-discharged child is pushed after the binding forks and the protected walk follows the open one. Verify: all unit tests pass in all three ports.
+- [x] 3.2 In the same commit as 3.1, add `corpus/Soundness/free-discharge-keeps-grounding-branch.json` (expect plan `Sx(a), Mk`, `totalCost` 2), `corpus/Soundness/protected-condition-readded-by-same-step.json` (expect plan `Refresh, Op1`, `totalCost` 2), and `corpus/Soundness/protected-condition-readded-with-binding.json` (expect plan `Refresh2(a), Op1`), each description stating the rule pinned, why the plan is the only possible outcome, and the ablation that fails it (drop the kept branch / restore the open-only exemption / limit the exemption to identical adds). Pin `nodesExpanded` on each. Verify: all three corpus runners pass and the ablation named in each description, applied to the Rust scratch copy from 1.1, fails exactly that scenario.
+- [x] 3.3 In the same commit, re-pin every existing `nodesExpanded` that moved, in every port, and append the before-and-after table to design.md "What the spike measured" with a one-line explanation per moved pin naming the extra branch that consumed a sequence number; confirm no existing scenario's returned plan or cost changed. Re-baseline `dotnet/benchmarks/baselines/budgets.json` only if `SearchEffortTests` trips, and say so in the table. Verify: all gates green in all three languages; `rg -n "nodesExpanded" corpus | wc -l` unchanged (pins moved, none dropped).
+- [x] 3.4 Re-baseline `rust/crates/plant-planner/tests/differential_fuzz.rs`: run it with the default seed set in release mode, raise `DEFAULT_SOLVED_FLOOR` and `BRANCHING_SOLVED_FLOOR` to the measured counts, and update the module comment's figures. Verify: `cargo test -p plant-planner --test differential_fuzz -- --ignored --nocapture` passes with `unsound=0` and the new floors.
+- [x] 3.5 Run the Rust criterion benches and the .NET BenchmarkDotNet suite back-to-back against the pre-change commit in one session and record the deltas in design.md "What the spike measured". Verify: no common-case regression beyond noise, or a recorded explanation and decision.
+
+## 4. Pin the widened boundary (design D9)
+
+- [x] 4.1 Add `corpus/Domains/fetch-and-return-selection-commitment.json` (facts `at(yard)`, `path(yard, shop)`, `path(shop, home)`; `Walk(?x, ?y)` and `PickUp` as in the spec; goal `[has(item), at(home)]`; options `maxPlanLength: 3`, `branchOverTiedConditions: true`; expect `searchExhausted` with a measured `nodesExpanded`) and `corpus/Soundness/consume-and-restore-selection-commitment.json` (fact `key`; `Use`, `Return`, `Op2`; goal `[done]`; expect `searchExhausted`, `nodesExpanded` 2 or the measured count), with descriptions naming the valid plan, selection commitment as the forcing rule, that branching and goal order do not help, and (fetch-and-return) that without the length bound the search runs to the iteration cap. Verify: all three corpus runners pass; removing `PickUp`'s precondition flips fetch-and-return to a plan, confirming the diagnosis.
+- [x] 4.2 Rewrite `docs/guide/concepts.md`'s "Selection commitment" bullet into a short section with both domains, the corpus names, the iteration-cap note, and the three workarounds; say explicitly that `branchOverTiedConditions` only helps tied-selection misses. Verify: the section names both corpus files and all three workarounds.
+
+## 5. User-facing documents say what the planner does (design D10)
+
+- [x] 5.1 Replace every "proof of absence" / "no plan exists" description of exhaustion: `docs/guide/tutorials/04-performance-controls.md` (lines ~55, ~80, and the takeaway), `docs/guide/performance.md` (~185–193), `dotnet/examples/PlanT.Examples.FailurePaths/Program.cs` (~19–20), `typescript/README.md` (~113–114, the `searchExhausted` case). Each says "no plan found by this search" and points at concepts.md's boundary section. Add `UngroundPlanStep` to tutorial 04's failure table. Verify: `rg -n -i "proof of absence|no plan exists|discovers unreachability" docs dotnet/examples typescript/README.md rust/README.md README.md` returns nothing.
+- [x] 5.2 Show a timeout in the first planning call of `docs/guide/quick-start.md`, `README.md`, `rust/README.md`, and `typescript/README.md`, with one sentence that the default iteration cap counts nodes, not time; fix tutorial 04's "effectively unbounded" to "20,000 nodes". Verify: each first example sets the timeout option in its language's idiom and the .NET example projects still build and run (`dotnet test PlanT.slnx` includes them).
+- [x] 5.3 In `docs/guide/tutorials/02-costs.md` replace "A*'s optimality guarantee" with the near-optimal statement and add that the regress-time estimate steers search and is never re-validated against the ground cost, so an estimate above the ground cost can discard a cheaper plan. Verify: `rg -n -i "optimality guarantee|optimal plan" docs/guide` returns only "near-optimal" matches.
+- [x] 5.4 Add the `UngroundPlanStep` remedy (pass a ground goal, or give the schema a precondition that binds the parameter against a state fact) to the failure-kind doc comments in `PlanningFailureKind.cs`, the Rust failure enum, and the TypeScript failure type, and to `concepts.md`. Verify: all three doc builds pass (`dotnet build` with doc warnings as errors, `cargo doc`, `npm run check`).
+- [x] 5.5 Re-measure the `branchOverTiedConditions` figures from the corpus runners after group 3 and write identical numbers into planner.md (~409), `concepts.md`, `performance.md`, tutorial 04, `PlannerOptions.cs` (~50), `options.rs` (~210), and `typescript/src/planner/options.ts` (adding the cost warning the TypeScript field comment lacks). Verify: `rg -n "→ 730|-> 730|→ 395|-> 395" docs dotnet/src rust/crates typescript/src` shows one consistent pair of figures outside ADR-0008.
+- [x] 5.6 Bring the `Planner` class remarks in `Planner.cs` (~25–33) current (step reuse, nogoods, no "Epic 04 Tasks 3–5"), and replace `rust/README.md`'s "Epic 01–06 scope" line with the current scope. Verify: `rg -n "Epic 0" dotnet/src rust/README.md` returns nothing.
+
+## 6. TypeScript solution-node invariant (design D8)
+
+- [x] 6.1 Replace the unconditional `throw` at the solution-node nogood check in `typescript/src/planner/planner.ts` (~823) with an internal assertion helper enabled by an environment variable that `package.json`'s `test` script sets; the helper is not exported. Verify: `npm run test` still exercises the assertion (a unit test forces the flag on and checks the helper throws on a false condition), `tests/surface_test.ts` passes unchanged, and a scratch script calling `plan` without the variable cannot reach a `throw` from that site.
+
+## 7. Integration
+
+- [x] 7.1 Run every gate in every language plus `openspec validate planner-completeness-audit-followups --strict`; run the Rust differential fuzz once more in debug mode (`PLANT_FUZZ_N=3000`) with the solution-node assertion active. Verify: all green, `unsound=0`.
+- [x] 7.2 Ingest a Hindsight correction stating that F1 and F2 are fixed and where the corpus pins them, superseding the audit's "unfixed" note. Verify: the document id is recorded in design.md "What the spike measured".
+
+## Workflow follow-up
+
+- Archive the change after review; the spec deltas merge into `openspec/specs/`.
+- Release patch versions of all three ports under ADR-0007.

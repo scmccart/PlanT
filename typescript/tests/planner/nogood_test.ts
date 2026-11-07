@@ -288,12 +288,47 @@ test("free and binding discharges both survive; only the free one carries a nogo
     search,
   );
   const children = drain(search);
-  assert.equal(children.length, 2);
+  // Push order (design D1/D3): free discharge, binding discharge, then the kept branch.
+  assert.equal(children.length, 3);
   for (const child of children) {
-    assert.ok(!child.open.some((f) => f.functor === "p"));
     assert.ok(child.open.some((f) => f.functor === "d"));
   }
-  assert.deepEqual(children.map((child) => child.nogoods.length).sort(), [0, 1]);
+  assert.ok(!children[0].open.some((f) => f.functor === "p"));
+  assert.ok(!children[1].open.some((f) => f.functor === "p"));
+  assert.ok(children[2].open.some((f) => f.functor === "p"));
+  // The free and kept branches leave ?y unbound, so d(?y) vs d(c) stays merely unifiable and each
+  // carries a nogood; the binding branch's ?y -> a rules the collision out.
+  assert.deepEqual(
+    children.map((child) => child.nogoods.length),
+    [1, 0, 1],
+  );
+});
+
+// --- protected conditions in the regress move (design D2) ---
+
+test("a discharged protected condition is not probed, but a kept one is", () => {
+  // Refresh deletes p(a) and adds it back. With p(a) protected, the discharging branch drops it
+  // from protected (not moved to open) and is not probed; the kept branch is probed, the delete
+  // is identical to the protected fact, and it is pruned.
+  const refresh = schema("Refresh", {
+    add: [fact("p", c("a")), fact("q")],
+    del: [fact("p", c("a"))],
+  });
+  const selected = fact("q");
+  const search = newSearch(Goal.of([selected]));
+  regressMove(
+    node({ open: [selected], protected: [fact("p", c("a"))] }),
+    selected,
+    [],
+    State.empty(),
+    schemaSet(refresh),
+    options(),
+    search,
+  );
+  const children = drain(search);
+  assert.equal(children.length, 1, "only the discharging branch survives");
+  assert.equal(children[0].protected.length, 0);
+  assert.equal(children[0].open.length, 0);
 });
 
 // --- the pending-at-solution invariant ---
@@ -458,7 +493,7 @@ test("two-regressions-deep: the default rule exhausts after 10 nodes under nogoo
   );
 });
 
-test("woodcutter three-condition goal: default options find the cost-13 plan in 10 nodes in all six orders", () => {
+test("woodcutter three-condition goal: default options find the cost-13 plan in 15 nodes in all six orders", () => {
   const facts = Array.from({ length: 20 }, (_, i) => gfact("mature", `tree${i}`));
   const state = State.fromFacts([...facts, gfact("axeAvailable")]);
   const conditions = [fact("hasFirewood"), fact("felled", c("tree7")), fact("hasAxe")];
@@ -471,7 +506,7 @@ test("woodcutter three-condition goal: default options find the cost-13 plan in 
     [2, 1, 0],
   ]) {
     const outcome = plan(state, woodcutterSchemas(), Goal.of(p.map((i) => conditions[i])));
-    expectPlan(outcome, undefined, 5, 13, 10);
+    expectPlan(outcome, undefined, 5, 13, 15);
     if (outcome.kind === "success") assert.equal(outcome.plan.validate(state).kind, "valid");
   }
 });

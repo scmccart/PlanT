@@ -606,6 +606,55 @@ PR review found two per-call costs on the hot path. Neither changes a result or 
   that never records a nogood, allocation fell from 31,664 to 30,792 bytes per `Plan` call.
   `Substitution.Count` was already O(1), so .NET's identity test is unchanged.
 
+## Amendment (2026-11-04): the add-wins exemption covers protected conditions
+
+The planner audit of 2026-11-04 found that decision 3's exemption ("a condition an instance's own
+add list discharges is not probed against that instance's deletes") reaches only open conditions,
+because ADR-0008's discharge walk visited only open conditions. A protected condition that a step
+both deletes and re-adds was therefore probed, found identical, and the branch pruned, although
+`(state − deletes) ∪ adds` leaves the fact true. Decision 3's probe set
+`(open − selected − discharged) ∪ protected` is replaced by
+`(open − selected − discharged) ∪ (protected − discharged)`, under the substitution that results
+from every discharge.
+
+**The counterexample.** Facts `p(a)` and `fuel`; `Refresh` (precondition `fuel`; adds `p(a)`, `q`;
+deletes `p(a)`, `fuel`); `Op1` (precondition `q`; adds `s`); two decoy achievers of `s` with an
+unsatisfiable precondition, so that `p(a)` is resolved first and is protected when `Refresh` is
+regressed; goal `[p(a), s]`. The planner returned `SearchExhausted` although `Refresh, Op1` is
+valid at cost 2. [`corpus/Soundness/protected-condition-readded-by-same-step.json`](../../corpus/Soundness/protected-condition-readded-by-same-step.json)
+pins it. A binding variant, `Refresh2(?y)` (preconditions `fuel`, `r(?y)`; adds `p(?y)`, `q`;
+deletes `p(a)`, `fuel`) with the fact `r(a)` added, fails the same way and defeats the obvious
+patch of skipping protected facts that are identical to an add effect: at probe time `p(?y)` merely
+unifies with `p(a)`, while the delete `p(a)` is identical to it. Only a branch that binds `?y` to
+`a` and removes `p(a)` from the protected set before the probe covers it.
+[`corpus/Soundness/protected-condition-readded-with-binding.json`](../../corpus/Soundness/protected-condition-readded-with-binding.json)
+pins that twin.
+
+**The rule.** The discharge walk of ADR-0008 visits protected conditions after the open ones, under
+the same fork rule as the amendment to that ADR (every match forks). In the discharging branch the
+condition leaves `protected` and is not moved to `open`, because the instance supplies it, and it
+is not probed. In the kept branch it stays protected and is probed exactly as before, so an
+identical delete prunes that branch only.
+
+**Why it is sound.** A protected `p` was resolved at an ancestor whose plan is a suffix of the
+final plan, so its consumer runs after the new instance `o`. If `o` adds `p` under the branch's
+substitution, `p` holds immediately after `o`. Every step between `o` and the consumer was
+prepended while `p` was protected and was probed against it then, so none deletes it; steps
+prepended later run before `o` and cannot affect the state after it. Dropping `p` from `protected`
+therefore loses no guarantee the plan relies on. Pending nogoods whose needed fact is `p` are
+kept, exactly as they are today when an open condition is discharged: a recorded `Nogood(d, n)`
+places the step owning `d` after `o` and before the consumer of `n`, whatever happens earlier in
+the plan, so the constraint stays valid. The kept branch is retained, rather than always
+discharging a matching protected condition, for ADR-0008's binding-site reason: a kept protected
+`p(a)` can later bind a parameter through another instance's `p(?x)`.
+
+**What does not change.** The recording rule's remaining clauses, the checking rule, monotonicity,
+and the nogood representation are untouched. The differential fuzz of the audit found no unsound
+plan before or after; the corpus runners simulate every returned plan. Because the walk now forks
+on protected conditions, some pinned `nodesExpanded` values moved with ADR-0008's amendment; the
+change's design record lists them. `docs/designs/planner.md` carries the rule in "Step Reuse" and
+"The Clobber Check".
+
 ## Consequences
 
 **Positive:**

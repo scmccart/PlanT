@@ -5,6 +5,7 @@ import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isVariable, type Variable } from "../unification/term.ts";
 import { unifyFacts } from "../unification/unify.ts";
 import { Cost } from "./cost.ts";
+import { debugAssert } from "./debug_assert.ts";
 import type { Goal } from "./goal.ts";
 import { type HeapKeyed, SearchHeap } from "./heap.ts";
 import { PlannerOptions } from "./options.ts";
@@ -22,7 +23,8 @@ import type { SchemaSet } from "./schema_set.ts";
  * - `timeoutReached`: `timeoutMs` elapsed before a solution was found.
  * - `cancelled`: the host's `AbortSignal` was aborted before a solution was found.
  * - `ungroundPlanStep`: the search exhausted having reached only solution nodes whose steps could
- *   not be fully grounded (ADR-0005); `PlanningFailure.ungrounded` names the first.
+ *   not be fully grounded (ADR-0005); `PlanningFailure.ungrounded` names the first. Remedy: pass
+ *   a ground goal, or give the schema a precondition that binds the parameter against a state fact.
  */
 export type PlanningFailureKind =
   | "searchExhausted"
@@ -415,9 +417,11 @@ export function resolveMove(
 }
 
 // Move 2: REGRESS through a schema whose add list achieves the condition. Per ADR-0008 a regress
-// discharges every other open condition the same instance achieves; each discharge branch is
-// then clobber-checked against `(open - selected - discharged) ∪ protected` under that branch's
-// post-discharge substitution.
+// may discharge every other open condition the same instance achieves, and (design D2) every
+// protected condition it re-adds. `enumerateDischarges` walks the remaining open conditions and
+// then the protected ones, each in canonical order; each branch is then clobber-checked against
+// `(open - selected - discharged) ∪ (protected - discharged)` under its post-discharge
+// substitution.
 /** @internal Exported for tests only. */
 export function regressMove(
   node: SearchNode,
@@ -428,10 +432,16 @@ export function regressMove(
   options: PlannerOptions,
   search: Search,
 ): void {
-  // The canonical walk depends only on `openWithout`, so it is computed once per selection.
-  const canonicalOrder = openWithout
-    .map((_, i) => i)
-    .sort((a, b) => compareCanonical(openWithout[a], openWithout[b]));
+  // The walk covers `openWithout` in canonical order, then `protected` in canonical order
+  // (design D2/D3). Indices address the two arrays taken as one sequence: an index at or past
+  // `openWithout.length` names the protected condition at `index - openWithout.length`. The
+  // order depends only on the node and selection, so it is computed once per selection.
+  const openLength = openWithout.length;
+  const protectedConditions = node.protected;
+  const canonicalOrder = [
+    ...canonicalIndices(openWithout, 0),
+    ...canonicalIndices(protectedConditions, openLength),
+  ];
 
   for (const schema of schemas.schemas) {
     // Standardize apart once per (node, schema); every add effect below shares the copy.
@@ -446,13 +456,20 @@ export function regressMove(
         standardized,
         thetaPrime,
         openWithout,
+        protectedConditions,
       )) {
         const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
+        // A discharged protected condition leaves `protected`: the instance supplies it, so it
+        // is neither moved to `open` nor probed (design D2). In the common case nothing protected
+        // was discharged, and the child shares the parent's array unchanged.
+        const keptProtected = branch.discharged.some((i) => i >= openLength)
+          ? protectedConditions.filter((_, i) => !branch.discharged.includes(openLength + i))
+          : protectedConditions;
 
-        // Rule 1 (the clobber probe): each delete effect against `kept ∪ protected` under the
-        // post-discharge θ″. An identical pair prunes the branch; a merely unifiable one is
+        // Rule 1 (the clobber probe): each delete effect against `kept ∪ keptProtected` under
+        // the post-discharge θ″. An identical pair prunes the branch; a merely unifiable one is
         // recorded as a nogood instead, so the branch survives under a constraint (ADR-0009).
-        const recorded = probeClobbers(standardized.deleteList, kept, node.protected, branch.theta);
+        const recorded = probeClobbers(standardized.deleteList, kept, keptProtected, branch.theta);
         if (recorded === undefined) continue;
 
         // Rule 2 (the check): the parent's nogoods, then the new ones, under θ″ and before the
@@ -477,7 +494,7 @@ export function regressMove(
 
         pushNode(search, options, initial, {
           open: [...kept, ...standardized.preconditions],
-          protected: node.protected,
+          protected: keptProtected,
           theta: branch.theta,
           plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
           g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
@@ -570,25 +587,28 @@ export function checkNogoods(nogoods: Iterable<Nogood>, theta: Substitution): No
 
 /**
  * One discharge outcome: the substitution after every discharge folded into the branch, and the
- * positions in the remaining open conditions it discharges (positions, not facts, so a duplicate
- * fact elsewhere is never over-removed).
+ * positions it discharges (positions, not facts, so a duplicate fact elsewhere is never
+ * over-removed). Positions address the remaining open conditions first and the protected
+ * conditions after them.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
 export interface DischargeBranch {
   /** The substitution after every discharge in this branch. */
   readonly theta: Substitution;
-  /** Indices into the remaining open conditions that the instance discharged. */
+  /** Positions the instance discharged: open conditions first, then protected ones offset by the open count. */
   readonly discharged: ReadonlyArray<number>;
 }
 
 /**
- * ADR-0008 decision 1: walks the remaining open conditions in canonical order, carrying a
- * substitution, and forks only where a discharge would introduce a binding. A free match (θ″
- * equals θ under ADR-0006 walked-resolution equality) suppresses only the not-discharged branch
- * for that condition; every binding-introducing effect still forks its own branch, with two
- * effects yielding the same θ″ collapsing to one. The free branch is pushed first: push order is
- * load-bearing, because it assigns the tie-break sequence numbers.
+ * Design D1/D2/D3 (ADR-0008 decision 1, amended): walks `canonicalOrder` over the remaining open
+ * conditions and then the protected ones, carrying a substitution. Every match forks: for each
+ * condition there is a branch per distinct discharging substitution, and the not-discharged
+ * branch is always emitted, free match or not. A free discharge relaxes the kept branch but does
+ * not preserve groundability, since the kept condition is still a binding site a later instance
+ * can use. Two effects yielding the same θ″ (ADR-0006 walked-resolution equality) collapse to one
+ * discharging branch. Push order is load-bearing, because it assigns the tie-break sequence
+ * numbers: the free discharge, then binding discharges in add-list order, then not-discharged.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
@@ -597,11 +617,15 @@ export function enumerateDischarges(
   standardized: OperatorSchema,
   thetaPrime: Substitution,
   openWithout: ReadonlyArray<Fact>,
+  protectedConditions: ReadonlyArray<Fact>,
 ): ReadonlyArray<DischargeBranch> {
   let branches: DischargeBranch[] = [{ theta: thetaPrime, discharged: [] }];
 
   for (const index of canonicalOrder) {
-    const remaining = openWithout[index];
+    const remaining =
+      index < openWithout.length
+        ? openWithout[index]
+        : protectedConditions[index - openWithout.length];
     const next: DischargeBranch[] = [];
 
     for (const branch of branches) {
@@ -617,21 +641,25 @@ export function enumerateDischarges(
         }
       }
 
-      const discharge = (theta: Substitution): DischargeBranch => ({
-        theta,
-        discharged: [...branch.discharged, index],
-      });
-      if (free !== undefined) {
-        next.push(discharge(free));
-        for (const theta of binding) next.push(discharge(theta));
-      } else {
-        for (const theta of binding) next.push(discharge(theta));
-        next.push(branch);
+      for (const theta of free === undefined ? binding : [free, ...binding]) {
+        next.push({ theta, discharged: [...branch.discharged, index] });
       }
+      next.push(branch);
     }
     branches = next;
   }
   return branches;
+}
+
+/**
+ * The positions of `conditions` in canonical order, each shifted by `offset` so that open and
+ * protected positions can share one index space (see `regressMove`).
+ */
+function canonicalIndices(conditions: ReadonlyArray<Fact>, offset: number): number[] {
+  return conditions
+    .map((_, i) => i)
+    .sort((a, b) => compareCanonical(conditions[a], conditions[b]))
+    .map((i) => offset + i);
 }
 
 // --- condition selection (ADR-0008 decisions 3 and 4) ---
@@ -819,12 +847,13 @@ export function extractSolution(
   // Rule 4: a groundable solution carries no pending nogood. Every deleted fact is a step's
   // (now proven ground) delete fact and every needed fact was resolved or discharged to a ground
   // one, so a survivor means rule 2 let a violating child through: a defect, never a failure value.
-  // TypeScript has no debug builds, so this is an unconditional, O(1) invariant check.
-  if (node.nogoods.length > 0) {
-    throw new Error(
-      `Planner bug: a groundable solution carries ${node.nogoods.length} pending nogood(s)`,
-    );
-  }
+  // This is a debug/test-time defect check, matching the debug-only assertions in the .NET and Rust
+  // ports: it is a no-op unless PLANT_DEBUG_ASSERTIONS=1 (set by `npm run test`), so `plan` never
+  // throws for a consumer.
+  debugAssert(
+    node.nogoods.length === 0,
+    () => `Planner bug: a groundable solution carries ${node.nogoods.length} pending nogood(s)`,
+  );
   return ok(Plan.create(steps, goal, total));
 }
 

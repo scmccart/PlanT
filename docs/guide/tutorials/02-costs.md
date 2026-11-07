@@ -24,8 +24,8 @@ var getAxe = new OperatorSchema(
 
 The Firewood example assigns `GetAxe = 2`, `ChopLog = 4`, `MakeFirewood = 1` — the exact numbers
 from the design doc's worked trace. Run it, and the plan's total cost is `2 + 4 + 1 = 7`, matching
-the design's hand-worked trace exactly. `Cost` values must be non-negative — A\*'s optimality
-guarantee depends on it (see [`docs/designs/planner.md` § Operator Schemas](../../designs/planner.md#operator-schemas)).
+the design's hand-worked trace exactly. `Cost` values must be non-negative, which keeps the search well behaved and
+the plans it returns near-optimal rather than guaranteed optimal (see [`docs/designs/planner.md` § Operator Schemas](../../designs/planner.md#operator-schemas)).
 
 ## Computed costs
 
@@ -41,7 +41,9 @@ field), so there's no runnable example for it here; the contract is what matters
 1. **At regress time**, when the operator is first added to the candidate plan. Some of its
    variables may still be unbound at this point — regression discovers the operator before
    resolving its preconditions against the initial state. A cost function should return a
-   *lower-bound estimate* here, so the search orders branches sensibly.
+   *lower-bound estimate* here, so the search orders branches sensibly. This estimate only
+   steers the search and is never re-validated against the ground cost: an estimate above the
+   ground cost can discard a cheaper plan, so keep it a true lower bound.
 2. **At solution extraction**, once every variable is ground. This second value is what's reported
    as the step's actual cost and rolled into `Plan.TotalCost`.
 

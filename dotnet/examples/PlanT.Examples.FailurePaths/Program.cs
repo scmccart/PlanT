@@ -16,9 +16,9 @@ using PlanT.Terms;
 var failed = false;
 
 // ---------------------------------------------------------------------------------------------
-// (a) An unsolvable goal: search exhausts every branch and reports SearchExhausted. This is how
-// PlanT discovers unreachability — there is no analytic check, only exhaustive search under the
-// configured bounds (ADR-0001).
+// (a) An unsolvable goal: search exhausts every branch and reports SearchExhausted, meaning no
+// plan was found by this search. There is no analytic reachability check, and a solvable goal can
+// also exhaust (docs/guide/concepts.md, "Selection commitment").
 // ---------------------------------------------------------------------------------------------
 {
     var world = State.From([new GroundFact("hasWood")]);

@@ -9,7 +9,7 @@ namespace PlanT.Storage;
 /// <summary>
 /// The storage backend contract: a synchronous snapshot read plus an atomic, async batch update.
 /// Implementations range from the zero-IO <see cref="InMemoryStateStore"/> to durable
-/// file/database backends (Epic 08 Tasks 2-3); a host implementing a custom backend needs only
+/// file/database backends (the file store in <c>PlanT.Storage.Files</c>); a host implementing a custom backend needs only
 /// this port package, never a specific adapter.
 /// </summary>
 /// <remarks>

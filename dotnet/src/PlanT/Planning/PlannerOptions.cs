@@ -47,8 +47,8 @@ public sealed record PlannerOptions
     /// opportunity is more than one regression deep — the docs/designs/planner.md
     /// two-regressions-deep example), at a cost the host chooses to pay. The design's measured
     /// figures: turning this on moves <c>survival-agent</c> from 164 to 6,653 nodes expanded and
-    /// <c>blocks-world-sussman</c> from 12 to 395 — do not enable it on a hot path without
-    /// measuring.
+    /// <c>blocks-world-sussman</c> from 17 to 730 — do not enable it on a hot path without
+    /// measuring. It only helps tied-selection misses, not selection commitment.
     /// </remarks>
     public bool BranchOverTiedConditions { get; init; }
 }

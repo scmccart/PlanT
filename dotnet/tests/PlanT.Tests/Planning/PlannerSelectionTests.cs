@@ -305,7 +305,7 @@ public class PlannerSelectionTests
         Assert.Equal(["S0", "S4"], plan.Steps.Select(static step => step.SchemaName));
         Assert.Equal(Constant.Of("a"), Assert.Single(plan.Steps[0].Arguments));
         Assert.Equal(new Cost(2), plan.TotalCost);
-        Assert.Equal(8, result.Value.Diagnostics.NodesExpanded);
+        Assert.Equal(10, result.Value.Diagnostics.NodesExpanded);
     }
 
     // --- destroyers-first tie-break (ADR-0008 decision 3 amendment) ---

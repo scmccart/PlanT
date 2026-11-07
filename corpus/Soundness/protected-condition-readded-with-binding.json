@@ -1,0 +1,14 @@
+{
+  "name": "protected-condition-readded-with-binding",
+  "description": "PINS THAT A PROTECTED CONDITION RE-ADDED THROUGH A BINDING IS DISCHARGED, NOT MERELY EXEMPTED WHEN IDENTICAL (planner-completeness-audit-followups design D2; extends ADR-0009). Same shape as protected-condition-readded-by-same-step.json, but Refresh2(?y) (preconditions fuel and r(?y)) adds p(?y) and q and deletes p(a) and fuel, and the state also holds r(a). The goal [p(a), s] protects p(a) first (Dec1 and Dec2, with the unsatisfiable precondition never, give s three candidates). At probe time Refresh2's add p(?y) only unifies with the protected p(a), while its delete p(a) is identical to it, so only the discharge that binds ?y to a and removes p(a) from the protected set avoids the prune. The plan Refresh2(a), Op1 at total cost 2 is the only possible outcome: Refresh2 is the only achiever of q, r(a) is the only fact that can bind ?y, and the decoys can never run. Ablation: limiting the exemption to adds already identical to the protected condition (an identity check instead of a discharge fork) does not recognize p(?y) as re-adding p(a), prunes the only route, and turns this scenario into searchExhausted while the ground sibling still returns its plan.",
+  "facts": ["p(a)", "r(a)", "fuel"],
+  "schemas": [
+    { "name": "Refresh2", "parameters": ["?y"], "preconditions": ["fuel", "r(?y)"], "add": ["p(?y)", "q"], "delete": ["p(a)", "fuel"], "cost": 1 },
+    { "name": "Op1", "preconditions": ["q"], "add": ["s"], "cost": 1 },
+    { "name": "Dec1", "preconditions": ["never"], "add": ["s"], "cost": 1 },
+    { "name": "Dec2", "preconditions": ["never"], "add": ["s"], "cost": 1 }
+  ],
+  "goal": ["p(a)", "s"],
+  "options": { "maxIterations": 10000 },
+  "expect": { "kind": "plan", "steps": ["Refresh2(a)", "Op1"], "totalCost": 2, "nodesExpanded": 11 }
+}

@@ -2,7 +2,7 @@ namespace PlanT.Terms;
 
 /// <summary>
 /// A placeholder (<c>?tree</c>). Identity is <c>(Name, Generation)</c>: the public constructor
-/// always produces generation 0 (host-created); only <c>Renaming</c> (Epic 01 Task 6) can mint
+/// always produces generation 0 (host-created); only <c>Renaming</c> can mint
 /// higher generations via the internal constructor, making a collision between a user variable
 /// and a generated one unrepresentable.
 /// </summary>

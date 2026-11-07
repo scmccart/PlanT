@@ -38,7 +38,7 @@ public sealed record SimulationTrace
     /// <summary>Structural equality: same states, in order.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise, so
     // States is compared by SequenceEqual here instead of relying on the compiler-synthesized
-    // record equality — mirroring Plan.Equals. State already has structural equality (Epic 02),
+    // record equality — mirroring Plan.Equals. State already has structural equality,
     // so SequenceEqual over states compares fact-set content, not instance identity.
     public bool Equals(SimulationTrace? other) =>
         other is not null && States.SequenceEqual(other.States);

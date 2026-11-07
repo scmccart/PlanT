@@ -14,7 +14,7 @@ namespace PlanT.Unification;
 /// <remarks>
 /// Bindings may chain (<c>?log ↦ ?tree ↦ oak3</c>). <see cref="Walk"/> dereferences a term through
 /// the chain to its end (a constant or an unbound variable) lazily, at read time — v1 does no path
-/// compression. <see cref="Bind"/> is <c>internal</c>: only the unifier (Epic 01 Task 5) may extend
+/// compression. <see cref="Bind"/> is <c>internal</c>: only the unifier may extend
 /// a substitution, and only with an already-walked (unbound) variable, which is what keeps every
 /// stored chain finite and rules out cycles like <c>{?x↦?y, ?y↦?x}</c>.
 /// </remarks>
@@ -88,7 +88,7 @@ public sealed class Substitution : IEquatable<Substitution>
 
     /// <summary>
     /// Returns a new substitution extending this one with <c>variable ↦ term</c>; this instance is
-    /// untouched. Only the unifier (Epic 01 Task 5) calls this, and only with a walked (unbound)
+    /// untouched. Only the unifier calls this, and only with a walked (unbound)
     /// variable.
     /// </summary>
     internal Substitution Bind(Variable variable, Term term) => new(_bindings.SetItem(variable, term));

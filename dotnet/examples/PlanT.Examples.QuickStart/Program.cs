@@ -66,7 +66,12 @@ if (!schemaResult.IsSuccess)
 // The goal: some fact should hold. Planner.Plan searches backward from here toward the world above.
 var goal = Goal.Of(new Fact("hasFirewood"));
 
-var planResult = Planner.Plan(world, schemaResult.Value, goal);
+// The default iteration cap counts nodes, not time, so set a timeout as well.
+var planResult = Planner.Plan(
+    world,
+    schemaResult.Value,
+    goal,
+    new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
 
 if (!planResult.IsSuccess)
 {

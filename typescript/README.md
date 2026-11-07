@@ -50,7 +50,7 @@ import { factStore, planner, unification } from "@scmccart/plant";
 
 const { Constant, Fact, GroundFact, Variable } = unification;
 const { State } = factStore;
-const { ActionCost, Cost, Goal, OperatorSchema, SchemaSet, plan } = planner;
+const { ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan } = planner;
 
 // Unwrap a Result, failing loudly; fine for a script, handle `error` in a real host.
 function must<T, E>(result: unification.Result<T, E>): T {
@@ -99,7 +99,9 @@ const schemas = must(SchemaSet.create([
   })),
 ]));
 
-const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]));
+// The default iteration cap counts nodes, not time, so set a timeout as well.
+const options = must(PlannerOptions.create({ timeoutMs: 1000 }));
+const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]), options);
 
 switch (outcome.kind) {
   case "success": {
@@ -111,7 +113,7 @@ switch (outcome.kind) {
   case "failure": {
     switch (outcome.failureKind) {
       case "searchExhausted":
-        console.log("No plan exists for this goal.");
+        console.log("No plan found by this search (see docs/guide/concepts.md, Selection commitment).");
         break;
       case "iterationLimitReached":
       case "timeoutReached":

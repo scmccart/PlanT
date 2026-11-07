@@ -66,7 +66,15 @@ export interface PlannerOptionsInit {
   readonly timeoutMs?: number;
   /** Cap on operators per plan; longer branches are pruned. Defaults to unbounded. */
   readonly maxPlanLength?: number;
-  /** Expand every tied-best condition instead of one. Defaults to `false`. */
+  /**
+   * Expand every tied-best condition instead of one. Defaults to `false`.
+   *
+   * A heuristic-widening opt-in, not a completeness guarantee: it recovers cases the default
+   * consumer-first rule cannot see, at a cost the host chooses to pay. Measured on the shared
+   * corpus, turning it on moves `survival-agent` from 164 to 6,653 nodes expanded and
+   * `blocks-world-sussman` from 17 to 730, so do not enable it on a hot path without measuring.
+   * It only helps tied-selection misses, not selection commitment.
+   */
   readonly branchOverTiedConditions?: boolean;
   /** The search-ordering heuristic. Defaults to {@link unsatisfiedConditionCount}. */
   readonly heuristic?: PlanningHeuristic;
