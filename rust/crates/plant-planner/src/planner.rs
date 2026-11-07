@@ -5,6 +5,7 @@
 //! piece of search state (the open list, the node sequence counter, the elapsed-time clock) is
 //! local to one call, so concurrent calls need no locking.
 
+use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -788,14 +789,8 @@ fn regress_move(
     // the regress does not clone either set per selected condition.
     let open_len = open_without_condition.len();
     let protected = node.protected.as_slice();
-    let mut canonical_order: Vec<usize> = (0..open_len).collect();
-    canonical_order.sort_by(|&a, &b| {
-        compare_conditions(&open_without_condition[a], &open_without_condition[b])
-    });
-    let mut protected_order: Vec<usize> = (open_len..open_len + protected.len()).collect();
-    protected_order
-        .sort_by(|&a, &b| compare_conditions(&protected[a - open_len], &protected[b - open_len]));
-    canonical_order.extend(protected_order);
+    let mut canonical_order = canonical_indices(open_without_condition, 0);
+    canonical_order.extend(canonical_indices(protected, open_len));
 
     for schema in schemas.schemas() {
         // standardize_apart ONCE per (node, schema) expansion — every add-list effect below
@@ -814,8 +809,8 @@ fn regress_move(
                 open_without_condition,
                 protected,
             ) {
-                // `branch.discharged` is at most a handful of indices (one per remaining open
-                // condition this instance's add list achieves) — a linear `contains` scan over
+                // `branch.discharged` is at most a handful of indices (one per remaining open or
+                // protected condition this instance's add list achieves) — a linear `contains` scan over
                 // the `Vec` `enumerate_discharges` already built is cheaper here than hashing
                 // into a fresh `HashSet` for a set this small, and containment doesn't care about
                 // order, so this is behavior-identical to the `HashSet` it replaces.
@@ -831,13 +826,24 @@ fn regress_move(
                     .collect();
                 // The protected conditions this instance did not re-add (design D2). A discharged
                 // protected condition leaves `protected`: the instance supplies it, so it is not
-                // moved to `open` and is not probed.
-                let kept_protected: Vec<Fact> = protected
-                    .iter()
-                    .enumerate()
-                    .filter(|(index, _)| !branch.discharged.contains(&(open_len + index)))
-                    .map(|(_, fact)| fact.clone())
-                    .collect();
+                // moved to `open` and is not probed. In the common case nothing protected was
+                // discharged: the probe borrows the parent's slice, and the clone into the child
+                // happens only for a branch that survives.
+                let kept_protected: Cow<'_, [Fact]> =
+                    if branch.discharged.iter().any(|&index| index >= open_len) {
+                        Cow::Owned(
+                            protected
+                                .iter()
+                                .enumerate()
+                                .filter(|(index, _)| {
+                                    !branch.discharged.contains(&(open_len + index))
+                                })
+                                .map(|(_, fact)| fact.clone())
+                                .collect(),
+                        )
+                    } else {
+                        Cow::Borrowed(protected)
+                    };
 
                 // Clobber check, step 3.1 (rule 1, recording): probe unifications are discarded,
                 // never merged into θ. The conditions the plan still depends on are
@@ -902,7 +908,7 @@ fn regress_move(
                 search.record_nogoods(sequence, pending);
                 let child = SearchNode {
                     open,
-                    protected: kept_protected,
+                    protected: kept_protected.into_owned(),
                     theta: branch.theta,
                     plan: child_plan,
                     g,
@@ -914,9 +920,17 @@ fn regress_move(
     }
 }
 
+// The positions of `conditions` in canonical order, each shifted by `offset` so that open and
+// protected positions can share one index space (see `regress_move`).
+fn canonical_indices(conditions: &[Fact], offset: usize) -> Vec<usize> {
+    let mut order: Vec<usize> = (offset..offset + conditions.len()).collect();
+    order.sort_by(|&a, &b| compare_conditions(&conditions[a - offset], &conditions[b - offset]));
+    order
+}
+
 // One discharge outcome: the substitution after every discharge folded into this branch, and the
-// original `open_without_condition` positions it discharges (positions, not fact values, so a
-// duplicate fact elsewhere in `open` is never over-removed).
+// positions it discharges in the open-then-protected index space (positions, not fact values, so
+// a duplicate fact elsewhere in `open` is never over-removed).
 struct DischargeBranch {
     theta: Substitution,
     discharged: Vec<usize>,
@@ -2420,15 +2434,7 @@ mod tests {
             .plan()
             .steps()
             .iter()
-            .map(|step| {
-                let arguments: Vec<String> =
-                    step.arguments().iter().map(ToString::to_string).collect();
-                if arguments.is_empty() {
-                    step.schema_name().to_string()
-                } else {
-                    format!("{}({})", step.schema_name(), arguments.join(","))
-                }
-            })
+            .map(ToString::to_string)
             .collect()
     }
 

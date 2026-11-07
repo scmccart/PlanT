@@ -382,10 +382,7 @@ public class PlannerStepReuseTests
         yield return new PlannerOptions { BranchOverTiedConditions = true };
     }
 
-    private static string StepText(PlanT.Plans.PlanStep step) =>
-        step.Arguments.Length == 0
-            ? step.SchemaName
-            : $"{step.SchemaName}({string.Join(",", step.Arguments)})";
+    private static string StepText(PlanT.Plans.PlanStep step) => step.ToString();
 
     private static OperatorSchema Schema(
         string name, string[] parameters, Fact[] pre, Fact[] add, Fact[] del) => new(

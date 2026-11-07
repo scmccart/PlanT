@@ -327,13 +327,8 @@ public static class Planner
         // past openLength names the protected condition at `index − openLength`.
         var openLength = openWithoutCondition.Count;
         var protectedConditions = node.Protected;
-        var canonicalOrder = Enumerable.Range(0, openLength).ToList();
-        canonicalOrder.Sort((a, b) =>
-            ConditionOrder.CompareConditions(openWithoutCondition[a], openWithoutCondition[b]));
-        var protectedOrder = Enumerable.Range(openLength, protectedConditions.Count).ToList();
-        protectedOrder.Sort((a, b) =>
-            ConditionOrder.CompareConditions(protectedConditions[a - openLength], protectedConditions[b - openLength]));
-        canonicalOrder.AddRange(protectedOrder);
+        var canonicalOrder = CanonicalIndices(openWithoutCondition, offset: 0);
+        canonicalOrder.AddRange(CanonicalIndices(protectedConditions, offset: openLength));
 
         foreach (var schema in schemas.Schemas)
         {
@@ -352,18 +347,21 @@ public static class Planner
                     // discharged — by original position, so a duplicate fact in `open` is
                     // never over-removed just because one occurrence was discharged.
                     // `branch.Discharged` is at most a handful of indices (one per remaining open
-                    // condition this instance's add list achieves), so a linear Contains scan
-                    // over the small, duplicate-free ImmutableList is cheaper than hashing into a
-                    // fresh HashSet for a set this small (mirrors the Rust port's
+                    // or protected condition this instance's add list achieves), so a linear
+                    // Contains scan over the small, duplicate-free ImmutableList is cheaper than
+                    // hashing into a fresh HashSet for a set this small (mirrors the Rust port's
                     // `enumerate_discharges`).
                     var kept = ImmutableList.CreateRange(
                         openWithoutCondition.Where((_, index) => !branch.Discharged.Contains(index)));
 
                     // The protected conditions this instance did not re-add (design D2). A
                     // discharged protected condition leaves `Protected`: the instance supplies it,
-                    // so it is not moved to `Open` and is not probed.
-                    var keptProtected = ImmutableList.CreateRange(
-                        protectedConditions.Where((_, index) => !branch.Discharged.Contains(openLength + index)));
+                    // so it is not moved to `Open` and is not probed. In the common case nothing
+                    // protected was discharged, and the child shares the parent's list unchanged.
+                    var keptProtected = branch.Discharged.Any(index => index >= openLength)
+                        ? ImmutableList.CreateRange(
+                            protectedConditions.Where((_, index) => !branch.Discharged.Contains(openLength + index)))
+                        : protectedConditions;
 
                     // Clobber check, step 3.1 (rule 1, recording): probe unifications are
                     // discarded, never merged into θ. The conditions the plan still depends on are
@@ -873,12 +871,8 @@ public static class Planner
                 // branch in, so reordering these pushes changes which node wins an f tie and can
                 // change NodesExpanded. Order: the free discharge, then the binding discharges in
                 // add-list order, then the not-discharged branch.
-                if (freeMatch is not null)
-                {
-                    nextBranches.Add(new DischargeBranch(freeMatch, branch.Discharged.Add(index)));
-                }
-
-                foreach (var theta in bindingMatches)
+                var discharging = freeMatch is null ? bindingMatches : bindingMatches.Prepend(freeMatch);
+                foreach (var theta in discharging)
                 {
                     nextBranches.Add(new DischargeBranch(theta, branch.Discharged.Add(index)));
                 }
@@ -890,6 +884,15 @@ public static class Planner
         }
 
         return branches;
+    }
+
+    // The positions of `conditions` in canonical order, each shifted by `offset` so that open and
+    // protected positions can share one index space (see RegressMove).
+    private static List<int> CanonicalIndices(ImmutableList<Fact> conditions, int offset)
+    {
+        var order = Enumerable.Range(offset, conditions.Count).ToList();
+        order.Sort((a, b) => ConditionOrder.CompareConditions(conditions[a - offset], conditions[b - offset]));
+        return order;
     }
 
     private static Dictionary<(string Functor, int Arity), int> BuildFunctorArityCounts(IEnumerable<Fact> facts) =>

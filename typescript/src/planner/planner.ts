@@ -439,13 +439,8 @@ export function regressMove(
   const openLength = openWithout.length;
   const protectedConditions = node.protected;
   const canonicalOrder = [
-    ...openWithout
-      .map((_, i) => i)
-      .sort((a, b) => compareCanonical(openWithout[a], openWithout[b])),
-    ...protectedConditions
-      .map((_, i) => i)
-      .sort((a, b) => compareCanonical(protectedConditions[a], protectedConditions[b]))
-      .map((i) => openLength + i),
+    ...canonicalIndices(openWithout, 0),
+    ...canonicalIndices(protectedConditions, openLength),
   ];
 
   for (const schema of schemas.schemas) {
@@ -465,10 +460,11 @@ export function regressMove(
       )) {
         const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
         // A discharged protected condition leaves `protected`: the instance supplies it, so it
-        // is neither moved to `open` nor probed (design D2).
-        const keptProtected = protectedConditions.filter(
-          (_, i) => !branch.discharged.includes(openLength + i),
-        );
+        // is neither moved to `open` nor probed (design D2). In the common case nothing protected
+        // was discharged, and the child shares the parent's array unchanged.
+        const keptProtected = branch.discharged.some((i) => i >= openLength)
+          ? protectedConditions.filter((_, i) => !branch.discharged.includes(openLength + i))
+          : protectedConditions;
 
         // Rule 1 (the clobber probe): each delete effect against `kept ∪ keptProtected` under
         // the post-discharge θ″. An identical pair prunes the branch; a merely unifiable one is
@@ -645,10 +641,7 @@ export function enumerateDischarges(
         }
       }
 
-      if (free !== undefined) {
-        next.push({ theta: free, discharged: [...branch.discharged, index] });
-      }
-      for (const theta of binding) {
+      for (const theta of free === undefined ? binding : [free, ...binding]) {
         next.push({ theta, discharged: [...branch.discharged, index] });
       }
       next.push(branch);
@@ -656,6 +649,17 @@ export function enumerateDischarges(
     branches = next;
   }
   return branches;
+}
+
+/**
+ * The positions of `conditions` in canonical order, each shifted by `offset` so that open and
+ * protected positions can share one index space (see `regressMove`).
+ */
+function canonicalIndices(conditions: ReadonlyArray<Fact>, offset: number): number[] {
+  return conditions
+    .map((_, i) => i)
+    .sort((a, b) => compareCanonical(conditions[a], conditions[b]))
+    .map((i) => offset + i);
 }
 
 // --- condition selection (ADR-0008 decisions 3 and 4) ---

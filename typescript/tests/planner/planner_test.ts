@@ -358,12 +358,7 @@ test("an instance that re-adds what it deletes is not pruned", () => {
 
 // --- F1 and F2 (planner-completeness-audit-followups, design D1 and D2) ---
 
-const stepNames = (s: PlanningSuccess): string[] =>
-  s.plan.steps.map((step) =>
-    step.arguments.length === 0
-      ? step.schemaName
-      : `${step.schemaName}(${step.arguments.map(String).join(",")})`,
-  );
+const stepNames = (s: PlanningSuccess): string[] => s.plan.steps.map(String);
 
 // `Op1` needs `q` and adds `s`; two decoys also add `s` behind an unsatisfiable precondition.
 // With three achievers of `s` against one resolution of `p(a)`, the default selection rule picks
