@@ -1,0 +1,47 @@
+{
+  "name": "firewood",
+  "description": "The proposal's firewood domain, completed to planner.md's worked trace so it plans (GetAxe, ChopLog, MakeFirewood; cost 7), and written in canonical layout: facts in canonical order, a blank line between groups and between operators, cost 1 omitted. Each implementation's 'loaded document plans' test can load this text.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "axeAvailable", "args": [] },
+      { "functor": "mature", "args": [ { "string": "birch7" } ] },
+      { "functor": "mature", "args": [ { "string": "oak3" } ] }
+    ],
+    "operators": [
+      {
+        "name": "GetAxe",
+        "parameters": [],
+        "cost": 2,
+        "needs": [ { "functor": "axeAvailable", "args": [] } ],
+        "adds": [ { "functor": "hasAxe", "args": [] } ],
+        "drops": []
+      },
+      {
+        "name": "ChopLog",
+        "parameters": ["tree"],
+        "cost": 4,
+        "needs": [
+          { "functor": "mature", "args": [ { "variable": "tree" } ] },
+          { "functor": "hasAxe", "args": [] }
+        ],
+        "adds": [
+          { "functor": "log", "args": [ { "variable": "tree" } ] },
+          { "functor": "felled", "args": [ { "variable": "tree" } ] }
+        ],
+        "drops": [ { "functor": "mature", "args": [ { "variable": "tree" } ] } ]
+      },
+      {
+        "name": "MakeFirewood",
+        "parameters": ["log"],
+        "cost": 1,
+        "needs": [ { "functor": "log", "args": [ { "variable": "log" } ] } ],
+        "adds": [ { "functor": "hasFirewood", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": [
+      { "name": null, "conditions": [ { "functor": "hasFirewood", "args": [] } ] }
+    ]
+  }
+}

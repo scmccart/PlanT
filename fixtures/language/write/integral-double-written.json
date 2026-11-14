@@ -1,0 +1,18 @@
+{
+  "name": "integral-double-written",
+  "description": "A double whose canonical rendering has neither '.' nor 'E' gets '.0' appended so it reads back as a double: 4.0, -2.0, and 1E16 (rendered 10000000000000000). The integer 4 stays 4.",
+  "document": {
+    "facts": [
+      { "functor": "weight", "args": [ { "string": "log" }, { "double": 4.0 } ] },
+      { "functor": "weight", "args": [ { "string": "plank" }, { "long": "4" } ] },
+      { "functor": "offset", "args": [ { "string": "log" }, { "double": -2.0 } ] },
+      { "functor": "size", "args": [ { "string": "log" }, { "double": 1E+16 } ] }
+    ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": {
+    "kind": "text",
+    "text": "offset(log, -2.0).\nsize(log, 10000000000000000.0).\nweight(log, 4.0).\nweight(plank, 4).\n"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "unwritable-blank-string",
+  "description": "A string constant that is blank by language.md's rule (here a single no-break space, U+00A0) has no written form: quoted, it would load as blankString. Writing fails with unwritableString. Where the string constant constructor itself rejects the value, the document cannot be built, and that rejection meets this expectation (README, Write cases).",
+  "document": {
+    "facts": [ { "functor": "label", "args": [ { "string": "item" }, { "string": "\u00a0" } ] } ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableString" }
+}

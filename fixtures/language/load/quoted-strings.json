@@ -1,0 +1,16 @@
+{
+  "name": "quoted-strings",
+  "description": "A quoted string writes any string constant: one that looks like a number, one with a space, non-ASCII text (a BMP and a non-BMP character), and one holding '//', '?x', ':-', and parentheses, none of which mean anything inside quotes. The writer quotes exactly these and leaves the identifiers bare.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "code", "args": [ { "string": "vault" }, { "string": "0042" } ] },
+      { "functor": "label", "args": [ { "string": "shop" }, { "string": "café" } ] },
+      { "functor": "label", "args": [ { "string": "tree" }, { "string": "🌲" } ] },
+      { "functor": "name", "args": [ { "string": "guard" }, { "string": "Old Tom" } ] },
+      { "functor": "note", "args": [ { "string": "text" }, { "string": "// not a comment, ?x :- f(g)." } ] }
+    ],
+    "operators": [],
+    "goals": []
+  }
+}

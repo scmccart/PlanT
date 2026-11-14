@@ -1,0 +1,9 @@
+{
+  "name": "duplicate-signature",
+  "description": "The second Chop with one parameter repeats the first one's signature and is duplicateSchemaSignature at its name; the first is not reported. Chop with no parameters is a legal overload.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [ { "kind": "duplicateSchemaSignature", "line": 5, "column": 10 } ]
+  }
+}

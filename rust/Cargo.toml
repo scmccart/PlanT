@@ -4,6 +4,7 @@ members = [
     "crates/plant-unification",
     "crates/plant-fact-store",
     "crates/plant-planner",
+    "crates/plant-language",
 ]
 
 [workspace.package]
@@ -23,6 +24,7 @@ pedantic = { level = "warn", priority = -1 }
 [workspace.dependencies]
 plant-unification = { path = "crates/plant-unification", version = "=0.2.0" }
 plant-fact-store = { path = "crates/plant-fact-store", version = "=0.2.0" }
+plant-planner = { path = "crates/plant-planner", version = "=0.2.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libtest-mimic = "0.7"

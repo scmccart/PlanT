@@ -1,0 +1,3 @@
+operator Pair(?x, ?x)
+    needs item(?x)
+    adds paired(?x).

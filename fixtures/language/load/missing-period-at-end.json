@@ -1,0 +1,9 @@
+{
+  "name": "missing-period-at-end",
+  "description": "The last clause has no period and the text ends with a line feed. unexpectedEndOfText is positioned at the end of the text, where the next code point would be: after the final line feed, that is line 3, column 1.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedEndOfText", "line": 3, "column": 1 } ]
+  }
+}

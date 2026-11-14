@@ -1,0 +1,14 @@
+// Every token of one clause may sit on its own line, with comments between tokens.
+at(agent,camp).at( agent , lobby ).
+operator // keyword
+ChopLog // name
+( // parameters
+?tree
+)
+cost // section
+4
+needs mature ( ?tree ) , hasAxe
+adds log(?tree),felled(?tree)
+drops	mature(?tree)
+.
+?-hasFirewood   .

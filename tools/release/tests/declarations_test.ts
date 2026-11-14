@@ -89,7 +89,7 @@ test("setDotnetVersion changes only the VersionPrefix token", async () => {
   ok(after.includes("no project under src/ may declare its own Version"));
 });
 
-test("setRustVersion changes the workspace version and both sibling requirements only", async () => {
+test("setRustVersion changes the workspace version and all three sibling requirements only", async () => {
   const before = await readRepositoryText(LANGUAGE_INFO.rust.declarationFile);
   const current = value(readRustVersion(before), "readRustVersion");
   const target = bumpMinor(current);
@@ -100,6 +100,7 @@ test("setRustVersion changes the workspace version and both sibling requirements
     lineIndex(before, /^version = /),
     lineIndex(before, /^plant-unification = /),
     lineIndex(before, /^plant-fact-store = /),
+    lineIndex(before, /^plant-planner = /),
   ].sort((left, right) => left - right);
   deepStrictEqual(changedLines(before, after), expected);
 
@@ -117,6 +118,12 @@ test("setRustVersion changes the workspace version and both sibling requirements
     ),
     "the plant-fact-store requirement should be exact at the new version",
   );
+  ok(
+    lines.includes(
+      `plant-planner = { path = "crates/plant-planner", version = "=${format(target)}" }`,
+    ),
+    "the plant-planner requirement should be exact at the new version",
+  );
 
   // Neighbouring keys that also end in `version`, and every third-party requirement, are untouched.
   for (const untouched of [
@@ -133,7 +140,7 @@ test("setRustVersion changes the workspace version and both sibling requirements
   deepStrictEqual(value(readRustVersion(after), "readRustVersion"), target);
 });
 
-test("setRustLockVersion changes only the three workspace crates' version lines", async () => {
+test("setRustLockVersion changes only the four workspace crates' version lines", async () => {
   const before = await readRepositoryText(RUST_LOCK_FILE);
   const current = value(readRustVersion(await readRepositoryText("rust/Cargo.toml")), "read");
   const target = bumpMinor(current);
@@ -141,7 +148,7 @@ test("setRustLockVersion changes only the three workspace crates' version lines"
   const after = value(setRustLockVersion(before, target), "setRustLockVersion");
 
   const lines = before.split("\n");
-  const expected = ["plant-fact-store", "plant-planner", "plant-unification"]
+  const expected = ["plant-fact-store", "plant-language", "plant-planner", "plant-unification"]
     .map((crate) => lines.indexOf(`name = "${crate}"`) + 1)
     .sort((left, right) => left - right);
   ok(
@@ -263,6 +270,21 @@ const missingCases: readonly MissingCase[] = [
       text.replace(`name = "plant-planner"\n`, `name = "plant-planner-x"\n`),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
     set: (text: string) => setRustLockVersion(text, bumped),
+  },
+  {
+    label: "plant-language absent from the lockfile",
+    path: RUST_LOCK_FILE,
+    damage: (text: string) =>
+      text.replace(`name = "plant-language"\n`, `name = "plant-language-x"\n`),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
+    set: (text: string) => setRustLockVersion(text, bumped),
+  },
+  {
+    label: "the plant-planner requirement absent altogether",
+    path: RUST_FILE,
+    damage: (text: string) => text.replace(/\nplant-planner = [^\n]*/, ""),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    set: (text: string) => setRustVersion(text, bumped),
   },
   {
     label: "no version key in package.json",

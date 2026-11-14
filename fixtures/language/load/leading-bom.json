@@ -1,0 +1,10 @@
+{
+  "name": "leading-bom",
+  "description": "The source starts with the bytes EF BB BF (U+FEFF). A single leading U+FEFF is skipped, so the text loads; the writer never emits one. A runner must hand the loader the U+FEFF, not strip it while reading the file.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "axeAvailable", "args": [] } ],
+    "operators": [],
+    "goals": []
+  }
+}

@@ -1,0 +1,3 @@
+flag("true", true).
+label(item, "cost").
+words("operator", "needs", "adds", "drops", "false").

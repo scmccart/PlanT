@@ -1,0 +1,5 @@
+// A text holding only whitespace and comments loads to the empty document.
+
+	// A tab-indented comment may hold anything: "unterminated ?x :- f(g(x)) ; é 🌲
+   
+// The last comment ends at the end of the text, with no line feed after it.

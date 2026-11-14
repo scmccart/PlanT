@@ -1,0 +1,14 @@
+{
+  "name": "integral-double",
+  "description": "4.0 is a double and 4 an integer, so the two weight facts differ. An integral double is written with '.0' appended so it reads back as a double: 4.0, and 1E16, whose canonical rendering is the plain 10000000000000000.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "size", "args": [ { "string": "log" }, { "double": 1E+16 } ] },
+      { "functor": "weight", "args": [ { "string": "log" }, { "double": 4.0 } ] },
+      { "functor": "weight", "args": [ { "string": "plank" }, { "long": "4" } ] }
+    ],
+    "operators": [],
+    "goals": []
+  }
+}

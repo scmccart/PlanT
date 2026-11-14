@@ -1,0 +1,7 @@
+fire_wood(log_1).
+
+operator Split_Log(?the_log)
+    needs log_of(?the_log)
+    adds fire_wood(?the_log).
+
+?- fire_wood(?any_log).

@@ -1,0 +1,9 @@
+{
+  "name": "variable-in-fact",
+  "description": "A fact must be ground. nonGroundFact is raised when the fact's period is read and positioned at its first variable, the '?' of ?tree.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "nonGroundFact", "line": 2, "column": 8 } ]
+  }
+}

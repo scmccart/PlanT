@@ -10,7 +10,10 @@ is judged against.
 This workspace covers the shared design's current scope: unification, the fact store, operator
 schemas and goals, the regressive planner (step reuse, reuse-aware condition selection, the
 complete clobber check with disequality constraints, and the optional `branch_over_tied_conditions`
-widening), plan values with simulate and validate, and full corpus conformance.
+widening), plan values with simulate and validate, and full corpus conformance. It also implements
+the PlanT language ([`docs/designs/language.md`](../docs/designs/language.md)), which loads a
+domain and problem from text and writes one back, and passes the shared language conformance
+suite ([`fixtures/language/`](../fixtures/language/)).
 
 ## Usage
 
@@ -43,18 +46,56 @@ match plan(&state, &schemas, &goal, &options) {
 The default iteration cap (20,000 nodes) counts nodes, not time, so a domain whose expansions are
 slow can run far longer than the cap suggests; set a timeout as above.
 
+### The PlanT language
+
+`plant-language` loads the same domain from text and writes a document back as canonical text.
+Both are pure: expected failures are values, and neither panics on any input.
+
+```rust
+use plant_language::{load, write};
+use plant_planner::{PlannerOptions, plan};
+
+let text = "axeAvailable.\n\noperator GetAxe\n    needs axeAvailable\n    adds hasAxe.\n\n?- hasAxe.\n";
+let document = load(text).unwrap();
+let goal = document.goals()[0].goal();
+let outcome = plan(document.state(), document.schemas(), goal, &PlannerOptions::default());
+assert_eq!(outcome.unwrap().plan().steps().len(), 1);
+
+// The text is already canonical, so writing the document gives it back.
+assert_eq!(write(&document).unwrap(), text);
+
+match load("mature(?tree).") {
+    Ok(_) => unreachable!(),
+    // `nonGroundFact` at line 1, column 8: a fact must be ground.
+    Err(errors) => eprintln!("{}", errors.errors()[0]),
+}
+```
+
+The public surface is small:
+
+- `load(&str) -> Result<Document, LoadErrors>`. A syntax failure holds the single first error; a
+  semantic failure holds every goal-naming and schema-registration error, sorted by position.
+  Each `LoadError` has a `LoadErrorKind` from the design's fixed list and a 1-based line and
+  column, the column counted in Unicode code points.
+- `write(&Document) -> Result<String, WriteError>`. A `WriteError` is `unwritableName`,
+  `unwritableVariable`, `unwritableCost`, or `unwritableString`.
+- `Document::new(state, schemas, goals)` builds a document from values. It rejects a list of goals
+  that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`.
+
 ## Crates
 
 The layering is the same in every port: the unification engine has no dependencies, the fact store
-depends only on it, and the planner depends on both.
+depends only on it, the planner depends on both, and the language depends on all three. Nothing
+depends on the language (`crates/plant-language/tests/layering.rs` checks this).
 
 | Crate | Depends on |
 |-------|-----------|
 | `plant-unification` — unification engine over flat terms | nothing |
 | `plant-fact-store` — Prolog-style fact store and immutable fact-set states | `plant-unification` |
 | `plant-planner` — the regressive A\* planner | both |
+| `plant-language` — load and write the PlanT language | all three |
 
-All three share one version (`[workspace.package] version` in `Cargo.toml`) and are always
+All four share one version (`[workspace.package] version` in `Cargo.toml`) and are always
 released together at that version.
 
 ## Install
@@ -75,12 +116,13 @@ plant-planner = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.2.0"
 Cargo resolves `plant-planner` at the tagged version, together with the `plant-unification` and
 `plant-fact-store` it was released with — the workspace pins its internal dependencies exactly
 (`=X.Y.Z`), because the crates of one release are only ever tested against each other. Depend on
-`plant-unification` or `plant-fact-store` the same way if you only need a lower layer.
+`plant-unification` or `plant-fact-store` the same way if you only need a lower layer, or on
+`plant-language` to load and write the language as well.
 
 ### Take the packaged `.crate` files
 
 Every Rust release also attaches `plant-unification-X.Y.Z.crate`, `plant-fact-store-X.Y.Z.crate`,
-and `plant-planner-X.Y.Z.crate` to its GitHub Release, built and verified by
+`plant-planner-X.Y.Z.crate`, and `plant-language-X.Y.Z.crate` to its GitHub Release, built and verified by
 `cargo package --workspace --locked`. Download them from the release page if you need the packaged
 form — for a vendoring step or an internal registry of your own.
 

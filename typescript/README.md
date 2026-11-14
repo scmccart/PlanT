@@ -4,7 +4,11 @@ This is the TypeScript implementation of PlanT: a lifted backward (regressive) A
 Prolog-style fact store, complete for the shared design's current scope (epic 17). It mirrors the
 layering contract of the .NET implementation (`dotnet/`) and the Rust port (`rust/`): the
 unification engine has no dependencies, the fact store depends only on it, and the planner depends
-on both. It has **zero runtime dependencies** and passes the shared scenario corpus. See the
+on both. It also implements the PlanT language
+([`docs/designs/language.md`](../docs/designs/language.md)), a fourth layer on top of the other
+three that loads a domain and problem from text and writes one back, and passes the shared language
+conformance suite ([`fixtures/language/`](../fixtures/language/README.md)). It has **zero runtime
+dependencies** and passes the shared scenario corpus. See the
 repository root [CLAUDE.md](../CLAUDE.md) and [docs/designs/planner.md](../docs/designs/planner.md)
 for the authoritative design, and
 [TypeScript Idioms for Immutable-Value Libraries](../docs/reference/typescript-immutable-value-libraries.md)
@@ -40,7 +44,8 @@ known to work.
 
 ## Quick start
 
-The package exports three namespaces — `unification`, `factStore`, and `planner`. Values are built
+The package exports four namespaces — `unification`, `factStore`, `planner`, and `language` (see
+[The PlanT language](#the-plant-language) below). Values are built
 through validated factories that return a `Result` (`{ ok: true, value }` or `{ ok: false, error }`)
 instead of throwing; the `must` helper below unwraps one for a script whose inputs are known good.
 Planning itself never throws: `plan` returns an outcome you `switch` over.
@@ -73,8 +78,8 @@ const initial = State.fromFacts([
 ]);
 
 // Three operator schemas; `?tree` and `?log` are parameters bound by the preconditions.
-const tree = variable("?tree");
-const log = variable("?log");
+const tree = variable("tree"); // renders as `?tree`; the `?` is notation, not part of the name
+const log = variable("log");
 const schemas = must(SchemaSet.create([
   must(OperatorSchema.create({
     name: "GetAxe",
@@ -144,6 +149,49 @@ Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.cr
 timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
 
+## The PlanT language
+
+The `language` namespace loads a domain and problem from text and writes a document back as
+canonical text. Both functions are pure, return a `Result`, and never throw on any input.
+
+```ts
+import { language, planner } from "@scmccart/plant";
+
+const text = "axeAvailable.\n\noperator GetAxe\n    needs axeAvailable\n    adds hasAxe.\n\n?- hasAxe.\n";
+
+const loaded = language.load(text);
+if (!loaded.ok) throw new Error(String(loaded.error));
+const document = loaded.value;
+
+const outcome = planner.plan(document.state, document.schemas, document.goals[0].goal);
+if (outcome.kind === "success") console.log(String(outcome.plan.steps[0])); // GetAxe
+
+// The text is already canonical, so writing the document gives it back.
+const written = language.write(document);
+console.log(written.ok && written.value === text); // true
+
+const failed = language.load("mature(?tree).");
+if (!failed.ok) {
+  // nonGroundFact at 1:8: a fact must be ground, but it holds the variable '?tree'
+  for (const error of failed.error) console.log(String(error));
+}
+```
+
+The public surface is small:
+
+- `load(text)` returns a `Result<Document, LoadErrors>`. `LoadErrors` has a `phase`: a `"syntax"`
+  failure holds the single first error, and a `"semantic"` failure holds every goal-naming and
+  schema-registration error, sorted by position. Each `LoadError` has a `kind` from the design's
+  fixed list (`LoadErrorKind`) and a 1-based `line` and `column`, the column counted in Unicode
+  code points. Integer literals load as `bigint` constants.
+- `write(document)` returns a `Result<string, WriteError>`. A `WriteError`'s `kind` is
+  `unwritableName`, `unwritableVariable`, `unwritableCost`, or `unwritableString`.
+- `Document.create(state, schemas, goals)` builds a document from values. It rejects a list of
+  goals that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`
+  (`NamedGoal.anonymous(goal)` or `NamedGoal.named(name, goal)`). `Document.equals` compares the
+  state, the operators with their costs, and the goals in order.
+- `RESERVED_WORDS` lists the seven words a name may not be.
+
 ## Versioning
 
 The TypeScript package carries its own version, and it shares MAJOR.MINOR with the .NET and Rust
@@ -158,10 +206,11 @@ Node is pinned in [`.nvmrc`](.nvmrc) (`npm ci` installs the exact devDependencie
 
 ## Layout
 
-- `src/mod.ts` — the package entry point; re-exports the three layers as namespaces.
+- `src/mod.ts` — the package entry point; re-exports the four layers as namespaces.
 - `src/unification/mod.ts` — unification engine layer (no dependencies).
 - `src/fact_store/mod.ts` — fact store layer (depends on unification).
 - `src/planner/mod.ts` — planner layer (depends on both).
+- `src/language/mod.ts` — language layer (depends on all three; nothing depends on it).
 - `tests/` — `node:test` tests.
 - `scripts/` — build helpers (`npm run build` compiles `src/` into `dist/`, git-ignored).
 

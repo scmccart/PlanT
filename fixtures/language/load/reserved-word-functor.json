@@ -1,0 +1,9 @@
+{
+  "name": "reserved-word-functor",
+  "description": "A reserved word cannot be a functor; 'cost' at the start of a clause is reservedWord at the word.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "reservedWord", "line": 2, "column": 1 } ]
+  }
+}

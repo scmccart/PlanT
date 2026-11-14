@@ -1,0 +1,9 @@
+{
+  "name": "unknown-escape",
+  "description": "Only '\\\"' and '\\\\' are escapes. The two characters backslash and 'n' are invalidEscape, positioned at the backslash.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "invalidEscape", "line": 1, "column": 21 } ]
+  }
+}

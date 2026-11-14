@@ -1,0 +1,9 @@
+{
+  "name": "rule-syntax",
+  "description": "':-' is reserved for rules and is rulesNotSupported at its ':'. The variable ?t before it is not a nonGroundFact, because a clause is known to be a fact only when its period is read, and the ':-' comes first.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "rulesNotSupported", "line": 1, "column": 13 } ]
+  }
+}

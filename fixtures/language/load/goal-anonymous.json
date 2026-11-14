@@ -1,0 +1,12 @@
+{
+  "name": "goal-anonymous",
+  "description": "A text with exactly one goal may leave it unnamed.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [],
+    "goals": [
+      { "name": null, "conditions": [ { "functor": "hasFirewood", "args": [] } ] }
+    ]
+  }
+}

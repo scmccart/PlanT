@@ -1,0 +1,10 @@
+{
+  "name": "quoted-equals-bare",
+  "description": "A quoted string and a bare identifier with the same text are the same constant, so the three clauses are one fact, and the writer writes it bare.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "at", "args": [ { "string": "guard" }, { "string": "lobby" } ] } ],
+    "operators": [],
+    "goals": []
+  }
+}

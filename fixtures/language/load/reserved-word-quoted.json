@@ -1,0 +1,14 @@
+{
+  "name": "reserved-word-quoted",
+  "description": "A reserved word in quotes is an ordinary string constant: every reserved word loads this way, and the quoted \"true\" is a string while the bare true is a boolean. The writer quotes a string that is a reserved word, so the text is already canonical.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "flag", "args": [ { "string": "true" }, { "bool": true } ] },
+      { "functor": "label", "args": [ { "string": "item" }, { "string": "cost" } ] },
+      { "functor": "words", "args": [ { "string": "operator" }, { "string": "needs" }, { "string": "adds" }, { "string": "drops" }, { "string": "false" } ] }
+    ],
+    "operators": [],
+    "goals": []
+  }
+}

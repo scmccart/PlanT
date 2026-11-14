@@ -1,0 +1,9 @@
+{
+  "name": "duplicate-goal-name",
+  "description": "Goal names must be distinct; the second goal named warm is duplicateGoalName at its name. The first is not reported.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [ { "kind": "duplicateGoalName", "line": 2, "column": 1 } ]
+  }
+}

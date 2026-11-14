@@ -1,0 +1,21 @@
+{
+  "name": "underscore-names",
+  "description": "An identifier may contain '_' after its first letter: in a functor, a bare string constant, an operator name, and variable names. The writer leaves 'log_1' bare because it is an identifier.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "fire_wood", "args": [ { "string": "log_1" } ] } ],
+    "operators": [
+      {
+        "name": "Split_Log",
+        "parameters": ["the_log"],
+        "cost": 1,
+        "needs": [ { "functor": "log_of", "args": [ { "variable": "the_log" } ] } ],
+        "adds": [ { "functor": "fire_wood", "args": [ { "variable": "the_log" } ] } ],
+        "drops": []
+      }
+    ],
+    "goals": [
+      { "name": null, "conditions": [ { "functor": "fire_wood", "args": [ { "variable": "any_log" } ] } ] }
+    ]
+  }
+}

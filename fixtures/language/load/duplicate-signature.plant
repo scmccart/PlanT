@@ -1,0 +1,11 @@
+operator Chop(?tree)
+    needs mature(?tree)
+    adds log(?tree).
+
+operator Chop(?log)
+    needs log(?log)
+    adds split(?log).
+
+operator Chop
+    needs hasAxe
+    adds chopped.

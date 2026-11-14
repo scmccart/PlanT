@@ -1,0 +1,12 @@
+{
+  "name": "unwritable-variable-generation",
+  "description": "A goal condition holds ?any after standardize-apart renaming, so the variable carries a nonzero generation that '?any' cannot express. Writing fails with unwritableVariable.",
+  "document": {
+    "facts": [],
+    "operators": [],
+    "goals": [
+      { "name": null, "conditions": [ { "functor": "log", "args": [ { "renamedVariable": "any" } ] } ] }
+    ]
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableVariable" }
+}

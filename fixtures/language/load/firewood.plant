@@ -1,0 +1,18 @@
+axeAvailable.
+mature(birch7).
+mature(oak3).
+
+operator GetAxe cost 2
+    needs axeAvailable
+    adds hasAxe.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree), felled(?tree)
+    drops mature(?tree).
+
+operator MakeFirewood(?log)
+    needs log(?log)
+    adds hasFirewood.
+
+?- hasFirewood.

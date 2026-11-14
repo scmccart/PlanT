@@ -1,0 +1,9 @@
+{
+  "name": "lone-colon",
+  "description": "A ':' is rulesNotSupported only when '-' follows it. A ':' followed by anything else is an unexpectedCharacter at the ':'.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 9 } ]
+  }
+}

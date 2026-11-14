@@ -1,0 +1,16 @@
+{
+  "name": "several-semantic-errors",
+  "description": "Every semantic error is reported together, sorted by line, column, and kind name: the anonymous goal among three (line 1); the first Careless's unbound ?stray and its unused, unbindable ?spare, three kinds at one position sorted by name (line 3); the second Careless's duplicate signature (line 6); and the repeated goal name (line 7).",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [
+      { "kind": "unnamedGoal", "line": 1, "column": 1 },
+      { "kind": "unbindableParameter", "line": 3, "column": 10 },
+      { "kind": "unboundEffectVariable", "line": 3, "column": 10 },
+      { "kind": "unusedParameter", "line": 3, "column": 10 },
+      { "kind": "duplicateSchemaSignature", "line": 6, "column": 10 },
+      { "kind": "duplicateGoalName", "line": 7, "column": 1 }
+    ]
+  }
+}

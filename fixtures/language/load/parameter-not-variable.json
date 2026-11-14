@@ -1,0 +1,9 @@
+{
+  "name": "parameter-not-variable",
+  "description": "An operator's parameters must be variables; the identifier oak3 in the parameter list is parameterNotVariable at oak3.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "parameterNotVariable", "line": 1, "column": 15 } ]
+  }
+}

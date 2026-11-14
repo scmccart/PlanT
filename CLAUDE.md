@@ -36,16 +36,18 @@ Reason about planner behavior by executing, not by speculating in prose:
 
 ## Documentation Map
 
-- `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision.
+- `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision. ADR-0011 records the PlanT language as a shared contract.
 - `docs/designs/planner.md` — authoritative design, language-agnostic: term model (facts are **flat** — no nested compounds, so no occurs check), immutable fact-set states (`result = (state − deletes) ∪ adds`), regressive A\* over goal sets (resolve vs. regress moves, clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate. Every port implements this same design.
-- `openspec/specs/` — the living behavioral contract, one folder per capability (`unification`, `fact-store`, `operator-schemas`, `regressive-planning`, `plan-values`, `scenario-corpus`, `persistent-storage`, `benchmarking`, `dotnet-distribution`, `rust-implementation`, `typescript-implementation`, `repository-layout`, `release-automation`).
+- `docs/designs/language.md` — authoritative design of the PlanT language, language-agnostic: the `.plant` text format for domains and problems (facts, operators, goals), its lexical rules, load and write phases, error kinds with positions, and canonical layout. Every port's loader and writer implements it; the conformance cases are under `fixtures/language/`.
+- `openspec/specs/` — the living behavioral contract, one folder per capability (`unification`, `fact-store`, `operator-schemas`, `regressive-planning`, `plan-values`, `scenario-corpus`, `persistent-storage`, `benchmarking`, `dotnet-distribution`, `rust-implementation`, `typescript-implementation`, `repository-layout`, `release-automation`, `domain-language`).
 - `openspec/changes/` — in-flight changes; `openspec/changes/archive/` — completed changes (the former epics, each with its proposal, design, tasks, and spec deltas, in dependency order: unification → fact store → operator schemas → planner → plan values form the core; the rest build on them).
 - `docs/reference/` — **implementation-agnostic theory** (GOAP, STRIPS, unification, FCIS, ROP, make-illegal-states-unrepresentable). Never add implementation detail here; that belongs in design docs.
 - `corpus/` — the shared, data-driven scenario corpus (`FORMAT.md` + JSON cases). Every language's test suite runs it; it is the single behavioral truth ports are judged against.
+- `fixtures/` — shared test inputs that are not planning scenarios. `fixtures/language/` holds the language conformance cases (`README.md` gives the case format); every language's test suite runs them.
 
 ## Architecture Constraints
 
-Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/`, `corpus/`, and `fixtures/`.
+Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. A fourth layer, the PlanT language (the loader and writer for `.plant` text: `plant-language` in `rust/`, `PlanT.Language` in `dotnet/`, `src/language/` in `typescript/`), sits above the planner and may use all three; **nothing depends on it**, and each language's layering test enforces that. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/`, `corpus/`, and `fixtures/`.
 
 Code architecture follows the three reference patterns, translated into each language's own idiom:
 

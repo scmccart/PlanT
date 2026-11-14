@@ -1,0 +1,10 @@
+{
+  "name": "unwritable-functor",
+  "description": "The term model accepts the functor 'has axe', but it is not an identifier, so writing fails with unwritableName rather than emitting text that would not read back.",
+  "document": {
+    "facts": [ { "functor": "has axe", "args": [] } ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableName" }
+}

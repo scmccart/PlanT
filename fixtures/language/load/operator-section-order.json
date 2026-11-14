@@ -1,0 +1,25 @@
+{
+  "name": "operator-section-order",
+  "description": "Sections written drops, adds, needs, cost load to the same schema as operator-full; the writer restores the order cost, needs, adds, drops.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "ChopLog",
+        "parameters": ["tree"],
+        "cost": 4,
+        "needs": [
+          { "functor": "mature", "args": [ { "variable": "tree" } ] },
+          { "functor": "hasAxe", "args": [] }
+        ],
+        "adds": [
+          { "functor": "log", "args": [ { "variable": "tree" } ] },
+          { "functor": "felled", "args": [ { "variable": "tree" } ] }
+        ],
+        "drops": [ { "functor": "mature", "args": [ { "variable": "tree" } ] } ]
+      }
+    ],
+    "goals": []
+  }
+}

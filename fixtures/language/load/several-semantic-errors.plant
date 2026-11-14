@@ -1,0 +1,7 @@
+?- hasFirewood.
+named ?- hasAxe.
+operator Careless(?tree, ?spare)
+    needs mature(?tree)
+    adds marked(?stray).
+operator Careless(?a, ?b) needs p(?a, ?b).
+named ?- ready.

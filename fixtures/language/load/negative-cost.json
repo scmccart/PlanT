@@ -1,0 +1,9 @@
+{
+  "name": "negative-cost",
+  "description": "A cost literal must not be negative; 'cost -1' is invalidCost, positioned at the literal's first code point, its '-'.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "invalidCost", "line": 1, "column": 20 } ]
+  }
+}

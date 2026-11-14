@@ -1,0 +1,19 @@
+{
+  "name": "unwritable-host-cost",
+  "description": "An operator whose cost is computed by the host has no written form, so writing fails with unwritableCost. The runner supplies any cost function.",
+  "document": {
+    "facts": [],
+    "operators": [
+      {
+        "name": "Chop",
+        "parameters": ["tree"],
+        "cost": { "host": true },
+        "needs": [ { "functor": "mature", "args": [ { "variable": "tree" } ] } ],
+        "adds": [ { "functor": "log", "args": [ { "variable": "tree" } ] } ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableCost" }
+}

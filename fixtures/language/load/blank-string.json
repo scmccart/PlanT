@@ -1,0 +1,9 @@
+{
+  "name": "blank-string",
+  "description": "A string whose value is only whitespace (space, tab, line feed, space) is blankString, because no string constant is blank. It is positioned at the opening quote on line 1, not at the closing quote on line 2.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "blankString", "line": 1, "column": 13 } ]
+  }
+}

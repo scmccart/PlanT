@@ -1,0 +1,9 @@
+{
+  "name": "bom-occupies-no-column",
+  "description": "The source starts with the bytes EF BB BF (U+FEFF). The skipped U+FEFF occupies no column, so the ';' is at column 9, as it would be without the mark.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 9 } ]
+  }
+}

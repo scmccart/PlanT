@@ -1,0 +1,9 @@
+operator Careless(?tree) needs mature(?tree) adds marked(?stray).
+mature(oak3).
+mature(birch7).
+axeAvailable.
+
+operator GetAxe cost 2
+    needs axeAvailable
+    adds hasAxe.
+?- hasAxe().

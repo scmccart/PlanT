@@ -43,6 +43,11 @@ namespace PlanT.ArchitectureTests;
 /// remarks for why that check targets specific BCL types rather than the whole
 /// <c>System.IO</c> namespace.
 /// </para>
+/// <para>
+/// The <c>domain-language</c> change adds <c>PlanT.Language</c> as a fourth layer above the
+/// planner (ADR-0011): it may depend on everything in the core, including <c>PlanT.Planning</c>,
+/// and nothing depends on it.
+/// </para>
 /// </remarks>
 public class LayeringTests
 {
@@ -145,11 +150,48 @@ public class LayeringTests
         rule.Check(Architecture);
     }
 
+    /// <summary>
+    /// <c>PlanT.Planning</c> is the top of the planning stack: nothing below it, and nothing in
+    /// any other namespace except the language layer above it, depends on it. The
+    /// <c>domain-language</c> change put <c>PlanT.Language</c> above the planner (its writer orders
+    /// facts by the planner's canonical condition order), so that one namespace is exempt.
+    /// </summary>
     [Fact]
-    public void Planning_IsTheTopOfTheStack_NothingElseDependsOnIt()
+    public void Planning_IsTheTopOfThePlanningStack_OnlyTheLanguageLayerDependsOnIt()
     {
         var rule = Types().That().DoNotResideInNamespace("PlanT.Planning")
+            .And().DoNotResideInNamespace("PlanT.Language")
             .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.Planning");
+
+        rule.Check(Architecture);
+    }
+
+    /// <summary>
+    /// The <c>domain-language</c> change (ADR-0011, docs/designs/language.md): <c>PlanT.Language</c>
+    /// is the layer above the planner. It may depend on every namespace of the core, and no other
+    /// namespace — in the core or in either storage package — may depend on it, so removing the
+    /// language would leave every lower layer compiling unchanged.
+    /// </summary>
+    [Fact]
+    public void Language_IsTheTopOfTheStack_NothingElseDependsOnIt()
+    {
+        var rule = Types().That().DoNotResideInNamespace("PlanT.Language")
+            .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.Language");
+
+        rule.Check(Architecture);
+    }
+
+    /// <summary>
+    /// The language layer is pure (ADR-0003, docs/designs/language.md): loading takes text and
+    /// writing returns text, so it never touches an OS-backed IO type — reading or saving a
+    /// <c>.plant</c> file is the host's job. (That it never depends on either storage package is
+    /// already <see cref="PlanTCore_NeverDependsOnEitherStoragePackage"/>.)
+    /// </summary>
+    [Fact]
+    public void Language_NeverDependsOnOsTouchingIoTypes()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Language")
+            .Should().NotDependOnAnyTypesThat().HaveFullNameMatching(OsTouchingIoTypes);
 
         rule.Check(Architecture);
     }

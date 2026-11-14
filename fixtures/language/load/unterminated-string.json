@@ -1,0 +1,9 @@
+{
+  "name": "unterminated-string",
+  "description": "The string opened on line 3 never closes; it runs across the line break to the end of the text. unterminatedString is positioned at the opening quote.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unterminatedString", "line": 3, "column": 14 } ]
+  }
+}

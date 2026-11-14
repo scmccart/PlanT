@@ -1,0 +1,9 @@
+{
+  "name": "missing-period",
+  "description": "A fact clause without its period: the next token, axeAvailable at the start of line 2, is where the period was expected, so it is an unexpectedToken there.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 2, "column": 1 } ]
+  }
+}

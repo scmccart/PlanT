@@ -1,0 +1,4 @@
+operator Rest cost 2.5
+    adds rested.
+
+operator Nap cost 0.5.

@@ -1,0 +1,32 @@
+[package]
+name = "plant-language"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The PlanT language: load a planning domain and problem from text, and write one back."
+
+[lints]
+workspace = true
+
+# Only the three PlanT crates below it: the language layer adds no third-party runtime
+# dependency (`tests/layering.rs` asserts this).
+[dependencies]
+plant-unification.workspace = true
+plant-fact-store.workspace = true
+plant-planner.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+# The conformance cases carry doubles as JSON numbers; `float_roundtrip` makes serde_json parse
+# them correctly rounded, so every case's double reads back exactly.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+libtest-mimic.workspace = true
+proptest.workspace = true
+
+# The shared language conformance suite under the root-level `fixtures/language/`.
+[[test]]
+name = "conformance"
+path = "tests/conformance.rs"
+harness = false

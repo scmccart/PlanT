@@ -444,6 +444,8 @@ A plan is a value: an ordered list of **ground operator instances** (name + bind
 
 The conceptual model — terms, unification, store, regression — is identical across .NET, TypeScript, and Rust; APIs are idiomatic per ecosystem. Consistency is enforced by a **shared conformance corpus**: planning problems (facts, schemas, goal, options) and expected outcomes expressed as language-neutral data files, run by every implementation's test suite. A behavioral divergence between implementations is a failing test, not a documentation footnote.
 
+The PlanT language, the text format in which a document holds a domain's facts, operator schemas, and goals, is held to the same standard. [language.md](language.md) states its grammar, error kinds, and canonical written layout, and the conformance cases under [`fixtures/language/`](../../fixtures/language/README.md) pin them for every implementation ([ADR-0011](../adr/0011-plant-language-is-a-shared-contract.md)).
+
 ## Deferred
 
 Explicitly out of scope for v1, each requiring an ADR to introduce:

@@ -1,0 +1,9 @@
+{
+  "name": "reserved-variable-name",
+  "description": "A variable named by a reserved word is a reservedWord at its '?'. The error comes from the token's own text, so it is raised when the token is read, before the parser sees that a variable cannot follow 'oak3' without a comma: it is not an unexpectedToken.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "reservedWord", "line": 1, "column": 13 } ]
+  }
+}

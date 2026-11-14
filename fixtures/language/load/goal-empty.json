@@ -1,0 +1,10 @@
+{
+  "name": "goal-empty",
+  "description": "'?- .' is a goal with no conditions, and the writer writes an empty goal exactly so.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [],
+    "goals": [ { "name": null, "conditions": [] } ]
+  }
+}

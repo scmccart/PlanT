@@ -7,7 +7,7 @@
  *
  * Rust and TypeScript have mirrors (see the design's "Version declarations — one per language"):
  * Rust's `[workspace.dependencies]` carries an exact `=X.Y.Z` requirement on each packaged sibling
- * and `Cargo.lock` records the three workspace crates' versions; TypeScript's
+ * and `Cargo.lock` records the four workspace crates' versions; TypeScript's
  * `package-lock.json` records the package's version at the root and on its root entry.
  */
 
@@ -25,10 +25,15 @@ export const RUST_LOCK_FILE = "rust/Cargo.lock";
 export const TYPESCRIPT_LOCK_FILE = "typescript/package-lock.json";
 
 /** The workspace crates the lockfile records, in the order they appear in `rust/Cargo.toml`. */
-const RUST_CRATES: readonly string[] = ["plant-unification", "plant-fact-store", "plant-planner"];
+const RUST_CRATES: readonly string[] = [
+  "plant-unification",
+  "plant-fact-store",
+  "plant-planner",
+  "plant-language",
+];
 
 /** The siblings other crates depend on, which therefore need an exact version requirement. */
-const RUST_SIBLINGS: readonly string[] = ["plant-unification", "plant-fact-store"];
+const RUST_SIBLINGS: readonly string[] = ["plant-unification", "plant-fact-store", "plant-planner"];
 
 /** One token to overwrite: the span it occupies and the text to put there. */
 interface Edit {
@@ -136,8 +141,8 @@ export function readRustVersion(text: string): Result<Version> {
 }
 
 /**
- * Rewrites all three of `rust/Cargo.toml`'s version tokens in one edit: the workspace version and
- * the exact `=X.Y.Z` requirement on each packaged sibling.
+ * Rewrites all of `rust/Cargo.toml`'s version tokens in one edit: the workspace version and the
+ * exact `=X.Y.Z` requirement on each packaged sibling.
  */
 export function setRustVersion(text: string, version: Version): Result<string> {
   const tokens = [
@@ -163,7 +168,7 @@ function lockPattern(crate: string): RegExp {
   );
 }
 
-/** Rewrites the three workspace crates' versions in `rust/Cargo.lock`, as cargo itself would. */
+/** Rewrites the four workspace crates' versions in `rust/Cargo.lock`, as cargo itself would. */
 export function setRustLockVersion(text: string, version: Version): Result<string> {
   const edits = RUST_CRATES.map((crate) => {
     const match = lockPattern(crate).exec(text);

@@ -1,0 +1,9 @@
+{
+  "name": "error-on-crlf-line-three",
+  "description": "Lines end with CR LF, and line 3 also holds a lone CR before its ';' (bytes: mature(birch7) CR ; CR LF). Only a line feed ends a line, and a carriage return counts as one column, so the error is at line 3, column 16: not line 5 (CR as a line break), not line 4 (a lone CR as a line break), and not column 15 (CR not counted).",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 3, "column": 16 } ]
+  }
+}

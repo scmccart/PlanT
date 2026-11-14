@@ -21,6 +21,13 @@ const layers: ReadonlyArray<Layer> = [
     dir: "planner",
     allowed: ["planner", "fact_store", "unification"],
   },
+  // The language layer sits above the planner (ADR-0011): it may import all three lower layers,
+  // and none of them may import it.
+  {
+    name: "language",
+    dir: "language",
+    allowed: ["language", "planner", "fact_store", "unification"],
+  },
 ];
 
 /** The package root module, which may only reach the layers' entry points. */
@@ -188,6 +195,24 @@ test("violations are reported with the file and specifier", () => {
   assert.match(bare[0], /non-relative.*npm:fast-check/);
   assert.deepEqual(
     violationsFor(join(srcRoot, "planner", "x.ts"), 'import { a } from "../unification/a.ts";'),
+    [],
+  );
+});
+
+test("no lower layer may import the language layer, which may import all three", () => {
+  for (const lower of ["unification", "fact_store", "planner"]) {
+    const up = violationsFor(join(srcRoot, lower, "x.ts"), 'import "../language/mod.ts";');
+    assert.equal(up.length, 1, `${lower} importing language must be a violation`);
+    assert.match(up[0], /must not import "\.\.\/language\/mod\.ts" \(language\)/);
+  }
+  for (const lower of ["unification", "fact_store", "planner"]) {
+    assert.deepEqual(
+      violationsFor(join(srcRoot, "language", "x.ts"), `import "../${lower}/mod.ts";`),
+      [],
+    );
+  }
+  assert.deepEqual(
+    violationsFor(join(srcRoot, "mod.ts"), 'export * as language from "./language/mod.ts";'),
     [],
   );
 });

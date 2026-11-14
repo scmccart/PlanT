@@ -1,0 +1,5 @@
+{
+  "name": "empty-text",
+  "description": "The empty text (zero bytes) is a valid document with no facts, no operators, and no goals, and it writes back as the empty text.",
+  "expect": { "kind": "document", "facts": [], "operators": [], "goals": [] }
+}

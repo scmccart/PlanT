@@ -1,0 +1,9 @@
+{
+  "name": "integer-out-of-range",
+  "description": "An integer literal one above the 64-bit signed maximum is integerOutOfRange at its first digit; it is not silently read as a double.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "integerOutOfRange", "line": 1, "column": 13 } ]
+  }
+}
