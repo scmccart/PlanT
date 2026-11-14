@@ -21,14 +21,6 @@ public enum WriteErrorKind
 
     /// <summary>An operator whose cost is computed by the host.</summary>
     UnwritableCost,
-
-    /// <summary>
-    /// A string constant that is blank: empty, or only code points on the fixed list of
-    /// <c>docs/designs/language.md</c>, "Strings" (the 25 Unicode White_Space code points).
-    /// <see cref="Terms.StringConstant"/> accepts such a value, but quoted it would load as a
-    /// <c>blankString</c>, so it has no written form.
-    /// </summary>
-    UnwritableString,
 }
 
 /// <summary>The contract name of each <see cref="WriteErrorKind"/>.</summary>
@@ -36,8 +28,7 @@ public static class WriteErrorKindExtensions
 {
     /// <summary>
     /// The kind's name exactly as <c>docs/designs/language.md</c> writes it
-    /// (<c>unwritableName</c>, <c>unwritableVariable</c>, <c>unwritableCost</c>,
-    /// <c>unwritableString</c>).
+    /// (<c>unwritableName</c>, <c>unwritableVariable</c>, <c>unwritableCost</c>).
     /// </summary>
     /// <param name="kind">The kind to name.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is not a defined kind.</exception>
@@ -46,7 +37,6 @@ public static class WriteErrorKindExtensions
         WriteErrorKind.UnwritableName => "unwritableName",
         WriteErrorKind.UnwritableVariable => "unwritableVariable",
         WriteErrorKind.UnwritableCost => "unwritableCost",
-        WriteErrorKind.UnwritableString => "unwritableString",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a defined write error kind."),
     };
 }

@@ -1,0 +1,9 @@
+{
+  "name": "backslash-before-line-break",
+  "description": "A backslash does not carry a string over a line feed. The line feed ends the scan even right after a '\\', so the string is unterminated, positioned at the opening quote. Extent is decided before escapes, so this is not an invalidEscape.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unterminatedString", "line": 1, "column": 12 } ]
+  }
+}

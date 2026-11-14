@@ -1,0 +1,9 @@
+{
+  "name": "line-break-in-string",
+  "description": "A quoted string closes on the line it opens on. The line feed after 'Keep out.' ends the scan, so the string is unterminated, and the '\"' on line 2 is never read as its closing quote. unterminatedString is positioned at the opening quote on line 1.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unterminatedString", "line": 1, "column": 12 } ]
+  }
+}

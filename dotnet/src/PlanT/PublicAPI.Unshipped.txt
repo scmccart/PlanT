@@ -100,7 +100,6 @@ PlanT.Language.WriteErrorKindExtensions
 PlanT.Language.WriteError.Kind.get -> PlanT.Language.WriteErrorKind
 PlanT.Language.WriteErrorKind.UnwritableCost = 2 -> PlanT.Language.WriteErrorKind
 PlanT.Language.WriteErrorKind.UnwritableName = 0 -> PlanT.Language.WriteErrorKind
-PlanT.Language.WriteErrorKind.UnwritableString = 3 -> PlanT.Language.WriteErrorKind
 PlanT.Language.WriteErrorKind.UnwritableVariable = 1 -> PlanT.Language.WriteErrorKind
 PlanT.Language.WriteError.Message.get -> string!
 static PlanT.Language.Document.Create(PlanT.States.State! state, PlanT.Operators.SchemaSet! schemas, System.Collections.Generic.IEnumerable<PlanT.Language.NamedGoal!>! goals) -> PlanT.Result<PlanT.Language.Document!, PlanT.Language.DocumentError!>

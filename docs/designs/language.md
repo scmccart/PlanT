@@ -60,7 +60,7 @@ argument    := VARIABLE | IDENT | NUMBER | STRING | "true" | "false"
 IDENT       := ASCII-letter { ASCII-letter | ASCII-digit | "_" }     // not a reserved word
 VARIABLE    := "?" IDENT
 NUMBER      := [ "-" ] digits [ "." digits ] [ ( "E" | "e" ) [ "+" | "-" ] digits ]
-STRING      := '"' { any character except '"' and '\' | '\"' | '\\' } '"'
+STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' | '\n' } '"'
 ```
 
 Clauses of the three kinds may appear in any order. Whitespace and comments may appear between
@@ -195,49 +195,30 @@ A number's extent is found first, then its value:
 
 ### Strings
 
-A string is read in three steps, which together decide which error a malformed string reports:
+A string is read in three steps, which together decide which error a malformed string reports. A
+string closes on the line it opens on.
 
 1. **Extent.** From the opening `"`, the lexer scans for the closing `"`. A `\` and the code point
-   after it are taken together, so `\"` never closes the string. If the text ends first, the
-   string is an `unterminatedString`, positioned at the opening quote. A string may span lines.
-2. **Escapes.** The first `\` followed by a code point other than `"` or `\` is an
-   `invalidEscape`, positioned at the backslash. `\n` and `\t` are invalid; a line break is
-   written as a literal line break inside the string.
-3. **Value.** The value is the text between the quotes with `\"` read as `"` and `\\` read as
-   `\`. Every other code point, including line feed, carriage return, tab, and non-ASCII text, is
-   taken as it stands. A value that is **blank** is a `blankString`, positioned at the opening
-   quote, because the language has no blank string constant.
+   after it are taken together, so `\"` never closes the string. A line feed (U+000A) ends the
+   scan, even when a `\` comes just before it, and so does the end of the text. If the scan ends
+   without a closing `"`, the string is an `unterminatedString`, positioned at the opening quote.
+   A carriage return does not end the scan.
+2. **Escapes.** The first `\` followed by a code point other than `"`, `\`, or `n` is an
+   `invalidEscape`, positioned at the backslash. `\"` is a quote, `\\` a backslash, and `\n` a
+   line feed. `\t` and `\r` are invalid.
+3. **Value.** The value is the text between the quotes with each escape read as the code point it
+   denotes. Every other code point, including carriage return, tab, and non-ASCII text, is taken as
+   it stands; a line feed reaches the value only through `\n`. A value that is **blank** is a
+   `blankString`, positioned at the opening quote. The blank check runs after the escapes are read,
+   so `"\n"` is blank.
 
-**A string is blank** when it is empty or every code point in it is on this fixed list. The list
-is the 25 code points with the Unicode White_Space property:
+**A string is blank** when its value is blank under the rule in [planner.md](planner.md#symbols):
+it is empty, or every code point in it is one of the 25 code points with the Unicode White_Space
+property. The language has no blank string constant, so a blank value is a `blankString`. The term
+model rejects a blank symbol at construction, so no document holds a blank string constant and the
+writer has no failure for one.
 
-| Code points | Characters |
-|---|---|
-| U+0009, U+000A, U+000B, U+000C, U+000D | tab, line feed, vertical tab, form feed, carriage return |
-| U+0020 | space |
-| U+0085 | next line |
-| U+00A0 | no-break space |
-| U+1680 | Ogham space mark |
-| U+2000, U+2001, U+2002, U+2003, U+2004, U+2005, U+2006, U+2007, U+2008, U+2009, U+200A | en quad, em quad, en space, em space, three-per-em space, four-per-em space, six-per-em space, figure space, punctuation space, thin space, hair space |
-| U+2028, U+2029 | line separator, paragraph separator |
-| U+202F | narrow no-break space |
-| U+205F | medium mathematical space |
-| U+3000 | ideographic space |
-
-No other code point is blank, including the zero width space (U+200B) and the Mongolian vowel
-separator (U+180E). Every lexer and writer checks this list as written, never a runtime's Unicode
-table, so the rule cannot change with a runtime's Unicode version. It does not depend on any
-symbol constructor either. The constructors differ: Rust's and TypeScript's reject an empty or
-White_Space-only string, and .NET's string constant rejects only the empty string. A blank string
-fails to load in every implementation all the same, and a document that holds one cannot be
-written (`unwritableString`, under Writing).
-
-### Verified by a spike
-
-The Rust lexer's tests (task 2.2 of the `domain-language` change) execute every rule above:
-the period-versus-decimal rule (`cost 4.`, `cost 4.5.`, `f(1).g(2).`, `1.e5`), complete and
-incomplete exponents, a number running into a name, `?-` versus `?name`, `:-`, `//`, the leading
-U+FEFF, and code-point columns. The rules hold as designed and needed no amendment.
+### Error precedence within a token
 
 One consequence of the rules is stated here so no lexer reads it differently. Each error above
 that comes from a token's own text is raised when that token is read, before the parser decides
@@ -335,9 +316,9 @@ identically in every implementation. Message wording is not part of the contract
 | `unexpectedCharacter` | Syntax | A code point that cannot begin a token, or a lone `-`, `?`, `:`, or `/` | The code point |
 | `unexpectedToken` | Syntax | A token the table above does not accept at that place | The token's first code point |
 | `unexpectedEndOfText` | Syntax | The text ends where a token is required | The end of the text |
-| `unterminatedString` | Syntax | The text ends inside a string | The opening quote |
-| `invalidEscape` | Syntax | A `\` followed by neither `"` nor `\` | The backslash |
-| `blankString` | Syntax | A string whose value is blank: empty, or only code points on the list under Strings | The opening quote |
+| `unterminatedString` | Syntax | The text ends, or a line feed comes, before the closing quote of a string | The opening quote |
+| `invalidEscape` | Syntax | A `\` followed by a code point other than `"`, `\`, or `n` | The backslash |
+| `blankString` | Syntax | A string whose value is blank (planner.md, Symbols) | The opening quote |
 | `malformedNumber` | Syntax | A number directly followed by an ASCII letter or `_` | The number's first code point |
 | `integerOutOfRange` | Syntax | An integer literal outside 64 signed bits | The literal's first code point |
 | `numberOutOfRange` | Syntax | A double literal that converts to an infinity | The literal's first code point |
@@ -356,8 +337,8 @@ identically in every implementation. Message wording is not part of the contract
 | `unusedParameter` | Semantic | A parameter in no precondition and no effect (registration) | The operator's name |
 | `unbindableParameter` | Semantic | A parameter in no precondition and no add effect (registration) | The operator's name |
 
-Writing has its own four kinds (`unwritableName`, `unwritableVariable`, `unwritableCost`,
-`unwritableString`), described under Writing below.
+Writing has its own three kinds (`unwritableName`, `unwritableVariable`, `unwritableCost`),
+described under Writing below.
 
 ## The Document
 
@@ -420,10 +401,10 @@ operator <Name>(<?p>, <?q>) cost <n>
 - **Terms.** A term with no arguments is its bare functor; otherwise `functor(arg, arg)`.
   A variable is `?name`.
 - **Strings** are written bare when the value is an identifier and not a reserved word. Otherwise
-  they are quoted with `"`, with each `"` written `\"` and each `\` written `\\`. Every other code
-  point, including a line feed, is written as itself. A blank string (Strings, under Lexical
-  Rules) has no written form, because quoted it would load as a `blankString`, so it fails with
-  `unwritableString`.
+  they are quoted with `"`, with each `"` written `\"`, each `\` written `\\`, and each line feed
+  written `\n`. Every other code point, including a carriage return and a tab, is written as itself.
+  Every string constant has a written form: a string constant is never blank, and a quoted string
+  closes on the line it opens on, so the text loads back equal.
 - **Integers** are written in decimal, with a leading `-` when negative.
 - **Doubles** use planner.md's [canonical double rendering](planner.md#substitutions-and-rendering),
   with `.0` appended when that rendering contains neither `.` nor `E`, so the value reads back as
@@ -443,17 +424,10 @@ the language cannot express:
 | `unwritableName` | A functor, operator name, or goal name that is not an identifier or is a reserved word |
 | `unwritableVariable` | A variable whose name is not an identifier or is a reserved word, or that carries a standardize-apart generation |
 | `unwritableCost` | An operator whose cost is computed by the host |
-| `unwritableString` | A string constant that is blank: empty, or only code points on the list under Strings |
 
 The writer reports the **first** failure in writing order: the facts in canonical order, then the
 operators in schema-set order (name, parameters, cost, `needs`, `adds`, `drops`), then the goals in
 document order (name, then conditions), each left to right.
-
-Only an implementation whose string constant accepts a blank value can build a document that
-reaches `unwritableString`; today that is .NET. Rust and TypeScript reject the value when the
-constant is built, so there is no document to write. Each writer still checks, so the rule holds
-whatever a constructor accepts.
-
 ## Display Form and Language Form
 
 A fact or term now has two text forms. The **display form** is the existing rendering used by plan

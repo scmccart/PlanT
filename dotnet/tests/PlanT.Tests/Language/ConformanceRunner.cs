@@ -435,19 +435,7 @@ internal static class ConformanceRunner
         var expectedErrorKind = expectationKind == "writeError"
             ? String(Fields(expect, "expect", ["kind", "errorKind"])["errorKind"], "expect.errorKind")
             : null;
-        var terms = new CaseTerms(writeCase: true);
-        Document document;
-        try
-        {
-            document = BuildDocument(root["document"], terms);
-        }
-        catch (ConformanceException) when (terms.RejectedBlankString && expectedErrorKind == "unwritableString")
-        {
-            // The README's one exception: a string constant constructor that rejects a blank
-            // string meets an `unwritableString` expectation, because no document holding it can
-            // exist. (.NET's accepts a whitespace-only string, so this is reached only for "".)
-            return;
-        }
+        var document = BuildDocument(root["document"], new CaseTerms(writeCase: true));
 
         switch (expectationKind)
         {
@@ -496,8 +484,7 @@ internal static class ConformanceRunner
         }
     }
 
-    // A write case's document, built through the public API; a document it rejects is malformed,
-    // unless `terms` records the README's one exception.
+    // A write case's document, built through the public API; a document it rejects is malformed.
     private static Document BuildDocument(JsonElement element, CaseTerms terms)
     {
         var fields = Fields(element, "document", ["facts", "operators", "goals"]);
@@ -693,21 +680,7 @@ internal static class ConformanceRunner
     // `renamedVariable` goes through; in a load case `renamedVariable` is malformed.
     private sealed class CaseTerms(bool writeCase)
     {
-        // language.md's list of blank code points, restated so the case judges the code.
-        private static readonly int[] BlankCodePoints =
-        [
-            0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x00A0, 0x1680,
-            0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
-            0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-        ];
-
         private readonly Renaming? _renaming = writeCase ? Renaming.CreateFresh() : null;
-
-        /// <summary>
-        /// Set when the string constant constructor rejected a <c>string</c> term that is blank by
-        /// language.md's list: the README's one exception to "a rejected document is malformed".
-        /// </summary>
-        public bool RejectedBlankString { get; private set; }
 
         public ImmutableArray<Fact> Facts(JsonElement element, string where) =>
             [.. Items(element, where).Select(item => Fact(item.Element, item.Where))];
@@ -741,7 +714,7 @@ internal static class ConformanceRunner
                 "renamedVariable" => _renaming is null
                     ? throw Malformed($"{at}: renamedVariable appears only in write cases")
                     : _renaming.Rename(Construct(() => new Variable(String(value, at)), at)),
-                "string" => StringTerm(String(value, at), at),
+                "string" => Construct(() => new StringConstant(String(value, at)), at),
                 "long" => long.TryParse(String(value, at), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer)
                     ? new LongConstant(integer)
                     : throw Malformed($"{at} '{String(value, at)}' is not a 64-bit integer"),
@@ -754,19 +727,6 @@ internal static class ConformanceRunner
                 },
                 _ => throw Malformed($"{where} has the unknown term key '{key}'"),
             };
-        }
-
-        private StringConstant StringTerm(string value, string where)
-        {
-            try
-            {
-                return new StringConstant(value);
-            }
-            catch (ArgumentException exception)
-            {
-                RejectedBlankString = value.All(static c => Array.IndexOf(BlankCodePoints, (int)c) >= 0);
-                throw Malformed($"the API rejects {where}: {exception.Message}");
-            }
         }
     }
 

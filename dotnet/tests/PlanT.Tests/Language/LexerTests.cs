@@ -363,29 +363,34 @@ public class LexerTests
     // --- Strings -------------------------------------------------------------------------------
 
     [Fact]
-    public void AString_TakesItsTextAsItStands_ExceptTwoEscapes()
+    public void AString_TakesItsTextAsItStands_ExceptThreeEscapes()
     {
         Assert.Equal(["String:Old Tom", "End"], Kinds("\"Old Tom\""));
         Assert.Equal(["String:say \"hi\" \\ bye", "End"], Kinds("\"say \\\"hi\\\" \\\\ bye\""));
         Assert.Equal(["String:C:\\plant\\", "End"], Kinds("\"C:\\\\plant\\\\\""));
+        Assert.Equal(["String:Keep out.\nNo chopping.", "End"], Kinds("\"Keep out.\\nNo chopping.\""));
+        Assert.Equal(["String:\\n is a line feed", "End"], Kinds("\"\\\\n is a line feed\""));
         Assert.Equal(["String:// not a comment, ?x :- f(g).", "End"], Kinds("\"// not a comment, ?x :- f(g).\""));
         Assert.Equal(["String:0042", "End"], Kinds("\"0042\""));
     }
 
     [Fact]
-    public void AString_MaySpanLines_AndKeepsItsLineBreaksAndCarriageReturns() =>
+    public void AString_KeepsARawTabAndCarriageReturn() =>
         Assert.Equal(
-            [("String:Keep out.\r\nNo.", 1, 1), ("Identifier:x", 2, 6), ("End", 2, 7)],
-            Lex("\"Keep out.\r\nNo.\" x").Tokens);
+            [("String:tab\there\rand", 1, 1), ("Identifier:x", 1, 16), ("End", 1, 17)],
+            Lex("\"tab\there\rand\" x").Tokens);
 
     [Fact]
     public void AnUnknownEscape_IsInvalidAtTheBackslash()
     {
-        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 21), Error("note(sign, \"Keep out\\nNo chopping\")"));
+        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 21), Error("note(sign, \"Keep out\\tNo chopping\")"));
         Assert.Equal((LoadErrorKind.InvalidEscape, 1, 2), Error("\"\\t\""));
+        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 2), Error("\"\\r\""));
+        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 2), Error("\"\\N\""));
+        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 2), Error("\"\\\r\""));
 
         // The first invalid escape is reported.
-        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 8), Error("\"ok \\\\ \\a \\b\""));
+        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 11), Error("\"ok \\\\ \\n \\a \\b\""));
     }
 
     [Fact]
@@ -400,29 +405,51 @@ public class LexerTests
         Assert.Equal((LoadErrorKind.UnterminatedString, 1, 1), Error("\"abc\\"));
 
         // The extent is checked before the escapes.
-        Assert.Equal((LoadErrorKind.UnterminatedString, 1, 1), Error("\"bad \\n escape"));
+        Assert.Equal((LoadErrorKind.UnterminatedString, 1, 1), Error("\"bad \\t escape"));
+    }
+
+    [Fact]
+    public void ALineFeed_EndsAString_AsTheEndOfTheTextDoes()
+    {
+        // A string closes on the line it opens on, even when a quote follows on a later line.
+        Assert.Equal((LoadErrorKind.UnterminatedString, 1, 3), Error("x \"Keep out.\nNo.\" x"));
+        Assert.Equal((LoadErrorKind.UnterminatedString, 2, 3), Error("a.\nb \"\n\""));
+
+        // A carriage return does not end it, so CRLF line endings are caught at the line feed.
+        Assert.Equal((LoadErrorKind.UnterminatedString, 1, 1), Error("\"Keep out.\r\nNo.\""));
+
+        // A backslash just before the line feed does not take it.
+        Assert.Equal((LoadErrorKind.UnterminatedString, 1, 1), Error("\"Keep out.\\\nNo.\""));
+
+        // The extent is decided before the escapes: a bad escape on the line is not reported.
+        Assert.Equal((LoadErrorKind.UnterminatedString, 1, 1), Error("\"bad \\t escape\n\""));
     }
 
     [Fact]
     public void ABlankString_IsPositionedAtItsOpeningQuote()
     {
         Assert.Equal((LoadErrorKind.BlankString, 1, 3), Error("x \"\""));
-        Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error("\" \t\n \""));
+        Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error("\" \t\r \""));
         Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error("\"\r\""));
 
+        // Blankness is checked after the escapes are read, so an escaped line feed is blank.
+        Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error("\"\\n\""));
+        Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error("\" \\n \""));
+
         // Escapes are checked before blankness.
-        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 3), Error("\" \\n \""));
+        Assert.Equal((LoadErrorKind.InvalidEscape, 1, 3), Error("\" \\t \""));
     }
 
     [Fact]
     public void EveryCodePointOnTheBlankList_MakesABlankString()
     {
-        // docs/designs/language.md, Strings: a fixed list, not StringConstant's rule (which
-        // rejects only the empty string) and not the runtime's Unicode table.
-        Assert.Equal(25, Lexicon.BlankCodePoints.Count);
-        foreach (var codePoint in Lexicon.BlankCodePoints)
+        // docs/designs/planner.md, Symbols: a fixed list, the term model's blank rule, and not the
+        // runtime's Unicode table. A line feed reaches a value only through its escape.
+        Assert.Equal(25, Terms.SymbolTests.WhiteSpace.Count);
+        foreach (var codePoint in Terms.SymbolTests.WhiteSpace)
         {
-            Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error($"\"{char.ConvertFromUtf32(codePoint)}\""));
+            var written = codePoint == '\n' ? "\\n" : char.ConvertFromUtf32(codePoint);
+            Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error($"\"{written}\""));
         }
 
         Assert.Equal((LoadErrorKind.BlankString, 1, 1), Error("\"\u00A0 \u3000\t\""));
@@ -439,17 +466,11 @@ public class LexerTests
     }
 
     [Fact]
-    public void TheBlankList_IsExactlyDotNetsWhiteSpace()
+    public void ControlCharactersOffTheBlankList_AreNotBlank()
     {
-        // The list is fixed in the design; this shows Rune.IsWhiteSpace agrees with it on this
-        // runtime, so no code point is blank by one rule and not the other.
-        for (var codePoint = 0; codePoint <= 0x10FFFF; codePoint++)
-        {
-            if (Rune.IsValid(codePoint))
-            {
-                Assert.Equal(Lexicon.BlankCodePoints.Contains(codePoint), Rune.IsWhiteSpace(new Rune(codePoint)));
-            }
-        }
+        // U+001C to U+001F do not have the White_Space property.
+        Assert.Equal(["String:\x001C", "End"], Kinds("\"\x001C\""));
+        Assert.Equal(["String:\x001C\x001D\x001E\x001F", "End"], Kinds("\"\x001C\x001D\x001E\x001F\""));
     }
 
     [Fact]

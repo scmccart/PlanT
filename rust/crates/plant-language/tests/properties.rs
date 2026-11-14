@@ -144,6 +144,8 @@ fn string_constant() -> impl Strategy<Value = Constant> {
         prop::sample::select(RESERVED_WORDS.as_slice()).prop_map(ToString::to_string),
         any::<String>(),
         "[ \"\\\\a\n\r\t]{1,6}",
+        // Strings with line feeds beside other text: each is written with `\n` and loads back.
+        "[a-z \n\"\\\\]{0,4}\n[a-z \n\"\\\\]{0,4}",
     ]
     .prop_filter_map("a string constant is never blank", |value| {
         Constant::str(&value).ok()

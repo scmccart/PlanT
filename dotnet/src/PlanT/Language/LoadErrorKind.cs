@@ -32,13 +32,19 @@ public enum LoadErrorKind
     /// <summary>The text ends where a token is required.</summary>
     UnexpectedEndOfText,
 
-    /// <summary>The text ends inside a string.</summary>
+    /// <summary>
+    /// The text ends, or a line feed comes, before the closing quote of a string: a string closes
+    /// on the line it opens on. Positioned at the opening quote.
+    /// </summary>
     UnterminatedString,
 
-    /// <summary>A <c>\</c> in a string followed by neither <c>"</c> nor <c>\</c>.</summary>
+    /// <summary>A <c>\</c> in a string followed by a code point other than <c>"</c>, <c>\</c>, or <c>n</c>.</summary>
     InvalidEscape,
 
-    /// <summary>A string whose value is empty or whitespace only.</summary>
+    /// <summary>
+    /// A string whose value, after its escapes are read, is empty or whitespace only (the 25
+    /// Unicode White_Space code points <c>docs/designs/planner.md</c>, "Symbols", lists).
+    /// </summary>
     BlankString,
 
     /// <summary>A number directly followed by an ASCII letter or <c>_</c>.</summary>

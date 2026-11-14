@@ -243,7 +243,7 @@ public class LoadGoalsAndSemanticsTests
         Assert.All(kinds, static kind => Assert.Equal(char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..], kind.Name()));
         Assert.Equal(semantic, kinds.Where(static kind => kind.Phase() == LoadPhase.Semantic).Select(static kind => kind.Name()));
         Assert.Equal(
-            ["unwritableName", "unwritableVariable", "unwritableCost", "unwritableString"],
+            ["unwritableName", "unwritableVariable", "unwritableCost"],
             Enum.GetValues<WriteErrorKind>().Select(static kind => kind.Name()));
     }
 

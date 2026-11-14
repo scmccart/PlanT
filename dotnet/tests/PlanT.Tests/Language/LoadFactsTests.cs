@@ -179,27 +179,42 @@ public class LoadFactsTests
             OnlyFact("said(guard, \"say \\\"hi\\\" \\\\ bye\").").Arguments);
 
     [Fact]
-    public void AString_MaySpanLines() =>
+    public void ALineFeedEscape() =>
         Assert.Equal(
             [Str("sign"), Str("Keep out.\nNo chopping.")],
-            OnlyFact("note(sign, \"Keep out.\nNo chopping.\").").Arguments);
+            OnlyFact("note(sign, \"Keep out.\\nNo chopping.\").").Arguments);
 
     [Fact]
-    public void AnUnterminatedString_IsRejectedAtItsOpeningQuote() =>
+    public void AnUnterminatedString_IsRejectedAtItsOpeningQuote()
+    {
+        // Ended by the line feed on its own line.
         Assert.Equal(("unterminatedString", 2, 14), SyntaxError("axeAvailable.\nlabel(guard, \"Old Tom).\nready.\n"));
+
+        // Ended by the end of the text.
+        Assert.Equal(("unterminatedString", 2, 14), SyntaxError("axeAvailable.\nlabel(guard, \"Old Tom)."));
+    }
+
+    [Fact]
+    public void ALineBreakInsideAString_IsAnUnterminatedString_EvenWithAQuoteOnALaterLine()
+    {
+        Assert.Equal(("unterminatedString", 1, 12), SyntaxError("note(sign, \"Keep out.\nNo chopping.\")."));
+        Assert.Equal(("unterminatedString", 1, 12), SyntaxError("note(sign, \"Keep out.\r\nNo chopping.\")."));
+    }
 
     [Fact]
     public void AnUnknownEscape_IsRejectedAtTheBackslash() =>
-        Assert.Equal(("invalidEscape", 1, 21), SyntaxError("note(sign, \"Keep out\\nNo chopping\")."));
+        Assert.Equal(("invalidEscape", 1, 21), SyntaxError("note(sign, \"Keep out\\tNo chopping\")."));
 
     [Fact]
     public void ABlankString_IsRejectedAtItsOpeningQuote()
     {
-        Assert.Equal(("blankString", 1, 13), SyntaxError("name(guard, \" \t\n \")."));
+        Assert.Equal(("blankString", 1, 13), SyntaxError("name(guard, \" \t\r \")."));
         Assert.Equal(("blankString", 1, 13), SyntaxError("name(guard, \"\")."));
-
-        // Blank by the language's fixed list, though StringConstant would accept the value.
         Assert.Equal(("blankString", 1, 13), SyntaxError("name(guard, \"\x00A0\")."));
+
+        // The blank check runs after the escapes are read, so an escaped line feed is blank.
+        Assert.Equal(("blankString", 1, 13), SyntaxError("name(guard, \"\\n\")."));
+        Assert.Equal(("blankString", 1, 13), SyntaxError("name(guard, \" \\n\t\")."));
     }
 
     // --- Fact clauses form the initial state ---------------------------------------------------

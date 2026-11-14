@@ -334,26 +334,31 @@ impl Lexer {
         }
     }
 
-    /// A quoted string: its extent, then its escapes, then its value.
+    /// A quoted string: its extent, then its escapes, then its value. The extent ends at the
+    /// closing quote; a line feed (even one right after a backslash) or the end of the text before
+    /// it is an unterminated string, decided before any escape is read.
     fn string(&mut self, open: Position) -> Result<TokenKind, LoadError> {
         self.bump();
         let mut value = String::new();
         let mut invalid_escape: Option<(Position, char)> = None;
+        let unterminated = || {
+            LoadError::new(
+                LoadErrorKind::UnterminatedString,
+                open,
+                "this string has no closing quote on its line",
+            )
+        };
         loop {
             let position = self.position();
             match self.bump() {
-                None => {
-                    return Err(LoadError::new(
-                        LoadErrorKind::UnterminatedString,
-                        open,
-                        "the text ends inside this string",
-                    ));
-                }
+                None | Some('\n') => return Err(unterminated()),
                 Some('"') => break,
                 // A backslash takes the code point after it. If the text ends right after the
                 // backslash, the next turn of the loop reports the unterminated string.
                 Some('\\') => match self.bump() {
                     Some(escaped @ ('"' | '\\')) => value.push(escaped),
+                    Some('n') => value.push('\n'),
+                    Some('\n') => return Err(unterminated()),
                     Some(other) => {
                         invalid_escape.get_or_insert((position, other));
                     }
@@ -366,9 +371,7 @@ impl Lexer {
             return Err(LoadError::new(
                 LoadErrorKind::InvalidEscape,
                 position,
-                format!(
-                    "'\\{escaped}' is not an escape; only '\\\"' and '\\\\' are (write a line break as itself)"
-                ),
+                format!("'\\{escaped}' is not an escape; only '\\\"', '\\\\', and '\\n' are"),
             ));
         }
         let blank = || {
@@ -399,8 +402,7 @@ pub(crate) const BLANK_CODE_POINTS: [char; 25] = [
 ];
 
 /// Whether `text` is blank: empty, or only code points on [`BLANK_CODE_POINTS`]. A quoted string
-/// that is blank fails to load (`blankString`), and a string constant that is blank fails to write
-/// (`unwritableString`).
+/// that is blank fails to load (`blankString`).
 pub(crate) fn is_blank(text: &str) -> bool {
     text.chars().all(|c| BLANK_CODE_POINTS.contains(&c))
 }
@@ -802,24 +804,43 @@ mod tests {
     }
 
     #[test]
-    fn a_string_may_span_lines_and_keeps_its_line_breaks_and_carriage_returns() {
+    fn a_string_keeps_raw_tabs_and_carriage_returns() {
         assert_eq!(
-            lex("\"Keep out.\r\nNo.\" x").unwrap(),
-            [
-                (string("Keep out.\r\nNo."), 1, 1),
-                (ident("x"), 2, 6),
-                (T::End, 2, 7)
-            ]
+            kinds("\"a\tb\rc\" x"),
+            [string("a\tb\rc"), ident("x"), T::End]
         );
+    }
+
+    #[test]
+    fn the_line_feed_escape_reads_as_a_line_feed() {
+        assert_eq!(
+            kinds(r#""Keep out.\nNo chopping.""#),
+            [string("Keep out.\nNo chopping."), T::End]
+        );
+        assert_eq!(kinds(r#""a\n\nb""#), [string("a\n\nb"), T::End]);
+    }
+
+    #[test]
+    fn a_line_feed_inside_a_string_is_unterminated_at_the_opening_quote() {
+        // The string closes on a later line, but the first line feed already ended its extent.
+        assert_eq!(
+            error("x \"Keep out.\nNo chopping.\" y"),
+            (K::UnterminatedString, 1, 3)
+        );
+        // A carriage return is not a line break, so the line feed after it is what ends the scan.
+        assert_eq!(error("\"Keep out.\r\nNo.\""), (K::UnterminatedString, 1, 1));
+        // Even a line feed right after a backslash ends the extent.
+        assert_eq!(error("\"abc\\\ndef\""), (K::UnterminatedString, 1, 1));
     }
 
     #[test]
     fn an_unknown_escape_is_invalid_at_the_backslash() {
         assert_eq!(
-            error(r#"note(sign, "Keep out\nNo chopping")"#),
+            error(r#"note(sign, "Keep out\tNo chopping")"#),
             (K::InvalidEscape, 1, 21)
         );
         assert_eq!(error(r#""\t""#), (K::InvalidEscape, 1, 2));
+        assert_eq!(error(r#""\r""#), (K::InvalidEscape, 1, 2));
         // The first invalid escape is reported.
         assert_eq!(error(r#""ok \\ \a \b""#), (K::InvalidEscape, 1, 8));
     }
@@ -832,21 +853,26 @@ mod tests {
         // A backslash at the very end has no code point to pair with.
         assert_eq!(error("\"abc\\"), (K::UnterminatedString, 1, 1));
         // The extent is checked before the escapes.
-        assert_eq!(error(r#""bad \n escape"#), (K::UnterminatedString, 1, 1));
+        assert_eq!(error(r#""bad \t escape"#), (K::UnterminatedString, 1, 1));
+        assert_eq!(error("\"bad \\t escape\n\""), (K::UnterminatedString, 1, 1));
     }
 
     #[test]
     fn a_blank_string_is_positioned_at_its_opening_quote() {
         assert_eq!(error("x \"\""), (K::BlankString, 1, 3));
-        assert_eq!(error("\" \t\n \""), (K::BlankString, 1, 1));
+        assert_eq!(error("\" \t \""), (K::BlankString, 1, 1));
         assert_eq!(error("\"\r\""), (K::BlankString, 1, 1));
+        // The blank check runs after the escapes are read.
+        assert_eq!(error(r#""\n""#), (K::BlankString, 1, 1));
+        assert_eq!(error(r#"" \n ""#), (K::BlankString, 1, 1));
         // Escapes are checked before blankness.
-        assert_eq!(error(r#"" \n ""#), (K::InvalidEscape, 1, 3));
+        assert_eq!(error(r#"" \t ""#), (K::InvalidEscape, 1, 3));
     }
 
     #[test]
     fn every_code_point_on_the_blank_list_makes_a_blank_string() {
-        for c in BLANK_CODE_POINTS {
+        // A raw line feed ends the string's extent instead; its escape is checked below.
+        for c in BLANK_CODE_POINTS.into_iter().filter(|&c| c != '\n') {
             assert_eq!(
                 error(&format!("\"{c}\"")),
                 (K::BlankString, 1, 1),
@@ -856,6 +882,8 @@ mod tests {
         }
         // A string mixing several of them is blank too.
         assert_eq!(error("\"\u{A0} \u{3000}\t\""), (K::BlankString, 1, 1));
+        // The line feed is on the list too, but only through its escape.
+        assert_eq!(error(r#""\n""#), (K::BlankString, 1, 1));
     }
 
     #[test]

@@ -263,6 +263,16 @@ mod tests {
         assert!(renamed.to_string().starts_with("?tree#"));
     }
 
+    #[test]
+    fn renamed_copy_of_an_authored_variable_has_a_name_without_the_marker() {
+        let authored = Variable::new("tree").unwrap();
+
+        let renamed = Renaming::fresh().rename(&authored);
+
+        assert_eq!(renamed.name(), "tree");
+        assert!(!renamed.name().starts_with('?'));
+    }
+
     // --- concurrency: pairwise-distinct generations across threads ---
 
     #[test]

@@ -17,7 +17,7 @@ namespace PlanT.Storage;
 /// distinguish long <c>3</c> from double <c>3.0</c> without re-lexing rules that become
 /// format-stability hazards. <see cref="Serialize"/> never fails; <see cref="Deserialize"/>
 /// validates everything crossing the process edge (well-formed JSON, known version, known
-/// argument tags, finite doubles, non-empty functors) so a <see cref="State"/> it returns is as
+/// argument tags, finite doubles, non-blank functors and strings) so a <see cref="State"/> it returns is as
 /// trustworthy as one built in process (design decision 3) — this class performs no IO.
 /// </summary>
 public static class StateSerializer
@@ -82,9 +82,10 @@ public static class StateSerializer
     /// returning the reconstructed <see cref="State"/> or a <see cref="StorageError"/> naming
     /// exactly what is wrong and, for per-fact violations, the offending fact's index and field.
     /// Validation covers: well-formed JSON; the <c>format</c>/<c>version</c>/<c>facts</c> header;
-    /// a supported <c>version</c>; and, per fact, a non-empty <c>functor</c>, a well-formed
-    /// <c>args</c> array, exactly one known type tag per argument, and a finite value for
-    /// <c>f</c>-tagged arguments. A fact assembled from validated tags is ground and flat by
+    /// a supported <c>version</c>; and, per fact, a <c>functor</c> that is not blank (empty or
+    /// whitespace only, the term model's rule), a well-formed <c>args</c> array, exactly one known
+    /// type tag per argument, a value that is not blank for <c>s</c>-tagged arguments, and a finite
+    /// value for <c>f</c>-tagged arguments. A fact assembled from validated tags is ground and flat by
     /// construction (the term model's closed <see cref="Constant"/> hierarchy admits no other shape), so
     /// no separate groundness check is needed once every argument tag has been validated.
     /// </summary>
@@ -189,11 +190,11 @@ public static class StateSerializer
                 $"fact[{index}] must be a JSON object; found {Describe(factElement.ValueKind)}. The file is corrupt or was written by an incompatible tool — restore from backup.");
         }
 
-        if (!TryGetNonEmptyString(factElement, "functor", out var functor))
+        if (!factElement.TryGetProperty("functor", out var functorElement)
+            || functorElement.ValueKind != JsonValueKind.String
+            || functorElement.GetString() is not { } functor)
         {
-            return Fail<GroundFact>(
-                StorageErrorKind.InvalidFact,
-                $"fact[{index}].functor must be a non-empty string. The file is corrupt or was written by an incompatible tool — restore from backup.");
+            return InvalidFunctor(index);
         }
 
         if (!factElement.TryGetProperty("args", out var argsElement) || argsElement.ValueKind != JsonValueKind.Array)
@@ -217,8 +218,22 @@ public static class StateSerializer
             argumentIndex++;
         }
 
-        return Result.Success<GroundFact, StorageError>(new GroundFact(functor, arguments));
+        // The term model owns the blank rule for a functor (docs/designs/planner.md, "Symbols"),
+        // so its constructor is the check: a blank functor is reported, never thrown.
+        try
+        {
+            return Result.Success<GroundFact, StorageError>(new GroundFact(functor, arguments));
+        }
+        catch (ArgumentException)
+        {
+            return InvalidFunctor(index);
+        }
     }
+
+    private static Result<GroundFact, StorageError> InvalidFunctor(int index) =>
+        Fail<GroundFact>(
+            StorageErrorKind.InvalidFact,
+            $"fact[{index}].functor must be a string that is not empty or whitespace only. The file is corrupt or was written by an incompatible tool — restore from backup.");
 
     private static Result<Constant, StorageError> DeserializeArgument(JsonElement argElement, int factIndex, int argumentIndex)
     {
@@ -268,15 +283,18 @@ public static class StateSerializer
                 $"fact[{factIndex}] argument {argumentIndex} tag 's' must be a JSON string; found {Describe(value.ValueKind)}. The file is corrupt or was written by an incompatible tool — restore from backup.");
         }
 
-        var stringValue = value.GetString() ?? string.Empty;
-        if (stringValue.Length == 0)
+        // The term model owns the blank rule for a string constant (docs/designs/planner.md,
+        // "Symbols"), so its constructor is the check: a blank value is reported, never thrown.
+        try
+        {
+            return Result.Success<Constant, StorageError>(Constant.Of(value.GetString() ?? string.Empty));
+        }
+        catch (ArgumentException)
         {
             return Fail<Constant>(
                 StorageErrorKind.InvalidFact,
-                $"fact[{factIndex}] argument {argumentIndex} tag 's' must be non-empty. String constants may not be empty — check the value that produced this document.");
+                $"fact[{factIndex}] argument {argumentIndex} tag 's' must not be empty or whitespace only. String constants may not be blank — check the value that produced this document.");
         }
-
-        return Result.Success<Constant, StorageError>(Constant.Of(stringValue));
     }
 
     private static Result<Constant, StorageError> DeserializeLongArgument(JsonElement value, int factIndex, int argumentIndex)

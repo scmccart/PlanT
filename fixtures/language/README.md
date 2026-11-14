@@ -120,17 +120,10 @@ constructor) and writes it.
 - **`text`**: writing must succeed with exactly this text. The runner then loads the text and
   checks the result equals the case's document, so every `text` case is also a round-trip case.
 - **`writeError`**: writing must fail, and the failure's kind must be `errorKind`: one of
-  `unwritableName`, `unwritableVariable`, `unwritableCost`, or `unwritableString`. Only the kind
-  is compared.
+  `unwritableName`, `unwritableVariable`, or `unwritableCost`. Only the kind is compared.
 
 The document must be constructible: its schemas must register and its goals must obey the
-goal-naming rule. A document the API rejects is a malformed case, never a passing one, with one
-exception. The string constant constructors disagree about blank strings (`language.md`,
-Strings): .NET's accepts a whitespace-only value, and Rust's and TypeScript's reject it. So an
-`unwritableString` case is also met when building its document fails because the string constant
-constructor rejects a `string` term whose value is blank by `language.md`'s list. A runner applies
-this exception to that expectation and that rejection only, and judges blankness by its own copy
-of the list, never by the implementation's. Any other rejection is still a malformed case.
+goal-naming rule. A document the API rejects is a malformed case, never a passing one.
 
 ## Vocabulary
 
@@ -198,9 +191,7 @@ the run, naming the file:
 - a load `.json` without its `.plant`, a `.plant` without its `.json`, or a `.canonical.plant`
   without both;
 - any other file in `load/` or `write/`;
-- a document the API rejects in a write case (except a rejected blank string under an
-  `unwritableString` expectation, as Write cases describes), or an expectation that breaks the
-  checks above.
+- a document the API rejects in a write case, or an expectation that breaks the checks above.
 
 ## Adding a case
 

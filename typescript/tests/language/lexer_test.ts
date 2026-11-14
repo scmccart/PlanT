@@ -334,7 +334,7 @@ test("lexer/the end of the text is where the next code point would be", () => {
 
 // --- Strings ------------------------------------------------------------------------------
 
-test("lexer/a string takes its text as it stands except two escapes", () => {
+test("lexer/a string takes its text as it stands except three escapes", () => {
   assert.deepEqual(kinds('"Old Tom"'), ['str:"Old Tom"', "end"]);
   assert.deepEqual(kinds('"say \\"hi\\" \\\\ bye"'), [
     `str:${JSON.stringify('say "hi" \\ bye')}`,
@@ -348,17 +348,26 @@ test("lexer/a string takes its text as it stands except two escapes", () => {
   assert.deepEqual(kinds('"0042"'), ['str:"0042"', "end"]);
 });
 
-test("lexer/a string may span lines and keeps its line breaks and carriage returns", () => {
-  assert.deepEqual(lex('"Keep out.\r\nNo." x'), [
-    [`str:${JSON.stringify("Keep out.\r\nNo.")}`, 1, 1],
-    ["x", 2, 6],
-    ["end", 2, 7],
+test("lexer/\\n is an escape for a line feed", () => {
+  assert.deepEqual(kinds('"Keep out.\\nNo chopping."'), [
+    `str:${JSON.stringify("Keep out.\nNo chopping.")}`,
+    "end",
   ]);
+  // An escaped backslash before an n is a backslash and an n, not a line feed.
+  assert.deepEqual(kinds('"a\\\\nb"'), [`str:${JSON.stringify("a\\nb")}`, "end"]);
+  assert.deepEqual(kinds('"\\n\\nx"'), [`str:${JSON.stringify("\n\nx")}`, "end"]);
+});
+
+test("lexer/a raw tab or carriage return stays in a string's value", () => {
+  assert.deepEqual(kinds('"a\tb\rc"'), [`str:${JSON.stringify("a\tb\rc")}`, "end"]);
+  assert.deepEqual(kinds('"a\r"'), [`str:${JSON.stringify("a\r")}`, "end"]);
 });
 
 test("lexer/an unknown escape is invalid at the backslash", () => {
-  assert.deepEqual(error('note(sign, "Keep out\\nNo chopping")'), ["invalidEscape", 1, 21]);
+  assert.deepEqual(error('note(sign, "Keep out\\tNo chopping")'), ["invalidEscape", 1, 21]);
   assert.deepEqual(error('"\\t"'), ["invalidEscape", 1, 2]);
+  assert.deepEqual(error('"\\r"'), ["invalidEscape", 1, 2]);
+  assert.deepEqual(error('"\\N"'), ["invalidEscape", 1, 2]);
   // The first invalid escape is reported.
   assert.deepEqual(error('"ok \\\\ \\a \\b"'), ["invalidEscape", 1, 8]);
   // A backslash before a non-BMP character is one escape at the backslash.
@@ -372,21 +381,37 @@ test("lexer/an unterminated string is positioned at its opening quote", () => {
   // A backslash at the very end has no code point to pair with.
   assert.deepEqual(error('"abc\\'), ["unterminatedString", 1, 1]);
   // The extent is checked before the escapes.
-  assert.deepEqual(error('"bad \\n escape'), ["unterminatedString", 1, 1]);
+  assert.deepEqual(error('"bad \\t escape'), ["unterminatedString", 1, 1]);
+});
+
+test("lexer/a line feed ends a string's extent, even right after a backslash", () => {
+  assert.deepEqual(error('x "Old\nTom"'), ["unterminatedString", 1, 3]);
+  assert.deepEqual(error('name(guard, "Keep out.\nNo chopping.").'), ["unterminatedString", 1, 13]);
+  // A carriage return line feed pair is caught at the line feed.
+  assert.deepEqual(error('"Keep out.\r\nNo."'), ["unterminatedString", 1, 1]);
+  // A backslash before the line feed does not escape it.
+  assert.deepEqual(error('"abc\\\ndef"'), ["unterminatedString", 1, 1]);
+  assert.deepEqual(error('y\n  "abc\\\n"'), ["unterminatedString", 2, 3]);
+  // The extent is decided before the escapes: a bad escape earlier on the line does not win.
+  assert.deepEqual(error('"a\\t\nb"'), ["unterminatedString", 1, 1]);
 });
 
 test("lexer/a blank string is positioned at its opening quote", () => {
   assert.deepEqual(error('x ""'), ["blankString", 1, 3]);
-  assert.deepEqual(error('" \t\n "'), ["blankString", 1, 1]);
+  assert.deepEqual(error('" \t "'), ["blankString", 1, 1]);
   assert.deepEqual(error('"\r"'), ["blankString", 1, 1]);
-  // Escapes are checked before blankness.
-  assert.deepEqual(error('" \\n "'), ["invalidEscape", 1, 3]);
+  // The blank check runs after the escapes are read.
+  assert.deepEqual(error('"\\n"'), ["blankString", 1, 1]);
+  assert.deepEqual(error('x " \\n\\n "'), ["blankString", 1, 3]);
+  assert.deepEqual(kinds('" \\n a"'), [`str:${JSON.stringify(" \n a")}`, "end"]);
 });
 
 test("lexer/every code point on the blank list makes a blank string", () => {
   // `docs/designs/language.md`, Strings: a fixed list, not the runtime's Unicode tables.
   assert.equal(BLANK_CODE_POINTS.length, 25);
   for (const codePoint of BLANK_CODE_POINTS) {
+    // A raw line feed ends the string's extent instead; `\n` is how a blank string holds one.
+    if (codePoint === 0x000a) continue;
     assert.deepEqual(
       error(`"${String.fromCodePoint(codePoint)}"`),
       ["blankString", 1, 1],

@@ -53,10 +53,13 @@ public class ConformanceRunnerTests
         { "an unknown write error kind", Write("[]", """{ "kind": "writeError", "errorKind": "unwritableTypo" }""") },
         { "a host cost not written as true", """{ "name": "t", "document": { "facts": [], "operators": [ { "name": "Rest", "parameters": [], "cost": { "host": false }, "needs": [], "adds": [], "drops": [] } ], "goals": [] }, "expect": { "kind": "writeError", "errorKind": "unwritableCost" } }""" },
         { "an unknown expectation kind", Write("[]", """{ "kind": "document" }""") },
-        { "a rejected blank string under another expectation", BlankString("", """{ "kind": "writeError", "errorKind": "unwritableName" }""") },
+        { "an empty string the API rejects", Label("", """{ "kind": "text", "text": "" }""") },
+        { "a blank string the API rejects", Label(" ", """{ "kind": "text", "text": "" }""") },
+        { "the removed unwritableString kind", Write("[]", """{ "kind": "writeError", "errorKind": "unwritableString" }""") },
     };
 
-    private static string BlankString(string value, string expect) =>
+    // A write case whose one fact is label(<value>); value is JSON string content.
+    private static string Label(string value, string expect) =>
         $$"""{ "name": "t", "document": { "facts": [ { "functor": "label", "args": [ { "string": "{{value}}" } ] } ], "operators": [], "goals": [] }, "expect": {{expect}} }""";
 
     [Fact]
@@ -68,10 +71,8 @@ public class ConformanceRunnerTests
         ConformanceRunner.RunWriteCase("t", Write("""[ { "name": "home", "conditions": [ { "functor": "m", "args": [ { "renamedVariable": "x" } ] } ] } ]""", """{ "kind": "writeError", "errorKind": "unwritableVariable" }"""));
         ConformanceRunner.RunWriteCase("t", Write("[]", """{ "kind": "text", "text": "" }"""));
 
-        // StringConstant accepts " ", so the writer refuses it; it rejects "", which the README's
-        // one exception counts as meeting an unwritableString expectation.
-        ConformanceRunner.RunWriteCase("t", BlankString(" ", """{ "kind": "writeError", "errorKind": "unwritableString" }"""));
-        ConformanceRunner.RunWriteCase("t", BlankString("", """{ "kind": "writeError", "errorKind": "unwritableString" }"""));
+        // Every string constant is writable; a line feed is written as \n.
+        ConformanceRunner.RunWriteCase("t", Label("a\\nb", """{ "kind": "text", "text": "label(\"a\\nb\").\n" }"""));
     }
 
     [Theory]

@@ -56,8 +56,7 @@ const BLANK: ReadonlySet<number> = new Set(BLANK_CODE_POINTS);
 
 /**
  * Whether `text` is blank: empty, or only code points on {@link BLANK_CODE_POINTS}. A quoted
- * string that is blank fails to load (`blankString`), and a string constant that is blank fails to
- * write (`unwritableString`).
+ * string that is blank, judged after its escapes are read, fails to load (`blankString`).
  *
  * @internal Not re-exported from the package barrel; for use inside the language layer only.
  */
@@ -362,12 +361,25 @@ export class Lexer {
       if (c === undefined) {
         return loadError("unterminatedString", line, column, "the text ends inside this string");
       }
+      // A string closes on the line it opens on, so a line feed ends the extent, even right
+      // after a backslash. The extent is decided before any escape is read.
+      if (c === "\n") {
+        return loadError(
+          "unterminatedString",
+          line,
+          column,
+          "the line ends inside this string (write a line feed as '\\n')",
+        );
+      }
       if (c === '"') break;
       if (c === "\\") {
         // A backslash takes the code point after it. If the text ends right after the
-        // backslash, the next turn of the loop reports the unterminated string.
+        // backslash, the next turn of the loop reports the unterminated string; a line feed
+        // after it is left for the next turn too, which reports the same.
+        if (this.#peek(0) === "\n") continue;
         const escaped = this.#bump();
         if (escaped === '"' || escaped === "\\") parts.push(escaped);
+        else if (escaped === "n") parts.push("\n");
         else if (escaped !== undefined) invalidEscape ??= { ...at, escaped };
         continue;
       }
@@ -378,8 +390,7 @@ export class Lexer {
         "invalidEscape",
         invalidEscape.line,
         invalidEscape.column,
-        `'\\${invalidEscape.escaped}' is not an escape; only '\\"' and '\\\\' are ` +
-          "(write a line break as itself)",
+        `'\\${invalidEscape.escaped}' is not an escape; only '\\"', '\\\\', and '\\n' are`,
       );
     }
     const text = parts.join("");

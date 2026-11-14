@@ -1,0 +1,12 @@
+{
+  "name": "raw-tab-and-carriage-return-in-string",
+  "description": "Only a line feed ends a string. A raw tab and a raw carriage return inside the quotes are part of the value, and the writer writes them as themselves, so the text is already canonical.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "note", "args": [ { "string": "sign" }, { "string": "a\tb\rc" } ] }
+    ],
+    "operators": [],
+    "goals": []
+  }
+}

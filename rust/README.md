@@ -78,7 +78,10 @@ The public surface is small:
   Each `LoadError` has a `LoadErrorKind` from the design's fixed list and a 1-based line and
   column, the column counted in Unicode code points.
 - `write(&Document) -> Result<String, WriteError>`. A `WriteError` is `unwritableName`,
-  `unwritableVariable`, `unwritableCost`, or `unwritableString`.
+  `unwritableVariable`, or `unwritableCost`. Every string constant has a written form.
+- A quoted string closes on the line it opens on. Its escapes are `\"`, `\\`, and `\n` (a line
+  feed); any other escape is an `invalidEscape`, and a line feed between the quotes is an
+  `unterminatedString`. The writer writes a line feed in a quoted string as `\n`.
 - `Document::new(state, schemas, goals)` builds a document from values. It rejects a list of goals
   that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`.
 

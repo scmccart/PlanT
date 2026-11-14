@@ -91,10 +91,23 @@ public class WriteTests
                 "s", Str("lobby"), Str("Old Tom"), Str("0042"), Str("true"), Str("cost"), Str("_x"), Str("café")))));
 
     [Fact]
-    public void Quotes_EscapeOnlyQuoteAndBackslash() =>
+    public void Quotes_EscapeQuoteBackslashAndLineFeed_AndNothingElse() =>
         Assert.Equal(
-            "said(\"say \\\"hi\\\" \\\\ bye\", \"line\nbreak\ttab\").\n",
-            RoundTrip(FactsOnly(new GroundFact("said", Str("say \"hi\" \\ bye"), Str("line\nbreak\ttab")))));
+            "said(\"say \\\"hi\\\" \\\\ bye\", \"line\\nbreak\ttab\rreturn\").\n",
+            RoundTrip(FactsOnly(new GroundFact("said", Str("say \"hi\" \\ bye"), Str("line\nbreak\ttab\rreturn")))));
+
+    [Fact]
+    public void AStringHoldingALineFeed_IsWrittenOnOneLine_AndLoadsBackEqual()
+    {
+        var text = RoundTrip(FactsOnly(new GroundFact("note", Str("sign"), Str("Keep out.\nNo chopping."))));
+
+        Assert.Equal("note(sign, \"Keep out.\\nNo chopping.\").\n", text);
+        Assert.Single(text.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+
+        // Wherever it stands: in an operator's conditions and in a goal.
+        RoundTrip(Build([], [new OperatorSchema("Post", [], [new Fact("note", Str("a\nb"))], [new Fact("posted")], [])]));
+        RoundTrip(Build([], [], NamedGoal.Anonymous(Goal.Of(new Fact("note", Var("x"), Str("\n\nx\n"))))));
+    }
 
     [Fact]
     public void AnIntegralDouble_IsWrittenWithAPoint_AndLoadsBackADouble()
@@ -300,23 +313,39 @@ public class WriteTests
             WriteErrorKind.UnwritableCost,
             WriteErrorOf(Build([], [Chop(new ComputedCost(static (_, _) => new Cost(3)))])));
 
+    [Fact]
+    public void ThereAreThreeWriteErrorKinds_AndNoneForAString() =>
+        Assert.Equal(
+            "unwritableName unwritableVariable unwritableCost",
+            string.Join(' ', Enum.GetValues<WriteErrorKind>().Select(static kind => kind.Name())));
+
     [Theory]
     [InlineData(" ")]
     [InlineData("\t\r\n")]
     [InlineData("\x00A0")]
     [InlineData("\x3000 \x2003")]
     [InlineData("\x0085\x2028\x2029")]
-    public void ABlankStringConstant_IsAnUnwritableString_WhereverItStands(string blank)
+    public void ABlankStringConstant_CannotBeBuilt_SoNoDocumentHoldsOne(string blank) =>
+        Assert.Throws<ArgumentException>(() => new StringConstant(blank));
+
+    [Theory]
+    [InlineData("say \"hi\"")]
+    [InlineData("C:\\plant\\")]
+    [InlineData("Keep out.\nNo chopping.")]
+    [InlineData("\n x")]
+    [InlineData("tab\there")]
+    [InlineData("cr\rhere")]
+    [InlineData("caf\x00E9 \xD83C\xDF32")]
+    [InlineData("\x001C")]
+    [InlineData(" \x00A0x\x3000 ")]
+    public void AnyStringConstant_IsWritable_AndLoadsBackEqual(string value)
     {
-        // StringConstant accepts a whitespace-only value, but quoted it would load as a blankString.
-        var constant = new StringConstant(blank);
-        Assert.Equal(WriteErrorKind.UnwritableString, WriteErrorOf(FactsOnly(new GroundFact("label", Constant.Of("item"), constant))));
-        Assert.Equal(
-            WriteErrorKind.UnwritableString,
-            WriteErrorOf(Build([], [new OperatorSchema("Label", [], [new Fact("label", constant)], [new Fact("labelled")], [])])));
-        Assert.Equal(
-            WriteErrorKind.UnwritableString,
-            WriteErrorOf(Build([], [], NamedGoal.Anonymous(Goal.Of(new Fact("label", Var("x"), constant))))));
+        var text = RoundTrip(FactsOnly(new GroundFact("label", new StringConstant(value))));
+
+        // Every written string closes on the line it opens on.
+        Assert.Equal("label(", text[..6]);
+        Assert.Equal(".\n", text[^2..]);
+        Assert.DoesNotContain('\n', text[..^1]);
     }
 
     [Theory]

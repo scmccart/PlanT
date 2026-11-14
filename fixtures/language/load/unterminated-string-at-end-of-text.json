@@ -1,0 +1,9 @@
+{
+  "name": "unterminated-string-at-end-of-text",
+  "description": "The text ends inside a string, with no line feed after it. unterminatedString is positioned at the opening quote, the same as when a line feed ends the string.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unterminatedString", "line": 1, "column": 14 } ]
+  }
+}

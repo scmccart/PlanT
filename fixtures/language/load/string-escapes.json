@@ -1,11 +1,12 @@
 {
   "name": "string-escapes",
-  "description": "'\\\"' is a quote and '\\\\' a backslash inside a string, including a backslash just before the closing quote. The writer escapes exactly these two characters, so the text is already canonical.",
+  "description": "'\\\"' is a quote, '\\\\' a backslash, and '\\n' a line feed inside a string, including a backslash just before the closing quote. The writer escapes a quote and a backslash and writes a line feed as '\\n', so the text is already canonical.",
   "expect": {
     "kind": "document",
     "facts": [
       { "functor": "path", "args": [ { "string": "home" }, { "string": "C:\\plant\\" } ] },
-      { "functor": "said", "args": [ { "string": "guard" }, { "string": "say \"hi\" \\ bye" } ] }
+      { "functor": "said", "args": [ { "string": "guard" }, { "string": "say \"hi\" \\ bye" } ] },
+      { "functor": "warning", "args": [ { "string": "sign" }, { "string": "Keep out.\nNo chopping." } ] }
     ],
     "operators": [],
     "goals": []
