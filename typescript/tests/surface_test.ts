@@ -269,6 +269,9 @@ test("every public class freezes its instances (and the arrays they hold)", () =
 
   const termError = Constant.string("");
   assert.ok(!termError.ok);
+  const markerError = Variable.create("?tree");
+  assert.ok(!markerError.ok);
+  assert.equal(markerError.error.kind, "leadingVariableMarker");
   const costError = Cost.create(-1);
   assert.ok(!costError.ok);
   const shapeError = OperatorSchema.create({ name: "" });
@@ -285,6 +288,7 @@ test("every public class freezes its instances (and the arrays they hold)", () =
     ["Substitution", theta],
     ["Renaming", Renaming.fresh()],
     ["TermError", termError.error],
+    ["TermError (leading marker)", markerError.error],
     ["State", state],
     ["QueryMatch", queryMatch],
     ["Cost", cost],

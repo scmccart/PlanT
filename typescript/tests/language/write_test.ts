@@ -93,7 +93,7 @@ test("write/strings are quoted only when needed", () => {
   assert.equal(text, 's(lobby, "Old Tom", "0042", "true").\n');
 });
 
-test("write/quotes escape only the quote and the backslash", () => {
+test("write/quotes escape the quote, the backslash, and the line feed", () => {
   const text = roundTrip(
     document([
       ground(
@@ -109,7 +109,7 @@ test("write/quotes escape only the quote and the backslash", () => {
   );
   assert.equal(
     text,
-    's("say \\"hi\\" \\\\ bye", "line\nbreak\ttab", "café 🌲", "_hidden", x_1, "cost").\n',
+    's("say \\"hi\\" \\\\ bye", "line\\nbreak\ttab", "café 🌲", "_hidden", x_1, "cost").\n',
   );
 });
 
@@ -306,15 +306,26 @@ test("write/a host cost function is unwritable", () => {
   assert.match(result.error.message, /Chop/);
 });
 
-test("write/no document can hold a blank string, so unwritableString is never reached here", () => {
-  // `Constant.string` rejects every value the language calls blank, so the writer's own check
-  // (which .NET, whose string constant accepts whitespace, needs) has nothing to refuse.
+test("write/no document can hold a blank string, and every string constant is writable", () => {
+  // `Constant.string` rejects every value the language calls blank, so the writer has no error
+  // kind for one.
   for (const value of ["", " ", String.fromCodePoint(0x00a0), String.fromCodePoint(0x3000, 0x09)]) {
     assert.ok(!C.string(value).ok, JSON.stringify(value));
   }
   // A string that only looks blank is not: it is written quoted and loads back.
   const zeroWidth = String.fromCodePoint(0x200b);
   assert.equal(roundTrip(document([ground("label", str(zeroWidth))])), `label("${zeroWidth}").\n`);
+});
+
+test("write/a line feed is written as \\n; a tab and a carriage return as themselves", () => {
+  const text = 'Keep out.\nNo "chopping" \\ here.\tTab\rCR';
+  assert.equal(
+    roundTrip(document([ground("sign", str(text))])),
+    'sign("Keep out.\\nNo \\"chopping\\" \\\\ here.\tTab\rCR").\n',
+  );
+  // A string that is nothing but a line feed beside other text is still written on one line.
+  assert.equal(roundTrip(document([ground("sign", str("\na"))])), 'sign("\\na").\n');
+  assert.equal(roundTrip(document([ground("sign", str("a\n\nb"))])), 'sign("a\\n\\nb").\n');
 });
 
 test("write/a renamed variable is unwritable", () => {
@@ -324,7 +335,7 @@ test("write/a renamed variable is unwritable", () => {
 });
 
 test("write/a variable named by a reserved word or a non-identifier is unwritable", () => {
-  for (const name of ["cost", "true", "two words", "1st", "?x"]) {
+  for (const name of ["cost", "true", "two words", "1st", "x?"]) {
     const variable = unwrap(Variable.create(name));
     const goal = NamedGoal.anonymous(Goal.of([fact("log", variable)]));
     assert.equal(writeError(document([], [], [goal])), "unwritableVariable", name);

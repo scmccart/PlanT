@@ -1,0 +1,10 @@
+{
+  "name": "line-feed-written-as-escape",
+  "description": "A string constant holding a line feed is quoted and written on one line with the line feed as '\\n', so it loads back equal. Every other code point in a string is written as itself.",
+  "document": {
+    "facts": [ { "functor": "note", "args": [ { "string": "sign" }, { "string": "Keep out.\nNo chopping." } ] } ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": { "kind": "text", "text": "note(sign, \"Keep out.\\nNo chopping.\").\n" }
+}

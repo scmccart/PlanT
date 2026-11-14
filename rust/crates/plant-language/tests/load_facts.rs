@@ -232,10 +232,32 @@ fn escapes() {
 }
 
 #[test]
-fn a_string_may_span_lines() {
+fn the_line_feed_escape_denotes_a_line_feed() {
     assert_eq!(
-        only_fact_args("note(sign, \"Keep out.\nNo chopping.\")."),
+        only_fact_args(r#"note(sign, "Keep out.\nNo chopping.")."#),
         [str("sign"), str("Keep out.\nNo chopping.")]
+    );
+}
+
+#[test]
+fn a_raw_tab_or_carriage_return_stays_in_the_string() {
+    assert_eq!(
+        only_fact_args("note(sign, \"a\tb\rc\")."),
+        [str("sign"), str("a\tb\rc")]
+    );
+}
+
+#[test]
+fn a_line_break_inside_a_string_is_rejected_at_its_opening_quote() {
+    // A `"` on a later line does not rescue the string.
+    assert_eq!(
+        syntax_error("note(sign, \"Keep out.\nNo chopping.\")."),
+        ("unterminatedString", 1, 12)
+    );
+    // Nor does a line feed right after a backslash.
+    assert_eq!(
+        syntax_error("note(sign, \"Keep out.\\\nNo chopping.\")."),
+        ("unterminatedString", 1, 12)
     );
 }
 
@@ -250,7 +272,11 @@ fn an_unterminated_string_is_rejected_at_its_opening_quote() {
 #[test]
 fn an_unknown_escape_is_rejected_at_the_backslash() {
     assert_eq!(
-        syntax_error(r#"note(sign, "Keep out\nNo chopping")."#),
+        syntax_error(r#"note(sign, "Keep out\tNo chopping")."#),
+        ("invalidEscape", 1, 21)
+    );
+    assert_eq!(
+        syntax_error(r#"note(sign, "Keep out\rNo chopping")."#),
         ("invalidEscape", 1, 21)
     );
 }
@@ -258,10 +284,15 @@ fn an_unknown_escape_is_rejected_at_the_backslash() {
 #[test]
 fn a_blank_string_is_rejected_at_its_opening_quote() {
     assert_eq!(
-        syntax_error("name(guard, \" \t\n \")."),
+        syntax_error("name(guard, \" \t \")."),
         ("blankString", 1, 13)
     );
     assert_eq!(syntax_error("name(guard, \"\")."), ("blankString", 1, 13));
+    // The blank check runs after the escapes are read.
+    assert_eq!(
+        syntax_error(r#"name(guard, "\n")."#),
+        ("blankString", 1, 13)
+    );
 }
 
 // --- Fact clauses form the initial state --------------------------------------------------------

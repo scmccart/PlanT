@@ -1,0 +1,9 @@
+{
+  "name": "blank-string-escaped-line-feed",
+  "description": "The escape '\\n' is read before the blank check, so a string whose value is one line feed is blankString, positioned at the opening quote on line 1.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "blankString", "line": 1, "column": 13 } ]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "unknown-escape",
-  "description": "Only '\\\"' and '\\\\' are escapes. The two characters backslash and 'n' are invalidEscape, positioned at the backslash.",
+  "description": "Only '\\\"', '\\\\', and '\\n' are escapes. The two characters backslash and 't' (a tab is not an escape) are invalidEscape, positioned at the backslash.",
   "expect": {
     "kind": "errors",
     "phase": "syntax",

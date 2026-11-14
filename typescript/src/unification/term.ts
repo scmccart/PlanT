@@ -13,7 +13,7 @@ export function isBlank(text: string): boolean {
 }
 
 /** The kinds of construction-contract violation in the term model. */
-export type TermErrorKind = "emptySymbol" | "nonFiniteDouble";
+export type TermErrorKind = "emptySymbol" | "leadingVariableMarker" | "nonFiniteDouble";
 
 /**
  * A construction-contract violation, returned as the `error` of a failed {@link Result}. It is a
@@ -37,6 +37,14 @@ export class TermError {
     return new TermError(
       "emptySymbol",
       `symbol must be non-empty and not all whitespace, got ${JSON.stringify(value)}`,
+    );
+  }
+
+  /** A variable name began with `?`, the marker rendering adds; it is not part of a name. */
+  static leadingVariableMarker(value: string): TermError {
+    return new TermError(
+      "leadingVariableMarker",
+      `variable name must not begin with '?' (rendering adds it), got ${JSON.stringify(value)}`,
     );
   }
 
@@ -109,9 +117,13 @@ export class Variable {
     makeVariable = (name: string, generation: number): Variable => new Variable(name, generation);
   }
 
-  /** Builds a generation-0 variable; rejects an empty or whitespace-only name. */
+  /**
+   * Builds a generation-0 variable; rejects an empty or whitespace-only name, and a name whose
+   * first code point is `?` (a `?` later in the name is allowed).
+   */
   static create(name: string): Result<Variable, TermError> {
     if (isBlank(name)) return err(TermError.emptySymbol(name));
+    if (name.startsWith("?")) return err(TermError.leadingVariableMarker(name));
     return ok(new Variable(name, 0));
   }
 

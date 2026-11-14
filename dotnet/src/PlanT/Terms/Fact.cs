@@ -23,7 +23,10 @@ namespace PlanT.Terms;
 /// </remarks>
 public class Fact : IEquatable<Fact>
 {
-    /// <summary>The predicate name (<c>mature</c> in <c>mature(?tree)</c>). Never empty or whitespace.</summary>
+    /// <summary>
+    /// The predicate name (<c>mature</c> in <c>mature(?tree)</c>). Never empty or whitespace only
+    /// (the 25 Unicode White_Space code points <c>docs/designs/planner.md</c>, "Symbols", lists).
+    /// </summary>
     public string Functor { get; }
 
     /// <summary>The fact's arguments; an empty array is a propositional (zero-argument) fact.</summary>
@@ -33,15 +36,15 @@ public class Fact : IEquatable<Fact>
     public bool IsGround { get; }
 
     /// <summary>Constructs a fact from a functor and zero or more arguments.</summary>
-    /// <param name="functor">The predicate name; must not be empty or whitespace.</param>
+    /// <param name="functor">The predicate name; must not be empty or whitespace only.</param>
     /// <param name="arguments">The fact's arguments, in order; empty for a propositional fact.</param>
-    /// <exception cref="ArgumentException"><paramref name="functor"/> is empty or whitespace.</exception>
+    /// <exception cref="ArgumentException"><paramref name="functor"/> is empty or whitespace only.</exception>
     public Fact(string functor, params Term[] arguments)
     {
-        if (string.IsNullOrWhiteSpace(functor))
+        if (Symbols.IsBlank(functor))
         {
             throw new ArgumentException(
-                $"Fact functor must not be empty or whitespace; got '{functor}'.", nameof(functor));
+                $"Fact functor must not be empty or whitespace only; got '{functor}'.", nameof(functor));
         }
 
         Functor = functor;
@@ -117,9 +120,9 @@ public class Fact : IEquatable<Fact>
 public sealed class GroundFact : Fact
 {
     /// <summary>Constructs a ground fact from a functor and zero or more constant arguments.</summary>
-    /// <param name="functor">The predicate name; must not be empty or whitespace.</param>
+    /// <param name="functor">The predicate name; must not be empty or whitespace only.</param>
     /// <param name="arguments">The fact's constant arguments, in order; empty for a propositional fact.</param>
-    /// <exception cref="ArgumentException"><paramref name="functor"/> is empty or whitespace.</exception>
+    /// <exception cref="ArgumentException"><paramref name="functor"/> is empty or whitespace only.</exception>
     public GroundFact(string functor, params Constant[] arguments)
         : base(functor, arguments)
     {

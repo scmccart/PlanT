@@ -11,7 +11,7 @@ use plant_planner::{ActionCost, Cost, OperatorSchema};
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 use crate::document::{Document, NamedGoal};
-use crate::lexer::{RESERVED_WORDS, is_blank};
+use crate::lexer::RESERVED_WORDS;
 
 /// The kind of a write failure: what the document holds that the language cannot express.
 ///
@@ -26,22 +26,14 @@ pub enum WriteErrorKind {
     UnwritableVariable,
     /// An operator whose cost is computed by the host.
     UnwritableCost,
-    /// A string constant that is blank: empty, or only code points on the fixed list of
-    /// `docs/designs/language.md`, "Strings". Quoted, it would load as a `blankString`.
-    ///
-    /// [`plant_unification::Symbol::new`] already rejects every such string, so no document built
-    /// in Rust holds one; the writer checks all the same, so the rule never rests on a
-    /// constructor.
-    UnwritableString,
 }
 
 impl WriteErrorKind {
     /// Every kind, in the order of `docs/designs/language.md`'s "Write failures" table.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 3] = [
         Self::UnwritableName,
         Self::UnwritableVariable,
         Self::UnwritableCost,
-        Self::UnwritableString,
     ];
 
     /// The kind's name exactly as `docs/designs/language.md` writes it (`unwritableName`, ...).
@@ -51,7 +43,6 @@ impl WriteErrorKind {
             Self::UnwritableName => "unwritableName",
             Self::UnwritableVariable => "unwritableVariable",
             Self::UnwritableCost => "unwritableCost",
-            Self::UnwritableString => "unwritableString",
         }
     }
 
@@ -114,8 +105,8 @@ impl std::error::Error for WriteError {}
 /// Returns the first [`WriteError`] in writing order (the facts in canonical order, then each
 /// operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
 /// conditions) when the document holds a name or variable that is not an identifier or is a
-/// reserved word, a variable with a standardize-apart generation, a host-computed cost, or a
-/// blank string constant.
+/// reserved word, a variable with a standardize-apart generation, or a host-computed cost. Every
+/// string constant has a written form.
 ///
 /// # Examples
 ///
@@ -134,7 +125,10 @@ pub fn write(document: &Document) -> Result<String, WriteError> {
     let mut text = String::new();
     for fact in facts {
         write_name(&mut text, fact.functor(), "functor")?;
-        write_list(&mut text, fact.args(), write_constant)?;
+        write_list(&mut text, fact.args(), |out, constant| {
+            write_constant(out, constant);
+            Ok(())
+        })?;
         text.push_str(".\n");
     }
     if !text.is_empty() {
@@ -232,7 +226,10 @@ fn write_terms(text: &mut String, terms: &[Fact]) -> Result<(), WriteError> {
         }
         write_name(text, term.functor(), "functor")?;
         write_list(text, term.args(), |out, argument| match argument {
-            Term::Constant(constant) => write_constant(out, constant),
+            Term::Constant(constant) => {
+                write_constant(out, constant);
+                Ok(())
+            }
             Term::Variable(variable) => write_variable(out, variable),
         })?;
     }
@@ -299,29 +296,25 @@ fn write_variable(text: &mut String, variable: &Variable) -> Result<(), WriteErr
     Ok(())
 }
 
-/// Every constant but a blank string has a written form: strings are quoted when they must be,
-/// and doubles keep a `.` or `E` so they read back as doubles.
-fn write_constant(text: &mut String, constant: &Constant) -> Result<(), WriteError> {
+/// Every constant has a written form: strings are quoted when they must be (a line feed written
+/// as `\n` so the string closes on its line), and doubles keep a `.` or `E` so they read back as
+/// doubles.
+fn write_constant(text: &mut String, constant: &Constant) {
     match constant {
         Constant::Str(value) => {
-            if is_blank(value) {
-                return Err(WriteError::new(
-                    WriteErrorKind::UnwritableString,
-                    format!(
-                        "the string {:?} is blank, so it has no written form",
-                        &**value
-                    ),
-                ));
-            }
             if is_identifier(value) && !is_reserved(value) {
                 text.push_str(value);
             } else {
                 text.push('"');
                 for c in value.chars() {
-                    if matches!(c, '"' | '\\') {
-                        text.push('\\');
+                    match c {
+                        '"' | '\\' => {
+                            text.push('\\');
+                            text.push(c);
+                        }
+                        '\n' => text.push_str("\\n"),
+                        _ => text.push(c),
                     }
-                    text.push(c);
                 }
                 text.push('"');
             }
@@ -339,7 +332,6 @@ fn write_constant(text: &mut String, constant: &Constant) -> Result<(), WriteErr
         }
         Constant::Bool(value) => text.push_str(if *value { "true" } else { "false" }),
     }
-    Ok(())
 }
 
 /// An ASCII letter followed by ASCII letters, ASCII digits, or `_`.

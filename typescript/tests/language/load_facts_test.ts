@@ -160,10 +160,18 @@ test("load-facts/escapes", () => {
   ]);
 });
 
-test("load-facts/a string may span lines", () => {
-  sameConstants(onlyFactArgs('note(sign, "Keep out.\nNo chopping.").'), [
+test("load-facts/a line feed escape in a string", () => {
+  sameConstants(onlyFactArgs('note(sign, "Keep out.\\nNo chopping.").'), [
     str("sign"),
     str("Keep out.\nNo chopping."),
+  ]);
+});
+
+test("load-facts/a line break inside a string is rejected at its opening quote", () => {
+  assert.deepEqual(syntaxError('note(sign, "Keep out.\nNo chopping.").'), [
+    "unterminatedString",
+    1,
+    12,
   ]);
 });
 
@@ -176,12 +184,13 @@ test("load-facts/an unterminated string is rejected at its opening quote", () =>
 });
 
 test("load-facts/an unknown escape is rejected at the backslash", () => {
-  assert.deepEqual(syntaxError('note(sign, "Keep out\\nNo chopping").'), ["invalidEscape", 1, 21]);
+  assert.deepEqual(syntaxError('note(sign, "Keep out\\tNo chopping").'), ["invalidEscape", 1, 21]);
 });
 
 test("load-facts/a blank string is rejected at its opening quote", () => {
-  assert.deepEqual(syntaxError('name(guard, " \t\n ").'), ["blankString", 1, 13]);
+  assert.deepEqual(syntaxError('name(guard, " \t ").'), ["blankString", 1, 13]);
   assert.deepEqual(syntaxError('name(guard, "").'), ["blankString", 1, 13]);
+  assert.deepEqual(syntaxError('name(guard, "\\n").'), ["blankString", 1, 13]);
 });
 
 // --- Fact clauses form the initial state --------------------------------------------------

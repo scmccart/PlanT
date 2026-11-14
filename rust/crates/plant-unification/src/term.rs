@@ -7,11 +7,26 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-/// A validated, non-empty, non-whitespace-only name, shared cheaply via `Arc<str>`.
+/// The 25 code points with the Unicode `White_Space` property, as `docs/designs/planner.md`
+/// ("Symbols") lists them. The list is fixed here, not read from the toolchain's Unicode table, so
+/// the blank rule is the same in every implementation and every toolchain version.
+const BLANK_CODE_POINTS: [char; 25] = [
+    '\u{0009}', '\u{000A}', '\u{000B}', '\u{000C}', '\u{000D}', '\u{0020}', '\u{0085}', '\u{00A0}',
+    '\u{1680}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}',
+    '\u{2007}', '\u{2008}', '\u{2009}', '\u{200A}', '\u{2028}', '\u{2029}', '\u{202F}', '\u{205F}',
+    '\u{3000}',
+];
+
+/// Whether `value` is blank: empty, or made only of code points on [`BLANK_CODE_POINTS`].
+fn is_blank(value: &str) -> bool {
+    value.chars().all(|c| BLANK_CODE_POINTS.contains(&c))
+}
+
+/// A validated, non-blank name, shared cheaply via `Arc<str>`.
 ///
 /// `Symbol` backs functor names, string constants, and variable names. Construction is the only
-/// place the non-empty/non-whitespace rule is checked; every holder of a `Symbol` has a proof
-/// that rule held, so no consumer re-validates.
+/// place the blank rule (empty, or only Unicode `White_Space` code points) is checked; every
+/// holder of a `Symbol` has a proof that rule held, so no consumer re-validates.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Symbol(Arc<str>);
 
@@ -22,7 +37,7 @@ impl Symbol {
     ///
     /// Returns [`TermError::EmptySymbol`] if `value` is empty or consists only of whitespace.
     pub fn new(value: &str) -> Result<Self, TermError> {
-        if value.trim().is_empty() {
+        if is_blank(value) {
             return Err(TermError::EmptySymbol {
                 value: value.to_string(),
             });
@@ -374,8 +389,16 @@ impl Variable {
     ///
     /// # Errors
     ///
-    /// Returns [`TermError::EmptySymbol`] if `name` is empty or whitespace-only.
+    /// Returns [`TermError::EmptySymbol`] if `name` is empty or whitespace-only, and
+    /// [`TermError::LeadingVariableMarker`] if its first code point is `?` (the `?` is notation
+    /// added when a variable is rendered, never part of its name; a `?` later in the name is
+    /// allowed).
     pub fn new(name: &str) -> Result<Self, TermError> {
+        if name.starts_with('?') {
+            return Err(TermError::LeadingVariableMarker {
+                name: name.to_string(),
+            });
+        }
         Ok(Self {
             name: Symbol::new(name)?,
             generation: 0,
@@ -461,6 +484,12 @@ pub enum TermError {
         /// The rejected input, verbatim.
         value: String,
     },
+    /// A variable name began with `?`. The `?` is notation added when a variable is rendered, so
+    /// it is never part of a name.
+    LeadingVariableMarker {
+        /// The rejected name, verbatim.
+        name: String,
+    },
     /// A `Double` constant was constructed from a non-finite value (`NaN` or infinite).
     NonFiniteDouble {
         /// The rejected value.
@@ -474,6 +503,10 @@ impl fmt::Display for TermError {
             Self::EmptySymbol { value } => write!(
                 f,
                 "symbol must be non-empty and not all whitespace, got {value:?}"
+            ),
+            Self::LeadingVariableMarker { name } => write!(
+                f,
+                "variable name must not begin with '?' (the marker is added when a variable is rendered), got {name:?}"
             ),
             Self::NonFiniteDouble { value } => {
                 write!(f, "double constant must be finite, got ")?;
@@ -519,6 +552,68 @@ mod tests {
                 value: "   ".to_string()
             }
         );
+    }
+
+    /// The 25 `White_Space` code points, written out independently of `BLANK_CODE_POINTS`.
+    const PLANNER_MD_LIST: [u32; 25] = [
+        0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x00A0, 0x1680, 0x2000, 0x2001,
+        0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A, 0x2028, 0x2029,
+        0x202F, 0x205F, 0x3000,
+    ];
+
+    #[test]
+    fn blank_test_agrees_with_the_fixed_list_of_25_code_points() {
+        for code in 0..=0x10_FFFF_u32 {
+            let Some(c) = char::from_u32(code) else {
+                continue;
+            };
+            let expected_blank = PLANNER_MD_LIST.contains(&code);
+            assert_eq!(
+                is_blank(&c.to_string()),
+                expected_blank,
+                "U+{code:04X} disagrees with the list"
+            );
+            assert_eq!(
+                Symbol::new(&c.to_string()).is_err(),
+                expected_blank,
+                "Symbol::new on U+{code:04X} disagrees with the list"
+            );
+        }
+        assert_eq!(BLANK_CODE_POINTS.len(), PLANNER_MD_LIST.len());
+    }
+
+    #[test]
+    fn blank_test_accepts_control_character_without_white_space_property() {
+        assert!(Symbol::new("\u{001C}").is_ok());
+        assert!(Constant::str("\u{001C}").is_ok());
+    }
+
+    #[test]
+    fn blank_test_rejects_mixed_whitespace_only_values() {
+        assert!(is_blank(""));
+        assert!(is_blank(" \t\r\n\u{00A0}\u{3000}"));
+        assert!(!is_blank(" a "));
+    }
+
+    #[test]
+    fn string_constant_rejects_empty_whitespace_only_and_no_break_space() {
+        for value in ["", "   ", "\t", "\n", "\r\n", " \t\n ", "\u{00A0}"] {
+            assert!(
+                matches!(
+                    Constant::str(value),
+                    Err(TermError::EmptySymbol { value: ref v }) if v == value
+                ),
+                "{value:?} should be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn string_constant_keeps_value_with_text_exactly_as_given() {
+        for value in ["Old Tom", "  Old Tom  ", " x"] {
+            let constant = Constant::str(value).unwrap();
+            assert_eq!(constant.to_string(), value);
+        }
     }
 
     #[test]
@@ -805,6 +900,33 @@ mod tests {
     fn whitespace_name_rejected() {
         let err = Variable::new("   ").unwrap_err();
         assert!(err.to_string().to_lowercase().contains("empty"));
+    }
+
+    #[test]
+    fn name_with_leading_marker_rejected_with_its_own_error() {
+        let err = Variable::new("?tree").unwrap_err();
+        assert_eq!(
+            err,
+            TermError::LeadingVariableMarker {
+                name: "?tree".to_string()
+            }
+        );
+        assert_ne!(err, Variable::new("").unwrap_err());
+        assert!(err.to_string().contains('?'));
+    }
+
+    #[test]
+    fn name_with_marker_after_first_code_point_accepted() {
+        let variable = Variable::new("is?done").unwrap();
+        assert_eq!(variable.name(), "is?done");
+        assert_eq!(variable.to_string(), "?is?done");
+    }
+
+    #[test]
+    fn name_without_marker_accepted_and_renders_with_one() {
+        let variable = Variable::new("tree").unwrap();
+        assert_eq!(variable.name(), "tree");
+        assert_eq!(variable.to_string(), "?tree");
     }
 
     #[test]

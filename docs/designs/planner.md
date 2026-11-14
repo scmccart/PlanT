@@ -57,6 +57,30 @@ axeAvailable          // zero-argument fact (propositional degenerate case)
 
 Flatness is a deliberate simplification with two payoffs: the occurs check can be omitted from unification entirely (the infinite-term case cannot arise — see [Unification § Practical Considerations](../reference/unification.md#practical-considerations)), and facts map directly onto idiomatic native structures — C# tuples/record structs, TypeScript tuples, Rust enums — without recursive boxing.
 
+### Symbols
+
+A **symbol** is a functor, a variable name, or a string constant. Every implementation applies the two rules below to all three kinds at construction, and a value that breaks a rule is rejected by the constructor, so no public constructor or factory yields such a symbol. A symbol is never trimmed or normalized: a symbol that passes is kept exactly as given.
+
+- **No blank symbol.** A symbol is **blank** when it is empty, or when every code point in it is one of the 25 code points with the Unicode White_Space property listed below. A blank symbol is rejected at construction, with the implementation's ordinary construction failure. No other code point is blank. In particular U+001C to U+001F are not blank, because they do not have the White_Space property, and neither are the zero width space (U+200B) and the Mongolian vowel separator (U+180E).
+- **No leading `?` in a variable name.** A variable's name does not begin with `?`. The `?` in `?tree` is notation added when a variable is rendered, as the examples above show, and it is never part of the name. A `?` later in a name is allowed, so `is?done` is a valid name. A name whose first code point is `?` is rejected at construction, with a failure that identifies the leading `?` and can be told apart from a blank-symbol failure. Renamed copies made by standardize-apart are built from names that already passed this rule, so they are unaffected.
+
+The blank list is fixed here. Every implementation checks symbols against this list as written, never against a runtime's Unicode table, so the rule cannot change with a runtime's Unicode version:
+
+| Code points | Characters |
+|---|---|
+| U+0009, U+000A, U+000B, U+000C, U+000D | tab, line feed, vertical tab, form feed, carriage return |
+| U+0020 | space |
+| U+0085 | next line |
+| U+00A0 | no-break space |
+| U+1680 | Ogham space mark |
+| U+2000, U+2001, U+2002, U+2003, U+2004, U+2005, U+2006, U+2007, U+2008, U+2009, U+200A | en quad, em quad, en space, em space, three-per-em space, four-per-em space, six-per-em space, figure space, punctuation space, thin space, hair space |
+| U+2028, U+2029 | line separator, paragraph separator |
+| U+202F | narrow no-break space |
+| U+205F | medium mathematical space |
+| U+3000 | ideographic space |
+
+The language applies the same blank rule to the value of a string constant when it loads a text, and reports a blank value with a position ([language.md](language.md), Strings).
+
 ### State
 
 A state is an **immutable set of ground facts** under the closed-world assumption: absent means false. State transition is set arithmetic:

@@ -1,2 +1,3 @@
 path(home, "C:\\plant\\").
 said(guard, "say \"hi\" \\ bye").
+warning(sign, "Keep out.\nNo chopping.").

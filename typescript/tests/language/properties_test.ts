@@ -151,6 +151,14 @@ const stringConstant: fc.Arbitrary<Constant> = fc
     fc.constantFrom(...RESERVED_WORDS),
     fc.string({ unit: "binary", minLength: 1, maxLength: 8 }),
     fc.string({ unit: fc.constantFrom(" ", '"', "\\", "a", "\n", "\r", "\t"), minLength: 1 }),
+    // Always holds at least one line feed, which the writer must write as `\n`.
+    fc
+      .tuple(
+        fc.string({ unit: "binary", maxLength: 4 }),
+        fc.string({ unit: fc.constantFrom("\n", "\\", "n", "a"), maxLength: 4 }),
+        fc.string({ unit: "binary", maxLength: 4 }),
+      )
+      .map(([head, middle, tail]) => `${head}\n${middle}${tail}`),
   )
   .map((value) => Constant.string(value))
   .filter((result) => result.ok)

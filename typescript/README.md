@@ -185,7 +185,9 @@ The public surface is small:
   fixed list (`LoadErrorKind`) and a 1-based `line` and `column`, the column counted in Unicode
   code points. Integer literals load as `bigint` constants.
 - `write(document)` returns a `Result<string, WriteError>`. A `WriteError`'s `kind` is
-  `unwritableName`, `unwritableVariable`, `unwritableCost`, or `unwritableString`.
+  `unwritableName`, `unwritableVariable`, or `unwritableCost`; every string constant has a
+  written form. A quoted string closes on the line it opens on and has three escapes: `\"`, `\\`,
+  and `\n` for a line feed. The writer writes each line feed as `\n`.
 - `Document.create(state, schemas, goals)` builds a document from values. It rejects a list of
   goals that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`
   (`NamedGoal.anonymous(goal)` or `NamedGoal.named(name, goal)`). `Document.equals` compares the

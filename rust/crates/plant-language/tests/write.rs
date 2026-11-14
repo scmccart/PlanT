@@ -119,7 +119,7 @@ fn strings_are_quoted_only_when_needed() {
 }
 
 #[test]
-fn quotes_escape_only_quote_and_backslash() {
+fn quotes_escape_quote_backslash_and_line_feed_only() {
     let text = round_trip(&facts_only([ground(
         "s",
         [
@@ -133,7 +133,7 @@ fn quotes_escape_only_quote_and_backslash() {
     )]));
     assert_eq!(
         text,
-        "s(\"say \\\"hi\\\" \\\\ bye\", \"line\nbreak\ttab\", \"café 🌲\", \"_hidden\", x_1, \"cost\").\n"
+        "s(\"say \\\"hi\\\" \\\\ bye\", \"line\\nbreak\ttab\", \"café 🌲\", \"_hidden\", x_1, \"cost\").\n"
     );
 }
 
@@ -417,12 +417,25 @@ fn the_first_failure_in_writing_order_is_reported() {
 }
 
 #[test]
-fn no_document_can_hold_a_blank_string_so_unwritable_string_is_never_reached_here() {
-    // `Constant::str` rejects every value the language calls blank, so the writer's own check
-    // (which .NET, whose string constant accepts whitespace, needs) has nothing to refuse.
-    for value in ["", " ", "\u{A0}", "\u{3000}\t", "\u{2028}\u{85}"] {
+fn every_string_constant_has_a_written_form_and_blank_ones_cannot_be_built() {
+    // `Constant::str` rejects every value the language calls blank, so the writer has no error
+    // kind for one.
+    for value in ["", " ", "\u{A0}", "\u{3000}\t", "\u{2028}\u{85}", "\n"] {
         assert!(Constant::str(value).is_err(), "{value:?}");
     }
+    // A line feed is written as `\n` so the string closes on its line; a tab and a carriage
+    // return are written as themselves.
+    let mixed = ground("note", [str("Keep out.\nNo \"chopping\" \\ \t\r.")]);
+    let text = round_trip(&facts_only([mixed]));
+    assert_eq!(
+        text,
+        "note(\"Keep out.\\nNo \\\"chopping\\\" \\\\ \t\r.\").\n"
+    );
+    let two_lines = ground("note", [str("a\n\nb")]);
+    assert_eq!(
+        round_trip(&facts_only([two_lines])),
+        "note(\"a\\n\\nb\").\n"
+    );
     // A string that only looks blank is not: it is written quoted and loads back.
     let zero_width = ground("label", [str("\u{200B}")]);
     assert_eq!(
@@ -442,12 +455,7 @@ fn write_error_kinds_round_trip_through_their_names() {
         .collect();
     assert_eq!(
         names,
-        [
-            "unwritableName",
-            "unwritableVariable",
-            "unwritableCost",
-            "unwritableString"
-        ]
+        ["unwritableName", "unwritableVariable", "unwritableCost"]
     );
 }
 

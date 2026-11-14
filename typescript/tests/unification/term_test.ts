@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   Constant,
   type Constant as ConstantType,
+  isBlank,
   isConstant,
   isVariable,
   keyOf,
@@ -13,6 +14,7 @@ import {
   type StringConstant,
   type DoubleConstant,
 } from "../../src/unification/term.ts";
+import { Fact } from "../../src/unification/fact.ts";
 import type { Result } from "../../src/unification/result.ts";
 
 function unwrap<T>(r: Result<T, TermError>): T {
@@ -154,6 +156,71 @@ test("whitespace rule is Unicode White_Space for variables and strings", () => {
   }
   assert.equal(variable("\uFEFF").name, "\uFEFF");
   assert.equal(str("\uFEFF").value, "\uFEFF");
+});
+
+test("a variable name that begins with ? is rejected with its own kind", () => {
+  for (const bad of ["?tree", "?", "??", "?a b", "?\u{1F332}"]) {
+    const e = unwrapErr(Variable.create(bad));
+    assert.equal(e.kind, "leadingVariableMarker", JSON.stringify(bad));
+    assert.notEqual(e.kind, "emptySymbol");
+    assert.ok(e.message.includes("'?'"));
+    assert.ok(e.message.includes(JSON.stringify(bad)));
+  }
+});
+
+test("a blank name is still emptySymbol, and a ? after the first code point is allowed", () => {
+  assert.equal(unwrapErr(Variable.create(" ")).kind, "emptySymbol");
+  assert.equal(unwrapErr(Variable.create("")).kind, "emptySymbol");
+  // Only the first code point is the marker position; leading whitespace is not stripped.
+  assert.equal(variable("is?done").name, "is?done");
+  assert.equal(variable("is?done").toString(), "?is?done");
+  assert.equal(variable(" ?x").name, " ?x");
+  assert.equal(variable("tree").toString(), "?tree");
+});
+
+test("renamed copies are unaffected by the leading ? rule", () => {
+  const renamed = mintVariable("tree", 3);
+  assert.equal(renamed.name, "tree");
+  assert.ok(!renamed.name.startsWith("?"));
+  assert.equal(renamed.toString(), "?tree#3");
+});
+
+// `docs/designs/planner.md`, "Symbols": the fixed list of the 25 White_Space code points.
+const WHITE_SPACE: ReadonlyArray<number> = [
+  0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x0020, 0x0085, 0x00a0, 0x1680, 0x2000, 0x2001, 0x2002,
+  0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f,
+  0x3000,
+];
+
+test("isBlank agrees with the fixed list of 25 White_Space code points", () => {
+  assert.equal(new Set(WHITE_SPACE).size, 25);
+  const listed = new Set(WHITE_SPACE);
+  for (let codePoint = 0; codePoint <= 0x10ffff; codePoint++) {
+    if (codePoint >= 0xd800 && codePoint <= 0xdfff) continue;
+    const text = String.fromCodePoint(codePoint);
+    assert.equal(isBlank(text), listed.has(codePoint), `U+${codePoint.toString(16)}`);
+  }
+  assert.ok(isBlank(""));
+  assert.ok(isBlank(String.fromCodePoint(...WHITE_SPACE)));
+  assert.ok(!isBlank(`${String.fromCodePoint(0x00a0)}a`));
+  // U+001C to U+001F are not White_Space, unlike .NET's `char.IsWhiteSpace`.
+  for (const codePoint of [0x1c, 0x1d, 0x1e, 0x1f]) {
+    assert.ok(!isBlank(String.fromCodePoint(codePoint)), `U+${codePoint.toString(16)}`);
+  }
+});
+
+test("string constants: blank rejected, U+001C accepted, other text kept exactly", () => {
+  for (const bad of ["", " ", "\t", "\n", " \t\r\n", " "]) {
+    assert.equal(unwrapErr(Constant.string(bad)).kind, "emptySymbol", JSON.stringify(bad));
+  }
+  assert.equal(str("\u001c").value, "\u001c");
+  assert.equal(str("Old Tom").value, "Old Tom");
+  assert.equal(str("  Old Tom \n").value, "  Old Tom \n");
+});
+
+test("functors and variable names accept U+001C to U+001F alone", () => {
+  assert.equal(unwrap(Fact.create("\u001c", [])).functor, "\u001c");
+  assert.equal(variable("\u001f").name, "\u001f");
 });
 
 test("variable toString: ?tree and ?tree#17", () => {

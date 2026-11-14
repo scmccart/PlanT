@@ -193,7 +193,7 @@ public class LoadPropertyTests
     private static string Term(Random random, bool ground) => random.Next(ground ? 7 : 8) switch
     {
         0 => Pick(random, Names),
-        1 => Pick(random, ["\"Old Tom\"", "\"cost\"", "\"🌲\"", "\"a\\\"b\"", "\"line\nbreak\"", "\"\uD800\""]),
+        1 => Pick(random, ["\"Old Tom\"", "\"cost\"", "\"🌲\"", "\"a\\\"b\"", "\"line\\nbreak\"", "\"tab\tand\rreturn\"", "\"\uD800\""]),
         2 => random.NextInt64(long.MinValue, long.MaxValue).ToString(CultureInfo.InvariantCulture),
         3 => Pick(random, ["4.5", "-0.0", "1E-400", "1E+17", "2.5e-3", "0.1", "123456789.125"]),
         4 => random.NextDouble().ToString("R", CultureInfo.InvariantCulture),

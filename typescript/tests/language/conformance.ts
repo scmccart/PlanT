@@ -63,19 +63,7 @@ const WRITE_KINDS: ReadonlySet<string> = new Set<WriteErrorKind>([
   "unwritableName",
   "unwritableVariable",
   "unwritableCost",
-  "unwritableString",
 ]);
-
-/** `docs/designs/language.md`'s list of blank code points (Strings). */
-const BLANK_CODE_POINTS: ReadonlySet<number> = new Set([
-  0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x0020, 0x0085, 0x00a0, 0x1680, 0x2000, 0x2001, 0x2002,
-  0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f,
-  0x3000,
-]);
-
-function isBlank(text: string): boolean {
-  return [...text].every((c) => BLANK_CODE_POINTS.has(c.codePointAt(0) ?? -1));
-}
 
 // --- Discovery ----------------------------------------------------------------------------
 
@@ -357,11 +345,6 @@ const I64_MAX = 2n ** 63n - 1n;
 /** Turns term objects into terms; a write case holds the one renaming `renamedVariable` uses. */
 class TermBuilder {
   readonly #renaming: Renaming | undefined;
-  /**
-   * Set when the string constant constructor rejected a `string` term that is blank by
-   * `language.md`'s list: the README's one exception to "a rejected document is malformed".
-   */
-  rejectedBlankString = false;
 
   constructor(renaming: Renaming | undefined) {
     this.#renaming = renaming;
@@ -384,10 +367,7 @@ class TermBuilder {
       case "string": {
         const text = string(value, `${where}.string`);
         const constant = Constant.string(text);
-        if (!constant.ok) {
-          this.rejectedBlankString = isBlank(text);
-          return malformed(`${where}: ${constant.error.message}`);
-        }
+        if (!constant.ok) return malformed(`${where}: ${constant.error.message}`);
         return constant.value;
       }
       case "long": {
@@ -851,22 +831,7 @@ function runWriteCase(name: string, json: string): void {
     malformed(`expect.kind must be "text" or "writeError", found ${JSON.stringify(kindName)}`);
   }
   const terms = new TermBuilder(Renaming.fresh());
-  let document: Document;
-  try {
-    document = buildDocument(field(root, "document"), terms);
-  } catch (e) {
-    // The README's one exception: a string constant constructor that rejects a blank string
-    // meets an `unwritableString` expectation, because no document holding it can exist.
-    if (
-      e instanceof Malformed &&
-      terms.rejectedBlankString &&
-      "errorKind" in expected &&
-      expected.errorKind === "unwritableString"
-    ) {
-      return;
-    }
-    throw e;
-  }
+  const document = buildDocument(field(root, "document"), terms);
 
   const written = write(document);
   if ("errorKind" in expected) {

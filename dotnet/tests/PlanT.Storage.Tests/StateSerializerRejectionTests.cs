@@ -95,6 +95,52 @@ public class StateSerializerRejectionTests
         Assert.Contains("fact[0].functor", result.Error.Message, StringComparison.Ordinal);
     }
 
+    // The term model rejects a blank symbol (planner.md, Symbols): empty, or only White_Space
+    // code points, U+00A0 among them. The deserializer reports it rather than letting the
+    // constructor's exception escape.
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("\\t\\n")]
+    [InlineData("\\u00A0")]
+    public void Deserialize_BlankFunctor_ReturnsInvalidFactNamingTheFactIndex(string functor)
+    {
+        var json = $$"""{ "format": "plant-state", "version": 1, "facts": [ { "functor": "ok", "args": [] }, { "functor": "{{functor}}", "args": [ { "s": "x" } ] } ] }""";
+
+        var result = StateSerializer.Deserialize(json);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(StorageErrorKind.InvalidFact, result.Error.Kind);
+        Assert.Contains("fact[1].functor", result.Error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("\\t\\r\\n")]
+    [InlineData("\\u00A0\\u3000")]
+    public void Deserialize_BlankStringArgument_ReturnsInvalidFactNamingTheArgument(string value)
+    {
+        var json = $$"""{ "format": "plant-state", "version": 1, "facts": [ { "functor": "name", "args": [ { "s": "guard" }, { "s": "{{value}}" } ] } ] }""";
+
+        var result = StateSerializer.Deserialize(json);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(StorageErrorKind.InvalidFact, result.Error.Kind);
+        Assert.Contains("fact[0] argument 1", result.Error.Message, StringComparison.Ordinal);
+        Assert.Contains("'s'", result.Error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Deserialize_StringArgumentWithAControlCharacterOffTheList_Succeeds()
+    {
+        // U+001C does not have the White_Space property, so it is a valid string constant.
+        var json = """{ "format": "plant-state", "version": 1, "facts": [ { "functor": "mark", "args": [ { "s": "\u001C" } ] } ] }""";
+
+        var result = StateSerializer.Deserialize(json);
+
+        Assert.True(result.IsSuccess);
+    }
+
     [Fact]
     public void Deserialize_UnknownTag_ReturnsInvalidFactNamingTheTagAndEndingWithHowToAct()
     {

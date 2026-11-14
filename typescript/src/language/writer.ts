@@ -4,7 +4,7 @@ import { renderDouble } from "../unification/render.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { type Constant, isVariable, type Term, type Variable } from "../unification/term.ts";
 import type { Document, NamedGoal } from "./document.ts";
-import { isBlankString, isReservedWord } from "./lexer.ts";
+import { isReservedWord } from "./lexer.ts";
 
 /**
  * The kind of a write failure: what the document holds that the language cannot express. Closed
@@ -15,16 +15,10 @@ import { isBlankString, isReservedWord } from "./lexer.ts";
  * - `unwritableVariable`: a variable whose name is not an identifier or is a reserved word, or
  *   that carries a standardize-apart generation.
  * - `unwritableCost`: an operator whose cost is computed by the host.
- * - `unwritableString`: a string constant that is blank (empty, or only code points on the fixed
- *   list of `docs/designs/language.md`, "Strings"), which quoted would load as a `blankString`.
- *   `Constant.string` already rejects every such value, so no document built here holds one; the
- *   writer checks all the same, so the rule never rests on a constructor.
+ *
+ * Every string constant has a written form, so there is no kind for one.
  */
-export type WriteErrorKind =
-  | "unwritableName"
-  | "unwritableVariable"
-  | "unwritableCost"
-  | "unwritableString";
+export type WriteErrorKind = "unwritableName" | "unwritableVariable" | "unwritableCost";
 
 let makeWriteError: (kind: WriteErrorKind, message: string) => WriteError;
 
@@ -68,10 +62,12 @@ export class WriteError {
  * The failure is the first {@link WriteError} in writing order (the facts in canonical order, then
  * each operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
  * conditions): a name or variable that is not an identifier or is a reserved word, a variable
- * with a standardize-apart generation, a host-computed cost, or a blank string constant.
+ * with a standardize-apart generation, or a host-computed cost.
  *
  * Strings are written bare when they are identifiers and not reserved words, and quoted
- * otherwise, so the written form, unlike a fact's `toString()`, reads back as the same value.
+ * otherwise, so the written form, unlike a fact's `toString()`, reads back as the same value. In a
+ * quoted string a quote is written `\"`, a backslash `\\`, and a line feed `\n`; every other code
+ * point is written as itself, so every string closes on the line it opens on.
  */
 export function write(document: Document): Result<string, WriteError> {
   const groups: string[] = [];
@@ -218,20 +214,14 @@ function variable(v: Variable): string | WriteError {
 }
 
 /**
- * Every constant but a blank string has a written form: a string is quoted when it must be, and a
- * double keeps a `.` or an `E` so it reads back as a double.
+ * Every constant has a written form: a string is quoted when it must be, with a line feed written
+ * as `\n`, and a double keeps a `.` or an `E` so it reads back as a double.
  */
 function constant(c: Constant): string | WriteError {
   switch (c.kind) {
     case "string":
-      if (isBlankString(c.value)) {
-        return makeWriteError(
-          "unwritableString",
-          `the string ${JSON.stringify(c.value)} is blank, so it has no written form`,
-        );
-      }
       if (isIdentifier(c.value) && !isReservedWord(c.value)) return c.value;
-      return `"${c.value.replace(/["\\]/g, "\\$&")}"`;
+      return `"${c.value.replace(/["\\\n]/g, (ch) => (ch === "\n" ? "\\n" : `\\${ch}`))}"`;
     case "long":
       return c.value.toString();
     case "double": {

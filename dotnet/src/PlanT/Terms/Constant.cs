@@ -14,6 +14,7 @@ public abstract record Constant : Term
     }
 
     /// <summary>Terse authoring sugar over <see cref="StringConstant"/>'s constructor.</summary>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is empty or whitespace only.</exception>
     public static StringConstant Of(string value) => new(value);
 
     /// <summary>Terse authoring sugar over <see cref="LongConstant"/>'s constructor.</summary>
@@ -26,15 +27,20 @@ public abstract record Constant : Term
     public static BoolConstant Of(bool value) => new(value);
 }
 
-/// <summary>A string-valued constant. <see cref="Value"/> must be non-empty.</summary>
-/// <param name="Value">The string payload; must not be empty.</param>
+/// <summary>
+/// A string-valued constant. <see cref="Value"/> is never blank: never empty, and never only
+/// whitespace (the 25 Unicode White_Space code points <c>docs/designs/planner.md</c>, "Symbols",
+/// lists). A value that passes is kept exactly as given, never trimmed.
+/// </summary>
+/// <param name="Value">The string payload; must not be empty or whitespace only.</param>
+/// <exception cref="ArgumentException"><paramref name="Value"/> is empty or whitespace only.</exception>
 public sealed record StringConstant(string Value) : Constant
 {
-    /// <summary>The string payload. Validated non-empty at construction.</summary>
-    public string Value { get; } = !string.IsNullOrEmpty(Value)
+    /// <summary>The string payload, exactly as given. Validated non-blank at construction.</summary>
+    public string Value { get; } = !Symbols.IsBlank(Value)
         ? Value
         : throw new ArgumentException(
-            $"String constant value must not be empty; got '{Value}'.", nameof(Value));
+            $"String constant value must not be empty or whitespace only; got '{Value}'.", nameof(Value));
 
     /// <summary>Renders the raw string payload.</summary>
     public override string ToString() => Value;

@@ -492,19 +492,7 @@ fn run_write_case(name: &str, path: &Path) -> Result<(), String> {
     let case: WriteCase = read_json(path)?;
     check_name(&case.name, name)?;
     let mut terms = TermBuilder::write_case();
-    let document = match build_document(&case.document, &mut terms) {
-        Ok(document) => document,
-        // The README's one exception: a string constant constructor that rejects a blank string
-        // meets an `unwritableString` expectation, because no document holding it can exist.
-        Err(_)
-            if terms.rejected_blank_string
-                && matches!(&case.expect, WriteExpectation::WriteError { error_kind }
-                    if error_kind == "unwritableString") =>
-        {
-            return Ok(());
-        }
-        Err(detail) => return Err(detail),
-    };
+    let document = build_document(&case.document, &mut terms)?;
     match case.expect {
         WriteExpectation::Text { text: expected } => {
             let text = write(&document)
@@ -593,31 +581,16 @@ fn build_document(dto: &DocumentDto, terms: &mut TermBuilder) -> Result<Document
 /// `renamedVariable` goes through; in a load case `renamedVariable` is malformed.
 struct TermBuilder {
     renaming: Option<Renaming>,
-    /// Set when the string constant constructor rejected a `string` term that is blank by
-    /// `language.md`'s list: the README's one exception to "a rejected document is malformed".
-    rejected_blank_string: bool,
 }
-
-/// `docs/designs/language.md`'s list of blank code points, restated so the case judges the code.
-const BLANK_CODE_POINTS: [char; 25] = [
-    '\u{0009}', '\u{000A}', '\u{000B}', '\u{000C}', '\u{000D}', '\u{0020}', '\u{0085}', '\u{00A0}',
-    '\u{1680}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}',
-    '\u{2007}', '\u{2008}', '\u{2009}', '\u{200A}', '\u{2028}', '\u{2029}', '\u{202F}', '\u{205F}',
-    '\u{3000}',
-];
 
 impl TermBuilder {
     fn load_case() -> Self {
-        Self {
-            renaming: None,
-            rejected_blank_string: false,
-        }
+        Self { renaming: None }
     }
 
     fn write_case() -> Self {
         Self {
             renaming: Some(Renaming::fresh()),
-            rejected_blank_string: false,
         }
     }
 
@@ -630,12 +603,10 @@ impl TermBuilder {
                 })?;
                 Term::Variable(renaming.rename(&variable(name)?))
             }
-            TermDto::Str(value) => Term::Constant(Constant::str(value).map_err(|error| {
-                if value.chars().all(|c| BLANK_CODE_POINTS.contains(&c)) {
-                    self.rejected_blank_string = true;
-                }
-                format!("malformed: string {value:?}: {error}")
-            })?),
+            TermDto::Str(value) => Term::Constant(
+                Constant::str(value)
+                    .map_err(|error| format!("malformed: string {value:?}: {error}"))?,
+            ),
             TermDto::Long(value) => {
                 Term::Constant(Constant::Long(value.parse().map_err(|error| {
                     format!("malformed: long {value:?} is not a 64-bit integer: {error}")

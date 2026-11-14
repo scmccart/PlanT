@@ -1,6 +1,6 @@
 {
   "name": "blank-string",
-  "description": "A string whose value is only whitespace (space, tab, line feed, space) is blankString, because no string constant is blank. It is positioned at the opening quote on line 1, not at the closing quote on line 2.",
+  "description": "A string whose value is only whitespace (space, tab, space) is blankString, because no string constant is blank. It is positioned at the opening quote on line 1. A raw line feed cannot appear in a string; a blank value holding one is written with the escape '\\n' and pinned by blank-string-escaped-line-feed.",
   "expect": {
     "kind": "errors",
     "phase": "syntax",

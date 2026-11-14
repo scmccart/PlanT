@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
+using PlanT.Terms;
+
 namespace PlanT.Language;
 
 /// <summary>One reserved word: <c>operator</c>, <c>cost</c>, <c>needs</c>, <c>adds</c>, <c>drops</c>, <c>true</c>, or <c>false</c>.</summary>
@@ -101,43 +103,6 @@ internal static class Lexicon
     }
 
     public static bool IsReserved(string word) => TryKeyword(word, out _);
-
-    /// <summary>
-    /// The code points a blank string consists of: the 25 with the Unicode White_Space property,
-    /// as <c>docs/designs/language.md</c>, "Strings", lists them. Fixed here rather than read from
-    /// the runtime's Unicode table, so the rule is the same in every implementation and version.
-    /// </summary>
-    public static IReadOnlyList<int> BlankCodePoints => BlankList;
-
-    private static readonly int[] BlankList =
-    [
-        0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x00A0, 0x1680,
-        0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
-        0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-    ];
-
-    /// <summary>
-    /// Empty, or only code points on <see cref="BlankCodePoints"/>. A quoted string that is blank
-    /// fails to load (<c>blankString</c>), and a string constant that is blank fails to write
-    /// (<c>unwritableString</c>). <see cref="Terms.StringConstant"/> rejects only the empty
-    /// string, so this check, not the constructor, is the rule in .NET.
-    /// </summary>
-    /// <remarks>
-    /// Every listed code point is a single UTF-16 unit and none is a surrogate, so testing the
-    /// units gives the code-point answer: a string holding any surrogate is not blank.
-    /// </remarks>
-    public static bool IsBlank(string value)
-    {
-        foreach (var c in value)
-        {
-            if (Array.IndexOf(BlankList, (int)c) < 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     /// <summary>An ASCII letter followed by ASCII letters, ASCII digits, or <c>_</c>.</summary>
     public static bool IsIdentifier(string text)
@@ -475,7 +440,10 @@ internal sealed class Lexer
         return true;
     }
 
-    /// <summary>A quoted string: its extent, then its escapes, then its value.</summary>
+    /// <summary>
+    /// A quoted string: its extent, then its escapes, then its value. A string closes on the line
+    /// it opens on.
+    /// </summary>
     private bool TryString(Position open, out Token token, [NotNullWhen(false)] out LoadError? error)
     {
         Bump();
@@ -485,11 +453,17 @@ internal sealed class Lexer
         {
             var position = CurrentPosition;
             var c = Peek(0);
-            if (c == EndOfText)
+
+            // A line feed ends the scan as the end of the text does; a carriage return does not.
+            if (c is EndOfText or '\n')
             {
                 token = default;
                 error = new LoadError(
-                    LoadErrorKind.UnterminatedString, open, "The text ends inside this string.");
+                    LoadErrorKind.UnterminatedString,
+                    open,
+                    c == EndOfText
+                        ? "The text ends inside this string."
+                        : "This string has no closing quote on its line; write a line feed in a string as '\\n'.");
                 return false;
             }
 
@@ -501,19 +475,26 @@ internal sealed class Lexer
 
             if (c == '\\')
             {
-                // A backslash takes the code point after it. If the text ends right after the
-                // backslash, the next turn of the loop reports the unterminated string.
+                // A backslash takes the code point after it, unless that is a line feed or the end
+                // of the text: then the next turn of the loop reports the unterminated string, so
+                // the extent is decided before the escapes.
                 Bump();
-                var escaped = Peek(0);
-                if (escaped is '"' or '\\')
+                switch (Peek(0))
                 {
-                    value.Append((char)escaped);
-                    Bump();
-                }
-                else if (escaped != EndOfText)
-                {
-                    invalidEscape ??= position;
-                    Bump();
+                    case '"' or '\\':
+                        value.Append((char)Peek(0));
+                        Bump();
+                        break;
+                    case 'n':
+                        value.Append('\n');
+                        Bump();
+                        break;
+                    case EndOfText or '\n':
+                        break;
+                    default:
+                        invalidEscape ??= position;
+                        Bump();
+                        break;
                 }
 
                 continue;
@@ -530,12 +511,13 @@ internal sealed class Lexer
             error = new LoadError(
                 LoadErrorKind.InvalidEscape,
                 escapePosition,
-                "Only '\\\"' and '\\\\' are escapes; write a line break as itself.");
+                "Only '\\\"', '\\\\', and '\\n' are escapes.");
             return false;
         }
 
+        // The blank check runs on the value after the escapes are read, so "\n" is blank.
         var text = value.ToString();
-        if (Lexicon.IsBlank(text))
+        if (Symbols.IsBlank(text))
         {
             token = default;
             error = new LoadError(

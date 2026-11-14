@@ -252,22 +252,26 @@ test("language-hardening/a document the API rejects is a malformed case", () => 
   assert.match(failingWrite(unused), /malformed: the API rejects the case/);
 });
 
-test("language-hardening/a rejected blank string meets only an unwritableString expectation", () => {
+test("language-hardening/a blank string is a malformed write case, under any expectation", () => {
   const blank = (value: string, expect: string): string =>
     writeCase(
       `{ "facts": [ { "functor": "label", "args": [ { "string": ${JSON.stringify(value)} } ] } ], "operators": [], "goals": [] }`,
       expect,
     );
-  const unwritableString = '{ "kind": "writeError", "errorKind": "unwritableString" }';
-  // `Constant.string` rejects a blank value, so no document holds it: the README's one exception.
-  assert.equal(checkWriteCaseText("t", blank(" ", unwritableString)), undefined);
-  assert.equal(checkWriteCaseText("t", blank("", unwritableString)), undefined);
-  // The same rejection under any other expectation is still a malformed case.
+  // `Constant.string` rejects a blank value, so no document holds it; there is no write error
+  // kind for it, so nothing excuses the case.
+  for (const value of [" ", ""]) {
+    assert.match(
+      failingWrite(blank(value, '{ "kind": "writeError", "errorKind": "unwritableName" }')),
+      /malformed/,
+    );
+    assert.match(failingWrite(blank(value, '{ "kind": "text", "text": "" }')), /malformed/);
+  }
+  // `unwritableString` is no longer a write error kind.
   assert.match(
-    failingWrite(blank(" ", '{ "kind": "writeError", "errorKind": "unwritableName" }')),
-    /malformed/,
+    failingWrite(blank("a", '{ "kind": "writeError", "errorKind": "unwritableString" }')),
+    /unknown write error kind/,
   );
-  assert.match(failingWrite(blank(" ", '{ "kind": "text", "text": "" }')), /malformed/);
 });
 
 test("language-hardening/discovery pairs files into cases and reports every stray file", () => {

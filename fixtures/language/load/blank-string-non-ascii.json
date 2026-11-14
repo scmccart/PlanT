@@ -1,6 +1,6 @@
 {
   "name": "blank-string-non-ascii",
-  "description": "A string is blank when every code point in it is on language.md's fixed list of Unicode White_Space code points, not only the four whitespace characters between tokens. A string holding only a no-break space (U+00A0) is blankString at its opening quote.",
+  "description": "A string is blank when every code point in it is on planner.md's fixed list of Unicode White_Space code points, not only the four whitespace characters between tokens. A string holding only a no-break space (U+00A0) is blankString at its opening quote.",
   "expect": {
     "kind": "errors",
     "phase": "syntax",

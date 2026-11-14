@@ -44,7 +44,8 @@ public static class DocumentWriter
     /// canonical order, then each operator's name, parameters, cost, <c>needs</c>, <c>adds</c>, and
     /// <c>drops</c>, then each goal's name and conditions) when the document holds a name or
     /// variable that is not an identifier or is a reserved word, a variable with a
-    /// standardize-apart generation, a host-computed cost, or a blank string constant.
+    /// standardize-apart generation, or a host-computed cost. Every string constant has a written
+    /// form.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
     /// <example>
@@ -314,21 +315,16 @@ public static class DocumentWriter
     }
 
     /// <summary>
-    /// Every constant but a blank string has a written form: a string is quoted when it must be,
-    /// and a double keeps a <c>.</c> or an <c>E</c> so it reads back as a double.
-    /// <see cref="StringConstant"/> accepts a whitespace-only value, which quoted would load as a
-    /// <c>blankString</c>, so a blank string is an <see cref="WriteErrorKind.UnwritableString"/>.
+    /// Every constant has a written form: a string is quoted when it must be, and a double keeps a
+    /// <c>.</c> or an <c>E</c> so it reads back as a double. A string constant is never blank (the
+    /// term model rejects one), and a quoted string writes each line feed as <c>\n</c> so it closes
+    /// on the line it opens on, so every string loads back equal.
     /// </summary>
     private static bool TryWriteConstant(StringBuilder text, Constant constant, [NotNullWhen(false)] out WriteError? error)
     {
         error = null;
         switch (constant)
         {
-            case StringConstant { Value: var value } when Lexicon.IsBlank(value):
-                error = new WriteError(
-                    WriteErrorKind.UnwritableString,
-                    $"The string {Escaped(value)} is blank, so it has no written form.");
-                return false;
             case StringConstant { Value: var value }:
                 if (Lexicon.IsIdentifier(value) && !Lexicon.IsReserved(value))
                 {
@@ -339,12 +335,22 @@ public static class DocumentWriter
                 text.Append('"');
                 foreach (var c in value)
                 {
-                    if (c is '"' or '\\')
+                    switch (c)
                     {
-                        text.Append('\\');
+                        case '"':
+                            text.Append("\\\"");
+                            break;
+                        case '\\':
+                            text.Append("\\\\");
+                            break;
+                        case '\n':
+                            text.Append("\\n");
+                            break;
+                        default:
+                            // Every other code point, a carriage return and a tab among them, is itself.
+                            text.Append(c);
+                            break;
                     }
-
-                    text.Append(c);
                 }
 
                 text.Append('"');
@@ -368,18 +374,6 @@ public static class DocumentWriter
         }
 
         return true;
-    }
-
-    /// <summary>A blank string quoted with each code point escaped, so a message shows what is there.</summary>
-    private static string Escaped(string value)
-    {
-        var quoted = new StringBuilder("\"");
-        foreach (var c in value)
-        {
-            quoted.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:X4}");
-        }
-
-        return quoted.Append('"').ToString();
     }
 
     /// <summary>

@@ -73,8 +73,9 @@ than human authoring — a corpus-style string like `count(3)` cannot distinguis
 double `3.0` without re-lexing rules that would themselves become format-stability hazards.
 
 **Deserialization validates everything** crossing the process edge: well-formed JSON, the
-`format`/`version`/`facts` header, every fact's non-empty functor, every argument's known type tag
-and (for `f`) finite value. A `State` returned by `Deserialize` is as trustworthy as one built in
+`format`/`version`/`facts` header, every fact's functor, every argument's known type tag, and
+every argument's value: a functor or an `s` value that is blank (empty or whitespace only, which
+the term model rejects) is an `InvalidFact`, and so is an `f` value that is not finite. A `State` returned by `Deserialize` is as trustworthy as one built in
 process — callers never need to re-check it. Every violation is reported as a `StorageError`
 naming the offending fact's index and field, with a message stating what is wrong and then how to
 act.
