@@ -99,8 +99,8 @@ runs:
           ground("axeAvailable"),
         ]);
 
-        const tree = must(Variable.create("?tree"));
-        const log = must(Variable.create("?log"));
+        const tree = must(Variable.create("tree"));
+        const log = must(Variable.create("log"));
         const schemas = must(SchemaSet.create([
           must(OperatorSchema.create({
             name: "GetAxe",
