@@ -1,0 +1,5 @@
+code(vault, "0042").
+label(shop, "café").
+label(tree, "🌲").
+name(guard, "Old Tom").
+note(text, "// not a comment, ?x :- f(g).").

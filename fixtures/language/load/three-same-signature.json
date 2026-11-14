@@ -1,0 +1,12 @@
+{
+  "name": "three-same-signature",
+  "description": "Three operators share one signature. Each clause after the first gets its own duplicateSchemaSignature at its name: two errors, not one and not three.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [
+      { "kind": "duplicateSchemaSignature", "line": 2, "column": 10 },
+      { "kind": "duplicateSchemaSignature", "line": 3, "column": 10 }
+    ]
+  }
+}

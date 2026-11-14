@@ -1,0 +1,9 @@
+{
+  "name": "malformed-number",
+  "description": "A number may not run into a name: '3rd' is malformedNumber, positioned at the number's first character, not at the 'r'.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "malformedNumber", "line": 1, "column": 13 } ]
+  }
+}

@@ -481,6 +481,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "plant-language"
+version = "0.2.0"
+dependencies = [
+ "libtest-mimic",
+ "plant-fact-store",
+ "plant-planner",
+ "plant-unification",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "plant-planner"
 version = "0.2.0"
 dependencies = [

@@ -1,0 +1,14 @@
+{
+  "name": "goals-several-named",
+  "description": "Several goals, each named with a distinct name, load in the order written (not sorted by name); a named goal may be empty.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [],
+    "goals": [
+      { "name": "warm", "conditions": [ { "functor": "hasFirewood", "args": [] } ] },
+      { "name": "home", "conditions": [ { "functor": "at", "args": [ { "string": "agent" }, { "string": "camp" } ] } ] },
+      { "name": "fed", "conditions": [] }
+    ]
+  }
+}

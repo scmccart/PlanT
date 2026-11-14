@@ -1,0 +1,30 @@
+{
+  "name": "default-cost-omitted",
+  "description": "An operator with static cost 1 has no cost section; cost 0 is written like any other cost. Operators keep schema-set order, separated by one blank line.",
+  "document": {
+    "facts": [],
+    "operators": [
+      {
+        "name": "Rest",
+        "parameters": [],
+        "cost": 1,
+        "needs": [],
+        "adds": [ { "functor": "rested", "args": [] } ],
+        "drops": []
+      },
+      {
+        "name": "Nap",
+        "parameters": [],
+        "cost": 0,
+        "needs": [],
+        "adds": [ { "functor": "rested", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  },
+  "expect": {
+    "kind": "text",
+    "text": "operator Rest\n    adds rested.\n\noperator Nap cost 0\n    adds rested.\n"
+  }
+}

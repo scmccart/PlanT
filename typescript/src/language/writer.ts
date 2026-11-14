@@ -1,0 +1,250 @@
+import type { OperatorSchema } from "../planner/schema.ts";
+import { compareCanonical, type Fact, type GroundFact } from "../unification/fact.ts";
+import { renderDouble } from "../unification/render.ts";
+import { err, ok, type Result } from "../unification/result.ts";
+import { type Constant, isVariable, type Term, type Variable } from "../unification/term.ts";
+import type { Document, NamedGoal } from "./document.ts";
+import { isBlankString, isReservedWord } from "./lexer.ts";
+
+/**
+ * The kind of a write failure: what the document holds that the language cannot express. Closed
+ * by design, like the load error kinds: the list is a contract every implementation shares.
+ *
+ * - `unwritableName`: a functor, operator name, or goal name that is not an identifier or is a
+ *   reserved word.
+ * - `unwritableVariable`: a variable whose name is not an identifier or is a reserved word, or
+ *   that carries a standardize-apart generation.
+ * - `unwritableCost`: an operator whose cost is computed by the host.
+ * - `unwritableString`: a string constant that is blank (empty, or only code points on the fixed
+ *   list of `docs/designs/language.md`, "Strings"), which quoted would load as a `blankString`.
+ *   `Constant.string` already rejects every such value, so no document built here holds one; the
+ *   writer checks all the same, so the rule never rests on a constructor.
+ */
+export type WriteErrorKind =
+  | "unwritableName"
+  | "unwritableVariable"
+  | "unwritableCost"
+  | "unwritableString";
+
+let makeWriteError: (kind: WriteErrorKind, message: string) => WriteError;
+
+/**
+ * The failure side of `write`: the first thing, in writing order, that the language cannot
+ * express. A value to inspect, so it does not extend `Error`.
+ */
+export class WriteError {
+  /** What kind of thing could not be written. */
+  readonly kind: WriteErrorKind;
+  /** A human-readable description naming the unwritable item. Its wording is not part of the contract. */
+  readonly message: string;
+
+  /** Not callable outside this module; only the writer reports write failures. */
+  private constructor(kind: WriteErrorKind, message: string) {
+    this.kind = kind;
+    this.message = message;
+    Object.freeze(this);
+  }
+
+  static {
+    makeWriteError = (kind: WriteErrorKind, message: string): WriteError =>
+      new WriteError(kind, message);
+  }
+
+  /** `kind: message`. */
+  toString(): string {
+    return `${this.kind}: ${this.message}`;
+  }
+}
+
+/**
+ * Writes `document` as canonical text: a pure computation that never throws.
+ *
+ * The facts come first, in the planner design's canonical condition order, then the operators in
+ * schema-set order, then the goals in document order, the three groups separated by one blank
+ * line (`docs/designs/language.md`, "Canonical layout"). A non-empty text ends with one line feed;
+ * the empty document writes the empty text. Loading the text gives a document equal to
+ * `document`, with the same static costs, and writing that document again gives the same text.
+ *
+ * The failure is the first {@link WriteError} in writing order (the facts in canonical order, then
+ * each operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
+ * conditions): a name or variable that is not an identifier or is a reserved word, a variable
+ * with a standardize-apart generation, a host-computed cost, or a blank string constant.
+ *
+ * Strings are written bare when they are identifiers and not reserved words, and quoted
+ * otherwise, so the written form, unlike a fact's `toString()`, reads back as the same value.
+ */
+export function write(document: Document): Result<string, WriteError> {
+  const groups: string[] = [];
+
+  let facts = "";
+  for (const fact of [...document.state.facts()].sort(compareCanonical)) {
+    const written = groundFact(fact);
+    if (written instanceof WriteError) return err(written);
+    facts += `${written}.\n`;
+  }
+  if (facts !== "") groups.push(facts);
+
+  const operators: string[] = [];
+  for (const schema of document.schemas.schemas) {
+    const written = operator(schema);
+    if (written instanceof WriteError) return err(written);
+    operators.push(written);
+  }
+  if (operators.length > 0) groups.push(operators.join("\n"));
+
+  let goals = "";
+  for (const named of document.goals) {
+    const written = goal(named);
+    if (written instanceof WriteError) return err(written);
+    goals += written;
+  }
+  if (goals !== "") groups.push(goals);
+
+  return ok(groups.join("\n"));
+}
+
+function groundFact(fact: GroundFact): string | WriteError {
+  const functor = name(fact.functor, "functor");
+  if (functor instanceof WriteError) return functor;
+  if (fact.args.length === 0) return functor;
+  const args = list(fact.args, constant);
+  if (args instanceof WriteError) return args;
+  return `${functor}(${args})`;
+}
+
+function operator(schema: OperatorSchema): string | WriteError {
+  const head = name(schema.name, "operator name");
+  if (head instanceof WriteError) return head;
+  let text = `operator ${head}`;
+  if (schema.parameters.length > 0) {
+    const parameters = list(schema.parameters, variable);
+    if (parameters instanceof WriteError) return parameters;
+    text += `(${parameters})`;
+  }
+  if (schema.cost.kind === "computed") {
+    return makeWriteError(
+      "unwritableCost",
+      `the operator '${schema.name}' has a cost computed by the host, which the language ` +
+        "cannot express",
+    );
+  }
+  if (schema.cost.cost.value !== 1) text += ` cost ${schema.cost.cost}`;
+  const sections: ReadonlyArray<[string, ReadonlyArray<Fact>]> = [
+    ["needs", schema.preconditions],
+    ["adds", schema.addList],
+    ["drops", schema.deleteList],
+  ];
+  for (const [word, terms] of sections) {
+    if (terms.length === 0) continue;
+    const written = list(terms, term);
+    if (written instanceof WriteError) return written;
+    text += `\n    ${word} ${written}`;
+  }
+  return `${text}.\n`;
+}
+
+function goal(named: NamedGoal): string | WriteError {
+  let text = "";
+  if (named.name !== undefined) {
+    const written = name(named.name, "goal name");
+    if (written instanceof WriteError) return written;
+    text = `${written} `;
+  }
+  const conditions = list(named.goal.conditions, term);
+  if (conditions instanceof WriteError) return conditions;
+  return `${text}?- ${conditions}.\n`;
+}
+
+/** The items written and separated by a comma and one space, or the first failure. */
+function list<T>(
+  items: ReadonlyArray<T>,
+  writeItem: (item: T) => string | WriteError,
+): string | WriteError {
+  const written: string[] = [];
+  for (const item of items) {
+    const text = writeItem(item);
+    if (text instanceof WriteError) return text;
+    written.push(text);
+  }
+  return written.join(", ");
+}
+
+/** A term in a section or a goal: its functor, then its arguments, if any. */
+function term(fact: Fact): string | WriteError {
+  const functor = name(fact.functor, "functor");
+  if (functor instanceof WriteError) return functor;
+  if (fact.args.length === 0) return functor;
+  const args = list(fact.args, argument);
+  if (args instanceof WriteError) return args;
+  return `${functor}(${args})`;
+}
+
+function argument(arg: Term): string | WriteError {
+  return isVariable(arg) ? variable(arg) : constant(arg);
+}
+
+function name(text: string, role: string): string | WriteError {
+  if (!isIdentifier(text)) {
+    return makeWriteError(
+      "unwritableName",
+      `the ${role} ${JSON.stringify(text)} is not an identifier, so it has no written form`,
+    );
+  }
+  if (isReservedWord(text)) {
+    return makeWriteError(
+      "unwritableName",
+      `the ${role} '${text}' is a reserved word, so it has no written form`,
+    );
+  }
+  return text;
+}
+
+function variable(v: Variable): string | WriteError {
+  if (v.generation !== 0) {
+    return makeWriteError(
+      "unwritableVariable",
+      `the variable '${v}' carries a standardize-apart generation, which '?${v.name}' cannot ` +
+        "express",
+    );
+  }
+  if (!isIdentifier(v.name) || isReservedWord(v.name)) {
+    return makeWriteError(
+      "unwritableVariable",
+      `the variable name ${JSON.stringify(v.name)} is not an identifier or is a reserved word, ` +
+        "so it has no written form",
+    );
+  }
+  return `?${v.name}`;
+}
+
+/**
+ * Every constant but a blank string has a written form: a string is quoted when it must be, and a
+ * double keeps a `.` or an `E` so it reads back as a double.
+ */
+function constant(c: Constant): string | WriteError {
+  switch (c.kind) {
+    case "string":
+      if (isBlankString(c.value)) {
+        return makeWriteError(
+          "unwritableString",
+          `the string ${JSON.stringify(c.value)} is blank, so it has no written form`,
+        );
+      }
+      if (isIdentifier(c.value) && !isReservedWord(c.value)) return c.value;
+      return `"${c.value.replace(/["\\]/g, "\\$&")}"`;
+    case "long":
+      return c.value.toString();
+    case "double": {
+      // `DoubleConstant` has already normalized `-0` to `0`, which renders `0` here.
+      const rendered = renderDouble(c.value);
+      return rendered.includes(".") || rendered.includes("E") ? rendered : `${rendered}.0`;
+    }
+    case "bool":
+      return c.value ? "true" : "false";
+  }
+}
+
+/** An ASCII letter followed by ASCII letters, ASCII digits, or `_`. */
+function isIdentifier(text: string): boolean {
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(text);
+}

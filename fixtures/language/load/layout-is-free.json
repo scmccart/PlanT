@@ -1,0 +1,30 @@
+{
+  "name": "layout-is-free",
+  "description": "Whitespace, line breaks, a tab, and comments between tokens carry no meaning: two clauses share a line with no space after the first period, one operator clause spreads a token per line with comments between them (including whitespace between a functor and its '('), and a goal has no space after '?-'. The canonical text is the same document in canonical layout, and loading it gives an equal document.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "at", "args": [ { "string": "agent" }, { "string": "camp" } ] },
+      { "functor": "at", "args": [ { "string": "agent" }, { "string": "lobby" } ] }
+    ],
+    "operators": [
+      {
+        "name": "ChopLog",
+        "parameters": ["tree"],
+        "cost": 4,
+        "needs": [
+          { "functor": "mature", "args": [ { "variable": "tree" } ] },
+          { "functor": "hasAxe", "args": [] }
+        ],
+        "adds": [
+          { "functor": "log", "args": [ { "variable": "tree" } ] },
+          { "functor": "felled", "args": [ { "variable": "tree" } ] }
+        ],
+        "drops": [ { "functor": "mature", "args": [ { "variable": "tree" } ] } ]
+      }
+    ],
+    "goals": [
+      { "name": null, "conditions": [ { "functor": "hasFirewood", "args": [] } ] }
+    ]
+  }
+}

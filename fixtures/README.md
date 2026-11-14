@@ -9,7 +9,9 @@ port, runs every fixture, and every language's CI path filter includes `fixtures
 it includes `corpus/**`.
 
 This document is written for a contributor adding a case — you should not need to read unifier
-source to author one. Each fixture file has its own section below.
+source to author one. Each fixture file has its own section below, except the language
+conformance suite under `language/`, which is large enough to carry its own README (see
+[`language/`](#language) below).
 
 ## `unification/substitution-equality.json`
 
@@ -158,3 +160,13 @@ is absent from the fixture.
   the fixture as `CARGO_MANIFEST_DIR/../../../fixtures`.
 - TypeScript: to be wired by the TypeScript port epic, which inherits this obligation from
   ADR-0006 the same way it inherits the corpus.
+
+## `language/`
+
+The conformance suite for the PlanT language ([`docs/designs/language.md`](../docs/designs/language.md),
+[ADR-0011](../docs/adr/0011-plant-language-is-a-shared-contract.md)). Unlike the fixture above, it
+pins a layer *above* the planner. It is a folder of cases rather than one file: `load/` holds
+`.plant` sources with their expected document or errors, and `write/` holds documents with their
+expected text or write failure. [`language/README.md`](language/README.md) specifies the case
+format. Every implementation runs every case, under the same obligation ADR-0006 sets for the
+fixture above.

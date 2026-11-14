@@ -1,0 +1,19 @@
+{
+  "name": "negative-underflow-cost",
+  "description": "A cost literal is judged negative by its value, not by its sign. '-1E-400' underflows to negative zero, which is not negative, so it is a cost of 0 rather than an invalidCost, and it is written 'cost 0'.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "Rest",
+        "parameters": [],
+        "cost": 0,
+        "needs": [],
+        "adds": [ { "functor": "rested", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  }
+}

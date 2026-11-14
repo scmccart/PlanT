@@ -1,0 +1,5 @@
+mature(oak3).
+
+operator Careless(?tree)
+    needs mature(?tree)
+    adds marked(?stray), marked(?other).

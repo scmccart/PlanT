@@ -1,0 +1,10 @@
+{
+  "name": "zero-argument-fact",
+  "description": "A bare functor is a fact with no arguments.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "axeAvailable", "args": [] } ],
+    "operators": [],
+    "goals": []
+  }
+}

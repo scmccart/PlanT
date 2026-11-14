@@ -1,0 +1,3 @@
+size(log, 10000000000000000.0).
+weight(log, 4.0).
+weight(plank, 4).

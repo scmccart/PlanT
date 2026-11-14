@@ -1,0 +1,19 @@
+{
+  "name": "repeated-parameter",
+  "description": "A parameter list may name one variable twice. Every implementation's schema registration accepts it, so it loads as an operator with two parameters, both ?x, and writes back unchanged.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "Pair",
+        "parameters": [ "x", "x" ],
+        "cost": 1,
+        "needs": [ { "functor": "item", "args": [ { "variable": "x" } ] } ],
+        "adds": [ { "functor": "paired", "args": [ { "variable": "x" } ] } ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  }
+}

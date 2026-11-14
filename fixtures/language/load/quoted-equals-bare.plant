@@ -1,0 +1,3 @@
+at(guard, lobby).
+at(guard, "lobby").
+at("guard", "lobby").

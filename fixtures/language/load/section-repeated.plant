@@ -1,0 +1,4 @@
+operator ChopLog(?tree)
+    needs mature(?tree)
+    adds log(?tree)
+    needs hasAxe.

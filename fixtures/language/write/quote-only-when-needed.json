@@ -1,0 +1,21 @@
+{
+  "name": "quote-only-when-needed",
+  "description": "A string is written bare when it is an identifier and not a reserved word, and quoted otherwise: lobby, set, and x_1 stay bare; Old Tom (a space), 0042 (a leading digit), true and cost (reserved words), and _hidden (a leading underscore) are quoted; inside quotes only '\"' and '\\' are escaped.",
+  "document": {
+    "facts": [
+      { "functor": "name", "args": [ { "string": "guard" }, { "string": "Old Tom" } ] },
+      { "functor": "at", "args": [ { "string": "guard" }, { "string": "lobby" } ] },
+      { "functor": "tag", "args": [ { "string": "x_1" }, { "string": "_hidden" } ] },
+      { "functor": "code", "args": [ { "string": "vault" }, { "string": "0042" } ] },
+      { "functor": "said", "args": [ { "string": "guard" }, { "string": "say \"hi\" \\ bye" } ] },
+      { "functor": "flag", "args": [ { "string": "set" }, { "string": "true" } ] },
+      { "functor": "label", "args": [ { "string": "item" }, { "string": "cost" } ] }
+    ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": {
+    "kind": "text",
+    "text": "at(guard, lobby).\ncode(vault, \"0042\").\nflag(set, \"true\").\nlabel(item, \"cost\").\nname(guard, \"Old Tom\").\nsaid(guard, \"say \\\"hi\\\" \\\\ bye\").\ntag(x_1, \"_hidden\").\n"
+  }
+}

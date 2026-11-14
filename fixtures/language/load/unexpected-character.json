@@ -1,0 +1,9 @@
+{
+  "name": "unexpected-character",
+  "description": "';' can begin no token, so it is an unexpectedCharacter at its own position.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 9 } ]
+  }
+}

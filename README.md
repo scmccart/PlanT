@@ -22,6 +22,11 @@ PlanT is a multi-language library: one design, implemented per language. See
   came to be (`changes/archive/`, including the former epics 01–18).
 - [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth
   every language's test suite runs against.
+- [`fixtures/`](fixtures/) — shared test inputs that are not scenarios, including the conformance
+  cases for the PlanT language ([`fixtures/language/`](fixtures/language/)).
+
+Each implementation layers the same way: unification, then the fact store, then the planner, and
+above them the PlanT language, a text format for domains and problems that nothing depends on.
 
 The rest of this README covers the .NET package, the most complete implementation; the Rust and
 TypeScript packages have their own install instructions in [`rust/README.md`](rust/README.md) and
@@ -113,6 +118,63 @@ simulate/validate execution loop — is in [`docs/guide/quick-start.md`](docs/gu
 the runnable [`examples/`](dotnet/examples/) projects back every page and are built and executed by CI on
 every change.
 
+### The PlanT language
+
+The `PlanT.Language` namespace loads a domain and problem from the PlanT language
+([`docs/designs/language.md`](docs/designs/language.md)): facts, operators, and goals as text. It
+also writes a document back as canonical text:
+
+```csharp
+using PlanT.Language;
+using PlanT.Planning;
+
+var text = """
+    axeAvailable.
+
+    operator GetAxe
+        needs axeAvailable
+        adds hasAxe.
+
+    ?- hasAxe.
+
+    """;
+
+var loaded = DocumentLoader.Load(text);
+if (!loaded.IsSuccess)
+{
+    // Each error has a kind, a 1-based line and column, and a message.
+    foreach (var error in loaded.Error)
+    {
+        Console.WriteLine(error);
+    }
+
+    return;
+}
+
+var document = loaded.Value;
+var result = Planner.Plan(
+    document.State,
+    document.Schemas,
+    document.Goals[0].Goal,
+    new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
+
+// The text is already canonical, so writing the document gives it back.
+Console.WriteLine(DocumentWriter.Write(document).Value == text);
+```
+
+- `DocumentLoader.Load(string)` returns a `Document` or `LoadErrors`. A `Document` is a `State`, a
+  `SchemaSet`, and a list of `NamedGoal`s. A syntax failure holds only the first error. A semantic
+  failure holds every goal-naming and schema-registration error, sorted by position. Each
+  `LoadError` has a `LoadErrorKind`, a 1-based line and column (the column counted in Unicode code
+  points), and a message.
+- `DocumentWriter.Write(Document)` returns the canonical text. It returns a `WriteError` instead
+  for a document that has no written form: a name or variable the language cannot spell, or a
+  host-computed cost.
+- `Document.Create(state, schemas, goals)` builds a document from values.
+
+Neither `Load` nor `Write` throws on any input. Every PlanT implementation passes the same
+conformance suite ([`fixtures/language/`](fixtures/language/)).
+
 ## Learning path
 
 Start to finish, from installing the package to a full simulate/validate execution loop:
@@ -136,6 +198,9 @@ Start to finish, from installing the package to a full simulate/validate executi
   unification) for readers who want the "why," not just the "how."
 - [`docs/adr/`](docs/adr/) and [`docs/designs/planner.md`](docs/designs/planner.md) — the
   architecture decisions and the authoritative design behind this implementation.
+- [`docs/designs/language.md`](docs/designs/language.md) and
+  [ADR-0011](docs/adr/0011-plant-language-is-a-shared-contract.md) — the PlanT language: its
+  grammar, error kinds, and canonical layout, and the decision to hold it as a shared contract.
 - [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
   versions on a shared MAJOR.MINOR.
 - [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover

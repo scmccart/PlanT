@@ -1,0 +1,9 @@
+{
+  "name": "section-repeated",
+  "description": "Each section appears at most once; the second 'needs' is duplicateSection at that word, even with another section between the two.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "duplicateSection", "line": 4, "column": 5 } ]
+  }
+}

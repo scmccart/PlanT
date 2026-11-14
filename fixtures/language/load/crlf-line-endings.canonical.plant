@@ -1,0 +1,7 @@
+axeAvailable.
+
+operator GetAxe cost 2
+    needs axeAvailable
+    adds hasAxe.
+
+?- hasAxe.

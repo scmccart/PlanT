@@ -1,0 +1,894 @@
+//! The lexer: code points in, one token at a time out, on demand.
+//!
+//! Every rule here is pinned by `docs/designs/language.md`, "Lexical Rules". The lexer iterates
+//! Unicode code points (Rust `char`s), never bytes or UTF-16 units, so columns agree across
+//! implementations. It runs only when the parser asks for the next token, so a lexical error
+//! later in the text can never preempt a syntax error earlier in it.
+
+use plant_unification::{FiniteDouble, Symbol};
+
+use crate::error::{LoadError, LoadErrorKind, Position};
+
+/// The reserved words, matched exactly and case-sensitively.
+pub const RESERVED_WORDS: [&str; 7] = [
+    "operator", "cost", "needs", "adds", "drops", "true", "false",
+];
+
+/// One reserved word.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Keyword {
+    Operator,
+    Cost,
+    Needs,
+    Adds,
+    Drops,
+    True,
+    False,
+}
+
+impl Keyword {
+    fn from_word(word: &str) -> Option<Self> {
+        match word {
+            "operator" => Some(Self::Operator),
+            "cost" => Some(Self::Cost),
+            "needs" => Some(Self::Needs),
+            "adds" => Some(Self::Adds),
+            "drops" => Some(Self::Drops),
+            "true" => Some(Self::True),
+            "false" => Some(Self::False),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Self::Operator => "operator",
+            Self::Cost => "cost",
+            Self::Needs => "needs",
+            Self::Adds => "adds",
+            Self::Drops => "drops",
+            Self::True => "true",
+            Self::False => "false",
+        }
+    }
+}
+
+/// What a token is, with the value it carries.
+#[derive(Clone, Debug)]
+pub(crate) enum TokenKind {
+    /// An identifier that is not a reserved word.
+    Identifier(String),
+    /// A reserved word.
+    Keyword(Keyword),
+    /// `?name`, holding the name without the `?`.
+    Variable(String),
+    /// A number with neither a fraction nor an exponent.
+    Integer(i64),
+    /// Any other number: finite by construction.
+    Double(FiniteDouble),
+    /// A quoted string's value, non-blank by construction ([`is_blank`]).
+    Str(Symbol),
+    /// `?-`.
+    Query,
+    LeftParen,
+    RightParen,
+    Comma,
+    Period,
+    /// The end of the text.
+    End,
+}
+
+impl TokenKind {
+    /// How the token reads in an error message.
+    pub(crate) fn describe(&self) -> String {
+        match self {
+            Self::Identifier(name) => format!("identifier '{name}'"),
+            Self::Keyword(keyword) => format!("reserved word '{}'", keyword.word()),
+            Self::Variable(name) => format!("variable '?{name}'"),
+            Self::Integer(value) => format!("number '{value}'"),
+            Self::Double(value) => format!("number '{}'", value.get()),
+            Self::Str(value) => format!("string {:?}", &**value),
+            Self::Query => "'?-'".to_string(),
+            Self::LeftParen => "'('".to_string(),
+            Self::RightParen => "')'".to_string(),
+            Self::Comma => "','".to_string(),
+            Self::Period => "'.'".to_string(),
+            Self::End => "the end of the text".to_string(),
+        }
+    }
+}
+
+// `FiniteDouble` has no `PartialEq` of its own; a double token compares by bit pattern, which is
+// sound because `FiniteDouble` is finite and has already normalized `-0.0`.
+impl PartialEq for TokenKind {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Identifier(a), Self::Identifier(b)) | (Self::Variable(a), Self::Variable(b)) => {
+                a == b
+            }
+            (Self::Keyword(a), Self::Keyword(b)) => a == b,
+            (Self::Integer(a), Self::Integer(b)) => a == b,
+            (Self::Double(a), Self::Double(b)) => a.get().to_bits() == b.get().to_bits(),
+            (Self::Str(a), Self::Str(b)) => a == b,
+            // Every variant carrying data is matched above, so what is left compares by variant.
+            _ => std::mem::discriminant(self) == std::mem::discriminant(other),
+        }
+    }
+}
+
+/// A token and the position of its first code point.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Token {
+    pub(crate) kind: TokenKind,
+    pub(crate) position: Position,
+}
+
+/// The on-demand lexer over one text.
+pub(crate) struct Lexer {
+    chars: Vec<char>,
+    index: usize,
+    line: usize,
+    column: usize,
+}
+
+impl Lexer {
+    /// Starts lexing `text`. A single leading U+FEFF is skipped and occupies no column.
+    pub(crate) fn new(text: &str) -> Self {
+        let chars: Vec<char> = text.chars().collect();
+        let index = usize::from(chars.first() == Some(&'\u{FEFF}'));
+        Self {
+            chars,
+            index,
+            line: 1,
+            column: 1,
+        }
+    }
+
+    fn peek(&self, offset: usize) -> Option<char> {
+        self.chars.get(self.index + offset).copied()
+    }
+
+    fn position(&self) -> Position {
+        Position::new(self.line, self.column)
+    }
+
+    fn bump(&mut self) -> Option<char> {
+        let c = self.peek(0)?;
+        self.index += 1;
+        if c == '\n' {
+            self.line += 1;
+            self.column = 1;
+        } else {
+            self.column += 1;
+        }
+        Some(c)
+    }
+
+    /// Lexes the next token, or the first lexical error at or after the current point.
+    pub(crate) fn next_token(&mut self) -> Result<Token, LoadError> {
+        self.skip_whitespace_and_comments();
+        let position = self.position();
+        let Some(c) = self.peek(0) else {
+            return Ok(Token {
+                kind: TokenKind::End,
+                position,
+            });
+        };
+        let kind = match c {
+            'a'..='z' | 'A'..='Z' => {
+                let word = self.word();
+                match Keyword::from_word(&word) {
+                    Some(keyword) => TokenKind::Keyword(keyword),
+                    None => TokenKind::Identifier(word),
+                }
+            }
+            '0'..='9' => self.number(position)?,
+            '-' if self.peek(1).is_some_and(|next| next.is_ascii_digit()) => {
+                self.number(position)?
+            }
+            '?' => self.query_or_variable(position)?,
+            '"' => self.string(position)?,
+            ':' if self.peek(1) == Some('-') => {
+                return Err(LoadError::new(
+                    LoadErrorKind::RulesNotSupported,
+                    position,
+                    "':-' is reserved for a future rule form; rules are not supported",
+                ));
+            }
+            '(' => self.punctuation(TokenKind::LeftParen),
+            ')' => self.punctuation(TokenKind::RightParen),
+            ',' => self.punctuation(TokenKind::Comma),
+            '.' => self.punctuation(TokenKind::Period),
+            other => return Err(unexpected_character(other, position)),
+        };
+        Ok(Token { kind, position })
+    }
+
+    fn skip_whitespace_and_comments(&mut self) {
+        while let Some(c) = self.peek(0) {
+            match c {
+                ' ' | '\t' | '\r' | '\n' => {
+                    self.bump();
+                }
+                '/' if self.peek(1) == Some('/') => {
+                    while self.peek(0).is_some_and(|c| c != '\n') {
+                        self.bump();
+                    }
+                }
+                _ => return,
+            }
+        }
+    }
+
+    fn punctuation(&mut self, kind: TokenKind) -> TokenKind {
+        self.bump();
+        kind
+    }
+
+    /// The longest run of ASCII letters, ASCII digits, and `_` from here.
+    fn word(&mut self) -> String {
+        let mut word = String::new();
+        while let Some(c) = self
+            .peek(0)
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+        {
+            word.push(c);
+            self.bump();
+        }
+        word
+    }
+
+    fn query_or_variable(&mut self, position: Position) -> Result<TokenKind, LoadError> {
+        match self.peek(1) {
+            Some('-') => {
+                self.bump();
+                self.bump();
+                Ok(TokenKind::Query)
+            }
+            Some(c) if c.is_ascii_alphabetic() => {
+                self.bump();
+                let name = self.word();
+                if Keyword::from_word(&name).is_some() {
+                    return Err(LoadError::new(
+                        LoadErrorKind::ReservedWord,
+                        position,
+                        format!("'{name}' is a reserved word and cannot name a variable"),
+                    ));
+                }
+                Ok(TokenKind::Variable(name))
+            }
+            _ => Err(unexpected_character('?', position)),
+        }
+    }
+
+    fn digits(&mut self, text: &mut String) {
+        while let Some(c) = self.peek(0).filter(char::is_ascii_digit) {
+            text.push(c);
+            self.bump();
+        }
+    }
+
+    /// A number, from its first code point (a digit, or a `-` the caller saw a digit after).
+    fn number(&mut self, position: Position) -> Result<TokenKind, LoadError> {
+        let mut text = String::new();
+        if self.peek(0) == Some('-') {
+            text.push('-');
+            self.bump();
+        }
+        self.digits(&mut text);
+
+        let mut is_double = false;
+        // A fraction only when a digit follows the `.`; otherwise the `.` ends the clause.
+        if self.peek(0) == Some('.') && self.peek(1).is_some_and(|c| c.is_ascii_digit()) {
+            is_double = true;
+            text.push('.');
+            self.bump();
+            self.digits(&mut text);
+        }
+        // An exponent only when complete: `E`/`e`, an optional sign, at least one digit.
+        if matches!(self.peek(0), Some('E' | 'e')) {
+            let sign = usize::from(matches!(self.peek(1), Some('+' | '-')));
+            if self.peek(1 + sign).is_some_and(|c| c.is_ascii_digit()) {
+                is_double = true;
+                for _ in 0..=sign {
+                    if let Some(c) = self.bump() {
+                        text.push(c);
+                    }
+                }
+                self.digits(&mut text);
+            }
+        }
+        // No run-on into a name, checked before the value.
+        if self
+            .peek(0)
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        {
+            return Err(LoadError::new(
+                LoadErrorKind::MalformedNumber,
+                position,
+                format!("the number '{text}' runs directly into a name"),
+            ));
+        }
+
+        if is_double {
+            // Rust's `f64` parsing is correctly rounded (nearest, ties to even); an overflow
+            // parses as an infinity and an underflow as zero.
+            let value: f64 = text.parse().unwrap_or(f64::INFINITY);
+            FiniteDouble::new(value)
+                .map(TokenKind::Double)
+                .map_err(|_| {
+                    LoadError::new(
+                        LoadErrorKind::NumberOutOfRange,
+                        position,
+                        format!("the number '{text}' is too large for a double"),
+                    )
+                })
+        } else {
+            text.parse::<i64>().map(TokenKind::Integer).map_err(|_| {
+                LoadError::new(
+                    LoadErrorKind::IntegerOutOfRange,
+                    position,
+                    format!("the integer '{text}' does not fit in 64 signed bits"),
+                )
+            })
+        }
+    }
+
+    /// A quoted string: its extent, then its escapes, then its value.
+    fn string(&mut self, open: Position) -> Result<TokenKind, LoadError> {
+        self.bump();
+        let mut value = String::new();
+        let mut invalid_escape: Option<(Position, char)> = None;
+        loop {
+            let position = self.position();
+            match self.bump() {
+                None => {
+                    return Err(LoadError::new(
+                        LoadErrorKind::UnterminatedString,
+                        open,
+                        "the text ends inside this string",
+                    ));
+                }
+                Some('"') => break,
+                // A backslash takes the code point after it. If the text ends right after the
+                // backslash, the next turn of the loop reports the unterminated string.
+                Some('\\') => match self.bump() {
+                    Some(escaped @ ('"' | '\\')) => value.push(escaped),
+                    Some(other) => {
+                        invalid_escape.get_or_insert((position, other));
+                    }
+                    None => {}
+                },
+                Some(c) => value.push(c),
+            }
+        }
+        if let Some((position, escaped)) = invalid_escape {
+            return Err(LoadError::new(
+                LoadErrorKind::InvalidEscape,
+                position,
+                format!(
+                    "'\\{escaped}' is not an escape; only '\\\"' and '\\\\' are (write a line break as itself)"
+                ),
+            ));
+        }
+        let blank = || {
+            LoadError::new(
+                LoadErrorKind::BlankString,
+                open,
+                "a string must not be empty or whitespace only",
+            )
+        };
+        if is_blank(&value) {
+            return Err(blank());
+        }
+        // `Symbol::new` rejects exactly the blank list (Unicode `White_Space`), so a string the
+        // check above passed always builds. Were a toolchain's table ever to differ, the string
+        // would still fail as a value, never a panic.
+        Symbol::new(&value).map(TokenKind::Str).map_err(|_| blank())
+    }
+}
+
+/// The code points a blank string consists of: the 25 with the Unicode `White_Space` property, as
+/// `docs/designs/language.md`, "Strings", lists them. The list is fixed here, not read from the
+/// toolchain's Unicode table, so the rule is the same in every implementation and every version.
+pub(crate) const BLANK_CODE_POINTS: [char; 25] = [
+    '\u{0009}', '\u{000A}', '\u{000B}', '\u{000C}', '\u{000D}', '\u{0020}', '\u{0085}', '\u{00A0}',
+    '\u{1680}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}',
+    '\u{2007}', '\u{2008}', '\u{2009}', '\u{200A}', '\u{2028}', '\u{2029}', '\u{202F}', '\u{205F}',
+    '\u{3000}',
+];
+
+/// Whether `text` is blank: empty, or only code points on [`BLANK_CODE_POINTS`]. A quoted string
+/// that is blank fails to load (`blankString`), and a string constant that is blank fails to write
+/// (`unwritableString`).
+pub(crate) fn is_blank(text: &str) -> bool {
+    text.chars().all(|c| BLANK_CODE_POINTS.contains(&c))
+}
+
+fn unexpected_character(c: char, position: Position) -> LoadError {
+    LoadError::new(
+        LoadErrorKind::UnexpectedCharacter,
+        position,
+        format!("unexpected character {c:?} (U+{:04X})", u32::from(c)),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A token kind or error kind with its line and column.
+    type Located<T> = (T, usize, usize);
+
+    /// Every token of `text` up to and including `End`, or the first lexical error.
+    fn lex(text: &str) -> Result<Vec<Located<TokenKind>>, Located<LoadErrorKind>> {
+        let mut lexer = Lexer::new(text);
+        let mut tokens = Vec::new();
+        loop {
+            match lexer.next_token() {
+                Ok(token) => {
+                    let done = token.kind == TokenKind::End;
+                    tokens.push((token.kind, token.position.line(), token.position.column()));
+                    if done {
+                        return Ok(tokens);
+                    }
+                }
+                Err(error) => return Err((error.kind(), error.line(), error.column())),
+            }
+        }
+    }
+
+    fn kinds(text: &str) -> Vec<TokenKind> {
+        lex(text)
+            .unwrap_or_else(|error| panic!("{text:?} failed to lex: {error:?}"))
+            .into_iter()
+            .map(|(kind, _, _)| kind)
+            .collect()
+    }
+
+    fn error(text: &str) -> (LoadErrorKind, usize, usize) {
+        match lex(text) {
+            Ok(tokens) => panic!("{text:?} lexed without error: {tokens:?}"),
+            Err(error) => error,
+        }
+    }
+
+    fn ident(name: &str) -> TokenKind {
+        TokenKind::Identifier(name.to_string())
+    }
+
+    fn var(name: &str) -> TokenKind {
+        TokenKind::Variable(name.to_string())
+    }
+
+    fn double(value: f64) -> TokenKind {
+        TokenKind::Double(FiniteDouble::new(value).unwrap())
+    }
+
+    fn string(value: &str) -> TokenKind {
+        TokenKind::Str(Symbol::new(value).unwrap())
+    }
+
+    use LoadErrorKind as K;
+    use TokenKind as T;
+
+    // --- The period-versus-decimal rule -------------------------------------------------------
+
+    #[test]
+    fn a_period_after_an_integer_cost_ends_the_clause() {
+        assert_eq!(
+            kinds("cost 4."),
+            [T::Keyword(Keyword::Cost), T::Integer(4), T::Period, T::End]
+        );
+    }
+
+    #[test]
+    fn a_period_after_a_decimal_cost_ends_the_clause() {
+        assert_eq!(
+            kinds("cost 4.5."),
+            [T::Keyword(Keyword::Cost), double(4.5), T::Period, T::End]
+        );
+    }
+
+    #[test]
+    fn two_clauses_need_no_whitespace_after_a_period() {
+        assert_eq!(
+            kinds("f(1).g(2)."),
+            [
+                ident("f"),
+                T::LeftParen,
+                T::Integer(1),
+                T::RightParen,
+                T::Period,
+                ident("g"),
+                T::LeftParen,
+                T::Integer(2),
+                T::RightParen,
+                T::Period,
+                T::End
+            ]
+        );
+    }
+
+    #[test]
+    fn a_period_not_followed_by_a_digit_ends_the_number_even_before_an_exponent() {
+        // `1.e5`: the number is 1, the period ends the clause, and `e5` is an identifier.
+        assert_eq!(
+            kinds("1.e5"),
+            [T::Integer(1), T::Period, ident("e5"), T::End]
+        );
+    }
+
+    #[test]
+    fn a_period_never_starts_a_number() {
+        assert_eq!(kinds(".5"), [T::Period, T::Integer(5), T::End]);
+    }
+
+    #[test]
+    fn only_one_fraction_is_taken() {
+        assert_eq!(
+            kinds("4.5.6"),
+            [double(4.5), T::Period, T::Integer(6), T::End]
+        );
+    }
+
+    // --- Exponents -------------------------------------------------------------------------------
+
+    #[test]
+    fn a_complete_exponent_in_either_case_and_with_either_sign_makes_a_double() {
+        assert_eq!(kinds("1E5"), [double(1e5), T::End]);
+        assert_eq!(kinds("1e5"), [double(1e5), T::End]);
+        assert_eq!(kinds("1E+17"), [double(1e17), T::End]);
+        assert_eq!(kinds("2.5e-3"), [double(2.5e-3), T::End]);
+        assert_eq!(kinds("-1E-5"), [double(-1e-5), T::End]);
+    }
+
+    #[test]
+    fn an_incomplete_exponent_is_not_taken_and_then_runs_into_a_name() {
+        assert_eq!(error("2E"), (K::MalformedNumber, 1, 1));
+        assert_eq!(error("2E+"), (K::MalformedNumber, 1, 1));
+        assert_eq!(error("2e-x"), (K::MalformedNumber, 1, 1));
+    }
+
+    // --- A number may not run into a name --------------------------------------------------------
+
+    #[test]
+    fn a_number_running_into_a_letter_or_underscore_is_malformed_at_its_first_code_point() {
+        assert_eq!(error("count(logs, 3rd)"), (K::MalformedNumber, 1, 13));
+        assert_eq!(error("x -3rd"), (K::MalformedNumber, 1, 3));
+        assert_eq!(error("3_"), (K::MalformedNumber, 1, 1));
+        assert_eq!(error("4.5x"), (K::MalformedNumber, 1, 1));
+        assert_eq!(error("1E5e"), (K::MalformedNumber, 1, 1));
+    }
+
+    #[test]
+    fn a_number_may_be_followed_directly_by_punctuation() {
+        assert_eq!(kinds("3)"), [T::Integer(3), T::RightParen, T::End]);
+        assert_eq!(kinds("3,"), [T::Integer(3), T::Comma, T::End]);
+    }
+
+    // --- Number typing ---------------------------------------------------------------------------
+
+    #[test]
+    fn integers_are_64_bit_with_leading_zeros_and_sign() {
+        assert_eq!(kinds("007"), [T::Integer(7), T::End]);
+        assert_eq!(kinds("-0"), [T::Integer(0), T::End]);
+        assert_eq!(
+            kinds("-9223372036854775808 9223372036854775807"),
+            [T::Integer(i64::MIN), T::Integer(i64::MAX), T::End]
+        );
+    }
+
+    #[test]
+    fn an_integer_outside_64_signed_bits_is_out_of_range_at_its_first_code_point() {
+        assert_eq!(error("9223372036854775808"), (K::IntegerOutOfRange, 1, 1));
+        assert_eq!(
+            error("x -9223372036854775809"),
+            (K::IntegerOutOfRange, 1, 3)
+        );
+    }
+
+    #[test]
+    fn a_double_converting_to_an_infinity_is_out_of_range() {
+        assert_eq!(error("1E309"), (K::NumberOutOfRange, 1, 1));
+        assert_eq!(error("x -1E309"), (K::NumberOutOfRange, 1, 3));
+    }
+
+    #[test]
+    fn a_double_underflowing_to_zero_is_not_an_error() {
+        assert_eq!(kinds("1E-400"), [double(0.0), T::End]);
+        assert_eq!(kinds("-0.0"), [double(0.0), T::End]);
+    }
+
+    #[test]
+    fn doubles_round_to_nearest() {
+        assert_eq!(kinds("0.1"), [double(0.1), T::End]);
+        assert_eq!(kinds("1.7976931348623157E+308"), [double(f64::MAX), T::End]);
+        assert_eq!(kinds("5E-324"), [double(5e-324), T::End]);
+    }
+
+    // --- `-`, `?`, `:`, `/` ----------------------------------------------------------------------
+
+    #[test]
+    fn a_minus_must_start_a_number() {
+        assert_eq!(error("-x"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("- 1"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("-"), (K::UnexpectedCharacter, 1, 1));
+    }
+
+    #[test]
+    fn a_question_mark_is_the_query_token_or_a_variable() {
+        assert_eq!(kinds("?-"), [T::Query, T::End]);
+        assert_eq!(kinds("?-x"), [T::Query, ident("x"), T::End]);
+        assert_eq!(kinds("?tree"), [var("tree"), T::End]);
+        assert_eq!(kinds("?the_log2"), [var("the_log2"), T::End]);
+        assert_eq!(error("? x"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("?_x"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("?1"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("?"), (K::UnexpectedCharacter, 1, 1));
+    }
+
+    #[test]
+    fn colon_minus_is_rules_not_supported_at_the_colon() {
+        assert_eq!(
+            error("canChop(?t) :- mature(?t)"),
+            (K::RulesNotSupported, 1, 13)
+        );
+        assert_eq!(error(":x"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error(":"), (K::UnexpectedCharacter, 1, 1));
+    }
+
+    #[test]
+    fn two_slashes_begin_a_comment_and_one_is_unexpected() {
+        assert_eq!(kinds("a // b ; :- \"\nc"), [ident("a"), ident("c"), T::End]);
+        assert_eq!(
+            kinds("a // last comment, no line feed"),
+            [ident("a"), T::End]
+        );
+        assert_eq!(error("a / b"), (K::UnexpectedCharacter, 1, 3));
+    }
+
+    // --- Identifiers and reserved words ----------------------------------------------------------
+
+    #[test]
+    fn identifiers_are_ascii_and_end_at_the_first_other_code_point() {
+        assert_eq!(
+            kinds("fire_wood log_1 X9"),
+            [ident("fire_wood"), ident("log_1"), ident("X9"), T::End]
+        );
+        // `café`: the identifier is `caf`, and `é` is then an unexpected character.
+        let mut lexer = Lexer::new("café");
+        assert_eq!(lexer.next_token().unwrap().kind, ident("caf"));
+        let error = lexer.next_token().unwrap_err();
+        assert_eq!((error.kind(), error.column()), (K::UnexpectedCharacter, 4));
+    }
+
+    #[test]
+    fn an_underscore_or_non_ascii_letter_cannot_begin_a_token() {
+        assert_eq!(error("_x"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("é"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error(";"), (K::UnexpectedCharacter, 1, 1));
+    }
+
+    #[test]
+    fn reserved_words_match_exactly_and_case_sensitively() {
+        assert_eq!(
+            kinds("operator cost needs adds drops true false"),
+            [
+                T::Keyword(Keyword::Operator),
+                T::Keyword(Keyword::Cost),
+                T::Keyword(Keyword::Needs),
+                T::Keyword(Keyword::Adds),
+                T::Keyword(Keyword::Drops),
+                T::Keyword(Keyword::True),
+                T::Keyword(Keyword::False),
+                T::End
+            ]
+        );
+        assert_eq!(
+            kinds("Cost costs TRUE operators"),
+            [
+                ident("Cost"),
+                ident("costs"),
+                ident("TRUE"),
+                ident("operators"),
+                T::End
+            ]
+        );
+    }
+
+    #[test]
+    fn a_variable_named_by_a_reserved_word_is_reserved_word_at_the_question_mark() {
+        assert_eq!(error("f(?cost)"), (K::ReservedWord, 1, 3));
+        assert_eq!(error("?true"), (K::ReservedWord, 1, 1));
+        assert_eq!(kinds("?costs"), [var("costs"), T::End]);
+    }
+
+    // --- Whitespace ------------------------------------------------------------------------------
+
+    #[test]
+    fn whitespace_is_space_tab_carriage_return_and_line_feed_only() {
+        assert_eq!(kinds(" \t\r\n a"), [ident("a"), T::End]);
+        assert_eq!(error("a\u{A0}b"), (K::UnexpectedCharacter, 1, 2));
+        assert_eq!(error("a\u{C}b"), (K::UnexpectedCharacter, 1, 2));
+        assert_eq!(error("a\u{B}b"), (K::UnexpectedCharacter, 1, 2));
+        assert_eq!(error("a\u{2003}b"), (K::UnexpectedCharacter, 1, 2));
+    }
+
+    // --- Positions -------------------------------------------------------------------------------
+
+    #[test]
+    fn a_token_is_positioned_at_its_first_code_point() {
+        assert_eq!(
+            lex("at( agent ,\n  camp )").unwrap(),
+            [
+                (ident("at"), 1, 1),
+                (T::LeftParen, 1, 3),
+                (ident("agent"), 1, 5),
+                (T::Comma, 1, 11),
+                (ident("camp"), 2, 3),
+                (T::RightParen, 2, 8),
+                (T::End, 2, 9),
+            ]
+        );
+    }
+
+    #[test]
+    fn columns_count_code_points_so_a_non_bmp_character_is_one_column() {
+        // U+1F332 is one code point, two UTF-16 units, and four UTF-8 bytes.
+        assert_eq!(
+            error("label(tree, \"🌲\"; x)"),
+            (K::UnexpectedCharacter, 1, 16)
+        );
+        assert_eq!(error("\"é\" ;"), (K::UnexpectedCharacter, 1, 5));
+    }
+
+    #[test]
+    fn a_carriage_return_is_one_column_and_never_a_line_break() {
+        assert_eq!(error("a\r\nb\r\nc\r;"), (K::UnexpectedCharacter, 3, 3));
+        assert_eq!(error("a\r;"), (K::UnexpectedCharacter, 1, 3));
+    }
+
+    #[test]
+    fn a_tab_is_one_column() {
+        assert_eq!(error("\t\t;"), (K::UnexpectedCharacter, 1, 3));
+    }
+
+    #[test]
+    fn a_single_leading_bom_is_skipped_and_occupies_no_column() {
+        assert_eq!(
+            lex("\u{FEFF}a").unwrap(),
+            [(ident("a"), 1, 1), (T::End, 1, 2)]
+        );
+        assert_eq!(
+            error("\u{FEFF}at(agent; camp)"),
+            (K::UnexpectedCharacter, 1, 9)
+        );
+        assert_eq!(lex("\u{FEFF}").unwrap(), [(T::End, 1, 1)]);
+    }
+
+    #[test]
+    fn a_bom_anywhere_else_is_an_unexpected_character() {
+        assert_eq!(error("\u{FEFF}\u{FEFF}a"), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(error("a \u{FEFF}"), (K::UnexpectedCharacter, 1, 3));
+        // Inside a string or a comment it is an ordinary code point.
+        assert_eq!(kinds("\"\u{FEFF}x\""), [string("\u{FEFF}x"), T::End]);
+        assert_eq!(kinds("// \u{FEFF}\na"), [ident("a"), T::End]);
+    }
+
+    #[test]
+    fn the_end_of_the_text_is_where_the_next_code_point_would_be() {
+        assert_eq!(lex("").unwrap(), [(T::End, 1, 1)]);
+        assert_eq!(lex("a\n").unwrap(), [(ident("a"), 1, 1), (T::End, 2, 1)]);
+        assert_eq!(lex("ab").unwrap(), [(ident("ab"), 1, 1), (T::End, 1, 3)]);
+        assert_eq!(lex("a\r\n").unwrap(), [(ident("a"), 1, 1), (T::End, 2, 1)]);
+    }
+
+    // --- Strings ---------------------------------------------------------------------------------
+
+    #[test]
+    fn a_string_takes_its_text_as_it_stands_except_two_escapes() {
+        assert_eq!(kinds("\"Old Tom\""), [string("Old Tom"), T::End]);
+        assert_eq!(
+            kinds(r#""say \"hi\" \\ bye""#),
+            [string(r#"say "hi" \ bye"#), T::End]
+        );
+        assert_eq!(kinds(r#""C:\\plant\\""#), [string(r"C:\plant\"), T::End]);
+        assert_eq!(
+            kinds("\"// not a comment, ?x :- f(g).\""),
+            [string("// not a comment, ?x :- f(g)."), T::End]
+        );
+        assert_eq!(kinds("\"0042\""), [string("0042"), T::End]);
+    }
+
+    #[test]
+    fn a_string_may_span_lines_and_keeps_its_line_breaks_and_carriage_returns() {
+        assert_eq!(
+            lex("\"Keep out.\r\nNo.\" x").unwrap(),
+            [
+                (string("Keep out.\r\nNo."), 1, 1),
+                (ident("x"), 2, 6),
+                (T::End, 2, 7)
+            ]
+        );
+    }
+
+    #[test]
+    fn an_unknown_escape_is_invalid_at_the_backslash() {
+        assert_eq!(
+            error(r#"note(sign, "Keep out\nNo chopping")"#),
+            (K::InvalidEscape, 1, 21)
+        );
+        assert_eq!(error(r#""\t""#), (K::InvalidEscape, 1, 2));
+        // The first invalid escape is reported.
+        assert_eq!(error(r#""ok \\ \a \b""#), (K::InvalidEscape, 1, 8));
+    }
+
+    #[test]
+    fn an_unterminated_string_is_positioned_at_its_opening_quote() {
+        assert_eq!(error("x \"Old Tom)."), (K::UnterminatedString, 1, 3));
+        // An escaped quote never closes the string.
+        assert_eq!(error(r#""abc\""#), (K::UnterminatedString, 1, 1));
+        // A backslash at the very end has no code point to pair with.
+        assert_eq!(error("\"abc\\"), (K::UnterminatedString, 1, 1));
+        // The extent is checked before the escapes.
+        assert_eq!(error(r#""bad \n escape"#), (K::UnterminatedString, 1, 1));
+    }
+
+    #[test]
+    fn a_blank_string_is_positioned_at_its_opening_quote() {
+        assert_eq!(error("x \"\""), (K::BlankString, 1, 3));
+        assert_eq!(error("\" \t\n \""), (K::BlankString, 1, 1));
+        assert_eq!(error("\"\r\""), (K::BlankString, 1, 1));
+        // Escapes are checked before blankness.
+        assert_eq!(error(r#"" \n ""#), (K::InvalidEscape, 1, 3));
+    }
+
+    #[test]
+    fn every_code_point_on_the_blank_list_makes_a_blank_string() {
+        for c in BLANK_CODE_POINTS {
+            assert_eq!(
+                error(&format!("\"{c}\"")),
+                (K::BlankString, 1, 1),
+                "U+{:04X}",
+                u32::from(c)
+            );
+        }
+        // A string mixing several of them is blank too.
+        assert_eq!(error("\"\u{A0} \u{3000}\t\""), (K::BlankString, 1, 1));
+    }
+
+    #[test]
+    fn code_points_off_the_blank_list_are_not_blank() {
+        // Zero width space, the Mongolian vowel separator (White_Space before Unicode 6.3), and
+        // the byte order mark look blank but are not on the list.
+        for c in ['\u{200B}', '\u{180E}', '\u{FEFF}'] {
+            assert_eq!(
+                kinds(&format!("\"{c}\"")),
+                [string(&c.to_string()), T::End],
+                "U+{:04X}",
+                u32::from(c)
+            );
+        }
+    }
+
+    #[test]
+    fn the_blank_list_is_exactly_rusts_white_space() {
+        // The list is fixed in the design; this shows that `Symbol::new`, which tests Unicode
+        // White_Space through `str::trim`, agrees with it on this toolchain, so the lexer's own
+        // check is the only one that ever rejects a string.
+        for c in (0..=0x0010_FFFF).filter_map(char::from_u32) {
+            assert_eq!(
+                BLANK_CODE_POINTS.contains(&c),
+                c.is_whitespace(),
+                "U+{:04X}",
+                u32::from(c)
+            );
+        }
+    }
+
+    #[test]
+    fn non_ascii_text_in_a_string_is_taken_as_it_stands() {
+        assert_eq!(kinds("\"café 🌲\""), [string("café 🌲"), T::End]);
+    }
+}

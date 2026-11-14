@@ -1,0 +1,2 @@
+path(home, "C:\\plant\\").
+said(guard, "say \"hi\" \\ bye").

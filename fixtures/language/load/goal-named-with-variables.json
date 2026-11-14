@@ -1,0 +1,18 @@
+{
+  "name": "goal-named-with-variables",
+  "description": "An identifier followed by '?-' names the goal; a goal's conditions may hold variables and keep their written order. A single goal may be named.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [],
+    "goals": [
+      {
+        "name": "home",
+        "conditions": [
+          { "functor": "at", "args": [ { "string": "agent" }, { "string": "camp" } ] },
+          { "functor": "log", "args": [ { "variable": "any" } ] }
+        ]
+      }
+    ]
+  }
+}

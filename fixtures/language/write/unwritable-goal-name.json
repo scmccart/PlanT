@@ -1,0 +1,12 @@
+{
+  "name": "unwritable-goal-name",
+  "description": "A goal named 'go home' is a valid document (one goal, named), but the name is not an identifier, so writing fails with unwritableName.",
+  "document": {
+    "facts": [],
+    "operators": [],
+    "goals": [
+      { "name": "go home", "conditions": [ { "functor": "at", "args": [ { "string": "agent" }, { "string": "home" } ] } ] }
+    ]
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableName" }
+}

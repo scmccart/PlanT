@@ -1,0 +1,2 @@
+reading(sensor1, 42, 4.5, true).
+reading(sensor2, 0, 0.5, false).

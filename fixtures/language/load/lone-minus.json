@@ -1,0 +1,9 @@
+{
+  "name": "lone-minus",
+  "description": "A '-' begins a number only when an ASCII digit follows it directly. '- 3' has a space after the '-', so the '-' is an unexpectedCharacter at its own position, not a malformedNumber.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 14 } ]
+  }
+}

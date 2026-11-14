@@ -1,0 +1,19 @@
+{
+  "name": "scientific-double",
+  "description": "planner.md's canonical double rendering: magnitudes in [1e-4, 1e17) are plain decimals (0.0001); others use an uppercase E, an explicit sign, and an exponent of at least two digits (1E+17, 1.5E+20, 1E-05, -2.5E-07). An exponent form already reads back as a double, so nothing is appended.",
+  "document": {
+    "facts": [
+      { "functor": "tiny", "args": [ { "double": -2.5E-7 } ] },
+      { "functor": "huge", "args": [ { "double": 1.5E+20 } ] },
+      { "functor": "big", "args": [ { "double": 1E+17 } ] },
+      { "functor": "small", "args": [ { "double": 1E-5 } ] },
+      { "functor": "edge", "args": [ { "double": 0.0001 } ] }
+    ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": {
+    "kind": "text",
+    "text": "big(1E+17).\nedge(0.0001).\nhuge(1.5E+20).\nsmall(1E-05).\ntiny(-2.5E-07).\n"
+  }
+}

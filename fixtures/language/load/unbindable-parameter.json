@@ -1,0 +1,9 @@
+{
+  "name": "unbindable-parameter",
+  "description": "operator-schemas' delete-only parameter: ?dirt appears only in the delete list, so nothing can bind it (ADR-0005). It is used, so only unbindableParameter is reported, at the operator's name.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [ { "kind": "unbindableParameter", "line": 1, "column": 10 } ]
+  }
+}

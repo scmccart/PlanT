@@ -1,0 +1,10 @@
+{
+  "name": "negative-zero-written",
+  "description": "Zero of either sign is written 0.0. The text loads back as positive zero, which equals the document's negative zero.",
+  "document": {
+    "facts": [ { "functor": "level", "args": [ { "string": "sea" }, { "double": -0.0 } ] } ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": { "kind": "text", "text": "level(sea, 0.0).\n" }
+}

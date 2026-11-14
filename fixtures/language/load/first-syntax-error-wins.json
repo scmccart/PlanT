@@ -1,0 +1,9 @@
+{
+  "name": "first-syntax-error-wins",
+  "description": "The text has a syntax error on line 2 (birch7 where ',' or ')' belongs) and another on line 5 (';'). Only the first is reported. The lexer runs on demand, so the later lexical error, at a smaller column, never preempts the earlier parse error.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 2, "column": 13 } ]
+  }
+}

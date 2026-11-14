@@ -54,20 +54,31 @@
 //                                      PlanStepOptions,
 //                                      PlannerOptionsInit, TermErrorKind,
 //                                      Ok, Err
+//   plant-language (the domain-language change, design decisions 3 to 7)
+//   load, write, Document,             same
+//   DocumentError, NamedGoal,
+//   LoadError, LoadErrors,
+//   WriteError, RESERVED_WORDS
+//   LoadErrorKind, LoadPhase,          string-literal union types        "Tagged unions" idiom:
+//   WriteErrorKind (enums with         (the names are the values)         no enums, so no
+//   name/from_name/ALL)                                                   name/from_name/ALL
+//   Position                           LoadError.line and .column        the position's two
+//                                                                         fields, flattened
+//   (none)                             DocumentErrorKind, ReservedWord   supporting types
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as root from "../src/mod.ts";
 import type { Result } from "../src/unification/result.ts";
 
-const { unification, factStore, planner }: typeof root = root;
+const { unification, factStore, planner, language }: typeof root = root;
 
 function sorted(names: string[]): string[] {
   return [...names].sort();
 }
 
-test("the package root exports exactly the three layer namespaces", () => {
-  assert.deepEqual(sorted(Object.keys(root)), ["factStore", "planner", "unification"]);
+test("the package root exports exactly the four layer namespaces", () => {
+  assert.deepEqual(sorted(Object.keys(root)), ["factStore", "language", "planner", "unification"]);
 });
 
 test("unification exports exactly the design's runtime values", () => {
@@ -131,6 +142,68 @@ test("planner exports exactly the design's runtime values", () => {
   );
 });
 
+test("language exports exactly the design's runtime values", () => {
+  assert.deepEqual(
+    sorted(Object.keys(language)),
+    sorted([
+      "Document",
+      "DocumentError",
+      "LoadError",
+      "LoadErrors",
+      "NamedGoal",
+      "RESERVED_WORDS",
+      "WriteError",
+      "load",
+      "write",
+    ]),
+  );
+});
+
+test("every public language class freezes its instances (and the arrays they hold)", () => {
+  const { Document, NamedGoal, load, write } = language;
+  const document = must(load("ready.\noperator Go needs ready adds done.\n?- done."));
+  const syntax = load("ready");
+  assert.ok(!syntax.ok);
+  const semantic = load("?- a.\n?- b.");
+  assert.ok(!semantic.ok);
+  const goal = planner.Goal.of([]);
+  const documentError = Document.create(
+    factStore.State.empty(),
+    must(planner.SchemaSet.create([])),
+    [NamedGoal.anonymous(goal), NamedGoal.anonymous(goal)],
+  );
+  assert.ok(!documentError.ok);
+  const writeError = write(
+    must(
+      Document.create(factStore.State.empty(), must(planner.SchemaSet.create([])), [
+        must(NamedGoal.named("go home", goal)),
+      ]),
+    ),
+  );
+  assert.ok(!writeError.ok);
+
+  const instances: Array<[string, object]> = [
+    ["Document", document],
+    ["NamedGoal", document.goals[0]],
+    ["DocumentError", documentError.error],
+    ["LoadErrors", syntax.error],
+    ["LoadError", syntax.error.errors[0]],
+    ["LoadErrors (semantic)", semantic.error],
+    ["WriteError", writeError.error],
+  ];
+  for (const [label, instance] of instances) {
+    assert.ok(Object.isFrozen(instance), `${label} instance is not frozen`);
+  }
+  const arrays: Array<[string, ReadonlyArray<unknown>]> = [
+    ["Document.goals", document.goals],
+    ["LoadErrors.errors", semantic.error.errors],
+    ["RESERVED_WORDS", language.RESERVED_WORDS],
+  ];
+  for (const [label, array] of arrays) {
+    assert.ok(Object.isFrozen(array), `${label} is not frozen`);
+  }
+});
+
 function must<T, E>(result: Result<T, E>): T {
   if (!result.ok) throw new Error(`unexpected error: ${String(result.error)}`);
   return result.value;
@@ -140,7 +213,7 @@ test("every public class freezes its instances (and the arrays they hold)", () =
   const { Constant, Fact, GroundFact, Renaming, Variable, unifyTerms } = unification;
   const { Cost, Goal, OperatorSchema, SchemaSet } = planner;
 
-  const x = must(Variable.create("?x"));
+  const x = must(Variable.create("x"));
   const one = must(Constant.string("one"));
   const fact = must(Fact.create("p", [x, one]));
   const groundFact = must(GroundFact.create("p", [one]));

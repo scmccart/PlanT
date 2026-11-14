@@ -1,0 +1,3 @@
+warm ?- hasFirewood.
+home ?- at(agent, camp).
+fed ?- .

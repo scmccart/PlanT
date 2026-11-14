@@ -1,0 +1,22 @@
+{
+  "name": "operator-default-cost",
+  "description": "An operator with no cost section has static cost 1, and the writer omits it. Two parameters are written separated by a comma and one space.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "Walk",
+        "parameters": ["from", "to"],
+        "cost": 1,
+        "needs": [
+          { "functor": "at", "args": [ { "variable": "from" } ] },
+          { "functor": "path", "args": [ { "variable": "from" }, { "variable": "to" } ] }
+        ],
+        "adds": [ { "functor": "at", "args": [ { "variable": "to" } ] } ],
+        "drops": [ { "functor": "at", "args": [ { "variable": "from" } ] } ]
+      }
+    ],
+    "goals": []
+  }
+}

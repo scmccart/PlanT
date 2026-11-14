@@ -29,6 +29,10 @@
          same way, under SharedFixtures so they cannot collide with this project's own Fixtures
          source folder. -->
     <Content Include="..\..\..\fixtures\**\*.json" Link="SharedFixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The language conformance cases (fixtures/language/README.md) also need their .plant
+         sources and canonical texts. Every other file under fixtures/language/ is linked too, so
+         the runner sees, and fails on, a stray file in load/ or write/. -->
+    <Content Include="..\..\..\fixtures\language\**\*" Exclude="..\..\..\fixtures\language\**\*.json" Link="SharedFixtures\language\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

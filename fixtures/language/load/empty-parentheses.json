@@ -1,0 +1,9 @@
+{
+  "name": "empty-parentheses",
+  "description": "A term with no arguments is a bare functor; '()' is emptyArguments, positioned at the ')'.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "emptyArguments", "line": 1, "column": 8 } ]
+  }
+}

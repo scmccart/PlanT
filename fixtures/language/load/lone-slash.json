@@ -1,0 +1,9 @@
+{
+  "name": "lone-slash",
+  "description": "A '/' begins a comment only when a second '/' follows it; the language has no block comments. In '/* a note */' the '/' is an unexpectedCharacter at its own position, after a complete clause.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 9 } ]
+  }
+}

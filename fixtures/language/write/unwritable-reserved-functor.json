@@ -1,0 +1,10 @@
+{
+  "name": "unwritable-reserved-functor",
+  "description": "The functor 'cost' is an identifier but a reserved word, and a functor cannot be quoted, so writing fails with unwritableName.",
+  "document": {
+    "facts": [ { "functor": "cost", "args": [ { "string": "axe" }, { "long": "5" } ] } ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableName" }
+}

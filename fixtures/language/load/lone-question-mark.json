@@ -1,0 +1,9 @@
+{
+  "name": "lone-question-mark",
+  "description": "A '?' is the query token when '-' follows it and a variable when an ASCII letter follows it. '?1' is neither, so the '?' is an unexpectedCharacter at its own position.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 8 } ]
+  }
+}

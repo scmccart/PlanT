@@ -1,0 +1,12 @@
+{
+  "name": "operator-bare",
+  "description": "An operator with no parameter list and no sections: no parameters, cost 1, and no preconditions or effects. It is written on one line with no parentheses.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      { "name": "Wait", "parameters": [], "cost": 1, "needs": [], "adds": [], "drops": [] }
+    ],
+    "goals": []
+  }
+}

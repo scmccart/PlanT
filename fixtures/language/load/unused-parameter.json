@@ -1,0 +1,12 @@
+{
+  "name": "unused-parameter",
+  "description": "?unused appears in no precondition and no effect, so registration reports it as both unusedParameter and unbindableParameter (it is in no precondition and no add effect either). Both are at the operator's name, sorted by kind name.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [
+      { "kind": "unbindableParameter", "line": 1, "column": 10 },
+      { "kind": "unusedParameter", "line": 1, "column": 10 }
+    ]
+  }
+}

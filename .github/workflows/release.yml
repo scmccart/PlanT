@@ -355,7 +355,7 @@ jobs:
           cargo package --workspace --locked
 
           # The workspace version at this commit must be the version being tagged.
-          for crate in plant-unification plant-fact-store plant-planner; do
+          for crate in plant-unification plant-fact-store plant-planner plant-language; do
             if [ ! -f "./target/package/$crate-$VERSION.crate" ]; then
               echo "::error::$crate was not packaged at $VERSION; rust/Cargo.toml at $SHA disagrees with the tag."
               ls -1 ./target/package

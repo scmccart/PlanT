@@ -1,0 +1,19 @@
+{
+  "name": "no-goals",
+  "description": "A text with facts and operators and no goal is valid; the goals group and its separator are omitted when written.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "axeAvailable", "args": [] } ],
+    "operators": [
+      {
+        "name": "GetAxe",
+        "parameters": [],
+        "cost": 2,
+        "needs": [ { "functor": "axeAvailable", "args": [] } ],
+        "adds": [ { "functor": "hasAxe", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  }
+}

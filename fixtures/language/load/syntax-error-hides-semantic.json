@@ -1,0 +1,9 @@
+{
+  "name": "syntax-error-hides-semantic",
+  "description": "Line 1's operator has an unbound effect variable (?stray), a semantic error, and line 9 has a syntax error ('()'). The semantic phase is never reached, so the failure holds only the syntax error.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "emptyArguments", "line": 9, "column": 11 } ]
+  }
+}

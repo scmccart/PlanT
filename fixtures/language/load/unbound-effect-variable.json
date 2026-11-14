@@ -1,0 +1,9 @@
+{
+  "name": "unbound-effect-variable",
+  "description": "?stray and ?other appear in the add list and in no parameter or precondition. Registration reports unboundEffectVariable for each, both positioned at the operator's name, and the loader removes the exact duplicate, leaving one error.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [ { "kind": "unboundEffectVariable", "line": 3, "column": 10 } ]
+  }
+}

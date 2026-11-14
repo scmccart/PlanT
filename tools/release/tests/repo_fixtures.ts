@@ -34,7 +34,7 @@ export async function write(dir: string, path: string, text: string): Promise<vo
   await writeFile(full, text);
 }
 
-/** `rust/Cargo.toml` as the real workspace shapes it: the version and both sibling requirements. */
+/** `rust/Cargo.toml` as the real workspace shapes it: the version and all three sibling requirements. */
 export function rustManifest(version: string): string {
   return `[workspace]
 members = ["crates/plant-planner"]
@@ -46,6 +46,7 @@ edition = "2024"
 [workspace.dependencies]
 plant-unification = { path = "crates/plant-unification", version = "=${version}" }
 plant-fact-store = { path = "crates/plant-fact-store", version = "=${version}" }
+plant-planner = { path = "crates/plant-planner", version = "=${version}" }
 `;
 }
 

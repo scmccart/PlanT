@@ -1,0 +1,13 @@
+{
+  "name": "constant-kinds",
+  "description": "Constants type themselves by shape: a bare identifier is a string, an integer literal a 64-bit integer, a literal with a decimal point a double, and true and false booleans.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "reading", "args": [ { "string": "sensor1" }, { "long": "42" }, { "double": 4.5 }, { "bool": true } ] },
+      { "functor": "reading", "args": [ { "string": "sensor2" }, { "long": "0" }, { "double": 0.5 }, { "bool": false } ] }
+    ],
+    "operators": [],
+    "goals": []
+  }
+}

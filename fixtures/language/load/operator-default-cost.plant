@@ -1,0 +1,4 @@
+operator Walk(?from, ?to)
+    needs at(?from), path(?from, ?to)
+    adds at(?to)
+    drops at(?from).

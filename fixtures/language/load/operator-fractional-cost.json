@@ -1,0 +1,20 @@
+{
+  "name": "operator-fractional-cost",
+  "description": "A decimal cost is a static cost: 2.5, and 0.5 directly followed by the clause's period ('cost 0.5.' is cost 0.5, then the terminator, because no digit follows the second period). Operators keep clause order.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "Rest",
+        "parameters": [],
+        "cost": 2.5,
+        "needs": [],
+        "adds": [ { "functor": "rested", "args": [] } ],
+        "drops": []
+      },
+      { "name": "Nap", "parameters": [], "cost": 0.5, "needs": [], "adds": [], "drops": [] }
+    ],
+    "goals": []
+  }
+}

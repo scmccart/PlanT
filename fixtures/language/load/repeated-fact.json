@@ -1,0 +1,10 @@
+{
+  "name": "repeated-fact",
+  "description": "Repeating a fact is not an error; the initial state is a set and holds it once, so it is written once.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "mature", "args": [ { "string": "oak3" } ] } ],
+    "operators": [],
+    "goals": []
+  }
+}

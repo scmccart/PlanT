@@ -1,0 +1,21 @@
+{
+  "name": "crlf-line-endings",
+  "description": "Every line of the source ends with CR LF. A carriage return is whitespace, so the text loads to the same document as its line-feed form; the writer emits line feeds only.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "axeAvailable", "args": [] } ],
+    "operators": [
+      {
+        "name": "GetAxe",
+        "parameters": [],
+        "cost": 2,
+        "needs": [ { "functor": "axeAvailable", "args": [] } ],
+        "adds": [ { "functor": "hasAxe", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": [
+      { "name": null, "conditions": [ { "functor": "hasAxe", "args": [] } ] }
+    ]
+  }
+}

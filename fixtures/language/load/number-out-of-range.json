@@ -1,0 +1,9 @@
+{
+  "name": "number-out-of-range",
+  "description": "-1E309 converts to negative infinity, so it is numberOutOfRange, positioned at the literal's first code point, its '-'.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "numberOutOfRange", "line": 1, "column": 15 } ]
+  }
+}

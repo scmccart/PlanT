@@ -1,0 +1,13 @@
+{
+  "name": "cost-before-period",
+  "description": "'cost 4.' is cost 4 and the period ends the clause, because the code point after the period is not a digit; the next clause starts directly after it with no whitespace.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      { "name": "Chop", "parameters": [], "cost": 4, "needs": [], "adds": [], "drops": [] },
+      { "name": "Split", "parameters": [], "cost": 3, "needs": [], "adds": [], "drops": [] }
+    ],
+    "goals": []
+  }
+}

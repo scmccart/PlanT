@@ -1,0 +1,4 @@
+operator Clean(?spot, ?dirt)
+    needs at(agent, ?spot)
+    adds clean(?spot)
+    drops dirty(?dirt).

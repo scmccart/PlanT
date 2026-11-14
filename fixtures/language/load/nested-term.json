@@ -1,0 +1,9 @@
+{
+  "name": "nested-term",
+  "description": "Terms are flat. A '(' directly after an argument is nestedTerm, positioned at that inner '('.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "nestedTerm", "line": 1, "column": 18 } ]
+  }
+}

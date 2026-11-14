@@ -1,0 +1,6 @@
+{
+  "name": "empty-document",
+  "description": "A document with no facts, no operators, and no goals writes the empty text: no blank lines and no final line feed.",
+  "document": { "facts": [], "operators": [], "goals": [] },
+  "expect": { "kind": "text", "text": "" }
+}

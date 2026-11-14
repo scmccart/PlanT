@@ -1,0 +1,25 @@
+{
+  "name": "operator-full",
+  "description": "An operator clause with a parameter and all four sections on one line. The writer puts cost on the operator line and each other section on its own line, indented four spaces; an operators-only document has no blank lines.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "ChopLog",
+        "parameters": ["tree"],
+        "cost": 4,
+        "needs": [
+          { "functor": "mature", "args": [ { "variable": "tree" } ] },
+          { "functor": "hasAxe", "args": [] }
+        ],
+        "adds": [
+          { "functor": "log", "args": [ { "variable": "tree" } ] },
+          { "functor": "felled", "args": [ { "variable": "tree" } ] }
+        ],
+        "drops": [ { "functor": "mature", "args": [ { "variable": "tree" } ] } ]
+      }
+    ],
+    "goals": []
+  }
+}

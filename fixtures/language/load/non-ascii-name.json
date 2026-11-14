@@ -1,0 +1,9 @@
+{
+  "name": "non-ascii-name",
+  "description": "Identifiers are ASCII. The functor 'café' (é is the single code point U+00E9) lexes as the identifier 'caf', and the é after it is an unexpectedCharacter at column 4.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 4 } ]
+  }
+}

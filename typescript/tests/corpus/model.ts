@@ -188,6 +188,20 @@ class JsonReader {
   }
 }
 
+/**
+ * Parses JSON text with the strict reader: duplicate properties, trailing text, and malformed
+ * syntax fail with a detail starting `malformed JSON:`; numbers keep their source text. Shared
+ * with the language conformance runner, whose case files follow the same rules.
+ */
+export function parseJson(text: string): Result<Json, string> {
+  try {
+    return ok(new JsonReader(text).document());
+  } catch (e) {
+    if (e instanceof DecodeFailure) return err(e.detail);
+    throw e;
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // DTOs
 // ---------------------------------------------------------------------------------------------

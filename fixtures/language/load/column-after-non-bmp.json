@@ -1,0 +1,9 @@
+{
+  "name": "column-after-non-bmp",
+  "description": "The string holds U+1F332, one code point outside the BMP (two UTF-16 code units, four UTF-8 bytes). Columns count code points, so the ';' after it is at column 16, not 17 or 19.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 16 } ]
+  }
+}

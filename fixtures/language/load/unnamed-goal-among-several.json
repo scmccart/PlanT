@@ -1,0 +1,9 @@
+{
+  "name": "unnamed-goal-among-several",
+  "description": "With two or more goals every goal must be named; the anonymous goal is unnamedGoal at its '?-'.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [ { "kind": "unnamedGoal", "line": 2, "column": 1 } ]
+  }
+}
