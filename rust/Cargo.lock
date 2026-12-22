@@ -536,7 +536,7 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "plant-fact-store"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "plant-unification",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "plant-language"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "libtest-mimic",
  "plant-fact-store",
@@ -557,7 +557,7 @@ dependencies = [
 
 [[package]]
 name = "plant-language-server"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ec4rs",
  "lsp-server",
@@ -572,7 +572,7 @@ dependencies = [
 
 [[package]]
 name = "plant-planner"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "libtest-mimic",
@@ -585,7 +585,7 @@ dependencies = [
 
 [[package]]
 name = "plant-unification"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "proptest",

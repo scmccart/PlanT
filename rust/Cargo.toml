@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
@@ -23,10 +23,10 @@ missing_docs = "warn"
 pedantic = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
-plant-unification = { path = "crates/plant-unification", version = "=0.2.0" }
-plant-fact-store = { path = "crates/plant-fact-store", version = "=0.2.0" }
-plant-planner = { path = "crates/plant-planner", version = "=0.2.0" }
-plant-language = { path = "crates/plant-language", version = "=0.2.0" }
+plant-unification = { path = "crates/plant-unification", version = "=0.3.0" }
+plant-fact-store = { path = "crates/plant-fact-store", version = "=0.3.0" }
+plant-planner = { path = "crates/plant-planner", version = "=0.3.0" }
+plant-language = { path = "crates/plant-language", version = "=0.3.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libtest-mimic = "0.7"

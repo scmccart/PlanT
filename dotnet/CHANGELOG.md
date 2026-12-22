@@ -3,6 +3,20 @@
 Every release of this package, newest first. The release tool writes this file; it is not edited
 by hand.
 
+## 0.3.0 - 2026-12-22
+
+### Breaking Changes
+
+- reject misleading symbols and keep strings on one line ([#28](https://github.com/scmccart/PlanT/pull/28))
+
+### Features
+
+- add the PlanT language, a text format for domains and problems ([#27](https://github.com/scmccart/PlanT/pull/27))
+
+### Fixes
+
+- fork every discharge and let protected conditions join the walk ([#26](https://github.com/scmccart/PlanT/pull/26))
+
 ## 0.2.0 - 2026-10-22
 
 ### Features
