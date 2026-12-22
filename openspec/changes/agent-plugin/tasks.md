@@ -24,7 +24,7 @@ No corpus or conformance cases change: this change adds no planner or language b
 
 ## 4. Integration
 
-- [ ] 4.1 End to end, without any agent client (installing and trying the plugin in Claude Code is left to the maintainer). From a clean clone of the branch, `build` changes nothing and `check` passes, and the generated packages hold the three skills and their references. Confirm that a deliberately broken example in a skill source fails `plugins-validation`'s checker step locally, then revert it. Verify: `openspec validate agent-plugin --strict` and the release-tool gates pass, the Rust, .NET, and TypeScript gates are untouched, and `git status` shows no library change.
+- [x] 4.1 End to end, without any agent client (installing and trying the plugin in Claude Code is left to the maintainer). From a clean clone of the branch, `build` changes nothing and `check` passes, and the generated packages hold the three skills and their references. Confirm that a deliberately broken example in a skill source fails `plugins-validation`'s checker step locally, then revert it. Verify: `openspec validate agent-plugin --strict` and the release-tool gates pass, the Rust, .NET, and TypeScript gates are untouched, and `git status` shows no library change.
 
 ## Workflow follow-up
 
