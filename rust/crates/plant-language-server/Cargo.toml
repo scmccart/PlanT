@@ -17,11 +17,15 @@ workspace = true
 [dependencies]
 plant-language.workspace = true
 plant-planner.workspace = true
+plant-unification.workspace = true
 lsp-server.workspace = true
 lsp-types.workspace = true
 ec4rs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [[bin]]
 name = "plant-language-server"

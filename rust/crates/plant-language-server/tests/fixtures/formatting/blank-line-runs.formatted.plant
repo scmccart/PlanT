@@ -1,0 +1,8 @@
+mature(oak).
+
+axeAvailable.
+hasAxe.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe.

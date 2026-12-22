@@ -1,0 +1,5 @@
+operator ChopLog(?tree) cost 4
+    needs mature(?tree)
+    adds log(?tree)
+    drops mature(?tree) // the tree is gone
+    .

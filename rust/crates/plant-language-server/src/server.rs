@@ -17,26 +17,27 @@ use lsp_types::notification::{
     PublishDiagnostics,
 };
 use lsp_types::request::{
-    Completion, DocumentSymbolRequest, GotoDefinition, HoverRequest, References,
+    Completion, DocumentSymbolRequest, Formatting, GotoDefinition, HoverRequest, References,
     RegisterCapability, Request as _, Shutdown,
 };
 use lsp_types::{
     ClientCapabilities, CompletionItem, CompletionItemKind, CompletionItemLabelDetails,
     CompletionOptions, CompletionParams, CompletionResponse, Diagnostic, DiagnosticSeverity,
     DidChangeTextDocumentParams, DidChangeWatchedFilesRegistrationOptions,
-    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentSymbol, DocumentSymbolParams,
-    DocumentSymbolResponse, FileSystemWatcher, GlobPattern, GotoDefinitionParams,
-    GotoDefinitionResponse, Hover, HoverContents, HoverParams, HoverProviderCapability,
-    InitializeParams, InitializeResult, Location, LogMessageParams, MarkupContent, MarkupKind,
-    MessageType, NumberOrString, OneOf, PositionEncodingKind, PublishDiagnosticsParams,
-    ReferenceParams, Registration, RegistrationParams, ServerCapabilities, ServerInfo,
-    TextDocumentPositionParams, TextDocumentSyncCapability, TextDocumentSyncKind,
-    TextDocumentSyncOptions, TextDocumentSyncSaveOptions, Uri,
+    DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentFormattingParams,
+    DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FileSystemWatcher, GlobPattern,
+    GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams,
+    HoverProviderCapability, InitializeParams, InitializeResult, Location, LogMessageParams,
+    MarkupContent, MarkupKind, MessageType, NumberOrString, OneOf, PositionEncodingKind,
+    PublishDiagnosticsParams, ReferenceParams, Registration, RegistrationParams,
+    ServerCapabilities, ServerInfo, TextDocumentPositionParams, TextDocumentSyncCapability,
+    TextDocumentSyncKind, TextDocumentSyncOptions, TextDocumentSyncSaveOptions, TextEdit, Uri,
 };
 use serde_json::Value;
 
 use crate::analysis::{self, Analysis, CompletionKind, SymbolKind, TextRange};
 use crate::config::{LintConfig, Severity};
+use crate::format;
 use crate::position::{Encoding, LineIndex, ProtocolPosition};
 
 /// The server's name, reported in `serverInfo` and by `--version`.
@@ -165,6 +166,7 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
             trigger_characters: Some(vec!["?".to_owned()]),
             ..CompletionOptions::default()
         }),
+        document_formatting_provider: Some(OneOf::Left(true)),
         ..ServerCapabilities::default()
     }
 }
@@ -277,6 +279,9 @@ impl Server<'_> {
             Completion::METHOD => {
                 params::<CompletionParams>(request.params).map(|p| self.completion(&p))
             }
+            Formatting::METHOD => {
+                params::<DocumentFormattingParams>(request.params).map(|p| self.formatting(&p))
+            }
             method => Err((
                 ErrorCode::MethodNotFound,
                 format!("unsupported request `{method}`"),
@@ -388,6 +393,34 @@ impl Server<'_> {
             }),
             range: Some(self.range(document, hover.range)),
         })
+    }
+
+    /// One edit replacing the whole document; no edits when it is already formatted; `null` when
+    /// it has a syntax error, which the formatter refuses. The formatting options are ignored:
+    /// the layout is canonical.
+    fn formatting(&self, params: &DocumentFormattingParams) -> Value {
+        let Some(document) = self.documents.get(&params.text_document.uri) else {
+            return Value::Null;
+        };
+        let tree = document.analysis.tree();
+        let Some(formatted) = format::format(tree) else {
+            return Value::Null;
+        };
+        if formatted == tree.text() {
+            return to_json(&Vec::<TextEdit>::new());
+        }
+        // The end-of-text token sits at the very end of the text.
+        let end = tree
+            .tokens()
+            .last()
+            .map_or(plant_language::Position::new(1, 1), |token| {
+                token.span().end()
+            });
+        // The range starts at protocol position 0:0 rather than at the language's 1:1, which
+        // sits after a leading byte order mark: the formatted text keeps the mark itself.
+        let end = self.range(document, TextRange { start: end, end }).end;
+        let range = lsp_types::Range::new(lsp_types::Position::new(0, 0), end);
+        to_json(&vec![TextEdit::new(range, formatted)])
     }
 
     fn completion(&self, params: &CompletionParams) -> Value {

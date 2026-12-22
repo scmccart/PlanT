@@ -31,14 +31,14 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 - [x] 2.1 Check `lsp-server`, `lsp-types`, and `ec4rs` on crates.io: current version, MSRV, licence (MIT or Apache-2.0), and that each builds on the pinned 1.99.1 toolchain. Record the chosen versions in `design.md` decisions 3 and 7, or switch to the fallback each decision names. Verify: a scratch `cargo build` with the three dependencies succeeds on the pinned toolchain.
 - [x] 2.2 Add `rust/crates/plant-language-server` (binary, `publish = false`, workspace version) to the workspace. Add `plant-language` to `[workspace.dependencies]` with an exact version. Implement `--version` and the `initialize`/`shutdown`/`exit` loop: it advertises no features yet, negotiates the position encoding, and reports `serverInfo`. Verify these integration tests pass, driving the server through an in-memory connection: `initialize_reports_server_info_and_utf32_when_offered`, `falls_back_to_utf16`, `shutdown_then_exit_exits_zero`. Also verify the CLI test `version_flag_prints_workspace_version`.
-- [ ] 2.3 Extend the layering test:
+- [x] 2.3 Extend the layering test:
   - no library crate's manifest names `plant-language-server`;
   - no library crate has a runtime dependency outside the PlanT crates;
   - `plant-language`'s existing "only the three lower crates" check still holds.
 
   Verify: the tests pass, and fail when a dependency is temporarily added to `plant-planner` (checked by hand, then reverted).
 - [x] 2.4 Add `--exclude plant-language-server` to `cargo package` in `.github/workflows/rust-validation.yml`. Add a `windows-latest` job that runs `cargo build -p plant-language-server --locked`. Verify: the workflow's YAML parses, and `cargo package --workspace --exclude plant-language-server --locked` succeeds locally.
-- [ ] 2.5 In `tools/release/src/core/declarations.ts`, add `plant-language-server` to `RUST_CRATES` and `plant-language` to `RUST_SIBLINGS`. Extend the declaration tests so a release bump rewrites the new lockfile entry and the new exact requirement. Verify: `npm run test` and `npm run lint` pass in `tools/release/`.
+- [x] 2.5 In `tools/release/src/core/declarations.ts`, add `plant-language-server` to `RUST_CRATES` and `plant-language` to `RUST_SIBLINGS`. Extend the declaration tests so a release bump rewrites the new lockfile entry and the new exact requirement. Verify: `npm run test` and `npm run lint` pass in `tools/release/`.
 
 ## 3. Positions and diagnostics
 
@@ -84,7 +84,7 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 7. Formatting
 
-- [ ] 7.1 Implement the formatter: clause-local canonical layout, the constant spellings the writer uses, the comment-placement and blank-line rules in design decision 6, canonical section order, and refusal on a syntax error. Verify the fixture pairs `formatting/*.plant` → `formatting/*.formatted.plant`:
+- [x] 7.1 Implement the formatter: clause-local canonical layout, the constant spellings the writer uses, the comment-placement and blank-line rules in design decision 6, canonical section order, and refusal on a syntax error. Verify the fixture pairs `formatting/*.plant` → `formatting/*.formatted.plant`:
   - `leading-comment`
   - `comment-between-sections`
   - `trailing-comment-after-fact`
@@ -94,9 +94,9 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
   - `blank-line-runs`
 
   Also verify `formatting/syntax-error.plant`, which returns no edits.
-- [ ] 7.2 Serve `textDocument/formatting` as one whole-document edit. Verify integration test `formatting_returns_single_full_edit`, and `formatting_refused_on_syntax_error`.
-- [ ] 7.3 Add the meaning and stability tests over every `fixtures/language/` load case without a syntax error: the formatted text loads to the same document or the same semantic errors, and formatting it again changes nothing. Verify: the tests pass.
-- [ ] 7.4 Add a fixed-point test: the expected text of every `fixtures/language/` write case formats to itself. Add proptest properties over generated documents: meaning is preserved, formatting is idempotent, and `write` output is a fixed point. Verify: the tests pass at the workspace's default proptest case count.
+- [x] 7.2 Serve `textDocument/formatting` as one whole-document edit. Verify integration test `formatting_returns_single_full_edit`, and `formatting_refused_on_syntax_error`.
+- [x] 7.3 Add the meaning and stability tests over every `fixtures/language/` load case without a syntax error: the formatted text loads to the same document or the same semantic errors, and formatting it again changes nothing. Verify: the tests pass.
+- [x] 7.4 Add a fixed-point test: the expected text of every `fixtures/language/` write case formats to itself. Add proptest properties over generated documents: meaning is preserved, formatting is idempotent, and `write` output is a fixed point. Verify: the tests pass at the workspace's default proptest case count.
 
 ## 8. Distribution
 
@@ -107,7 +107,7 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
   - an unsupported architecture.
 
   Run them from a new step in `rust-validation.yml`. `shellcheck` must be clean on `install.sh`.
-- [ ] 8.2 Add the `build-language-server` matrix job to `.github/workflows/release.yml` for the three targets, and make `release-rust` depend on it. `release-rust` downloads the binaries, writes `SHA256SUMS`, attaches the binaries, checksums, and both scripts on the create and re-upload paths, and excludes the server from `cargo package`. Verify:
+- [x] 8.2 Add the `build-language-server` matrix job to `.github/workflows/release.yml` for the three targets, and make `release-rust` depend on it. `release-rust` downloads the binaries, writes `SHA256SUMS`, attaches the binaries, checksums, and both scripts on the create and re-upload paths, and excludes the server from `cargo package`. Verify:
   - the workflow's YAML parses;
   - the release tool's `release-tool-validation.yml` "Rehearse the release path" job still passes;
   - a dry run of the asset-assembly shell, against locally built Linux binaries, produces the expected file list and a `SHA256SUMS` that `sha256sum -c` accepts.
@@ -120,7 +120,7 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 10. Integration
 
-- [ ] 10.1 End-to-end check: build the release binary locally, install it with `install.sh` against a fake release directory, start it from a scripted LSP client session (initialize, didOpen of `navigation/woodcutter.plant`, then diagnostics, symbols, definition, hover, completion, formatting, shutdown), and assert every response. Verify: the scripted session passes. The full Rust gates, `npm run test` in `tools/release/`, and `openspec validate language-server --strict` all pass.
+- [x] 10.1 End-to-end check: build the release binary locally, install it with `install.sh` against a fake release directory, start it from a scripted LSP client session (initialize, didOpen of `navigation/woodcutter.plant`, then diagnostics, symbols, definition, hover, completion, formatting, shutdown), and assert every response. Verify: the scripted session passes. The full Rust gates, `npm run test` in `tools/release/`, and `openspec validate language-server --strict` all pass.
 
 ## Workflow follow-up
 

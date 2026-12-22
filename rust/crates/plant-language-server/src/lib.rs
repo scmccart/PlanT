@@ -17,6 +17,7 @@
 //!
 //! - [`analysis`] — pure: diagnostics, lints, the outline, navigation, hover, and completion,
 //!   each a function of one document's text (and its lint configuration).
+//! - [`format`](mod@format) — pure: the formatter, clause-local canonical layout that keeps comments.
 //! - [`config`] — pure: `.editorconfig` property values in, a [`config::LintConfig`] out.
 //! - [`position`] — pure: the language's code-point positions to and from the protocol's
 //!   negotiated UTF-16 or UTF-32 positions.
@@ -25,5 +26,6 @@
 
 pub mod analysis;
 pub mod config;
+pub mod format;
 pub mod position;
 pub mod server;

@@ -364,9 +364,7 @@ impl Analysis {
                     ),
                 ));
             }
-            if let Some(&usual) = majority.get(key.0)
-                && usual != key.1
-            {
+            if let Some(&usual) = majority.get(key.0).filter(|&&usual| usual != key.1) {
                 findings.push((
                     Lint::ArityMismatch,
                     occurrence,
@@ -510,9 +508,12 @@ impl Analysis {
             {
                 return Some((Target::Variable(index, variable.name()), span.into()));
             }
-            if let Clause::Operator(operator) = clause
-                && let Some(name) = operator.name()
-                && TextRange::from(name.span()).contains(at)
+            let operator_name = match clause {
+                Clause::Operator(operator) => operator.name(),
+                _ => None,
+            };
+            if let Some(name) =
+                operator_name.filter(|name| TextRange::from(name.span()).contains(at))
             {
                 return Some((Target::Operator(index), name.span().into()));
             }
@@ -580,6 +581,9 @@ impl Analysis {
     }
 
     // ----- hover -----
+    //
+    // Names cannot hold a backtick, but a quoted string argument can, so source text goes
+    // through `code_span`.
 
     /// Hover content for the symbol at `at`, as Markdown: an operator's signature, cost, and
     /// sections; a predicate's name, arity, and supplier, reader, and dropper counts; a
@@ -636,7 +640,7 @@ impl Analysis {
                 .iter()
                 .filter(|section| section_role(section.body()) == Some(wanted))
                 .flat_map(plant_language::syntax::Section::terms)
-                .map(|term| format!("`{}`", self.source(term.span())))
+                .map(|term| code_span(self.source(term.span())))
                 .collect();
             if !terms.is_empty() {
                 let _ = writeln!(sections, "- {word} {}", terms.join(", "));
@@ -717,19 +721,17 @@ impl Analysis {
             }
         }
         // A word that ends at the cursor is still being typed: its context is the token before.
-        if typed.is_none()
-            && let Some(index) = previous
-            && tokens[index].span().end() == at
-            && is_word(&tokens[index])
-        {
+        let word_at_cursor =
+            previous.filter(|&index| tokens[index].span().end() == at && is_word(&tokens[index]));
+        if let (None, Some(index)) = (typed, word_at_cursor) {
             typed = Some(index);
             previous = index.checked_sub(1);
         }
 
-        if let Some(index) = typed
-            && tokens[index].text().starts_with('?')
-            && !matches!(tokens[index].kind(), TokenKind::Query)
-        {
+        if let Some(index) = typed.filter(|&index| {
+            tokens[index].text().starts_with('?')
+                && !matches!(tokens[index].kind(), TokenKind::Query)
+        }) {
             return self.variable_completions(index);
         }
 
@@ -888,6 +890,24 @@ fn format_cost(cost: Cost) -> String {
     cost.value().to_string()
 }
 
+/// A Markdown code span holding `text` verbatim: the fence is one backtick longer than the
+/// longest run inside, and padded with spaces when `text` starts or ends with a backtick.
+fn code_span(text: &str) -> String {
+    let mut longest = 0;
+    let mut run = 0;
+    for c in text.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let fence = "`".repeat(longest + 1);
+    let pad = if text.starts_with('`') || text.ends_with('`') {
+        " "
+    } else {
+        ""
+    };
+    format!("{fence}{pad}{text}{pad}{fence}")
+}
+
 fn plural<'a>(count: usize, one: &'a str, many: &'a str) -> &'a str {
     if count == 1 { one } else { many }
 }
@@ -959,4 +979,17 @@ fn majority_arities(occurrences: &[Occurrence]) -> HashMap<&str, usize> {
                 .map(|(arity, _)| (name, arity))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::code_span;
+
+    #[test]
+    fn code_span_fences_past_the_longest_backtick_run() {
+        assert_eq!(code_span("felled(oak)"), "`felled(oak)`");
+        assert_eq!(code_span(r#"say("a`b")"#), r#"``say("a`b")``"#);
+        assert_eq!(code_span(r#"say("``")"#), r#"```say("``")```"#);
+        assert_eq!(code_span("`x"), "`` `x ``");
+    }
 }

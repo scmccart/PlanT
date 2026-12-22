@@ -564,6 +564,8 @@ dependencies = [
  "lsp-types",
  "plant-language",
  "plant-planner",
+ "plant-unification",
+ "proptest",
  "serde",
  "serde_json",
 ]

@@ -1,0 +1,11 @@
+mature(oak).
+// Operators.
+operator ChopLog( ?tree )
+needs mature(?tree)
+        // The log is the point.
+  adds log(?tree).
+
+
+
+// Goals.
+?-log(oak).

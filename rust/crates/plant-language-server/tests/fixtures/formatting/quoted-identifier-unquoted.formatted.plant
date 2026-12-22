@@ -1,0 +1,4 @@
+at(guard, camp).
+at(guard, "Old Tom").
+level(sea, 4.5).
+note("true").

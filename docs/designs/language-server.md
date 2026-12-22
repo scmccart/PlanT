@@ -29,8 +29,8 @@ reads or depends on another file.
 ### Place in the crate graph
 
 `plant-language-server` is a binary crate above `plant-language`, marked `publish = false`. It
-depends on `plant-language` (the syntax tree and the loader), on `plant-planner` (the
-loaded values), on `lsp-server` and `lsp-types` (the
+depends on `plant-language` (the syntax tree and the loader), on `plant-planner` and
+`plant-unification` (the loaded values), on `lsp-server` and `lsp-types` (the
 protocol), and on `ec4rs` (the `.editorconfig` resolver). It has no parser of its own.
 
 Nothing depends on the server. It is the only crate in the workspace with third-party runtime
@@ -315,7 +315,10 @@ the meaning is the same. A comment attached to a section moves with it.
   column 1 between clauses, four spaces inside an operator.
 - A comment that follows a token on the same line stays at the end of that output line, after one
   space. The next token then starts a new line: at the section indentation for a section keyword,
-  or at eight spaces for a list continuation.
+  or at eight spaces for a list continuation. A period pushed onto a new line this way is
+  indented four spaces.
+- `cost 1` is dropped, as the writer drops it, unless a comment is attached to it.
+- A leading byte order mark is kept.
 - Blank lines between clauses are kept, and a run of them collapses to one. Leading and trailing
   blank lines are removed.
 - The output uses line feeds only and ends with exactly one.
