@@ -29,7 +29,7 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 2. Server crate, protocol loop, and layering
 
-- [ ] 2.1 Check `lsp-server`, `lsp-types`, and `ec4rs` on crates.io: current version, MSRV, licence (MIT or Apache-2.0), and that each builds on the pinned 1.99.1 toolchain. Record the chosen versions in `design.md` decisions 3 and 7, or switch to the fallback each decision names. Verify: a scratch `cargo build` with the three dependencies succeeds on the pinned toolchain.
+- [x] 2.1 Check `lsp-server`, `lsp-types`, and `ec4rs` on crates.io: current version, MSRV, licence (MIT or Apache-2.0), and that each builds on the pinned 1.99.1 toolchain. Record the chosen versions in `design.md` decisions 3 and 7, or switch to the fallback each decision names. Verify: a scratch `cargo build` with the three dependencies succeeds on the pinned toolchain.
 - [ ] 2.2 Add `rust/crates/plant-language-server` (binary, `publish = false`, workspace version) to the workspace. Add `plant-language` to `[workspace.dependencies]` with an exact version. Implement `--version` and the `initialize`/`shutdown`/`exit` loop: it advertises no features yet, negotiates the position encoding, and reports `serverInfo`. Verify these integration tests pass, driving the server through an in-memory connection: `initialize_reports_server_info_and_utf32_when_offered`, `falls_back_to_utf16`, `shutdown_then_exit_exits_zero`. Also verify the CLI test `version_flag_prints_workspace_version`.
 - [ ] 2.3 Extend the layering test:
   - no library crate's manifest names `plant-language-server`;
@@ -100,7 +100,7 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 8. Distribution
 
-- [ ] 8.1 Write `rust/install/install.sh` and `rust/install/install.ps1` as specified in design decision 9: target mapping, version selection, the newest `rust-v*` lookup, SHA-256 verification, a user install directory, and the `PLANT_LSP_BASE_URL` override. Add `rust/install/tests/`, which serves a fake release directory over `file://` or a local HTTP server. Verify, for both scripts (PowerShell under `pwsh` on Linux):
+- [x] 8.1 Write `rust/install/install.sh` and `rust/install/install.ps1` as specified in design decision 9: target mapping, version selection, the newest `rust-v*` lookup, SHA-256 verification, a user install directory, and the `PLANT_LSP_BASE_URL` override. Add `rust/install/tests/`, which serves a fake release directory over `file://` or a local HTTP server. Verify, for both scripts (PowerShell under `pwsh` on Linux):
   - a happy-path install;
   - a pinned version;
   - a checksum mismatch, which installs nothing and exits non-zero;

@@ -11,7 +11,7 @@ use plant_planner::{ActionCost, Cost, OperatorSchema};
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 use crate::document::{Document, NamedGoal};
-use crate::lexer::RESERVED_WORDS;
+use crate::syntax::lexer::RESERVED_WORDS;
 
 /// The kind of a write failure: what the document holds that the language cannot express.
 ///

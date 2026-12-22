@@ -287,13 +287,120 @@ jobs:
             --api-key "$NUGET_API_KEY" \
             --skip-duplicate
 
-  # Same fixed order: notes -> gates -> package -> tag + GitHub Release. Rust has no registry
-  # publish (ADR-0007 keeps crates.io out of scope); `cargo package` is both the packaging step and
-  # the smoke check, since it compiles each crate from its packaged form against its packaged
-  # siblings.
+  # Rust runs in three stages: gates -> language-server binaries (one job per target) -> notes,
+  # package, tag + GitHub Release. A binary is never built before the gates pass, and nothing is
+  # tagged unless every target built. Rust has no registry publish (ADR-0007 keeps crates.io out
+  # of scope); `cargo package` is both the packaging step and the smoke check, since it compiles
+  # each library crate from its packaged form against its packaged siblings. The language server
+  # ships as binaries instead (ADR-0012) and is excluded from packaging.
+  rust-gates:
+    name: Rust gates
+    needs: detect
+    if: needs.detect.outputs.rust-version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      # The release commit, for the reason given in release-dotnet.
+      - name: Checkout the release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.detect.outputs.rust-sha }}
+
+      # The exact toolchain and components rust/rust-toolchain.toml pins.
+      - name: Install Rust toolchain
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
+
+      - name: Build workspace
+        working-directory: rust
+        run: cargo build --workspace --locked
+
+      - name: Run tests
+        working-directory: rust
+        run: cargo test --workspace --locked
+
+      - name: Run clippy
+        working-directory: rust
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Check formatting
+        working-directory: rust
+        run: cargo fmt --all --check
+
+  # One static (musl) Linux binary per architecture and one Windows binary, each named for its
+  # target so the install scripts can build the download URL from the version and the target.
+  build-language-server:
+    name: Build language server (${{ matrix.target }})
+    needs: [detect, rust-gates]
+    if: needs.detect.outputs.rust-version != ''
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+            exe: ''
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            exe: ''
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            exe: '.exe'
+
+    steps:
+      - name: Checkout the release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.detect.outputs.rust-sha }}
+
+      - name: Install musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Install Rust toolchain and target
+        working-directory: rust
+        shell: bash
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add "${{ matrix.target }}"
+
+      - name: Build the language server
+        working-directory: rust
+        shell: bash
+        run: cargo build --release --locked -p plant-language-server --target "${{ matrix.target }}"
+
+      - name: Check the binary's version
+        working-directory: rust
+        shell: bash
+        env:
+          VERSION: ${{ needs.detect.outputs.rust-version }}
+        run: |
+          set -euo pipefail
+          binary="target/${{ matrix.target }}/release/plant-language-server${{ matrix.exe }}"
+          reported=$("$binary" --version)
+          echo "$reported"
+          if [ "$reported" != "plant-language-server $VERSION" ]; then
+            echo "::error::the binary reports '$reported', expected 'plant-language-server $VERSION'."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$binary" "$RUNNER_TEMP/out/plant-language-server-${{ matrix.target }}${{ matrix.exe }}"
+
+      - name: Upload the binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: language-server-${{ matrix.target }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+
   release-rust:
     name: Release Rust
-    needs: detect
+    needs: [detect, rust-gates, build-language-server]
     if: needs.detect.outputs.rust-version != ''
     runs-on: ubuntu-latest
     permissions:
@@ -332,27 +439,23 @@ jobs:
           fi
           printf '%s\n' "$notes" > "$RUNNER_TEMP/notes.md"
 
-      - name: Build workspace
-        working-directory: rust
-        run: cargo build --workspace --locked
+      - name: Download the language-server binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: language-server-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/assets
 
-      - name: Run tests
-        working-directory: rust
-        run: cargo test --workspace --locked
-
-      - name: Run clippy
-        working-directory: rust
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Check formatting
-        working-directory: rust
-        run: cargo fmt --all --check
+      # SHA256SUMS covers the binaries the install scripts verify; the scripts ride along so a
+      # release always carries the installer that matches its asset names.
+      - name: Assemble the language-server assets
+        run: rust/install/assemble-assets.sh "$RUNNER_TEMP/assets" rust/install
 
       - name: Package the crates
         working-directory: rust
         run: |
           set -euo pipefail
-          cargo package --workspace --locked
+          cargo package --workspace --exclude plant-language-server --locked
 
           # The workspace version at this commit must be the version being tagged.
           for crate in plant-unification plant-fact-store plant-planner plant-language; do
@@ -372,14 +475,15 @@ jobs:
             --target "$SHA" \
             --title "PlanT for Rust $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            ./target/package/*.crate
+            ./target/package/*.crate \
+            "$RUNNER_TEMP"/assets/*
 
       - name: Re-upload the release assets
         if: github.event_name == 'workflow_dispatch'
         working-directory: rust
         run: |
           set -euo pipefail
-          gh release upload "$TAG" ./target/package/*.crate --clobber
+          gh release upload "$TAG" ./target/package/*.crate "$RUNNER_TEMP"/assets/* --clobber
 
   # Same fixed order: notes -> gates -> package -> smoke -> tag + GitHub Release -> npm publish.
   release-typescript:

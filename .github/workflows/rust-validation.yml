@@ -56,5 +56,12 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all --check
 
+      # shellcheck and pwsh come preinstalled on ubuntu-latest; the tests
+      # serve a fake release from a local HTTP server, never the internet.
+      - name: Test install scripts
+        run: |
+          shellcheck install/install.sh install/tests/run.sh
+          install/tests/run.sh
+
       - name: Package crates
         run: cargo package --workspace --locked

@@ -37,6 +37,12 @@
 //!   [`NamedGoal`]. Construction enforces the goal-naming rule ([`DocumentError`]), so a host can
 //!   build a document from values and write it.
 //!
+//! - [`syntax`] — any text in, a lossless [`syntax::SyntaxTree`] out: every clause in source
+//!   order with spans on every node, comments and whitespace kept, and per-clause error recovery.
+//!   [`load`] is built on it. It is a **Rust-only tooling API, outside the shared language
+//!   contract** (ADR-0012): other ports need not provide it, and `docs/designs/language.md` does
+//!   not describe it.
+//!
 //! Both [`load`] and [`write`](fn@write) are pure: no IO, and no panic on any input. Expected failures are
 //! values.
 //!
@@ -67,15 +73,14 @@
 
 mod document;
 mod error;
-mod lexer;
 mod load;
-mod parser;
+pub mod syntax;
 mod writer;
 
 pub use document::{Document, DocumentError, NamedGoal};
 pub use error::{LoadError, LoadErrorKind, LoadErrors, LoadPhase, Position};
-pub use lexer::RESERVED_WORDS;
 pub use load::load;
+pub use syntax::lexer::RESERVED_WORDS;
 pub use writer::{WriteError, WriteErrorKind, write};
 
 #[cfg(test)]
@@ -96,5 +101,7 @@ mod send_sync_tests {
         assert_send_sync::<Position>();
         assert_send_sync::<WriteError>();
         assert_send_sync::<WriteErrorKind>();
+        assert_send_sync::<syntax::SyntaxTree>();
+        assert_send_sync::<syntax::Token>();
     }
 }

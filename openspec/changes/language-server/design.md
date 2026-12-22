@@ -81,7 +81,7 @@ Agreement between the server and the loader is by construction: both read the sa
 This is the synchronous stdio transport rust-analyzer uses, a crossbeam-channel message loop with no async runtime, together with the protocol's type definitions. Documents are file-scoped and small, so analysis runs on the message thread, and a document is re-analyzed in full on every change. Text sync is full-document.
 
 - *Alternative: `tower-lsp` or its community fork.* Rejected. It needs an async runtime (`tokio`) and `async-trait` handlers, which add weight and indirection and buy nothing for single-file analysis.
-- The exact versions, their MSRV, and their licences (MIT or Apache-2.0) are confirmed on crates.io when the crate is added (task 2.1). If the current `lsp-server` cannot build on the pinned 1.99.1 toolchain, the fallback is a hand-written JSON-RPC framing over `serde_json`, which the workspace already depends on. The protocol layer is small enough for that.
+- Confirmed on crates.io (task 2.1, 2026-12-21): `lsp-server` 0.10.0 (MIT OR Apache-2.0) and `lsp-types` 0.97.0 (MIT). A scratch build with both on the pinned 1.99.1 toolchain succeeds. If the current `lsp-server` cannot build on the pinned 1.99.1 toolchain, the fallback is a hand-written JSON-RPC framing over `serde_json`, which the workspace already depends on. The protocol layer is small enough for that.
 
 ### 4. Positions use UTF-32 when the client offers it
 
@@ -129,7 +129,7 @@ Since the writer emits clauses in this same layout and separates groups and oper
 
 The keys are `plant_diagnostic.<ID>.severity` and `plant_diagnostic.<ID>.excluded_predicates`. The `plant_diagnostic` prefix, the `<ID>`, and the `severity` values mirror .NET's `dotnet_diagnostic.<ID>.severity`, so the style is familiar. The `.NET` value `silent` is not offered, because LSP has no matching severity. `suggestion` maps to LSP Information.
 
-Resolution follows the EditorConfig specification: nearest file wins, `root = true` stops the search, and sections are glob-matched against the document path. Only `file:` URIs resolve. Other schemes, such as untitled buffers, get the defaults. The resolver is the `ec4rs` crate, an EditorConfig core implementation, subject to the same crates.io check as decision 3. If it doesn't hold up, the fallback is an in-crate resolver tested against the EditorConfig core test suite's glob cases.
+Resolution follows the EditorConfig specification: nearest file wins, `root = true` stops the search, and sections are glob-matched against the document path. Only `file:` URIs resolve. Other schemes, such as untitled buffers, get the defaults. The resolver is the `ec4rs` crate, an EditorConfig core implementation. Confirmed in task 2.1: `ec4rs` 1.2.0 (Apache-2.0, MSRV 1.56), its newest stable release (2.0 is still a release candidate), builds on the pinned toolchain. EditorConfig keys are case-insensitive and `ec4rs` lowercases them, so the server looks up `plant_diagnostic.plant001.severity`, and an author may write the ID in either case. If it doesn't hold up, the fallback is an in-crate resolver tested against the EditorConfig core test suite's glob cases.
 
 Configuration is cached per document. When the client supports dynamic registration, the server registers a watcher for `**/.editorconfig`, and a change event re-resolves every open document and republishes its diagnostics. Otherwise the server re-resolves on `didOpen` and on `didSave` of any document. A malformed value is ignored and logged through `window/logMessage`.
 
