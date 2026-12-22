@@ -31,11 +31,13 @@ No corpus cases: this change touches no planner behavior. The behavior it pins i
 
 ## 3. Integration on a hosted runner
 
-- [ ] 3.1 Push the branch and dispatch the workflow on it (`gh workflow run dotnet-benchmarks.yml --ref ci/benchmark-same-runner-comparison`). Verify the run succeeds:
+- [x] 3.1 Push the branch and dispatch the workflow on it (`gh workflow run dotnet-benchmarks.yml --ref ci/benchmark-same-runner-comparison`). Verify the run succeeds:
   - Both trees build and run.
   - The step summary shows both SHAs and one processor name.
   - It reports no regressions, since both sides hold the same planner code.
   - The uploaded artifact holds both result folders.
+
+  *(Result: run 50956162622 landed on an Intel Xeon Platinum 8573C, the processor behind all three false alarms. It reported no regressions out of 25 benchmarks. Same-runner time ratios were 0.82–1.04×. Allocation matched to the byte everywhere except the game scenario, +0.9%, and the two `SubstitutionEqualityBenchmarks` chain-2000 cases, 1.20× and 0.83×. Their allocation figures vary even with identical code, which predates this change and is left for a follow-up.)*
 
 ## Workflow follow-up
 
