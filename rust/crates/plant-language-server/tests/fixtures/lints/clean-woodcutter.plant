@@ -1,0 +1,16 @@
+// A clean domain: every read predicate is supplied, every added one is read,
+// every dropped one is supplied, each name has one arity, and every fact is read.
+mature(oak).
+axeAvailable.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe
+    drops axeAvailable.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree)
+    drops mature(?tree).
+
+warm ?- log(oak).

@@ -1,0 +1,6 @@
+mature(oak).
+operator 3.
+hasAxe.
+
+operator ChopLog(?tree)
+    needs mature(?

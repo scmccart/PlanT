@@ -1,0 +1,4 @@
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), // must be grown
+          hasAxe
+    adds log(?tree).

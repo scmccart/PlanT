@@ -5,6 +5,7 @@ members = [
     "crates/plant-fact-store",
     "crates/plant-planner",
     "crates/plant-language",
+    "crates/plant-language-server",
 ]
 
 [workspace.package]
@@ -25,8 +26,13 @@ pedantic = { level = "warn", priority = -1 }
 plant-unification = { path = "crates/plant-unification", version = "=0.2.0" }
 plant-fact-store = { path = "crates/plant-fact-store", version = "=0.2.0" }
 plant-planner = { path = "crates/plant-planner", version = "=0.2.0" }
+plant-language = { path = "crates/plant-language", version = "=0.2.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libtest-mimic = "0.7"
 proptest = "1"
 criterion = "0.5"
+# The language server's only: no library crate may depend on these (`tests/layering.rs`).
+lsp-server = "0.10.0"
+lsp-types = "0.97.0"
+ec4rs = "1.2.0"

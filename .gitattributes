@@ -1,2 +1,4 @@
 # Language conformance sources are byte-exact: error positions depend on their line endings.
 fixtures/language/**/*.plant -text
+# Rust syntax and language-server fixtures pin spans and positions the same way.
+rust/crates/**/tests/**/*.plant -text

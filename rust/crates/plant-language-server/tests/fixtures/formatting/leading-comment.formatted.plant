@@ -1,0 +1,3 @@
+// The woodcutter domain.
+// Facts first.
+mature(oak).

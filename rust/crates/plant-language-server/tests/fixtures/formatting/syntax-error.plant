@@ -1,0 +1,4 @@
+// Still has its comment.
+mature(oak).
+operator ChopLog(?tree
+    needs mature(?tree).

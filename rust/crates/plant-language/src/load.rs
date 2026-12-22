@@ -7,12 +7,14 @@ use plant_planner::{SchemaSet, SchemaValidationErrorKind};
 
 use crate::document::{Document, DocumentError, NamedGoal, goal_naming_violations};
 use crate::error::{LoadError, LoadErrorKind, LoadErrors};
-use crate::parser::{GoalClause, OperatorClause, ParsedText, parse};
+use crate::syntax::lower::{LoweredGoal, LoweredOperator, ParsedText, lower};
+use crate::syntax::parse;
 
 /// Loads `text` into a [`Document`]: a pure computation with no IO that never panics.
 ///
-/// Loading runs in two phases (`docs/designs/language.md`, "Loading"). The syntax phase lexes and
-/// parses the whole text and stops at the first error. Only if it succeeds does the semantic
+/// Loading runs in two phases (`docs/designs/language.md`, "Loading"). The syntax phase parses the
+/// whole text into a [`SyntaxTree`](crate::syntax::SyntaxTree) and, if any clause records an
+/// error, reports only the first one. Only if there is none does the semantic
 /// phase run: it checks the goal-naming rule and registers each operator schema, collecting every
 /// error. If neither phase finds an error, the facts become the document's initial state, the
 /// schemas are registered together into its schema set, and the goals keep their written order.
@@ -37,7 +39,7 @@ use crate::parser::{GoalClause, OperatorClause, ParsedText, parse};
 /// assert_eq!((errors.errors()[0].line(), errors.errors()[0].column()), (1, 8));
 /// ```
 pub fn load(text: &str) -> Result<Document, LoadErrors> {
-    let parsed = parse(text).map_err(LoadErrors::syntax)?;
+    let parsed = lower(parse(text)).map_err(LoadErrors::syntax)?;
     semantic_phase(parsed)
 }
 
@@ -99,7 +101,7 @@ fn semantic_phase(parsed: ParsedText) -> Result<Document, LoadErrors> {
 
 /// `unnamedGoal` at each anonymous goal's `?-` and `duplicateGoalName` at each repeated name,
 /// when the text has two or more goals.
-fn goal_naming_errors(goals: &[GoalClause]) -> Vec<LoadError> {
+fn goal_naming_errors(goals: &[LoweredGoal]) -> Vec<LoadError> {
     let positions: Vec<_> = goals.iter().map(|goal| goal.position).collect();
     goal_naming_violations(goals.iter().map(|goal| goal.name.as_deref()))
         .iter()
@@ -129,7 +131,7 @@ fn goal_naming_error(violation: &DocumentError, positions: &[crate::Position]) -
 
 /// Registers `operator`'s schema **alone**, so each per-schema error it reports belongs to this
 /// clause unambiguously, and positions every error at the clause's name.
-fn registration_errors(operator: &OperatorClause, errors: &mut Vec<LoadError>) {
+fn registration_errors(operator: &LoweredOperator, errors: &mut Vec<LoadError>) {
     if let Err(failures) = SchemaSet::create([operator.schema.clone()]) {
         errors.extend(failures.iter().map(|failure| {
             LoadError::new(
@@ -144,7 +146,7 @@ fn registration_errors(operator: &OperatorClause, errors: &mut Vec<LoadError>) {
 /// One `duplicateSchemaSignature` at the name of each operator clause after the first with the
 /// same name and parameter count. Computed here, not by registration, so each error has one
 /// clause to point at.
-fn duplicate_signature_errors(operators: &[OperatorClause], errors: &mut Vec<LoadError>) {
+fn duplicate_signature_errors(operators: &[LoweredOperator], errors: &mut Vec<LoadError>) {
     let mut seen = HashSet::new();
     for operator in operators {
         let name = operator.schema.name();

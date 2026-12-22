@@ -88,8 +88,9 @@ The public surface is small:
 ## Crates
 
 The layering is the same in every port: the unification engine has no dependencies, the fact store
-depends only on it, the planner depends on both, and the language depends on all three. Nothing
-depends on the language (`crates/plant-language/tests/layering.rs` checks this).
+depends only on it, the planner depends on both, and the language depends on all three. No
+library depends on the language; only the language server does, and nothing depends on the
+server (`crates/plant-language/tests/layering.rs` checks this).
 
 | Crate | Depends on |
 |-------|-----------|
@@ -97,9 +98,11 @@ depends on the language (`crates/plant-language/tests/layering.rs` checks this).
 | `plant-fact-store` — Prolog-style fact store and immutable fact-set states | `plant-unification` |
 | `plant-planner` — the regressive A\* planner | both |
 | `plant-language` — load and write the PlanT language | all three |
+| `plant-language-server` — the PlanT language server, a binary ([guide](../docs/guide/language-server.md)) | the language, the planner, the unification engine, and the LSP and EditorConfig crates |
 
-All four share one version (`[workspace.package] version` in `Cargo.toml`) and are always
-released together at that version.
+All five share one version (`[workspace.package] version` in `Cargo.toml`) and are always
+released together at that version. The language server is not packaged as a crate
+(`publish = false`); it ships as binaries.
 
 ## Install
 
@@ -128,6 +131,14 @@ Every Rust release also attaches `plant-unification-X.Y.Z.crate`, `plant-fact-st
 `plant-planner-X.Y.Z.crate`, and `plant-language-X.Y.Z.crate` to its GitHub Release, built and verified by
 `cargo package --workspace --locked`. Download them from the release page if you need the packaged
 form — for a vendoring step or an internal registry of your own.
+
+### The language server
+
+Every Rust release also attaches the `plant-language-server` binaries (Linux x86_64 and aarch64,
+statically linked with musl, and Windows x86_64), a `SHA256SUMS` file over them, and the
+`install.sh` and `install.ps1` scripts. See the
+[language server guide](../docs/guide/language-server.md) to install one and wire it into an
+editor.
 
 ## Versioning
 

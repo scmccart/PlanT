@@ -1,0 +1,13 @@
+axeAvailable.
+mature(oak).
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe
+    drops axeAvailable.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree).
+
+warm ?- log(oak).

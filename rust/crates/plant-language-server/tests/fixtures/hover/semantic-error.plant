@@ -1,0 +1,13 @@
+mature(oak).
+hasAxe.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree)
+    drops mature(?tree).
+
+// `?x` is in no precondition and no effect: unusedParameter.
+operator Rest(?x)
+    adds rested.
+
+?- log(oak).

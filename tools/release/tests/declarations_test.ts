@@ -89,7 +89,7 @@ test("setDotnetVersion changes only the VersionPrefix token", async () => {
   ok(after.includes("no project under src/ may declare its own Version"));
 });
 
-test("setRustVersion changes the workspace version and all three sibling requirements only", async () => {
+test("setRustVersion changes the workspace version and all four sibling requirements only", async () => {
   const before = await readRepositoryText(LANGUAGE_INFO.rust.declarationFile);
   const current = value(readRustVersion(before), "readRustVersion");
   const target = bumpMinor(current);
@@ -101,6 +101,7 @@ test("setRustVersion changes the workspace version and all three sibling require
     lineIndex(before, /^plant-unification = /),
     lineIndex(before, /^plant-fact-store = /),
     lineIndex(before, /^plant-planner = /),
+    lineIndex(before, /^plant-language = /),
   ].sort((left, right) => left - right);
   deepStrictEqual(changedLines(before, after), expected);
 
@@ -124,6 +125,12 @@ test("setRustVersion changes the workspace version and all three sibling require
     ),
     "the plant-planner requirement should be exact at the new version",
   );
+  ok(
+    lines.includes(
+      `plant-language = { path = "crates/plant-language", version = "=${format(target)}" }`,
+    ),
+    "the plant-language requirement should be exact at the new version",
+  );
 
   // Neighbouring keys that also end in `version`, and every third-party requirement, are untouched.
   for (const untouched of [
@@ -140,7 +147,7 @@ test("setRustVersion changes the workspace version and all three sibling require
   deepStrictEqual(value(readRustVersion(after), "readRustVersion"), target);
 });
 
-test("setRustLockVersion changes only the four workspace crates' version lines", async () => {
+test("setRustLockVersion changes only the five workspace crates' version lines", async () => {
   const before = await readRepositoryText(RUST_LOCK_FILE);
   const current = value(readRustVersion(await readRepositoryText("rust/Cargo.toml")), "read");
   const target = bumpMinor(current);
@@ -148,7 +155,13 @@ test("setRustLockVersion changes only the four workspace crates' version lines",
   const after = value(setRustLockVersion(before, target), "setRustLockVersion");
 
   const lines = before.split("\n");
-  const expected = ["plant-fact-store", "plant-language", "plant-planner", "plant-unification"]
+  const expected = [
+    "plant-fact-store",
+    "plant-language",
+    "plant-language-server",
+    "plant-planner",
+    "plant-unification",
+  ]
     .map((crate) => lines.indexOf(`name = "${crate}"`) + 1)
     .sort((left, right) => left - right);
   ok(
@@ -278,6 +291,42 @@ const missingCases: readonly MissingCase[] = [
       text.replace(`name = "plant-language"\n`, `name = "plant-language-x"\n`),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
     set: (text: string) => setRustLockVersion(text, bumped),
+  },
+  {
+    label: "plant-language-server absent from the lockfile",
+    path: RUST_LOCK_FILE,
+    damage: (text: string) =>
+      text.replace(`name = "plant-language-server"\n`, `name = "plant-language-server-x"\n`),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
+    set: (text: string) => setRustLockVersion(text, bumped),
+  },
+  {
+    // `plant-language-server` starts with `plant-language`; its entry must not stand in for it.
+    label: "plant-language's lockfile entry removed, leaving plant-language-server's",
+    path: RUST_LOCK_FILE,
+    damage: (text: string) =>
+      text.replace(/\[\[package\]\]\nname = "plant-language"\n[\s\S]*?\n\n/, ""),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
+    set: (text: string) => setRustLockVersion(text, bumped),
+  },
+  {
+    label: "the plant-language requirement absent altogether",
+    path: RUST_FILE,
+    damage: (text: string) => text.replace(/\nplant-language = [^\n]*/, ""),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    set: (text: string) => setRustVersion(text, bumped),
+  },
+  {
+    // A `plant-language-server` requirement must not stand in for the missing `plant-language` one.
+    label: "the plant-language requirement replaced by a plant-language-server one",
+    path: RUST_FILE,
+    damage: (text: string) =>
+      text.replace(
+        /\nplant-language = [^\n]*/,
+        '\nplant-language-server = { path = "crates/plant-language-server", version = "=0.0.1" }',
+      ),
+    expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
+    set: (text: string) => setRustVersion(text, bumped),
   },
   {
     label: "the plant-planner requirement absent altogether",

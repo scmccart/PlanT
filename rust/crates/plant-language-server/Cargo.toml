@@ -1,0 +1,32 @@
+[package]
+name = "plant-language-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A language server for PlanT language (.plant) files: diagnostics, lints, navigation, hover, and completion."
+# Shipped as release binaries, never to a registry (ADR-0012).
+publish = false
+
+[lints]
+workspace = true
+
+# The only crate with third-party runtime dependencies: the protocol library and the
+# `.editorconfig` resolver. No library crate may depend on this one.
+[dependencies]
+plant-language.workspace = true
+plant-planner.workspace = true
+plant-unification.workspace = true
+lsp-server.workspace = true
+lsp-types.workspace = true
+ec4rs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[[bin]]
+name = "plant-language-server"
+path = "src/main.rs"

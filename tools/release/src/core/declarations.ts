@@ -7,7 +7,7 @@
  *
  * Rust and TypeScript have mirrors (see the design's "Version declarations — one per language"):
  * Rust's `[workspace.dependencies]` carries an exact `=X.Y.Z` requirement on each packaged sibling
- * and `Cargo.lock` records the four workspace crates' versions; TypeScript's
+ * and `Cargo.lock` records the five workspace crates' versions; TypeScript's
  * `package-lock.json` records the package's version at the root and on its root entry.
  */
 
@@ -30,10 +30,16 @@ const RUST_CRATES: readonly string[] = [
   "plant-fact-store",
   "plant-planner",
   "plant-language",
+  "plant-language-server",
 ];
 
 /** The siblings other crates depend on, which therefore need an exact version requirement. */
-const RUST_SIBLINGS: readonly string[] = ["plant-unification", "plant-fact-store", "plant-planner"];
+const RUST_SIBLINGS: readonly string[] = [
+  "plant-unification",
+  "plant-fact-store",
+  "plant-planner",
+  "plant-language",
+];
 
 /** One token to overwrite: the span it occupies and the text to put there. */
 interface Edit {
@@ -168,7 +174,7 @@ function lockPattern(crate: string): RegExp {
   );
 }
 
-/** Rewrites the four workspace crates' versions in `rust/Cargo.lock`, as cargo itself would. */
+/** Rewrites the five workspace crates' versions in `rust/Cargo.lock`, as cargo itself would. */
 export function setRustLockVersion(text: string, version: Version): Result<string> {
   const edits = RUST_CRATES.map((crate) => {
     const match = lockPattern(crate).exec(text);

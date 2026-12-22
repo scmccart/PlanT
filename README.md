@@ -201,6 +201,11 @@ Start to finish, from installing the package to a full simulate/validate executi
 - [`docs/designs/language.md`](docs/designs/language.md) and
   [ADR-0011](docs/adr/0011-plant-language-is-a-shared-contract.md) — the PlanT language: its
   grammar, error kinds, and canonical layout, and the decision to hold it as a shared contract.
+- [`docs/guide/language-server.md`](docs/guide/language-server.md) — the PlanT language server:
+  installing it, setting up your editor, and configuring its lints. Its design is
+  [`docs/designs/language-server.md`](docs/designs/language-server.md), and
+  [ADR-0012](docs/adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md) records why
+  it is a Rust-only tool shipped as binaries.
 - [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
   versions on a shared MAJOR.MINOR.
 - [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover

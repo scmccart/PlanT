@@ -461,6 +461,13 @@ The clause shape leaves room to grow without changing the meaning of any existin
 - **Widening identifiers beyond ASCII** would be backward compatible, since every file valid today
   stays valid with the same meaning.
 
+Editor tooling sits outside this contract. The Rust implementation's language server, with its
+lints, `.editorconfig` keys, recovering parser, and formatter, is specified in
+[language-server.md](language-server.md)
+([ADR-0012](../adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md)). It reads
+the language as this document defines it and never extends it. Its recovery after a syntax error
+is for editors only: loading still stops at the first error.
+
 Out of scope for the language as it stands: host cost functions and named cost hooks (an operator
 with a computed cost is built in host code), predicate declarations, include directives and
 multi-file documents, and planner options or expected outcomes in a file (the scenario corpus
