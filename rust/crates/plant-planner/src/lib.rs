@@ -24,6 +24,8 @@
 //! - [`planner`] — [`planner::plan`], the regressive A* search itself, plus its outcome types
 //!   ([`planner::PlanningSuccess`], [`planner::PlanningFailure`], [`planner::PlanningDiagnostics`],
 //!   [`planner::PlanningFailureKind`]).
+//! - [`search_event`] — [`search_event::SearchObserver`], which watches a call's search, and the
+//!   [`search_event::SearchEvent`]s it receives.
 
 pub mod cost;
 pub mod goal;
@@ -33,6 +35,7 @@ pub mod plan;
 pub mod planner;
 pub mod schema;
 pub mod schema_set;
+pub mod search_event;
 
 pub use cost::{Cost, CostError};
 pub use goal::Goal;
@@ -46,6 +49,7 @@ pub use schema::{ActionCost, OperatorSchema, SchemaShapeError};
 pub use schema_set::{
     SchemaSet, SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors,
 };
+pub use search_event::{RejectionReason, SearchCandidate, SearchEvent, SearchMove, SearchObserver};
 
 #[cfg(test)]
 mod send_sync_tests {
@@ -85,5 +89,10 @@ mod send_sync_tests {
         assert_send_sync::<PlanningDiagnostics>();
         assert_send_sync::<PlanningFailureKind>();
         assert_send_sync::<UngroundedStep>();
+        assert_send_sync::<SearchObserver>();
+        assert_send_sync::<SearchEvent>();
+        assert_send_sync::<SearchMove>();
+        assert_send_sync::<SearchCandidate>();
+        assert_send_sync::<RejectionReason>();
     }
 }

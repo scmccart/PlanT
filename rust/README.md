@@ -46,6 +46,31 @@ match plan(&state, &schemas, &goal, &options) {
 The default iteration cap (20,000 nodes) counts nodes, not time, so a domain whose expansions are
 slow can run far longer than the cap suggests; set a timeout as above.
 
+### Watching the search
+
+Give the options an observer to see what the search does as it runs. `SearchEvent` is
+`#[non_exhaustive]`, so a match on it needs a wildcard arm.
+
+```rust
+use std::sync::Arc;
+
+use plant_planner::{PlannerOptions, SearchEvent};
+
+let options = PlannerOptions::default().with_observer(Some(Arc::new(|event: &SearchEvent| {
+    match event {
+        SearchEvent::ConditionSelected { node, condition } => {
+            println!("node {node}: working on {condition}");
+        }
+        SearchEvent::CandidateRejected { node, reason, .. } => {
+            println!("node {node}: rejected a candidate, {reason:?}");
+        }
+        _ => {}
+    }
+})));
+```
+
+See [Watching a search](../docs/guide/concepts.md#watching-a-search) for the events and the rules.
+
 ### The PlanT language
 
 `plant-language` loads the same domain from text and writes a document back as canonical text.

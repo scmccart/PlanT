@@ -17,8 +17,9 @@ namespace PlanT.Planning;
 /// binding that only matches one argument (design "What the spike measured", "Multi-argument
 /// clobber"). Recorded only after <c>StandardizeApart</c>, from an instance's already-fresh
 /// variables and node-scope conditions (rule 5) — no further renaming step exists or is needed.
-/// Never shown to a host: not rendered, not part of <see cref="PlanningDiagnostics"/> or any other
-/// diagnostic.
+/// A pending nogood is never shown to a host: not rendered, not part of
+/// <see cref="PlanningDiagnostics"/> or any other diagnostic. Once violated, its two facts are the
+/// same fact, and a search observer is told that one fact (ADR-0014).
 /// </remarks>
 /// <param name="Deleted">The regressed instance's delete-list fact.</param>
 /// <param name="Needed">The still-needed condition (from <c>kept ∪ protected</c>) it was probed against.</param>

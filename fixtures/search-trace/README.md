@@ -1,0 +1,101 @@
+# Search-trace fixtures
+
+Each JSON file here holds the events a [search observer](../../docs/designs/planner.md#search-observation)
+must receive for one planning problem. Every implementation's test suite runs all of them, so the
+ports cannot describe the same search differently.
+
+These are not corpus scenarios. A scenario states an outcome and can be read without knowing the
+search. A trace states how the search got there.
+
+## Running a case
+
+1. Load the scenario named by `scenario` from [`corpus/`](../../corpus/FORMAT.md). Names are unique
+   across the corpus.
+2. Apply `options` over the scenario's own options, when present.
+3. Plan with an observer, using the **canonical order, ascending** as the candidate ordering
+   (`corpus/FORMAT.md`, "Optional node-count pin"). Without it the order of stored facts is
+   unspecified, and in Rust it varies between runs.
+4. Encode each event as below, and compare the list with `events` exactly.
+
+A mismatch must name the case and the first event that differs.
+
+## File shape
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `scenario` | string | yes | The corpus scenario to plan. |
+| `description` | string | yes | What the case pins. |
+| `options` | object | no | Overrides, with the field names of `corpus/FORMAT.md`. |
+| `events` | object[] | yes | The expected events, in order. |
+
+The file's name is free, and unknown fields are rejected.
+
+## Event encoding
+
+An event's first key names its kind, and its value is the node.
+
+| Kind | Encoding |
+|---|---|
+| node created (root) | `{ "created": 0, "open": [...], "g": 0, "h": 1, "planLength": 0 }` |
+| node created by a resolve | `{ "created": n, "parent": p, "condition": c, "fact": f, "open": [...], "g", "h", "planLength" }` |
+| node created by a regress | `{ "created": n, "parent": p, "condition": c, "operator": o, "supplied": [...], "open": [...], "g", "h", "planLength" }` |
+| node expanded | `{ "expanded": n }` |
+| condition selected | `{ "selected": n, "condition": c }` |
+| fact rejected | `{ "rejected": n, "condition": c, "fact": f, "reason": r, "collision": x }` |
+| operator rejected | `{ "rejected": n, "condition": c, "operator": o, "reason": r, "collision": x }` |
+| solution accepted | `{ "accepted": n }` |
+| solution skipped | `{ "skipped": n, "operator": o, "symbol": s }` |
+
+- `reason` is `deletesNeeded`, `violatesConstraint`, or `planLengthLimit`. `collision` is the
+  reason's fact, and is absent for `planLengthLimit`.
+- Facts are written in display form: `mature(?tree)`, `hasAxe`.
+- In a created event, `operator` is the name with its arguments, `ChopLog(?tree)`, or the bare name
+  when it has none. In a rejected or skipped event it is the bare name.
+- `symbol` is the ungrounded symbol as the planner reports it, and is not renumbered.
+- Numbers compare by value.
+
+## Variable numbering
+
+Renamed variables carry process-wide numbers that differ between runs, so they are renumbered.
+Read the events in order and, within an event, its fields in the order shown above, and arguments
+left to right. For each variable name, the first distinct variable met is written `?name`, the next
+`?name'1`, then `?name'2`, and so on. A variable keeps its form for the whole trace.
+
+## The cases
+
+| Case | Pins |
+|---|---|
+| `firewood-basic` | `created` by resolve and regress, `accepted` |
+| `woodcutter-step-reuse` | `supplied` with an open condition |
+| `protected-condition-readded-with-binding` | `supplied` with a protected condition |
+| `selection-commitment-boundary` | operator `rejected`, `deletesNeeded` |
+| `nogood-violated-by-regress-binding` | operator `rejected`, `violatesConstraint` |
+| `clobber-multi-argument` | fact `rejected`, `violatesConstraint` |
+| `length-cap-exhaustion` | operator `rejected`, `planLengthLimit` |
+| `deletes-needed-before-length-limit` | `deletesNeeded` is reported ahead of the length limit; uses `options` |
+| `constraint-before-length-limit` | `violatesConstraint` is reported ahead of the length limit; uses `options` |
+| `unground-solution-keeps-searching` | `skipped`, then `accepted` |
+| `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |
+| `unsolvable-goal` | `selected` with nothing after it |
+
+## Worked example
+
+The goal `[marked(a), ready]` of `selection-commitment-boundary`. `Mark(?x)` adds `marked(?x)` and
+deletes `ready`, which the goal needs.
+
+```json
+[
+  { "created": 0, "open": ["marked(a)", "ready"], "g": 0, "h": 2, "planLength": 0 },
+  { "expanded": 0 },
+  { "selected": 0, "condition": "marked(a)" },
+  { "rejected": 0, "condition": "marked(a)", "operator": "Mark", "reason": "deletesNeeded", "collision": "ready" }
+]
+```
+
+The list ends there: the only node has been expanded and has no children, so the search is
+exhausted.
+
+## Changing a case
+
+A trace changes only when the search does. Work out the new events from `planner.md` and check them
+by hand. Copying a port's output unread would only record what that port does.

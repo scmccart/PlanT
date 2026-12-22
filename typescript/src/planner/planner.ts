@@ -12,6 +12,12 @@ import { PlannerOptions } from "./options.ts";
 import { Plan, PlanStep } from "./plan.ts";
 import type { ActionCost, OperatorSchema } from "./schema.ts";
 import type { SchemaSet } from "./schema_set.ts";
+import type {
+  RejectionReason,
+  SearchCandidate,
+  SearchMove,
+  SearchObserver,
+} from "./search_event.ts";
 
 /**
  * How a bounded planning call ended without producing a plan. Closed by design (ADR-0002,
@@ -231,7 +237,8 @@ function evaluateCost(cost: ActionCost, theta: Substitution, initial: State): Co
 
 /**
  * Assigns the next sequence number and pushes the node; a node that is never pushed (pruned or
- * violated) must therefore be rejected before this call.
+ * violated) must therefore be rejected before this call. `origin` says where the node came from,
+ * for the observer; it is absent for the root and when nothing observes the search.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
@@ -240,6 +247,7 @@ export function pushNode(
   options: PlannerOptions,
   initial: State,
   parts: Omit<SearchNode, "f" | "sequence">,
+  origin?: { readonly parent: number; readonly move: SearchMove },
 ): void {
   const sequence = search.sequence++;
   const h = options.heuristic(parts.open, parts.theta, initial);
@@ -251,6 +259,41 @@ export function pushNode(
     search.bestPlanLength = planLength(parts.plan);
   }
   search.heap.push({ ...parts, f, sequence });
+  options.observer?.(
+    Object.freeze({
+      kind: "nodeCreated",
+      node: sequence,
+      parent: origin?.parent,
+      move: origin?.move,
+      open: applyAll(parts.open, parts.theta),
+      g: parts.g,
+      h,
+      planLength: planLength(parts.plan),
+    }),
+  );
+}
+
+// Event values are built only when an observer is present; every caller tests for one first.
+function applyAll(facts: ReadonlyArray<Fact>, theta: Substitution): ReadonlyArray<Fact> {
+  return Object.freeze(facts.map((fact) => theta.applyFact(fact)));
+}
+
+function reportRejection(
+  observer: SearchObserver,
+  node: SearchNode,
+  condition: Fact,
+  candidate: SearchCandidate,
+  reason: RejectionReason,
+): void {
+  observer(
+    Object.freeze({
+      kind: "candidateRejected",
+      node: node.sequence,
+      condition: node.theta.applyFact(condition),
+      candidate: Object.freeze(candidate),
+      reason: Object.freeze(reason),
+    }),
+  );
 }
 
 // Milliseconds since `start` on the call's clock, saturating at zero like Rust's
@@ -344,10 +387,12 @@ export function plan(
 
     const node = search.heap.pop();
     search.nodesExpanded++;
+    options.observer?.(Object.freeze({ kind: "nodeExpanded", node: node.sequence }));
 
     if (node.open.length === 0) {
       const solution = extractSolution(node, goal, initial);
       if (solution.ok) {
+        options.observer?.(Object.freeze({ kind: "solutionAccepted", node: node.sequence }));
         return new PlanningSuccess(
           solution.value,
           new PlanningDiagnostics(
@@ -362,6 +407,13 @@ export function plan(
       // ADR-0005: an unground solution is skipped like a pruned branch; only the first is kept
       // (lowest f, then insertion order).
       firstUngrounded ??= { step: solution.error, planLength: planLength(node.plan) };
+      options.observer?.(
+        Object.freeze({
+          kind: "solutionSkipped",
+          node: node.sequence,
+          ungrounded: solution.error,
+        }),
+      );
       continue;
     }
 
@@ -383,6 +435,13 @@ export function expandNode(
   for (const index of selectConditions(node.open, tables, options.branchOverTiedConditions)) {
     const condition = node.open[index];
     const openWithout = node.open.filter((_, i) => i !== index);
+    options.observer?.(
+      Object.freeze({
+        kind: "conditionSelected",
+        node: node.sequence,
+        condition: node.theta.applyFact(condition),
+      }),
+    );
     resolveMove(node, condition, openWithout, initial, options, search);
     regressMove(node, condition, openWithout, initial, schemas, options, search);
   }
@@ -398,21 +457,50 @@ export function resolveMove(
   options: PlannerOptions,
   search: Search,
 ): void {
+  const { observer } = options;
   for (const match of initial.matches(condition, node.theta, options.candidateOrdering)) {
     // Rule 2: a resolve records no nogood of its own, so only the parent's are walked under the
     // new substitution. A violated child is rejected before `pushNode` so it consumes no
     // sequence number.
+    const onViolated =
+      observer === undefined
+        ? undefined
+        : (fact: Fact): void =>
+            reportRejection(
+              observer,
+              node,
+              condition,
+              { kind: "fact", fact: match.fact },
+              { kind: "violatesConstraint", fact },
+            );
     const pending =
-      node.nogoods.length === 0 ? node.nogoods : checkNogoods(node.nogoods, match.bindings);
+      node.nogoods.length === 0
+        ? node.nogoods
+        : checkNogoods(node.nogoods, match.bindings, onViolated);
     if (pending === undefined) continue;
-    pushNode(search, options, initial, {
-      open: openWithout,
-      protected: [...node.protected, condition],
-      theta: match.bindings,
-      plan: node.plan,
-      g: node.g,
-      nogoods: pending,
-    });
+    pushNode(
+      search,
+      options,
+      initial,
+      {
+        open: openWithout,
+        protected: [...node.protected, condition],
+        theta: match.bindings,
+        plan: node.plan,
+        g: node.g,
+        nogoods: pending,
+      },
+      observer === undefined
+        ? undefined
+        : {
+            parent: node.sequence,
+            move: Object.freeze({
+              kind: "resolved",
+              condition: node.theta.applyFact(condition),
+              fact: match.fact,
+            }),
+          },
+    );
   }
 }
 
@@ -443,7 +531,23 @@ export function regressMove(
     ...canonicalIndices(protectedConditions, openLength),
   ];
 
+  const { observer } = options;
   for (const schema of schemas.schemas) {
+    const reject =
+      observer === undefined
+        ? undefined
+        : (reason: RejectionReason): void =>
+            reportRejection(
+              observer,
+              node,
+              condition,
+              { kind: "operator", operatorName: schema.name },
+              reason,
+            );
+    const onPruned = reject && ((fact: Fact): void => reject({ kind: "deletesNeeded", fact }));
+    const onViolated =
+      reject && ((fact: Fact): void => reject({ kind: "violatesConstraint", fact }));
+
     // Standardize apart once per (node, schema); every add effect below shares the copy.
     const standardized = schema.standardizeApart();
 
@@ -469,7 +573,13 @@ export function regressMove(
         // Rule 1 (the clobber probe): each delete effect against `kept ∪ keptProtected` under
         // the post-discharge θ″. An identical pair prunes the branch; a merely unifiable one is
         // recorded as a nogood instead, so the branch survives under a constraint (ADR-0009).
-        const recorded = probeClobbers(standardized.deleteList, kept, keptProtected, branch.theta);
+        const recorded = probeClobbers(
+          standardized.deleteList,
+          kept,
+          keptProtected,
+          branch.theta,
+          onPruned,
+        );
         if (recorded === undefined) continue;
 
         // Rule 2 (the check): the parent's nogoods, then the new ones, under θ″ and before the
@@ -478,7 +588,7 @@ export function regressMove(
         const pending =
           node.nogoods.length === 0 && recorded.length === 0
             ? recorded
-            : checkNogoods([...node.nogoods, ...recorded], branch.theta);
+            : checkNogoods([...node.nogoods, ...recorded], branch.theta, onViolated);
         if (pending === undefined) continue;
 
         // maxPlanLength prunes the branch rather than aborting the call: a plan of exactly the cap
@@ -489,17 +599,42 @@ export function regressMove(
           planLength(node.plan) + 1 > options.maxPlanLength
         ) {
           search.planLengthBoundPruned = true;
+          reject?.({ kind: "planLengthLimit" });
           continue;
         }
 
-        pushNode(search, options, initial, {
-          open: [...kept, ...standardized.preconditions],
-          protected: keptProtected,
-          theta: branch.theta,
-          plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
-          g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
-          nogoods: pending,
-        });
+        pushNode(
+          search,
+          options,
+          initial,
+          {
+            open: [...kept, ...standardized.preconditions],
+            protected: keptProtected,
+            theta: branch.theta,
+            plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
+            g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
+            nogoods: pending,
+          },
+          observer === undefined
+            ? undefined
+            : {
+                parent: node.sequence,
+                move: Object.freeze({
+                  kind: "regressed",
+                  condition: node.theta.applyFact(condition),
+                  operatorName: schema.name,
+                  operatorArguments: Object.freeze(
+                    standardized.parameters.map((parameter) => branch.theta.apply(parameter)),
+                  ),
+                  supplied: applyAll(
+                    branch.discharged.map((i) =>
+                      i < openLength ? openWithout[i] : protectedConditions[i - openLength],
+                    ),
+                    branch.theta,
+                  ),
+                }),
+              },
+        );
       }
     }
   }
@@ -538,19 +673,24 @@ export function probeClobber(deleted: Fact, needed: Fact, theta: Substitution): 
 
 // Rule 1 (recording): each delete effect against every condition the plan still depends on,
 // `kept` then `protected`, in delete-list order; that order is the push order and so load-bearing
-// for `nodesExpanded`. Any `prune` outcome prunes the whole branch (`undefined`).
+// for `nodesExpanded`. Any `prune` outcome prunes the whole branch (`undefined`), and `onPruned`
+// receives the fact both sides denote.
 function probeClobbers(
   deletes: ReadonlyArray<Fact>,
   kept: ReadonlyArray<Fact>,
   protectedConditions: ReadonlyArray<Fact>,
   theta: Substitution,
+  onPruned?: (fact: Fact) => void,
 ): Nogood[] | undefined {
   const nogoods: Nogood[] = [];
   for (const deleted of deletes) {
     for (const group of [kept, protectedConditions]) {
       for (const needed of group) {
         const probe = probeClobber(deleted, needed, theta);
-        if (probe.kind === "prune") return undefined;
+        if (probe.kind === "prune") {
+          onPruned?.(theta.applyFact(needed));
+          return undefined;
+        }
         if (probe.kind === "constrain") nogoods.push(probe.nogood);
       }
     }
@@ -563,16 +703,24 @@ function probeClobbers(
  * the child unpushable, reported as `undefined`; a settled (no longer unifiable) one is dropped
  * for good; the rest stay pending in walk order. The pending list keeps at most one nogood per
  * equivalence class, where two are equivalent under θ when their deleted facts walk to identical
- * terms and their needed facts do; the first in walk order wins.
+ * terms and their needed facts do; the first in walk order wins. `onViolated` receives the fact
+ * both sides of the first violated nogood denote.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
-export function checkNogoods(nogoods: Iterable<Nogood>, theta: Substitution): Nogood[] | undefined {
+export function checkNogoods(
+  nogoods: Iterable<Nogood>,
+  theta: Substitution,
+  onViolated?: (fact: Fact) => void,
+): Nogood[] | undefined {
   const pending: Nogood[] = [];
   const seen = new Set<string>();
   for (const nogood of nogoods) {
     const probe = probeClobber(nogood.deleted, nogood.needed, theta);
-    if (probe.kind === "prune") return undefined;
+    if (probe.kind === "prune") {
+      onViolated?.(theta.applyFact(nogood.needed));
+      return undefined;
+    }
     if (probe.kind === "noClobber") continue;
     const walked = JSON.stringify([
       factKeyOf(theta.applyFact(nogood.deleted)),

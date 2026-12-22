@@ -1,0 +1,16 @@
+{
+  "scenario": "length-cap-exhaustion",
+  "description": "An operator is rejected by the plan-length limit.",
+  "events": [
+    {"created":0,"open":["hasFirewood"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"hasFirewood"},
+    {"created":1,"parent":0,"condition":"hasFirewood","operator":"MakeFirewood(?log)","supplied":[],"open":["log(?log)"],"g":1,"h":1,"planLength":1},
+    {"expanded":1},
+    {"selected":1,"condition":"log(?log)"},
+    {"created":2,"parent":1,"condition":"log(?log)","operator":"ChopLog(?tree)","supplied":[],"open":["mature(?tree)","hasAxe"],"g":5,"h":1,"planLength":2},
+    {"expanded":2},
+    {"selected":2,"condition":"hasAxe"},
+    {"rejected":2,"condition":"hasAxe","operator":"GetAxe","reason":"planLengthLimit"}
+  ]
+}

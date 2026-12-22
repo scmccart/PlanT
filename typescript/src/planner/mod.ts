@@ -23,5 +23,12 @@ export {
   UngroundedStep,
 } from "./planner.ts";
 export type { PlanningFailureKind, PlanningOutcome } from "./planner.ts";
+export type {
+  RejectionReason,
+  SearchCandidate,
+  SearchEvent,
+  SearchMove,
+  SearchObserver,
+} from "./search_event.ts";
 export { Plan, PlanStep, SimulationFailure, SimulationTrace } from "./plan.ts";
 export type { PlanStepOptions, PlanValidity } from "./plan.ts";

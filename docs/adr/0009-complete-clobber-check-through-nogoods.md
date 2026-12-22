@@ -64,6 +64,11 @@ Storing the constraint as two separate disequalities (`?x ≠ a` and `?y ≠ b`)
 to a user, and never part of `PlanningDiagnostics` — Epic 13's cross-language rendering parity is
 therefore untouched by this decision, and no canonical form or ordering for nogoods is needed.
 
+*Amended 2026-12-22 by [ADR-0014](0014-search-observer-reports-the-real-search.md).* A search
+observer is told the one fact behind a rejection. That fact is not a nogood: a rejection happens
+only when the deleted and the needed fact have become the same fact. Nogoods pending on a live
+branch are still never shown.
+
 **3. Recording rule (the clobber probe).** For each delete effect `d` of a regressed instance and
 each needed condition `n` in `(open − selected − discharged) ∪ protected`, under the post-discharge
 substitution θ″:

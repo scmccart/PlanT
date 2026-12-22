@@ -1,0 +1,21 @@
+{
+  "scenario": "unground-solution-keeps-searching",
+  "description": "A solution node is skipped as unground, and a later one is accepted.",
+  "events": [
+    {"created":0,"open":["visited(?s)"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"visited(?s)"},
+    {"created":1,"parent":0,"condition":"visited(?s)","operator":"Explore(?to)","supplied":[],"open":["hasMap"],"g":1,"h":0,"planLength":1},
+    {"created":2,"parent":0,"condition":"visited(?s)","operator":"VisitKnown(?x)","supplied":[],"open":["known(?x)"],"g":5,"h":0,"planLength":1},
+    {"expanded":1},
+    {"selected":1,"condition":"hasMap"},
+    {"created":3,"parent":1,"condition":"hasMap","fact":"hasMap","open":[],"g":1,"h":0,"planLength":1},
+    {"expanded":3},
+    {"skipped":3,"operator":"Explore","symbol":"?to"},
+    {"expanded":2},
+    {"selected":2,"condition":"known(?x)"},
+    {"created":4,"parent":2,"condition":"known(?x)","fact":"known(a)","open":[],"g":5,"h":0,"planLength":1},
+    {"expanded":4},
+    {"accepted":4}
+  ]
+}

@@ -92,6 +92,41 @@ acceptable. PlanT decides *how* to reach a goal; deciding *which* goal to pursue
 concern (standard GOAP layering — see
 [GOAP § Goals](../reference/goap.md#goals)).
 
+## Watching a search
+
+A plan says what to do, and a failure says how the search ended. To see what happened in between,
+give the planner options an **observer**: a callback that receives an event for each thing the
+search does. It reports the real search, so a tool never has to imitate it.
+
+| Event | Says |
+|---|---|
+| Node created | A new search node: its parent, what led to it (an initial fact, or an operator applied backward), its open conditions, its cost, and its estimate |
+| Node expanded | The planner took this node from the open list |
+| Condition selected | Which open condition it chose to work on |
+| Candidate rejected | A fact or operator matched the condition but was discarded, and why |
+| Solution accepted, solution skipped | A node with no open conditions became the plan, or was passed over because a step was not ground |
+
+There are three reasons for a rejection: the operator would delete a fact the plan still needs, a
+constraint left by an earlier delete is now violated, or the plan would exceed the length limit. A
+selected condition with no node and no rejection after it is one that nothing can supply, often
+because of a misspelled predicate.
+
+The rules for a host:
+
+- **It only watches.** The plan, the node counts, and the search order are the same with and without
+  an observer. Without one, no events are built.
+- **It runs inside the call.** Its time counts toward the timeout. To stop the search, trigger the
+  call's own cancellation signal.
+- **Its errors are yours.** An exception or panic comes out of the planning call. It never becomes a
+  planning failure.
+- **Concurrent calls share nothing but the observer you give them.** If several calls use one, it must
+  be safe to call from each at once.
+- **Ignore kinds and reasons you do not know.** A minor version may add some.
+
+A large search produces several events per node, so keep only what you need. The exact order and
+content are in
+[`docs/designs/planner.md` § Search Observation](../designs/planner.md#search-observation).
+
 ## Two practical gotchas
 
 Two behaviors surprise new modelers enough to call out explicitly here, rather than let you

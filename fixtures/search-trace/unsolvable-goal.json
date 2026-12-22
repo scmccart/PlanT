@@ -1,0 +1,9 @@
+{
+  "scenario": "unsolvable-goal",
+  "description": "A selected condition that nothing can supply has no events after it.",
+  "events": [
+    {"created":0,"open":["neverAchievable"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"neverAchievable"}
+  ]
+}

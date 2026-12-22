@@ -1,0 +1,28 @@
+{
+  "scenario": "woodcutter-step-reuse",
+  "description": "One ChopLog instance supplies two goal conditions, reported as supplied.",
+  "events": [
+    {"created":0,"open":["hasFirewood","felled(tree7)"],"g":0,"h":2,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"hasFirewood"},
+    {"created":1,"parent":0,"condition":"hasFirewood","operator":"MakeFirewood(?log)","supplied":[],"open":["felled(tree7)","log(?log)"],"g":1,"h":2,"planLength":1},
+    {"expanded":1},
+    {"selected":1,"condition":"felled(tree7)"},
+    {"created":2,"parent":1,"condition":"felled(tree7)","operator":"ChopLog(tree7)","supplied":["log(tree7)"],"open":["mature(tree7)","hasAxe"],"g":5,"h":1,"planLength":2},
+    {"created":3,"parent":1,"condition":"felled(tree7)","operator":"ChopLog(tree7)","supplied":[],"open":["log(?log)","mature(tree7)","hasAxe"],"g":5,"h":2,"planLength":2},
+    {"expanded":2},
+    {"selected":2,"condition":"hasAxe"},
+    {"created":4,"parent":2,"condition":"hasAxe","operator":"GetAxe","supplied":[],"open":["mature(tree7)","axeAvailable"],"g":7,"h":0,"planLength":3},
+    {"expanded":3},
+    {"selected":3,"condition":"log(?log)"},
+    {"created":5,"parent":3,"condition":"log(?log)","operator":"ChopLog(?tree)","supplied":[],"open":["mature(tree7)","hasAxe","mature(?tree)","hasAxe"],"g":9,"h":2,"planLength":3},
+    {"expanded":4},
+    {"selected":4,"condition":"axeAvailable"},
+    {"created":6,"parent":4,"condition":"axeAvailable","fact":"axeAvailable","open":["mature(tree7)"],"g":7,"h":0,"planLength":3},
+    {"expanded":6},
+    {"selected":6,"condition":"mature(tree7)"},
+    {"created":7,"parent":6,"condition":"mature(tree7)","fact":"mature(tree7)","open":[],"g":7,"h":0,"planLength":3},
+    {"expanded":7},
+    {"accepted":7}
+  ]
+}

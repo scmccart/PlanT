@@ -149,6 +149,30 @@ Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.cr
 timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
 
+### Watching the search
+
+Pass an `observer` to see what the search does as it runs. Each `SearchEvent` is a frozen value
+discriminated on `kind`.
+
+```ts
+const watched = must(PlannerOptions.create({
+  observer: (event) => {
+    switch (event.kind) {
+      case "conditionSelected":
+        console.log(`node ${event.node}: working on ${event.condition}`);
+        break;
+      case "candidateRejected":
+        console.log(`node ${event.node}: rejected a candidate, ${event.reason.kind}`);
+        break;
+      default: // Later versions may add kinds, so ignore the rest.
+    }
+  },
+}));
+plan(initial, schemas, Goal.of([fact("hasFirewood")]), watched);
+```
+
+See [Watching a search](../docs/guide/concepts.md#watching-a-search) for the events and the rules.
+
 ## The PlanT language
 
 The `language` namespace loads a domain and problem from text and writes a document back as

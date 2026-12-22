@@ -1,0 +1,170 @@
+using System.Linq;
+using System.Text.Json;
+
+using PlanT.Planning;
+
+using Xunit;
+
+namespace PlanT.Tests.Planning;
+
+/// <summary>
+/// The shared search-trace fixtures, one test per file under the root <c>fixtures/search-trace/</c>,
+/// and the checks that the runner itself rejects what it must. A case that fails here is a
+/// difference from docs/designs/planner.md's "Search Observation", never a reason to edit the case.
+/// </summary>
+public class SearchTraceTests
+{
+    /// <summary>Every case's file name.</summary>
+    public static TheoryData<string> Cases => [.. SearchTraceRunner.Discover(SearchTraceRunner.Root)];
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void Case_MatchesTheSearch(string name)
+    {
+        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse(name, ReadCase(name)));
+
+        Assert.True(mismatch is null, mismatch);
+    }
+
+    /// <summary>
+    /// The required vocabulary is read from the assembly, so adding a kind without a case for it
+    /// fails here. <see cref="Case_MatchesTheSearch"/> proves the observed events are the fixtures'.
+    /// </summary>
+    [Fact]
+    public void Cases_CoverEveryEventKindMoveCandidateAndReason()
+    {
+        var events = SearchTraceRunner.Discover(SearchTraceRunner.Root)
+            .SelectMany(name => SearchTraceRunner.Observe(SearchTraceRunner.Parse(name, ReadCase(name))))
+            .ToArray();
+        var moves = events.OfType<NodeCreated>().Select(static created => created.Move).OfType<SearchMove>().ToArray();
+        var rejections = events.OfType<CandidateRejected>().ToArray();
+        var seen = events.Cast<object>()
+            .Concat(moves)
+            .Concat(rejections.Select(static rejected => rejected.Candidate))
+            .Concat(rejections.Select(static rejected => rejected.Reason))
+            .Select(static value => value.GetType())
+            .ToHashSet();
+
+        Type[] unions = [typeof(SearchEvent), typeof(SearchMove), typeof(SearchCandidate), typeof(RejectionReason)];
+        var required = typeof(SearchEvent).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && unions.Any(union => union.IsAssignableFrom(type)))
+            .ToArray();
+
+        Assert.Equal(13, required.Length);
+        Assert.Empty(required.Where(type => !seen.Contains(type)).Select(static type => type.Name));
+        Assert.Contains(moves.OfType<Regressed>(), static move => !move.Supplied.IsEmpty);
+    }
+
+    [Fact]
+    public void AlteredCopy_FailsNamingTheCaseAndTheEvent()
+    {
+        var original = ReadCase("firewood-basic.json");
+        var altered = original.Replace("\"fact\":\"mature(oak3)\"", "\"fact\":\"mature(elm1)\"", StringComparison.Ordinal);
+        Assert.NotEqual(original, altered);
+
+        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered));
+
+        Assert.NotNull(mismatch);
+        Assert.StartsWith("altered.json: event 16 differs: expected {", mismatch, StringComparison.Ordinal);
+        var sides = mismatch.Split(", got ");
+        Assert.Equal(2, sides.Length);
+        Assert.Contains("mature(elm1)", sides[0], StringComparison.Ordinal);
+        Assert.Contains("mature(oak3)", sides[1], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("[0,1,1]", "[0,2,2]", """{"expanded":1}""", """{"expanded":2}""")]
+    [InlineData("[0,1]", "[0]", """{"expanded":1}""", "no event")]
+    [InlineData("[0]", "[0,1]", "no event", """{"expanded":1}""")]
+    public void Mismatch_NamesTheFirstDifferingEvent(string expected, string actual, string expectedEvent, string actualEvent)
+    {
+        static JsonElement[] Expansions(string nodes) =>
+            [.. JsonSerializer.Deserialize<int[]>(nodes)!.Select(static node => Json($$"""{"expanded":{{node}}}"""))];
+
+        Assert.Equal(
+            $"case.json: event 1 differs: expected {expectedEvent}, got {actualEvent}",
+            SearchTraceRunner.Mismatch("case.json", Expansions(expected), Expansions(actual)));
+    }
+
+    [Theory]
+    [InlineData("""{"created":0,"open":["a","b"],"g":1.0}""", true)]
+    [InlineData("""{"created":0,"open":["b","a"],"g":1}""", false)]
+    [InlineData("""{"created":0,"open":["a","b"],"g":1.5}""", false)]
+    [InlineData("""{"created":0,"open":["a","b"]}""", false)]
+    [InlineData("""{"created":0,"open":["a","b"],"g":1,"extra":true}""", false)]
+    public void Comparison_IsExactExceptThatNumbersCompareByValue(string actual, bool matches)
+    {
+        var expected = Json("""{"created":0,"open":["a","b"],"g":1}""");
+
+        Assert.Equal(matches, SearchTraceRunner.Mismatch("case.json", [expected], [Json(actual)]) is null);
+    }
+
+    [Theory]
+    [InlineData("""{"scenario":"a","description":"b","events":[],"note":1}""", "note")]
+    [InlineData("""{"scenario":"a","description":"b","options":{"depth":1},"events":[]}""", "depth")]
+    [InlineData("""{"description":"b","events":[]}""", "'scenario' is required")]
+    [InlineData("""{"scenario":"a","events":[]}""", "'description' is required")]
+    [InlineData("""{"scenario":"a","description":"b"}""", "'events' is required")]
+    public void MalformedCase_IsRejected(string json, string problem)
+    {
+        var error = Assert.Throws<SearchTraceFormatException>(() => SearchTraceRunner.Parse("bad.json", json));
+
+        Assert.StartsWith("bad.json: ", error.Message, StringComparison.Ordinal);
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnknownFieldInAnEvent_FailsTheCase()
+    {
+        var altered = ReadCase("unsolvable-goal.json").Replace("{\"expanded\":0}", "{\"expanded\":0,\"note\":1}", StringComparison.Ordinal);
+
+        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered));
+
+        Assert.StartsWith("altered.json: event 1 differs", mismatch, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DirectoryWithoutCases_Fails()
+    {
+        var directory = Directory.CreateTempSubdirectory("plant-search-trace-");
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "README.md"), "not a case");
+
+            var error = Assert.Throws<SearchTraceFormatException>(() => SearchTraceRunner.Discover(directory.FullName));
+            Assert.Contains("no search-trace cases", error.Message, StringComparison.Ordinal);
+            Assert.Throws<SearchTraceFormatException>(
+                () => SearchTraceRunner.Discover(Path.Combine(directory.FullName, "missing")));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void UnknownScenario_Fails()
+    {
+        var traceCase = SearchTraceRunner.Parse("case.json", """{"scenario":"nonesuch","description":"b","events":[]}""");
+
+        var error = Assert.Throws<SearchTraceFormatException>(() => SearchTraceRunner.Check(traceCase));
+
+        Assert.Contains("0 corpus scenarios named 'nonesuch'", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The scenario's own plan-length limit must survive an override of something else.</summary>
+    [Fact]
+    public void Options_OverrideOnlyTheFieldsTheyName()
+    {
+        const string Scenario = "\"scenario\": \"length-cap-exhaustion\",";
+        var original = ReadCase("length-cap-exhaustion.json");
+        var altered = original.Replace(Scenario, Scenario + "\"options\":{\"maxIterations\":1000},", StringComparison.Ordinal);
+        Assert.NotEqual(original, altered);
+
+        Assert.Null(SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered)));
+    }
+
+    private static string ReadCase(string name) => File.ReadAllText(Path.Combine(SearchTraceRunner.Root, name));
+
+    private static JsonElement Json(string json) => JsonSerializer.Deserialize<JsonElement>(json);
+}

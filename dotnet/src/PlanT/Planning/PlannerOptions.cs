@@ -51,4 +51,23 @@ public sealed record PlannerOptions
     /// measuring. It only helps tied-selection misses, not selection commitment.
     /// </remarks>
     public bool BranchOverTiedConditions { get; init; }
+
+    /// <summary>
+    /// Watches the search: called with one <see cref="SearchEvent"/> for each thing the search does,
+    /// synchronously and in order, before <see cref="Planner.Plan"/> returns.
+    /// <see langword="null"/> (the default) means nothing watches, and costs nothing.
+    /// </summary>
+    /// <remarks>
+    /// Host contract (ADR-0014; "Search Observation" in docs/designs/planner.md):
+    /// <list type="bullet">
+    /// <item><description>Observing never changes the outcome, the node counts, or the order of the search. Events are immutable.</description></item>
+    /// <item><description>To stop a search from inside the observer, cancel the token passed to <see cref="Planner.Plan"/>; the next bound check honours it.</description></item>
+    /// <item><description>The observer's time counts toward <see cref="Timeout"/>.</description></item>
+    /// <item><description>An exception it throws propagates out of <see cref="Planner.Plan"/> and never becomes a <see cref="PlanningFailure"/>.</description></item>
+    /// <item><description>Concurrent calls that share an observer call it concurrently; synchronizing it is the host's job.</description></item>
+    /// <item><description>A goal the initial state already satisfies is not searched for, so it produces no events.</description></item>
+    /// <item><description>Later minor versions may add event kinds and rejection reasons. Ignore those you do not know.</description></item>
+    /// </list>
+    /// </remarks>
+    public Action<SearchEvent>? Observer { get; init; }
 }

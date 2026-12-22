@@ -46,6 +46,9 @@
 //                                      is performance.now)
 //   CancellationToken                  CancellationSignal (structural    "cancellation" row and
 //                                      interface; pass an AbortSignal)   its 2026-10-23 amendment
+//   SearchEvent, SearchMove,           same (unions discriminated on     search-observation change,
+//   SearchCandidate, RejectionReason,  `kind`)                           design decisions 1 and 2
+//   SearchObserver
 //   (none: rejected by u64/usize)      PlannerOptionsError               "PlannerOptionsError" row
 //   (none: Rust returns the enum)      PlanningOutcome                   "PlanningSuccess /
 //                                                                         PlanningFailure" row
