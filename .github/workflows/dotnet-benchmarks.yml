@@ -1,11 +1,24 @@
 name: Tier 2 Performance Benchmarks
 
-# Out-of-band wall-clock/allocation regression checks (Epic 09 Task 4). Deliberately not on the
-# `pull_request` trigger - tier 1 (SearchEffortTests, deterministic nodes-expanded budgets) rides
-# along in the normal dotnet test pass; this tier is the noisier, slower wall-clock/allocation
-# check the design keeps out-of-band on hosted runners with generous thresholds.
+# Out-of-band wall-clock/allocation regression checks. Deliberately not on the `pull_request`
+# trigger - tier 1 (SearchEffortTests, deterministic nodes-expanded budgets) rides along in the
+# normal dotnet test pass; this tier is the noisier, slower wall-clock/allocation check the design
+# keeps out-of-band on hosted runners with generous thresholds.
+#
+# Hosted runners come with different processors, so this job never compares against numbers
+# recorded on another machine: it benchmarks a pinned reference commit and the commit under test
+# on the same runner, in the same job, and compares the two
+# (openspec/changes/benchmark-same-runner-comparison/design.md).
 on:
   workflow_dispatch:
+    inputs:
+      reference:
+        description: >-
+          One-off reference to compare against instead of the pinned
+          dotnet/benchmarks/baselines/reference-commit (a SHA, a tag, or origin/<branch>).
+          Leave empty to use the pin.
+        required: false
+        default: ''
   schedule:
     # Monday 06:00 UTC - a quiet time, comfortably outside normal PR review hours.
     - cron: '0 6 * * 1'
@@ -23,11 +36,12 @@ permissions:
 
 env:
   SOLUTION_PATH: 'PlanT.slnx'
-  BASELINE_PATH: 'benchmarks/baselines/benchmark-baseline.json'
+  REFERENCE_PIN: 'benchmarks/baselines/reference-commit'
+  CURRENT_SHA: ${{ github.sha }}
 
 jobs:
   benchmark:
-    name: Run benchmarks and compare against baseline
+    name: Run benchmarks and compare against the reference commit
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,11 +50,33 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # Full history and tags, so the pinned SHA or any dispatch ref resolves locally.
+          fetch-depth: 0
 
-      - name: Setup .NET
+      - name: Resolve the reference commit
+        env:
+          REFERENCE_OVERRIDE: ${{ inputs.reference }}
+        run: |
+          REFERENCE_SHA=$(benchmarks/resolve-reference.sh "$REFERENCE_PIN" "$REFERENCE_OVERRIDE")
+          echo "REFERENCE_SHA=$REFERENCE_SHA" >> "$GITHUB_ENV"
+          echo "REFERENCE_DIR=$RUNNER_TEMP/reference" >> "$GITHUB_ENV"
+
+      - name: Check out the reference commit in its own worktree
+        # Outside the workspace, so neither tree's build, Directory.*.props lookup, or
+        # artifacts/ output can reach into the other's.
+        run: git worktree add --detach "$REFERENCE_DIR" "$REFERENCE_SHA"
+
+      - name: Setup .NET for the commit under test
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: dotnet/global.json
+
+      - name: Setup .NET for the reference commit
+        # setup-dotnet installs additively; each tree's global.json then selects its own SDK.
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: ${{ runner.temp }}/reference/dotnet/global.json
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -50,54 +86,76 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      - name: Restore dependencies
-        run: dotnet restore ${{ env.SOLUTION_PATH }}
-
-      - name: Build solution
+      - name: Build the reference commit
+        working-directory: ${{ runner.temp }}/reference/dotnet
         run: |
+          dotnet restore ${{ env.SOLUTION_PATH }}
           dotnet build ${{ env.SOLUTION_PATH }} \
             --configuration Release \
             --no-restore \
             --verbosity minimal
 
-      - name: Run benchmark suite
+      - name: Build the commit under test
+        run: |
+          dotnet restore ${{ env.SOLUTION_PATH }}
+          dotnet build ${{ env.SOLUTION_PATH }} \
+            --configuration Release \
+            --no-restore \
+            --verbosity minimal
+
+      - name: Run benchmark suite on the reference commit
+        working-directory: ${{ runner.temp }}/reference/dotnet
         run: |
           dotnet run --project benchmarks/PlanT.Benchmarks \
             --configuration Release \
             --no-build
 
-      - name: Locate results artifact
-        id: locate
+      - name: Run benchmark suite on the commit under test
+        run: |
+          dotnet run --project benchmarks/PlanT.Benchmarks \
+            --configuration Release \
+            --no-build
+
+      - name: Locate results artifacts
         run: |
           # BenchmarkConfig runs every class joined into one report; the filename carries a
           # run timestamp, so pick the most recently written match rather than a fixed name.
-          ARTIFACT_PATH=$(ls -t artifacts/benchmarks/results/BenchmarkRun-joined-*-report-full.json | head -n 1)
-          if [ -z "$ARTIFACT_PATH" ]; then
-            echo "No benchmark results artifact found under artifacts/benchmarks/results/" >&2
+          latest_report() {
+            ls -t "$1"/artifacts/benchmarks/results/BenchmarkRun-joined-*-report-full.json 2>/dev/null | head -n 1
+          }
+          CURRENT_REPORT=$(latest_report .)
+          REFERENCE_REPORT=$(latest_report "$REFERENCE_DIR/dotnet")
+          if [ -z "$CURRENT_REPORT" ] || [ -z "$REFERENCE_REPORT" ]; then
+            echo "Missing benchmark report: current='$CURRENT_REPORT' reference='$REFERENCE_REPORT'" >&2
             exit 1
           fi
-          echo "Found artifact: $ARTIFACT_PATH"
-          echo "ARTIFACT_PATH=$ARTIFACT_PATH" >> "$GITHUB_ENV"
+          # Copy the reference results next to the current ones so one artifact carries both.
+          mkdir -p artifacts/benchmarks/reference-results
+          cp -r "$REFERENCE_DIR"/dotnet/artifacts/benchmarks/results/. artifacts/benchmarks/reference-results/
+          REFERENCE_REPORT="artifacts/benchmarks/reference-results/$(basename "$REFERENCE_REPORT")"
+          echo "Current report:   $CURRENT_REPORT"
+          echo "Reference report: $REFERENCE_REPORT"
+          echo "CURRENT_REPORT=$CURRENT_REPORT" >> "$GITHUB_ENV"
+          echo "REFERENCE_REPORT=$REFERENCE_REPORT" >> "$GITHUB_ENV"
 
       - name: Upload results artifact
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-results
-          path: dotnet/artifacts/benchmarks/results/
+          path: |
+            dotnet/artifacts/benchmarks/results/
+            dotnet/artifacts/benchmarks/reference-results/
           retention-days: 90
 
-      - name: Compare against baseline
+      - name: Compare against the reference commit
         id: compare
         continue-on-error: true
         run: |
-          # Same code path as the local drills (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md
-          # Testing Approach -> Infrastructure verification): no comparison logic lives in this YAML.
-          # If benchmarks/baselines/benchmark-baseline.json does not exist yet (the very first run,
-          # before a baseline is bootstrapped from a hosted-runner artifact), the script prints
-          # "no baseline yet" and exits 0 rather than failing.
+          # Same code path as the local drills: no comparison logic lives in this YAML. The
+          # script reads REFERENCE_SHA and CURRENT_SHA from the environment for its header.
           dotnet run benchmarks/compare-baselines.cs -- \
-            "$ARTIFACT_PATH" \
-            "${{ env.BASELINE_PATH }}" \
+            "$CURRENT_REPORT" \
+            "$REFERENCE_REPORT" \
             artifacts/benchmarks/offenders.txt
 
       - name: Open issue on regression
@@ -109,7 +167,7 @@ jobs:
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           gh issue create \
             --title "Benchmark regression detected - run ${{ github.run_id }}" \
-            --body "$(printf 'The tier-2 benchmark run detected a regression exceeding the documented thresholds (>50%% slower time or >30%% more allocation on any benchmark - openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md design decision 3).\n\nOffending benchmarks:\n%s\n\nRun: %s\n\nSee the run summary for the full comparison table. If the regression is expected (a legitimate performance trade-off), refresh %s from this run'\''s artifact in the PR that explains why.' "$OFFENDERS" "$RUN_URL" "${{ env.BASELINE_PATH }}")"
+            --body "$(printf 'The tier-2 benchmark run detected a regression exceeding the documented thresholds (>50%% slower time or >30%% more allocation on any benchmark - openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md design decision 3).\n\nBoth sides ran on the same runner in this job:\n- Reference: %s\n- Current: %s\n\nOffending benchmarks:\n%s\n\nRun: %s\n\nSee the run summary for the full comparison table and the processor it measured on. If the regression is expected (a legitimate performance trade-off), move %s to a commit that includes it, in the PR that explains why.' "$REFERENCE_SHA" "$CURRENT_SHA" "$OFFENDERS" "$RUN_URL" "dotnet/$REFERENCE_PIN")"
 
       - name: Fail job on regression
         if: steps.compare.outcome == 'failure'
