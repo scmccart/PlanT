@@ -343,7 +343,8 @@ change into `reference-commit`, in the PR that explains why the change is legiti
 rejects anything but a full 40-character SHA, so the pin only moves through a reviewed edit.
 
 **One-off comparisons:** dispatch the workflow by hand with the `reference` input set to any SHA,
-tag, or `origin/<branch>`. For example, to see whether a slowdown predates a given change, run on the
+tag, or `origin/<branch>` that is already on `main` (the reference tree is built and run, so only
+landed code may be used). For example, to see whether a slowdown predates a given change, run on the
 current commit against an older one. The pin does not move.
 
 ## Where to go next

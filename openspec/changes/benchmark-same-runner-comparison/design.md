@@ -46,7 +46,7 @@ A benchmark that exists only in the newer tree is reported for information, as i
 
 ### 4. Manual dispatch may name a different reference
 
-`workflow_dispatch` takes an optional `reference` input: any ref git can resolve (SHA, tag or branch). The workflow resolves it to a SHA and prints the result. Scheduled runs always use the pinned file. This is the way to answer questions like "was the 8573C skew there before #26?" without editing the pin.
+`workflow_dispatch` takes an optional `reference` input: any ref git can resolve (SHA, tag or branch). The workflow resolves it to a SHA and prints the result. The resolved commit, like the pin, must be reachable from `origin/main`. Building the reference runs its MSBuild code in a job that holds an `issues: write` token and saves the shared NuGet cache, so only landed, reviewed code may run there. For the same reason the checkout sets `persist-credentials: false`. Scheduled runs always use the pinned file. This is the way to answer questions like "was the 8573C skew there before #26?" without editing the pin.
 
 ### 5. The comparison names both processors
 

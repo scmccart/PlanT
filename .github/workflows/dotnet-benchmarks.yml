@@ -16,7 +16,7 @@ on:
         description: >-
           One-off reference to compare against instead of the pinned
           dotnet/benchmarks/baselines/reference-commit (a SHA, a tag, or origin/<branch>).
-          Leave empty to use the pin.
+          Must be a commit already on main. Leave empty to use the pin.
         required: false
         default: ''
   schedule:
@@ -53,6 +53,9 @@ jobs:
         with:
           # Full history and tags, so the pinned SHA or any dispatch ref resolves locally.
           fetch-depth: 0
+          # Nothing here pushes, and code built from the reference tree must not find a token
+          # in .git/config.
+          persist-credentials: false
 
       - name: Resolve the reference commit
         env:
