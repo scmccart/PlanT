@@ -15,9 +15,11 @@ Three runs are cited throughout:
 
 - **Hosted CI baseline** — `dotnet/benchmarks/baselines/benchmark-baseline.json`, produced on a
   `ubuntu-latest` GitHub Actions runner (AMD EPYC 7763, 2 logical cores), CI run
-  [28894999606](https://github.com/scmccart/PlanT/actions/runs/28894999606). This is the file
-  [`.github/workflows/dotnet-benchmarks.yml`](../../.github/workflows/dotnet-benchmarks.yml) compares every
-  dispatch against.
+  [28894999606](https://github.com/scmccart/PlanT/actions/runs/28894999606). It is kept as the
+  record behind the figures this page cites. It is no longer what the tier-2 gate compares
+  against: hosted runners come with different processors, so the gate measures a pinned
+  reference commit on the same runner instead (see
+  [Two-tier regression policy](#two-tier-regression-policy)).
 - **Local reference machine** — a laptop-class dev machine (Windows 11, Intel Core i7-10875H
   @2.30GHz, 8 physical / 16 logical cores), artifact
   `BenchmarkRun-joined-2026-07-07-16-37-14-report-full.json`. Used for the first three lever
@@ -317,20 +319,33 @@ breach is never fixed by editing `budgets.json` in the same PR without justifica
 description — the number is the review artifact.
 
 **Tier 2 — wall-clock and allocation, out-of-band.** [`.github/workflows/dotnet-benchmarks.yml`](../../.github/workflows/dotnet-benchmarks.yml)
-runs the full BenchmarkDotNet suite on `workflow_dispatch` and a weekly schedule (Monday 06:00 UTC)
-on a pinned `ubuntu-latest` runner, then
-[`benchmarks/compare-baselines.cs`](../../dotnet/benchmarks/compare-baselines.cs) compares the resulting
-JSON artifact against the committed
-[`dotnet/benchmarks/baselines/benchmark-baseline.json`](../../dotnet/benchmarks/baselines/benchmark-baseline.json).
-A **regression is >50% slower mean time or >30% more allocation on any benchmark** — deliberately
-generous, because hosted-runner noise is real and tier 1 already catches the subtle stuff. A
-benchmark present on only one side of the comparison (like the lever demonstrations above, until
-the baseline is next refreshed) is reported informationally and never counts as a breach. A breach
-fails the run and opens a GitHub issue naming the offending benchmarks.
+runs on `workflow_dispatch` and a weekly schedule (Monday 06:00 UTC) on an `ubuntu-latest` runner.
+It runs the full BenchmarkDotNet suite twice in one job on the same runner: once on the **reference
+commit** pinned in
+[`dotnet/benchmarks/baselines/reference-commit`](../../dotnet/benchmarks/baselines/reference-commit),
+and once on the commit under test. Then
+[`benchmarks/compare-baselines.cs`](../../dotnet/benchmarks/compare-baselines.cs) compares the two
+reports. A **regression is >50% slower mean time or >30% more allocation on any benchmark** —
+deliberately generous, because hosted-runner noise is real and tier 1 already catches the subtle
+stuff. A benchmark present on only one side of the comparison (one added after the reference
+commit, say) is reported informationally and never counts as a breach. A breach fails the run and
+opens a GitHub issue naming the offending benchmarks and both commits; the run summary names the
+processor both sides ran on.
 
-**Baseline refresh procedure:** rerun the suite on the same runner class (`ubuntu-latest`) and
-commit the new `benchmark-baseline.json` in the PR that explains the legitimate performance change
-— the comparison and its threshold live in the repo, not in institutional memory.
+Both sides run on the same machine because the machine matters more than the noise. `ubuntu-latest`
+runners come with different processors: between November and December 2026 the same commit ran the
+fact-count benchmarks at 0.85× the July baseline on an AMD EPYC 9V74 and at 2.27× on an Intel Xeon
+Platinum 8573C. Against a recorded baseline, that commit failed the gate three weeks out of six (issues
+#29–#31). Comparing on the same runner cancels the machine out, which leaves the code.
+
+**Accepting a performance change:** move the pin. Put the full SHA of a commit that includes the
+change into `reference-commit`, in the PR that explains why the change is legitimate. The workflow
+rejects anything but a full 40-character SHA, so the pin only moves through a reviewed edit.
+
+**One-off comparisons:** dispatch the workflow by hand with the `reference` input set to any SHA,
+tag, or `origin/<branch>` that is already on `main` (the reference tree is built and run, so only
+landed code may be used). For example, to see whether a slowdown predates a given change, run on the
+current commit against an older one. The pin does not move.
 
 ## Where to go next
 

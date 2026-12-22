@@ -1,23 +1,25 @@
-// Epic 09 Task 4: the tier-2 comparison logic, run both by `benchmarks.yml` (against the
-// committed `benchmarks/baselines/benchmark-baseline.json`) and locally for the design's
-// Testing Approach -> Infrastructure verification drill ("a deliberate local run of
-// benchmarks.yml's comparison step against a doctored baseline proves breach detection fires
-// before we rely on it"). This is a .NET 10 file-based app (`dotnet run compare-baselines.cs --
-// <args>`) so the workflow and a local run execute the exact same code - no comparison logic
-// lives inline in the workflow YAML.
+// The tier-2 comparison logic, run both by `.github/workflows/dotnet-benchmarks.yml` and locally
+// for drills (a deliberate run against a doctored report proves breach detection fires before we
+// rely on it). The workflow benchmarks a pinned reference commit
+// (`benchmarks/baselines/reference-commit`) and the commit under test on the same runner in the
+// same job, then compares the two reports here - never against numbers recorded on another
+// machine (openspec/changes/archive/2026-12-21-benchmark-same-runner-comparison/design.md). This is a .NET 10
+// file-based app (`dotnet run compare-baselines.cs -- <args>`) so the workflow and a local run
+// execute the exact same code - no comparison logic lives inline in the workflow YAML.
 //
 // Usage:
-//   dotnet run benchmarks/compare-baselines.cs -- <current-report.json> <baseline.json> [offenders-output.txt]
+//   dotnet run benchmarks/compare-baselines.cs -- <current-report.json> <reference-report.json> [offenders-output.txt]
 //
 // Contract (openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md, design decision 3):
-//   regression = current mean time > 1.5x baseline mean time, OR
-//                current allocated bytes > 1.3x baseline allocated bytes.
+//   regression = current mean time > 1.5x reference mean time, OR
+//                current allocated bytes > 1.3x reference allocated bytes.
 // Benchmarks present on only one side are reported informationally and never count as a breach.
-// A missing baseline file (the very first run, before any baseline is committed) is not an
-// error: it prints a "no baseline yet" message and exits 0 so the first dispatch can bootstrap
-// the baseline from its own artifact.
+// Both reports' processor names are printed, with the REFERENCE_SHA and CURRENT_SHA environment
+// values when set; differing processors (possible only in a local drill with downloaded reports)
+// print a warning but never change the verdict. A missing reference file is not an error: it
+// prints a "no reference report" message and exits 0.
 //
-// Exit codes: 0 = no breach (including "no baseline yet"); 1 = breach detected; 2 = usage/parse error.
+// Exit codes: 0 = no breach (including "no reference report"); 1 = breach detected; 2 = usage/parse error.
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -25,7 +27,7 @@ using System.Text.Json.Serialization;
 if (args.Length < 2)
 {
     Console.Error.WriteLine(
-        "Usage: dotnet run compare-baselines.cs -- <current-report.json> <baseline.json> [offenders-output.txt]");
+        "Usage: dotnet run compare-baselines.cs -- <current-report.json> <reference-report.json> [offenders-output.txt]");
     return 2;
 }
 
@@ -41,7 +43,7 @@ if (!File.Exists(currentPath))
 
 if (!File.Exists(baselinePath))
 {
-    var message = $"No baseline yet ({baselinePath} not found) - comparison skipped.";
+    var message = $"No reference report ({baselinePath} not found) - comparison skipped.";
     Console.WriteLine(message);
     AppendToStepSummary(message);
     return 0;
@@ -61,6 +63,23 @@ catch (Exception ex) when (ex is JsonException or InvalidOperationException)
     Console.Error.WriteLine($"Failed to parse benchmark report JSON: {ex.Message}");
     return 2;
 }
+
+var referenceProcessor = baseline.HostEnvironmentInfo?.ProcessorName ?? "unknown";
+var currentProcessor = current.HostEnvironmentInfo?.ProcessorName ?? "unknown";
+var headerLines = new List<string>
+{
+    $"Reference: {DescribeSide(Environment.GetEnvironmentVariable("REFERENCE_SHA"), referenceProcessor)}",
+    $"Current:   {DescribeSide(Environment.GetEnvironmentVariable("CURRENT_SHA"), currentProcessor)}",
+};
+if (!string.Equals(referenceProcessor, currentProcessor, StringComparison.Ordinal))
+{
+    headerLines.Add(
+        "WARNING: the two reports ran on different processors, so time ratios mix machine speed with code speed.");
+}
+
+var header = string.Join(Environment.NewLine, headerLines);
+Console.WriteLine(header);
+Console.WriteLine();
 
 var currentByName = current.Benchmarks.ToDictionary(b => b.FullName);
 var baselineByName = baseline.Benchmarks.ToDictionary(b => b.FullName);
@@ -147,7 +166,10 @@ var summaryLine = offenders.Count > 0
 Console.WriteLine();
 Console.WriteLine(summaryLine);
 
-AppendToStepSummary(table + Environment.NewLine + Environment.NewLine + summaryLine);
+AppendToStepSummary(
+    string.Join(Environment.NewLine + Environment.NewLine, headerLines)
+        + Environment.NewLine + Environment.NewLine + table
+        + Environment.NewLine + Environment.NewLine + summaryLine);
 
 if (offenders.Count > 0)
 {
@@ -187,10 +209,13 @@ static string FormatRow(
 
 static string BuildTable(List<string> rows)
 {
-    var header = "| Benchmark | Baseline Time | Current Time | Time Δ | Baseline Alloc | Current Alloc | Alloc Δ | Status |";
+    var header = "| Benchmark | Reference Time | Current Time | Time Δ | Reference Alloc | Current Alloc | Alloc Δ | Status |";
     var separator = "|---|---|---|---|---|---|---|---|";
     return string.Join(Environment.NewLine, [header, separator, .. rows]);
 }
+
+static string DescribeSide(string? sha, string processor) =>
+    string.IsNullOrEmpty(sha) ? $"processor {processor}" : $"commit {sha}, processor {processor}";
 
 static string FormatTime(double nanoseconds) => nanoseconds switch
 {
@@ -222,7 +247,10 @@ static void AppendToStepSummary(string content)
 }
 
 /// <summary>Minimal shape of a BenchmarkDotNet full-JSON export - only the fields this comparison reads.</summary>
-internal sealed record BenchmarkReport(List<BenchmarkEntry> Benchmarks);
+internal sealed record BenchmarkReport(List<BenchmarkEntry> Benchmarks, HostInfo? HostEnvironmentInfo);
+
+/// <summary>The machine a report ran on, as exported by BenchmarkDotNet.</summary>
+internal sealed record HostInfo(string? ProcessorName);
 
 /// <summary>One benchmark case: BDN's <c>FullName</c> (type + method + params) is a stable, unique key across a run.</summary>
 internal sealed record BenchmarkEntry(string FullName, StatisticsInfo Statistics, MemoryInfo Memory);
