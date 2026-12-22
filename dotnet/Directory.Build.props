@@ -16,7 +16,7 @@
     <!-- The single .NET version declaration (Epic 15). Every package inherits it by MSBuild
          import; no project under src/ may declare its own Version, VersionPrefix, or
          PackageVersion - .NET validation fails if one does. -->
-    <VersionPrefix>0.2.0</VersionPrefix>
+    <VersionPrefix>0.3.0</VersionPrefix>
   </PropertyGroup>
 
   <PropertyGroup Label="Build layout">
