@@ -8,7 +8,7 @@ name: Tier 2 Performance Benchmarks
 # Hosted runners come with different processors, so this job never compares against numbers
 # recorded on another machine: it benchmarks a pinned reference commit and the commit under test
 # on the same runner, in the same job, and compares the two
-# (openspec/changes/benchmark-same-runner-comparison/design.md).
+# (openspec/changes/archive/2026-12-21-benchmark-same-runner-comparison/design.md).
 on:
   workflow_dispatch:
     inputs:

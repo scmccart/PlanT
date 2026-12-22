@@ -3,7 +3,7 @@
 // rely on it). The workflow benchmarks a pinned reference commit
 // (`benchmarks/baselines/reference-commit`) and the commit under test on the same runner in the
 // same job, then compares the two reports here - never against numbers recorded on another
-// machine (openspec/changes/benchmark-same-runner-comparison/design.md). This is a .NET 10
+// machine (openspec/changes/archive/2026-12-21-benchmark-same-runner-comparison/design.md). This is a .NET 10
 // file-based app (`dotnet run compare-baselines.cs -- <args>`) so the workflow and a local run
 // execute the exact same code - no comparison logic lives inline in the workflow YAML.
 //

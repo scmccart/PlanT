@@ -8,7 +8,7 @@
 # measures against can only change through a reviewed edit to the pin. A manual dispatch may pass
 # any ref git can resolve (SHA, tag, branch) as the override, for one-off comparisons. Either way
 # the commit must be reachable from the default branch ($DEFAULT_BRANCH_REF, default origin/main).
-# See openspec/changes/benchmark-same-runner-comparison/design.md, decisions 2 and 4.
+# See openspec/changes/archive/2026-12-21-benchmark-same-runner-comparison/design.md, decisions 2 and 4.
 #
 # Exit codes: 0 = resolved; 1 = invalid pin or unresolvable ref; 2 = usage error.
 set -euo pipefail
