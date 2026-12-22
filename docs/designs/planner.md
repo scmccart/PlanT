@@ -237,7 +237,7 @@ The reversed goal `[felled(tree7), hasFirewood]` reaches the same node in the sa
 
 Regression's classic trap: an operator chosen to achieve one condition may **delete** another condition the plan still relies on. The check is a **nogood**, not a prune-on-unifiable heuristic: it prunes a branch only when a delete effect and a needed condition are forced to be the same fact, and otherwise records a constraint that every later move on the branch must respect. This is [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md)'s departure from ADR-0001's Deferred list, narrowed to planner-local nogoods born from clobber probes; see Deferred below.
 
-A **nogood** is a pair of facts, `Nogood(deleted, needed)` — the negated most general unifier of the two, not a normalized list of `variable ≠ term` clauses. It is never shown to a host, never rendered, and never part of diagnostics. The rules:
+A **nogood** is a pair of facts, `Nogood(deleted, needed)` — the negated most general unifier of the two, not a normalized list of `variable ≠ term` clauses. A nogood pending on a live branch is never shown to a host, never rendered, and never part of diagnostics. When one is violated, or a delete is identical to a needed condition, both facts of the pair are the same fact under the branch's bindings, and that one fact is what a search observer is told (see Search Observation below). The rules:
 
 1. **Recording (the clobber probe).** When regressing through operator `o`, for each delete effect `d` of `o` and each condition `n` the resulting child still needs — `(open − selected − discharged) ∪ (protected − discharged)`, under the substitution θ″ that results from *every* discharge in this regress (not the pre-discharge θ) — probe `d` against `n`:
    - if `d` and `n` do not unify under θ″, there is no clobber;
@@ -419,6 +419,7 @@ PlannerOptions:
   timeout                 — wall-clock budget
   maxPlanLength           — cap on operators per plan (prunes runaway regressions)
   branchOverTiedConditions — expand every tied-best condition instead of one (default false)
+  observer                — receives an event for each thing the search does (default none; see Search Observation)
 ```
 
 Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoint and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
@@ -435,6 +436,46 @@ pins an unsolvable domain with such a chain, bounded only by `maxIterations`. A 
 domain where operators can regress without bound should set a `timeout` or `maxPlanLength`.
 
 `branchOverTiedConditions` is off by default because its cost is not one a host should pay unknowingly: measured on the shared corpus, turning it on takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. It recovers plans the default selection rule's heuristic cannot see (see "Heuristic and Ordering" above) at that cost, which the host chooses to pay per call.
+
+## Search Observation
+
+A host may supply an **observer** with the options. `plan` calls it with one event for each thing the search does, synchronously and in order, before returning. It exists so that a tool can show or debug the real search instead of keeping a copy of the loop ([ADR-0014](../adr/0014-search-observer-reports-the-real-search.md)). The requirements are in the [`search-observation` spec](../../openspec/specs/search-observation/spec.md).
+
+```plaintext
+SearchEvent =
+  NodeCreated       { node, parent?, move?, open, g, h, planLength }
+  NodeExpanded      { node }
+  ConditionSelected { node, condition }
+  CandidateRejected { node, condition, candidate, reason }
+  SolutionAccepted  { node }
+  SolutionSkipped   { node, ungrounded }
+
+Move      = Resolved  { condition, fact }
+          | Regressed { condition, operator name, operator arguments, supplied }
+Candidate = Fact { fact } | Operator { operator name }
+Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact } | PlanLengthLimit
+```
+
+- `node` and `parent` are the sequence numbers that break `f`-ties. The root is 0 and has no parent or move. A rejected candidate has no number, because it is never pushed.
+- Facts carry bindings: `open`, `operator arguments`, and `supplied` under the created node's θ; `condition` under the expanded node's θ, in every event; a reason's `fact` under the rejected candidate's θ. `open` is in the node's own order, which for the root is the goal's.
+- `supplied` lists the other open and protected conditions the instance discharged, in the order the discharge walk visits them.
+- `h` is the heuristic's value for the node, and `f = g + h`.
+
+**Order.** Events follow [Push order](#push-order). Expanding a node gives `NodeExpanded`. A node with an empty open set then gives `SolutionAccepted`, after which `plan` returns, or `SolutionSkipped`. Any other node gives, for each selected condition, `ConditionSelected` followed by a `NodeCreated` or a `CandidateRejected` for each candidate in push order. `NodeCreated` is delivered once the node has been pushed.
+
+**What counts as a candidate.** A stored fact or an add effect that unifies with the selected condition. One that does not unify gives no event, so a `ConditionSelected` with nothing after it means that nothing could supply the condition. Each discharge branch of an operator is created or rejected separately, so one operator may appear several times.
+
+**Which reason.** The first check to discard the candidate gives the reason: an identical delete, taking the first in probe order, then a violated nogood, taking the first in walk order, then the plan-length limit. `DeletesNeeded` comes from step 3.1 of Push order, `ViolatesConstraint` from steps 2 and 3.2, and `PlanLengthLimit` from step 3.3.
+
+**The host contract.**
+- Observing never changes the outcome, the node counts, or the order of the search. Events are immutable, and nothing the observer returns is read.
+- The observer runs inside the call, so its time counts toward `timeout` and the reported elapsed time. It may trigger the host's cancellation signal, which the next bound check honours. No bound check follows the expansion of a solution node, so cancelling then does not withhold the plan.
+- An observer that throws or panics is a host fault. It propagates as it would from a heuristic and never becomes a planning failure.
+- Calls that share an observer call it concurrently, and synchronizing it is the host's job.
+- A goal that already holds runs no search and gives no events.
+- Later versions may add event kinds and reasons. A host must ignore those it does not know.
+
+Every implementation gives the same events for the same problem, options, and candidate ordering, except for the generation numbers of renamed variables. The cases under [`fixtures/search-trace/`](../../fixtures/search-trace/README.md) pin this.
 
 ## Completeness Boundary
 

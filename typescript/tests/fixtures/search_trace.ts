@@ -1,0 +1,163 @@
+// Encodes search events as `fixtures/search-trace/README.md` specifies, and runs one fixture.
+// Shared by the fixture test and the tests of its failure reporting.
+
+import { isDeepStrictEqual } from "node:util";
+import { State } from "../../src/fact_store/mod.ts";
+import { Goal, plan, PlannerOptions, type SearchEvent, SchemaSet } from "../../src/planner/mod.ts";
+import {
+  compareCanonical,
+  type Fact,
+  type GroundFact,
+  isVariable,
+  type Term,
+} from "../../src/unification/mod.ts";
+import type { Scenario } from "../corpus/model.ts";
+
+/** An event in the fixture's JSON encoding. */
+export type EncodedEvent = Readonly<Record<string, unknown>>;
+
+export interface TraceOptions {
+  readonly maxIterations?: number;
+  readonly timeoutMs?: number;
+  readonly maxPlanLength?: number;
+  readonly branchOverTiedConditions?: boolean;
+}
+
+export interface TraceCase {
+  readonly scenario: string;
+  readonly description: string;
+  readonly options: TraceOptions;
+  readonly events: ReadonlyArray<EncodedEvent>;
+}
+
+const CASE_KEYS = ["scenario", "description", "options", "events"];
+const OPTION_KEYS = ["maxIterations", "timeoutMs", "maxPlanLength", "branchOverTiedConditions"];
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function exactKeys(where: string, value: Record<string, unknown>, allowed: string[]): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) throw new Error(`${where}: unknown property '${key}'`);
+  }
+}
+
+/** Parses a fixture, rejecting unknown and missing fields. */
+export function parseTraceCase(where: string, json: string): TraceCase {
+  const raw: unknown = JSON.parse(json);
+  if (!isObject(raw)) throw new Error(`${where}: expected an object`);
+  exactKeys(where, raw, CASE_KEYS);
+  const { scenario, description, options = {}, events } = raw;
+  if (typeof scenario !== "string" || typeof description !== "string") {
+    throw new Error(`${where}: 'scenario' and 'description' are required strings`);
+  }
+  if (!isObject(options)) throw new Error(`${where}: 'options' must be an object`);
+  exactKeys(`${where}: options`, options, OPTION_KEYS);
+  if (!Array.isArray(events) || !events.every(isObject)) {
+    throw new Error(`${where}: 'events' must be an array of objects`);
+  }
+  return { scenario, description, options, events };
+}
+
+/** Encodes a trace, renumbering variables by first appearance. */
+export function encodeTrace(events: ReadonlyArray<SearchEvent>): EncodedEvent[] {
+  const numbering = new Map<string, Map<number, number>>();
+  const term = (t: Term): string => {
+    if (!isVariable(t)) return String(t);
+    const seen = numbering.get(t.name) ?? new Map<number, number>();
+    numbering.set(t.name, seen);
+    const index = seen.get(t.generation) ?? seen.size;
+    seen.set(t.generation, index);
+    return index === 0 ? `?${t.name}` : `?${t.name}'${index}`;
+  };
+  const applied = (name: string, args: ReadonlyArray<Term>): string =>
+    args.length === 0 ? name : `${name}(${args.map(term).join(", ")})`;
+  const fact = (f: Fact | GroundFact): string => applied(f.functor, f.args);
+
+  // Property order below is the README's field order, which the renumbering depends on.
+  const encode = (event: SearchEvent): EncodedEvent => {
+    switch (event.kind) {
+      case "nodeCreated": {
+        const { move } = event;
+        return {
+          created: event.node,
+          ...(event.parent === undefined ? {} : { parent: event.parent }),
+          ...(move === undefined ? {} : { condition: fact(move.condition) }),
+          ...(move?.kind === "resolved" ? { fact: fact(move.fact) } : {}),
+          ...(move?.kind === "regressed"
+            ? {
+                operator: applied(move.operatorName, move.operatorArguments),
+                supplied: move.supplied.map(fact),
+              }
+            : {}),
+          open: event.open.map(fact),
+          g: event.g,
+          h: event.h,
+          planLength: event.planLength,
+        };
+      }
+      case "nodeExpanded":
+        return { expanded: event.node };
+      case "conditionSelected":
+        return { selected: event.node, condition: fact(event.condition) };
+      case "candidateRejected":
+        return {
+          rejected: event.node,
+          condition: fact(event.condition),
+          ...(event.candidate.kind === "fact"
+            ? { fact: fact(event.candidate.fact) }
+            : { operator: event.candidate.operatorName }),
+          reason: event.reason.kind,
+          ...(event.reason.kind === "planLengthLimit"
+            ? {}
+            : { collision: fact(event.reason.fact) }),
+        };
+      case "solutionAccepted":
+        return { accepted: event.node };
+      case "solutionSkipped":
+        return {
+          skipped: event.node,
+          operator: event.ungrounded.schemaName,
+          symbol: event.ungrounded.offendingSymbol,
+        };
+    }
+  };
+  return events.map(encode);
+}
+
+/** Plans `scenario` under the canonical ordering and returns its encoded trace. */
+export function runTrace(scenario: Scenario, overrides: TraceOptions): EncodedEvent[] {
+  const schemas = SchemaSet.create(scenario.schemas);
+  if (!schemas.ok) throw new Error(`${scenario.name}: schema registration failed`);
+  const events: SearchEvent[] = [];
+  const options = PlannerOptions.create({
+    ...scenario.options,
+    ...overrides,
+    candidateOrdering: compareCanonical,
+    observer: (event: SearchEvent) => events.push(event),
+  });
+  if (!options.ok) throw new Error(`${scenario.name}: ${options.error}`);
+  plan(
+    State.fromFacts(scenario.initialFacts),
+    schemas.value,
+    Goal.of(scenario.goal),
+    options.value,
+  );
+  return encodeTrace(events);
+}
+
+/** `undefined` when the traces match, or a message naming the first event that differs. */
+export function traceMismatch(
+  where: string,
+  expected: ReadonlyArray<EncodedEvent>,
+  actual: ReadonlyArray<EncodedEvent>,
+): string | undefined {
+  for (let i = 0; i < Math.max(expected.length, actual.length); i++) {
+    if (isDeepStrictEqual(expected[i], actual[i])) continue;
+    const show = (event: EncodedEvent | undefined): string =>
+      event === undefined ? "no event" : JSON.stringify(event);
+    return `${where}: event ${i} differs: expected ${show(expected[i])}, got ${show(actual[i])}`;
+  }
+  return undefined;
+}

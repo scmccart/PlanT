@@ -1,1 +1,230 @@
 #nullable enable
+PlanT.Planning.CandidateRejected
+PlanT.Planning.CandidateRejected.Candidate.get -> PlanT.Planning.SearchCandidate!
+PlanT.Planning.CandidateRejected.Candidate.init -> void
+PlanT.Planning.CandidateRejected.CandidateRejected(long Node, PlanT.Terms.Fact! Condition, PlanT.Planning.SearchCandidate! Candidate, PlanT.Planning.RejectionReason! Reason) -> void
+PlanT.Planning.CandidateRejected.Condition.get -> PlanT.Terms.Fact!
+PlanT.Planning.CandidateRejected.Condition.init -> void
+PlanT.Planning.CandidateRejected.Deconstruct(out long Node, out PlanT.Terms.Fact! Condition, out PlanT.Planning.SearchCandidate! Candidate, out PlanT.Planning.RejectionReason! Reason) -> void
+PlanT.Planning.CandidateRejected.Equals(PlanT.Planning.CandidateRejected? other) -> bool
+PlanT.Planning.CandidateRejected.Node.get -> long
+PlanT.Planning.CandidateRejected.Node.init -> void
+PlanT.Planning.CandidateRejected.Reason.get -> PlanT.Planning.RejectionReason!
+PlanT.Planning.CandidateRejected.Reason.init -> void
+PlanT.Planning.ConditionSelected
+PlanT.Planning.ConditionSelected.Condition.get -> PlanT.Terms.Fact!
+PlanT.Planning.ConditionSelected.Condition.init -> void
+PlanT.Planning.ConditionSelected.ConditionSelected(long Node, PlanT.Terms.Fact! Condition) -> void
+PlanT.Planning.ConditionSelected.Deconstruct(out long Node, out PlanT.Terms.Fact! Condition) -> void
+PlanT.Planning.ConditionSelected.Equals(PlanT.Planning.ConditionSelected? other) -> bool
+PlanT.Planning.ConditionSelected.Node.get -> long
+PlanT.Planning.ConditionSelected.Node.init -> void
+PlanT.Planning.DeletesNeeded
+PlanT.Planning.DeletesNeeded.Deconstruct(out PlanT.Terms.Fact! Fact) -> void
+PlanT.Planning.DeletesNeeded.DeletesNeeded(PlanT.Terms.Fact! Fact) -> void
+PlanT.Planning.DeletesNeeded.Equals(PlanT.Planning.DeletesNeeded? other) -> bool
+PlanT.Planning.DeletesNeeded.Fact.get -> PlanT.Terms.Fact!
+PlanT.Planning.DeletesNeeded.Fact.init -> void
+PlanT.Planning.FactCandidate
+PlanT.Planning.FactCandidate.Deconstruct(out PlanT.Terms.GroundFact! Fact) -> void
+PlanT.Planning.FactCandidate.Equals(PlanT.Planning.FactCandidate? other) -> bool
+PlanT.Planning.FactCandidate.Fact.get -> PlanT.Terms.GroundFact!
+PlanT.Planning.FactCandidate.Fact.init -> void
+PlanT.Planning.FactCandidate.FactCandidate(PlanT.Terms.GroundFact! Fact) -> void
+PlanT.Planning.NodeCreated
+PlanT.Planning.NodeCreated.Equals(PlanT.Planning.NodeCreated? other) -> bool
+PlanT.Planning.NodeCreated.G.get -> double
+PlanT.Planning.NodeCreated.H.get -> double
+PlanT.Planning.NodeCreated.Move.get -> PlanT.Planning.SearchMove?
+PlanT.Planning.NodeCreated.Node.get -> long
+PlanT.Planning.NodeCreated.NodeCreated(long node, long? parent, PlanT.Planning.SearchMove? move, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! open, double g, double h, int planLength) -> void
+PlanT.Planning.NodeCreated.Open.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
+PlanT.Planning.NodeCreated.Parent.get -> long?
+PlanT.Planning.NodeCreated.PlanLength.get -> int
+PlanT.Planning.NodeExpanded
+PlanT.Planning.NodeExpanded.Deconstruct(out long Node) -> void
+PlanT.Planning.NodeExpanded.Equals(PlanT.Planning.NodeExpanded? other) -> bool
+PlanT.Planning.NodeExpanded.Node.get -> long
+PlanT.Planning.NodeExpanded.Node.init -> void
+PlanT.Planning.NodeExpanded.NodeExpanded(long Node) -> void
+PlanT.Planning.OperatorCandidate
+PlanT.Planning.OperatorCandidate.Deconstruct(out string! OperatorName) -> void
+PlanT.Planning.OperatorCandidate.Equals(PlanT.Planning.OperatorCandidate? other) -> bool
+PlanT.Planning.OperatorCandidate.OperatorCandidate(string! OperatorName) -> void
+PlanT.Planning.OperatorCandidate.OperatorName.get -> string!
+PlanT.Planning.OperatorCandidate.OperatorName.init -> void
+PlanT.Planning.PlanLengthLimit
+PlanT.Planning.PlanLengthLimit.Equals(PlanT.Planning.PlanLengthLimit? other) -> bool
+PlanT.Planning.PlanLengthLimit.PlanLengthLimit() -> void
+PlanT.Planning.PlannerOptions.Observer.get -> System.Action<PlanT.Planning.SearchEvent!>?
+PlanT.Planning.PlannerOptions.Observer.init -> void
+PlanT.Planning.Regressed
+PlanT.Planning.Regressed.Condition.get -> PlanT.Terms.Fact!
+PlanT.Planning.Regressed.Equals(PlanT.Planning.Regressed? other) -> bool
+PlanT.Planning.Regressed.OperatorArguments.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Term!>
+PlanT.Planning.Regressed.OperatorName.get -> string!
+PlanT.Planning.Regressed.Regressed(PlanT.Terms.Fact! condition, string! operatorName, System.Collections.Generic.IEnumerable<PlanT.Terms.Term!>! operatorArguments, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! supplied) -> void
+PlanT.Planning.Regressed.Supplied.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
+PlanT.Planning.RejectionReason
+PlanT.Planning.RejectionReason.RejectionReason(PlanT.Planning.RejectionReason! original) -> void
+PlanT.Planning.Resolved
+PlanT.Planning.Resolved.Condition.get -> PlanT.Terms.Fact!
+PlanT.Planning.Resolved.Condition.init -> void
+PlanT.Planning.Resolved.Deconstruct(out PlanT.Terms.Fact! Condition, out PlanT.Terms.GroundFact! Fact) -> void
+PlanT.Planning.Resolved.Equals(PlanT.Planning.Resolved? other) -> bool
+PlanT.Planning.Resolved.Fact.get -> PlanT.Terms.GroundFact!
+PlanT.Planning.Resolved.Fact.init -> void
+PlanT.Planning.Resolved.Resolved(PlanT.Terms.Fact! Condition, PlanT.Terms.GroundFact! Fact) -> void
+PlanT.Planning.SearchCandidate
+PlanT.Planning.SearchCandidate.SearchCandidate(PlanT.Planning.SearchCandidate! original) -> void
+PlanT.Planning.SearchEvent
+PlanT.Planning.SearchEvent.SearchEvent(PlanT.Planning.SearchEvent! original) -> void
+PlanT.Planning.SearchMove
+PlanT.Planning.SearchMove.SearchMove(PlanT.Planning.SearchMove! original) -> void
+PlanT.Planning.SolutionAccepted
+PlanT.Planning.SolutionAccepted.Deconstruct(out long Node) -> void
+PlanT.Planning.SolutionAccepted.Equals(PlanT.Planning.SolutionAccepted? other) -> bool
+PlanT.Planning.SolutionAccepted.Node.get -> long
+PlanT.Planning.SolutionAccepted.Node.init -> void
+PlanT.Planning.SolutionAccepted.SolutionAccepted(long Node) -> void
+PlanT.Planning.SolutionSkipped
+PlanT.Planning.SolutionSkipped.Deconstruct(out long Node, out PlanT.Planning.UngroundedStep! Ungrounded) -> void
+PlanT.Planning.SolutionSkipped.Equals(PlanT.Planning.SolutionSkipped? other) -> bool
+PlanT.Planning.SolutionSkipped.Node.get -> long
+PlanT.Planning.SolutionSkipped.Node.init -> void
+PlanT.Planning.SolutionSkipped.SolutionSkipped(long Node, PlanT.Planning.UngroundedStep! Ungrounded) -> void
+PlanT.Planning.SolutionSkipped.Ungrounded.get -> PlanT.Planning.UngroundedStep!
+PlanT.Planning.SolutionSkipped.Ungrounded.init -> void
+PlanT.Planning.ViolatesConstraint
+PlanT.Planning.ViolatesConstraint.Deconstruct(out PlanT.Terms.Fact! Fact) -> void
+PlanT.Planning.ViolatesConstraint.Equals(PlanT.Planning.ViolatesConstraint? other) -> bool
+PlanT.Planning.ViolatesConstraint.Fact.get -> PlanT.Terms.Fact!
+PlanT.Planning.ViolatesConstraint.Fact.init -> void
+PlanT.Planning.ViolatesConstraint.ViolatesConstraint(PlanT.Terms.Fact! Fact) -> void
+abstract PlanT.Planning.RejectionReason.<Clone>$() -> PlanT.Planning.RejectionReason!
+abstract PlanT.Planning.SearchCandidate.<Clone>$() -> PlanT.Planning.SearchCandidate!
+abstract PlanT.Planning.SearchEvent.<Clone>$() -> PlanT.Planning.SearchEvent!
+abstract PlanT.Planning.SearchMove.<Clone>$() -> PlanT.Planning.SearchMove!
+override PlanT.Planning.CandidateRejected.<Clone>$() -> PlanT.Planning.CandidateRejected!
+override PlanT.Planning.CandidateRejected.Equals(object? obj) -> bool
+override PlanT.Planning.CandidateRejected.GetHashCode() -> int
+override PlanT.Planning.CandidateRejected.ToString() -> string!
+override PlanT.Planning.ConditionSelected.<Clone>$() -> PlanT.Planning.ConditionSelected!
+override PlanT.Planning.ConditionSelected.Equals(object? obj) -> bool
+override PlanT.Planning.ConditionSelected.GetHashCode() -> int
+override PlanT.Planning.ConditionSelected.ToString() -> string!
+override PlanT.Planning.DeletesNeeded.<Clone>$() -> PlanT.Planning.DeletesNeeded!
+override PlanT.Planning.DeletesNeeded.Equals(object? obj) -> bool
+override PlanT.Planning.DeletesNeeded.GetHashCode() -> int
+override PlanT.Planning.DeletesNeeded.ToString() -> string!
+override PlanT.Planning.FactCandidate.<Clone>$() -> PlanT.Planning.FactCandidate!
+override PlanT.Planning.FactCandidate.Equals(object? obj) -> bool
+override PlanT.Planning.FactCandidate.GetHashCode() -> int
+override PlanT.Planning.FactCandidate.ToString() -> string!
+override PlanT.Planning.NodeCreated.<Clone>$() -> PlanT.Planning.NodeCreated!
+override PlanT.Planning.NodeCreated.Equals(object? obj) -> bool
+override PlanT.Planning.NodeCreated.GetHashCode() -> int
+override PlanT.Planning.NodeCreated.ToString() -> string!
+override PlanT.Planning.NodeExpanded.<Clone>$() -> PlanT.Planning.NodeExpanded!
+override PlanT.Planning.NodeExpanded.Equals(object? obj) -> bool
+override PlanT.Planning.NodeExpanded.GetHashCode() -> int
+override PlanT.Planning.NodeExpanded.ToString() -> string!
+override PlanT.Planning.OperatorCandidate.<Clone>$() -> PlanT.Planning.OperatorCandidate!
+override PlanT.Planning.OperatorCandidate.Equals(object? obj) -> bool
+override PlanT.Planning.OperatorCandidate.GetHashCode() -> int
+override PlanT.Planning.OperatorCandidate.ToString() -> string!
+override PlanT.Planning.PlanLengthLimit.<Clone>$() -> PlanT.Planning.PlanLengthLimit!
+override PlanT.Planning.PlanLengthLimit.Equals(object? obj) -> bool
+override PlanT.Planning.PlanLengthLimit.GetHashCode() -> int
+override PlanT.Planning.PlanLengthLimit.ToString() -> string!
+override PlanT.Planning.Regressed.<Clone>$() -> PlanT.Planning.Regressed!
+override PlanT.Planning.Regressed.Equals(object? obj) -> bool
+override PlanT.Planning.Regressed.GetHashCode() -> int
+override PlanT.Planning.Regressed.ToString() -> string!
+override PlanT.Planning.RejectionReason.Equals(object? obj) -> bool
+override PlanT.Planning.RejectionReason.GetHashCode() -> int
+override PlanT.Planning.RejectionReason.ToString() -> string!
+override PlanT.Planning.Resolved.<Clone>$() -> PlanT.Planning.Resolved!
+override PlanT.Planning.Resolved.Equals(object? obj) -> bool
+override PlanT.Planning.Resolved.GetHashCode() -> int
+override PlanT.Planning.Resolved.ToString() -> string!
+override PlanT.Planning.SearchCandidate.Equals(object? obj) -> bool
+override PlanT.Planning.SearchCandidate.GetHashCode() -> int
+override PlanT.Planning.SearchCandidate.ToString() -> string!
+override PlanT.Planning.SearchEvent.Equals(object? obj) -> bool
+override PlanT.Planning.SearchEvent.GetHashCode() -> int
+override PlanT.Planning.SearchEvent.ToString() -> string!
+override PlanT.Planning.SearchMove.Equals(object? obj) -> bool
+override PlanT.Planning.SearchMove.GetHashCode() -> int
+override PlanT.Planning.SearchMove.ToString() -> string!
+override PlanT.Planning.SolutionAccepted.<Clone>$() -> PlanT.Planning.SolutionAccepted!
+override PlanT.Planning.SolutionAccepted.Equals(object? obj) -> bool
+override PlanT.Planning.SolutionAccepted.GetHashCode() -> int
+override PlanT.Planning.SolutionAccepted.ToString() -> string!
+override PlanT.Planning.SolutionSkipped.<Clone>$() -> PlanT.Planning.SolutionSkipped!
+override PlanT.Planning.SolutionSkipped.Equals(object? obj) -> bool
+override PlanT.Planning.SolutionSkipped.GetHashCode() -> int
+override PlanT.Planning.SolutionSkipped.ToString() -> string!
+override PlanT.Planning.ViolatesConstraint.<Clone>$() -> PlanT.Planning.ViolatesConstraint!
+override PlanT.Planning.ViolatesConstraint.Equals(object? obj) -> bool
+override PlanT.Planning.ViolatesConstraint.GetHashCode() -> int
+override PlanT.Planning.ViolatesConstraint.ToString() -> string!
+override sealed PlanT.Planning.CandidateRejected.Equals(PlanT.Planning.SearchEvent? other) -> bool
+override sealed PlanT.Planning.ConditionSelected.Equals(PlanT.Planning.SearchEvent? other) -> bool
+override sealed PlanT.Planning.DeletesNeeded.Equals(PlanT.Planning.RejectionReason? other) -> bool
+override sealed PlanT.Planning.FactCandidate.Equals(PlanT.Planning.SearchCandidate? other) -> bool
+override sealed PlanT.Planning.NodeCreated.Equals(PlanT.Planning.SearchEvent? other) -> bool
+override sealed PlanT.Planning.NodeExpanded.Equals(PlanT.Planning.SearchEvent? other) -> bool
+override sealed PlanT.Planning.OperatorCandidate.Equals(PlanT.Planning.SearchCandidate? other) -> bool
+override sealed PlanT.Planning.PlanLengthLimit.Equals(PlanT.Planning.RejectionReason? other) -> bool
+override sealed PlanT.Planning.Regressed.Equals(PlanT.Planning.SearchMove? other) -> bool
+override sealed PlanT.Planning.Resolved.Equals(PlanT.Planning.SearchMove? other) -> bool
+override sealed PlanT.Planning.SolutionAccepted.Equals(PlanT.Planning.SearchEvent? other) -> bool
+override sealed PlanT.Planning.SolutionSkipped.Equals(PlanT.Planning.SearchEvent? other) -> bool
+override sealed PlanT.Planning.ViolatesConstraint.Equals(PlanT.Planning.RejectionReason? other) -> bool
+static PlanT.Planning.CandidateRejected.operator !=(PlanT.Planning.CandidateRejected? left, PlanT.Planning.CandidateRejected? right) -> bool
+static PlanT.Planning.CandidateRejected.operator ==(PlanT.Planning.CandidateRejected? left, PlanT.Planning.CandidateRejected? right) -> bool
+static PlanT.Planning.ConditionSelected.operator !=(PlanT.Planning.ConditionSelected? left, PlanT.Planning.ConditionSelected? right) -> bool
+static PlanT.Planning.ConditionSelected.operator ==(PlanT.Planning.ConditionSelected? left, PlanT.Planning.ConditionSelected? right) -> bool
+static PlanT.Planning.DeletesNeeded.operator !=(PlanT.Planning.DeletesNeeded? left, PlanT.Planning.DeletesNeeded? right) -> bool
+static PlanT.Planning.DeletesNeeded.operator ==(PlanT.Planning.DeletesNeeded? left, PlanT.Planning.DeletesNeeded? right) -> bool
+static PlanT.Planning.FactCandidate.operator !=(PlanT.Planning.FactCandidate? left, PlanT.Planning.FactCandidate? right) -> bool
+static PlanT.Planning.FactCandidate.operator ==(PlanT.Planning.FactCandidate? left, PlanT.Planning.FactCandidate? right) -> bool
+static PlanT.Planning.NodeCreated.operator !=(PlanT.Planning.NodeCreated? left, PlanT.Planning.NodeCreated? right) -> bool
+static PlanT.Planning.NodeCreated.operator ==(PlanT.Planning.NodeCreated? left, PlanT.Planning.NodeCreated? right) -> bool
+static PlanT.Planning.NodeExpanded.operator !=(PlanT.Planning.NodeExpanded? left, PlanT.Planning.NodeExpanded? right) -> bool
+static PlanT.Planning.NodeExpanded.operator ==(PlanT.Planning.NodeExpanded? left, PlanT.Planning.NodeExpanded? right) -> bool
+static PlanT.Planning.OperatorCandidate.operator !=(PlanT.Planning.OperatorCandidate? left, PlanT.Planning.OperatorCandidate? right) -> bool
+static PlanT.Planning.OperatorCandidate.operator ==(PlanT.Planning.OperatorCandidate? left, PlanT.Planning.OperatorCandidate? right) -> bool
+static PlanT.Planning.PlanLengthLimit.operator !=(PlanT.Planning.PlanLengthLimit? left, PlanT.Planning.PlanLengthLimit? right) -> bool
+static PlanT.Planning.PlanLengthLimit.operator ==(PlanT.Planning.PlanLengthLimit? left, PlanT.Planning.PlanLengthLimit? right) -> bool
+static PlanT.Planning.Regressed.operator !=(PlanT.Planning.Regressed? left, PlanT.Planning.Regressed? right) -> bool
+static PlanT.Planning.Regressed.operator ==(PlanT.Planning.Regressed? left, PlanT.Planning.Regressed? right) -> bool
+static PlanT.Planning.RejectionReason.operator !=(PlanT.Planning.RejectionReason? left, PlanT.Planning.RejectionReason? right) -> bool
+static PlanT.Planning.RejectionReason.operator ==(PlanT.Planning.RejectionReason? left, PlanT.Planning.RejectionReason? right) -> bool
+static PlanT.Planning.Resolved.operator !=(PlanT.Planning.Resolved? left, PlanT.Planning.Resolved? right) -> bool
+static PlanT.Planning.Resolved.operator ==(PlanT.Planning.Resolved? left, PlanT.Planning.Resolved? right) -> bool
+static PlanT.Planning.SearchCandidate.operator !=(PlanT.Planning.SearchCandidate? left, PlanT.Planning.SearchCandidate? right) -> bool
+static PlanT.Planning.SearchCandidate.operator ==(PlanT.Planning.SearchCandidate? left, PlanT.Planning.SearchCandidate? right) -> bool
+static PlanT.Planning.SearchEvent.operator !=(PlanT.Planning.SearchEvent? left, PlanT.Planning.SearchEvent? right) -> bool
+static PlanT.Planning.SearchEvent.operator ==(PlanT.Planning.SearchEvent? left, PlanT.Planning.SearchEvent? right) -> bool
+static PlanT.Planning.SearchMove.operator !=(PlanT.Planning.SearchMove? left, PlanT.Planning.SearchMove? right) -> bool
+static PlanT.Planning.SearchMove.operator ==(PlanT.Planning.SearchMove? left, PlanT.Planning.SearchMove? right) -> bool
+static PlanT.Planning.SolutionAccepted.operator !=(PlanT.Planning.SolutionAccepted? left, PlanT.Planning.SolutionAccepted? right) -> bool
+static PlanT.Planning.SolutionAccepted.operator ==(PlanT.Planning.SolutionAccepted? left, PlanT.Planning.SolutionAccepted? right) -> bool
+static PlanT.Planning.SolutionSkipped.operator !=(PlanT.Planning.SolutionSkipped? left, PlanT.Planning.SolutionSkipped? right) -> bool
+static PlanT.Planning.SolutionSkipped.operator ==(PlanT.Planning.SolutionSkipped? left, PlanT.Planning.SolutionSkipped? right) -> bool
+static PlanT.Planning.ViolatesConstraint.operator !=(PlanT.Planning.ViolatesConstraint? left, PlanT.Planning.ViolatesConstraint? right) -> bool
+static PlanT.Planning.ViolatesConstraint.operator ==(PlanT.Planning.ViolatesConstraint? left, PlanT.Planning.ViolatesConstraint? right) -> bool
+virtual PlanT.Planning.RejectionReason.EqualityContract.get -> System.Type!
+virtual PlanT.Planning.RejectionReason.Equals(PlanT.Planning.RejectionReason? other) -> bool
+virtual PlanT.Planning.RejectionReason.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Planning.SearchCandidate.EqualityContract.get -> System.Type!
+virtual PlanT.Planning.SearchCandidate.Equals(PlanT.Planning.SearchCandidate? other) -> bool
+virtual PlanT.Planning.SearchCandidate.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Planning.SearchEvent.EqualityContract.get -> System.Type!
+virtual PlanT.Planning.SearchEvent.Equals(PlanT.Planning.SearchEvent? other) -> bool
+virtual PlanT.Planning.SearchEvent.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Planning.SearchMove.EqualityContract.get -> System.Type!
+virtual PlanT.Planning.SearchMove.Equals(PlanT.Planning.SearchMove? other) -> bool
+virtual PlanT.Planning.SearchMove.PrintMembers(System.Text.StringBuilder! builder) -> bool

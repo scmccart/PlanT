@@ -17,6 +17,7 @@ public class PlannerOptionsTests
         Assert.Equal<PlanningHeuristic>(Heuristics.UnsatisfiedConditionCount, options.Heuristic);
         Assert.Null(options.CandidateOrdering);
         Assert.Same(TimeProvider.System, options.TimeProvider);
+        Assert.Null(options.Observer);
     }
 
     [Fact]

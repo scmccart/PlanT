@@ -23,7 +23,8 @@ PlanT is a multi-language library: one design, implemented per language. See
 - [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth
   every language's test suite runs against.
 - [`fixtures/`](fixtures/) — shared test inputs that are not scenarios, including the conformance
-  cases for the PlanT language ([`fixtures/language/`](fixtures/language/)).
+  cases for the PlanT language ([`fixtures/language/`](fixtures/language/)) and the expected events
+  of the search observer ([`fixtures/search-trace/`](fixtures/search-trace/)).
 - [`plugins/`](plugins/) — the `plant` agent plugin for Claude Code and Antigravity: canonical
   sources in `plugins/src/`, generated packages in `plugins/dist/`, and the generated Claude Code
   marketplace catalog at `.claude-plugin/marketplace.json`.
@@ -123,6 +124,32 @@ The full walkthrough — including costs, candidate ordering, performance contro
 simulate/validate execution loop — is in [`docs/guide/quick-start.md`](docs/guide/quick-start.md);
 the runnable [`examples/`](dotnet/examples/) projects back every page and are built and executed by CI on
 every change.
+
+### Watching the search
+
+Set an observer to see what the search does as it runs:
+
+```csharp
+var watched = new PlannerOptions
+{
+    Observer = searchEvent =>
+    {
+        switch (searchEvent)
+        {
+            case ConditionSelected selected:
+                Console.WriteLine($"node {selected.Node}: working on {selected.Condition}");
+                break;
+            case CandidateRejected rejected:
+                Console.WriteLine($"node {rejected.Node}: rejected {rejected.Candidate}, {rejected.Reason}");
+                break;
+            // Later versions may add kinds, so the rest are ignored.
+        }
+    },
+};
+Planner.Plan(state, schemas.Value, goal, watched);
+```
+
+See [Watching a search](docs/guide/concepts.md#watching-a-search) for the events and the rules.
 
 ### The PlanT language
 

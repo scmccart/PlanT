@@ -81,7 +81,7 @@ fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, 
     // occurs in it.
     let goal = build_goal(path, &dto.goal)?;
     let schemas = build_schemas(path, &dto.schemas, &goal)?;
-    let options = build_options(path, dto.options)?;
+    let options = apply_options(path, PlannerOptions::default(), dto.options)?;
     let expectation = build_expectation(path, dto.expect)?;
 
     Ok(Scenario {
@@ -400,8 +400,17 @@ fn parse_optional_cost(
     })
 }
 
-fn build_options(path: &str, dto: Option<OptionsDto>) -> Result<PlannerOptions, ScenarioLoadError> {
-    let options = PlannerOptions::default();
+/// Applies the fields `dto` sets over `options`, leaving the others as they are. Exposed because a
+/// search-trace fixture overrides its scenario's options with the same fields.
+///
+/// # Errors
+///
+/// Returns [`ScenarioLoadError`] if a field is out of range.
+pub fn apply_options(
+    path: &str,
+    options: PlannerOptions,
+    dto: Option<OptionsDto>,
+) -> Result<PlannerOptions, ScenarioLoadError> {
     let Some(dto) = dto else {
         return Ok(options);
     };

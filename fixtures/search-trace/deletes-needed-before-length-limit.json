@@ -1,0 +1,11 @@
+{
+  "scenario": "selection-commitment-boundary",
+  "description": "The operator breaks two rules. Deleting a needed fact is checked before the plan-length limit, so it is the reason.",
+  "options": {"maxPlanLength":0},
+  "events": [
+    {"created":0,"open":["marked(a)","ready"],"g":0,"h":2,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"marked(a)"},
+    {"rejected":0,"condition":"marked(a)","operator":"Mark","reason":"deletesNeeded","collision":"ready"}
+  ]
+}

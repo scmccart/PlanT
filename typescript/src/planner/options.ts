@@ -1,6 +1,7 @@
 import type { CandidateOrdering } from "../fact_store/ordering.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { type PlanningHeuristic, unsatisfiedConditionCount } from "./heuristics.ts";
+import type { SearchObserver } from "./search_event.ts";
 
 /**
  * A source of time in milliseconds on a monotonic scale, abstracted so tests can drive
@@ -84,6 +85,8 @@ export interface PlannerOptionsInit {
   readonly clock?: Clock;
   /** Cooperative cancellation: an `AbortSignal`, polled at the bound checkpoint. */
   readonly signal?: CancellationSignal;
+  /** Watches the search as it runs, without changing it. Defaults to none. */
+  readonly observer?: SearchObserver;
 }
 
 const DEFAULT_MAX_ITERATIONS = 20_000;
@@ -124,6 +127,8 @@ export class PlannerOptions {
   readonly clock: Clock;
   /** The cancellation signal polled at the bound checkpoint, if any. */
   readonly signal: CancellationSignal | undefined;
+  /** The observer told what the search does, if any. */
+  readonly observer: SearchObserver | undefined;
 
   private constructor(init: PlannerOptionsInit) {
     this.maxIterations =
@@ -135,6 +140,7 @@ export class PlannerOptions {
     this.candidateOrdering = init.candidateOrdering;
     this.clock = init.clock ?? systemClock;
     this.signal = init.signal;
+    this.observer = init.observer;
     Object.freeze(this);
   }
 

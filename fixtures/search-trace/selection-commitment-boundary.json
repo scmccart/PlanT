@@ -1,0 +1,10 @@
+{
+  "scenario": "selection-commitment-boundary",
+  "description": "An operator is rejected because it deletes a condition the goal still needs.",
+  "events": [
+    {"created":0,"open":["marked(a)","ready"],"g":0,"h":2,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"marked(a)"},
+    {"rejected":0,"condition":"marked(a)","operator":"Mark","reason":"deletesNeeded","collision":"ready"}
+  ]
+}

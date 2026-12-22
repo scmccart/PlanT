@@ -97,7 +97,7 @@ internal static class ScenarioLoader
         var schemas = ParseSchemas(path, dto.Schemas);
         var goal = ParseGoal(path, dto.Goal);
         RequireCostVariablesInGoal(path, dto.Schemas, goal);
-        var options = BuildOptions(dto.Options);
+        var options = ApplyOptions(new PlannerOptions(), dto.Options);
         var expectation = BuildExpectation(path, dto.Expect);
 
         return new Scenario(dto.Name, dto.Description, State.From(facts), schemas, goal, options, expectation);
@@ -368,10 +368,12 @@ internal static class ScenarioLoader
         }
     }
 
-    private static PlannerOptions BuildOptions(OptionsDto? dto)
+    /// <summary>
+    /// Applies the fields <paramref name="dto"/> sets over <paramref name="options"/>. Shared with
+    /// the search-trace runner in PlanT.Tests, whose fixtures override a scenario's own options.
+    /// </summary>
+    internal static PlannerOptions ApplyOptions(PlannerOptions options, OptionsDto? dto)
     {
-        var options = new PlannerOptions();
-
         if (dto is null)
         {
             return options;
@@ -693,7 +695,8 @@ internal static class ScenarioLoader
             throw new NotSupportedException("Scenario DTOs are read-only; writing is never needed.");
     }
 
-    private sealed class OptionsDto
+    /// <summary>The <c>options</c> object (corpus/FORMAT.md); an absent field keeps its default.</summary>
+    internal sealed class OptionsDto
     {
         public int? MaxIterations { get; set; }
 

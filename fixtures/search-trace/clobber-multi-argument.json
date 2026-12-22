@@ -1,0 +1,19 @@
+{
+  "scenario": "clobber-multi-argument",
+  "description": "A stored fact is rejected because resolving with it violates a two-argument constraint.",
+  "events": [
+    {"created":0,"open":["done","link(a, b)"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"done"},
+    {"created":1,"parent":0,"condition":"done","operator":"Cut(?x, ?y)","supplied":[],"open":["link(a, b)","link(?x, ?y)"],"g":1,"h":0,"planLength":1},
+    {"expanded":1},
+    {"selected":1,"condition":"link(a, b)"},
+    {"created":2,"parent":1,"condition":"link(a, b)","fact":"link(a, b)","open":["link(?x, ?y)"],"g":1,"h":0,"planLength":1},
+    {"expanded":2},
+    {"selected":2,"condition":"link(?x, ?y)"},
+    {"rejected":2,"condition":"link(?x, ?y)","fact":"link(a, b)","reason":"violatesConstraint","collision":"link(a, b)"},
+    {"created":3,"parent":2,"condition":"link(?x, ?y)","fact":"link(a, c)","open":[],"g":1,"h":0,"planLength":1},
+    {"expanded":3},
+    {"accepted":3}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "scenario": "firewood-basic",
+  "description": "The planner design's worked trace: resolves, regresses, and an accepted solution.",
+  "events": [
+    {"created":0,"open":["hasFirewood"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"hasFirewood"},
+    {"created":1,"parent":0,"condition":"hasFirewood","operator":"MakeFirewood(?log)","supplied":[],"open":["log(?log)"],"g":1,"h":1,"planLength":1},
+    {"expanded":1},
+    {"selected":1,"condition":"log(?log)"},
+    {"created":2,"parent":1,"condition":"log(?log)","operator":"ChopLog(?tree)","supplied":[],"open":["mature(?tree)","hasAxe"],"g":5,"h":1,"planLength":2},
+    {"expanded":2},
+    {"selected":2,"condition":"hasAxe"},
+    {"created":3,"parent":2,"condition":"hasAxe","operator":"GetAxe","supplied":[],"open":["mature(?tree)","axeAvailable"],"g":7,"h":0,"planLength":3},
+    {"expanded":3},
+    {"selected":3,"condition":"axeAvailable"},
+    {"created":4,"parent":3,"condition":"axeAvailable","fact":"axeAvailable","open":["mature(?tree)"],"g":7,"h":0,"planLength":3},
+    {"expanded":4},
+    {"selected":4,"condition":"mature(?tree)"},
+    {"created":5,"parent":4,"condition":"mature(?tree)","fact":"mature(birch7)","open":[],"g":7,"h":0,"planLength":3},
+    {"created":6,"parent":4,"condition":"mature(?tree)","fact":"mature(oak3)","open":[],"g":7,"h":0,"planLength":3},
+    {"expanded":5},
+    {"accepted":5}
+  ]
+}

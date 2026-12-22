@@ -1,0 +1,20 @@
+{
+  "scenario": "nogood-violated-by-regress-binding",
+  "description": "Prep breaks two rules. The constraint is checked before the plan-length limit, so it is the reason.",
+  "options": {"maxPlanLength":1},
+  "events": [
+    {"created":0,"open":["done","tag(oak3)"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"tag(oak3)"},
+    {"created":1,"parent":0,"condition":"tag(oak3)","fact":"tag(oak3)","open":["done"],"g":0,"h":1,"planLength":0},
+    {"expanded":1},
+    {"selected":1,"condition":"done"},
+    {"created":2,"parent":1,"condition":"done","operator":"AchieveDone(?x)","supplied":[],"open":["ready(?x)"],"g":1,"h":1,"planLength":1},
+    {"created":3,"parent":1,"condition":"done","operator":"Other","supplied":[],"open":["never"],"g":1,"h":1,"planLength":1},
+    {"expanded":2},
+    {"selected":2,"condition":"ready(?x)"},
+    {"rejected":2,"condition":"ready(?x)","operator":"Prep","reason":"violatesConstraint","collision":"tag(oak3)"},
+    {"expanded":3},
+    {"selected":3,"condition":"never"}
+  ]
+}

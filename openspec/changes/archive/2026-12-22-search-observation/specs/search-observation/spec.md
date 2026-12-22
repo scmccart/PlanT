@@ -1,0 +1,130 @@
+# Spec Delta
+
+## Purpose
+
+Lets a host watch a planning call as it searches, so tools can show, debug, and explain the real search instead of reproducing it, with the same events from every implementation.
+
+## ADDED Requirements
+
+### Requirement: A host can observe a planning call
+A host SHALL be able to supply an observer with a planning call's options. The planner SHALL deliver search events to it synchronously, in the order they happen, before the call returns. Supplying none SHALL be the default.
+
+#### Scenario: Observer supplied
+- **WHEN** a host plans with an observer
+- **THEN** the observer receives the search's events in order before the outcome is returned
+
+#### Scenario: No observer
+- **WHEN** a host plans without an observer
+- **THEN** planning behaves as it did before observation existed
+
+### Requirement: Observation does not change the search
+A planning call SHALL return the same plan or failure, with the same diagnostics apart from elapsed time, whether or not it is observed. An event SHALL give the observer no means to alter the search.
+
+#### Scenario: Corpus with and without an observer
+- **WHEN** each planning scenario in the shared corpus runs with and without an observer under one candidate ordering
+- **THEN** the outcomes and node counts are identical
+
+#### Scenario: Time limit
+- **WHEN** a call has a time limit and a slow observer
+- **THEN** the observer's time counts toward the limit
+
+### Requirement: Node creation is reported
+The planner SHALL report every node it adds to the open list, the root included, with an identifier unique within the call, its parent, its open conditions, its cost so far, its heuristic estimate, and its partial plan's length. Conditions SHALL be reported with the node's bindings applied.
+
+#### Scenario: Root
+- **WHEN** a search starts
+- **THEN** the first event reports a node with no parent whose open conditions are the goal's conditions
+
+#### Scenario: Tree reconstruction
+- **WHEN** a host collects every node-creation event
+- **THEN** each node other than the root names a parent already reported
+
+### Requirement: The move behind a node is reported
+Each node other than the root SHALL be reported with the move that produced it: the condition worked on and either the initial fact that resolved it or the operator applied backward. For an operator, the move SHALL also list the other conditions the same instance supplied.
+
+#### Scenario: Resolve
+- **WHEN** `tree(?t)` is resolved against `tree(oak1)`
+- **THEN** the event names the condition `tree(?t)` and the fact `tree(oak1)`
+
+#### Scenario: Step reuse
+- **WHEN** one operator instance supplies the selected condition and a second open condition
+- **THEN** the event lists the second condition as supplied by the same instance
+
+### Requirement: Expansion and selection are reported
+The planner SHALL report each node it expands, and then each condition it selects at that node before reporting what the condition led to. The number of expansion events SHALL equal the nodes-expanded diagnostic.
+
+#### Scenario: Counts agree
+- **WHEN** an observed search ends for any reason
+- **THEN** the expansion events received equal the outcome's nodes expanded
+
+#### Scenario: Branching over ties
+- **WHEN** the host has enabled branching over tied conditions and two are tied
+- **THEN** both selections are reported, each followed by its own candidates
+
+### Requirement: Rejected candidates are reported with a reason
+A candidate is a fact or operator that matches the selected condition. When the planner discards one, or one way of applying it, before creating a node, it SHALL report the candidate and exactly one reason: it deletes a fact the plan still needs, it violates a constraint recorded earlier, or it exceeds the plan-length limit.
+
+#### Scenario: Needed fact deleted
+- **WHEN** applying an operator would delete a fact the plan still needs
+- **THEN** the rejection names the operator and that fact
+
+#### Scenario: Earlier constraint
+- **WHEN** a move makes a fact deleted by a later plan step identical to a fact the plan needs
+- **THEN** the rejection is reported as a constraint violation and names that fact
+
+#### Scenario: Plan-length limit
+- **WHEN** an otherwise valid operator would exceed the plan-length limit
+- **THEN** the rejection gives the plan-length limit as its reason
+
+### Requirement: A condition with no candidates is recognizable
+When a selected condition matches no initial fact and no operator's add effect, the planner SHALL report the selection followed by no node and no rejection for it. A condition whose candidates were all discarded SHALL have at least one rejection.
+
+#### Scenario: No candidates
+- **WHEN** the goal is `fish(jack)` and nothing supplies `fish/1`
+- **THEN** the events are the root's creation, its expansion, and the selection of `fish(jack)`
+
+### Requirement: Solution nodes are reported
+When the planner expands a node with no open conditions, it SHALL report whether it accepted that node as the plan or skipped it because a step was not ground.
+
+#### Scenario: Accepted
+- **WHEN** a call that searched returns a plan
+- **THEN** the last event reports the accepted node
+
+#### Scenario: Skipped
+- **WHEN** a solution node cannot be grounded
+- **THEN** the event names the operator and the unbound symbol, and the search continues
+
+### Requirement: A satisfied goal produces no events
+When the initial state already satisfies the goal, no search runs and the observer SHALL receive no events.
+
+#### Scenario: Already satisfied
+- **WHEN** a host observes a call whose goal already holds
+- **THEN** the empty plan is returned and no event is delivered
+
+### Requirement: An observer can be used to stop a search
+An observer SHALL be able to trigger the host's own cancellation signal during an event. The planner SHALL honour it at its next bound check.
+
+#### Scenario: Cancel after enough events
+- **WHEN** an observer triggers cancellation on the hundredth node
+- **THEN** the call returns the cancelled failure after at most finishing the current expansion
+
+### Requirement: An observer's own fault is not a planning outcome
+If an observer throws or panics, the planner SHALL let it propagate as it does for any other host callback, and SHALL NOT turn it into a planning failure. Later planning calls SHALL be unaffected.
+
+#### Scenario: Observer throws
+- **WHEN** an observer raises an error during a call
+- **THEN** the error reaches the caller of the planner, and a following call works normally
+
+### Requirement: Implementations report the same events
+For the same problem, options, and candidate ordering, every implementation SHALL deliver the same events in the same order, apart from the numbering that keeps renamed variables distinct. Shared fixtures SHALL pin this.
+
+#### Scenario: Shared trace fixtures
+- **WHEN** each implementation runs the shared trace fixtures
+- **THEN** its events match the fixture exactly after variables are renumbered by first appearance
+
+### Requirement: Event kinds can grow
+The documentation SHALL tell hosts to ignore event kinds and rejection reasons they do not know, so that later versions can add them.
+
+#### Scenario: Unknown kind
+- **WHEN** a host reads the observer documentation
+- **THEN** it states that new kinds may be added in a minor version

@@ -9,6 +9,7 @@
 #![allow(dead_code)] // some helpers here are consumed only by the Task 16 harness, not this crate's own tests.
 
 pub mod error;
+pub mod files;
 pub mod model;
 pub mod ordering;
 pub mod terms;

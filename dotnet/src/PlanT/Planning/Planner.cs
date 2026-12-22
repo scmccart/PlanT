@@ -105,6 +105,10 @@ public static class Planner
         var queue = new PriorityQueue<SearchNode, (double F, long Sequence)>();
         var rootH = options.Heuristic(root.Open, root.Theta, initialState);
         queue.Enqueue(root, (root.G + rootH, root.Sequence));
+        if (options.Observer is not null)
+        {
+            ReportCreated(options.Observer, root, parent: null, move: null, rootH);
+        }
 
         // Diagnostics track the best node seen so far — lowest heuristic estimate, ties broken
         // by lowest f — across every node ever pushed, root included, so a bound trip still
@@ -130,7 +134,11 @@ public static class Planner
                 closestPartialPlanLength,
                 planLengthBoundPruned);
 
-        void Consider(SearchNode candidate)
+        void Consider(SearchNode candidate) => Push(candidate, move: null);
+
+        // `move` is null exactly when nothing observes the search. Until the child is given its own
+        // Sequence below, the candidate still carries its parent's, which is the parent's node id.
+        void Push(SearchNode candidate, SearchMove? move)
         {
             var child = candidate with { Sequence = sequence++ };
             var h = options.Heuristic(child.Open, child.Theta, initialState);
@@ -144,7 +152,15 @@ public static class Planner
                 bestOpen = child.Open;
                 bestPlanLength = child.Plan.Count;
             }
+
+            if (options.Observer is not null)
+            {
+                ReportCreated(options.Observer, child, candidate.Sequence, move, h);
+            }
         }
+
+        // Stays null without an observer, so the moves build no SearchMove and Consider is used.
+        Action<SearchNode, SearchMove>? considerObserved = options.Observer is null ? null : Push;
 
         var nodesExpanded = 0;
 
@@ -204,12 +220,21 @@ public static class Planner
 
             var node = queue.Dequeue();
             nodesExpanded++;
+            if (options.Observer is not null)
+            {
+                options.Observer(new NodeExpanded(node.Sequence));
+            }
 
             if (node.Open.IsEmpty)
             {
                 var extraction = ExtractSolution(node, goal, initialState);
                 if (extraction.IsSuccess)
                 {
+                    if (options.Observer is not null)
+                    {
+                        options.Observer(new SolutionAccepted(node.Sequence));
+                    }
+
                     // A solution node's own diagnostics: the open (goal) set is empty by
                     // definition, and the closest partial plan length is the solution's own step
                     // count.
@@ -229,6 +254,11 @@ public static class Planner
                     firstUngroundedPlanLength = node.Plan.Count;
                 }
 
+                if (options.Observer is not null)
+                {
+                    options.Observer(new SolutionSkipped(node.Sequence, extraction.Error));
+                }
+
                 continue;
             }
 
@@ -241,8 +271,13 @@ public static class Planner
                 var condition = node.Open[conditionIndex];
                 var openWithoutCondition = node.Open.RemoveAt(conditionIndex);
 
+                if (options.Observer is not null)
+                {
+                    options.Observer(new ConditionSelected(node.Sequence, node.Theta.Apply(condition)));
+                }
+
                 // Move 1: RESOLVE against the initial state.
-                ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider);
+                ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider, considerObserved);
 
                 // Move 2: REGRESS through an operator whose add list achieves the condition.
                 RegressMove(
@@ -253,10 +288,47 @@ public static class Planner
                     schemas,
                     options,
                     reportPlanLengthBoundPruned: () => planLengthBoundPruned = true,
-                    Consider);
+                    Consider,
+                    considerObserved);
             }
         }
     }
+
+    // --- Search observation (ADR-0014; docs/designs/planner.md's "Search Observation") ---
+    //
+    // Every caller tests for an observer first, so nothing here — and no substitution applied for
+    // an event — runs in an unobserved search. These are separate methods, not lambdas at the event
+    // points, because a lambda there would make the search allocate a closure with or without an
+    // observer.
+
+    private static void ReportCreated(
+        Action<SearchEvent> observer, SearchNode node, long? parent, SearchMove? move, double h) =>
+        observer(new NodeCreated(
+            node.Sequence, parent, move, node.Open.Select(node.Theta.Apply), node.G, h, node.Plan.Count));
+
+    private static void ReportRejected(
+        Action<SearchEvent> observer,
+        SearchNode node,
+        Fact condition,
+        SearchCandidate candidate,
+        RejectionReason reason) =>
+        observer(new CandidateRejected(node.Sequence, node.Theta.Apply(condition), candidate, reason));
+
+    private static Regressed DescribeRegress(
+        SearchNode node,
+        Fact condition,
+        ImmutableList<Fact> openWithoutCondition,
+        OperatorSchema standardized,
+        DischargeBranch branch) =>
+        new(
+            node.Theta.Apply(condition),
+            standardized.Name,
+            standardized.Parameters.Select(branch.Theta.Apply),
+            // Discharged holds positions in the order the discharge walk visited them.
+            branch.Discharged.Select(index => branch.Theta.Apply(
+                index < openWithoutCondition.Count
+                    ? openWithoutCondition[index]
+                    : node.Protected[index - openWithoutCondition.Count])));
 
     // Move 1: RESOLVE against the initial state — the condition moves open → protected. A resolve
     // introduces no new nogoods of its own (rule 1 only fires on a regress move's delete list); it
@@ -266,30 +338,52 @@ public static class Planner
     // assigns one in production). A free-standing method (rather than staying inlined in
     // <see cref="Plan"/>) so the no-sequence-number-on-violation invariant can be probed directly
     // in tests, mirroring the Rust port's `resolve_move` and this file's own `RegressMove`.
+    // <paramref name="considerObserved"/>, when given, receives each child in place of
+    // <paramref name="consider"/>, together with the move that produced it.
     internal static void ResolveMove(
         SearchNode node,
         Fact condition,
         ImmutableList<Fact> openWithoutCondition,
         State initialState,
         PlannerOptions options,
-        Action<SearchNode> consider)
+        Action<SearchNode> consider,
+        Action<SearchNode, SearchMove>? considerObserved = null)
     {
         foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
         {
             var thetaPrime = match.Bindings;
-            var pending = CheckNogoods(node.Nogoods, thetaPrime);
+            var pending = CheckNogoods(node.Nogoods, thetaPrime, out var violated);
             if (pending is null)
             {
+                if (options.Observer is not null)
+                {
+                    ReportRejected(
+                        options.Observer,
+                        node,
+                        condition,
+                        new FactCandidate(match.Fact),
+                        new ViolatesConstraint(thetaPrime.Apply(violated!.Needed)));
+                }
+
                 continue;
             }
 
-            consider(node with
+            var child = node with
             {
                 Open = openWithoutCondition,
                 Protected = node.Protected.Add(condition),
                 Theta = thetaPrime,
                 Nogoods = pending,
-            });
+            };
+
+            if (considerObserved is null)
+            {
+                consider(child);
+            }
+            else
+            {
+                considerObserved(child, new Resolved(node.Theta.Apply(condition), match.Fact));
+            }
         }
     }
 
@@ -308,6 +402,8 @@ public static class Planner
     // <paramref name="consider"/> is the caller's queue-and-diagnostics hook (production) or a
     // plain child collector (tests); <paramref name="reportPlanLengthBoundPruned"/> is invoked
     // once per pruned branch, matching the production flag it flows into.
+    // <paramref name="considerObserved"/> replaces <paramref name="consider"/> when given, as in
+    // <see cref="ResolveMove"/>.
     internal static void RegressMove(
         SearchNode node,
         Fact condition,
@@ -316,7 +412,8 @@ public static class Planner
         SchemaSet schemas,
         PlannerOptions options,
         Action reportPlanLengthBoundPruned,
-        Action<SearchNode> consider)
+        Action<SearchNode> consider,
+        Action<SearchNode, SearchMove>? considerObserved = null)
     {
         // The canonical-order walk EnumerateDischarges needs is a function of
         // `openWithoutCondition` alone (design "Expanding a node" step 4.1) — invariant across
@@ -370,9 +467,19 @@ public static class Planner
                     // outright; anything merely unifiable is collected as a new Nogood instead of
                     // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
                     // constrained).
-                    var (pruned, newNogoods) = ProbeClobbers(standardized.DeleteList, kept, keptProtected, branch.Theta);
-                    if (pruned)
+                    var (clobbered, newNogoods) = ProbeClobbers(standardized.DeleteList, kept, keptProtected, branch.Theta);
+                    if (clobbered is not null)
                     {
+                        if (options.Observer is not null)
+                        {
+                            ReportRejected(
+                                options.Observer,
+                                node,
+                                condition,
+                                new OperatorCandidate(schema.Name),
+                                new DeletesNeeded(branch.Theta.Apply(clobbered)));
+                        }
+
                         continue;
                     }
 
@@ -386,9 +493,19 @@ public static class Planner
                     // combined list in that case, so concatenating would only clone it for no
                     // reason.
                     var combinedNogoods = newNogoods.IsEmpty ? node.Nogoods : node.Nogoods.AddRange(newNogoods);
-                    var pending = CheckNogoods(combinedNogoods, branch.Theta);
+                    var pending = CheckNogoods(combinedNogoods, branch.Theta, out var violated);
                     if (pending is null)
                     {
+                        if (options.Observer is not null)
+                        {
+                            ReportRejected(
+                                options.Observer,
+                                node,
+                                condition,
+                                new OperatorCandidate(schema.Name),
+                                new ViolatesConstraint(branch.Theta.Apply(violated!.Needed)));
+                        }
+
                         continue;
                     }
 
@@ -398,10 +515,20 @@ public static class Planner
                     if (options.MaxPlanLength is int maxPlanLength && node.Plan.Count + 1 > maxPlanLength)
                     {
                         reportPlanLengthBoundPruned();
+                        if (options.Observer is not null)
+                        {
+                            ReportRejected(
+                                options.Observer,
+                                node,
+                                condition,
+                                new OperatorCandidate(schema.Name),
+                                new PlanLengthLimit());
+                        }
+
                         continue;
                     }
 
-                    consider(node with
+                    var child = node with
                     {
                         Open = kept.AddRange(standardized.Preconditions),
                         Protected = keptProtected,
@@ -409,7 +536,17 @@ public static class Planner
                         Plan = node.Plan.Insert(0, standardized),
                         Nogoods = pending,
                         G = node.G + standardized.Cost.Evaluate(branch.Theta, initialState).Value,
-                    });
+                    };
+
+                    if (considerObserved is null)
+                    {
+                        consider(child);
+                    }
+                    else
+                    {
+                        considerObserved(
+                            child, DescribeRegress(node, condition, openWithoutCondition, standardized, branch));
+                    }
                 }
             }
         }
@@ -675,11 +812,12 @@ public static class Planner
     // than one pre-joined list, since the caller has both halves already and concatenating them
     // here would clone `kept` into a fresh list on every branch just to hand this method one
     // contiguous sequence. Any single Prune hit prunes the whole branch outright (a genuine
-    // clobber still prunes: design Spec Deltas, "A genuine clobber still prunes"). Otherwise every
+    // clobber still prunes: design Spec Deltas, "A genuine clobber still prunes") and returns the
+    // needed condition it hit as `Clobbered`, which is null for a branch that survives. Otherwise every
     // Constrain hit is collected, in delete-list order × (kept, then protected) order, as the
     // design's "Expanding a node" step 3.1 specifies — that order is the push order and therefore
     // load-bearing for nodesExpanded.
-    internal static (bool Pruned, ImmutableList<Nogood> Nogoods) ProbeClobbers(
+    internal static (Fact? Clobbered, ImmutableList<Nogood> Nogoods) ProbeClobbers(
         ImmutableArray<Fact> deleteList, ImmutableList<Fact> kept, ImmutableList<Fact> protectedConditions, Substitution theta)
     {
         // Fast path (rule 6): an empty delete list, or no needed condition to probe it against,
@@ -687,7 +825,7 @@ public static class Planner
         // than build one only to immediately convert it to the shared empty instance.
         if (deleteList.IsEmpty || (kept.IsEmpty && protectedConditions.IsEmpty))
         {
-            return (false, ImmutableList<Nogood>.Empty);
+            return (null, ImmutableList<Nogood>.Empty);
         }
 
         // Allocated lazily, on the first Constrain hit: a delete list that unifies with nothing
@@ -703,7 +841,7 @@ public static class Planner
                     case ClobberProbe.NoClobber:
                         break;
                     case ClobberProbe.Prune:
-                        return (true, ImmutableList<Nogood>.Empty);
+                        return (needed, ImmutableList<Nogood>.Empty);
                     case ClobberProbe.Constrain constrain:
                         nogoods ??= ImmutableList.CreateBuilder<Nogood>();
                         nogoods.Add(constrain.Nogood);
@@ -712,7 +850,7 @@ public static class Planner
             }
         }
 
-        return (false, nogoods?.ToImmutable() ?? ImmutableList<Nogood>.Empty);
+        return (null, nogoods?.ToImmutable() ?? ImmutableList<Nogood>.Empty);
     }
 
     // Rule 2 (checking): walks `nogoods` in order under `theta` — the parent's nogoods followed by
@@ -745,8 +883,12 @@ public static class Planner
     // regress branch takes on a problem that never records one, so it must cost nothing beyond the
     // emptiness check itself, not a HashSet and a builder only to hand back the shared empty
     // instance.
-    internal static ImmutableList<Nogood>? CheckNogoods(ImmutableList<Nogood> nogoods, Substitution theta)
+    //
+    // `violated` is the first violated nogood in walk order, non-null exactly when the result is null.
+    internal static ImmutableList<Nogood>? CheckNogoods(
+        ImmutableList<Nogood> nogoods, Substitution theta, out Nogood? violated)
     {
+        violated = null;
         if (nogoods.IsEmpty)
         {
             return ImmutableList<Nogood>.Empty;
@@ -759,14 +901,18 @@ public static class Planner
         if (nogoods.Count == 1)
         {
             var only = nogoods[0];
-            return ProbeClobber(only.Deleted, only.Needed, theta) switch
+            switch (ProbeClobber(only.Deleted, only.Needed, theta))
             {
-                ClobberProbe.NoClobber => ImmutableList<Nogood>.Empty,
-                ClobberProbe.Prune => null,
-                // Still pending, unchanged — the input list already is the correct result, so
-                // returning it directly (rather than rebuilding a one-element copy) costs nothing.
-                _ => nogoods,
-            };
+                case ClobberProbe.NoClobber:
+                    return ImmutableList<Nogood>.Empty;
+                case ClobberProbe.Prune:
+                    violated = only;
+                    return null;
+                default:
+                    // Still pending, unchanged — the input list already is the correct result, so
+                    // returning it directly (rather than rebuilding a one-element copy) costs nothing.
+                    return nogoods;
+            }
         }
 
         var pending = ImmutableList.CreateBuilder<Nogood>();
@@ -778,6 +924,7 @@ public static class Planner
                 case ClobberProbe.NoClobber:
                     break;
                 case ClobberProbe.Prune:
+                    violated = nogood;
                     return null;
                 case ClobberProbe.Constrain:
                     if (seen.Add((theta.Apply(nogood.Deleted), theta.Apply(nogood.Needed))))
@@ -791,6 +938,10 @@ public static class Planner
 
         return pending.ToImmutable();
     }
+
+    // The check alone, for callers that need only the pending list.
+    internal static ImmutableList<Nogood>? CheckNogoods(ImmutableList<Nogood> nogoods, Substitution theta) =>
+        CheckNogoods(nogoods, theta, out _);
 
     // One discharge outcome: the substitution after every discharge folded into this branch, and
     // the original openWithoutCondition positions it discharges — positions, not fact values, so

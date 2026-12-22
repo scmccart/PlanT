@@ -9,6 +9,7 @@ use plant_fact_store::{CandidateOrdering, State};
 use plant_unification::{Fact, Substitution};
 
 use crate::heuristics;
+use crate::search_event::SearchObserver;
 
 /// A pluggable search-ordering strategy: given the conditions still open at a search node, the
 /// bindings accumulated so far, and the initial state the plan must start from, estimates how far
@@ -77,7 +78,8 @@ impl Default for CancellationToken {
 }
 
 /// Per-invocation configuration for a [`crate::planner::plan`] call: performance bounds, the
-/// search heuristic, candidate ordering, and the clock bounds are measured against.
+/// search heuristic, candidate ordering, the clock bounds are measured against, and an optional
+/// search observer.
 ///
 /// `#[non_exhaustive]` and constructed only via [`PlannerOptions::default`] plus consuming
 /// `with_*` setters — a host can call the planner with no options at all
@@ -95,6 +97,7 @@ pub struct PlannerOptions {
     clock: Arc<dyn Clock>,
     cancellation: CancellationToken,
     branch_over_tied_conditions: bool,
+    observer: Option<SearchObserver>,
 }
 
 impl PlannerOptions {
@@ -220,6 +223,20 @@ impl PlannerOptions {
         self.branch_over_tied_conditions = branch_over_tied_conditions;
         self
     }
+
+    /// The observer told what the search does; `None` (the default) means nothing watches it. See
+    /// [`SearchObserver`] for the host contract.
+    #[must_use]
+    pub fn observer(&self) -> Option<&SearchObserver> {
+        self.observer.as_ref()
+    }
+
+    /// Returns a copy of this options value with [`Self::observer`] replaced.
+    #[must_use]
+    pub fn with_observer(mut self, observer: Option<SearchObserver>) -> Self {
+        self.observer = observer;
+        self
+    }
 }
 
 impl Default for PlannerOptions {
@@ -233,6 +250,7 @@ impl Default for PlannerOptions {
             clock: Arc::new(SystemClock),
             cancellation: CancellationToken::default(),
             branch_over_tied_conditions: false,
+            observer: None,
         }
     }
 }
@@ -251,6 +269,7 @@ impl fmt::Debug for PlannerOptions {
                 "branch_over_tied_conditions",
                 &self.branch_over_tied_conditions,
             )
+            .field("observer", &self.observer.is_some())
             .finish()
     }
 }
@@ -299,6 +318,11 @@ mod tests {
     #[test]
     fn default_branch_over_tied_conditions_is_false() {
         assert!(!PlannerOptions::default().branch_over_tied_conditions());
+    }
+
+    #[test]
+    fn default_observer_is_none() {
+        assert!(PlannerOptions::default().observer().is_none());
     }
 
     #[test]
@@ -371,6 +395,30 @@ mod tests {
     fn with_branch_over_tied_conditions_replaces_the_default() {
         let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
         assert!(options.branch_over_tied_conditions());
+    }
+
+    #[test]
+    fn with_observer_replaces_the_default() {
+        let observer: SearchObserver = Arc::new(|_| {});
+        let options = PlannerOptions::default().with_observer(Some(Arc::clone(&observer)));
+        assert!(Arc::ptr_eq(options.observer().unwrap(), &observer));
+        assert!(options.with_observer(None).observer().is_none());
+    }
+
+    #[test]
+    fn debug_output_says_whether_there_is_an_observer() {
+        let expected = |observer: bool| {
+            format!(
+                "PlannerOptions {{ max_iterations: Some(20000), timeout: None, \
+                 max_plan_length: None, heuristic: \"<fn>\", candidate_ordering: false, \
+                 clock: \"<dyn Clock>\", cancellation: false, \
+                 branch_over_tied_conditions: false, observer: {observer} }}"
+            )
+        };
+        let options = PlannerOptions::default();
+        assert_eq!(format!("{options:?}"), expected(false));
+        let options = options.with_observer(Some(Arc::new(|_| {})));
+        assert_eq!(format!("{options:?}"), expected(true));
     }
 
     #[test]

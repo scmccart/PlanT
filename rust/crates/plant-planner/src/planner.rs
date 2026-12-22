@@ -22,6 +22,7 @@ use crate::options::PlannerOptions;
 use crate::plan::{Plan, PlanStep};
 use crate::schema::OperatorSchema;
 use crate::schema_set::SchemaSet;
+use crate::search_event::{RejectionReason, SearchCandidate, SearchEvent, SearchMove};
 
 /// How a bounded planning call ended without producing a plan. Every kind is paired with
 /// [`PlanningDiagnostics`] in [`PlanningFailure`] describing how far the search got.
@@ -352,6 +353,12 @@ impl Ord for HeapEntry {
     }
 }
 
+// Where a pushed node came from, for the observer. Built only when there is one.
+struct Origin {
+    parent: u64,
+    r#move: SearchMove,
+}
+
 // Every piece of mutable search state threaded through the loop, gathered so `consider` (called
 // from both the resolve and regress branches) has one thing to update.
 struct Search {
@@ -416,15 +423,18 @@ impl Search {
         self.nogood_ledger.get(&sequence).map_or(&[], Vec::as_slice)
     }
 
+    // Pushes `node`, then tells the observer, if any. `origin` is `None` for the root and whenever
+    // nothing observes the search.
     #[allow(clippy::float_cmp)] // mirrors the C# `h == bestH` tie-break exactly; heuristics never
     // produce NaN (documented host contract), so exact comparison is meaningful here.
     fn consider(
         &mut self,
         node: SearchNode,
-        heuristic: &crate::options::PlanningHeuristic,
+        options: &PlannerOptions,
         initial_state: &State,
+        origin: Option<Origin>,
     ) {
-        let h = heuristic(&node.open, &node.theta, initial_state);
+        let h = options.heuristic()(&node.open, &node.theta, initial_state);
         let f = node.g + h;
 
         if h < self.best_h || (h == self.best_h && f < self.best_f) {
@@ -438,7 +448,24 @@ impl Search {
             f,
             sequence: node.sequence,
         };
+        // The push takes the node, so its event is built first and delivered after.
+        let created = options.observer().map(|observer| {
+            let (parent, r#move) = origin.map(|o| (o.parent, o.r#move)).unzip();
+            let event = SearchEvent::NodeCreated {
+                node: node.sequence,
+                parent,
+                r#move,
+                open: apply_all(&node.open, &node.theta),
+                g: node.g,
+                h,
+                plan_length: node.plan.len(),
+            };
+            (observer, event)
+        });
         self.heap.push(Reverse(HeapEntry { key, node }));
+        if let Some((observer, event)) = created {
+            observer(&event);
+        }
     }
 
     fn diagnostics(&self, elapsed: Duration) -> PlanningDiagnostics {
@@ -458,6 +485,21 @@ impl Search {
     }
 }
 
+// Builds and delivers one event, only when there is an observer: `event` is never called otherwise,
+// so an unobserved search applies no substitution and allocates nothing for events.
+fn observe(options: &PlannerOptions, event: impl FnOnce() -> SearchEvent) {
+    if let Some(observer) = options.observer() {
+        observer(&event());
+    }
+}
+
+fn apply_all<'a>(facts: impl IntoIterator<Item = &'a Fact>, theta: &Substitution) -> Vec<Fact> {
+    facts
+        .into_iter()
+        .map(|fact| theta.apply_fact(fact))
+        .collect()
+}
+
 /// Searches for a plan achieving `goal` from `initial_state` using `schemas`. Returns a
 /// `Result` whose success side carries the ground [`Plan`] plus [`PlanningDiagnostics`], and
 /// whose failure side carries the [`PlanningFailureKind`] plus the same diagnostics shape.
@@ -465,6 +507,8 @@ impl Search {
 ///
 /// A free function: every piece of search state is local to this call, so concurrent calls need
 /// no locking.
+///
+/// [`PlannerOptions::observer`], when set, receives an event for each thing the search does.
 ///
 /// # Errors
 ///
@@ -474,6 +518,8 @@ impl Search {
 /// ([`PlanningFailureKind::TimeoutReached`]), or exhausts the open list with no solution found
 /// ([`PlanningFailureKind::SearchExhausted`]) or with only unground solutions found
 /// ([`PlanningFailureKind::UngroundPlanStep`]).
+#[allow(clippy::too_many_lines)] // one loop, read top to bottom: the order of its steps and events
+// is the contract.
 #[must_use = "a planning call's result must be inspected: a failure is a normal, silent-by-default outcome"]
 pub fn plan(
     initial_state: &State,
@@ -526,7 +572,7 @@ pub fn plan(
         g: 0.0,
         sequence: search.next_sequence(),
     };
-    search.consider(root, options.heuristic(), initial_state);
+    search.consider(root, options, initial_state, None);
 
     // The first solution node that failed to ground, with its plan length, reported only if the
     // search exhausts.
@@ -565,6 +611,8 @@ pub fn plan(
         };
         let node = entry.node;
         search.nodes_expanded += 1;
+        let id = node.sequence;
+        observe(options, || SearchEvent::NodeExpanded { node: id });
         // A node is popped exactly once — this is the single point that reads (and removes) its
         // nogoods, whichever way it is about to be processed below.
         let node_nogoods = search.take_nogoods(node.sequence);
@@ -572,6 +620,7 @@ pub fn plan(
         if node.open.is_empty() {
             match extract_solution(&node, goal, initial_state, &node_nogoods) {
                 Ok(solution) => {
+                    observe(options, || SearchEvent::SolutionAccepted { node: id });
                     // A solution node's own diagnostics: the open (goal) set is empty by
                     // definition, and the closest partial plan length is the solution's own step
                     // count.
@@ -591,6 +640,10 @@ pub fn plan(
                 // pruned branch: a groundable solution may still follow. Only the first is kept
                 // (lowest f, then insertion order), for reporting if the search exhausts.
                 Err(ungrounded) => {
+                    observe(options, || SearchEvent::SolutionSkipped {
+                        node: id,
+                        ungrounded: ungrounded.clone(),
+                    });
                     first_ungrounded.get_or_insert((ungrounded, node.plan.len()));
                     continue;
                 }
@@ -686,6 +739,11 @@ fn expand_node(
         let mut open_without_condition = node.open.clone();
         open_without_condition.remove(condition_index);
 
+        observe(options, || SearchEvent::ConditionSelected {
+            node: node.sequence,
+            condition: node.theta.apply_fact(&condition),
+        });
+
         resolve_move(
             node,
             &condition,
@@ -734,12 +792,31 @@ fn resolve_move(
             Vec::new()
         } else {
             match check_nogoods(existing_nogoods.iter().cloned(), &theta_prime) {
-                None => continue,
-                Some(pending) => pending,
+                Err(violated) => {
+                    observe(options, || SearchEvent::CandidateRejected {
+                        node: node.sequence,
+                        condition: node.theta.apply_fact(condition),
+                        candidate: SearchCandidate::Fact {
+                            fact: query_match.fact,
+                        },
+                        reason: RejectionReason::ViolatesConstraint {
+                            fact: theta_prime.apply_fact(&violated.needed),
+                        },
+                    });
+                    continue;
+                }
+                Ok(pending) => pending,
             }
         };
         let mut protected = node.protected.clone();
         protected.push(condition.clone());
+        let origin = options.observer().map(|_| Origin {
+            parent: node.sequence,
+            r#move: SearchMove::Resolved {
+                condition: node.theta.apply_fact(condition),
+                fact: query_match.fact,
+            },
+        });
         let sequence = search.next_sequence();
         search.record_nogoods(sequence, pending);
         let child = SearchNode {
@@ -750,7 +827,7 @@ fn resolve_move(
             g: node.g,
             sequence,
         };
-        search.consider(child, options.heuristic(), initial_state);
+        search.consider(child, options, initial_state, origin);
     }
 }
 
@@ -764,10 +841,13 @@ fn resolve_move(
 // substitution —
 // it varies by schema, add effect, AND discharge branch now, so it can no longer be hoisted out of
 // the inner loops the way the pre-Epic-14 version hoisted it.
-#[allow(clippy::too_many_arguments)] // each parameter is a genuinely independent piece of
+#[allow(clippy::too_many_arguments)]
+// each parameter is a genuinely independent piece of
 // call-local search state (the node, the selected condition, the remaining open conditions, the
 // initial state, the schemas, the options, and the mutable search state); bundling them into a
 // struct would only relocate this list, not shorten it.
+#[allow(clippy::too_many_lines)] // the checks run in a pinned order, each with its own exit and
+// event; splitting them would hide that order.
 fn regress_move(
     node: &SearchNode,
     condition: &Fact,
@@ -791,6 +871,18 @@ fn regress_move(
     let protected = node.protected.as_slice();
     let mut canonical_order = canonical_indices(open_without_condition, 0);
     canonical_order.extend(canonical_indices(protected, open_len));
+
+    // `reason` is lazy for the same reason `observe` is.
+    let reject = |schema: &OperatorSchema, reason: &dyn Fn() -> RejectionReason| {
+        observe(options, || SearchEvent::CandidateRejected {
+            node: node.sequence,
+            condition: node.theta.apply_fact(condition),
+            candidate: SearchCandidate::Operator {
+                operator_name: schema.name().to_string(),
+            },
+            reason: reason(),
+        });
+    };
 
     for schema in schemas.schemas() {
         // standardize_apart ONCE per (node, schema) expansion — every add-list effect below
@@ -858,7 +950,12 @@ fn regress_move(
                     &kept_protected,
                     &branch.theta,
                 ) {
-                    ClobberOutcome::Prune => continue,
+                    ClobberOutcome::Prune { needed } => {
+                        reject(schema, &|| RejectionReason::DeletesNeeded {
+                            fact: branch.theta.apply_fact(needed),
+                        });
+                        continue;
+                    }
                     ClobberOutcome::Nogoods(new_nogoods) => new_nogoods,
                 };
 
@@ -876,8 +973,13 @@ fn regress_move(
                         existing_nogoods.iter().cloned().chain(new_nogoods),
                         &branch.theta,
                     ) {
-                        None => continue,
-                        Some(pending) => pending,
+                        Err(violated) => {
+                            reject(schema, &|| RejectionReason::ViolatesConstraint {
+                                fact: branch.theta.apply_fact(&violated.needed),
+                            });
+                            continue;
+                        }
+                        Ok(pending) => pending,
                     }
                 };
 
@@ -887,6 +989,7 @@ fn regress_move(
                 if let Some(max_plan_length) = options.max_plan_length() {
                     if node.plan.len() + 1 > max_plan_length {
                         search.plan_length_bound_pruned = true;
+                        reject(schema, &|| RejectionReason::PlanLengthLimit);
                         continue;
                     }
                 }
@@ -904,6 +1007,16 @@ fn regress_move(
                         .evaluate(&branch.theta, initial_state)
                         .value();
 
+                let origin = options.observer().map(|_| {
+                    regress_origin(
+                        node,
+                        condition,
+                        open_without_condition,
+                        &standardized,
+                        &branch,
+                    )
+                });
+
                 let sequence = search.next_sequence();
                 search.record_nogoods(sequence, pending);
                 let child = SearchNode {
@@ -914,9 +1027,40 @@ fn regress_move(
                     g,
                     sequence,
                 };
-                search.consider(child, options.heuristic(), initial_state);
+                search.consider(child, options, initial_state, origin);
             }
         }
+    }
+}
+
+// What the observer is told about a surviving regress branch. Called only when there is one.
+fn regress_origin(
+    node: &SearchNode,
+    condition: &Fact,
+    open_without_condition: &[Fact],
+    standardized: &OperatorSchema,
+    branch: &DischargeBranch,
+) -> Origin {
+    let theta = &branch.theta;
+    // Indices address open conditions first and protected ones after (see `regress_move`), and
+    // `discharged` already holds them in discharge-walk order.
+    let supplied = branch.discharged.iter().map(|&index| {
+        open_without_condition
+            .get(index)
+            .unwrap_or_else(|| &node.protected[index - open_without_condition.len()])
+    });
+    Origin {
+        parent: node.sequence,
+        r#move: SearchMove::Regressed {
+            condition: node.theta.apply_fact(condition),
+            operator_name: standardized.name().to_string(),
+            operator_arguments: standardized
+                .parameters()
+                .iter()
+                .map(|parameter| theta.apply_term(&Term::Variable(parameter.clone())))
+                .collect(),
+            supplied: apply_all(supplied, theta),
+        },
     }
 }
 
@@ -1428,23 +1572,27 @@ fn probe_clobber(deleted: &Fact, needed: &Fact, theta: &Substitution) -> Clobber
 // collected, in delete-list order × (kept, then protected) order, as the design's "Expanding a
 // node" step 3.1 specifies — that order is the push order and therefore load-bearing for
 // `nodesExpanded`.
-enum ClobberOutcome {
-    Prune,
+//
+// `Prune` borrows the needed condition of the first identical pair in probe order. Under the
+// probed substitution it is the deleted fact too, so it alone describes the collision to a search
+// observer.
+enum ClobberOutcome<'a> {
+    Prune { needed: &'a Fact },
     Nogoods(Vec<Nogood>),
 }
 
-fn probe_clobbers(
+fn probe_clobbers<'a>(
     delete_list: &[Fact],
-    kept: &[Fact],
-    protected: &[Fact],
+    kept: &'a [Fact],
+    protected: &'a [Fact],
     theta: &Substitution,
-) -> ClobberOutcome {
+) -> ClobberOutcome<'a> {
     let mut nogoods = Vec::new();
     for delete in delete_list {
         for needed in kept.iter().chain(protected.iter()) {
             match probe_clobber(delete, needed, theta) {
                 ClobberProbe::NoClobber => {}
-                ClobberProbe::Prune => return ClobberOutcome::Prune,
+                ClobberProbe::Prune => return ClobberOutcome::Prune { needed },
                 ClobberProbe::Constrain(nogood) => nogoods.push(nogood),
             }
         }
@@ -1453,10 +1601,10 @@ fn probe_clobbers(
 }
 
 // Rule 2 (checking): walks `nogoods` in order under `theta` — the parent's nogoods followed by any
-// this move just recorded, per the design's "Expanding a node". `None` means the walk hit a
-// violated constraint and the child that would carry it is not pushed and consumes no sequence
-// number (the caller must check for `None` *before* calling `search.next_sequence()`); `Some`
-// carries exactly the pending ones, in the same order, ready to become the child's `Nogoods` —
+// this move just recorded, per the design's "Expanding a node". `Err` carries the first
+// violated nogood in walk order: the child that would carry it is not pushed and consumes no
+// sequence number (the caller must check for `Err` *before* calling `search.next_sequence()`).
+// `Ok` carries exactly the pending ones, in the same order, ready to become the child's `Nogoods` —
 // settled ones are silently dropped and never checked again on this branch (rule 3, monotonicity:
 // once two facts fail to unify, no further growth of θ can make them unify again).
 // Amendment, 2026-09-23 (branch review: duplicate nogoods) / design "Checking": a child's pending
@@ -1494,12 +1642,12 @@ fn probe_clobbers(
 fn check_nogoods(
     nogoods: impl IntoIterator<Item = Nogood>,
     theta: &Substitution,
-) -> Option<Vec<Nogood>> {
+) -> Result<Vec<Nogood>, Nogood> {
     let mut pending = Vec::new();
     let mut seen: HashSet<(Fact, Fact)> = HashSet::new();
     for nogood in nogoods {
         match probe_clobber(&nogood.deleted, &nogood.needed, theta) {
-            ClobberProbe::Prune => return None,
+            ClobberProbe::Prune => return Err(nogood),
             ClobberProbe::NoClobber => {}
             ClobberProbe::Constrain(_) => {
                 let walked = (
@@ -1513,7 +1661,7 @@ fn check_nogoods(
             }
         }
     }
-    Some(pending)
+    Ok(pending)
 }
 
 fn build_functor_arity_counts_ground<'a>(
@@ -3731,13 +3879,13 @@ mod tests {
         let settled_theta = unify_terms(&vterm("a"), &cterm("x"), &Substitution::EMPTY).unwrap();
         let settled_theta = unify_terms(&vterm("b"), &cterm("y"), &settled_theta).unwrap();
         assert_eq!(
-            check_nogoods([nogood.clone()], &settled_theta),
+            check_nogoods([nogood.clone()], &settled_theta).ok(),
             Some(Vec::new()),
             "settled: ?a and ?b are bound to different constants, so p(?a) and p(?b) can never unify again"
         );
 
         // Pending: a substitution that leaves both free still carries the nogood.
-        let pending = check_nogoods([nogood.clone()], &Substitution::EMPTY);
+        let pending = check_nogoods([nogood.clone()], &Substitution::EMPTY).ok();
         assert_eq!(
             pending.as_ref().map(Vec::len),
             Some(1),
@@ -3747,7 +3895,7 @@ mod tests {
         // Violated: a later binding `?a ↦ ?b` makes p(?a) and p(?b) walk to the same term.
         let violating_theta = unify_terms(&vterm("a"), &vterm("b"), &Substitution::EMPTY).unwrap();
         assert_eq!(
-            check_nogoods([nogood], &violating_theta),
+            check_nogoods([nogood], &violating_theta).ok(),
             None,
             "violated: ?a and ?b now alias each other, so p(?a) and p(?b) denote the same fact"
         );
@@ -3944,7 +4092,7 @@ mod tests {
             g: 0.0,
             sequence: search.next_sequence(),
         };
-        search.consider(root, options.heuristic(), &state);
+        search.consider(root, &options, &state, None);
 
         let mut max_pending = 0usize;
         let mut pops = 0u64;
