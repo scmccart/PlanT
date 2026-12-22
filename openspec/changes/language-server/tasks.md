@@ -9,19 +9,19 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 1. Syntax layer in `plant-language`
 
-- [ ] 1.1 Lexer: give each token an end `Position` and a byte range, and keep comments and whitespace as leading trivia, with trailing trivia at the end of the text. Turn each lexical error into an error token that covers at least one code point, and keep lexing. Lexing stays on demand. Verify:
+- [x] 1.1 Lexer: give each token an end `Position` and a byte range, and keep comments and whitespace as leading trivia, with trailing trivia at the end of the text. Turn each lexical error into an error token that covers at least one code point, and keep lexing. Lexing stays on demand. Verify:
   - the existing lexer unit tests pass, updated only for the new token shape;
   - new unit tests cover spans, trivia around comments, CRLF, and resuming after every lexical error kind;
   - the conformance suite passes unchanged.
-- [ ] 1.2 Parser and tree: add the public `plant_language::syntax` module (`SyntaxTree`, clause, section, term, and variable nodes with spans). Rewrite the grammar rules to build nodes while keeping their order of checks token by token. Record one error per clause, keep partial clauses, and recover after the next `Period` token. Verify:
+- [x] 1.2 Parser and tree: add the public `plant_language::syntax` module (`SyntaxTree`, clause, section, term, and variable nodes with spans). Rewrite the grammar rules to build nodes while keeping their order of checks token by token. Record one error per clause, keep partial clauses, and recover after the next `Period` token. Verify:
   - unit tests per clause kind;
   - fixture `syntax/two-broken-clauses.plant` (`mature(?x).`, `tree(oak).`, `operator 3.`) yields three clauses, with errors on the first and third;
   - fixture `syntax/spans.plant` pins the spans of `operator ChopLog(?tree) needs mature(?tree).`.
-- [ ] 1.3 Lowering and load: lower an error-free tree to today's values, and rebuild `load` as parse → tree → (first clause error | lower → semantic phase). Remove the old fail-fast parser. Verify:
+- [x] 1.3 Lowering and load: lower an error-free tree to today's values, and rebuild `load` as parse → tree → (first clause error | lower → semantic phase). Remove the old fail-fast parser. Verify:
   - the full conformance suite passes with no case changed;
   - every existing `plant-language` test passes unchanged, including `properties.rs` and `loaded_document_plans.rs`;
   - a new test shows that for texts with several broken clauses, `load`'s single error equals the tree's first error.
-- [ ] 1.4 Properties: add proptest properties for the tree.
+- [x] 1.4 Properties: add proptest properties for the tree.
   - The tree's text equals the input, over every `fixtures/language/` source and over generated text.
   - Parsing never panics and always terminates on arbitrary text, including unterminated quotes, lone punctuation, astral characters, and text with no period.
 
@@ -30,27 +30,27 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 ## 2. Server crate, protocol loop, and layering
 
 - [x] 2.1 Check `lsp-server`, `lsp-types`, and `ec4rs` on crates.io: current version, MSRV, licence (MIT or Apache-2.0), and that each builds on the pinned 1.99.1 toolchain. Record the chosen versions in `design.md` decisions 3 and 7, or switch to the fallback each decision names. Verify: a scratch `cargo build` with the three dependencies succeeds on the pinned toolchain.
-- [ ] 2.2 Add `rust/crates/plant-language-server` (binary, `publish = false`, workspace version) to the workspace. Add `plant-language` to `[workspace.dependencies]` with an exact version. Implement `--version` and the `initialize`/`shutdown`/`exit` loop: it advertises no features yet, negotiates the position encoding, and reports `serverInfo`. Verify these integration tests pass, driving the server through an in-memory connection: `initialize_reports_server_info_and_utf32_when_offered`, `falls_back_to_utf16`, `shutdown_then_exit_exits_zero`. Also verify the CLI test `version_flag_prints_workspace_version`.
+- [x] 2.2 Add `rust/crates/plant-language-server` (binary, `publish = false`, workspace version) to the workspace. Add `plant-language` to `[workspace.dependencies]` with an exact version. Implement `--version` and the `initialize`/`shutdown`/`exit` loop: it advertises no features yet, negotiates the position encoding, and reports `serverInfo`. Verify these integration tests pass, driving the server through an in-memory connection: `initialize_reports_server_info_and_utf32_when_offered`, `falls_back_to_utf16`, `shutdown_then_exit_exits_zero`. Also verify the CLI test `version_flag_prints_workspace_version`.
 - [ ] 2.3 Extend the layering test:
   - no library crate's manifest names `plant-language-server`;
   - no library crate has a runtime dependency outside the PlanT crates;
   - `plant-language`'s existing "only the three lower crates" check still holds.
 
   Verify: the tests pass, and fail when a dependency is temporarily added to `plant-planner` (checked by hand, then reverted).
-- [ ] 2.4 Add `--exclude plant-language-server` to `cargo package` in `.github/workflows/rust-validation.yml`. Add a `windows-latest` job that runs `cargo build -p plant-language-server --locked`. Verify: the workflow's YAML parses, and `cargo package --workspace --exclude plant-language-server --locked` succeeds locally.
+- [x] 2.4 Add `--exclude plant-language-server` to `cargo package` in `.github/workflows/rust-validation.yml`. Add a `windows-latest` job that runs `cargo build -p plant-language-server --locked`. Verify: the workflow's YAML parses, and `cargo package --workspace --exclude plant-language-server --locked` succeeds locally.
 - [ ] 2.5 In `tools/release/src/core/declarations.ts`, add `plant-language-server` to `RUST_CRATES` and `plant-language` to `RUST_SIBLINGS`. Extend the declaration tests so a release bump rewrites the new lockfile entry and the new exact requirement. Verify: `npm run test` and `npm run lint` pass in `tools/release/`.
 
 ## 3. Positions and diagnostics
 
-- [ ] 3.1 Implement `position`: a line index that converts code-point columns to and from UTF-16 and UTF-32, and treats a carriage return as an ordinary character. Verify the unit tests: astral characters, CRLF lines, an empty last line, and positions past the end of a line, which clamp.
-- [ ] 3.2 Publish diagnostics on `didOpen` and `didChange` (full sync): every clause error the `plant_language::syntax` tree records, then, when there is none, the loader's semantic errors, each with the load error kind as its diagnostic code. Verify these integration tests pass:
+- [x] 3.1 Implement `position`: a line index that converts code-point columns to and from UTF-16 and UTF-32, and treats a carriage return as an ordinary character. Verify the unit tests: astral characters, CRLF lines, an empty last line, and positions past the end of a line, which clamp.
+- [x] 3.2 Publish diagnostics on `didOpen` and `didChange` (full sync): every clause error the `plant_language::syntax` tree records, then, when there is none, the loader's semantic errors, each with the load error kind as its diagnostic code. Verify these integration tests pass:
   - `first_error_matches_loader_on_every_fixture`;
   - `semantic_errors_reported_together`, with fixture `diagnostics/unnamed-goal-and-unused-parameter.plant`;
   - `utf16_columns_for_astral_text`, with fixture `diagnostics/astral-before-error.plant`.
 
 ## 4. Lints and .editorconfig
 
-- [ ] 4.1 Implement the role classification and `PLANT001`–`PLANT005` in `analysis`, as pure functions over the tree. Verify one fixture per lint:
+- [x] 4.1 Implement the role classification and `PLANT001`–`PLANT005` in `analysis`, as pure functions over the tree. Verify one fixture per lint:
   - `lints/plant001-misspelled-precondition.plant`
   - `lints/plant002-unread-effect.plant`
   - `lints/plant003-pointless-drop.plant`
@@ -58,8 +58,8 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
   - `lints/plant005-stray-fact.plant`
 
   Also verify the negative fixtures `lints/clean-woodcutter.plant`, which has no lints, and `lints/syntax-error-silences-lints.plant`.
-- [ ] 4.2 Implement `config`: the `severity` and `excluded_predicates` keys, the four severity values, and the parsing of malformed values, which are ignored with a log entry. Verify unit tests over property maps: `none` suppresses, `suggestion` maps to Information, an unknown value keeps the default, and a malformed `name/arity` entry is skipped while the other entries apply.
-- [ ] 4.3 Resolve `.editorconfig` per document path in the shell: the nearest file wins, `root = true` stops the search, and non-`file:` URIs get the defaults. Register the `**/.editorconfig` watcher when the client supports it; otherwise re-resolve on open and save. Verify integration tests that build a temporary directory tree:
+- [x] 4.2 Implement `config`: the `severity` and `excluded_predicates` keys, the four severity values, and the parsing of malformed values, which are ignored with a log entry. Verify unit tests over property maps: `none` suppresses, `suggestion` maps to Information, an unknown value keeps the default, and a malformed `name/arity` entry is skipped while the other entries apply.
+- [x] 4.3 Resolve `.editorconfig` per document path in the shell: the nearest file wins, `root = true` stops the search, and non-`file:` URIs get the defaults. Register the `**/.editorconfig` watcher when the client supports it; otherwise re-resolve on open and save. Verify integration tests that build a temporary directory tree:
   - `folder_section_disables_plant005`;
   - `raising_plant001_to_error`;
   - `excluded_predicate_skips_plant002`;
@@ -67,16 +67,16 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 5. Outline and navigation
 
-- [ ] 5.1 Implement document symbols. Verify fixture `symbols/small-domain.plant`: two facts, `GetAxe`, `ChopLog`, and a goal named `warm`, in that order, with operator sections as children; and an anonymous goal shown as anonymous.
-- [ ] 5.2 Implement definition and references for predicates (by name and arity) and variables (scoped to their clause). Verify fixture `navigation/woodcutter.plant`:
+- [x] 5.1 Implement document symbols. Verify fixture `symbols/small-domain.plant`: two facts, `GetAxe`, `ChopLog`, and a goal named `warm`, in that order, with operator sections as children; and an anonymous goal shown as anonymous.
+- [x] 5.2 Implement definition and references for predicates (by name and arity) and variables (scoped to their clause). Verify fixture `navigation/woodcutter.plant`:
   - definition from `needs hasAxe` lands on `GetAxe`'s `adds hasAxe`;
   - references on `mature(oak)` return no `mature/0` occurrence;
   - references on `?tree` stay inside `ChopLog`.
 
 ## 6. Hover and completion
 
-- [ ] 6.1 Implement hover for operator names, predicates, and variables, rendered as Markdown. Verify fixture `hover/woodcutter.plant`: the operator shows `ChopLog(?tree)`, cost 4, and its sections; the predicate shows supplier, reader, and dropper counts; and hover still works in `hover/semantic-error.plant`.
-- [ ] 6.2 Implement context-dependent completion. Verify fixture `completion/woodcutter.plant`:
+- [x] 6.1 Implement hover for operator names, predicates, and variables, rendered as Markdown. Verify fixture `hover/woodcutter.plant`: the operator shows `ChopLog(?tree)`, cost 4, and its sections; the predicate shows supplier, reader, and dropper counts; and hover still works in `hover/semantic-error.plant`.
+- [x] 6.2 Implement context-dependent completion. Verify fixture `completion/woodcutter.plant`:
   - after `needs ` it offers `hasAxe` and `mature` and not `operator`;
   - after `?` in `ChopLog(?tree, ?axe)` it offers `tree` and `axe`;
   - after an operator head it offers only the sections not yet written;
@@ -114,9 +114,9 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 9. Documentation and ADR
 
-- [ ] 9.1 Write `docs/designs/language-server.md`, the authoritative design. It covers the lint table with stable IDs, the role definitions, the `.editorconfig` keys and values with examples, recovery, the formatting rules, the position encoding, and the supported targets. Add a pointer from `docs/designs/language.md` ("Evolution" or "Overview"). Verify that every repo-relative link resolves.
-- [ ] 9.2 Write ADR-0012, "The language server is a Rust-only tool shipped as binaries", per design decision 10. Add it to `docs/adr/` and to the CLAUDE.md documentation map. Verify that the links resolve.
-- [ ] 9.3 Write `docs/guide/language-server.md`: install on Linux and Windows (with how to inspect a script before running it), editor setup for VS Code (generic LSP client), Neovim, and Helix, and an `.editorconfig` example that silences host predicates. Link it from the README. Verify that every command shown matches the scripts' actual flags and environment variables.
+- [x] 9.1 Write `docs/designs/language-server.md`, the authoritative design. It covers the lint table with stable IDs, the role definitions, the `.editorconfig` keys and values with examples, recovery, the formatting rules, the position encoding, and the supported targets. Add a pointer from `docs/designs/language.md` ("Evolution" or "Overview"). Verify that every repo-relative link resolves.
+- [x] 9.2 Write ADR-0012, "The language server is a Rust-only tool shipped as binaries", per design decision 10. Add it to `docs/adr/` and to the CLAUDE.md documentation map. Verify that the links resolve.
+- [x] 9.3 Write `docs/guide/language-server.md`: install on Linux and Windows (with how to inspect a script before running it), editor setup for VS Code (generic LSP client), Neovim, and Helix, and an `.editorconfig` example that silences host predicates. Link it from the README. Verify that every command shown matches the scripts' actual flags and environment variables.
 
 ## 10. Integration
 

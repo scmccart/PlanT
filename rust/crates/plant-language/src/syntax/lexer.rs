@@ -1167,3 +1167,390 @@ mod tests {
         assert_eq!(kinds("\"café 🌲\""), [string("café 🌲"), T::End]);
     }
 }
+
+/// The lossless token shape: spans, trivia, and resuming after every lexical error.
+#[cfg(test)]
+mod lossless_tests {
+    use super::*;
+
+    use LoadErrorKind as K;
+
+    /// Every token of `text` through the first `End`. Each call must make progress, so a text of
+    /// `n` code points yields at most `n + 1` tokens; more is a lexer that stopped advancing.
+    fn tokens(text: &str) -> Vec<Token> {
+        let bound = text.chars().count() + 1;
+        let mut lexer = Lexer::new(text);
+        let mut tokens = Vec::new();
+        loop {
+            let token = lexer.next_token();
+            let done = token.kind == TokenKind::End;
+            tokens.push(token);
+            assert!(
+                tokens.len() <= bound,
+                "{text:?}: more tokens than code points"
+            );
+            if done {
+                return tokens;
+            }
+        }
+    }
+
+    /// `(start line, start column, end line, end column, byte range)`.
+    fn at(span: Span) -> (usize, usize, usize, usize, Range<usize>) {
+        (
+            span.start().line(),
+            span.start().column(),
+            span.end().line(),
+            span.end().column(),
+            span.bytes(),
+        )
+    }
+
+    /// The tokens' trivia and text tile `text`: each piece's byte range starts where the last
+    /// ended, its slice is its text, and together they rebuild the input.
+    fn assert_lossless(text: &str, tokens: &[Token]) {
+        let mut byte = 0;
+        let mut rebuilt = String::new();
+        let mut piece = |piece: &str, span: Span| {
+            assert_eq!(
+                span.bytes().start,
+                byte,
+                "{text:?}: a gap or overlap at {piece:?}"
+            );
+            assert_eq!(
+                text.get(span.bytes()),
+                Some(piece),
+                "{text:?}: slice mismatch"
+            );
+            byte = span.bytes().end;
+            rebuilt.push_str(piece);
+        };
+        for token in tokens {
+            for trivia in token.leading_trivia() {
+                assert!(!trivia.text().is_empty(), "{text:?}: empty trivia");
+                piece(trivia.text(), trivia.span());
+            }
+            piece(token.text(), token.span());
+        }
+        assert_eq!(byte, text.len(), "{text:?}: the tokens stop short");
+        assert_eq!(rebuilt, text);
+    }
+
+    fn trivia(token: &Token) -> Vec<(TriviaKind, &str)> {
+        token
+            .leading_trivia()
+            .iter()
+            .map(|trivia| (trivia.kind(), trivia.text()))
+            .collect()
+    }
+
+    fn error_of(token: &Token) -> (LoadErrorKind, usize, usize) {
+        match token.kind() {
+            TokenKind::Error(error) => (error.kind(), error.line(), error.column()),
+            other => panic!("{:?} is not an error token: {other:?}", token.text()),
+        }
+    }
+
+    // --- Spans -----------------------------------------------------------------------------------
+
+    #[test]
+    fn every_token_carries_its_start_end_and_byte_range() {
+        let text = "at(agent, 4.5).";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        let spans: Vec<_> = tokens
+            .iter()
+            .map(|token| (token.text(), at(token.span())))
+            .collect();
+        assert_eq!(
+            spans,
+            [
+                ("at", (1, 1, 1, 3, 0..2)),
+                ("(", (1, 3, 1, 4, 2..3)),
+                ("agent", (1, 4, 1, 9, 3..8)),
+                (",", (1, 9, 1, 10, 8..9)),
+                ("4.5", (1, 11, 1, 14, 10..13)),
+                (")", (1, 14, 1, 15, 13..14)),
+                (".", (1, 15, 1, 16, 14..15)),
+                ("", (1, 16, 1, 16, 15..15)),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_astral_character_is_one_column_and_four_bytes() {
+        // U+1F332 is one code point and four UTF-8 bytes.
+        let text = "label(\"🌲\", ?x)";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(tokens[2].text(), "\"🌲\"");
+        assert_eq!(at(tokens[2].span()), (1, 7, 1, 10, 6..12));
+        assert_eq!(tokens[3].kind, TokenKind::Comma);
+        assert_eq!(at(tokens[3].span()), (1, 10, 1, 11, 12..13));
+        assert_eq!(at(tokens[4].span()), (1, 12, 1, 14, 14..16));
+    }
+
+    #[test]
+    fn an_astral_character_outside_a_string_is_one_error_token_of_four_bytes() {
+        let text = "a🌲b";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(error_of(&tokens[1]), (K::UnexpectedCharacter, 1, 2));
+        assert_eq!(at(tokens[1].span()), (1, 2, 1, 3, 1..5));
+        assert_eq!(tokens[2].kind, TokenKind::Identifier("b".to_string()));
+        assert_eq!(at(tokens[2].span()), (1, 3, 1, 4, 5..6));
+    }
+
+    #[test]
+    fn crlf_is_one_whitespace_run_and_the_carriage_return_is_a_column() {
+        let text = "a\r\nbb\r\n";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(at(tokens[0].span()), (1, 1, 1, 2, 0..1));
+        assert_eq!(trivia(&tokens[1]), [(TriviaKind::Whitespace, "\r\n")]);
+        // The carriage return occupies column 2 of line 1; the line feed ends the line.
+        assert_eq!(at(tokens[1].leading_trivia()[0].span()), (1, 2, 2, 1, 1..3));
+        assert_eq!(at(tokens[1].span()), (2, 1, 2, 3, 3..5));
+        assert_eq!(tokens[2].kind, TokenKind::End);
+        assert_eq!(at(tokens[2].span()), (3, 1, 3, 1, 7..7));
+    }
+
+    #[test]
+    fn a_lone_carriage_return_never_breaks_a_line() {
+        let text = "a\rb";
+        let tokens = tokens(text);
+        assert_eq!(at(tokens[1].span()), (1, 3, 1, 4, 2..3));
+    }
+
+    // --- Trivia ----------------------------------------------------------------------------------
+
+    #[test]
+    fn comments_and_whitespace_are_the_next_tokens_leading_trivia() {
+        let text = "a // one\n  // two\nb // tail";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(tokens[0].leading_trivia(), []);
+        assert_eq!(
+            trivia(&tokens[1]),
+            [
+                (TriviaKind::Whitespace, " "),
+                (TriviaKind::Comment, "// one"),
+                (TriviaKind::Whitespace, "\n  "),
+                (TriviaKind::Comment, "// two"),
+                (TriviaKind::Whitespace, "\n"),
+            ]
+        );
+        assert_eq!(at(tokens[1].leading_trivia()[1].span()), (1, 3, 1, 9, 2..8));
+        // Trailing trivia belongs to the end token.
+        assert_eq!(tokens[2].kind, TokenKind::End);
+        assert_eq!(
+            trivia(&tokens[2]),
+            [
+                (TriviaKind::Whitespace, " "),
+                (TriviaKind::Comment, "// tail")
+            ]
+        );
+    }
+
+    #[test]
+    fn a_comment_under_crlf_keeps_its_carriage_return() {
+        let text = "// note\r\na";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(
+            trivia(&tokens[0]),
+            [
+                (TriviaKind::Comment, "// note\r"),
+                (TriviaKind::Whitespace, "\n")
+            ]
+        );
+        assert_eq!(at(tokens[0].span()), (2, 1, 2, 2, 9..10));
+    }
+
+    #[test]
+    fn a_text_of_trivia_only_is_all_trailing_trivia() {
+        for text in [
+            "",
+            " ",
+            "// only",
+            "\r\n\t// x\r\n",
+            "\u{FEFF}",
+            "\u{FEFF}// x",
+        ] {
+            let tokens = tokens(text);
+            assert_lossless(text, &tokens);
+            assert_eq!(tokens.len(), 1, "{text:?}");
+            assert_eq!(tokens[0].kind, TokenKind::End);
+        }
+    }
+
+    #[test]
+    fn a_leading_bom_is_trivia_of_three_bytes_and_no_column() {
+        let text = "\u{FEFF}a";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(
+            trivia(&tokens[0]),
+            [(TriviaKind::ByteOrderMark, "\u{FEFF}")]
+        );
+        assert_eq!(at(tokens[0].leading_trivia()[0].span()), (1, 1, 1, 1, 0..3));
+        assert_eq!(at(tokens[0].span()), (1, 1, 1, 2, 3..4));
+    }
+
+    #[test]
+    fn a_second_bom_is_an_error_token_not_trivia() {
+        let text = "\u{FEFF}\u{FEFF}a";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        assert_eq!(error_of(&tokens[0]), (K::UnexpectedCharacter, 1, 1));
+        assert_eq!(tokens[0].span().bytes(), 3..6);
+        assert_eq!(at(tokens[1].span()), (1, 2, 1, 3, 6..7));
+    }
+
+    // --- Resuming after every lexical error kind -------------------------------------------------
+
+    /// `bad ok`: the error token covers `covers`, starts at `(line, column)` with `kind`, and the
+    /// lexer resumes with the identifier `ok` at `ok_at`.
+    fn assert_resumes(
+        text: &str,
+        kind: LoadErrorKind,
+        covers: &str,
+        ok_at: (usize, usize),
+    ) -> Vec<Token> {
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        let bad = &tokens[0];
+        assert_eq!(error_of(bad).0, kind, "{text:?}");
+        assert_eq!(bad.text(), covers, "{text:?}");
+        assert!(!bad.text().is_empty(), "{text:?}: an empty error token");
+        let ok = tokens
+            .iter()
+            .find(|token| token.kind == TokenKind::Identifier("ok".to_string()))
+            .unwrap_or_else(|| panic!("{text:?}: lexing did not resume: {tokens:?}"));
+        assert_eq!(
+            (ok.span().start().line(), ok.span().start().column()),
+            ok_at,
+            "{text:?}"
+        );
+        tokens
+    }
+
+    #[test]
+    fn resumes_after_an_unexpected_character() {
+        assert_resumes("; ok", K::UnexpectedCharacter, ";", (1, 3));
+        assert_resumes("? ok", K::UnexpectedCharacter, "?", (1, 3));
+        assert_resumes("-ok", K::UnexpectedCharacter, "-", (1, 2));
+        assert_resumes("/ok", K::UnexpectedCharacter, "/", (1, 2));
+        assert_resumes(":ok", K::UnexpectedCharacter, ":", (1, 2));
+        assert_resumes("_ok", K::UnexpectedCharacter, "_", (1, 2));
+        assert_resumes("🌲ok", K::UnexpectedCharacter, "🌲", (1, 2));
+        assert_resumes("\u{A0}ok", K::UnexpectedCharacter, "\u{A0}", (1, 2));
+    }
+
+    #[test]
+    fn resumes_after_an_unterminated_string_at_its_line_feed() {
+        let resumed = assert_resumes("\"abc\nok", K::UnterminatedString, "\"abc", (2, 1));
+        // The line feed that ended the string is trivia before the next token.
+        assert_eq!(trivia(&resumed[1]), [(TriviaKind::Whitespace, "\n")]);
+        // Under CRLF the carriage return is part of the string's line, so the error token's.
+        assert_resumes("\"abc\r\nok", K::UnterminatedString, "\"abc\r", (2, 1));
+        // A backslash right before the line feed is still unterminated.
+        assert_resumes("\"abc\\\nok", K::UnterminatedString, "\"abc\\", (2, 1));
+        // At the end of the text the error token is followed by the end token.
+        let tokens = tokens("x \"abc");
+        assert_eq!(tokens[1].text(), "\"abc");
+        assert_eq!(error_of(&tokens[1]), (K::UnterminatedString, 1, 3));
+        assert_eq!(tokens[2].kind, TokenKind::End);
+    }
+
+    #[test]
+    fn resumes_after_an_invalid_escape_past_the_closing_quote() {
+        let tokens = assert_resumes("\"a\\tb\" ok", K::InvalidEscape, "\"a\\tb\"", (1, 8));
+        // The error is at the backslash, the token at the opening quote.
+        assert_eq!(error_of(&tokens[0]), (K::InvalidEscape, 1, 3));
+        assert_eq!(at(tokens[0].span()), (1, 1, 1, 7, 0..6));
+    }
+
+    #[test]
+    fn resumes_after_a_malformed_number_and_the_name_it_runs_into() {
+        assert_resumes("3rd ok", K::MalformedNumber, "3rd", (1, 5));
+        assert_resumes("-4.5e_x ok", K::MalformedNumber, "-4.5e_x", (1, 9));
+        assert_resumes("2E ok", K::MalformedNumber, "2E", (1, 4));
+        // The name ends at the first code point that is not a letter, digit, or `_`.
+        let tokens = assert_resumes("2E+ok", K::MalformedNumber, "2E", (1, 4));
+        assert_eq!(error_of(&tokens[1]), (K::UnexpectedCharacter, 1, 3));
+    }
+
+    #[test]
+    fn resumes_after_an_integer_out_of_range() {
+        assert_resumes(
+            "9223372036854775808,ok",
+            K::IntegerOutOfRange,
+            "9223372036854775808",
+            (1, 21),
+        );
+    }
+
+    #[test]
+    fn resumes_after_a_number_out_of_range() {
+        assert_resumes("1E309)ok", K::NumberOutOfRange, "1E309", (1, 7));
+    }
+
+    #[test]
+    fn resumes_after_a_blank_string() {
+        assert_resumes("\" \t\" ok", K::BlankString, "\" \t\"", (1, 6));
+        assert_resumes("\"\" ok", K::BlankString, "\"\"", (1, 4));
+    }
+
+    #[test]
+    fn resumes_after_colon_minus_having_taken_both_characters() {
+        let tokens = assert_resumes(":-ok", K::RulesNotSupported, ":-", (1, 3));
+        assert_eq!(tokens.len(), 3);
+    }
+
+    #[test]
+    fn resumes_after_a_reserved_word_variable_having_taken_the_whole_name() {
+        assert_resumes("?cost ok", K::ReservedWord, "?cost", (1, 7));
+        assert_resumes("?true(ok", K::ReservedWord, "?true", (1, 7));
+    }
+
+    #[test]
+    fn several_errors_in_a_row_each_become_one_token() {
+        let text = ";;🌲:-?drops\"\"3rd\"x";
+        let tokens = tokens(text);
+        assert_lossless(text, &tokens);
+        let errors: Vec<_> = tokens
+            .iter()
+            .filter(|token| token.kind != TokenKind::End)
+            .map(|token| (token.text(), error_of(token)))
+            .collect();
+        assert_eq!(
+            errors,
+            [
+                (";", (K::UnexpectedCharacter, 1, 1)),
+                (";", (K::UnexpectedCharacter, 1, 2)),
+                ("🌲", (K::UnexpectedCharacter, 1, 3)),
+                (":-", (K::RulesNotSupported, 1, 4)),
+                ("?drops", (K::ReservedWord, 1, 6)),
+                ("\"\"", (K::BlankString, 1, 12)),
+                ("3rd", (K::MalformedNumber, 1, 14)),
+                ("\"x", (K::UnterminatedString, 1, 17)),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_end_token_repeats_and_never_advances() {
+        let mut lexer = Lexer::new("a ");
+        assert_eq!(lexer.next_token().text(), "a");
+        let end = lexer.next_token();
+        assert_eq!(end.kind, TokenKind::End);
+        assert_eq!(at(end.span()), (1, 3, 1, 3, 2..2));
+        for _ in 0..3 {
+            let again = lexer.next_token();
+            assert_eq!(again.kind, TokenKind::End);
+            assert_eq!(again.span(), end.span());
+            assert_eq!(again.leading_trivia(), []);
+        }
+    }
+}

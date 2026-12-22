@@ -63,5 +63,24 @@ jobs:
           shellcheck install/install.sh install/tests/run.sh
           install/tests/run.sh
 
+      # The language server ships as release binaries, never as a crate (ADR-0012).
       - name: Package crates
-        run: cargo package --workspace --locked
+        run: cargo package --workspace --exclude plant-language-server --locked
+
+  # The language server is released for Windows too, so a Windows-only break is caught here
+  # rather than at release time. Build only: the Linux job runs the tests.
+  build-language-server-windows:
+    name: Build language server (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # The exact toolchain and components rust/rust-toolchain.toml pins.
+      - name: Install Rust toolchain
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
+
+      - name: Build language server
+        run: cargo build -p plant-language-server --locked

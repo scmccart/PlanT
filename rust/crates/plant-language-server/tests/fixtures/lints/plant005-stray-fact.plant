@@ -1,0 +1,16 @@
+// `raining` is an initial fact that nothing needs or queries.
+mature(oak).
+axeAvailable.
+raining.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe
+    drops axeAvailable.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree)
+    drops mature(?tree).
+
+warm ?- log(oak).

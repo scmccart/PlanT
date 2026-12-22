@@ -1,0 +1,14 @@
+// `raining` would be PLANT005 and `wet` PLANT003, but the broken operator at
+// the end is a syntax error, so no lint runs.
+mature(oak).
+axeAvailable.
+raining.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe
+    drops axeAvailable, wet.
+
+warm ?- hasAxe.
+
+operator 3.

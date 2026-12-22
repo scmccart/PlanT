@@ -1,0 +1,15 @@
+// ChopLog adds `felled(?tree)`, which no operator needs and no goal queries.
+mature(oak).
+axeAvailable.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe
+    drops axeAvailable.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree), felled(?tree)
+    drops mature(?tree).
+
+warm ?- log(oak).

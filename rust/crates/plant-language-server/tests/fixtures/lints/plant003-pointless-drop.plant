@@ -1,0 +1,15 @@
+// GetAxe drops `wet`, which no fact holds and no operator adds.
+mature(oak).
+axeAvailable.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe
+    drops axeAvailable, wet.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree)
+    drops mature(?tree).
+
+warm ?- log(oak).

@@ -1,0 +1,7 @@
+tree(oak).
+
+operator Rest(?x)
+    adds rested.
+
+warm ?- rested.
+?- tree(oak).

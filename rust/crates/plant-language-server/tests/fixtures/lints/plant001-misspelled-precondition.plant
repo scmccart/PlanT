@@ -1,0 +1,16 @@
+// GetAxe adds `hasAx`, but ChopLog needs `hasAxe`: nothing supplies `hasAxe`,
+// and nothing reads `hasAx`.
+mature(oak).
+axeAvailable.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAx
+    drops axeAvailable.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree)
+    drops mature(?tree).
+
+warm ?- log(oak).

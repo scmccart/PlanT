@@ -1,0 +1,11 @@
+// `mature` takes one argument in both facts, but ChopLog needs it with none.
+// The majority arity is 1, so only the bare `mature` is a mismatch.
+mature(oak).
+mature(elm).
+hasAxe.
+
+operator ChopLog
+    needs mature, hasAxe
+    adds firewood.
+
+warm ?- firewood.

@@ -1,0 +1,20 @@
+mature(oak).
+mature(elm).
+axeAvailable.
+seedling.
+
+operator GetAxe
+    needs axeAvailable
+    adds hasAxe.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree)
+    drops mature(?tree).
+
+operator Plant(?tree)
+    needs seedling, log(?tree)
+    adds mature(?tree), mature
+    drops seedling.
+
+?- log(oak).
