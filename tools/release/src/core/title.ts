@@ -34,13 +34,17 @@ export const COMMIT_TYPES: readonly CommitType[] = [
   "style",
 ];
 
-/** The allowed scopes. Scope is descriptive only; paths decide what releases. */
+/**
+ * The allowed scopes. Scope is descriptive only; paths decide what releases. A scope that names
+ * part of the repository is that folder's name, plural where the folder is (`plugins`, `fixtures`).
+ */
 export type Scope =
   | "dotnet"
   | "rust"
   | "typescript"
   | "corpus"
   | "fixtures"
+  | "plugins"
   | "docs"
   | "ci"
   | "release"
@@ -53,6 +57,7 @@ export const SCOPES: readonly Scope[] = [
   "typescript",
   "corpus",
   "fixtures",
+  "plugins",
   "docs",
   "ci",
   "release",

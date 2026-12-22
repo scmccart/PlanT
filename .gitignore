@@ -45,3 +45,7 @@ obj/
 # TypeScript Node toolchain
 typescript/dist/
 **/node_modules/
+
+# The plugin build tool (tools/plugins/)
+__pycache__/
+.schema-cache.json

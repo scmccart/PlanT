@@ -24,6 +24,12 @@ PlanT is a multi-language library: one design, implemented per language. See
   every language's test suite runs against.
 - [`fixtures/`](fixtures/) — shared test inputs that are not scenarios, including the conformance
   cases for the PlanT language ([`fixtures/language/`](fixtures/language/)).
+- [`plugins/`](plugins/) — the `plant` agent plugin for Claude Code and Antigravity: canonical
+  sources in `plugins/src/`, generated packages in `plugins/dist/`, and the generated Claude Code
+  marketplace catalog at `.claude-plugin/marketplace.json`.
+- [`tools/`](tools/) — repository tooling that reads more than one language folder: the release
+  tool ([`tools/release/`](tools/release/)) and the plugin build tool and example checker
+  ([`tools/plugins/`](tools/plugins/)).
 
 Each implementation layers the same way: unification, then the fact store, then the planner, and
 above them the PlanT language, a text format for domains and problems that nothing depends on.
@@ -175,6 +181,22 @@ Console.WriteLine(DocumentWriter.Write(document).Value == text);
 Neither `Load` nor `Write` throws on any input. Every PlanT implementation passes the same
 conformance suite ([`fixtures/language/`](fixtures/language/)).
 
+## Agent plugin
+
+The `plant` plugin teaches a coding agent to write `.plant` files, embed PlanT in a .NET, Rust,
+or TypeScript host, and set up the language server. In Claude Code, install it from this
+repository:
+
+```sh
+claude plugin marketplace add scmccart/PlanT
+claude plugin install plant@plant-plugins
+```
+
+With `plant-language-server` on `PATH`, Claude Code also runs the server on `.plant` files and
+shows the agent its diagnostics. For Antigravity, install from a clone with
+`agy plugin install <clone>/plugins/dist/antigravity/plant`. The full guide, including how to edit
+and check the plugin, is [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.md).
+
 ## Learning path
 
 Start to finish, from installing the package to a full simulate/validate execution loop:
@@ -206,6 +228,10 @@ Start to finish, from installing the package to a full simulate/validate executi
   [`docs/designs/language-server.md`](docs/designs/language-server.md), and
   [ADR-0012](docs/adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md) records why
   it is a Rust-only tool shipped as binaries.
+- [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.md) — the `plant` agent plugin:
+  installing it, its skills, and editing and checking it.
+  [ADR-0013](docs/adr/0013-agent-plugins-are-guidance-checked-against-the-loader.md) records why
+  it lives here and why its examples are checked against the loader.
 - [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
   versions on a shared MAJOR.MINOR.
 - [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover

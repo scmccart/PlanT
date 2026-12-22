@@ -46,7 +46,7 @@ const INVALID_STDOUT = [
   '::error::Invalid PR title "bad title": missing the ": " separator',
   "Expected format: type(scope)!: subject  (scope and ! are optional)",
   "Allowed types: feat, fix, perf, deps, docs, test, ci, chore, refactor, build, style",
-  "Allowed scopes: dotnet, rust, typescript, corpus, fixtures, docs, ci, release, deps",
+  "Allowed scopes: dotnet, rust, typescript, corpus, fixtures, plugins, docs, ci, release, deps",
   "",
 ].join("\n");
 

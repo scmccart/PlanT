@@ -1,0 +1,1 @@
+Holds no Markdown, so the checker treats this root as a usage error.

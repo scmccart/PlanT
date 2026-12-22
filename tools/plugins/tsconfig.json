@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "typeRoots": ["../../typescript/node_modules/@types"],
+    "types": ["node"],
+    "lib": ["es2022"]
+  },
+  "include": ["check_examples.ts", "check_examples_test.ts"]
+}

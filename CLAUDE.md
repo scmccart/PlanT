@@ -36,10 +36,10 @@ Reason about planner behavior by executing, not by speculating in prose:
 
 ## Documentation Map
 
-- `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision. ADR-0011 records the PlanT language as a shared contract. ADR-0012 records the language server as a Rust-only tool shipped as binaries, with its design in `docs/designs/language-server.md`.
+- `docs/adr/` — architecture decision records. ADR-0001 is the foundation; ADR-0004 records the multi-language repository decision. ADR-0011 records the PlanT language as a shared contract. ADR-0012 records the language server as a Rust-only tool shipped as binaries, with its design in `docs/designs/language-server.md`. ADR-0013 records the agent plugin as guidance derived from the shared contract, with its `.plant` examples checked by a real loader; its guide is `docs/guide/agent-plugin.md`.
 - `docs/designs/planner.md` — authoritative design, language-agnostic: term model (facts are **flat** — no nested compounds, so no occurs check), immutable fact-set states (`result = (state − deletes) ∪ adds`), regressive A\* over goal sets (resolve vs. regress moves, clobber check, standardize-apart), performance controls, plan-as-value with simulate/validate. Every port implements this same design.
 - `docs/designs/language.md` — authoritative design of the PlanT language, language-agnostic: the `.plant` text format for domains and problems (facts, operators, goals), its lexical rules, load and write phases, error kinds with positions, and canonical layout. Every port's loader and writer implements it; the conformance cases are under `fixtures/language/`.
-- `openspec/specs/` — the living behavioral contract, one folder per capability (`unification`, `fact-store`, `operator-schemas`, `regressive-planning`, `plan-values`, `scenario-corpus`, `persistent-storage`, `benchmarking`, `dotnet-distribution`, `rust-implementation`, `typescript-implementation`, `repository-layout`, `release-automation`, `domain-language`, `language-server`).
+- `openspec/specs/` — the living behavioral contract, one folder per capability (`unification`, `fact-store`, `operator-schemas`, `regressive-planning`, `plan-values`, `scenario-corpus`, `persistent-storage`, `benchmarking`, `dotnet-distribution`, `rust-implementation`, `typescript-implementation`, `repository-layout`, `release-automation`, `domain-language`, `language-server`, `agent-plugin`).
 - `openspec/changes/` — in-flight changes; `openspec/changes/archive/` — completed changes (the former epics, each with its proposal, design, tasks, and spec deltas, in dependency order: unification → fact store → operator schemas → planner → plan values form the core; the rest build on them).
 - `docs/reference/` — **implementation-agnostic theory** (GOAP, STRIPS, unification, FCIS, ROP, make-illegal-states-unrepresentable). Never add implementation detail here; that belongs in design docs.
 - `corpus/` — the shared, data-driven scenario corpus (`FORMAT.md` + JSON cases). Every language's test suite runs it; it is the single behavioral truth ports are judged against.
@@ -60,7 +60,12 @@ Per ADR-0004: divergence from the shared design in an actual algorithm or contra
 
 ## Repository Layout
 
-Each implementation lives in its own language folder (`dotnet/`, `rust/`, `typescript/`); `docs/`, `corpus/`, and `fixtures/` at the root are the shared inputs. `tools/` is the one root-level code folder: `tools/release/` (Node) is the release tool. It lives at the root because it reads all three language folders and the shared version declarations, which no language folder may do.
+Each implementation lives in its own language folder (`dotnet/`, `rust/`, `typescript/`); `docs/`, `corpus/`, and `fixtures/` at the root are the shared inputs. `tools/` is the one root-level code folder, for code that reads more than one language folder, which no language folder may do. It holds two tools:
+
+- `tools/release/` (Node) is the release tool. It reads all three language folders and the shared version declarations.
+- `tools/plugins/` builds and checks the agent plugin: `build_plugins.py` (Python 3.10+, standard library only, copied from the `agent-plugins` repository with only its paths changed) and `check_examples.ts` (Node), which loads every `.plant` example in the skills with the TypeScript loader under `typescript/src/`.
+
+`plugins/` holds the `plant` agent plugin (ADR-0013): canonical sources in `plugins/src/` and the generated Claude Code and Antigravity packages in `plugins/dist/`. `.claude-plugin/marketplace.json` at the root is also generated. Edit only `plugins/src/`, then rebuild; never hand-edit `plugins/dist/` or the marketplace file.
 
 ## Build, Test, Format
 
@@ -68,6 +73,11 @@ Each language builds, tests, and formats from its own folder; none of these comm
 
 Per-language CI (`.github/workflows/dotnet-validation.yml`, `rust-validation.yml`, `typescript-validation.yml`) path-filters on that language's own folder plus `corpus/**`, `fixtures/**`, and its own workflow file, so a change to one implementation doesn't trigger the others; a `corpus/` or `fixtures/` change triggers all three. `release-tool-validation.yml` does the same for `tools/release/**` plus the three version-declaration files the tool reads.
 
+The agent plugin is the exception: its commands run from the repo root. `python3 tools/plugins/build_plugins.py build` regenerates `plugins/dist/` and the marketplace file after a source edit, `check` fails if they are stale, `list` shows the plugins and skills, and `validate` adds the `claude` and `agy` CLI validators when they are installed. Test with `python3 -m unittest discover -s tools/plugins` and `node --test tools/plugins/check_examples_test.ts`, and check the examples with `node --permission --allow-fs-read=plugins/src/ --allow-fs-read=typescript/src/ --allow-fs-read=tools/plugins/ tools/plugins/check_examples.ts`. A skill example tagged `plant` must load; one tagged `plant fails=<kind>@<line>:<column>` must fail with exactly that first error. `plugins-validation.yml` runs all of this, path-filtered on `plugins/**`, `tools/plugins/**`, `.claude-plugin/**`, `typescript/src/**`, and itself. Plugin changes cause no release; PR titles may use the `plugins` scope. `docs/guide/agent-plugin.md` has the details.
+
 ## Agent Routing
 
-Each agent's description covers its scope; the one non-obvious routing is that `tools/release/` production code and tests go to **typescript-engineer / typescript-tester**.
+Each agent's description covers its scope. The non-obvious routings:
+
+- `tools/release/` production code and tests, and the Node code under `tools/plugins/` (`check_examples.ts` and its tests), go to **typescript-engineer / typescript-tester**.
+- The Python build tool `tools/plugins/build_plugins.py` and its tests go to the general-purpose agents.

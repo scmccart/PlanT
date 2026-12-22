@@ -1,0 +1,8 @@
+{
+  "plant": {
+    "command": "plant-language-server",
+    "extensionToLanguage": {
+      ".plant": "plant"
+    }
+  }
+}
