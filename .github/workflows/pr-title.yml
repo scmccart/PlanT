@@ -1,9 +1,11 @@
 name: PR Title
 
-# Run on every pull request event that can change the title. `pull_request_target` runs the
-# workflow (and the tool) from `main`, never from the PR's code.
+# Run on every pull request event that can change the title. This is `pull_request`, not
+# `pull_request_target`, which GitHub restricts on public repositories by default. The tool still
+# runs from `main`'s checkout, so a PR's own changes to the release tool can't affect its check;
+# only a PR that edits this workflow file can, and review covers that.
 on:
-  pull_request_target:
+  pull_request:
     types: [ opened, edited, reopened, synchronize ]
 
 # One check per pull request; superseded runs are cancelled.
@@ -11,7 +13,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# `pull_request_target` grants a write token by default; this workflow only reads.
+# This workflow only reads.
 permissions:
   contents: read
 
