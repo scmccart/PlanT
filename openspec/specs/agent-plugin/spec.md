@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change agent-plugin. Update Purpose after archive.
+Guidance for coding agents, shipped from this repository as the `plant` plugin for Claude Code and Antigravity: writing and fixing PlanT language (`.plant`) files, embedding the planner in a .NET, Rust, or TypeScript host, and installing and wiring up the language server. Both packages are built from one source, and every `.plant` example in them is loaded by a real loader in CI.
 
 ## Requirements
 
