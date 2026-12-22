@@ -468,6 +468,10 @@ lints, `.editorconfig` keys, recovering parser, and formatter, is specified in
 the language as this document defines it and never extends it. Its recovery after a syntax error
 is for editors only: loading still stops at the first error.
 
+A change to the language also updates the `.plant` examples in the `plant` agent plugin's skills,
+which CI loads with a real loader
+([ADR-0013](../adr/0013-agent-plugins-are-guidance-checked-against-the-loader.md)).
+
 Out of scope for the language as it stands: host cost functions and named cost hooks (an operator
 with a computed cost is built in host code), predicate declarations, include directives and
 multi-file documents, and planner options or expected outcomes in a file (the scenario corpus

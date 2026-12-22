@@ -17,6 +17,10 @@ test("parseTitle accepts every valid form, with and without a trailing (#123)", 
       expected: { type: "fix", scope: "rust", breaking: false, subject: "handle empty goal" },
     },
     {
+      text: "feat(plugins): x",
+      expected: { type: "feat", scope: "plugins", breaking: false, subject: "x" },
+    },
+    {
       text: "fix(rust): handle empty goal (#7)",
       expected: {
         type: "fix",
@@ -100,6 +104,7 @@ test("parseTitle accepts every allowed type and scope", () => {
     "typescript",
     "corpus",
     "fixtures",
+    "plugins",
     "docs",
     "ci",
     "release",
@@ -129,6 +134,8 @@ test("parseTitle rejects every non-conforming title with its reason", () => {
     { text: "wip: add thing", reason: 'unknown type "wip"' },
     { text: "fix(planner): handle empty goal", reason: 'unknown scope "planner"' },
     { text: "fix(): handle empty goal", reason: 'unknown scope ""' },
+    // Scopes are folder names: the plugin folder is `plugins/`, so the singular is not a scope.
+    { text: "feat(plugin): x", reason: 'unknown scope "plugin"' },
     { text: "feat: ", reason: "empty subject" },
     { text: "feat:    ", reason: "empty subject" },
     { text: "feat: (#12)", reason: "empty subject" },

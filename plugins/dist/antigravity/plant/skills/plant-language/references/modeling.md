@@ -1,0 +1,200 @@
+# Modeling a domain in PlanT
+
+How to turn a problem into a `.plant` file that loads and plans well, for PlanT 0.3.0. The rules
+here follow the
+[language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md) and the
+[planner design](https://github.com/scmccart/PlanT/blob/main/docs/designs/planner.md).
+
+## The model in one paragraph
+
+A **state** is a set of ground, flat facts. Anything not in it is false (closed world). An
+**operator** is a step: if every `needs` term matches the state, applying it gives
+`(state - drops) + adds`, at its `cost`. A **goal** is a set of conditions to make true at once;
+its variables can match anything. The planner searches backwards from the goal for the cheapest
+sequence of steps. It does not run code, derive facts, or do arithmetic: everything it knows is a
+fact or an operator effect.
+
+## Start from the goal
+
+1. Write the goals first, as the facts you want true at the end.
+2. For each goal condition, write the operator that adds it, and list what that step needs.
+3. Repeat for each `needs` term until every one is either an initial fact or added by an operator.
+4. Add `drops` for everything a step makes false: a consumed item, the place the agent left, a
+   state that changed.
+5. Run the language server: `PLANT001` points at any `needs` term nothing supplies.
+
+## Facts: flat and ground
+
+- **One fact per thing that is true.** `tree(oak1). tree(pine2).`, not a list.
+- **Flatten structure into arguments or extra facts.** `at(robot, room(lab))` is a
+  `nestedTerm`. Write `at(robot, lab)` and, if the type matters, `room(lab)`.
+- **Use a constant's shape on purpose.** Bare identifiers and quoted strings are strings
+  (`oak` = `"oak"`); `4` is an integer and `4.0` a double, and they don't match each other. Quote
+  values that aren't identifiers: `"Old Tom"`, `"0042"`.
+- **A zero-argument fact is a flag:** `raining`, `hasAxe`. Never `hasAxe()`.
+
+## No rules: three ways to replace one
+
+PlanT has no `:-`, so derived predicates don't exist. Pick one:
+
+1. **Inline the body** into the `needs` of each operator that would use the derived predicate.
+   `canChop(T) :- mature(T), hasAxe` becomes `needs mature(?tree), hasAxe`. Prefer this.
+2. **Precompute in the host.** If the derived facts depend only on the initial world (reachable
+   rooms, item categories), have the host compute them and write them as facts. A symmetric
+   relation is two facts: `connected(a, b). connected(b, a).`
+3. **Enumerate.** Arithmetic and ordering become facts: `next(1, 2). next(2, 3).` and an
+   operator that needs `count(?n), next(?n, ?m)`, adds `count(?m)`, and drops `count(?n)`.
+
+```plant
+count(1).
+next(1, 2).
+next(2, 3).
+
+operator Increment(?n, ?m)
+    needs count(?n), next(?n, ?m)
+    adds count(?m)
+    drops count(?n).
+
+?- count(3).
+```
+
+## No negation: keep the opposite as a fact
+
+There is no `\+` and no negative precondition. When an operator needs something to be false,
+keep a positive fact for the opposite state, and move between the two in `adds` and `drops`:
+
+```plant
+potEmpty.
+stream.
+
+operator FillPot
+    needs stream, potEmpty
+    adds potFull
+    drops potEmpty.
+
+operator EmptyPot
+    needs potFull
+    adds potEmpty
+    drops potFull.
+
+?- potFull.
+```
+
+Every operator that changes one of the pair must update both, or the state will say the pot is
+both empty and full.
+
+## Operators
+
+- **Name** in UpperCamelCase by convention (`ChopWood`); it is any identifier that isn't a
+  reserved word. The same name with a different number of parameters is a separate operator.
+- **Parameters** are the variables a plan step reports (`ChopWood(oak1)`). Each must appear in
+  `needs` or `adds`. A variable used only inside `needs` (like `?from` in a move) need not be a
+  parameter; it is bound by matching a fact.
+- **Every `adds` and `drops` variable must be bound** by a parameter or a `needs` term.
+- **`drops` only what you `need`.** Dropping a fact the step didn't require is legal, but it makes
+  the step's meaning depend on the state. Requiring it (`needs dirty(?room)` before `drops
+  dirty(?room)`) is almost always the intent, and a parameter used only in `drops` fails to load
+  (`unbindableParameter`).
+- **Cost** is a non-negative number, 1 if omitted. Give alternatives different costs and the
+  planner picks the cheapest plan. A cost computed from the bindings can't be written in a file;
+  the host builds that operator in code.
+
+## Goals
+
+- With one goal, `?- … .` is enough. With two or more, name every goal (`tea ?- boiledWater.`),
+  and the host picks one by name.
+- A goal is a conjunction. Conditions are matched together in one final state.
+- Variables in a goal are existential: `firewood ?- wood(?any).` is met by any `wood` fact.
+- `?- .` is the empty goal, already met by every state.
+
+## Shapes the planner finds hard
+
+The planner commits to one condition at a time, and some common shapes defeat that even when a
+plan exists. The usual one is **fetch-and-return**: a goal like `has(item), at(home)` where the
+pickup needs the agent somewhere else, and moving deletes the place it left. Such a search ends
+without a plan (often by hitting the iteration limit). The fixes, in order: plan the sub-goals one
+after another from the resulting state, drop a `drops` the model doesn't need, or add a second
+operator that achieves the condition forced last. Lifted movement over many rooms also grows the
+search fast; keep maps small or let the host plan routes. See
+[selection commitment](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#selection-commitment).
+
+A planner failure means "this search found no plan", never "no plan exists".
+
+## Canonical layout
+
+Write files in the canonical layout: facts, then operators, then goals, with one blank line
+between groups and between operators; the operator head on one line; then `needs`, `adds`,
+`drops` in that order, each on its own line indented four spaces; `, ` between list items; no
+`cost` when it is 1. Comments are fine anywhere. `references/grammar.md` has the exact rules.
+
+## Worked domain: a camp cook
+
+The agent has to light a fire and boil water. It can chop wood once it has fetched the axe, or
+gather sticks without one at a higher cost. The pot starts empty, modeled as a positive fact.
+
+```plant
+// The camp: what is true at the start. Anything not listed is false.
+tree(oak1).
+tree(pine2).
+axeAt(shed).
+flint.
+stream.
+potEmpty.
+
+operator FetchAxe cost 2
+    needs axeAt(shed)
+    adds hasAxe
+    drops axeAt(shed).
+
+operator ChopWood(?tree) cost 2
+    needs tree(?tree), hasAxe
+    adds wood(?tree)
+    drops tree(?tree).
+
+operator GatherSticks(?tree) cost 6
+    needs tree(?tree)
+    adds wood(?tree).
+
+operator LightFire(?wood)
+    needs wood(?wood), flint
+    adds fireLit
+    drops wood(?wood).
+
+operator FillPot
+    needs stream, potEmpty
+    adds potFull
+    drops potEmpty.
+
+operator BoilWater
+    needs potFull, fireLit
+    adds boiledWater
+    drops potFull.
+
+firewood ?- wood(?any).
+warm ?- fireLit.
+tea ?- boiledWater.
+```
+
+What it shows:
+
+- **Closed world**: `hasAxe`, `wood`, `fireLit`, and `potFull` are false until a step adds them.
+- **Cost trade-off**: `FetchAxe` then `ChopWood` costs 4, cheaper than `GatherSticks` at 6, so the
+  planner fetches the axe.
+- **Consumption**: `ChopWood` drops the tree and `LightFire` drops the wood it burns.
+- **Opposite-state pair**: `potEmpty` and `potFull`, kept in step by `FillPot` and `BoilWater`.
+- **Bound variables**: every `adds` and `drops` variable is a parameter that also appears in
+  `needs`.
+- **Named goals**, one with an existential variable.
+- **Lint-clean**: every needed predicate is supplied, and every fact and effect is read by a
+  `needs` term or a goal.
+
+The plans PlanT finds:
+
+```text
+firewood  FetchAxe → ChopWood(oak1)                                       cost 4
+warm      FetchAxe → ChopWood(oak1) → LightFire(oak1)                     cost 5
+tea       FetchAxe → ChopWood(oak1) → FillPot → LightFire(oak1) → BoilWater   cost 7
+```
+
+Which tree is chosen can vary between runs when several facts match equally; a host that needs a
+fixed choice sets the planner's candidate ordering.

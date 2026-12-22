@@ -109,6 +109,9 @@ test("affected maps paths to languages, with corpus and fixtures shared by all t
     { files: ["tools/release/src/core/policy.ts"], expected: [] },
     { files: [".github/workflows/release.yml"], expected: [] },
     { files: ["README.md", "CLAUDE.md"], expected: [] },
+    // The agent plugin and its build tool release nothing: the plugin is versioned by hand.
+    { files: ["plugins/src/skills/write-plant/SKILL.md"], expected: [] },
+    { files: ["tools/plugins/build.ts"], expected: [] },
     // Near misses: a top-level file whose name merely starts with a language folder's name.
     { files: ["rust-toolchain.toml"], expected: [] },
     { files: ["dotnet-tools.json"], expected: [] },

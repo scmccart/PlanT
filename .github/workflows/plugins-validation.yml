@@ -1,0 +1,72 @@
+name: Plugins Validation
+
+# The `plant` agent plugin (openspec agent-plugin). Its `.plant` examples are loaded with the
+# TypeScript loader, so a change to the TypeScript sources runs this workflow too.
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'plugins/**'
+      - 'tools/plugins/**'
+      - '.claude-plugin/**'
+      - 'typescript/src/**'
+      - '.github/workflows/plugins-validation.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'plugins/**'
+      - 'tools/plugins/**'
+      - '.claude-plugin/**'
+      - 'typescript/src/**'
+      - '.github/workflows/plugins-validation.yml'
+
+# Ensure only one workflow runs per ref to prevent resource contention
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Set minimal permissions following principle of least privilege
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build check, tests & examples
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Python 3 comes preinstalled on ubuntu-latest; the build tool has no dependencies.
+      - name: Check the generated packages match their sources
+        run: python3 tools/plugins/build_plugins.py check
+
+      - name: Test the build tool
+        run: python3 -m unittest discover -s tools/plugins -v
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: typescript/.nvmrc
+
+      # The checker's type-check and lint reuse the TypeScript project's installed tooling.
+      - name: Install TypeScript tooling
+        working-directory: typescript
+        run: npm ci
+
+      - name: Type-check, format-check, and lint the example checker
+        run: |
+          typescript/node_modules/.bin/tsc -p tools/plugins/tsconfig.json
+          (cd tools/plugins && ../../typescript/node_modules/.bin/biome format && ../../typescript/node_modules/.bin/biome lint)
+
+      - name: Test the example checker
+        run: node --test tools/plugins/check_examples_test.ts
+
+      - name: Load every .plant example in the skills
+        run: >-
+          node --permission
+          --allow-fs-read=plugins/src/
+          --allow-fs-read=typescript/src/
+          --allow-fs-read=tools/plugins/
+          tools/plugins/check_examples.ts

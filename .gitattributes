@@ -2,3 +2,7 @@
 fixtures/language/**/*.plant -text
 # Rust syntax and language-server fixtures pin spans and positions the same way.
 rust/crates/**/tests/**/*.plant -text
+# The agent plugin's sources and generated packages stay LF, so `build_plugins.py check` compares
+# the same bytes on every platform.
+plugins/** text eol=lf
+.claude-plugin/** text eol=lf

@@ -38,7 +38,7 @@ scope. This is the actual output for the title `Epic 16 stuff`:
 ::error::Invalid PR title "Epic 16 stuff": missing the ": " separator
 Expected format: type(scope)!: subject  (scope and ! are optional)
 Allowed types: feat, fix, perf, deps, docs, test, ci, chore, refactor, build, style
-Allowed scopes: dotnet, rust, typescript, corpus, fixtures, docs, ci, release, deps
+Allowed scopes: dotnet, rust, typescript, corpus, fixtures, plugins, docs, ci, release, deps
 ```
 
 Edit the PR title and the check runs again on the edit; there is nothing to push and no job to
@@ -99,9 +99,9 @@ Retitle it.
 
 ## Scopes
 
-The allowed scopes are `dotnet`, `rust`, `typescript`, `corpus`, `fixtures`, `docs`, `ci`,
-`release`, `deps`. Scope is **descriptive only** — it helps a reader skim the history. It has no
-effect on what releases.
+The allowed scopes are `dotnet`, `rust`, `typescript`, `corpus`, `fixtures`, `plugins`, `docs`,
+`ci`, `release`, `deps`. Scope is **descriptive only** — it helps a reader skim the history. It
+has no effect on what releases.
 
 ## Paths decide which languages release
 
