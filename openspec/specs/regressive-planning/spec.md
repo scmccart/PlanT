@@ -179,7 +179,7 @@ The planner SHALL offer a per-call option that expands every condition tied for 
 - **THEN** it returns `GetAxe, ChopLog(tree0), MakePlank(tree0), MakeFirewood(tree0)` at total cost 8
 
 ### Requirement: The completeness boundary is stated
-The planner design and guide SHALL state the clobber check in terms of constraints rather than unifiability (where they are recorded, where they are checked, and how standardize-apart renames them) and SHALL state which solvable problems the planner can still miss, so the boundary is written down rather than implied; the design SHALL NOT list disequality constraints as deferred or describe the clobber check as conservative. Constraints are checked at resolve, regress, and step-reuse discharge. No user-facing document SHALL describe `SearchExhausted` as proof that no plan exists.
+The planner design and guide SHALL state which solvable problems the planner can still miss, so the boundary is written down rather than implied.
 
 #### Scenario: Remaining boundary stated
 - **WHEN** a reader consults the design or guide for why a solvable goal returned `SearchExhausted`
@@ -280,3 +280,21 @@ For each remaining condition the discharge walk visits, the planner SHALL push t
 #### Scenario: Identical counts with the not-discharged branch present
 - **WHEN** a scenario carrying a `nodesExpanded` pin exercises a condition the instance could discharge
 - **THEN** every implementation reports the pinned count
+
+### Requirement: The clobber check is documented as constraints
+The planner design and guide SHALL state the clobber check in terms of constraints rather than unifiability: where they are recorded, where they are checked, and how standardize-apart renames them. Constraints are checked at resolve, regress, and step-reuse discharge. The design SHALL NOT list disequality constraints as deferred or describe the clobber check as conservative.
+
+#### Scenario: The constraint account is complete
+- **WHEN** a reader consults the design's account of the clobber check
+- **THEN** it says where a constraint is recorded, that constraints are checked at resolve, regress, and step-reuse discharge, and how standardize-apart renames a constraint's variables
+
+#### Scenario: No conservative or deferred claim
+- **WHEN** the design's clobber check section and its Deferred list are read
+- **THEN** neither describes the clobber check as conservative, and the Deferred list does not name disequality constraints
+
+### Requirement: Exhaustion is not described as proof of absence
+No user-facing document SHALL describe `SearchExhausted` as proof that no plan exists.
+
+#### Scenario: A user-facing description of exhaustion
+- **WHEN** a guide, tutorial, README, or example program explains what a `SearchExhausted` result means
+- **THEN** it says this search found no plan, not that no plan exists

@@ -57,7 +57,7 @@ The TypeScript implementation SHALL let users define operator schemas with preco
 - **THEN** registration fails with a diagnostic naming the schema, and planning is never reached
 
 ### Requirement: Regressive planner returns sound plans or failure values
-The TypeScript implementation SHALL plan by lifted backward A* from an initial state, schema set, and goal, returning a plan whose actions achieve the goal or a definite failure value; SHALL discharge every open condition an operator instance achieves (step reuse); SHALL reject an ordering through the complete clobber check with nogoods only when a delete effect must denote a protected or open condition; SHALL be a pure computation in which identical inputs yield identical results; and SHALL NOT throw in a consumer's process for the solution-node nogood invariant.
+The TypeScript implementation SHALL plan by lifted backward A* from an initial state, schema set, and goal, returning a plan whose actions achieve the goal or a definite failure value.
 
 #### Scenario: Plan found
 - **WHEN** a reachable goal is planned
@@ -195,3 +195,31 @@ The package build SHALL fail if the published manifest declares any runtime depe
 #### Scenario: Published manifest is dependency-free
 - **WHEN** the manifest of a built package is inspected
 - **THEN** it declares no runtime dependencies
+
+### Requirement: Step reuse discharges every achieved condition
+The TypeScript implementation SHALL discharge every open condition an operator instance achieves (step reuse).
+
+#### Scenario: One chop serves two goal conditions
+- **WHEN** the TypeScript implementation runs the `woodcutter-step-reuse` corpus scenario
+- **THEN** it returns the plan `GetAxe, ChopLog(tree7), MakeFirewood(tree7)` at cost 7, with a single `ChopLog` step serving both `felled(tree7)` and `hasFirewood`
+
+### Requirement: The clobber check rejects only a forced clobber
+The TypeScript implementation SHALL reject an ordering through the complete clobber check with nogoods only when a delete effect must denote a protected or open condition.
+
+#### Scenario: A possible clobber is constrained, not pruned
+- **WHEN** the TypeScript implementation runs the `clobber-prune-survives-step-reuse` corpus scenario, where `ChopLog(?tree)` deletes `mature(?tree)` and the goal protects `mature(tree7)`
+- **THEN** it returns a 3-step plan at cost 7 that chops a tree other than `tree7`, rather than `searchExhausted`
+
+### Requirement: Planning is a pure computation
+The TypeScript implementation's planning SHALL be a pure computation in which identical inputs yield identical results.
+
+#### Scenario: Repeated calls agree
+- **WHEN** the same initial state, schema set, goal, and options are planned twice in one process
+- **THEN** both calls return equal plans with equal nodes-expanded counts
+
+### Requirement: The solution-node nogood invariant never throws for consumers
+The TypeScript implementation SHALL NOT throw in a consumer's process for the solution-node nogood invariant.
+
+#### Scenario: The invariant check is inert outside the test suite
+- **WHEN** a planning call outside the test suite reaches a solution whose node still holds a pending nogood
+- **THEN** the call returns its result value without throwing
