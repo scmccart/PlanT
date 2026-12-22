@@ -249,7 +249,8 @@ The resolved configuration is cached per document.
 
 - When the client supports dynamic registration of file watchers, the server watches
   `**/.editorconfig`. A change re-resolves every open document and republishes its diagnostics.
-- Otherwise the server re-resolves configuration on `didOpen` and on `didSave` of any document,
+- Otherwise, or when the client rejects the registration, the server re-resolves configuration
+  on `didOpen` and on `didSave` of any document,
   so an `.editorconfig` edit takes effect the next time a `.plant` document is opened or saved.
 
 ## Navigation, Hover, and Completion
@@ -270,8 +271,8 @@ All of these work on the syntax tree, so they keep working on a document with er
     scoped to their operator or goal.
 - **Hover**, rendered as Markdown:
   - an operator name: its signature (`ChopLog(?tree)`), its cost, and its `needs`, `adds`, and
-    `drops` terms. The data comes from the loaded schema when the document loads, and from the
-    tree otherwise, so hover works on a document with semantic errors;
+    `drops` terms, read from the syntax tree, so hover works on a document with semantic errors
+    and shows the terms as written;
   - a predicate: its name and arity, with the number of suppliers, readers, and droppers;
   - a variable: the clause it belongs to and where it first occurs.
 - **Completion** is decided by the token before the cursor:

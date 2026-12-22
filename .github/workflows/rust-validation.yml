@@ -60,8 +60,13 @@ jobs:
       # serve a fake release from a local HTTP server, never the internet.
       - name: Test install scripts
         run: |
-          shellcheck install/install.sh install/tests/run.sh
+          shellcheck install/install.sh install/assemble-assets.sh install/tests/run.sh install/tests/e2e.sh
           install/tests/run.sh
+
+      # Assembles a release from the server built above, installs it with install.sh, and
+      # drives the installed binary through a scripted LSP session.
+      - name: Test the language server end to end
+        run: install/tests/e2e.sh target/debug/plant-language-server
 
       # The language server ships as release binaries, never as a crate (ADR-0012).
       - name: Package crates

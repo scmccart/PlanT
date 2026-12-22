@@ -18,6 +18,19 @@ fn initialize_reports_server_info_and_utf32_when_offered() {
     assert_eq!(result["capabilities"]["positionEncoding"], "utf-32");
     // Full-document sync.
     assert_eq!(result["capabilities"]["textDocumentSync"]["change"], 1);
+    for feature in [
+        "documentSymbolProvider",
+        "definitionProvider",
+        "referencesProvider",
+        "hoverProvider",
+        "documentFormattingProvider",
+    ] {
+        assert_eq!(result["capabilities"][feature], true, "{feature}");
+    }
+    assert_eq!(
+        result["capabilities"]["completionProvider"]["triggerCharacters"],
+        json!(["?"])
+    );
     assert_eq!(client.shutdown(), Exit::Clean);
 }
 

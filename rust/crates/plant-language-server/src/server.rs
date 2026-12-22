@@ -207,9 +207,13 @@ impl Server<'_> {
                     }
                     self.notification(notification);
                 }
-                // The only request the server sends is the watcher registration; its answer
-                // changes nothing.
-                Message::Response(_) => {}
+                // The only request the server sends is the watcher registration. If the client
+                // rejects it, saves and opens become the refresh points again.
+                Message::Response(response) => {
+                    if response.response_result.is_err() {
+                        self.watching = false;
+                    }
+                }
             }
         }
         Exit::WithoutShutdown

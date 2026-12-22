@@ -107,10 +107,14 @@ The server SHALL read `plant_diagnostic.<ID>.excluded_predicates` as a comma-sep
 - **THEN** `PLANT002` is not reported for it, and is still reported for other unread effects
 
 ### Requirement: Configuration changes take effect without a restart
-When an `.editorconfig` that applies to an open document changes, the server SHALL re-resolve that document's configuration and republish its diagnostics.
+When an `.editorconfig` that applies to an open document changes, the server SHALL re-resolve that document's configuration and republish its diagnostics. When the client supports dynamically registered file watching, the server SHALL watch `**/.editorconfig` and refresh on each reported change. When the client does not support it, or rejects the registration, the server SHALL instead refresh every open document's configuration when a PlanT document is saved or opened.
 
 #### Scenario: Editing .editorconfig
-- **WHEN** an open document shows `PLANT005`, and the applying `.editorconfig` is saved with `plant_diagnostic.PLANT005.severity = none`
+- **WHEN** an open document shows `PLANT005`, and the applying `.editorconfig` is saved with `plant_diagnostic.PLANT005.severity = none`, and the client reports the change through its file watcher
+- **THEN** the document's diagnostics are republished without `PLANT005`
+
+#### Scenario: Client without file watching
+- **WHEN** the client rejects the watcher registration, the applying `.editorconfig` then gains `plant_diagnostic.PLANT005.severity = none`, and the PlanT document is saved
 - **THEN** the document's diagnostics are republished without `PLANT005`
 
 ### Requirement: The outline lists facts, operators, and goals

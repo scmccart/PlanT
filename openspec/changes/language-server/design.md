@@ -140,7 +140,7 @@ Configuration is cached per document. When the client supports dynamic registrat
   - for a predicate, its supplying occurrences;
   - for a variable, its first occurrence in the clause (an operator's parameter list counts first, when it lists the variable).
 - **References**: same predicate key, or same variable name within the clause.
-- **Hover**: rendered as Markdown. Operator data comes from the loaded schema when the document loads, and from the tree otherwise, so hover still works on a document with semantic errors.
+- **Hover**: rendered as Markdown. Operator data is read from the syntax tree, so hover still works on a document with semantic errors and shows the terms as written.
 - **Completion** is decided by the token before the cursor:
   - at a clause start: `operator`, `?-`, and the known predicates;
   - after an operator head: `cost`, `needs`, `adds`, and `drops` not yet used;

@@ -49,8 +49,11 @@ pub struct Client {
     pub initialize_result: Value,
     /// Notifications received but not yet taken.
     pub notifications: VecDeque<Notification>,
-    /// Requests the server sent to the client (already answered with `null`).
+    /// Requests the server sent to the client (already answered with `null`, or with an
+    /// error when `reject_server_requests` is set).
     pub server_requests: Vec<Request>,
+    /// Answer the server's requests with an error instead of `null`.
+    pub reject_server_requests: bool,
 }
 
 impl Client {
@@ -65,6 +68,7 @@ impl Client {
             initialize_result: Value::Null,
             notifications: VecDeque::new(),
             server_requests: Vec::new(),
+            reject_server_requests: false,
         };
         this.initialize_result = this.request(
             "initialize",
@@ -123,10 +127,12 @@ impl Client {
         match message {
             Message::Notification(notification) => self.notifications.push_back(notification),
             Message::Request(request) => {
-                self.connection
-                    .sender
-                    .send(Response::new_ok(request.id.clone(), Value::Null).into())
-                    .unwrap();
+                let response = if self.reject_server_requests {
+                    Response::new_err(request.id.clone(), -32601, "not supported".to_owned())
+                } else {
+                    Response::new_ok(request.id.clone(), Value::Null)
+                };
+                self.connection.sender.send(response.into()).unwrap();
                 self.server_requests.push(request);
             }
             Message::Response(response) => panic!("unexpected response {response:?}"),

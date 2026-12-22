@@ -131,10 +131,11 @@ fn change_republishes(watcher: bool) {
             json!({ "changes": [ { "uri": file_uri(&config), "type": 2 } ] }),
         );
     } else {
-        // Without a watcher, saving any document re-resolves every open one.
+        // Without a watcher, saving a PlanT document re-resolves every open one. Clients
+        // send `didSave` only for the server's own documents, so the save is the `.plant` one.
         client.notify(
             "textDocument/didSave",
-            json!({ "textDocument": { "uri": file_uri(&config) } }),
+            json!({ "textDocument": { "uri": uri } }),
         );
     }
     assert_eq!(codes(&client.diagnostics(&uri)), Vec::<String>::new());
@@ -162,4 +163,35 @@ fn change_republishes(watcher: bool) {
 fn editorconfig_change_republishes() {
     change_republishes(true);
     change_republishes(false);
+}
+
+#[test]
+fn rejected_watcher_falls_back_to_saves() {
+    let root = TempDir::new("rejected-watcher");
+    let config = root.write(".editorconfig", "root = true\n");
+    let text = fixture("lints/plant005-stray-fact.plant");
+    let uri = file_uri(&root.write("world.plant", &text));
+
+    let mut capabilities = utf32_capabilities();
+    capabilities["workspace"] = json!({ "didChangeWatchedFiles": { "dynamicRegistration": true } });
+    let mut client = Client::start(capabilities);
+    client.reject_server_requests = true;
+    assert_eq!(codes(&client.open(&uri, &text)), ["PLANT005"]);
+    assert_eq!(
+        client.server_requests.len(),
+        1,
+        "the registration was sent and rejected"
+    );
+
+    std::fs::write(
+        &config,
+        "root = true\n[*.plant]\nplant_diagnostic.PLANT005.severity = none\n",
+    )
+    .unwrap();
+    client.notify(
+        "textDocument/didSave",
+        json!({ "textDocument": { "uri": uri } }),
+    );
+    assert_eq!(codes(&client.diagnostics(&uri)), Vec::<String>::new());
+    client.shutdown();
 }

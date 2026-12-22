@@ -47,7 +47,7 @@ Reason about planner behavior by executing, not by speculating in prose:
 
 ## Architecture Constraints
 
-Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. A fourth layer, the PlanT language (the loader and writer for `.plant` text: `plant-language` in `rust/`, `PlanT.Language` in `dotnet/`, `src/language/` in `typescript/`), sits above the planner and may use all three; **nothing depends on it**, and each language's layering test enforces that. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/`, `corpus/`, and `fixtures/`.
+Strict layering, identical across every implementation and port: the **unification engine has no dependencies; the fact store depends only on it; the planner depends on both.** Each layer is independently testable. A fourth layer, the PlanT language (the loader and writer for `.plant` text: `plant-language` in `rust/`, `PlanT.Language` in `dotnet/`, `src/language/` in `typescript/`), sits above the planner and may use all three; **no library depends on it**, and each language's layering test enforces that. The one consumer is the Rust-only language server (`rust/crates/plant-language-server`, ADR-0012), an unpublished binary that nothing depends on. Nothing under one language folder (`dotnet/`, `rust/`, `typescript/`) references another; the only shared inputs across languages are `docs/`, `corpus/`, and `fixtures/`.
 
 Code architecture follows the three reference patterns, translated into each language's own idiom:
 

@@ -120,7 +120,7 @@ Unless a task says otherwise, every task leaves `cargo build --workspace --locke
 
 ## 10. Integration
 
-- [x] 10.1 End-to-end check: build the release binary locally, install it with `install.sh` against a fake release directory, start it from a scripted LSP client session (initialize, didOpen of `navigation/woodcutter.plant`, then diagnostics, symbols, definition, hover, completion, formatting, shutdown), and assert every response. Verify: the scripted session passes. The full Rust gates, `npm run test` in `tools/release/`, and `openspec validate language-server --strict` all pass.
+- [x] 10.1 End-to-end check (`rust/install/tests/e2e.sh`, run by `rust-validation.yml`): build the release binary locally, install it with `install.sh` against a fake release directory, start it from a scripted LSP client session (initialize, didOpen of `navigation/woodcutter.plant`, then diagnostics, symbols, definition, hover, completion, formatting, shutdown), and assert every response. Verify: the scripted session passes. The full Rust gates, `npm run test` in `tools/release/`, and `openspec validate language-server --strict` all pass.
 
 ## Workflow follow-up
 
