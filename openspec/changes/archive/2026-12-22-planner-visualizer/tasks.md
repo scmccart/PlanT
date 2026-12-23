@@ -28,14 +28,16 @@ No corpus or conformance case changes, because this change adds no planner or la
 
 ## 4. Search view
 
-- [ ] 4.1 Record the search with the observer (design decision 3) and select the nodes to send (design decision 5). Verify: tests show that each preset is planned by one call, that the tree's expanded count equals the outcome's, that every node's parent is present, and that truncation keeps the solution path and reports the total.
-- [ ] 4.2 Explain dead ends from the reported reasons (design decision 4). Verify: tests cover `fish(jack)` as having no supplier, `log(oak1), firewood(oak1)` as rejected with the operator and fact named, a run cut by the plan-length limit, grouping, and an unknown reason.
-- [ ] 4.3 Draw the search tree with zoom, pan, keyboard selection, expansion order, and the highlighted solution path, and a shadcn/ui details panel for the selected node. Verify: component tests cover each item, plus the truncation and no-search-needed notices. Then open the 2,000-node walking trace in a browser and confirm that it stays usable.
-- [ ] 4.4 Link the two views: selecting a plan step selects the search node that introduced it. Extend the guide with how to read the search and the limit presets. Verify: a component test covers the link, and the guide's quoted outcomes match the preset tests.
+- [x] 4.1 Record the search with the observer (design decision 3) and select the nodes to send (design decision 5). Verify: tests show that each preset is planned by one call, that the tree's expanded count equals the outcome's, that every node's parent is present, and that truncation keeps the solution path and reports the total.
+- [x] 4.2 Explain dead ends from the reported reasons (design decision 4). Verify: tests cover `fish(jack)` as having no supplier, `log(oak1), firewood(oak1)` as rejected with the operator and fact named, a run cut by the plan-length limit, grouping, and an unknown reason.
+- [x] 4.3 Draw the search tree with zoom, pan, keyboard selection, expansion order, and the highlighted solution path, and a shadcn/ui details panel for the selected node. Verify: component tests cover each item, plus the truncation and no-search-needed notices. Then open the 2,000-node walking trace in a browser and confirm that it stays usable.
+  - Seen on 2026-12-22 in headless Chromium, with 2,000 of 50,421 nodes. Dragging drew frames 17 ms apart, and 40 arrow-key moves took 0.1 s. Faults found and fixed: fitting the whole tree made its nodes too small to see, and nothing led to a dead end that was out of view.
+- [x] 4.4 Link the two views: selecting a plan step selects the search node that introduced it. Extend the guide with how to read the search and the limit presets. Verify: a component test covers the link, and the guide's quoted outcomes match the preset tests.
 
 ## 5. Integration
 
-- [ ] 5.1 From a clean clone, install, build, and serve the tool with the network off, and go through every scenario in `specs/planner-visualizer/spec.md` in a browser. Verify: each scenario is recorded as passed, or fixed and rerun. The `typescript/` gates still pass, `openspec validate planner-visualizer --strict` passes, and no file under a language folder, `corpus/`, or `fixtures/` has changed.
+- [x] 5.1 From a clean clone, install, build, and serve the tool with the network off, and go through every scenario in `specs/planner-visualizer/spec.md` in a browser. Verify: each scenario is recorded as passed, or fixed and rerun. The `typescript/` gates still pass, `openspec validate planner-visualizer --strict` passes, and no file under a language folder, `corpus/`, or `fixtures/` has changed.
+  - Done on 2026-12-22 from a clean clone with these changes applied. All 28 scenarios passed in headless Chromium, with every request beyond the local server blocked (none was made) and "Offline use" run with the browser offline. "One call" is also pinned by a test that counts the planning calls. The gates here and in `typescript/` passed. Firefox and Safari were not tried.
 
 ## Workflow follow-up
 

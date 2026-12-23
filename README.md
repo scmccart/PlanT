@@ -228,7 +228,8 @@ and check the plugin, is [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.
 ## Planner visualizer
 
 To see how the language and the planner behave, run the visualizer: a page on your own machine where
-you edit a lumberjack's world, enter a goal, and watch the plan play out.
+you edit a lumberjack's world, enter a goal, watch the plan play out, and see how the planner
+searched for it.
 
 ```sh
 cd tools/visualizer

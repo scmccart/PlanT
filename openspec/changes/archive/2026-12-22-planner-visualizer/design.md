@@ -52,6 +52,8 @@ An already-satisfied goal produces no events, and the view says that no search w
 
 An expanded node with no children is explained by its events. A selected condition with neither a child nor a rejection had no supplier. Otherwise each rejection is shown with its reported reason, worded for a reader: "`Chop` would remove `tree(oak1)`, which is still needed". Repeated rejections of one candidate for the same reason are grouped with a count. An unknown reason is shown by name.
 
+A button goes to each dead end in turn, because after a failure they are what the user is looking for.
+
 Events name a rejected operator without bindings, so the wording uses the operator's name and the reported fact only.
 
 ### 5. Planning runs in a Web Worker
@@ -59,6 +61,8 @@ Events name a rejected operator without bindings, so the wording uses the operat
 The worker receives text and options and returns plain data: load errors, the outcome, the steps, the states, and the trace. Library values with private fields and class identity do not survive structured cloning, so they never cross. Cancelling terminates the worker and starts a new one. Each request carries an id, and late replies are dropped.
 
 The default iteration limit is the library's own 20,000. The worker keeps every reported node, then sends at most 2,000: the solution path, then the earliest created nodes whose parents are included, plus the total. The iteration limit bounds the worker's memory.
+
+The planner numbers renamed variables from a counter that never restarts, so the same search would read differently each time. The trace renames them by first appearance: `?t`, then `?t2`, `?t3`.
 
 ### 6. The goal is loaded as its own document
 
@@ -99,13 +103,15 @@ tools/visualizer/src/
   planner/     run.ts, trace.ts, worker.ts, view types
   playback/    clock reducer, scene state
   scene/       SVG scene and actors
-  search/      tree layout and SVG tree
+  search/      tree layout, viewport, SVG tree, and the wording of moves and rejections
   worlds/      lumberjack/
   components/  panels; ui/ holds the shadcn/ui components
   hooks/       the planner client, clock, and theme, as React state
 ```
 
 `planner/` and `playback/` import nothing from React. Tests run under Vitest, which handles the TSX components and the bundler aliases that `node:test` does not.
+
+The tree runs from the goal at the top down, which suits the long, narrow searches of the presets. A large search is far wider than any screen (the walking preset's recorded part is about 270,000 pixels), so it opens at a readable size on the goal, zooming out stops while nodes can still be seen, and only the nodes in view are drawn.
 
 ## Risks / Trade-offs
 

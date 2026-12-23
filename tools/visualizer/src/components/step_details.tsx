@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import type { FactView, StepView } from "../planner/views.ts";
 import { FactList } from "./fact_list.tsx";
 
@@ -7,10 +8,12 @@ export function StepDetails({
   step,
   before,
   after,
+  onShowInSearch,
 }: {
   readonly step: StepView;
   readonly before: readonly FactView[];
   readonly after: readonly FactView[];
+  readonly onShowInSearch: () => void;
 }): ReactElement {
   const textsBefore = new Set(before.map((fact) => fact.text));
   const textsAfter = new Set(after.map((fact) => fact.text));
@@ -26,6 +29,9 @@ export function StepDetails({
           {step.args.length === 0 ? " with no arguments" : ` with ${step.args.join(", ")}`}, cost{" "}
           {step.cost}
         </p>
+        <Button type="button" variant="link" className="h-auto p-0" onClick={onShowInSearch}>
+          Show where the search found this step
+        </Button>
       </div>
       <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
         <Row name="Needed">

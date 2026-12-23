@@ -61,6 +61,81 @@ export interface RunInput {
   readonly options: OptionsView;
 }
 
+/** How the search reached a node from its parent. */
+export type MoveView =
+  | {
+      /** An initial fact satisfied the condition. */
+      readonly kind: "resolved";
+      readonly condition: FactView;
+      readonly fact: FactView;
+    }
+  | {
+      /** An operator that adds the condition was applied backward. */
+      readonly kind: "regressed";
+      readonly condition: FactView;
+      /** The operator with its arguments, e.g. `Chop(?t)`. */
+      readonly operator: string;
+      /** The other conditions the same step supplies. */
+      readonly supplied: readonly FactView[];
+    };
+
+/** Candidates the planner discarded for one reason. */
+export interface RejectionView {
+  readonly candidate:
+    | { readonly kind: "fact"; readonly fact: FactView }
+    | { readonly kind: "operator"; readonly name: string };
+  /** The planner's own reason kind, e.g. `deletesNeeded`. It may be one this tool does not know. */
+  readonly reason: string;
+  /** The fact the reason is about, if it names one. */
+  readonly fact: FactView | null;
+  /** How many times this was reported for the condition. */
+  readonly count: number;
+}
+
+/** A condition the planner chose to work on, and what came of it. */
+export interface ChosenCondition {
+  readonly condition: FactView;
+  /** How many nodes it led to, including any left out of the trace. */
+  readonly created: number;
+  readonly rejections: readonly RejectionView[];
+}
+
+/** One node of the search. */
+export interface SearchNode {
+  /** The planner's number for the node. The root is 0, and a child's is above its parent's. */
+  readonly id: number;
+  readonly parent: number | null;
+  /** How it was reached, or `null` for the root. */
+  readonly move: MoveView | null;
+  /** The conditions still open, in the node's own order. One may appear twice. */
+  readonly open: readonly FactView[];
+  readonly cost: number;
+  readonly estimate: number;
+  /** The steps in the partial plan. */
+  readonly planLength: number;
+  /** The node's place in the order of expansion, from 1, or `null` if it was never expanded. */
+  readonly expanded: number | null;
+  readonly chosen: readonly ChosenCondition[];
+  /** Whether its plan was returned, or skipped because a value was left open. */
+  readonly solution:
+    | { readonly kind: "returned" }
+    | { readonly kind: "skipped"; readonly operator: string; readonly symbol: string }
+    | null;
+}
+
+/** The search behind an outcome, built from what the planner reported during the call. */
+export interface SearchTrace {
+  /** The recorded nodes by ascending `id`. Every node's parent is among them. */
+  readonly nodes: readonly SearchNode[];
+  /** How many nodes the search created, and how many it expanded, recorded or not. */
+  readonly created: number;
+  readonly expanded: number;
+  /** The nodes from the root to the returned solution; empty when there was none. */
+  readonly solutionPath: readonly number[];
+  /** For each step of the plan, the node that introduced it. */
+  readonly stepNodes: readonly number[];
+}
+
 /** The planner returned a plan. `states` has one more entry than `steps`. */
 export interface PlanFound {
   readonly kind: "success";
@@ -69,6 +144,7 @@ export interface PlanFound {
   readonly states: readonly (readonly FactView[])[];
   readonly totalCost: number;
   readonly diagnostics: DiagnosticsView;
+  readonly search: SearchTrace;
 }
 
 /** The planner returned a failure. */
@@ -80,6 +156,7 @@ export interface NoPlanFound {
   readonly ungrounded: { readonly operator: string; readonly symbol: string } | null;
   readonly initial: readonly FactView[];
   readonly diagnostics: DiagnosticsView;
+  readonly search: SearchTrace;
 }
 
 /** The world, the goal, or the options were rejected, so nothing was planned. */

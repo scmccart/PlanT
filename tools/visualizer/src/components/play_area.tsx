@@ -20,12 +20,18 @@ export function PlayArea({
   stale,
   initialSpeed,
   onSpeedChange,
+  onStepSelect,
+  onShowInSearch,
   outcome,
 }: {
   readonly stage: Stage;
   readonly stale: boolean;
   readonly initialSpeed: number;
   readonly onSpeedChange: (speed: number) => void;
+  /** Called when the user chooses a step from the list. */
+  readonly onStepSelect: (index: number) => void;
+  /** Called when the user asks where the search found a step. */
+  readonly onShowInSearch: (index: number) => void;
   /** Shown between the scene and the steps. */
   readonly outcome: ReactNode;
 }): ReactElement {
@@ -75,13 +81,17 @@ export function PlayArea({
               steps={steps}
               selected={selected}
               done={clock.step}
-              onSelect={(index: number) => dispatch({ type: "seek", position: index })}
+              onSelect={(index: number) => {
+                dispatch({ type: "seek", position: index });
+                onStepSelect(index);
+              }}
             />
           </section>
           <StepDetails
             step={steps[selected]}
             before={states[selected]}
             after={states[selected + 1]}
+            onShowInSearch={() => onShowInSearch(selected)}
           />
         </div>
       )}

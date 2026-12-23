@@ -18,11 +18,12 @@ export function FactList({
   if (facts.length === 0) return <p className="text-muted-foreground">None</p>;
   return (
     <ul aria-label={label} className="flex flex-wrap gap-1">
-      {facts.map((fact) => {
+      {facts.map((fact, index) => {
         const isAdded = added?.has(fact.text) === true;
         const isDropped = dropped?.has(fact.text) === true;
         return (
-          <li key={fact.text}>
+          // biome-ignore lint/suspicious/noArrayIndexKey: a search node may hold one condition twice
+          <li key={`${index}:${fact.text}`}>
             <Badge
               variant="outline"
               className={cn(

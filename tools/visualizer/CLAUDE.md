@@ -18,7 +18,10 @@ npm run build      # Vite into dist/ (git-ignored)
 - `src/components/ui/` holds shadcn/ui components as its CLI generated them. Add one with
   `npx shadcn@4.24.1 add <name>`, pin the versions it adds, and leave the files unedited. Biome
   skips them. The theme is in `src/index.css`.
-- Use shadcn/ui for every interface element. The scene is the exception.
+- Use shadcn/ui for every interface element. The scene and the drawing of the search tree are the
+  exceptions.
+- The search view is built in `src/planner/trace.ts` from the port's observer events, and from nothing
+  else. Ignore event kinds and show reasons by name when you do not know them.
 - Each preset states its outcome in `src/worlds/lumberjack/presets.ts`, and the tests pin it. When a
   planner change breaks one, update the preset, the guide, and the planner design's "Completeness
   Boundary" together.
