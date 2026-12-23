@@ -10,7 +10,7 @@ Accepted
 
 PlanT's language and planner are hard to reason about from text. A plan is a list of steps, and a
 failure is one word. The `planner-visualizer` change adds a page that loads a world, plans a goal,
-and plays the plan out in a picture. Its next part shows the search.
+plays the plan out in a picture, and shows the search behind it.
 
 The forces in play:
 

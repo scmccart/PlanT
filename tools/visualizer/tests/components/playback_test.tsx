@@ -25,6 +25,8 @@ function show(goal: string, world?: string): void {
         stale={false}
         initialSpeed={1}
         onSpeedChange={(): void => {}}
+        onStepSelect={(): void => {}}
+        onShowInSearch={(): void => {}}
         outcome={null}
       />
     </TooltipProvider>,

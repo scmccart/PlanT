@@ -1,5 +1,6 @@
 import { planner } from "plant";
 import { factView, readGoal, readWorld, stateView } from "./load.ts";
+import { createRecorder } from "./trace.ts";
 import type { DiagnosticsView, RunInput, RunResult, StepView } from "./views.ts";
 
 /** The library's own default iteration limit. */
@@ -14,10 +15,12 @@ export function run(input: RunInput): RunResult {
   if (!world.ok) return { kind: "worldErrors", errors: world.errors };
   const goal = readGoal(input.goal);
   if (!goal.ok) return { kind: "goalErrors", errors: goal.errors };
+  const recorder = createRecorder();
   const options = planner.PlannerOptions.create({
     maxIterations: input.options.maxIterations,
     maxPlanLength: input.options.maxPlanLength ?? undefined,
     branchOverTiedConditions: input.options.branchOverTiedConditions,
+    observer: recorder.observe,
   });
   if (!options.ok) return { kind: "optionsError", message: options.error.message };
 
@@ -35,6 +38,7 @@ export function run(input: RunInput): RunResult {
           : { operator: ungrounded.schemaName, symbol: ungrounded.offendingSymbol },
       initial: stateView(state),
       diagnostics,
+      search: recorder.trace(),
     };
   }
 
@@ -49,6 +53,7 @@ export function run(input: RunInput): RunResult {
     states: trace.value.states.map(stateView),
     totalCost: outcome.plan.totalCost.value,
     diagnostics,
+    search: recorder.trace(),
   };
 }
 

@@ -1,8 +1,8 @@
 # The Planner Visualizer
 
 The visualizer is a page that runs on your machine. You give it a world written in the PlanT
-language and a goal, and it plans with the real TypeScript planner and plays the plan out. The world
-it comes with is a lumberjack's clearing: Jack can fetch his axe, fell trees, split firewood, mend
+language and a goal, and it plans with the real TypeScript planner, plays the plan out, and shows how
+the planner searched for it. The world it comes with is a lumberjack's clearing: Jack can fetch his axe, fell trees, split firewood, mend
 his cabin, and make toast.
 
 It is a tool for understanding PlanT, not part of any package.
@@ -58,6 +58,44 @@ Beside the steps, the page explains the selected one: what it needed, added, and
 fact before and after it. The picture between steps is drawn from those facts alone, so it looks the
 same however you got there.
 
+## Read the search
+
+Under the plan, **How the planner searched** shows the search as a tree. The planner works backward,
+so the goal is at the top, and each box below is one way of getting closer to the starting facts:
+
+- The first line is how the search got there. An operator in bold, such as `Split(?t2)`, is a step
+  added in front of the steps found so far. A fact, such as `tree(oak1)`, was already true and
+  supplied a condition.
+- The second line is what still has to be supplied.
+- The third is the cost so far and the planner's estimate of what is left. The planner takes up the
+  box with the lowest sum of the two next.
+- The number in the corner is the order in which the planner took the box up. **Next expanded**
+  follows that order, and shows it jumping from one branch to another.
+
+Variables get a number when an operator is used, so `?t2` and `?t3` are different trees until
+something settles them.
+
+The boxes on the way to the plan are filled in, and a box with a dashed edge was never taken up.
+Select a box to see all of its conditions, which one the planner worked on, and what came of it.
+Choosing a step of the plan selects the box that added it.
+
+You can drag the tree, zoom with the buttons or with Ctrl and the wheel, and move with the arrow
+keys. A large search is cut to its first 2,000 boxes and the way to the plan, and the page says how
+many there were.
+
+### Dead ends
+
+A dead end is a box the planner took up and got nothing from. **Next dead end** goes to each in turn,
+and the page gives the planner's reason. There are two sorts:
+
+- **Nothing supplies the condition.** Plan `fish(jack)`: no fact or operator supplies it.
+- **Every candidate was rejected.** Plan `log(oak1), firewood(oak1)`: `Split` would remove
+  `log(oak1)`, which is still needed.
+
+Everything here is what the planner reported during the one call that gave the outcome. The page
+does not repeat or reconstruct the search. Your own host can receive the same reports: see "Search
+Observation" in [`docs/designs/planner.md`](../designs/planner.md).
+
 ## Change the world
 
 The world is text you can edit. Errors appear with their line and column as you type, and planning
@@ -94,6 +132,14 @@ Three of the goals under **Try a goal** show documented limits, and each says wh
 | Toast and a repaired cabin | The plan costs 22. A valid plan costs 19. |
 | Toast, a repaired cabin, and firewood | The search is exhausted. A valid plan costs 25. |
 | Firewood, with walking in the world | The search reaches its iteration limit. |
+
+The search shows why. In the second goal, both dead ends give the same reason: `TakeAxe` would remove
+`axeInShed`, which is still needed. The planner has already placed one `TakeAxe`, and it places each
+further step in front of the ones it has. A job placed in front of `TakeAxe` needs the axe sooner, so
+it needs a `TakeAxe` of its own, and that would leave no axe in the shed for the one already placed.
+The valid plan takes the axe before all three jobs, but the search never gets to that order.
+
+In the third goal, go down from the goal and most of the boxes you meet are `Walk`.
 
 The tests check each of these outcomes, and check by simulation that the plans costing 19 and 25 are
 valid. "Completeness Boundary" in [`docs/designs/planner.md`](../designs/planner.md) explains why the

@@ -1,11 +1,12 @@
 import { MoonIcon, SunIcon } from "lucide-react";
-import { type ReactElement, useMemo, useState } from "react";
+import { type ReactElement, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { GoalPanel } from "./components/goal_panel.tsx";
 import { DEFAULT_OPTIONS, type OptionsDraft, readOptions } from "./components/options_draft.ts";
 import { OutcomePanel } from "./components/outcome_panel.tsx";
 import { PlayArea } from "./components/play_area.tsx";
+import { SearchPanel } from "./components/search_panel.tsx";
 import { WorldPanel } from "./components/world_panel.tsx";
 import { usePlanner } from "./hooks/use_planner.ts";
 import { useTheme } from "./hooks/use_theme.ts";
@@ -58,6 +59,16 @@ export function App({
     run?.settled.kind === "finished" && run.settled.result.kind === "success"
       ? run.settled.result
       : null;
+  const search =
+    run?.settled.kind === "finished" && "search" in run.settled.result
+      ? run.settled.result.search
+      : null;
+  const searchPanel = useRef<HTMLElement>(null);
+  const [picked, setPicked] = useState<{ readonly run: number; readonly node: number } | null>(
+    null,
+  );
+  // A selection belongs to the run it was made in. A new run starts at its goal.
+  const searchNode = picked !== null && picked.run === run?.id ? picked.node : 0;
   const stage = useMemo(
     () =>
       success === null
@@ -77,6 +88,10 @@ export function App({
     const reading = readGoal(input.goal);
     setGoalErrors(reading.ok ? [] : reading.errors);
     if (reading.ok) plan(input);
+  }
+
+  function selectSearchNode(node: number | undefined): void {
+    if (run !== null && node !== undefined) setPicked({ run: run.id, node });
   }
 
   function choosePreset(chosen: Preset): void {
@@ -132,13 +147,18 @@ export function App({
               onTextChange={(next: string) => setTexts({ ...texts, [worldId]: next })}
             />
           </div>
-          <main>
+          <main className="space-y-8">
             <PlayArea
               key={success === null ? "world" : run?.id}
               stage={stage}
               stale={stale && success !== null}
               initialSpeed={speed}
               onSpeedChange={setSpeed}
+              onStepSelect={(index: number) => selectSearchNode(search?.stepNodes[index])}
+              onShowInSearch={(index: number) => {
+                selectSearchNode(search?.stepNodes[index]);
+                searchPanel.current?.scrollIntoView();
+              }}
               outcome={
                 <OutcomePanel
                   run={run}
@@ -149,6 +169,16 @@ export function App({
                 />
               }
             />
+            {search === null ? null : (
+              <SearchPanel
+                key={`search ${run?.id}`}
+                ref={searchPanel}
+                search={search}
+                selected={searchNode}
+                stale={stale}
+                onSelect={selectSearchNode}
+              />
+            )}
           </main>
         </div>
       </div>
