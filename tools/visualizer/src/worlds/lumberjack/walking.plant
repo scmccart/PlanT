@@ -1,0 +1,40 @@
+// The same job with places, paths, and
+// walking in the world. In the other world
+// the scene does the walking.
+at(jack, cabin).
+path(cabin, shed). path(shed, cabin).
+path(cabin, forest). path(forest, cabin).
+path(forest, river). path(river, forest).
+tool(axe). on(axe, shed).
+tree(oak1, forest). tree(pine1, river).
+handsFree(jack).
+
+operator Walk(?who, ?from, ?to) cost 1
+    needs at(?who, ?from), path(?from, ?to)
+    adds at(?who, ?to)
+    drops at(?who, ?from).
+
+operator PickUp(?who, ?item, ?place) cost 1
+    needs at(?who, ?place), on(?item, ?place), tool(?item), handsFree(?who)
+    adds holding(?who, ?item)
+    drops on(?item, ?place), handsFree(?who).
+
+operator PutDown(?who, ?item, ?place) cost 1
+    needs at(?who, ?place), holding(?who, ?item)
+    adds on(?item, ?place), handsFree(?who)
+    drops holding(?who, ?item).
+
+operator Chop(?who, ?tree, ?place) cost 3
+    needs at(?who, ?place), holding(?who, axe), tree(?tree, ?place)
+    adds on(?tree, ?place), log(?tree)
+    drops tree(?tree, ?place).
+
+operator Haul(?who, ?tree, ?place) cost 1
+    needs at(?who, ?place), log(?tree), on(?tree, ?place), handsFree(?who)
+    adds holding(?who, ?tree)
+    drops on(?tree, ?place), handsFree(?who).
+
+operator Split(?who, ?tree) cost 2
+    needs at(?who, cabin), log(?tree), on(?tree, cabin), holding(?who, axe)
+    adds firewood(?tree)
+    drops on(?tree, cabin), log(?tree).

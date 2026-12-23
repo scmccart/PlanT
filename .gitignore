@@ -44,6 +44,7 @@ obj/
 
 # TypeScript Node toolchain
 typescript/dist/
+tools/visualizer/dist/
 **/node_modules/
 
 # The plugin build tool (tools/plugins/)

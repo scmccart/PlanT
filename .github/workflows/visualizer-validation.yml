@@ -1,0 +1,62 @@
+name: Visualizer Validation
+
+# The planner visualizer (openspec planner-visualizer). It runs the TypeScript port from source, so
+# a change to the TypeScript sources runs this workflow too.
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'tools/visualizer/**'
+      - 'typescript/src/**'
+      - '.github/workflows/visualizer-validation.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'tools/visualizer/**'
+      - 'typescript/src/**'
+      - '.github/workflows/visualizer-validation.yml'
+
+# Ensure only one workflow runs per ref to prevent resource contention
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Set minimal permissions following principle of least privilege
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tools/visualizer
+
+jobs:
+  validate:
+    name: Check, Test, Lint & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: tools/visualizer/.nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run check
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Check formatting
+        run: npm run fmt:check
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
