@@ -1,0 +1,145 @@
+// @vitest-environment node
+import { expect, test } from "vitest";
+import { readGoal, viewWorld } from "../../src/planner/load.ts";
+import { WORLDS } from "../../src/worlds/lumberjack/presets.ts";
+import { failGoal, OPTIONS, planGoal, runGoal } from "../support/runs.ts";
+
+const WORLD: string = WORLDS.lumberjack.text;
+
+test("run/a plan comes back with its steps, states, and cost", () => {
+  const result = planGoal("firewood(?t)");
+  expect(result.steps.map((step) => step.text)).toEqual(["TakeAxe", "Chop(oak1)", "Split(oak1)"]);
+  expect(result.steps.map((step) => step.cost)).toEqual([1, 4, 2]);
+  expect(result.totalCost).toBe(7);
+  expect(result.states).toHaveLength(4);
+  const texts = result.states.map((facts) => facts.map((fact) => fact.text));
+  expect(texts[0]).toContain("tree(oak1)");
+  expect(texts[2]).toContain("log(oak1)");
+  expect(texts[2]).not.toContain("tree(oak1)");
+  expect(texts[3]).toContain("firewood(oak1)");
+  const chop = result.steps[1];
+  expect(chop.needs.map((fact) => fact.text)).toEqual(["tree(oak1)", "hasAxe"]);
+  expect(chop.adds.map((fact) => fact.text)).toEqual(["log(oak1)"]);
+  expect(chop.drops.map((fact) => fact.text)).toEqual(["tree(oak1)"]);
+});
+
+test("run/conditions joined by commas are planned together", () => {
+  const { states } = planGoal("fireLit, firewood(?t)");
+  const last = states[states.length - 1].map((fact) => fact.functor);
+  expect(last).toContain("fireLit");
+  expect(last).toContain("firewood");
+});
+
+test("run/an already satisfied goal needs no steps", () => {
+  const result = planGoal("tree(?t)");
+  expect(result.steps).toEqual([]);
+  expect(result.states).toHaveLength(1);
+  expect(result.totalCost).toBe(0);
+  expect(result.diagnostics.nodesExpanded).toBe(0);
+});
+
+test("run/world errors keep the loader's kind and position", () => {
+  expect(runGoal("a", "a.\nb(X, .")).toMatchObject({
+    kind: "worldErrors",
+    errors: [{ kind: "unexpectedToken", line: 2, column: 6 }],
+  });
+  const semantic = runGoal("a", "operator A needs b adds c(?x).\noperator B needs b adds d(?y).");
+  expect(semantic.kind === "worldErrors" && semantic.errors.map((error) => error.line)).toEqual([
+    1, 2,
+  ]);
+});
+
+test("run/a goal that stops too soon is reported just after what was typed", () => {
+  expect(runGoal("firewood(")).toMatchObject({
+    kind: "goalErrors",
+    errors: [{ line: 1, column: 10, message: "the goal ends before it is complete" }],
+  });
+});
+
+test("run/goal error columns count from what was typed, with or without the marker", () => {
+  for (const goal of ["fed, !", "?- fed, !"]) {
+    const reading = readGoal(goal);
+    expect(reading.ok ? [] : reading.errors).toMatchObject([
+      { kind: "unexpectedCharacter", line: 1, column: goal.length },
+    ]);
+  }
+  const second = readGoal("fed,\n!");
+  expect(second.ok ? [] : second.errors).toMatchObject([{ line: 2, column: 1 }]);
+});
+
+test("run/the marker, the period, and a comment are all optional", () => {
+  for (const goal of [
+    "fed",
+    "?- fed",
+    "fed.",
+    "?- fed.",
+    "  fed  ",
+    "fed // supper",
+    "supper ?- fed",
+  ]) {
+    expect(readGoal(goal).ok, goal).toBe(true);
+  }
+});
+
+test("run/a goal field holding anything but one goal is rejected", () => {
+  for (const goal of ["fed. tree(birch1)", "fed. operator A adds b", "?- fed. ?- fireLit."]) {
+    expect(runGoal(goal).kind, goal).toBe("goalErrors");
+  }
+  for (const goal of ["  ", ".", "?- ."]) {
+    expect(runGoal(goal)).toMatchObject({ kind: "goalErrors", errors: [{ kind: "emptyGoal" }] });
+  }
+});
+
+test("run/a world with goals of its own does not clash with the goal field", () => {
+  const world = `${WORLD}\nwarm ?- fireLit.\nsupper ?- fed.`;
+  expect(planGoal("firewood(?t)", world).totalCost).toBe(7);
+  const view = viewWorld(world);
+  expect(view.ok && view.goals).toEqual([
+    { name: "warm", text: "fireLit" },
+    { name: "supper", text: "fed" },
+  ]);
+});
+
+test("run/each reachable failure kind is reported as the planner gave it", () => {
+  expect(failGoal("fish(jack)")).toMatchObject({
+    failureKind: "searchExhausted",
+    ungrounded: null,
+    diagnostics: { nodesExpanded: 1 },
+  });
+  const capped = failGoal("firewood(?t)", WORLD, { ...OPTIONS, maxIterations: 2 });
+  expect(capped.failureKind).toBe("iterationLimitReached");
+  expect(capped.diagnostics.nodesExpanded).toBe(2);
+  expect(capped.diagnostics.closestGoalSet.length).toBeGreaterThan(0);
+  const open = "hasMap.\noperator Explore(?to) needs hasMap adds visited(?to).";
+  expect(failGoal("visited(?somewhere)", open)).toMatchObject({
+    failureKind: "ungroundPlanStep",
+    ungrounded: { operator: "Explore", symbol: "?to" },
+  });
+});
+
+test("run/the plan length limit and rejected options reach the planner", () => {
+  const short = failGoal("firewood(?t)", WORLD, { ...OPTIONS, maxPlanLength: 2 });
+  expect(short.diagnostics.planLengthBoundPruned).toBe(true);
+  expect(runGoal("fed", WORLD, { ...OPTIONS, maxIterations: -1 }).kind).toBe("optionsError");
+});
+
+test("run/every kind of result survives structured cloning", () => {
+  const results = [
+    planGoal("fed"),
+    planGoal("tree(?t)"),
+    failGoal("fish(jack)"),
+    failGoal("firewood(?t)", WORLD, { ...OPTIONS, maxIterations: 2 }),
+    runGoal("firewood("),
+    runGoal("fed", "a"),
+  ];
+  for (const result of results) expect(structuredClone(result)).toEqual(result);
+});
+
+test("run/facts keep the quotes the language needs", () => {
+  const view = viewWorld('named("Old Tom"). size("42"). size(42).');
+  expect(view.ok && view.initial.map((fact) => fact.text)).toEqual([
+    'named("Old Tom")',
+    'size("42")',
+    "size(42)",
+  ]);
+});

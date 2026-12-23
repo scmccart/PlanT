@@ -28,9 +28,10 @@ PlanT is a multi-language library: one design, implemented per language. See
 - [`plugins/`](plugins/) — the `plant` agent plugin for Claude Code and Antigravity: canonical
   sources in `plugins/src/`, generated packages in `plugins/dist/`, and the generated Claude Code
   marketplace catalog at `.claude-plugin/marketplace.json`.
-- [`tools/`](tools/) — repository tooling that reads more than one language folder: the release
-  tool ([`tools/release/`](tools/release/)) and the plugin build tool and example checker
-  ([`tools/plugins/`](tools/plugins/)).
+- [`tools/`](tools/) — tools that belong to no library: the release tool
+  ([`tools/release/`](tools/release/)), the plugin build tool and example checker
+  ([`tools/plugins/`](tools/plugins/)), and the planner visualizer
+  ([`tools/visualizer/`](tools/visualizer/)).
 
 Each implementation layers the same way: unification, then the fact store, then the planner, and
 above them the PlanT language, a text format for domains and problems that nothing depends on.
@@ -224,6 +225,19 @@ shows the agent its diagnostics. For Antigravity, install from a clone with
 `agy plugin install <clone>/plugins/dist/antigravity/plant`. The full guide, including how to edit
 and check the plugin, is [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.md).
 
+## Planner visualizer
+
+To see how the language and the planner behave, run the visualizer: a page on your own machine where
+you edit a lumberjack's world, enter a goal, and watch the plan play out.
+
+```sh
+cd tools/visualizer
+npm ci
+npm run dev
+```
+
+The guide is [`docs/guide/visualizer.md`](docs/guide/visualizer.md).
+
 ## Learning path
 
 Start to finish, from installing the package to a full simulate/validate execution loop:
@@ -259,6 +273,10 @@ Start to finish, from installing the package to a full simulate/validate executi
   installing it, its skills, and editing and checking it.
   [ADR-0013](docs/adr/0013-agent-plugins-are-guidance-checked-against-the-loader.md) records why
   it lives here and why its examples are checked against the loader.
+- [`docs/guide/visualizer.md`](docs/guide/visualizer.md) — the planner visualizer: planning a goal,
+  watching the plan, and seeing the planner's limits.
+  [ADR-0015](docs/adr/0015-visualizer-is-an-unpublished-tool-over-the-typescript-port.md) records
+  why it is an unpublished tool.
 - [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
   versions on a shared MAJOR.MINOR.
 - [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover

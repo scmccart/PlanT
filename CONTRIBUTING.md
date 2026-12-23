@@ -139,5 +139,7 @@ pull request; see [`docs/guide/releasing.md`](docs/guide/releasing.md).
 Run your language's gates from its own folder — none of them run from the repository root. The
 exact commands are in [`CLAUDE.md`](CLAUDE.md) under "Build, Test, Format": `dotnet build` /
 `test` / `format` from `dotnet/`, `cargo build` / `test` / `clippy` / `fmt` from `rust/`, and
-`npm run check` / `test` / `fmt:check` / `lint` from `typescript/` and from `tools/release/` (run
-`npm ci` first, on the Node pinned in that folder's `.nvmrc`).
+`npm run check` / `test` / `fmt:check` / `lint` from `typescript/`, `tools/release/`, and
+`tools/visualizer/` (run `npm ci` first, on the Node pinned in that folder's `.nvmrc`). The
+visualizer also has `npm run build`. A change under `typescript/src/` runs the visualizer's checks
+in CI, so run those too.

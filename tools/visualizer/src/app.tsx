@@ -1,0 +1,157 @@
+import { MoonIcon, SunIcon } from "lucide-react";
+import { type ReactElement, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { GoalPanel } from "./components/goal_panel.tsx";
+import { DEFAULT_OPTIONS, type OptionsDraft, readOptions } from "./components/options_draft.ts";
+import { OutcomePanel } from "./components/outcome_panel.tsx";
+import { PlayArea } from "./components/play_area.tsx";
+import { WorldPanel } from "./components/world_panel.tsx";
+import { usePlanner } from "./hooks/use_planner.ts";
+import { useTheme } from "./hooks/use_theme.ts";
+import { createBrowserClient, type PlannerClient } from "./planner/client.ts";
+import { readGoal, viewWorld } from "./planner/load.ts";
+import type { ErrorView, FactView, RunInput } from "./planner/views.ts";
+import { buildStage } from "./playback/scene_state.ts";
+import { PRESETS, type Preset, WORLDS, type WorldId } from "./worlds/lumberjack/presets.ts";
+import { LUMBERJACK_SCENE } from "./worlds/lumberjack/scene.ts";
+
+const NO_GOALS: readonly never[] = [];
+
+/** The whole page. `createClient` lets tests plan without a browser's Web Worker. */
+export function App({
+  createClient = createBrowserClient,
+}: {
+  readonly createClient?: () => PlannerClient;
+}): ReactElement {
+  const [theme, setTheme] = useTheme();
+  const [worldId, setWorldId] = useState<WorldId>("lumberjack");
+  // Each world keeps its own edits, so switching between them loses nothing.
+  const [texts, setTexts] = useState<Readonly<Record<WorldId, string>>>({
+    lumberjack: WORLDS.lumberjack.text,
+    walking: WORLDS.walking.text,
+  });
+  const [goal, setGoal] = useState("");
+  const [goalErrors, setGoalErrors] = useState<readonly ErrorView[]>([]);
+  const [options, setOptions] = useState<OptionsDraft>(DEFAULT_OPTIONS);
+  const [speed, setSpeed] = useState(1);
+  const { run, running, cancelled, plan, cancel } = usePlanner(createClient);
+
+  const text = texts[worldId];
+  const world = useMemo(() => viewWorld(text), [text]);
+  const optionsRead = readOptions(options);
+
+  // While the text does not load, the scene keeps showing the last world that did.
+  const [lastInitial, setLastInitial] = useState<readonly FactView[]>([]);
+  if (world.ok && world.initial !== lastInitial) setLastInitial(world.initial);
+
+  const stale =
+    run !== null &&
+    !(
+      run.input.world === text &&
+      run.input.goal === goal &&
+      optionsRead.ok &&
+      JSON.stringify(run.input.options) === JSON.stringify(optionsRead.options)
+    );
+
+  const success =
+    run?.settled.kind === "finished" && run.settled.result.kind === "success"
+      ? run.settled.result
+      : null;
+  const stage = useMemo(
+    () =>
+      success === null
+        ? buildStage(LUMBERJACK_SCENE, [lastInitial])
+        : buildStage(LUMBERJACK_SCENE, success.states, success.steps),
+    [success, lastInitial],
+  );
+
+  // A preset's notes hold for its own world, goal, and the default options, and nothing else.
+  const preset =
+    PRESETS.find(
+      (each) => each.world === worldId && each.goal === goal && WORLDS[each.world].text === text,
+    ) ?? null;
+  const notesApply = JSON.stringify(options) === JSON.stringify(DEFAULT_OPTIONS);
+
+  function start(input: RunInput): void {
+    const reading = readGoal(input.goal);
+    setGoalErrors(reading.ok ? [] : reading.errors);
+    if (reading.ok) plan(input);
+  }
+
+  function choosePreset(chosen: Preset): void {
+    setWorldId(chosen.world);
+    setGoal(chosen.goal);
+    setGoalErrors([]);
+    const chosenText = texts[chosen.world];
+    if (optionsRead.ok && viewWorld(chosenText).ok) {
+      start({ world: chosenText, goal: chosen.goal, options: optionsRead.options });
+    }
+  }
+
+  return (
+    <TooltipProvider>
+      <div className="mx-auto max-w-[1500px] px-4 pb-12 text-sm sm:px-6">
+        <header className="flex items-center justify-between py-4">
+          <h1 className="font-heading text-2xl font-bold">PlanT visualizer</h1>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}
+            {theme === "dark" ? "Use light theme" : "Use dark theme"}
+          </Button>
+        </header>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
+          <div className="space-y-6">
+            <GoalPanel
+              goal={goal}
+              presetId={preset?.id ?? null}
+              worldGoals={world.ok ? world.goals : NO_GOALS}
+              options={options}
+              errors={goalErrors}
+              worldLoads={world.ok}
+              running={running}
+              onGoalChange={(next: string) => {
+                setGoal(next);
+                setGoalErrors([]);
+              }}
+              onOptionsChange={setOptions}
+              onPreset={choosePreset}
+              onPlan={() => {
+                if (optionsRead.ok) start({ world: text, goal, options: optionsRead.options });
+              }}
+              onCancel={cancel}
+            />
+            <WorldPanel
+              worldId={worldId}
+              text={text}
+              view={world}
+              onWorldChange={setWorldId}
+              onTextChange={(next: string) => setTexts({ ...texts, [worldId]: next })}
+            />
+          </div>
+          <main>
+            <PlayArea
+              key={success === null ? "world" : run?.id}
+              stage={stage}
+              stale={stale && success !== null}
+              initialSpeed={speed}
+              onSpeedChange={setSpeed}
+              outcome={
+                <OutcomePanel
+                  run={run}
+                  stale={stale}
+                  running={running}
+                  cancelled={cancelled}
+                  preset={notesApply ? preset : null}
+                />
+              }
+            />
+          </main>
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}
