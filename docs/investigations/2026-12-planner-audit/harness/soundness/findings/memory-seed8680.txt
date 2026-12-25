@@ -1,0 +1,16 @@
+# Resource finding (not soundness): default maxIterations does not bound memory.
+# World = audit generator seed 8680. With branch_over_tied_conditions = true and the DEFAULT
+# max_iterations (20,000), no timeout, maxPlanLength 10, the plan call is killed by a 2 GiB cgroup cap.
+# Measured (release, unmodified planner at 09ee858):
+#   maxIterations  300: 125,894 nodes pushed for 300 popped, widest single expansion 2,903 children, peak RSS 127 MiB
+#   maxIterations 1000: 424,798 pushed, peak RSS 436 MiB
+#   maxIterations 4000: IterationLimitReached after 5.3 s, peak RSS 1,564 MiB
+#   maxIterations 20000 (default): killed at 2 GiB
+# Reproduce:
+#   AUDIT_BASE=8680 AUDIT_BRANCH=1 AUDIT_ITERS=20000 capped 2G <audit_sweep binary> --ignored --nocapture --exact memory_probe
+#   AUDIT_BASE=8680 AUDIT_BRANCH=1 AUDIT_ITERS=300   <audit_sweep binary> --ignored --nocapture --exact branching_probe
+init p0(b,a,a) p0(c,a,c) p1(b) p1(c)
+op S0(?x) ccost=1 pre[p0(?x,a,?x)] add[p1(c) p1(b) p0(b,c,c)] del[p1(?x) p0(?x,c,?x)]
+op S1(?u,?x,?z) cost=2.5 pre[p1(?z) p1(?u) p1(b)] add[p1(b) p0(c,?x,b)] del[p0(c,?x,b)]
+goal p0(c,?y,?y) p1(c) p0(c,a,?y)
+maxlen 10

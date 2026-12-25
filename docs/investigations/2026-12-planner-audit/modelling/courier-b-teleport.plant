@@ -1,0 +1,21 @@
+// Courier, modelling variant B: no path graph. The robot can go to any place in one step;
+// the host works out the real route when it executes the step.
+at(robot, depot).
+place(depot). place(hall). place(lab). place(office).
+in(parcel, depot). in(badge, office).
+handEmpty.
+
+operator Go(?from, ?to) cost 2
+    needs at(robot, ?from), place(?to)
+    adds at(robot, ?to)
+    drops at(robot, ?from).
+
+operator PickUp(?i, ?p) cost 1
+    needs at(robot, ?p), in(?i, ?p), handEmpty
+    adds holding(?i)
+    drops in(?i, ?p), handEmpty.
+
+operator PutDown(?i, ?p) cost 1
+    needs at(robot, ?p), holding(?i)
+    adds in(?i, ?p), handEmpty
+    drops holding(?i).

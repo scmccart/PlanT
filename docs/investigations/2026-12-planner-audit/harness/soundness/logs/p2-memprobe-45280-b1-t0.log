@@ -1,0 +1,21 @@
+
+running 1 test
+seed 45280 branch=true maxIterations=1500
+init q0(c) q0(d) q0(e) r(b)
+op T1(?y,?v) cost=1 pre[q0(?y) r(b) q0(?v)] add[q1(?y)] del[r(b) q0(?v)]
+op T3(?y) cost=1 pre[q2(?y)] add[q3(?y,?y)] del[q2(?y)]
+op N1(?x) cost=1 pre[q1(d) r(?x)] add[q2(f)] del[q2(?x)]
+op N0(?z) cost=1 pre[] add[q1(?z) q1(?z)] del[q1(d)]
+op T4(?z) ccost=2 pre[q3(?z,?x) r(e) q3(?x,?x)] add[q4(?z) q3(?x,?x)] del[q4(?z)]
+op T2(?y) cost=3 pre[q1(?y)] add[q2(?y)] del[q2(?y)]
+op Refill(?u) ccost=1 pre[] add[r(?u)] del[]
+op T5(?x,?z) cost=1 pre[q4(?x)] add[q5(?z)] del[q4(?x)]
+goal q2(a) q2(a) q4(c)
+maxlen 10
+
+=> FAIL IterationLimitReached None nodes 1500 in 26.245731ms (PlannerOptions::timeout = 0 ms, 0 = none); peak RSS 10 MiB (was 3 MiB before the call); oracle Ok(())
+test memory_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.03s
+
+exit=0

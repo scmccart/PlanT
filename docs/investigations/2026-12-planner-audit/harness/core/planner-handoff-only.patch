@@ -1,0 +1,135 @@
+--- a/rust/crates/plant-planner/src/planner.rs
++++ b/rust/crates/plant-planner/src/planner.rs
+@@ -1289,8 +1289,14 @@
+     needs: HashMap<(String, usize), HashSet<(String, usize)>>,
+     supplies: HashMap<(String, usize), HashSet<(String, usize)>>,
+     destroys: HashMap<(String, usize), HashSet<(String, usize)>>,
++    deep: HashMap<(String, usize), HashSet<(String, usize)>>,
++    safe: HashMap<(String, usize), HashSet<(String, usize)>>,
++    uses_up: HashMap<(String, usize), HashSet<(String, usize)>>,
++    near: HashMap<(String, usize), HashSet<(String, usize)>>,
+ }
+ 
++thread_local! { #[doc(hidden)] pub static RULE: std::cell::Cell<u8> = std::cell::Cell::new(std::env::var("PLANT_RULE").ok().and_then(|s| s.parse().ok()).unwrap_or(0)); }
++
+ fn condition_key(fact: &Fact) -> (String, usize) {
+     (fact.functor().to_string(), fact.arity())
+ }
+@@ -1332,11 +1338,28 @@
+         }
+     }
+ 
+-    Relations {
+-        needs,
+-        supplies,
+-        destroys,
++    let mut deep: HashMap<(String, usize), HashSet<(String, usize)>> = HashMap::new();
++    for key in needs.keys() {
++        let mut seen: HashSet<(String, usize)> = HashSet::new();
++        let mut todo: Vec<(String, usize)> = needs[key].iter().cloned().collect();
++        while let Some(k) = todo.pop() {
++            if seen.insert(k.clone()) {
++                if let Some(n) = needs.get(&k) { todo.extend(n.iter().cloned()); }
++            }
++        }
++        deep.insert(key.clone(), seen);
++    }
++    let mut safe = HashMap::new();
++    let mut near = HashMap::new();
++    let mut uses_up = HashMap::new();
++    for (key, all) in &deep {
++        let mut gone: HashSet<(String, usize)> = destroys.get(key).cloned().unwrap_or_default();
++        for k in all { if let Some(d) = destroys.get(k) { gone.extend(d.iter().cloned()); } }
++        near.insert(key.clone(), needs[key].iter().filter(|k| !destroys.get(key).is_some_and(|d| d.contains(*k))).cloned().collect::<HashSet<_>>());
++        safe.insert(key.clone(), all.difference(&gone).cloned().collect::<HashSet<_>>());
++        uses_up.insert(key.clone(), gone);
+     }
++    Relations { needs, supplies, destroys, deep, safe, uses_up, near }
+ }
+ 
+ fn build_selection_tables<'a>(
+@@ -1461,35 +1484,57 @@
+     // needs/supplies/destroys build actually happens — lazily, and only because there IS a tie
+     // here to break.
+     let relations = tables.relations();
+-    let consumer_tied = narrow_to_best_scoring(&tied, |index| {
+-        tie_break_score(open, &tied, index, &relations.needs, &relations.supplies)
++    // Scratch: 0 today; 1 deep replaces direct; 2 direct, deep, destroyers; 3 direct, destroyers, deep;
++    // 4 = 1 scored yes/no; 5 = 3 with identical conditions not counted as rivals.
++    let rule = RULE.with(std::cell::Cell::get);
++    let r = relations;
++    let consumer = |pool: &[usize]| narrow_to_best_scoring(pool, |i| tie_break_score(open, pool, i, &r.needs, &r.supplies));
++    let deep = |pool: &[usize]| narrow_to_best_scoring(pool, |i| tie_break_score(open, pool, i, &r.deep, &r.supplies));
++    let deep_yes = |pool: &[usize]| narrow_to_best_scoring(pool, |i| tie_break_score(open, pool, i, &r.deep, &r.supplies).min(1));
++    let destroy = |pool: &[usize]| narrow_to_best_scoring(pool, |i| {
++        let rivals: Vec<usize> = pool.iter().copied().filter(|&j| j == i || rule != 5 || open[j] != open[i]).collect();
++        tie_break_score(open, &rivals, i, &r.destroys, &r.needs)
+     });
+-
+-    if consumer_tied.len() == 1 {
+-        return consumer_tied;
+-    }
+-
+-    // Destroyers first, so they land last (design "Destroyers first, so they land last" /
+-    // ADR-0008 decision 3): among conditions still tied on the consumer score, prefer one whose
+-    // achievers' DELETE keys intersect another (still-tied) condition's achievers' PRECONDITION
+-    // keys — `destroy_score(c) = |destroys[k(c)] ∩ ⋃ { needs[k(c′)] : c′ ∈ consumer_tied, c′ ≠
+-    // c} |`. The pool for "another tied condition" here is `consumer_tied` (the set this rule is
+-    // resolving), matching the consumer-first rule's own pattern of scoring within the set being
+-    // decided, not the wider fewest-candidates set. Regressing the destroyer first makes its
+-    // achiever the LAST plan step (regress prepends), so its deletes can no longer clobber a
+-    // condition still needed later in backward search — without this, a deterministic tie-break
+-    // can pick the destroyed side for every goal order and lose a plan the old positional rule
+-    // found for SOME orders (the `{s, m}` / `MakeZed` / `MakeAlpha` counterexample).
+-    let destroyer_tied = narrow_to_best_scoring(&consumer_tied, |index| {
+-        tie_break_score(
+-            open,
+-            &consumer_tied,
+-            index,
+-            &relations.destroys,
+-            &relations.needs,
+-        )
++    let safe = |pool: &[usize]| narrow_to_best_scoring(pool, |i| tie_break_score(open, pool, i, &r.safe, &r.supplies));
++    // Rivals that `i`'s own achievers use up do not count: they must be made again afterwards.
++    type Tab = HashMap<(String, usize), HashSet<(String, usize)>>;
++    let keep = |pool: &[usize], own: &Tab, gone: &Tab| narrow_to_best_scoring(pool, |i| {
++        let g = gone.get(&condition_key(&open[i]));
++        let rivals: Vec<usize> = pool.iter().copied().filter(|&j| j == i || !g.is_some_and(|g| g.contains(&condition_key(&open[j])))).collect();
++        tie_break_score(open, &rivals, i, own, &r.supplies)
+     });
+-
++    // One step only, but ignoring needs the condition's own chain uses up.
++    let safe1 = |pool: &[usize]| narrow_to_best_scoring(pool, |i| tie_break_score(open, pool, i, &r.near, &r.supplies));
++    // How many rivals' chains use up this condition itself: it must be made again last.
++    let restore = |pool: &[usize]| narrow_to_best_scoring(pool, |i| {
++        let k = condition_key(&open[i]);
++        pool.iter().filter(|&&j| j != i && condition_key(&open[j]) != k && r.uses_up.get(&condition_key(&open[j])).is_some_and(|u| u.contains(&k))).count()
++    });
++    let destroyer_tied = match rule {
++        0 => destroy(&consumer(&tied)),
++        1 => destroy(&deep(&tied)),
++        2 => destroy(&deep(&consumer(&tied))),
++        3 | 5 => deep(&destroy(&consumer(&tied))),
++        4 => destroy(&deep_yes(&tied)),
++        6 => destroy(&safe(&tied)),
++        7 => destroy(&safe(&consumer(&tied))),
++        8 => safe(&destroy(&consumer(&tied))),
++        9 => destroy(&safe(&consumer(&restore(&tied)))),
++        10 => destroy(&safe(&restore(&consumer(&tied)))),
++        11 => safe(&restore(&destroy(&consumer(&tied)))),
++        13 => destroy(&consumer(&safe(&tied))),
++        14 => consumer(&destroy(&safe(&tied))),
++        15 => destroy(&consumer(&restore(&safe(&tied)))),
++        16 => safe(&destroy(&safe1(&tied))),
++        17 => destroy(&safe1(&tied)),
++        18 => destroy(&safe(&safe1(&tied))),
++        19 => destroy(&keep(&keep(&tied, &r.needs, &r.destroys), &r.deep, &r.uses_up)),
++        20 => destroy(&keep(&keep(&tied, &r.needs, &r.uses_up), &r.deep, &r.uses_up)),
++        21 => destroy(&keep(&tied, &r.deep, &r.uses_up)),
++        22 => keep(&destroy(&keep(&tied, &r.needs, &r.uses_up)), &r.deep, &r.uses_up),
++        12 => destroy(&restore(&consumer(&tied))),
++        _ => unreachable!(),
++    };
+     vec![canonical_winner(open, &destroyer_tied)]
+ }
+ 

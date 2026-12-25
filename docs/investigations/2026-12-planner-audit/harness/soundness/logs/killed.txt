@@ -1,0 +1,17 @@
+KILLED-BY-2G-CAP sound-release base=40000 iters=1500: seed 45280 branch true
+KILLED-BY-2G-CAP sound-release base=40000 iters=1500: seed 41627 branch true
+KILLED-BY-2G-CAP sound-release base=50000 iters=1500: seed 52638 branch false
+KILLED-BY-2G-CAP sound-release base=50000 iters=1500: seed 57547 branch true
+KILLED-BY-2G-CAP sound-release base=60000 iters=1500: seed 69998 branch true
+KILLED-BY-2G-CAP sound-release base=60000 iters=1500: seed 62211 branch true
+NOTE: the base=60000 entry above for seed 62211 was NOT a memory kill: that single plan call (branch=true, maxIterations=1500) had been running for more than 7 minutes at a steady 1.3 GiB RSS and was killed by hand (SIGKILL) at 22:23; seed 69998 was merely the other thread's last finished seed.
+KILLED-BY-2G-CAP sound-release base=60000 iters=1500: seed 65328 branch true
+KILLED-BY-2G-CAP sound-release base=60000 iters=1500: seed 68113 branch true
+KILLED-BY-2G-CAP sound-release base=70000 iters=1500: 
+KILLED-BY-2G-CAP sound-release base=70000 iters=1500: seed 73635 branch false
+KILLED-BY-2G-CAP sound-release base=70000 iters=1500: seed 79998 branch true
+KILLED-BY-2G-CAP sound-release base=70000 iters=1500: seed 79025 branch true
+KILLED-BY-2G-CAP sound-release base=80000 iters=1500: seed 87418 branch false
+KILLED-BY-2G-CAP sound-release base=80000 iters=1500: seed 83171 branch true
+KILLED-BY-2G-CAP sound-release base=80000 iters=1500: seed 89998 branch true
+KILLED-BY-2G-CAP sound-release base=80000 iters=1500: seed 89529 branch true

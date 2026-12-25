@@ -1,0 +1,7 @@
+
+running 1 test
+==== goal-order invariance: worlds with 2..=4 goal conditions 775, permuted runs 22728, reference runs returning a plan 2176, MISMATCHES 0
+test goal_order_invariance_sweep ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 59.64s
+

@@ -1,0 +1,13 @@
+
+running 1 test
+seed 41627 branch=true maxIterations=1500
+init p0(c,c,c) p0(c,c,d) p0(d,d,e) p1(a) p1(c) p1(e) p2(a,a,a) p2(b,b,b) p2(e,d,a)
+op S0() ccost=3 pre[p2(?x,?x,?x) p1(?u) p2(?y,?y,?y)] add[p0(?x,b,?x)] del[p0(?u,?u,?u)]
+op S1() cost=0 pre[p0(?z,?y,?u) p1(?x) p2(?x,?x,?z)] add[p2(?u,b,?u) p1(?z)] del[p1(?x)]
+op S2(?x) cost=1 pre[p2(e,d,a) p1(?x)] add[p2(e,b,a)] del[p2(e,b,a)]
+op S3() cost=3 pre[p2(d,a,e) p1(b) p2(?x,c,?x)] add[p0(?x,?x,?x)] del[p2(?x,e,e)]
+goal p2(a,b,a) p1(?y)
+maxlen 10
+
+$AUDIT/sound/bin/queue2.sh: line 16: 78522 Killed                     AUDIT_BASE=$1 AUDIT_BRANCH=$2 AUDIT_ITERS=$3 AUDIT_TIMEOUT_MS=$4 timeout 200 $C 2G $P --ignored --nocapture --exact memory_probe
+exit=137

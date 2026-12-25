@@ -1,0 +1,26 @@
+== fam=1 seeds=6000 base=2000001 len=Some(8) blen=8 cap=20000: worlds=4221
+config               solved gained  lost cheaper dearer optimal unsound nodes_common    nodes_all    worst_x    exh    cap   ungr      p50      p99       ms
+today                  2689      0     0       0      0    2232       0 35838->35838       262797        1.0    723      5    804        8       83     1199  lost=[]
+proposal19             2838    165    16      68     17    2401       0 35373->35818       285022       10.0    486      5    892        8       90     1279  lost=[2000961, 2000983, 2001042, 2001452, 2002154, 2002245, 2002758, 2003199, 2003291, 2003508, 2003586, 2003704]
+tiedbranch             2893    213     9      93      5    2475       0 33021->445436      4010325      504.5    389    117    822       16     4401    30666  lost=[2000781, 2000889, 2000918, 2001369, 2002683, 2003199, 2003496, 2004810, 2005800]
+complete+tt            3245    561     5     370     11    3071       0 34726->355221      6522927      415.5      0    219    757       20     4310    79838  lost=[2000585, 2001005, 2003199, 2004810, 2005317]
+pen1+tt                3257    568     0     297      1    3007       0 35838->130344      5966041       66.0      0    207    757       14     1793    66957  lost=[]
+pen3+tt                3259    570     0     125      0    2816       0 35838->60969      5774643       20.0      0    205    757       11      922    61687  lost=[]
+widen0-1-2-inf+tt      3257    568     0       0      0    2681       0 35838->33610      6189908        1.0      0    216    748        9     1239    54999  lost=[]
+widen0-inf+tt          3250    561     0       0      0    2739       0 35838->33610      6133740        1.0      0    215    756        9     2151    69948  lost=[]
+test audit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.21s
+== fam=0 seeds=6000 base=2000001 len=Some(5) blen=5 cap=20000: worlds=1679
+config               solved gained  lost cheaper dearer optimal unsound nodes_common    nodes_all    worst_x    exh    cap   ungr      p50      p99       ms
+today                  1508      0     0       0      0    1415       0 29351->29351       389133        1.0     23     12    136        4       69     5013  lost=[]
+proposal19             1508      0     0       0      1    1414       0 29351->29467       377844        7.6     22     12    137        4       86     4537  lost=[]
+tiedbranch             1508      3     3       6      0    1419       0 19330->53625       775047       29.7     19     29    123        4      235    12158  lost=[2000066, 2001700, 2005619]
+complete+tt            1536     29     1      18      1    1454       0 22801->54459       587190       44.4      0     21    122        4      193    22515  lost=[2000019]
+pen1+tt                1537     29     0      13      0    1451       0 29351->22378       540059        5.7      0     20    122        4      136    14367  lost=[]
+pen3+tt                1536     28     0       3      0    1442       0 29351->15629       544864        2.6      0     21    122        4       84    12964  lost=[]
+widen0-1-2-inf+tt      1535     27     0       0      0    1438       0 29351->15030       631047        1.0      0     23    121        4      111     7587  lost=[]
+widen0-inf+tt          1536     28     0       0      0    1438       0 29351->15030       567080        1.0      0     22    121        4      129     7788  lost=[]
+test audit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.71s

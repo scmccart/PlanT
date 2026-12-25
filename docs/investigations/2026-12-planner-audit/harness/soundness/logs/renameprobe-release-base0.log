@@ -1,0 +1,96 @@
+
+running 1 test
+==== renaming probe over 4000 worlds (default options, total candidate order, maxIterations 1000)
+alpha-rename goal variables : compared 2334 | success/failure flips 0 | cost differs 0 | only nodes differ 119
+rename predicates           : compared 4000 | success/failure flips 29 | cost differs 26 | only nodes differ 395
+rename constants            : compared 4000 | success/failure flips 9 | cost differs 15 | only nodes differ 313
+--- example
+seed 240 variant 2
+  original: FAIL IterationLimitReached None nodes 1000
+  renamed : PLAN cost 4 nodes 18: S4(w,y,z), S0(z)
+init p0(a) p0(d) p1(a,a,a) p1(a,a,b) p1(c,a,a) p1(d,c,a) p1(d,d,d)
+op S0(?x) cost=3 pre[p1(?z,?z,?z) p1(?y,a,?x) p0(d)] add[p1(?y,?y,?y)] del[]
+op S1(?x) cost=1 pre[p0(?x) p0(?x)] add[p0(?x) p1(?x,a,?x)] del[p1(?x,a,?x)]
+op S2(?y,?z,?u) cost=1 pre[p1(?u,?u,c) p1(d,?z,?x) p0(?x)] add[p0(?u) p1(?x,c,?y)] del[]
+op S3(?y,?x) cost=1 pre[p0(?x) p1(?x,?y,?x) p1(?x,a,?y)] add[p1(?x,?x,?x)] del[]
+op S4(?z,?x,?y) cost=1 pre[] add[p0(?z) p1(?x,?y,b)] del[]
+goal p1(b,a,b) p1(c,c,c)
+maxlen 8
+--- renamed
+init p0(w) p0(z) p1(w,w,w) p1(w,x,z) p1(x,z,z) p1(z,z,y) p1(z,z,z)
+op S0(?x) cost=3 pre[p1(?z,?z,?z) p1(?y,z,?x) p0(w)] add[p1(?y,?y,?y)] del[]
+op S1(?x) cost=1 pre[p0(?x) p0(?x)] add[p0(?x) p1(?x,z,?x)] del[p1(?x,z,?x)]
+op S2(?y,?z,?u) cost=1 pre[p1(?u,?u,x) p1(w,?z,?x) p0(?x)] add[p0(?u) p1(?x,x,?y)] del[]
+op S3(?y,?x) cost=1 pre[p0(?x) p1(?x,?y,?x) p1(?x,z,?y)] add[p1(?x,?x,?x)] del[]
+op S4(?z,?x,?y) cost=1 pre[] add[p0(?z) p1(?x,?y,y)] del[]
+goal p1(y,z,y) p1(x,x,x)
+maxlen 8
+
+--- example
+seed 492 variant 1
+  original: FAIL SearchExhausted None nodes 4
+  renamed : PLAN cost 3 nodes 6: T1(c), T2(c), T3(c,c)
+init q0(b,a) q0(b,b) q0(c,b) q0(c,c) q5(b) q5(c)
+op T4(?y) cost=3 pre[q3(?y,?z)] add[q4(?z,?y)] del[q4(?z,?y)]
+op N1(?x) cost=1 pre[q5(b)] add[q6(?x,?x,?x)] del[q5(b) q5(?x)]
+op N0(?z) ccost=0 pre[q2(b) q6(?z,c,?x)] add[q5(?z)] del[q5(?z)]
+op T6(?x,?z) cost=1 pre[q5(?x) q3(?x,?x)] add[q6(?z,?x,?x)] del[q5(?x)]
+op Refill(?u) cost=3 pre[] add[r(?u)] del[]
+op T2(?y) cost=1 pre[q1(c,?y)] add[q2(?y)] del[q2(?y)]
+op T5(?x) cost=1 pre[q4(?x,?x)] add[q5(?x)] del[q4(?x,?x)]
+op T3(?x,?z) cost=1 pre[q2(?z)] add[q3(?z,?x)] del[q2(?z)]
+op T1(?z) cost=1 pre[q0(?z,?y) q5(?z)] add[q1(?y,?z)] del[q5(?z)]
+goal q1(?x,?x) q3(?x,?x)
+maxlen 10
+--- renamed
+init j4(b) j4(c) j9(b,a) j9(b,b) j9(c,b) j9(c,c)
+op T4(?y) cost=3 pre[j6(?y,?z)] add[j5(?z,?y)] del[j5(?z,?y)]
+op N1(?x) cost=1 pre[j4(b)] add[j3(?x,?x,?x)] del[j4(b) j4(?x)]
+op N0(?z) ccost=0 pre[j7(b) j3(?z,c,?x)] add[j4(?z)] del[j4(?z)]
+op T6(?x,?z) cost=1 pre[j4(?x) j6(?x,?x)] add[j3(?z,?x,?x)] del[j4(?x)]
+op Refill(?u) cost=3 pre[] add[i(?u)] del[]
+op T2(?y) cost=1 pre[j8(c,?y)] add[j7(?y)] del[j7(?y)]
+op T5(?x) cost=1 pre[j5(?x,?x)] add[j4(?x)] del[j5(?x,?x)]
+op T3(?x,?z) cost=1 pre[j7(?z)] add[j6(?z,?x)] del[j7(?z)]
+op T1(?z) cost=1 pre[j9(?z,?y) j4(?z)] add[j8(?y,?z)] del[j4(?z)]
+goal j8(?x,?x) j6(?x,?x)
+maxlen 10
+
+--- example
+seed 215 variant 2
+  original: PLAN cost 5 nodes 14: S1(d,d), S1(d,c)
+  renamed : FAIL SearchExhausted None nodes 1
+init p0(b,b) p0(b,d) p0(c,c) p2(a,c) p2(a,d) p2(b,b) p2(c,c) p3(a) p4(c)
+op S0(?x) cost=3 pre[p0(?x,?x) p0(b,d)] add[p0(c,c)] del[p0(d,?x)]
+op S1(?y,?z) cost=2.5 pre[p3(?x) p2(?x,?y)] add[p2(?y,?y) p0(?z,?z) p3(?z)] del[p3(c)]
+goal p0(c,c) p3(c) p3(d)
+maxlen 10
+--- renamed
+init p0(x,x) p0(y,w) p0(y,y) p2(x,x) p2(y,y) p2(z,w) p2(z,x) p3(z) p4(x)
+op S0(?x) cost=3 pre[p0(?x,?x) p0(y,w)] add[p0(x,x)] del[p0(w,?x)]
+op S1(?y,?z) cost=2.5 pre[p3(?x) p2(?x,?y)] add[p2(?y,?y) p0(?z,?z) p3(?z)] del[p3(x)]
+goal p0(x,x) p3(x) p3(w)
+maxlen 10
+
+--- example
+seed 253 variant 2
+  original: PLAN cost 4 nodes 7: S1(d,e), S1(d,d)
+  renamed : FAIL SearchExhausted None nodes 2
+init p0(d,d)
+op S0(?z,?x,?y) cost=2 pre[p1(?y,?y)] add[p0(?x,?z) p0(?y,?y)] del[p1(?y,?y)]
+op S1(?z,?x) cost=2 pre[p0(?z,?y) p0(?z,?z)] add[p1(?z,?x)] del[p0(?z,?x)]
+op S2(?x,?z) cost=1 pre[p0(?z,?z) p0(?x,d)] add[p0(?z,?z)] del[p0(?z,?z)]
+goal p1(d,d) p1(d,e)
+maxlen 8
+--- renamed
+init p0(w,w)
+op S0(?z,?x,?y) cost=2 pre[p1(?y,?y)] add[p0(?x,?z) p0(?y,?y)] del[p1(?y,?y)]
+op S1(?z,?x) cost=2 pre[p0(?z,?y) p0(?z,?z)] add[p1(?z,?x)] del[p0(?z,?x)]
+op S2(?x,?z) cost=1 pre[p0(?z,?z) p0(?x,w)] add[p0(?z,?z)] del[p0(?z,?z)]
+goal p1(w,w) p1(w,v)
+maxlen 8
+
+test renaming_dependence_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 19.26s
+

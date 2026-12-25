@@ -1,0 +1,3 @@
+NODES 904917 [43, 44]
+NODES 906242 [6, 7]
+SCAN fam=1 base=900001 n=10000 len=8 maxit=20000 branch=false modes=12 worlds=9833 any=2347 status=0 cost=0 nodes=3 steps_or_closest=2344

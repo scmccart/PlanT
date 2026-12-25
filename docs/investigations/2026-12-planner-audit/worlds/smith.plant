@@ -1,0 +1,47 @@
+// A forge: ore and coal are used up, the hammer is borrowed from a rack.
+ore(o1). ore(o2).
+coal(c1). coal(c2).
+hammerOnRack.
+
+operator TakeHammer cost 1
+    needs hammerOnRack
+    adds hasHammer
+    drops hammerOnRack.
+
+operator ReturnHammer cost 1
+    needs hasHammer
+    adds hammerOnRack
+    drops hasHammer.
+
+operator Smelt(?o, ?c) cost 3
+    needs ore(?o), coal(?c)
+    adds ingot(?o)
+    drops ore(?o), coal(?c).
+
+operator ForgeBlade(?i) cost 4
+    needs ingot(?i), hasHammer
+    adds blade(?i)
+    drops ingot(?i).
+
+operator ForgeNails(?i) cost 2
+    needs ingot(?i), hasHammer
+    adds nails(?i)
+    drops ingot(?i).
+
+operator ChopWood cost 3
+    adds wood.
+
+operator MakeHandle cost 2
+    needs wood
+    adds handle
+    drops wood.
+
+operator Assemble(?b) cost 2
+    needs blade(?b), handle
+    adds sword
+    drops blade(?b), handle.
+
+operator BuildCrate(?n) cost 2
+    needs nails(?n), wood
+    adds crate
+    drops nails(?n), wood.

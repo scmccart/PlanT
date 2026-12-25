@@ -1,0 +1,10 @@
+on(a, b)
+on(b, c)
+on(c, b)
+on(b, a)
+on(a, c)
+ontable(c)
+clear(a)
+holding(b)
+handEmpty
+ontable(a)

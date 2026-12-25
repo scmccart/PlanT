@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 0.05s
+     Running tests/worlds.rs (/tmp/plant-audit-core-target/release/deps/worlds-c784f31797bbafc1)
+
+running 1 test
+world blocks: reachable states 22
+test worlds has been running for over 60 seconds
+== blocks: goals=172 solvable=73 impossible=99
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    67      0     0      67        0     1326->1326        1.0     6     0     0       722057       47         0   161687
+proposal19               67      0     0      67        0     1326->1326        1.0     6     0     0       687275       45         0   152144
+tiedbranch               73      6     0      73        0     1326->5377       11.7     0     0     0      1771281       89         0   179393
+pen3+tt                  73      6     0      73        0     1326->1329        1.2     0     0     0       822674       99         0   533857
+widen0-1-2-inf+tt        73      6     0      73        0     1326->1298        1.0     0     0     0      1567382       99         0   372602
+world courier: reachable states 96

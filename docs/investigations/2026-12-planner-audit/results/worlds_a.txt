@@ -1,0 +1,508 @@
+   Compiling plant-language v0.3.0 ($AUDIT/core/rust/crates/plant-language)
+    Finished `release` profile [optimized] target(s) in 1.49s
+     Running tests/worlds.rs (/tmp/plant-audit-core-target/release/deps/worlds-c784f31797bbafc1)
+
+running 1 test
+world kitchen: reachable states 102
+test worlds has been running for over 60 seconds
+== kitchen: goals=115 solvable=92 impossible=23
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    36      0     0      36        0       359->359        1.0     6    50     0       187300       10         0   200516
+proposal19               36      0     0      36        0       359->359        1.0     6    50     0       193921       10         0   190548
+tiedbranch               47     11     0      46        0      359->1828       23.6     1    44     0       234740       12         0    76735
+pen3+tt                  90     54     0      71        0       359->440        2.0     0     2     0       201042       14         0    29612
+widen0-1-2-inf+tt        76     40     0      70        0       359->347        1.0     0    16     0       199546       14         0   102352
+world lumberjack: reachable states 1000
+== lumberjack: goals=224 solvable=174 impossible=50
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                   142      0     0      90        0     1590->1590        1.0    32     0     0          193        0         0       24
+proposal19              174     32     0     114        0     1590->1577        1.0     0     0     0          202        0         0       24
+tiedbranch              172     30     0     113        0    1590->50863      672.0     0     2     0         2662        0         0     2023
+pen3+tt                 174     32     0     114        0    1590->30731      172.8     0     0     0        37217        0         0     2762
+widen0-1-2-inf+tt       174     32     0     114        0     1590->1590        1.0     0     0     0        40736        0         0      919
+world smith: reachable states 360
+== smith: goals=128 solvable=110 impossible=18
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    50      0     0      50        0       610->610        1.0    60     0     0          129        0         0       13
+proposal19               48      0     2      48        0       566->566        1.0    62     0     0          119        0         0       14
+tiedbranch               53     17    14      53        0     340->48027      851.0    22    35     0       200044       10         0    29640
+pen3+tt                 110     60     0     110        0      610->1371        7.1     0     0     0       200044       10         0    12038
+widen0-1-2-inf+tt       106     56     0     106        0       610->610        1.0     0     4     0       200097       10         0    11542
+== ALL WORLDS: goals=467 solvable=376 impossible=91
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                   228      0     0     176        0     2559->2559        1.0    98    50     0       187622       10         0   200554
+proposal19              258     32     2     198        0     2515->2502        1.0    68    50     0       194242       10         0   190586
+tiedbranch              272     58    14     212        0   2289->100718      851.0    23    81     0       437446       22         0   108399
+pen3+tt                 374    146     0     295        0    2559->32542      172.8     0     2     0       438303       24         0    44412
+widen0-1-2-inf+tt       356    128     0     290        0     2559->2547        1.0     0    20     0       440379       24         0   114814
+ROW kitchen | clean(pan), have(batter) | best=Some(2000) | today=Some(2000)/5/0 proposal19=Some(2000)/5/0 tiedbranch=Some(2000)/6/0 pen3+tt=Some(2000)/5/0 widen0-1-2-inf+tt=Some(2000)/5/0
+ROW kitchen | clean(pan), have(batter), have(butter) | best=Some(2000) | today=Some(2000)/6/0 proposal19=Some(2000)/6/0 tiedbranch=Some(2000)/17/0 pen3+tt=Some(2000)/6/0 widen0-1-2-inf+tt=Some(2000)/6/0
+ROW kitchen | clean(pan), have(egg), have(batter) | best=Some(7000) | today=None/3/1 proposal19=None/3/1 tiedbranch=Some(7000)/9/0 pen3+tt=Some(7000)/9/0 widen0-1-2-inf+tt=Some(7000)/12/0
+ROW kitchen | clean(pan), stoveOff, have(batter) | best=Some(2000) | today=Some(2000)/6/0 proposal19=Some(2000)/6/0 tiedbranch=Some(2000)/12/0 pen3+tt=Some(2000)/6/0 widen0-1-2-inf+tt=Some(2000)/6/0
+ROW kitchen | clean(pan), stoveOff, stoveOn | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/245/2 widen0-1-2-inf+tt=None/252/2
+ROW kitchen | clean(pan), stoveOn | best=Some(1000) | today=Some(1000)/4/0 proposal19=Some(1000)/4/0 tiedbranch=Some(1000)/5/0 pen3+tt=Some(1000)/4/0 widen0-1-2-inf+tt=Some(1000)/4/0
+ROW kitchen | clean(pan), stoveOn, have(batter) | best=Some(3000) | today=Some(3000)/7/0 proposal19=Some(3000)/7/0 tiedbranch=Some(3000)/13/0 pen3+tt=Some(3000)/7/0 widen0-1-2-inf+tt=Some(3000)/7/0
+ROW kitchen | clean(pan), stoveOn, have(butter) | best=Some(1000) | today=Some(1000)/5/0 proposal19=Some(1000)/5/0 tiedbranch=Some(1000)/7/0 pen3+tt=Some(1000)/5/0 widen0-1-2-inf+tt=Some(1000)/5/0
+ROW kitchen | clean(pan), stoveOn, have(egg) | best=Some(1000) | today=Some(1000)/5/0 proposal19=Some(1000)/5/0 tiedbranch=Some(1000)/7/0 pen3+tt=Some(1000)/5/0 widen0-1-2-inf+tt=Some(1000)/5/0
+ROW kitchen | fed | best=Some(4000) | today=Some(4000)/9/0 proposal19=Some(4000)/9/0 tiedbranch=Some(4000)/11/0 pen3+tt=Some(4000)/9/0 widen0-1-2-inf+tt=Some(4000)/9/0
+ROW kitchen | fed, clean(pan) | best=Some(6000) | today=Some(6000)/15/0 proposal19=Some(6000)/15/0 tiedbranch=Some(6000)/50/0 pen3+tt=Some(6000)/15/0 widen0-1-2-inf+tt=Some(6000)/15/0
+ROW kitchen | fed, clean(pan), have(batter) | best=Some(13000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=Some(13000)/1003/0 pen3+tt=Some(13000)/243/0 widen0-1-2-inf+tt=None/13601/2
+ROW kitchen | fed, clean(pan), have(butter) | best=Some(6000) | today=Some(6000)/18/0 proposal19=Some(6000)/18/0 tiedbranch=Some(6000)/74/0 pen3+tt=Some(6000)/18/0 widen0-1-2-inf+tt=Some(6000)/18/0
+ROW kitchen | fed, clean(pan), have(egg) | best=Some(11000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=Some(14000)/1673/0 pen3+tt=Some(11000)/106/0 widen0-1-2-inf+tt=None/16802/2
+ROW kitchen | fed, clean(pan), stoveOff | best=Some(7000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(7000)/82/0 widen0-1-2-inf+tt=None/16047/2
+ROW kitchen | fed, clean(pan), stoveOn | best=Some(6000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(8000)/115/0 widen0-1-2-inf+tt=None/15684/2
+ROW kitchen | fed, have(batter) | best=Some(11000) | today=Some(11000)/28/0 proposal19=Some(11000)/28/0 tiedbranch=Some(11000)/314/0 pen3+tt=Some(11000)/57/0 widen0-1-2-inf+tt=Some(11000)/27/0
+ROW kitchen | fed, have(batter), have(butter) | best=Some(11000) | today=Some(11000)/21/0 proposal19=Some(11000)/21/0 tiedbranch=Some(11000)/322/0 pen3+tt=Some(11000)/43/0 widen0-1-2-inf+tt=Some(11000)/21/0
+ROW kitchen | fed, have(butter) | best=Some(4000) | today=Some(4000)/11/0 proposal19=Some(4000)/11/0 tiedbranch=Some(4000)/23/0 pen3+tt=Some(4000)/11/0 widen0-1-2-inf+tt=Some(4000)/11/0
+ROW kitchen | fed, have(egg) | best=Some(9000) | today=Some(9000)/22/0 proposal19=Some(9000)/22/0 tiedbranch=Some(9000)/76/0 pen3+tt=Some(9000)/32/0 widen0-1-2-inf+tt=Some(9000)/21/0
+ROW kitchen | fed, have(egg), have(batter) | best=Some(16000) | today=None/4/1 proposal19=None/4/1 tiedbranch=Some(16000)/318/0 pen3+tt=Some(16000)/70/0 widen0-1-2-inf+tt=Some(16000)/40/0
+ROW kitchen | fed, have(egg), have(butter) | best=Some(9000) | today=Some(9000)/15/0 proposal19=Some(9000)/15/0 tiedbranch=Some(9000)/41/0 pen3+tt=Some(9000)/18/0 widen0-1-2-inf+tt=Some(9000)/15/0
+ROW kitchen | fed, stoveOff | best=Some(5000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(5000)/31/0 widen0-1-2-inf+tt=Some(5000)/43/0
+ROW kitchen | fed, stoveOff, have(batter) | best=Some(12000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(12000)/243/0 widen0-1-2-inf+tt=Some(12000)/278/0
+ROW kitchen | fed, stoveOff, have(butter) | best=Some(5000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(5000)/32/0 widen0-1-2-inf+tt=Some(5000)/45/0
+ROW kitchen | fed, stoveOff, have(egg) | best=Some(10000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(10000)/137/0 widen0-1-2-inf+tt=Some(10000)/209/0
+ROW kitchen | fed, stoveOff, stoveOn | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/2/1 pen3+tt=None/372/2 widen0-1-2-inf+tt=None/392/2
+ROW kitchen | fed, stoveOn | best=Some(4000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(4000)/26/0 widen0-1-2-inf+tt=Some(4000)/33/0
+ROW kitchen | fed, stoveOn, have(batter) | best=Some(11000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(11000)/244/0 widen0-1-2-inf+tt=Some(11000)/314/0
+ROW kitchen | fed, stoveOn, have(butter) | best=Some(4000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(4000)/28/0 widen0-1-2-inf+tt=Some(4000)/37/0
+ROW kitchen | fed, stoveOn, have(egg) | best=Some(9000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(9000)/114/0 widen0-1-2-inf+tt=Some(9000)/195/0
+ROW kitchen | have(batter) | best=Some(2000) | today=Some(2000)/4/0 proposal19=Some(2000)/4/0 tiedbranch=Some(2000)/5/0 pen3+tt=Some(2000)/4/0 widen0-1-2-inf+tt=Some(2000)/4/0
+ROW kitchen | have(batter), have(butter) | best=Some(2000) | today=Some(2000)/5/0 proposal19=Some(2000)/5/0 tiedbranch=Some(2000)/16/0 pen3+tt=Some(2000)/5/0 widen0-1-2-inf+tt=Some(2000)/5/0
+ROW kitchen | have(egg), have(batter) | best=Some(7000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(7000)/7/0 pen3+tt=Some(7000)/5/0 widen0-1-2-inf+tt=Some(7000)/6/0
+ROW kitchen | have(egg), have(batter), have(butter) | best=Some(7000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(7000)/25/0 pen3+tt=Some(7000)/6/0 widen0-1-2-inf+tt=Some(7000)/7/0
+ROW kitchen | have(friedEgg) | best=Some(3000) | today=Some(3000)/6/0 proposal19=Some(3000)/6/0 tiedbranch=Some(3000)/8/0 pen3+tt=Some(3000)/6/0 widen0-1-2-inf+tt=Some(3000)/6/0
+ROW kitchen | have(friedEgg), clean(pan) | best=Some(5000) | today=Some(5000)/8/0 proposal19=Some(5000)/8/0 tiedbranch=Some(5000)/10/0 pen3+tt=Some(5000)/8/0 widen0-1-2-inf+tt=Some(5000)/8/0
+ROW kitchen | have(friedEgg), clean(pan), have(batter) | best=Some(12000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=Some(12000)/125/0 pen3+tt=Some(12000)/70/0 widen0-1-2-inf+tt=Some(12000)/95/0
+ROW kitchen | have(friedEgg), clean(pan), have(butter) | best=Some(5000) | today=Some(5000)/10/0 proposal19=Some(5000)/10/0 tiedbranch=Some(5000)/15/0 pen3+tt=Some(5000)/10/0 widen0-1-2-inf+tt=Some(5000)/10/0
+ROW kitchen | have(friedEgg), clean(pan), have(egg) | best=Some(10000) | today=None/18798/2 proposal19=None/17231/2 tiedbranch=None/20000/2 pen3+tt=Some(10000)/25/0 widen0-1-2-inf+tt=Some(10000)/36/0
+ROW kitchen | have(friedEgg), clean(pan), stoveOff | best=Some(6000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(6000)/23/0 widen0-1-2-inf+tt=Some(6000)/34/0
+ROW kitchen | have(friedEgg), clean(pan), stoveOn | best=Some(5000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(7000)/25/0 widen0-1-2-inf+tt=Some(7000)/37/0
+ROW kitchen | have(friedEgg), fed | best=Some(13000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(18000)/1849/0 widen0-1-2-inf+tt=None/18664/2
+ROW kitchen | have(friedEgg), fed, clean(pan) | best=Some(15000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(20000)/7078/0 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(friedEgg), fed, have(batter) | best=Some(20000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/17453/2
+ROW kitchen | have(friedEgg), fed, have(butter) | best=Some(13000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(15000)/1098/0 widen0-1-2-inf+tt=None/17508/2
+ROW kitchen | have(friedEgg), fed, have(egg) | best=Some(18000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(23000)/1249/0 widen0-1-2-inf+tt=Some(23000)/551/0
+ROW kitchen | have(friedEgg), fed, stoveOff | best=Some(14000) | today=None/19118/2 proposal19=None/16807/2 tiedbranch=None/20000/2 pen3+tt=Some(19000)/3055/0 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(friedEgg), fed, stoveOn | best=Some(13000) | today=None/16556/2 proposal19=None/17368/2 tiedbranch=None/20000/2 pen3+tt=Some(15000)/2463/0 widen0-1-2-inf+tt=None/19451/2
+ROW kitchen | have(friedEgg), have(batter) | best=Some(10000) | today=Some(10000)/11/0 proposal19=Some(10000)/11/0 tiedbranch=Some(10000)/88/0 pen3+tt=Some(10000)/19/0 widen0-1-2-inf+tt=Some(10000)/11/0
+ROW kitchen | have(friedEgg), have(batter), have(butter) | best=Some(10000) | today=Some(10000)/12/0 proposal19=Some(10000)/12/0 tiedbranch=Some(10000)/283/0 pen3+tt=Some(10000)/20/0 widen0-1-2-inf+tt=Some(10000)/12/0
+ROW kitchen | have(friedEgg), have(butter) | best=Some(3000) | today=Some(3000)/7/0 proposal19=Some(3000)/7/0 tiedbranch=Some(3000)/19/0 pen3+tt=Some(3000)/7/0 widen0-1-2-inf+tt=Some(3000)/7/0
+ROW kitchen | have(friedEgg), have(egg) | best=Some(8000) | today=Some(8000)/8/0 proposal19=Some(8000)/8/0 tiedbranch=Some(8000)/10/0 pen3+tt=Some(8000)/8/0 widen0-1-2-inf+tt=Some(8000)/8/0
+ROW kitchen | have(friedEgg), have(egg), have(batter) | best=Some(15000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(15000)/90/0 pen3+tt=Some(15000)/20/0 widen0-1-2-inf+tt=Some(15000)/13/0
+ROW kitchen | have(friedEgg), have(egg), have(butter) | best=Some(8000) | today=Some(8000)/9/0 proposal19=Some(8000)/9/0 tiedbranch=Some(8000)/31/0 pen3+tt=Some(8000)/9/0 widen0-1-2-inf+tt=Some(8000)/9/0
+ROW kitchen | have(friedEgg), stoveOff | best=Some(4000) | today=None/17837/2 proposal19=None/16433/2 tiedbranch=None/19969/2 pen3+tt=Some(4000)/11/0 widen0-1-2-inf+tt=Some(4000)/16/0
+ROW kitchen | have(friedEgg), stoveOff, have(batter) | best=Some(11000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(11000)/56/0 widen0-1-2-inf+tt=Some(11000)/96/0
+ROW kitchen | have(friedEgg), stoveOff, have(butter) | best=Some(4000) | today=None/19027/2 proposal19=None/19748/2 tiedbranch=None/20000/2 pen3+tt=Some(4000)/14/0 widen0-1-2-inf+tt=Some(4000)/20/0
+ROW kitchen | have(friedEgg), stoveOff, have(egg) | best=Some(9000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(9000)/20/0 widen0-1-2-inf+tt=Some(9000)/39/0
+ROW kitchen | have(friedEgg), stoveOff, stoveOn | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/235/2 widen0-1-2-inf+tt=None/240/2
+ROW kitchen | have(friedEgg), stoveOn | best=Some(3000) | today=None/17986/2 proposal19=None/18578/2 tiedbranch=None/17860/2 pen3+tt=Some(3000)/10/0 widen0-1-2-inf+tt=Some(3000)/13/0
+ROW kitchen | have(friedEgg), stoveOn, have(batter) | best=Some(10000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(10000)/54/0 widen0-1-2-inf+tt=Some(10000)/93/0
+ROW kitchen | have(friedEgg), stoveOn, have(butter) | best=Some(3000) | today=None/20000/2 proposal19=None/19277/2 tiedbranch=None/20000/2 pen3+tt=Some(3000)/12/0 widen0-1-2-inf+tt=Some(3000)/16/0
+ROW kitchen | have(friedEgg), stoveOn, have(egg) | best=Some(8000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(8000)/18/0 widen0-1-2-inf+tt=Some(8000)/36/0
+ROW kitchen | have(pancake) | best=Some(6000) | today=Some(6000)/9/0 proposal19=Some(6000)/9/0 tiedbranch=Some(6000)/36/0 pen3+tt=Some(6000)/9/0 widen0-1-2-inf+tt=Some(6000)/9/0
+ROW kitchen | have(pancake), clean(pan) | best=Some(8000) | today=Some(8000)/24/0 proposal19=Some(8000)/24/0 tiedbranch=Some(8000)/57/0 pen3+tt=Some(8000)/22/0 widen0-1-2-inf+tt=Some(8000)/22/0
+ROW kitchen | have(pancake), clean(pan), have(batter) | best=None | today=None/16948/2 proposal19=None/17172/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), clean(pan), have(butter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), clean(pan), have(egg) | best=Some(13000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=Some(13000)/207/0 pen3+tt=Some(13000)/69/0 widen0-1-2-inf+tt=Some(13000)/93/0
+ROW kitchen | have(pancake), clean(pan), stoveOff | best=Some(9000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(9000)/40/0 widen0-1-2-inf+tt=Some(9000)/51/0
+ROW kitchen | have(pancake), clean(pan), stoveOn | best=Some(8000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(10000)/47/0 widen0-1-2-inf+tt=Some(10000)/54/0
+ROW kitchen | have(pancake), fed | best=Some(16000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(18000)/2177/0 widen0-1-2-inf+tt=None/17746/2
+ROW kitchen | have(pancake), fed, clean(pan) | best=Some(18000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(20000)/7459/0 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), fed, have(batter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/18415/2
+ROW kitchen | have(pancake), fed, have(butter) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), fed, have(egg) | best=Some(21000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(23000)/4302/0 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), fed, stoveOff | best=Some(17000) | today=None/19034/2 proposal19=None/16293/2 tiedbranch=None/20000/2 pen3+tt=Some(19000)/3662/0 widen0-1-2-inf+tt=None/19434/2
+ROW kitchen | have(pancake), fed, stoveOn | best=Some(16000) | today=None/16087/2 proposal19=None/17018/2 tiedbranch=None/20000/2 pen3+tt=Some(18000)/5312/0 widen0-1-2-inf+tt=None/17321/2
+ROW kitchen | have(pancake), have(batter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), have(batter), have(butter) | best=None | today=None/7/1 proposal19=None/7/1 tiedbranch=None/37/1 pen3+tt=None/9/1 widen0-1-2-inf+tt=None/25/1
+ROW kitchen | have(pancake), have(butter) | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/2/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/4/1
+ROW kitchen | have(pancake), have(egg) | best=Some(11000) | today=Some(11000)/29/0 proposal19=Some(11000)/29/0 tiedbranch=Some(11000)/207/0 pen3+tt=Some(11000)/32/0 widen0-1-2-inf+tt=Some(11000)/21/0
+ROW kitchen | have(pancake), have(egg), have(batter) | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), have(egg), have(butter) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/8/1 pen3+tt=None/6/1 widen0-1-2-inf+tt=None/16/1
+ROW kitchen | have(pancake), have(friedEgg) | best=Some(15000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(17000)/272/0 widen0-1-2-inf+tt=Some(17000)/327/0
+ROW kitchen | have(pancake), have(friedEgg), clean(pan) | best=Some(17000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(19000)/549/0 widen0-1-2-inf+tt=Some(19000)/825/0
+ROW kitchen | have(pancake), have(friedEgg), fed | best=Some(25000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/2/1 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), have(friedEgg), have(batter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), have(friedEgg), have(butter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), have(friedEgg), have(egg) | best=Some(20000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(22000)/293/0 widen0-1-2-inf+tt=Some(22000)/395/0
+ROW kitchen | have(pancake), have(friedEgg), stoveOff | best=Some(16000) | today=None/18933/2 proposal19=None/20000/2 tiedbranch=None/18798/2 pen3+tt=Some(18000)/389/0 widen0-1-2-inf+tt=Some(16000)/637/0
+ROW kitchen | have(pancake), have(friedEgg), stoveOn | best=Some(15000) | today=None/16356/2 proposal19=None/19350/2 tiedbranch=None/18864/2 pen3+tt=Some(17000)/379/0 widen0-1-2-inf+tt=Some(15000)/615/0
+ROW kitchen | have(pancake), stoveOff | best=Some(7000) | today=None/16772/2 proposal19=None/18779/2 tiedbranch=None/16728/2 pen3+tt=Some(7000)/16/0 widen0-1-2-inf+tt=Some(7000)/21/0
+ROW kitchen | have(pancake), stoveOff, have(batter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), stoveOff, have(butter) | best=None | today=None/12999/2 proposal19=None/18879/2 tiedbranch=None/16970/2 pen3+tt=None/5/1 widen0-1-2-inf+tt=None/10/1
+ROW kitchen | have(pancake), stoveOff, have(egg) | best=Some(12000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(12000)/53/0 widen0-1-2-inf+tt=Some(12000)/89/0
+ROW kitchen | have(pancake), stoveOff, stoveOn | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/156/2 widen0-1-2-inf+tt=None/164/2
+ROW kitchen | have(pancake), stoveOn | best=Some(6000) | today=None/18637/2 proposal19=None/16858/2 tiedbranch=None/18146/2 pen3+tt=Some(6000)/15/0 widen0-1-2-inf+tt=Some(6000)/20/0
+ROW kitchen | have(pancake), stoveOn, have(batter) | best=None | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW kitchen | have(pancake), stoveOn, have(butter) | best=None | today=None/17326/2 proposal19=None/17843/2 tiedbranch=None/17714/2 pen3+tt=None/5/1 widen0-1-2-inf+tt=None/10/1
+ROW kitchen | have(pancake), stoveOn, have(egg) | best=Some(11000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=None/20000/2 pen3+tt=Some(11000)/53/0 widen0-1-2-inf+tt=Some(11000)/88/0
+ROW kitchen | stoveOff, have(batter) | best=Some(2000) | today=Some(2000)/5/0 proposal19=Some(2000)/5/0 tiedbranch=Some(2000)/6/0 pen3+tt=Some(2000)/5/0 widen0-1-2-inf+tt=Some(2000)/5/0
+ROW kitchen | stoveOff, have(batter), have(butter) | best=Some(2000) | today=Some(2000)/6/0 proposal19=Some(2000)/6/0 tiedbranch=Some(2000)/17/0 pen3+tt=Some(2000)/6/0 widen0-1-2-inf+tt=Some(2000)/6/0
+ROW kitchen | stoveOff, have(egg), have(batter) | best=Some(7000) | today=None/20000/2 proposal19=None/20000/2 tiedbranch=Some(7000)/19/0 pen3+tt=Some(7000)/10/0 widen0-1-2-inf+tt=Some(7000)/14/0
+ROW kitchen | stoveOff, stoveOn | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/1/1 widen0-1-2-inf+tt=None/2/1
+ROW kitchen | stoveOff, stoveOn, have(batter) | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/3/1 widen0-1-2-inf+tt=None/9/1
+ROW kitchen | stoveOff, stoveOn, have(butter) | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/1/1 widen0-1-2-inf+tt=None/2/1
+ROW kitchen | stoveOff, stoveOn, have(egg) | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/5/1
+ROW kitchen | stoveOn | best=Some(1000) | today=Some(1000)/3/0 proposal19=Some(1000)/3/0 tiedbranch=Some(1000)/3/0 pen3+tt=Some(1000)/3/0 widen0-1-2-inf+tt=Some(1000)/3/0
+ROW kitchen | stoveOn, have(batter) | best=Some(3000) | today=Some(3000)/6/0 proposal19=Some(3000)/6/0 tiedbranch=Some(3000)/7/0 pen3+tt=Some(3000)/6/0 widen0-1-2-inf+tt=Some(3000)/6/0
+ROW kitchen | stoveOn, have(batter), have(butter) | best=Some(3000) | today=Some(3000)/7/0 proposal19=Some(3000)/7/0 tiedbranch=Some(3000)/18/0 pen3+tt=Some(3000)/7/0 widen0-1-2-inf+tt=Some(3000)/7/0
+ROW kitchen | stoveOn, have(butter) | best=Some(1000) | today=Some(1000)/4/0 proposal19=Some(1000)/4/0 tiedbranch=Some(1000)/4/0 pen3+tt=Some(1000)/4/0 widen0-1-2-inf+tt=Some(1000)/4/0
+ROW kitchen | stoveOn, have(egg) | best=Some(1000) | today=Some(1000)/4/0 proposal19=Some(1000)/4/0 tiedbranch=Some(1000)/4/0 pen3+tt=Some(1000)/4/0 widen0-1-2-inf+tt=Some(1000)/4/0
+ROW kitchen | stoveOn, have(egg), have(batter) | best=Some(8000) | today=None/15386/2 proposal19=None/16991/2 tiedbranch=Some(8000)/20/0 pen3+tt=Some(8000)/12/0 widen0-1-2-inf+tt=Some(8000)/16/0
+ROW kitchen | stoveOn, have(egg), have(butter) | best=Some(1000) | today=Some(1000)/5/0 proposal19=Some(1000)/5/0 tiedbranch=Some(1000)/6/0 pen3+tt=Some(1000)/5/0 widen0-1-2-inf+tt=Some(1000)/5/0
+ROW lumberjack | axeInShed, hasAxe | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/2/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/4/1
+ROW lumberjack | axeInShed, hasAxe, bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/5/1 pen3+tt=None/3/1 widen0-1-2-inf+tt=None/6/1
+ROW lumberjack | axeInShed, hasAxe, tree(?d) | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/2/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/4/1
+ROW lumberjack | cabinRepaired | best=Some(11000) | today=Some(11000)/7/0 proposal19=Some(11000)/7/0 tiedbranch=Some(11000)/7/0 pen3+tt=Some(11000)/7/0 widen0-1-2-inf+tt=Some(11000)/7/0
+ROW lumberjack | cabinRepaired, axeInShed | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/14/1 pen3+tt=None/14/1 widen0-1-2-inf+tt=None/40/1
+ROW lumberjack | cabinRepaired, axeInShed, bread(?e) | best=None | today=None/6/1 proposal19=None/6/1 tiedbranch=None/64/1 pen3+tt=None/34/1 widen0-1-2-inf+tt=None/80/1
+ROW lumberjack | cabinRepaired, axeInShed, hasAxe | best=None | today=None/3/1 proposal19=None/4/1 tiedbranch=None/14/1 pen3+tt=None/11/1 widen0-1-2-inf+tt=None/32/1
+ROW lumberjack | cabinRepaired, axeInShed, tree(?d) | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/14/1 pen3+tt=None/14/1 widen0-1-2-inf+tt=None/40/1
+ROW lumberjack | cabinRepaired, bread(?e) | best=Some(11000) | today=Some(11000)/8/0 proposal19=Some(11000)/8/0 tiedbranch=Some(11000)/28/0 pen3+tt=Some(11000)/11/0 widen0-1-2-inf+tt=Some(11000)/8/0
+ROW lumberjack | cabinRepaired, firewood(?a) | best=Some(17000) | today=None/10/1 proposal19=Some(17000)/12/0 tiedbranch=Some(17000)/429/0 pen3+tt=Some(17000)/114/0 widen0-1-2-inf+tt=Some(17000)/53/0
+ROW lumberjack | cabinRepaired, firewood(?a), axeInShed | best=None | today=None/5/1 proposal19=None/7/1 tiedbranch=None/189/1 pen3+tt=None/68/1 widen0-1-2-inf+tt=None/137/1
+ROW lumberjack | cabinRepaired, firewood(?a), bread(?e) | best=Some(17000) | today=None/11/1 proposal19=Some(17000)/13/0 tiedbranch=Some(17000)/3051/0 pen3+tt=Some(17000)/232/0 widen0-1-2-inf+tt=Some(17000)/78/0
+ROW lumberjack | cabinRepaired, firewood(?a), hasAxe | best=Some(17000) | today=None/15/1 proposal19=Some(17000)/12/0 tiedbranch=Some(17000)/1802/0 pen3+tt=Some(17000)/369/0 widen0-1-2-inf+tt=Some(17000)/310/0
+ROW lumberjack | cabinRepaired, firewood(?a), log(?b) | best=Some(21000) | today=None/16/1 proposal19=Some(21000)/19/0 tiedbranch=Some(21000)/8606/0 pen3+tt=Some(21000)/1047/0 widen0-1-2-inf+tt=Some(21000)/583/0
+ROW lumberjack | cabinRepaired, firewood(?a), planks(?c) | best=Some(24000) | today=None/15/1 proposal19=Some(24000)/20/0 tiedbranch=None/20000/2 pen3+tt=Some(24000)/1406/0 widen0-1-2-inf+tt=Some(24000)/170/0
+ROW lumberjack | cabinRepaired, firewood(?a), sticks | best=Some(26000) | today=None/10/1 proposal19=Some(26000)/18/0 tiedbranch=Some(26000)/2989/0 pen3+tt=Some(26000)/532/0 widen0-1-2-inf+tt=Some(26000)/125/0
+ROW lumberjack | cabinRepaired, firewood(?a), tree(?d) | best=Some(17000) | today=None/10/1 proposal19=Some(17000)/18/0 tiedbranch=Some(17000)/546/0 pen3+tt=Some(17000)/120/0 widen0-1-2-inf+tt=Some(17000)/59/0
+ROW lumberjack | cabinRepaired, hasAxe | best=Some(11000) | today=None/6/1 proposal19=Some(11000)/7/0 tiedbranch=Some(11000)/25/0 pen3+tt=Some(11000)/22/0 widen0-1-2-inf+tt=Some(11000)/22/0
+ROW lumberjack | cabinRepaired, hasAxe, bread(?e) | best=Some(11000) | today=None/7/1 proposal19=Some(11000)/8/0 tiedbranch=Some(11000)/102/0 pen3+tt=Some(11000)/46/0 widen0-1-2-inf+tt=Some(11000)/32/0
+ROW lumberjack | cabinRepaired, hasAxe, tree(?d) | best=Some(11000) | today=None/6/1 proposal19=Some(11000)/10/0 tiedbranch=Some(11000)/37/0 pen3+tt=Some(11000)/25/0 widen0-1-2-inf+tt=Some(11000)/25/0
+ROW lumberjack | cabinRepaired, log(?b) | best=Some(15000) | today=Some(15000)/11/0 proposal19=Some(15000)/11/0 tiedbranch=Some(15000)/55/0 pen3+tt=Some(15000)/26/0 widen0-1-2-inf+tt=Some(15000)/11/0
+ROW lumberjack | cabinRepaired, log(?b), axeInShed | best=None | today=None/6/1 proposal19=None/6/1 tiedbranch=None/64/1 pen3+tt=None/38/1 widen0-1-2-inf+tt=None/92/1
+ROW lumberjack | cabinRepaired, log(?b), bread(?e) | best=Some(15000) | today=Some(15000)/12/0 proposal19=Some(15000)/12/0 tiedbranch=Some(15000)/243/0 pen3+tt=Some(15000)/51/0 widen0-1-2-inf+tt=Some(15000)/12/0
+ROW lumberjack | cabinRepaired, log(?b), hasAxe | best=Some(15000) | today=None/10/1 proposal19=Some(15000)/11/0 tiedbranch=Some(15000)/262/0 pen3+tt=Some(15000)/121/0 widen0-1-2-inf+tt=Some(15000)/138/0
+ROW lumberjack | cabinRepaired, log(?b), planks(?c) | best=Some(22000) | today=Some(22000)/19/0 proposal19=Some(22000)/19/0 tiedbranch=Some(22000)/2481/0 pen3+tt=Some(22000)/204/0 widen0-1-2-inf+tt=Some(22000)/19/0
+ROW lumberjack | cabinRepaired, log(?b), sticks | best=Some(24000) | today=Some(24000)/14/0 proposal19=Some(24000)/14/0 tiedbranch=Some(24000)/353/0 pen3+tt=Some(24000)/113/0 widen0-1-2-inf+tt=Some(24000)/14/0
+ROW lumberjack | cabinRepaired, log(?b), tree(?d) | best=Some(15000) | today=Some(15000)/17/0 proposal19=Some(15000)/17/0 tiedbranch=Some(15000)/133/0 pen3+tt=Some(15000)/32/0 widen0-1-2-inf+tt=Some(15000)/17/0
+ROW lumberjack | cabinRepaired, planks(?c) | best=Some(18000) | today=Some(18000)/12/0 proposal19=Some(18000)/12/0 tiedbranch=Some(18000)/91/0 pen3+tt=Some(18000)/38/0 widen0-1-2-inf+tt=Some(18000)/12/0
+ROW lumberjack | cabinRepaired, planks(?c), axeInShed | best=None | today=None/6/1 proposal19=None/7/1 tiedbranch=None/189/1 pen3+tt=None/64/1 widen0-1-2-inf+tt=None/130/1
+ROW lumberjack | cabinRepaired, planks(?c), bread(?e) | best=Some(18000) | today=Some(18000)/13/0 proposal19=Some(18000)/13/0 tiedbranch=Some(18000)/511/0 pen3+tt=Some(18000)/58/0 widen0-1-2-inf+tt=Some(18000)/13/0
+ROW lumberjack | cabinRepaired, planks(?c), hasAxe | best=Some(18000) | today=None/10/1 proposal19=Some(18000)/12/0 tiedbranch=Some(18000)/645/0 pen3+tt=Some(18000)/161/0 widen0-1-2-inf+tt=Some(18000)/67/0
+ROW lumberjack | cabinRepaired, planks(?c), sticks | best=Some(27000) | today=Some(27000)/15/0 proposal19=Some(27000)/15/0 tiedbranch=Some(27000)/809/0 pen3+tt=Some(27000)/170/0 widen0-1-2-inf+tt=Some(27000)/15/0
+ROW lumberjack | cabinRepaired, planks(?c), tree(?d) | best=Some(18000) | today=Some(18000)/18/0 proposal19=Some(18000)/18/0 tiedbranch=Some(18000)/169/0 pen3+tt=Some(18000)/44/0 widen0-1-2-inf+tt=Some(18000)/18/0
+ROW lumberjack | cabinRepaired, sticks | best=Some(20000) | today=Some(20000)/8/0 proposal19=Some(20000)/8/0 tiedbranch=Some(20000)/21/0 pen3+tt=Some(20000)/14/0 widen0-1-2-inf+tt=Some(20000)/8/0
+ROW lumberjack | cabinRepaired, sticks, axeInShed | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/64/1 pen3+tt=None/61/1 widen0-1-2-inf+tt=None/125/1
+ROW lumberjack | cabinRepaired, sticks, bread(?e) | best=Some(20000) | today=Some(20000)/9/0 proposal19=Some(20000)/9/0 tiedbranch=Some(20000)/101/0 pen3+tt=Some(20000)/33/0 widen0-1-2-inf+tt=Some(20000)/9/0
+ROW lumberjack | cabinRepaired, sticks, hasAxe | best=Some(20000) | today=None/6/1 proposal19=Some(20000)/10/0 tiedbranch=Some(20000)/118/0 pen3+tt=Some(20000)/75/0 widen0-1-2-inf+tt=Some(20000)/43/0
+ROW lumberjack | cabinRepaired, sticks, tree(?d) | best=Some(20000) | today=Some(20000)/11/0 proposal19=Some(20000)/11/0 tiedbranch=Some(20000)/37/0 pen3+tt=Some(20000)/17/0 widen0-1-2-inf+tt=Some(20000)/11/0
+ROW lumberjack | cabinRepaired, tree(?d) | best=Some(11000) | today=Some(11000)/10/0 proposal19=Some(11000)/10/0 tiedbranch=Some(11000)/13/0 pen3+tt=Some(11000)/10/0 widen0-1-2-inf+tt=Some(11000)/10/0
+ROW lumberjack | cabinRepaired, tree(?d), bread(?e) | best=Some(11000) | today=Some(11000)/11/0 proposal19=Some(11000)/11/0 tiedbranch=Some(11000)/64/0 pen3+tt=Some(11000)/14/0 widen0-1-2-inf+tt=Some(11000)/11/0
+ROW lumberjack | fed | best=Some(9000) | today=Some(9000)/10/0 proposal19=Some(9000)/10/0 tiedbranch=Some(9000)/14/0 pen3+tt=Some(9000)/17/0 widen0-1-2-inf+tt=Some(9000)/10/0
+ROW lumberjack | fed, axeInShed | best=Some(11000) | today=Some(11000)/9/0 proposal19=Some(11000)/9/0 tiedbranch=Some(11000)/22/0 pen3+tt=Some(11000)/27/0 widen0-1-2-inf+tt=Some(11000)/9/0
+ROW lumberjack | fed, axeInShed, bread(?e) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/20/1 pen3+tt=None/64/1 widen0-1-2-inf+tt=None/111/1
+ROW lumberjack | fed, axeInShed, hasAxe | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/37/1 widen0-1-2-inf+tt=None/87/1
+ROW lumberjack | fed, axeInShed, tree(?d) | best=Some(11000) | today=Some(11000)/10/0 proposal19=Some(11000)/10/0 tiedbranch=Some(11000)/25/0 pen3+tt=Some(11000)/31/0 widen0-1-2-inf+tt=Some(11000)/10/0
+ROW lumberjack | fed, bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/6/1 pen3+tt=None/77/1 widen0-1-2-inf+tt=None/107/1
+ROW lumberjack | fed, cabinRepaired | best=Some(19000) | today=Some(22000)/14/0 proposal19=Some(22000)/14/0 tiedbranch=Some(22000)/189/0 pen3+tt=Some(22000)/344/0 widen0-1-2-inf+tt=Some(22000)/14/0
+ROW lumberjack | fed, cabinRepaired, axeInShed | best=None | today=None/7/1 proposal19=None/7/1 tiedbranch=None/189/1 pen3+tt=None/2522/1 widen0-1-2-inf+tt=None/2818/1
+ROW lumberjack | fed, cabinRepaired, bread(?e) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/216/1 pen3+tt=None/7397/1 widen0-1-2-inf+tt=None/7544/1
+ROW lumberjack | fed, cabinRepaired, firewood(?a) | best=Some(25000) | today=None/14/1 proposal19=Some(28000)/26/0 tiedbranch=None/20000/2 pen3+tt=Some(28000)/14266/0 widen0-1-2-inf+tt=Some(28000)/224/0
+ROW lumberjack | fed, cabinRepaired, hasAxe | best=Some(19000) | today=None/8/1 proposal19=Some(22000)/17/0 tiedbranch=Some(22000)/1008/0 pen3+tt=Some(22000)/2072/0 widen0-1-2-inf+tt=Some(22000)/145/0
+ROW lumberjack | fed, cabinRepaired, log(?b) | best=Some(23000) | today=Some(26000)/22/0 proposal19=Some(26000)/20/0 tiedbranch=Some(26000)/5131/0 pen3+tt=Some(26000)/2101/0 widen0-1-2-inf+tt=Some(26000)/22/0
+ROW lumberjack | fed, cabinRepaired, planks(?c) | best=Some(26000) | today=Some(29000)/23/0 proposal19=Some(29000)/21/0 tiedbranch=Some(29000)/15456/0 pen3+tt=Some(29000)/3319/0 widen0-1-2-inf+tt=Some(29000)/23/0
+ROW lumberjack | fed, cabinRepaired, sticks | best=Some(28000) | today=Some(31000)/15/0 proposal19=Some(31000)/15/0 tiedbranch=Some(31000)/1435/0 pen3+tt=Some(31000)/2592/0 widen0-1-2-inf+tt=Some(31000)/15/0
+ROW lumberjack | fed, cabinRepaired, tree(?d) | best=Some(19000) | today=Some(22000)/17/0 proposal19=Some(22000)/17/0 tiedbranch=Some(22000)/315/0 pen3+tt=Some(22000)/366/0 widen0-1-2-inf+tt=Some(22000)/17/0
+ROW lumberjack | fed, fireLit | best=Some(9000) | today=Some(9000)/13/0 proposal19=Some(9000)/13/0 tiedbranch=Some(9000)/29/0 pen3+tt=Some(9000)/39/0 widen0-1-2-inf+tt=Some(9000)/13/0
+ROW lumberjack | fed, fireLit, axeInShed | best=Some(11000) | today=Some(11000)/12/0 proposal19=Some(11000)/12/0 tiedbranch=Some(11000)/52/0 pen3+tt=Some(11000)/86/0 widen0-1-2-inf+tt=Some(11000)/12/0
+ROW lumberjack | fed, fireLit, bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/6/1 pen3+tt=None/14873/1 widen0-1-2-inf+tt=None/15077/1
+ROW lumberjack | fed, fireLit, cabinRepaired | best=Some(19000) | today=Some(22000)/18/0 proposal19=Some(22000)/18/0 tiedbranch=Some(22000)/462/0 pen3+tt=Some(22000)/1705/0 widen0-1-2-inf+tt=Some(22000)/18/0
+ROW lumberjack | fed, fireLit, firewood(?a) | best=Some(15000) | today=Some(18000)/19/0 proposal19=Some(18000)/19/0 tiedbranch=Some(18000)/786/0 pen3+tt=Some(18000)/1045/0 widen0-1-2-inf+tt=Some(18000)/19/0
+ROW lumberjack | fed, fireLit, hasAxe | best=Some(9000) | today=Some(12000)/13/0 proposal19=Some(12000)/13/0 tiedbranch=Some(12000)/104/0 pen3+tt=Some(12000)/158/0 widen0-1-2-inf+tt=Some(12000)/13/0
+ROW lumberjack | fed, fireLit, log(?b) | best=Some(13000) | today=Some(16000)/16/0 proposal19=Some(16000)/16/0 tiedbranch=Some(16000)/215/0 pen3+tt=Some(16000)/378/0 widen0-1-2-inf+tt=Some(16000)/16/0
+ROW lumberjack | fed, fireLit, planks(?c) | best=Some(16000) | today=Some(19000)/17/0 proposal19=Some(19000)/17/0 tiedbranch=Some(19000)/326/0 pen3+tt=Some(19000)/897/0 widen0-1-2-inf+tt=Some(19000)/17/0
+ROW lumberjack | fed, fireLit, sticks | best=Some(18000) | today=Some(18000)/14/0 proposal19=Some(18000)/14/0 tiedbranch=Some(18000)/75/0 pen3+tt=Some(18000)/289/0 widen0-1-2-inf+tt=Some(18000)/14/0
+ROW lumberjack | fed, fireLit, tree(?d) | best=Some(9000) | today=Some(9000)/16/0 proposal19=Some(9000)/16/0 tiedbranch=Some(9000)/41/0 pen3+tt=Some(9000)/42/0 widen0-1-2-inf+tt=Some(9000)/16/0
+ROW lumberjack | fed, firewood(?a) | best=Some(15000) | today=Some(18000)/15/0 proposal19=Some(18000)/15/0 tiedbranch=Some(18000)/396/0 pen3+tt=Some(18000)/297/0 widen0-1-2-inf+tt=Some(18000)/15/0
+ROW lumberjack | fed, firewood(?a), axeInShed | best=None | today=None/6/1 proposal19=None/6/1 tiedbranch=None/90/1 pen3+tt=None/361/1 widen0-1-2-inf+tt=None/557/1
+ROW lumberjack | fed, firewood(?a), bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/640/1 pen3+tt=None/4732/1 widen0-1-2-inf+tt=None/5098/1
+ROW lumberjack | fed, firewood(?a), hasAxe | best=Some(15000) | today=Some(18000)/22/0 proposal19=Some(18000)/20/0 tiedbranch=Some(18000)/1139/0 pen3+tt=Some(18000)/538/0 widen0-1-2-inf+tt=Some(18000)/22/0
+ROW lumberjack | fed, firewood(?a), log(?b) | best=Some(19000) | today=Some(22000)/26/0 proposal19=Some(22000)/22/0 tiedbranch=Some(22000)/5826/0 pen3+tt=Some(22000)/1064/0 widen0-1-2-inf+tt=Some(22000)/26/0
+ROW lumberjack | fed, firewood(?a), planks(?c) | best=Some(22000) | today=None/13/1 proposal19=Some(25000)/25/0 tiedbranch=Some(25000)/17139/0 pen3+tt=Some(25000)/5553/0 widen0-1-2-inf+tt=Some(25000)/197/0
+ROW lumberjack | fed, firewood(?a), sticks | best=Some(24000) | today=Some(27000)/16/0 proposal19=Some(27000)/16/0 tiedbranch=Some(27000)/2756/0 pen3+tt=Some(27000)/1822/0 widen0-1-2-inf+tt=Some(27000)/16/0
+ROW lumberjack | fed, firewood(?a), tree(?d) | best=Some(15000) | today=Some(18000)/18/0 proposal19=Some(18000)/18/0 tiedbranch=Some(18000)/576/0 pen3+tt=Some(18000)/305/0 widen0-1-2-inf+tt=Some(18000)/18/0
+ROW lumberjack | fed, hasAxe | best=Some(9000) | today=Some(12000)/10/0 proposal19=Some(12000)/10/0 tiedbranch=Some(12000)/44/0 pen3+tt=Some(12000)/55/0 widen0-1-2-inf+tt=Some(12000)/10/0
+ROW lumberjack | fed, hasAxe, bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/45/1 pen3+tt=None/304/1 widen0-1-2-inf+tt=None/416/1
+ROW lumberjack | fed, hasAxe, tree(?d) | best=Some(9000) | today=Some(12000)/11/0 proposal19=Some(12000)/11/0 tiedbranch=Some(12000)/50/0 pen3+tt=Some(12000)/69/0 widen0-1-2-inf+tt=Some(12000)/11/0
+ROW lumberjack | fed, log(?b) | best=Some(13000) | today=Some(16000)/12/0 proposal19=Some(16000)/12/0 tiedbranch=Some(16000)/85/0 pen3+tt=Some(16000)/108/0 widen0-1-2-inf+tt=Some(16000)/12/0
+ROW lumberjack | fed, log(?b), axeInShed | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/35/1 pen3+tt=None/260/1 widen0-1-2-inf+tt=None/417/1
+ROW lumberjack | fed, log(?b), bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/84/1 pen3+tt=None/1022/1 widen0-1-2-inf+tt=None/1187/1
+ROW lumberjack | fed, log(?b), hasAxe | best=Some(13000) | today=Some(16000)/16/0 proposal19=Some(16000)/15/0 tiedbranch=Some(16000)/266/0 pen3+tt=Some(16000)/215/0 widen0-1-2-inf+tt=Some(16000)/16/0
+ROW lumberjack | fed, log(?b), planks(?c) | best=Some(20000) | today=Some(23000)/21/0 proposal19=Some(23000)/19/0 tiedbranch=Some(23000)/2591/0 pen3+tt=Some(23000)/845/0 widen0-1-2-inf+tt=Some(23000)/21/0
+ROW lumberjack | fed, log(?b), sticks | best=Some(22000) | today=Some(25000)/13/0 proposal19=Some(25000)/13/0 tiedbranch=Some(25000)/490/0 pen3+tt=Some(25000)/655/0 widen0-1-2-inf+tt=Some(25000)/13/0
+ROW lumberjack | fed, log(?b), tree(?d) | best=Some(13000) | today=Some(16000)/15/0 proposal19=Some(16000)/15/0 tiedbranch=Some(16000)/145/0 pen3+tt=Some(16000)/115/0 widen0-1-2-inf+tt=Some(16000)/15/0
+ROW lumberjack | fed, planks(?c) | best=Some(16000) | today=Some(19000)/13/0 proposal19=Some(19000)/13/0 tiedbranch=Some(19000)/131/0 pen3+tt=Some(19000)/184/0 widen0-1-2-inf+tt=Some(19000)/13/0
+ROW lumberjack | fed, planks(?c), axeInShed | best=None | today=None/6/1 proposal19=None/6/1 tiedbranch=None/90/1 pen3+tt=None/920/1 widen0-1-2-inf+tt=None/1173/1
+ROW lumberjack | fed, planks(?c), bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/140/1 pen3+tt=None/2808/1 widen0-1-2-inf+tt=None/2964/1
+ROW lumberjack | fed, planks(?c), hasAxe | best=Some(16000) | today=None/7/1 proposal19=Some(19000)/16/0 tiedbranch=Some(19000)/530/0 pen3+tt=Some(19000)/1014/0 widen0-1-2-inf+tt=Some(19000)/129/0
+ROW lumberjack | fed, planks(?c), sticks | best=Some(25000) | today=Some(28000)/14/0 proposal19=Some(28000)/14/0 tiedbranch=Some(28000)/876/0 pen3+tt=Some(28000)/1508/0 widen0-1-2-inf+tt=Some(28000)/14/0
+ROW lumberjack | fed, planks(?c), tree(?d) | best=Some(16000) | today=Some(19000)/16/0 proposal19=Some(19000)/16/0 tiedbranch=Some(19000)/221/0 pen3+tt=Some(19000)/196/0 widen0-1-2-inf+tt=Some(19000)/16/0
+ROW lumberjack | fed, sticks | best=Some(18000) | today=Some(18000)/11/0 proposal19=Some(18000)/11/0 tiedbranch=Some(18000)/30/0 pen3+tt=Some(18000)/66/0 widen0-1-2-inf+tt=Some(18000)/11/0
+ROW lumberjack | fed, sticks, axeInShed | best=Some(20000) | today=Some(20000)/10/0 proposal19=Some(20000)/10/0 tiedbranch=Some(20000)/84/0 pen3+tt=Some(20000)/61/0 widen0-1-2-inf+tt=Some(20000)/10/0
+ROW lumberjack | fed, sticks, bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/20/1 pen3+tt=None/509/1 widen0-1-2-inf+tt=None/553/1
+ROW lumberjack | fed, sticks, hasAxe | best=Some(18000) | today=Some(21000)/11/0 proposal19=Some(21000)/11/0 tiedbranch=Some(21000)/211/0 pen3+tt=Some(21000)/172/0 widen0-1-2-inf+tt=Some(21000)/11/0
+ROW lumberjack | fed, sticks, tree(?d) | best=Some(18000) | today=Some(18000)/14/0 proposal19=Some(18000)/14/0 tiedbranch=Some(18000)/42/0 pen3+tt=Some(18000)/75/0 widen0-1-2-inf+tt=Some(18000)/14/0
+ROW lumberjack | fed, tree(?d) | best=Some(9000) | today=Some(9000)/13/0 proposal19=Some(9000)/13/0 tiedbranch=Some(9000)/26/0 pen3+tt=Some(9000)/20/0 widen0-1-2-inf+tt=Some(9000)/13/0
+ROW lumberjack | fed, tree(?d), bread(?e) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/6/1 pen3+tt=None/77/1 widen0-1-2-inf+tt=None/107/1
+ROW lumberjack | fireLit | best=Some(8000) | today=Some(8000)/8/0 proposal19=Some(8000)/8/0 tiedbranch=Some(8000)/12/0 pen3+tt=Some(8000)/10/0 widen0-1-2-inf+tt=Some(8000)/8/0
+ROW lumberjack | fireLit, axeInShed | best=Some(10000) | today=Some(10000)/7/0 proposal19=Some(10000)/7/0 tiedbranch=Some(10000)/7/0 pen3+tt=Some(10000)/12/0 widen0-1-2-inf+tt=Some(10000)/7/0
+ROW lumberjack | fireLit, axeInShed, bread(?e) | best=Some(10000) | today=Some(10000)/8/0 proposal19=Some(10000)/8/0 tiedbranch=Some(10000)/14/0 pen3+tt=Some(10000)/20/0 widen0-1-2-inf+tt=Some(10000)/8/0
+ROW lumberjack | fireLit, axeInShed, hasAxe | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/2/1 pen3+tt=None/14/1 widen0-1-2-inf+tt=None/41/1
+ROW lumberjack | fireLit, axeInShed, tree(?d) | best=Some(10000) | today=Some(10000)/8/0 proposal19=Some(10000)/8/0 tiedbranch=Some(10000)/8/0 pen3+tt=Some(10000)/13/0 widen0-1-2-inf+tt=Some(10000)/8/0
+ROW lumberjack | fireLit, bread(?e) | best=Some(8000) | today=Some(8000)/9/0 proposal19=Some(8000)/9/0 tiedbranch=Some(8000)/13/0 pen3+tt=Some(8000)/16/0 widen0-1-2-inf+tt=Some(8000)/9/0
+ROW lumberjack | fireLit, cabinRepaired | best=Some(18000) | today=Some(21000)/12/0 proposal19=Some(21000)/12/0 tiedbranch=Some(21000)/12/0 pen3+tt=Some(21000)/106/0 widen0-1-2-inf+tt=Some(21000)/12/0
+ROW lumberjack | fireLit, cabinRepaired, axeInShed | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/14/1 pen3+tt=None/383/1 widen0-1-2-inf+tt=None/561/1
+ROW lumberjack | fireLit, cabinRepaired, bread(?e) | best=Some(18000) | today=Some(21000)/13/0 proposal19=Some(21000)/13/0 tiedbranch=Some(21000)/58/0 pen3+tt=Some(21000)/278/0 widen0-1-2-inf+tt=Some(21000)/13/0
+ROW lumberjack | fireLit, cabinRepaired, firewood(?a) | best=Some(24000) | today=None/10/1 proposal19=Some(27000)/22/0 tiedbranch=Some(27000)/1160/0 pen3+tt=Some(27000)/5688/0 widen0-1-2-inf+tt=Some(27000)/241/0
+ROW lumberjack | fireLit, cabinRepaired, hasAxe | best=Some(18000) | today=None/6/1 proposal19=Some(21000)/14/0 tiedbranch=Some(21000)/51/0 pen3+tt=Some(21000)/548/0 widen0-1-2-inf+tt=Some(21000)/93/0
+ROW lumberjack | fireLit, cabinRepaired, log(?b) | best=Some(22000) | today=Some(25000)/18/0 proposal19=Some(25000)/18/0 tiedbranch=Some(25000)/187/0 pen3+tt=Some(25000)/783/0 widen0-1-2-inf+tt=Some(25000)/18/0
+ROW lumberjack | fireLit, cabinRepaired, planks(?c) | best=Some(25000) | today=Some(28000)/19/0 proposal19=Some(28000)/19/0 tiedbranch=Some(28000)/435/0 pen3+tt=Some(28000)/1498/0 widen0-1-2-inf+tt=Some(28000)/19/0
+ROW lumberjack | fireLit, cabinRepaired, sticks | best=Some(27000) | today=Some(30000)/13/0 proposal19=Some(30000)/13/0 tiedbranch=Some(30000)/58/0 pen3+tt=Some(30000)/823/0 widen0-1-2-inf+tt=Some(30000)/13/0
+ROW lumberjack | fireLit, cabinRepaired, tree(?d) | best=Some(18000) | today=Some(21000)/15/0 proposal19=Some(21000)/15/0 tiedbranch=Some(21000)/18/0 pen3+tt=Some(21000)/114/0 widen0-1-2-inf+tt=Some(21000)/15/0
+ROW lumberjack | fireLit, firewood(?a) | best=Some(14000) | today=Some(17000)/13/0 proposal19=Some(17000)/13/0 tiedbranch=Some(17000)/27/0 pen3+tt=Some(17000)/111/0 widen0-1-2-inf+tt=Some(17000)/13/0
+ROW lumberjack | fireLit, firewood(?a), axeInShed | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/112/1 widen0-1-2-inf+tt=None/237/1
+ROW lumberjack | fireLit, firewood(?a), bread(?e) | best=Some(14000) | today=Some(17000)/14/0 proposal19=Some(17000)/14/0 tiedbranch=Some(17000)/130/0 pen3+tt=Some(17000)/223/0 widen0-1-2-inf+tt=Some(17000)/14/0
+ROW lumberjack | fireLit, firewood(?a), hasAxe | best=Some(14000) | today=Some(17000)/16/0 proposal19=Some(17000)/16/0 tiedbranch=Some(17000)/72/0 pen3+tt=Some(17000)/226/0 widen0-1-2-inf+tt=Some(17000)/16/0
+ROW lumberjack | fireLit, firewood(?a), log(?b) | best=Some(18000) | today=Some(21000)/20/0 proposal19=Some(21000)/20/0 tiedbranch=Some(21000)/266/0 pen3+tt=Some(21000)/564/0 widen0-1-2-inf+tt=Some(21000)/20/0
+ROW lumberjack | fireLit, firewood(?a), planks(?c) | best=Some(21000) | today=None/9/1 proposal19=Some(24000)/21/0 tiedbranch=Some(24000)/594/0 pen3+tt=Some(24000)/2544/0 widen0-1-2-inf+tt=Some(24000)/196/0
+ROW lumberjack | fireLit, firewood(?a), sticks | best=Some(23000) | today=Some(26000)/14/0 proposal19=Some(26000)/14/0 tiedbranch=Some(26000)/130/0 pen3+tt=Some(26000)/660/0 widen0-1-2-inf+tt=Some(26000)/14/0
+ROW lumberjack | fireLit, firewood(?a), tree(?d) | best=Some(14000) | today=Some(17000)/16/0 proposal19=Some(17000)/16/0 tiedbranch=Some(17000)/39/0 pen3+tt=Some(17000)/117/0 widen0-1-2-inf+tt=Some(17000)/16/0
+ROW lumberjack | fireLit, hasAxe | best=Some(8000) | today=Some(11000)/8/0 proposal19=Some(11000)/8/0 tiedbranch=Some(11000)/8/0 pen3+tt=Some(11000)/19/0 widen0-1-2-inf+tt=Some(11000)/8/0
+ROW lumberjack | fireLit, hasAxe, bread(?e) | best=Some(8000) | today=Some(11000)/9/0 proposal19=Some(11000)/9/0 tiedbranch=Some(11000)/22/0 pen3+tt=Some(11000)/43/0 widen0-1-2-inf+tt=Some(11000)/9/0
+ROW lumberjack | fireLit, hasAxe, tree(?d) | best=Some(8000) | today=Some(11000)/9/0 proposal19=Some(11000)/9/0 tiedbranch=Some(11000)/9/0 pen3+tt=Some(11000)/22/0 widen0-1-2-inf+tt=Some(11000)/9/0
+ROW lumberjack | fireLit, log(?b) | best=Some(12000) | today=Some(15000)/10/0 proposal19=Some(15000)/10/0 tiedbranch=Some(15000)/10/0 pen3+tt=Some(15000)/33/0 widen0-1-2-inf+tt=Some(15000)/10/0
+ROW lumberjack | fireLit, log(?b), axeInShed | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/5/1 pen3+tt=None/62/1 widen0-1-2-inf+tt=None/140/1
+ROW lumberjack | fireLit, log(?b), bread(?e) | best=Some(12000) | today=Some(15000)/11/0 proposal19=Some(15000)/11/0 tiedbranch=Some(15000)/35/0 pen3+tt=Some(15000)/74/0 widen0-1-2-inf+tt=Some(15000)/11/0
+ROW lumberjack | fireLit, log(?b), hasAxe | best=Some(12000) | today=Some(15000)/12/0 proposal19=Some(15000)/12/0 tiedbranch=Some(15000)/26/0 pen3+tt=Some(15000)/82/0 widen0-1-2-inf+tt=Some(15000)/12/0
+ROW lumberjack | fireLit, log(?b), planks(?c) | best=Some(19000) | today=Some(22000)/17/0 proposal19=Some(22000)/17/0 tiedbranch=Some(22000)/124/0 pen3+tt=Some(22000)/359/0 widen0-1-2-inf+tt=Some(22000)/17/0
+ROW lumberjack | fireLit, log(?b), sticks | best=Some(21000) | today=Some(24000)/11/0 proposal19=Some(24000)/11/0 tiedbranch=Some(24000)/35/0 pen3+tt=Some(24000)/182/0 widen0-1-2-inf+tt=Some(24000)/11/0
+ROW lumberjack | fireLit, log(?b), tree(?d) | best=Some(12000) | today=Some(15000)/13/0 proposal19=Some(15000)/13/0 tiedbranch=Some(15000)/16/0 pen3+tt=Some(15000)/38/0 widen0-1-2-inf+tt=Some(15000)/13/0
+ROW lumberjack | fireLit, planks(?c) | best=Some(15000) | today=Some(18000)/11/0 proposal19=Some(18000)/11/0 tiedbranch=Some(18000)/11/0 pen3+tt=Some(18000)/58/0 widen0-1-2-inf+tt=Some(18000)/11/0
+ROW lumberjack | fireLit, planks(?c), axeInShed | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/167/1 widen0-1-2-inf+tt=None/296/1
+ROW lumberjack | fireLit, planks(?c), bread(?e) | best=Some(15000) | today=Some(18000)/12/0 proposal19=Some(18000)/12/0 tiedbranch=Some(18000)/46/0 pen3+tt=Some(18000)/133/0 widen0-1-2-inf+tt=Some(18000)/12/0
+ROW lumberjack | fireLit, planks(?c), hasAxe | best=Some(15000) | today=None/5/1 proposal19=Some(18000)/13/0 tiedbranch=Some(18000)/36/0 pen3+tt=Some(18000)/259/0 widen0-1-2-inf+tt=Some(18000)/65/0
+ROW lumberjack | fireLit, planks(?c), sticks | best=Some(24000) | today=Some(27000)/12/0 proposal19=Some(27000)/12/0 tiedbranch=Some(27000)/46/0 pen3+tt=Some(27000)/414/0 widen0-1-2-inf+tt=Some(27000)/12/0
+ROW lumberjack | fireLit, planks(?c), tree(?d) | best=Some(15000) | today=Some(18000)/14/0 proposal19=Some(18000)/14/0 tiedbranch=Some(18000)/17/0 pen3+tt=Some(18000)/64/0 widen0-1-2-inf+tt=Some(18000)/14/0
+ROW lumberjack | fireLit, sticks | best=Some(17000) | today=Some(17000)/9/0 proposal19=Some(17000)/9/0 tiedbranch=Some(17000)/13/0 pen3+tt=Some(17000)/24/0 widen0-1-2-inf+tt=Some(17000)/9/0
+ROW lumberjack | fireLit, sticks, axeInShed | best=Some(19000) | today=Some(19000)/8/0 proposal19=Some(19000)/8/0 tiedbranch=Some(19000)/14/0 pen3+tt=Some(19000)/27/0 widen0-1-2-inf+tt=Some(19000)/8/0
+ROW lumberjack | fireLit, sticks, bread(?e) | best=Some(17000) | today=Some(17000)/10/0 proposal19=Some(17000)/10/0 tiedbranch=Some(17000)/21/0 pen3+tt=Some(17000)/58/0 widen0-1-2-inf+tt=Some(17000)/10/0
+ROW lumberjack | fireLit, sticks, hasAxe | best=Some(17000) | today=Some(20000)/9/0 proposal19=Some(20000)/9/0 tiedbranch=Some(20000)/22/0 pen3+tt=Some(20000)/62/0 widen0-1-2-inf+tt=Some(20000)/9/0
+ROW lumberjack | fireLit, sticks, tree(?d) | best=Some(17000) | today=Some(17000)/12/0 proposal19=Some(17000)/12/0 tiedbranch=Some(17000)/25/0 pen3+tt=Some(17000)/27/0 widen0-1-2-inf+tt=Some(17000)/12/0
+ROW lumberjack | fireLit, tree(?d) | best=Some(8000) | today=Some(8000)/11/0 proposal19=Some(8000)/11/0 tiedbranch=Some(8000)/24/0 pen3+tt=Some(8000)/13/0 widen0-1-2-inf+tt=Some(8000)/11/0
+ROW lumberjack | fireLit, tree(?d), bread(?e) | best=Some(8000) | today=Some(8000)/12/0 proposal19=Some(8000)/12/0 tiedbranch=Some(8000)/25/0 pen3+tt=Some(8000)/19/0 widen0-1-2-inf+tt=Some(8000)/12/0
+ROW lumberjack | firewood(?a) | best=Some(7000) | today=Some(7000)/6/0 proposal19=Some(7000)/6/0 tiedbranch=Some(7000)/10/0 pen3+tt=Some(7000)/8/0 widen0-1-2-inf+tt=Some(7000)/6/0
+ROW lumberjack | firewood(?a), axeInShed | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/6/1 widen0-1-2-inf+tt=None/16/1
+ROW lumberjack | firewood(?a), axeInShed, bread(?e) | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/35/1 pen3+tt=None/9/1 widen0-1-2-inf+tt=None/23/1
+ROW lumberjack | firewood(?a), axeInShed, hasAxe | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/9/1 pen3+tt=None/3/1 widen0-1-2-inf+tt=None/6/1
+ROW lumberjack | firewood(?a), axeInShed, tree(?d) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/6/1 widen0-1-2-inf+tt=None/16/1
+ROW lumberjack | firewood(?a), bread(?e) | best=Some(7000) | today=Some(7000)/7/0 proposal19=Some(7000)/7/0 tiedbranch=Some(7000)/26/0 pen3+tt=Some(7000)/10/0 widen0-1-2-inf+tt=Some(7000)/7/0
+ROW lumberjack | firewood(?a), hasAxe | best=Some(7000) | today=Some(7000)/6/0 proposal19=Some(7000)/6/0 tiedbranch=Some(7000)/29/0 pen3+tt=Some(7000)/13/0 widen0-1-2-inf+tt=Some(7000)/6/0
+ROW lumberjack | firewood(?a), hasAxe, bread(?e) | best=Some(7000) | today=Some(7000)/7/0 proposal19=Some(7000)/7/0 tiedbranch=Some(7000)/113/0 pen3+tt=Some(7000)/16/0 widen0-1-2-inf+tt=Some(7000)/7/0
+ROW lumberjack | firewood(?a), hasAxe, tree(?d) | best=Some(7000) | today=Some(7000)/9/0 proposal19=Some(7000)/9/0 tiedbranch=Some(7000)/47/0 pen3+tt=Some(7000)/16/0 widen0-1-2-inf+tt=Some(7000)/9/0
+ROW lumberjack | firewood(?a), log(?b) | best=Some(11000) | today=Some(11000)/10/0 proposal19=Some(11000)/10/0 tiedbranch=Some(11000)/87/0 pen3+tt=Some(11000)/21/0 widen0-1-2-inf+tt=Some(11000)/10/0
+ROW lumberjack | firewood(?a), log(?b), axeInShed | best=None | today=None/4/1 proposal19=None/5/1 tiedbranch=None/35/1 pen3+tt=None/9/1 widen0-1-2-inf+tt=None/22/1
+ROW lumberjack | firewood(?a), log(?b), bread(?e) | best=Some(11000) | today=Some(11000)/11/0 proposal19=Some(11000)/11/0 tiedbranch=Some(11000)/394/0 pen3+tt=Some(11000)/24/0 widen0-1-2-inf+tt=Some(11000)/11/0
+ROW lumberjack | firewood(?a), log(?b), hasAxe | best=Some(11000) | today=Some(11000)/10/0 proposal19=Some(11000)/10/0 tiedbranch=Some(11000)/289/0 pen3+tt=Some(11000)/35/0 widen0-1-2-inf+tt=Some(11000)/10/0
+ROW lumberjack | firewood(?a), log(?b), planks(?c) | best=Some(18000) | today=None/13/1 proposal19=Some(18000)/18/0 tiedbranch=Some(18000)/3341/0 pen3+tt=Some(18000)/283/0 widen0-1-2-inf+tt=Some(18000)/100/0
+ROW lumberjack | firewood(?a), log(?b), sticks | best=Some(20000) | today=Some(20000)/16/0 proposal19=Some(20000)/16/0 tiedbranch=Some(20000)/444/0 pen3+tt=Some(20000)/86/0 widen0-1-2-inf+tt=Some(20000)/16/0
+ROW lumberjack | firewood(?a), log(?b), tree(?d) | best=Some(11000) | today=Some(11000)/16/0 proposal19=Some(11000)/16/0 tiedbranch=Some(11000)/204/0 pen3+tt=Some(11000)/27/0 widen0-1-2-inf+tt=Some(11000)/16/0
+ROW lumberjack | firewood(?a), planks(?c) | best=Some(14000) | today=None/9/1 proposal19=Some(14000)/11/0 tiedbranch=Some(14000)/192/0 pen3+tt=Some(14000)/59/0 widen0-1-2-inf+tt=Some(14000)/41/0
+ROW lumberjack | firewood(?a), planks(?c), axeInShed | best=None | today=None/3/1 proposal19=None/5/1 tiedbranch=None/90/1 pen3+tt=None/19/1 widen0-1-2-inf+tt=None/53/1
+ROW lumberjack | firewood(?a), planks(?c), bread(?e) | best=Some(14000) | today=None/11/1 proposal19=Some(14000)/12/0 tiedbranch=Some(14000)/1138/0 pen3+tt=Some(14000)/74/0 widen0-1-2-inf+tt=Some(14000)/52/0
+ROW lumberjack | firewood(?a), planks(?c), hasAxe | best=Some(14000) | today=None/12/1 proposal19=Some(14000)/11/0 tiedbranch=Some(14000)/757/0 pen3+tt=Some(14000)/120/0 widen0-1-2-inf+tt=Some(14000)/64/0
+ROW lumberjack | firewood(?a), planks(?c), sticks | best=Some(23000) | today=None/9/1 proposal19=Some(23000)/17/0 tiedbranch=Some(23000)/1201/0 pen3+tt=Some(23000)/267/0 widen0-1-2-inf+tt=Some(23000)/104/0
+ROW lumberjack | firewood(?a), planks(?c), tree(?d) | best=Some(14000) | today=None/9/1 proposal19=Some(14000)/17/0 tiedbranch=Some(14000)/309/0 pen3+tt=Some(14000)/65/0 widen0-1-2-inf+tt=Some(14000)/47/0
+ROW lumberjack | firewood(?a), sticks | best=Some(16000) | today=Some(16000)/9/0 proposal19=Some(16000)/9/0 tiedbranch=Some(16000)/33/0 pen3+tt=Some(16000)/19/0 widen0-1-2-inf+tt=Some(16000)/9/0
+ROW lumberjack | firewood(?a), sticks, axeInShed | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/35/1 pen3+tt=None/21/1 widen0-1-2-inf+tt=None/62/1
+ROW lumberjack | firewood(?a), sticks, bread(?e) | best=Some(16000) | today=Some(16000)/10/0 proposal19=Some(16000)/10/0 tiedbranch=Some(16000)/160/0 pen3+tt=Some(16000)/38/0 widen0-1-2-inf+tt=Some(16000)/10/0
+ROW lumberjack | firewood(?a), sticks, hasAxe | best=Some(16000) | today=Some(16000)/12/0 proposal19=Some(16000)/12/0 tiedbranch=Some(16000)/113/0 pen3+tt=Some(16000)/32/0 widen0-1-2-inf+tt=Some(16000)/12/0
+ROW lumberjack | firewood(?a), sticks, tree(?d) | best=Some(16000) | today=Some(16000)/12/0 proposal19=Some(16000)/12/0 tiedbranch=Some(16000)/57/0 pen3+tt=Some(16000)/22/0 widen0-1-2-inf+tt=Some(16000)/12/0
+ROW lumberjack | firewood(?a), tree(?d) | best=Some(7000) | today=Some(7000)/9/0 proposal19=Some(7000)/9/0 tiedbranch=Some(7000)/22/0 pen3+tt=Some(7000)/11/0 widen0-1-2-inf+tt=Some(7000)/9/0
+ROW lumberjack | firewood(?a), tree(?d), bread(?e) | best=Some(7000) | today=Some(7000)/10/0 proposal19=Some(7000)/10/0 tiedbranch=Some(7000)/50/0 pen3+tt=Some(7000)/13/0 widen0-1-2-inf+tt=Some(7000)/10/0
+ROW lumberjack | hasAxe | best=Some(1000) | today=Some(1000)/3/0 proposal19=Some(1000)/3/0 tiedbranch=Some(1000)/3/0 pen3+tt=Some(1000)/3/0 widen0-1-2-inf+tt=Some(1000)/3/0
+ROW lumberjack | hasAxe, bread(?e) | best=Some(1000) | today=Some(1000)/4/0 proposal19=Some(1000)/4/0 tiedbranch=Some(1000)/7/0 pen3+tt=Some(1000)/4/0 widen0-1-2-inf+tt=Some(1000)/4/0
+ROW lumberjack | hasAxe, tree(?d) | best=Some(1000) | today=Some(1000)/4/0 proposal19=Some(1000)/4/0 tiedbranch=Some(1000)/4/0 pen3+tt=Some(1000)/4/0 widen0-1-2-inf+tt=Some(1000)/4/0
+ROW lumberjack | hasAxe, tree(?d), bread(?e) | best=Some(1000) | today=Some(1000)/5/0 proposal19=Some(1000)/5/0 tiedbranch=Some(1000)/10/0 pen3+tt=Some(1000)/5/0 widen0-1-2-inf+tt=Some(1000)/5/0
+ROW lumberjack | log(?b) | best=Some(5000) | today=Some(5000)/5/0 proposal19=Some(5000)/5/0 tiedbranch=Some(5000)/5/0 pen3+tt=Some(5000)/5/0 widen0-1-2-inf+tt=Some(5000)/5/0
+ROW lumberjack | log(?b), axeInShed | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/5/1 pen3+tt=None/5/1 widen0-1-2-inf+tt=None/13/1
+ROW lumberjack | log(?b), axeInShed, bread(?e) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/16/1 pen3+tt=None/9/1 widen0-1-2-inf+tt=None/22/1
+ROW lumberjack | log(?b), axeInShed, hasAxe | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/5/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/4/1
+ROW lumberjack | log(?b), axeInShed, tree(?d) | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/5/1 pen3+tt=None/5/1 widen0-1-2-inf+tt=None/13/1
+ROW lumberjack | log(?b), bread(?e) | best=Some(5000) | today=Some(5000)/6/0 proposal19=Some(5000)/6/0 tiedbranch=Some(5000)/15/0 pen3+tt=Some(5000)/6/0 widen0-1-2-inf+tt=Some(5000)/6/0
+ROW lumberjack | log(?b), hasAxe | best=Some(5000) | today=Some(5000)/5/0 proposal19=Some(5000)/5/0 tiedbranch=Some(5000)/9/0 pen3+tt=Some(5000)/7/0 widen0-1-2-inf+tt=Some(5000)/5/0
+ROW lumberjack | log(?b), hasAxe, bread(?e) | best=Some(5000) | today=Some(5000)/6/0 proposal19=Some(5000)/6/0 tiedbranch=Some(5000)/21/0 pen3+tt=Some(5000)/9/0 widen0-1-2-inf+tt=Some(5000)/6/0
+ROW lumberjack | log(?b), hasAxe, tree(?d) | best=Some(5000) | today=Some(5000)/8/0 proposal19=Some(5000)/8/0 tiedbranch=Some(5000)/21/0 pen3+tt=Some(5000)/10/0 widen0-1-2-inf+tt=Some(5000)/8/0
+ROW lumberjack | log(?b), planks(?c) | best=Some(12000) | today=Some(12000)/10/0 proposal19=Some(12000)/10/0 tiedbranch=Some(12000)/35/0 pen3+tt=Some(12000)/17/0 widen0-1-2-inf+tt=Some(12000)/10/0
+ROW lumberjack | log(?b), planks(?c), axeInShed | best=None | today=None/4/1 proposal19=None/5/1 tiedbranch=None/35/1 pen3+tt=None/12/1 widen0-1-2-inf+tt=None/36/1
+ROW lumberjack | log(?b), planks(?c), bread(?e) | best=Some(12000) | today=Some(12000)/11/0 proposal19=Some(12000)/11/0 tiedbranch=Some(12000)/115/0 pen3+tt=Some(12000)/23/0 widen0-1-2-inf+tt=Some(12000)/11/0
+ROW lumberjack | log(?b), planks(?c), hasAxe | best=Some(12000) | today=None/8/1 proposal19=Some(12000)/10/0 tiedbranch=Some(12000)/130/0 pen3+tt=Some(12000)/44/0 widen0-1-2-inf+tt=Some(12000)/36/0
+ROW lumberjack | log(?b), planks(?c), sticks | best=Some(21000) | today=Some(21000)/13/0 proposal19=Some(21000)/13/0 tiedbranch=Some(21000)/186/0 pen3+tt=Some(21000)/62/0 widen0-1-2-inf+tt=Some(21000)/13/0
+ROW lumberjack | log(?b), planks(?c), tree(?d) | best=Some(12000) | today=Some(12000)/16/0 proposal19=Some(12000)/16/0 tiedbranch=Some(12000)/113/0 pen3+tt=Some(12000)/23/0 widen0-1-2-inf+tt=Some(12000)/16/0
+ROW lumberjack | log(?b), sticks | best=Some(14000) | today=Some(14000)/6/0 proposal19=Some(14000)/6/0 tiedbranch=Some(14000)/12/0 pen3+tt=Some(14000)/7/0 widen0-1-2-inf+tt=Some(14000)/6/0
+ROW lumberjack | log(?b), sticks, axeInShed | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/16/1 pen3+tt=None/16/1 widen0-1-2-inf+tt=None/46/1
+ROW lumberjack | log(?b), sticks, bread(?e) | best=Some(14000) | today=Some(14000)/7/0 proposal19=Some(14000)/7/0 tiedbranch=Some(14000)/43/0 pen3+tt=Some(14000)/17/0 widen0-1-2-inf+tt=Some(14000)/7/0
+ROW lumberjack | log(?b), sticks, hasAxe | best=Some(14000) | today=Some(14000)/8/0 proposal19=Some(14000)/8/0 tiedbranch=Some(14000)/28/0 pen3+tt=Some(14000)/16/0 widen0-1-2-inf+tt=Some(14000)/8/0
+ROW lumberjack | log(?b), sticks, tree(?d) | best=Some(14000) | today=Some(14000)/9/0 proposal19=Some(14000)/9/0 tiedbranch=Some(14000)/26/0 pen3+tt=Some(14000)/10/0 widen0-1-2-inf+tt=Some(14000)/9/0
+ROW lumberjack | log(?b), tree(?d) | best=Some(5000) | today=Some(5000)/8/0 proposal19=Some(5000)/8/0 tiedbranch=Some(5000)/11/0 pen3+tt=Some(5000)/8/0 widen0-1-2-inf+tt=Some(5000)/8/0
+ROW lumberjack | log(?b), tree(?d), bread(?e) | best=Some(5000) | today=Some(5000)/9/0 proposal19=Some(5000)/9/0 tiedbranch=Some(5000)/39/0 pen3+tt=Some(5000)/9/0 widen0-1-2-inf+tt=Some(5000)/9/0
+ROW lumberjack | planks(?c) | best=Some(8000) | today=Some(8000)/6/0 proposal19=Some(8000)/6/0 tiedbranch=Some(8000)/6/0 pen3+tt=Some(8000)/6/0 widen0-1-2-inf+tt=Some(8000)/6/0
+ROW lumberjack | planks(?c), axeInShed | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/9/1 widen0-1-2-inf+tt=None/29/1
+ROW lumberjack | planks(?c), axeInShed, bread(?e) | best=None | today=None/5/1 proposal19=None/5/1 tiedbranch=None/35/1 pen3+tt=None/19/1 widen0-1-2-inf+tt=None/55/1
+ROW lumberjack | planks(?c), axeInShed, hasAxe | best=None | today=None/2/1 proposal19=None/3/1 tiedbranch=None/9/1 pen3+tt=None/6/1 widen0-1-2-inf+tt=None/14/1
+ROW lumberjack | planks(?c), axeInShed, tree(?d) | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/9/1 pen3+tt=None/9/1 widen0-1-2-inf+tt=None/29/1
+ROW lumberjack | planks(?c), bread(?e) | best=Some(8000) | today=Some(8000)/7/0 proposal19=Some(8000)/7/0 tiedbranch=Some(8000)/21/0 pen3+tt=Some(8000)/9/0 widen0-1-2-inf+tt=Some(8000)/7/0
+ROW lumberjack | planks(?c), hasAxe | best=Some(8000) | today=None/5/1 proposal19=Some(8000)/6/0 tiedbranch=Some(8000)/15/0 pen3+tt=Some(8000)/14/0 widen0-1-2-inf+tt=Some(8000)/16/0
+ROW lumberjack | planks(?c), hasAxe, bread(?e) | best=Some(8000) | today=None/6/1 proposal19=Some(8000)/7/0 tiedbranch=Some(8000)/47/0 pen3+tt=Some(8000)/29/0 widen0-1-2-inf+tt=Some(8000)/24/0
+ROW lumberjack | planks(?c), hasAxe, tree(?d) | best=Some(8000) | today=None/5/1 proposal19=Some(8000)/9/0 tiedbranch=Some(8000)/27/0 pen3+tt=Some(8000)/17/0 widen0-1-2-inf+tt=Some(8000)/19/0
+ROW lumberjack | planks(?c), sticks | best=Some(17000) | today=Some(17000)/7/0 proposal19=Some(17000)/7/0 tiedbranch=Some(17000)/16/0 pen3+tt=Some(17000)/10/0 widen0-1-2-inf+tt=Some(17000)/7/0
+ROW lumberjack | planks(?c), sticks, axeInShed | best=None | today=None/4/1 proposal19=None/4/1 tiedbranch=None/35/1 pen3+tt=None/35/1 widen0-1-2-inf+tt=None/84/1
+ROW lumberjack | planks(?c), sticks, bread(?e) | best=Some(17000) | today=Some(17000)/8/0 proposal19=Some(17000)/8/0 tiedbranch=Some(17000)/67/0 pen3+tt=Some(17000)/23/0 widen0-1-2-inf+tt=Some(17000)/8/0
+ROW lumberjack | planks(?c), sticks, hasAxe | best=Some(17000) | today=None/5/1 proposal19=Some(17000)/9/0 tiedbranch=Some(17000)/58/0 pen3+tt=Some(17000)/42/0 widen0-1-2-inf+tt=Some(17000)/31/0
+ROW lumberjack | planks(?c), sticks, tree(?d) | best=Some(17000) | today=Some(17000)/10/0 proposal19=Some(17000)/10/0 tiedbranch=Some(17000)/31/0 pen3+tt=Some(17000)/13/0 widen0-1-2-inf+tt=Some(17000)/10/0
+ROW lumberjack | planks(?c), tree(?d) | best=Some(8000) | today=Some(8000)/9/0 proposal19=Some(8000)/9/0 tiedbranch=Some(8000)/12/0 pen3+tt=Some(8000)/9/0 widen0-1-2-inf+tt=Some(8000)/9/0
+ROW lumberjack | planks(?c), tree(?d), bread(?e) | best=Some(8000) | today=Some(8000)/10/0 proposal19=Some(8000)/10/0 tiedbranch=Some(8000)/51/0 pen3+tt=Some(8000)/12/0 widen0-1-2-inf+tt=Some(8000)/10/0
+ROW lumberjack | sticks | best=Some(9000) | today=Some(9000)/2/0 proposal19=Some(9000)/2/0 tiedbranch=Some(9000)/2/0 pen3+tt=Some(9000)/2/0 widen0-1-2-inf+tt=Some(9000)/2/0
+ROW lumberjack | sticks, axeInShed | best=Some(9000) | today=Some(9000)/3/0 proposal19=Some(9000)/3/0 tiedbranch=Some(9000)/4/0 pen3+tt=Some(9000)/3/0 widen0-1-2-inf+tt=Some(9000)/3/0
+ROW lumberjack | sticks, axeInShed, bread(?e) | best=Some(9000) | today=Some(9000)/4/0 proposal19=Some(9000)/4/0 tiedbranch=Some(9000)/9/0 pen3+tt=Some(9000)/4/0 widen0-1-2-inf+tt=Some(9000)/4/0
+ROW lumberjack | sticks, axeInShed, hasAxe | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/5/1 pen3+tt=None/5/1 widen0-1-2-inf+tt=None/12/1
+ROW lumberjack | sticks, axeInShed, tree(?d) | best=Some(9000) | today=Some(9000)/4/0 proposal19=Some(9000)/4/0 tiedbranch=Some(9000)/6/0 pen3+tt=Some(9000)/4/0 widen0-1-2-inf+tt=Some(9000)/4/0
+ROW lumberjack | sticks, bread(?e) | best=Some(9000) | today=Some(9000)/3/0 proposal19=Some(9000)/3/0 tiedbranch=Some(9000)/4/0 pen3+tt=Some(9000)/3/0 widen0-1-2-inf+tt=Some(9000)/3/0
+ROW lumberjack | sticks, hasAxe | best=Some(10000) | today=Some(10000)/4/0 proposal19=Some(10000)/4/0 tiedbranch=Some(10000)/6/0 pen3+tt=Some(10000)/4/0 widen0-1-2-inf+tt=Some(10000)/4/0
+ROW lumberjack | sticks, hasAxe, bread(?e) | best=Some(10000) | today=Some(10000)/5/0 proposal19=Some(10000)/5/0 tiedbranch=Some(10000)/16/0 pen3+tt=Some(10000)/8/0 widen0-1-2-inf+tt=Some(10000)/5/0
+ROW lumberjack | sticks, hasAxe, tree(?d) | best=Some(10000) | today=Some(10000)/5/0 proposal19=Some(10000)/5/0 tiedbranch=Some(10000)/9/0 pen3+tt=Some(10000)/5/0 widen0-1-2-inf+tt=Some(10000)/5/0
+ROW lumberjack | sticks, tree(?d) | best=Some(9000) | today=Some(9000)/3/0 proposal19=Some(9000)/3/0 tiedbranch=Some(9000)/3/0 pen3+tt=Some(9000)/3/0 widen0-1-2-inf+tt=Some(9000)/3/0
+ROW lumberjack | sticks, tree(?d), bread(?e) | best=Some(9000) | today=Some(9000)/4/0 proposal19=Some(9000)/4/0 tiedbranch=Some(9000)/6/0 pen3+tt=Some(9000)/4/0 widen0-1-2-inf+tt=Some(9000)/4/0
+ROW smith | blade(?b) | best=Some(8000) | today=Some(8000)/9/0 proposal19=Some(8000)/9/0 tiedbranch=Some(8000)/49/0 pen3+tt=Some(8000)/9/0 widen0-1-2-inf+tt=Some(8000)/9/0
+ROW smith | blade(?b), handle | best=Some(13000) | today=Some(13000)/11/0 proposal19=Some(13000)/11/0 tiedbranch=Some(13000)/480/0 pen3+tt=Some(13000)/18/0 widen0-1-2-inf+tt=Some(13000)/11/0
+ROW smith | blade(?b), nails(?c) | best=Some(13000) | today=Some(13000)/18/0 proposal19=Some(13000)/18/0 tiedbranch=Some(13000)/15318/0 pen3+tt=Some(13000)/28/0 widen0-1-2-inf+tt=Some(13000)/18/0
+ROW smith | blade(?b), nails(?c), handle | best=Some(18000) | today=Some(18000)/21/0 proposal19=Some(18000)/21/0 tiedbranch=None/20000/2 pen3+tt=Some(18000)/114/0 widen0-1-2-inf+tt=Some(18000)/21/0
+ROW smith | blade(?b), nails(?c), wood | best=Some(16000) | today=Some(16000)/19/0 proposal19=Some(16000)/19/0 tiedbranch=None/20000/2 pen3+tt=Some(16000)/58/0 widen0-1-2-inf+tt=Some(16000)/19/0
+ROW smith | blade(?b), wood | best=Some(11000) | today=Some(11000)/10/0 proposal19=Some(11000)/10/0 tiedbranch=Some(11000)/192/0 pen3+tt=Some(11000)/11/0 widen0-1-2-inf+tt=Some(11000)/10/0
+ROW smith | blade(?b), wood, handle | best=Some(16000) | today=None/1/1 proposal19=None/2/1 tiedbranch=Some(16000)/965/0 pen3+tt=Some(16000)/30/0 widen0-1-2-inf+tt=Some(16000)/14/0
+ROW smith | crate | best=Some(11000) | today=Some(11000)/11/0 proposal19=Some(11000)/11/0 tiedbranch=Some(11000)/193/0 pen3+tt=Some(11000)/12/0 widen0-1-2-inf+tt=Some(11000)/11/0
+ROW smith | crate, blade(?b) | best=Some(18000) | today=Some(18000)/20/0 proposal19=Some(18000)/20/0 tiedbranch=None/20000/2 pen3+tt=Some(18000)/79/0 widen0-1-2-inf+tt=Some(18000)/20/0
+ROW smith | crate, blade(?b), handle | best=Some(23000) | today=None/2/1 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(23000)/405/0 widen0-1-2-inf+tt=Some(23000)/33/0
+ROW smith | crate, blade(?b), nails(?c) | best=None | today=None/17/1 proposal19=None/12/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | crate, blade(?b), wood | best=Some(21000) | today=None/1/1 proposal19=None/2/1 tiedbranch=None/20000/2 pen3+tt=Some(21000)/117/0 widen0-1-2-inf+tt=Some(21000)/23/0
+ROW smith | crate, hammerOnRack | best=Some(12000) | today=None/3/1 proposal19=None/3/1 tiedbranch=None/10/1 pen3+tt=Some(12000)/39/0 widen0-1-2-inf+tt=Some(12000)/32/0
+ROW smith | crate, hammerOnRack, blade(?b) | best=Some(19000) | today=None/5/1 proposal19=None/5/1 tiedbranch=None/137/1 pen3+tt=Some(19000)/398/0 widen0-1-2-inf+tt=Some(19000)/219/0
+ROW smith | crate, hammerOnRack, handle | best=Some(17000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/46/1 pen3+tt=Some(17000)/211/0 widen0-1-2-inf+tt=Some(17000)/88/0
+ROW smith | crate, hammerOnRack, hasHammer | best=None | today=None/3/1 proposal19=None/3/1 tiedbranch=None/10/1 pen3+tt=None/10/1 widen0-1-2-inf+tt=None/30/1
+ROW smith | crate, hammerOnRack, ingot(?a) | best=Some(15000) | today=None/4/1 proposal19=None/4/1 tiedbranch=None/46/1 pen3+tt=Some(15000)/158/0 widen0-1-2-inf+tt=Some(15000)/57/0
+ROW smith | crate, hammerOnRack, nails(?c) | best=Some(17000) | today=None/5/1 proposal19=None/5/1 tiedbranch=None/137/1 pen3+tt=Some(17000)/212/0 widen0-1-2-inf+tt=Some(17000)/73/0
+ROW smith | crate, hammerOnRack, wood | best=Some(15000) | today=None/1/1 proposal19=None/1/1 tiedbranch=None/11/1 pen3+tt=Some(15000)/43/0 widen0-1-2-inf+tt=Some(15000)/39/0
+ROW smith | crate, handle | best=Some(16000) | today=None/2/1 proposal19=None/2/1 tiedbranch=Some(16000)/1159/0 pen3+tt=Some(16000)/34/0 widen0-1-2-inf+tt=Some(16000)/17/0
+ROW smith | crate, hasHammer | best=Some(11000) | today=Some(11000)/12/0 proposal19=Some(11000)/12/0 tiedbranch=Some(11000)/267/0 pen3+tt=Some(11000)/20/0 widen0-1-2-inf+tt=Some(11000)/12/0
+ROW smith | crate, hasHammer, blade(?b) | best=Some(18000) | today=None/10/1 proposal19=None/10/1 tiedbranch=None/20000/2 pen3+tt=Some(18000)/256/0 widen0-1-2-inf+tt=Some(18000)/115/0
+ROW smith | crate, hasHammer, handle | best=Some(16000) | today=None/2/1 proposal19=None/5/1 tiedbranch=Some(16000)/1899/0 pen3+tt=Some(16000)/82/0 widen0-1-2-inf+tt=Some(16000)/22/0
+ROW smith | crate, hasHammer, ingot(?a) | best=Some(14000) | today=Some(14000)/19/0 proposal19=Some(14000)/19/0 tiedbranch=None/20000/2 pen3+tt=Some(14000)/64/0 widen0-1-2-inf+tt=Some(14000)/19/0
+ROW smith | crate, hasHammer, nails(?c) | best=Some(16000) | today=Some(16000)/22/0 proposal19=None/10/1 tiedbranch=None/20000/2 pen3+tt=Some(16000)/100/0 widen0-1-2-inf+tt=Some(16000)/22/0
+ROW smith | crate, hasHammer, wood | best=Some(14000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(14000)/276/0 pen3+tt=Some(14000)/24/0 widen0-1-2-inf+tt=Some(14000)/15/0
+ROW smith | crate, ingot(?a) | best=Some(14000) | today=Some(14000)/18/0 proposal19=Some(14000)/18/0 tiedbranch=None/20000/2 pen3+tt=Some(14000)/32/0 widen0-1-2-inf+tt=Some(14000)/18/0
+ROW smith | crate, ingot(?a), blade(?b) | best=None | today=None/14/1 proposal19=None/14/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | crate, ingot(?a), handle | best=Some(19000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/20000/2 pen3+tt=Some(19000)/111/0 widen0-1-2-inf+tt=Some(19000)/27/0
+ROW smith | crate, ingot(?a), nails(?c) | best=None | today=None/14/1 proposal19=None/14/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | crate, ingot(?a), wood | best=Some(17000) | today=None/1/1 proposal19=None/1/1 tiedbranch=None/20000/2 pen3+tt=Some(17000)/38/0 widen0-1-2-inf+tt=Some(17000)/21/0
+ROW smith | crate, nails(?c) | best=Some(16000) | today=Some(16000)/20/0 proposal19=Some(16000)/20/0 tiedbranch=None/20000/2 pen3+tt=Some(16000)/76/0 widen0-1-2-inf+tt=Some(16000)/20/0
+ROW smith | crate, nails(?c), handle | best=Some(21000) | today=None/2/1 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(21000)/374/0 widen0-1-2-inf+tt=Some(21000)/33/0
+ROW smith | crate, nails(?c), wood | best=Some(19000) | today=None/1/1 proposal19=None/1/1 tiedbranch=None/20000/2 pen3+tt=Some(19000)/114/0 widen0-1-2-inf+tt=Some(19000)/23/0
+ROW smith | crate, wood | best=Some(14000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(14000)/194/0 pen3+tt=Some(14000)/13/0 widen0-1-2-inf+tt=Some(14000)/13/0
+ROW smith | crate, wood, handle | best=Some(19000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(19000)/1160/0 pen3+tt=Some(19000)/35/0 widen0-1-2-inf+tt=Some(19000)/20/0
+ROW smith | hammerOnRack, blade(?b) | best=Some(9000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/3/1 pen3+tt=Some(9000)/14/0 widen0-1-2-inf+tt=Some(9000)/15/0
+ROW smith | hammerOnRack, blade(?b), handle | best=Some(14000) | today=None/3/1 proposal19=None/3/1 tiedbranch=None/19/1 pen3+tt=Some(14000)/55/0 widen0-1-2-inf+tt=Some(14000)/25/0
+ROW smith | hammerOnRack, blade(?b), nails(?c) | best=Some(14000) | today=None/4/1 proposal19=None/4/1 tiedbranch=None/19/1 pen3+tt=Some(14000)/49/0 widen0-1-2-inf+tt=Some(14000)/35/0
+ROW smith | hammerOnRack, blade(?b), wood | best=Some(12000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/9/1 pen3+tt=Some(12000)/26/0 widen0-1-2-inf+tt=Some(12000)/19/0
+ROW smith | hammerOnRack, handle | best=Some(5000) | today=Some(5000)/4/0 proposal19=Some(5000)/4/0 tiedbranch=Some(5000)/4/0 pen3+tt=Some(5000)/4/0 widen0-1-2-inf+tt=Some(5000)/4/0
+ROW smith | hammerOnRack, hasHammer | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/1/1 pen3+tt=None/1/1 widen0-1-2-inf+tt=None/2/1
+ROW smith | hammerOnRack, hasHammer, blade(?b) | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/3/1 pen3+tt=None/3/1 widen0-1-2-inf+tt=None/8/1
+ROW smith | hammerOnRack, hasHammer, handle | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/3/1 pen3+tt=None/3/1 widen0-1-2-inf+tt=None/8/1
+ROW smith | hammerOnRack, hasHammer, ingot(?a) | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/2/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/5/1
+ROW smith | hammerOnRack, hasHammer, nails(?c) | best=None | today=None/2/1 proposal19=None/2/1 tiedbranch=None/3/1 pen3+tt=None/3/1 widen0-1-2-inf+tt=None/8/1
+ROW smith | hammerOnRack, hasHammer, wood | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/2/1 pen3+tt=None/2/1 widen0-1-2-inf+tt=None/5/1
+ROW smith | hammerOnRack, ingot(?a) | best=Some(3000) | today=Some(3000)/7/0 proposal19=Some(3000)/7/0 tiedbranch=Some(3000)/24/0 pen3+tt=Some(3000)/7/0 widen0-1-2-inf+tt=Some(3000)/7/0
+ROW smith | hammerOnRack, ingot(?a), blade(?b) | best=Some(12000) | today=None/3/1 proposal19=None/3/1 tiedbranch=None/9/1 pen3+tt=Some(12000)/35/0 widen0-1-2-inf+tt=Some(12000)/27/0
+ROW smith | hammerOnRack, ingot(?a), handle | best=Some(8000) | today=Some(8000)/9/0 proposal19=Some(8000)/9/0 tiedbranch=Some(8000)/73/0 pen3+tt=Some(8000)/11/0 widen0-1-2-inf+tt=Some(8000)/9/0
+ROW smith | hammerOnRack, ingot(?a), nails(?c) | best=Some(10000) | today=None/3/1 proposal19=None/3/1 tiedbranch=None/9/1 pen3+tt=Some(10000)/31/0 widen0-1-2-inf+tt=Some(10000)/27/0
+ROW smith | hammerOnRack, ingot(?a), wood | best=Some(6000) | today=Some(6000)/8/0 proposal19=Some(6000)/8/0 tiedbranch=Some(6000)/48/0 pen3+tt=Some(6000)/8/0 widen0-1-2-inf+tt=Some(6000)/8/0
+ROW smith | hammerOnRack, nails(?c) | best=Some(7000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/3/1 pen3+tt=Some(7000)/14/0 widen0-1-2-inf+tt=Some(7000)/15/0
+ROW smith | hammerOnRack, nails(?c), handle | best=Some(12000) | today=None/3/1 proposal19=None/3/1 tiedbranch=None/19/1 pen3+tt=Some(12000)/61/0 widen0-1-2-inf+tt=Some(12000)/35/0
+ROW smith | hammerOnRack, nails(?c), wood | best=Some(10000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/9/1 pen3+tt=Some(10000)/22/0 widen0-1-2-inf+tt=Some(10000)/19/0
+ROW smith | hammerOnRack, wood | best=Some(3000) | today=Some(3000)/3/0 proposal19=Some(3000)/3/0 tiedbranch=Some(3000)/3/0 pen3+tt=Some(3000)/3/0 widen0-1-2-inf+tt=Some(3000)/3/0
+ROW smith | hammerOnRack, wood, handle | best=Some(8000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(8000)/5/0 pen3+tt=Some(8000)/7/0 widen0-1-2-inf+tt=Some(8000)/7/0
+ROW smith | handle | best=Some(5000) | today=Some(5000)/3/0 proposal19=Some(5000)/3/0 tiedbranch=Some(5000)/3/0 pen3+tt=Some(5000)/3/0 widen0-1-2-inf+tt=Some(5000)/3/0
+ROW smith | hasHammer | best=Some(1000) | today=Some(1000)/3/0 proposal19=Some(1000)/3/0 tiedbranch=Some(1000)/3/0 pen3+tt=Some(1000)/3/0 widen0-1-2-inf+tt=Some(1000)/3/0
+ROW smith | hasHammer, blade(?b) | best=Some(8000) | today=Some(8000)/10/0 proposal19=Some(8000)/10/0 tiedbranch=Some(8000)/53/0 pen3+tt=Some(8000)/11/0 widen0-1-2-inf+tt=Some(8000)/10/0
+ROW smith | hasHammer, blade(?b), handle | best=Some(13000) | today=Some(13000)/13/0 proposal19=Some(13000)/13/0 tiedbranch=Some(13000)/731/0 pen3+tt=Some(13000)/35/0 widen0-1-2-inf+tt=Some(13000)/13/0
+ROW smith | hasHammer, blade(?b), nails(?c) | best=Some(13000) | today=Some(13000)/20/0 proposal19=Some(13000)/20/0 tiedbranch=None/20000/2 pen3+tt=Some(13000)/37/0 widen0-1-2-inf+tt=Some(13000)/20/0
+ROW smith | hasHammer, blade(?b), wood | best=Some(11000) | today=Some(11000)/11/0 proposal19=Some(11000)/11/0 tiedbranch=Some(11000)/259/0 pen3+tt=Some(11000)/18/0 widen0-1-2-inf+tt=Some(11000)/11/0
+ROW smith | hasHammer, handle | best=Some(6000) | today=Some(6000)/5/0 proposal19=Some(6000)/5/0 tiedbranch=Some(6000)/10/0 pen3+tt=Some(6000)/6/0 widen0-1-2-inf+tt=Some(6000)/5/0
+ROW smith | hasHammer, ingot(?a) | best=Some(4000) | today=Some(4000)/8/0 proposal19=Some(4000)/8/0 tiedbranch=Some(4000)/48/0 pen3+tt=Some(4000)/8/0 widen0-1-2-inf+tt=Some(4000)/8/0
+ROW smith | hasHammer, ingot(?a), blade(?b) | best=Some(11000) | today=Some(11000)/17/0 proposal19=Some(11000)/17/0 tiedbranch=Some(11000)/7659/0 pen3+tt=Some(11000)/26/0 widen0-1-2-inf+tt=Some(11000)/17/0
+ROW smith | hasHammer, ingot(?a), handle | best=Some(9000) | today=Some(9000)/10/0 proposal19=Some(9000)/10/0 tiedbranch=Some(9000)/288/0 pen3+tt=Some(9000)/13/0 widen0-1-2-inf+tt=Some(9000)/10/0
+ROW smith | hasHammer, ingot(?a), nails(?c) | best=Some(9000) | today=Some(9000)/17/0 proposal19=Some(9000)/17/0 tiedbranch=Some(9000)/7659/0 pen3+tt=Some(9000)/23/0 widen0-1-2-inf+tt=Some(9000)/17/0
+ROW smith | hasHammer, ingot(?a), wood | best=Some(7000) | today=Some(7000)/9/0 proposal19=Some(7000)/9/0 tiedbranch=Some(7000)/143/0 pen3+tt=Some(7000)/9/0 widen0-1-2-inf+tt=Some(7000)/9/0
+ROW smith | hasHammer, nails(?c) | best=Some(6000) | today=Some(6000)/10/0 proposal19=Some(6000)/10/0 tiedbranch=Some(6000)/53/0 pen3+tt=Some(6000)/11/0 widen0-1-2-inf+tt=Some(6000)/10/0
+ROW smith | hasHammer, nails(?c), handle | best=Some(11000) | today=Some(11000)/13/0 proposal19=Some(11000)/13/0 tiedbranch=Some(11000)/731/0 pen3+tt=Some(11000)/33/0 widen0-1-2-inf+tt=Some(11000)/13/0
+ROW smith | hasHammer, nails(?c), wood | best=Some(9000) | today=Some(9000)/11/0 proposal19=Some(9000)/11/0 tiedbranch=Some(9000)/259/0 pen3+tt=Some(9000)/15/0 widen0-1-2-inf+tt=Some(9000)/11/0
+ROW smith | hasHammer, wood | best=Some(4000) | today=Some(4000)/4/0 proposal19=Some(4000)/4/0 tiedbranch=Some(4000)/6/0 pen3+tt=Some(4000)/4/0 widen0-1-2-inf+tt=Some(4000)/4/0
+ROW smith | hasHammer, wood, handle | best=Some(9000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(9000)/15/0 pen3+tt=Some(9000)/10/0 widen0-1-2-inf+tt=Some(9000)/8/0
+ROW smith | ingot(?a) | best=Some(3000) | today=Some(3000)/5/0 proposal19=Some(3000)/5/0 tiedbranch=Some(3000)/7/0 pen3+tt=Some(3000)/5/0 widen0-1-2-inf+tt=Some(3000)/5/0
+ROW smith | ingot(?a), blade(?b) | best=Some(11000) | today=Some(11000)/16/0 proposal19=Some(11000)/16/0 tiedbranch=Some(11000)/6112/0 pen3+tt=Some(11000)/18/0 widen0-1-2-inf+tt=Some(11000)/16/0
+ROW smith | ingot(?a), blade(?b), handle | best=Some(16000) | today=Some(16000)/18/0 proposal19=Some(16000)/18/0 tiedbranch=None/20000/2 pen3+tt=Some(16000)/48/0 widen0-1-2-inf+tt=Some(16000)/18/0
+ROW smith | ingot(?a), blade(?b), nails(?c) | best=None | today=None/12/1 proposal19=None/12/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | ingot(?a), blade(?b), wood | best=Some(14000) | today=Some(14000)/17/0 proposal19=Some(14000)/17/0 tiedbranch=None/20000/2 pen3+tt=Some(14000)/29/0 widen0-1-2-inf+tt=Some(14000)/17/0
+ROW smith | ingot(?a), handle | best=Some(8000) | today=Some(8000)/7/0 proposal19=Some(8000)/7/0 tiedbranch=Some(8000)/22/0 pen3+tt=Some(8000)/8/0 widen0-1-2-inf+tt=Some(8000)/7/0
+ROW smith | ingot(?a), nails(?c) | best=Some(9000) | today=Some(9000)/16/0 proposal19=Some(9000)/16/0 tiedbranch=Some(9000)/6112/0 pen3+tt=Some(9000)/18/0 widen0-1-2-inf+tt=Some(9000)/16/0
+ROW smith | ingot(?a), nails(?c), handle | best=Some(14000) | today=Some(14000)/18/0 proposal19=Some(14000)/18/0 tiedbranch=None/20000/2 pen3+tt=Some(14000)/47/0 widen0-1-2-inf+tt=Some(14000)/18/0
+ROW smith | ingot(?a), nails(?c), wood | best=Some(12000) | today=Some(12000)/17/0 proposal19=Some(12000)/17/0 tiedbranch=None/20000/2 pen3+tt=Some(12000)/27/0 widen0-1-2-inf+tt=Some(12000)/17/0
+ROW smith | ingot(?a), wood | best=Some(6000) | today=Some(6000)/6/0 proposal19=Some(6000)/6/0 tiedbranch=Some(6000)/14/0 pen3+tt=Some(6000)/6/0 widen0-1-2-inf+tt=Some(6000)/6/0
+ROW smith | ingot(?a), wood, handle | best=Some(11000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(11000)/31/0 pen3+tt=Some(11000)/11/0 widen0-1-2-inf+tt=Some(11000)/10/0
+ROW smith | nails(?c) | best=Some(6000) | today=Some(6000)/9/0 proposal19=Some(6000)/9/0 tiedbranch=Some(6000)/49/0 pen3+tt=Some(6000)/9/0 widen0-1-2-inf+tt=Some(6000)/9/0
+ROW smith | nails(?c), handle | best=Some(11000) | today=Some(11000)/11/0 proposal19=Some(11000)/11/0 tiedbranch=Some(11000)/480/0 pen3+tt=Some(11000)/16/0 widen0-1-2-inf+tt=Some(11000)/11/0
+ROW smith | nails(?c), wood | best=Some(9000) | today=Some(9000)/10/0 proposal19=Some(9000)/10/0 tiedbranch=Some(9000)/192/0 pen3+tt=Some(9000)/11/0 widen0-1-2-inf+tt=Some(9000)/10/0
+ROW smith | nails(?c), wood, handle | best=Some(14000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(14000)/965/0 pen3+tt=Some(14000)/28/0 widen0-1-2-inf+tt=Some(14000)/14/0
+ROW smith | sword | best=Some(15000) | today=Some(15000)/12/0 proposal19=Some(15000)/12/0 tiedbranch=Some(15000)/481/0 pen3+tt=Some(15000)/19/0 widen0-1-2-inf+tt=Some(15000)/12/0
+ROW smith | sword, blade(?b) | best=Some(22000) | today=Some(22000)/22/0 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(22000)/156/0 widen0-1-2-inf+tt=Some(22000)/22/0
+ROW smith | sword, blade(?b), handle | best=Some(27000) | today=None/1/1 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(27000)/1145/0 widen0-1-2-inf+tt=Some(27000)/65/0
+ROW smith | sword, blade(?b), nails(?c) | best=None | today=None/20/1 proposal19=None/10/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, blade(?b), wood | best=Some(25000) | today=None/2/1 proposal19=None/6/1 tiedbranch=None/20000/2 pen3+tt=Some(25000)/705/0 widen0-1-2-inf+tt=Some(25000)/54/0
+ROW smith | sword, crate | best=Some(25000) | today=None/6/1 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(25000)/2503/0 widen0-1-2-inf+tt=Some(25000)/498/0
+ROW smith | sword, crate, blade(?b) | best=None | today=None/7/1 proposal19=None/10/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, crate, hammerOnRack | best=Some(26000) | today=None/3/1 proposal19=None/3/1 tiedbranch=None/2532/1 pen3+tt=Some(26000)/13092/0 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, crate, handle | best=Some(30000) | today=None/1/1 proposal19=None/2/1 tiedbranch=None/20000/2 pen3+tt=Some(30000)/5126/0 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, crate, hasHammer | best=Some(25000) | today=None/7/1 proposal19=None/8/1 tiedbranch=None/20000/2 pen3+tt=Some(25000)/5592/0 widen0-1-2-inf+tt=Some(25000)/734/0
+ROW smith | sword, crate, ingot(?a) | best=None | today=None/7/1 proposal19=None/8/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, crate, nails(?c) | best=None | today=None/9/1 proposal19=None/10/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, crate, wood | best=Some(28000) | today=None/1/1 proposal19=None/1/1 tiedbranch=None/20000/2 pen3+tt=Some(28000)/3094/0 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, hammerOnRack | best=Some(16000) | today=None/4/1 proposal19=None/4/1 tiedbranch=None/20/1 pen3+tt=Some(16000)/66/0 widen0-1-2-inf+tt=Some(16000)/29/0
+ROW smith | sword, hammerOnRack, blade(?b) | best=Some(23000) | today=None/5/1 proposal19=None/2/1 tiedbranch=None/383/1 pen3+tt=Some(23000)/575/0 widen0-1-2-inf+tt=Some(23000)/60/0
+ROW smith | sword, hammerOnRack, handle | best=Some(21000) | today=None/1/1 proposal19=None/4/1 tiedbranch=None/56/1 pen3+tt=Some(21000)/258/0 widen0-1-2-inf+tt=Some(21000)/5802/0
+ROW smith | sword, hammerOnRack, hasHammer | best=None | today=None/1/1 proposal19=None/1/1 tiedbranch=None/20/1 pen3+tt=None/20/1 widen0-1-2-inf+tt=None/31/1
+ROW smith | sword, hammerOnRack, ingot(?a) | best=Some(19000) | today=None/5/1 proposal19=None/5/1 tiedbranch=None/111/1 pen3+tt=Some(19000)/237/0 widen0-1-2-inf+tt=Some(19000)/50/0
+ROW smith | sword, hammerOnRack, nails(?c) | best=Some(21000) | today=None/2/1 proposal19=None/2/1 tiedbranch=None/383/1 pen3+tt=Some(21000)/861/0 widen0-1-2-inf+tt=Some(21000)/177/0
+ROW smith | sword, hammerOnRack, wood | best=Some(19000) | today=None/2/1 proposal19=None/3/1 tiedbranch=None/55/1 pen3+tt=Some(19000)/254/0 widen0-1-2-inf+tt=Some(19000)/103/0
+ROW smith | sword, handle | best=Some(20000) | today=None/1/1 proposal19=None/4/1 tiedbranch=Some(20000)/1447/0 pen3+tt=Some(20000)/50/0 widen0-1-2-inf+tt=Some(20000)/30/0
+ROW smith | sword, hasHammer | best=Some(15000) | today=None/5/1 proposal19=None/5/1 tiedbranch=Some(15000)/746/0 pen3+tt=Some(15000)/64/0 widen0-1-2-inf+tt=Some(15000)/37/0
+ROW smith | sword, hasHammer, blade(?b) | best=Some(22000) | today=None/8/1 proposal19=None/8/1 tiedbranch=None/20000/2 pen3+tt=Some(22000)/621/0 widen0-1-2-inf+tt=Some(22000)/106/0
+ROW smith | sword, hasHammer, handle | best=Some(20000) | today=None/1/1 proposal19=None/5/1 tiedbranch=Some(20000)/2416/0 pen3+tt=Some(20000)/243/0 widen0-1-2-inf+tt=Some(20000)/4621/0
+ROW smith | sword, hasHammer, ingot(?a) | best=Some(18000) | today=None/6/1 proposal19=None/6/1 tiedbranch=None/20000/2 pen3+tt=Some(18000)/244/0 widen0-1-2-inf+tt=Some(18000)/65/0
+ROW smith | sword, hasHammer, nails(?c) | best=Some(20000) | today=None/8/1 proposal19=None/8/1 tiedbranch=None/20000/2 pen3+tt=Some(20000)/562/0 widen0-1-2-inf+tt=Some(20000)/103/0
+ROW smith | sword, hasHammer, wood | best=Some(18000) | today=None/3/1 proposal19=None/4/1 tiedbranch=Some(18000)/2375/0 pen3+tt=Some(18000)/239/0 widen0-1-2-inf+tt=Some(18000)/128/0
+ROW smith | sword, ingot(?a) | best=Some(18000) | today=Some(18000)/19/0 proposal19=Some(18000)/19/0 tiedbranch=None/20000/2 pen3+tt=Some(18000)/43/0 widen0-1-2-inf+tt=Some(18000)/19/0
+ROW smith | sword, ingot(?a), blade(?b) | best=None | today=None/8/1 proposal19=None/8/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, ingot(?a), handle | best=Some(23000) | today=None/1/1 proposal19=None/5/1 tiedbranch=None/20000/2 pen3+tt=Some(23000)/172/0 widen0-1-2-inf+tt=Some(23000)/68/0
+ROW smith | sword, ingot(?a), nails(?c) | best=None | today=None/8/1 proposal19=None/8/1 tiedbranch=None/20000/2 pen3+tt=None/20000/2 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, ingot(?a), wood | best=Some(21000) | today=None/3/1 proposal19=None/4/1 tiedbranch=None/20000/2 pen3+tt=Some(21000)/151/0 widen0-1-2-inf+tt=Some(21000)/61/0
+ROW smith | sword, nails(?c) | best=Some(20000) | today=None/7/1 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(20000)/358/0 widen0-1-2-inf+tt=Some(20000)/87/0
+ROW smith | sword, nails(?c), handle | best=Some(25000) | today=None/1/1 proposal19=None/7/1 tiedbranch=None/20000/2 pen3+tt=Some(25000)/3169/0 widen0-1-2-inf+tt=None/20000/2
+ROW smith | sword, nails(?c), wood | best=Some(23000) | today=None/5/1 proposal19=None/6/1 tiedbranch=None/20000/2 pen3+tt=Some(23000)/2098/0 widen0-1-2-inf+tt=Some(23000)/463/0
+ROW smith | sword, wood | best=Some(18000) | today=None/2/1 proposal19=None/3/1 tiedbranch=Some(18000)/1446/0 pen3+tt=Some(18000)/49/0 widen0-1-2-inf+tt=Some(18000)/27/0
+ROW smith | sword, wood, handle | best=Some(23000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(23000)/1448/0 pen3+tt=Some(23000)/51/0 widen0-1-2-inf+tt=Some(23000)/1005/0
+ROW smith | wood | best=Some(3000) | today=Some(3000)/2/0 proposal19=Some(3000)/2/0 tiedbranch=Some(3000)/2/0 pen3+tt=Some(3000)/2/0 widen0-1-2-inf+tt=Some(3000)/2/0
+ROW smith | wood, handle | best=Some(8000) | today=None/1/1 proposal19=None/1/1 tiedbranch=Some(8000)/4/0 pen3+tt=Some(8000)/4/0 widen0-1-2-inf+tt=Some(8000)/5/0
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 103.93s
+

@@ -1,0 +1,57 @@
+
+running 10 tests
+test a_nogood_survives_discharge_of_its_needed_fact ... ok
+test b_delete_before_the_readding_step_is_allowed_and_valid ... ok
+test b_nogood_survives_discharge_of_a_protected_fact ... ok
+test cost_function_is_reported_under_final_bindings ... ok
+test d_deduplicated_nogood_still_rejects ... ok
+test e_duplicate_add_effects_are_sound ... ok
+test f_protected_and_identical_conditions_are_guarded ... ok
+test misc_bait_is_sound ... ok
+test show_closest_goal_set_is_unwalked ... branch=false: FAIL SearchExhausted None nodes 3 ; outcome detail Fail { kind: "SearchExhausted", ungrounded: None, closest: ["q(?x)", "t(?x)", "w()"], closest_len: 0, pruned: false }
+branch=true: FAIL SearchExhausted None nodes 10 ; outcome detail Fail { kind: "SearchExhausted", ungrounded: None, closest: ["q(?x)", "t(?x)"], closest_len: 1, pruned: false }
+ok
+test show_directed ... a/discharged           branch=false PLAN cost 3 nodes 5: O(), S(b), F()  oracle=Ok(())
+a/discharged           branch=true  PLAN cost 3 nodes 7: O(), S(b), F()  oracle=Ok(())
+a/selected             branch=false PLAN cost 3 nodes 5: O(), S(b), F()  oracle=Ok(())
+a/selected             branch=true  PLAN cost 3 nodes 7: O(), S(b), F()  oracle=Ok(())
+b/protected            branch=false PLAN cost 3 nodes 9: O(), S(b), F()  oracle=Ok(())
+b/protected            branch=true  PLAN cost 3 nodes 9: O(), S(b), F()  oracle=Ok(())
+b/protected-binding    branch=false PLAN cost 3 nodes 11: O(a), S(b), F()  oracle=Ok(())
+b/protected-binding    branch=true  PLAN cost 3 nodes 11: O(a), S(b), F()  oracle=Ok(())
+b/delete-before-readd  branch=false PLAN cost 3 nodes 8: K(), O(), F()  oracle=Ok(())
+b/delete-before-readd  branch=true  PLAN cost 3 nodes 10: K(), O(), F()  oracle=Ok(())
+d/dedup                branch=false PLAN cost 4 nodes 7: J(b), S2(b), S1(b), F()  oracle=Ok(())
+d/dedup                branch=true  PLAN cost 4 nodes 23: J(b), S2(b), S1(b), F()  oracle=Ok(())
+e                      branch=false PLAN cost 1 nodes 5: A(a)  oracle=Ok(())
+e                      branch=true  PLAN cost 1 nodes 5: A(a)  oracle=Ok(())
+e                      branch=false PLAN cost 2 nodes 10: B(), A(a,b)  oracle=Ok(())
+e                      branch=true  PLAN cost 2 nodes 12: B(), A(a,b)  oracle=Ok(())
+e                      branch=false PLAN cost 1 nodes 5: A(b,a)  oracle=Ok(())
+e                      branch=true  PLAN cost 1 nodes 7: A(b,a)  oracle=Ok(())
+f                      branch=false PLAN cost 5 nodes 7: K2(b), Use2(), Use1()  oracle=Ok(())
+f                      branch=true  PLAN cost 4 nodes 42: K(), Mk(), Use1(), Use2()  oracle=Ok(())
+f                      branch=false PLAN cost 1 nodes 5: G(b)  oracle=Ok(())
+f                      branch=true  PLAN cost 1 nodes 12: G(b)  oracle=Ok(())
+f                      branch=false PLAN cost 1 nodes 5: G()  oracle=Ok(())
+f                      branch=true  PLAN cost 1 nodes 12: G()  oracle=Ok(())
+f                      branch=false FAIL SearchExhausted None nodes 2  oracle=Ok(())
+f                      branch=true  FAIL SearchExhausted None nodes 2  oracle=Ok(())
+misc                   branch=false PLAN cost 1 nodes 7: Mv(a,b)  oracle=Ok(())
+misc                   branch=true  PLAN cost 1 nodes 14: Mv(a,b)  oracle=Ok(())
+misc                   branch=false FAIL IterationLimitReached None nodes 3000  oracle=Ok(())
+misc                   branch=true  FAIL IterationLimitReached None nodes 3000  oracle=Ok(())
+misc                   branch=false PLAN cost 1 nodes 5: Swap(a,b)  oracle=Ok(())
+misc                   branch=true  PLAN cost 1 nodes 9: Swap(a,b)  oracle=Ok(())
+misc                   branch=false PLAN cost 0 nodes 0:   oracle=Ok(())
+misc                   branch=true  PLAN cost 0 nodes 0:   oracle=Ok(())
+misc                   branch=false FAIL SearchExhausted None nodes 2  oracle=Ok(())
+misc                   branch=true  FAIL SearchExhausted None nodes 3  oracle=Ok(())
+misc                   branch=false PLAN cost 1 nodes 6: Rf(a,a)  oracle=Ok(())
+misc                   branch=true  PLAN cost 1 nodes 11: Rf(a,a)  oracle=Ok(())
+misc                   branch=false PLAN cost 1 nodes 5: Rf(b,b)  oracle=Ok(())
+misc                   branch=true  PLAN cost 1 nodes 12: Rf(b,b)  oracle=Ok(())
+ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
