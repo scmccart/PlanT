@@ -3,6 +3,12 @@
 Every release of this package, newest first. The release tool writes this file; it is not edited
 by hand.
 
+## 0.4.0 - 2026-12-25
+
+### Features
+
+- add a search observer to the planner ([#37](https://github.com/scmccart/PlanT/pull/37))
+
 ## 0.3.0 - 2026-12-22
 
 ### Breaking Changes
