@@ -106,7 +106,19 @@ cp -r "$H/core/rust/." ~/scratch/plant-audit-core/rust/
 
 Use `git archive`, not `cp -r rust`: a copy drags the `target/` build directory along. All three
 patches were checked this way: each applies to `09ee858` and reproduces the scratch sources byte for
-byte. The harness tests themselves were not rebuilt from this folder.
+byte.
+
+On 2026-12-25 all three harnesses, and the unpatched copy that takes `rust-pristine/`, were rebuilt
+from this folder with those steps. Every test file compiled, and one check per harness was rerun
+under a 4 GB cap:
+
+| Harness | Check rerun | Against | Result |
+|---|---|---|---|
+| core | `pins` in `worlds.rs` | `results/pins.txt` | All 13 rows agree on the six recorded columns, except two cells of `fetch-and-return`. Both end at the wall-clock limit in each run, so only their node counts differ (12,595 against 12,485, and 11,713 against 11,437). |
+| soundness | `audit_directed`, and `audit_unify` with 200,000 cases | `harness/soundness/logs/p2-directed-release.log` | The same 8 tests pass and 2 are ignored; `audit_unify` passes. |
+| determinism | `corpus_under_bucket_orders` in `corpus_determ.rs` | `harness/determinism/runs/E6_corpus_orders.txt` | All 48 scenarios agree on status, cost, nodes expanded, and whether the result is stable or varies. For three scenarios that vary, the number of distinct plans seen differs between the runs. |
+
+The long sweeps behind the report's solve-rate and soundness totals were not rerun.
 
 Things to know before running anything:
 
