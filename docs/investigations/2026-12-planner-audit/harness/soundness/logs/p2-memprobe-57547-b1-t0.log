@@ -1,0 +1,18 @@
+
+running 1 test
+seed 57547 branch=true maxIterations=1500
+init p0(b,a) p0(c,b) p1(a) p1(c)
+op S0(?z) ccost=1 pre[p1(?z) p1(?y) p1(?y)] add[p0(?z,?z) p1(?y)] del[p1(?z)]
+op S1(?y) cost=3 pre[] add[p0(c,?y)] del[p0(?y,?y)]
+op S2(?x) cost=2.5 pre[] add[p0(b,?x)] del[p0(?x,?x)]
+op S3(?x,?y) cost=1 pre[p0(c,?x) p0(?x,a) p1(?y)] add[p1(a) p0(b,c)] del[p1(?y) p0(?x,?x)]
+op S4(?x) cost=3 pre[p0(?x,a)] add[p1(?x) p1(?x)] del[]
+goal p0(a,a) p0(?x,c) p0(c,?x)
+maxlen 10
+
+=> FAIL IterationLimitReached None nodes 1500 in 301.485083ms (PlannerOptions::timeout = 0 ms, 0 = none); peak RSS 92 MiB (was 3 MiB before the call); oracle Ok(())
+test memory_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.31s
+
+exit=0

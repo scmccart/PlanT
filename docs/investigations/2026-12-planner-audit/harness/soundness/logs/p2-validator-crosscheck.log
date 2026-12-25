@@ -1,0 +1,18 @@
+
+running 1 test
+==== soundness sweep seeds 200000..210000 maxIterations 1000 debug_assertions=false
+worlds 10000 (rejected by SchemaSet::create: 0), planner runs 20000
+plans 14281 (empty/already-satisfied 208), nodes expanded total 2578589
+plan length histogram {0: 208, 1: 6280, 2: 4174, 3: 1873, 4: 947, 5: 427, 6: 227, 7: 83, 8: 48, 9: 12, 10: 2}
+failures {"IterationLimitReached": 1900, "SearchExhausted": 2774, "UngroundPlanStep": 1045}
+returned-plan coverage: repeat-schema 3380 | hidden-var step 7198 | delete with precondition-only var 4751 | delete+re-add step 6357 | repeated-var schema 9248 | var goal 7623 | shared-var goal 2995 | duplicate goal cond 2202 | len>=6 372
+UNSOUND 0  PANICS 0  (seeds skipped via AUDIT_SKIP: 0; peak process RSS 1590 MiB)
+Plan::validate/simulate vs audit oracle disagreements on returned plans: 0
+HEAVY seed 206840 branch true process-rss 358 MiB after run (1000 nodes)
+HEAVY seed 206842 branch false process-rss 358 MiB after run (4 nodes)
+HEAVY seed 206842 branch true process-rss 358 MiB after run (1000 nodes)
+test soundness_sweep ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 28.76s
+
+exit=0

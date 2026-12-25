@@ -1,0 +1,17 @@
+// Plans today (MakeB, Finish, MakeA). Stops planning under the look-ahead proposal.
+operator MakeB cost 2
+    adds b.
+
+operator MakeA cost 1
+    adds a
+    drops b.
+
+operator Recycle cost 1
+    needs a
+    adds b.
+
+operator Finish cost 1
+    needs b
+    adds done.
+
+?- done, a.

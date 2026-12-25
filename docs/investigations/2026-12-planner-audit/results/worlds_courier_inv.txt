@@ -1,0 +1,192 @@
+
+running 1 test
+world courier: reachable states 96
+test worlds has been running for over 60 seconds
+   forward search: solved 80 proved-impossible 92 limit 0 states_expanded 12429 us 142312
+== courier: goals=172 solvable=80 impossible=92
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                     8      0     0       8        0       158->158        1.0     0    72     0       298083       24         0   196741
+pen3+tt                  20     12     0      20        0       158->150        1.0     0    60     0       194813       24         0   185458
+widenB                   20     12     0      20        0       158->158        1.0     0    60     0       425036       24         0   240213
+   forward search: solved 80 proved-impossible 92 limit 0 states_expanded 12429 us 142312
+== ALL WORLDS: goals=172 solvable=80 impossible=92
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                     8      0     0       8        0       158->158        1.0     0    72     0       298083       24         0   196741
+pen3+tt                  20     12     0      20        0       158->150        1.0     0    60     0       194813       24         0   185458
+widenB                   20     12     0      20        0       158->158        1.0     0    60     0       425036       24         0   240213
+ROW courier | at(robot, depot), at(robot, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), holding(parcel) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), in(badge, depot) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), in(parcel, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), at(robot, office), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), holding(badge) | best=Some(9000) | today=None/5299/2 pen3+tt=None/4387/2 widenB=None/19707/2
+ROW courier | at(robot, depot), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), holding(parcel) | best=Some(1000) | today=Some(1000)/6/0 pen3+tt=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW courier | at(robot, depot), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), in(badge, depot) | best=Some(10000) | today=None/9197/2 pen3+tt=None/5254/2 widenB=None/19593/2
+ROW courier | at(robot, depot), in(badge, depot), handEmpty | best=Some(10000) | today=None/16541/2 pen3+tt=None/8563/2 widenB=None/17070/2
+ROW courier | at(robot, depot), in(badge, depot), holding(badge) | best=None | today=None/13665/2 pen3+tt=None/6382/2 widenB=None/14713/2
+ROW courier | at(robot, depot), in(badge, depot), holding(parcel) | best=Some(11000) | today=None/9050/2 pen3+tt=None/6186/2 widenB=None/20000/2
+ROW courier | at(robot, depot), in(badge, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), in(badge, lab) | best=Some(14000) | today=None/793/2 pen3+tt=None/8455/2 widenB=None/793/2
+ROW courier | at(robot, depot), in(badge, lab), handEmpty | best=Some(14000) | today=None/14343/2 pen3+tt=None/6325/2 widenB=None/17913/2
+ROW courier | at(robot, depot), in(badge, lab), holding(badge) | best=None | today=None/4551/2 pen3+tt=None/6124/2 widenB=None/17140/2
+ROW courier | at(robot, depot), in(badge, lab), holding(parcel) | best=Some(15000) | today=None/10206/2 pen3+tt=None/6213/2 widenB=None/19421/2
+ROW courier | at(robot, depot), in(parcel, lab) | best=Some(10000) | today=None/865/2 pen3+tt=Some(10000)/3781/0 widenB=None/861/2
+ROW courier | at(robot, depot), in(parcel, lab), handEmpty | best=Some(10000) | today=None/18033/2 pen3+tt=None/7375/2 widenB=None/20000/2
+ROW courier | at(robot, depot), in(parcel, lab), holding(badge) | best=Some(15000) | today=None/11285/2 pen3+tt=None/4713/2 widenB=None/17731/2
+ROW courier | at(robot, depot), in(parcel, lab), holding(parcel) | best=None | today=None/6298/2 pen3+tt=None/6563/2 widenB=None/17331/2
+ROW courier | at(robot, depot), in(parcel, lab), in(badge, depot) | best=Some(16000) | today=None/13221/2 pen3+tt=None/4996/2 widenB=None/20000/2
+ROW courier | at(robot, depot), in(parcel, lab), in(badge, lab) | best=Some(20000) | today=None/897/2 pen3+tt=None/10834/2 widenB=None/869/2
+ROW courier | at(robot, depot), in(parcel, lab), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, depot), in(parcel, office) | best=Some(10000) | today=None/827/2 pen3+tt=Some(10000)/3860/0 widenB=None/829/2
+ROW courier | at(robot, depot), in(parcel, office), handEmpty | best=Some(10000) | today=None/19081/2 pen3+tt=None/7316/2 widenB=None/19681/2
+ROW courier | at(robot, depot), in(parcel, office), holding(badge) | best=Some(11000) | today=None/10557/2 pen3+tt=None/4692/2 widenB=None/17804/2
+ROW courier | at(robot, depot), in(parcel, office), holding(parcel) | best=None | today=None/5859/2 pen3+tt=None/6796/2 widenB=None/17320/2
+ROW courier | at(robot, depot), in(parcel, office), in(badge, depot) | best=Some(12000) | today=None/9828/2 pen3+tt=None/4996/2 widenB=None/19783/2
+ROW courier | at(robot, depot), in(parcel, office), in(badge, lab) | best=Some(16000) | today=None/879/2 pen3+tt=None/12774/2 widenB=None/917/2
+ROW courier | at(robot, lab) | best=Some(4000) | today=Some(4000)/7/0 pen3+tt=Some(4000)/7/0 widenB=Some(4000)/7/0
+ROW courier | at(robot, lab), at(robot, depot) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), at(robot, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), holding(parcel) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), in(badge, depot) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), in(parcel, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, depot), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), holding(parcel) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), in(badge, depot) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), in(parcel, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), at(robot, office), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), handEmpty | best=Some(4000) | today=Some(4000)/12/0 pen3+tt=Some(4000)/12/0 widenB=Some(4000)/12/0
+ROW courier | at(robot, lab), holding(badge) | best=Some(9000) | today=None/14854/2 pen3+tt=None/8528/2 widenB=Some(9000)/8910/0
+ROW courier | at(robot, lab), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), holding(parcel) | best=Some(5000) | today=None/20000/2 pen3+tt=Some(5000)/867/0 widenB=Some(5000)/5061/0
+ROW courier | at(robot, lab), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), in(badge, depot) | best=Some(14000) | today=None/11700/2 pen3+tt=None/5603/2 widenB=None/16829/2
+ROW courier | at(robot, lab), in(badge, depot), handEmpty | best=Some(14000) | today=None/9271/2 pen3+tt=None/5040/2 widenB=None/18066/2
+ROW courier | at(robot, lab), in(badge, depot), holding(badge) | best=None | today=None/13705/2 pen3+tt=None/4123/2 widenB=None/14510/2
+ROW courier | at(robot, lab), in(badge, depot), holding(parcel) | best=Some(15000) | today=None/11433/2 pen3+tt=None/4903/2 widenB=None/15762/2
+ROW courier | at(robot, lab), in(badge, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), in(badge, lab) | best=Some(10000) | today=None/840/2 pen3+tt=None/9548/2 widenB=None/794/2
+ROW courier | at(robot, lab), in(badge, lab), handEmpty | best=Some(10000) | today=None/19231/2 pen3+tt=None/12175/2 widenB=None/20000/2
+ROW courier | at(robot, lab), in(badge, lab), holding(badge) | best=None | today=None/14608/2 pen3+tt=None/7398/2 widenB=None/17204/2
+ROW courier | at(robot, lab), in(badge, lab), holding(parcel) | best=Some(17000) | today=None/16158/2 pen3+tt=None/7485/2 widenB=None/19503/2
+ROW courier | at(robot, lab), in(parcel, lab) | best=Some(6000) | today=None/966/2 pen3+tt=Some(6000)/1228/0 widenB=None/918/2
+ROW courier | at(robot, lab), in(parcel, lab), handEmpty | best=Some(6000) | today=None/16252/2 pen3+tt=Some(6000)/1778/0 widenB=Some(6000)/5198/0
+ROW courier | at(robot, lab), in(parcel, lab), holding(badge) | best=Some(15000) | today=None/13806/2 pen3+tt=None/8172/2 widenB=None/16626/2
+ROW courier | at(robot, lab), in(parcel, lab), holding(parcel) | best=None | today=None/13172/2 pen3+tt=None/7629/2 widenB=None/15405/2
+ROW courier | at(robot, lab), in(parcel, lab), in(badge, depot) | best=Some(16000) | today=None/9464/2 pen3+tt=None/5983/2 widenB=None/18007/2
+ROW courier | at(robot, lab), in(parcel, lab), in(badge, lab) | best=Some(16000) | today=None/876/2 pen3+tt=None/11005/2 widenB=None/815/2
+ROW courier | at(robot, lab), in(parcel, lab), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, lab), in(parcel, office) | best=Some(10000) | today=None/818/2 pen3+tt=Some(10000)/3859/0 widenB=None/832/2
+ROW courier | at(robot, lab), in(parcel, office), handEmpty | best=Some(10000) | today=None/13123/2 pen3+tt=None/9358/2 widenB=None/18605/2
+ROW courier | at(robot, lab), in(parcel, office), holding(badge) | best=Some(11000) | today=None/14278/2 pen3+tt=None/8063/2 widenB=None/17977/2
+ROW courier | at(robot, lab), in(parcel, office), holding(parcel) | best=None | today=None/14285/2 pen3+tt=None/8922/2 widenB=None/16519/2
+ROW courier | at(robot, lab), in(parcel, office), in(badge, depot) | best=Some(16000) | today=None/11483/2 pen3+tt=None/5605/2 widenB=None/15958/2
+ROW courier | at(robot, lab), in(parcel, office), in(badge, lab) | best=Some(12000) | today=None/894/2 pen3+tt=None/10429/2 widenB=None/841/2
+ROW courier | at(robot, office) | best=Some(4000) | today=Some(4000)/7/0 pen3+tt=Some(4000)/7/0 widenB=Some(4000)/7/0
+ROW courier | at(robot, office), handEmpty | best=Some(4000) | today=Some(4000)/15/0 pen3+tt=Some(4000)/15/0 widenB=Some(4000)/15/0
+ROW courier | at(robot, office), holding(badge) | best=Some(5000) | today=Some(5000)/19/0 pen3+tt=Some(5000)/19/0 widenB=Some(5000)/19/0
+ROW courier | at(robot, office), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, office), holding(parcel) | best=Some(5000) | today=None/20000/2 pen3+tt=Some(5000)/884/0 widenB=Some(5000)/5063/0
+ROW courier | at(robot, office), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, office), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, office), in(badge, depot) | best=Some(14000) | today=None/12227/2 pen3+tt=None/7445/2 widenB=None/17920/2
+ROW courier | at(robot, office), in(badge, depot), handEmpty | best=Some(14000) | today=None/14395/2 pen3+tt=None/9923/2 widenB=None/20000/2
+ROW courier | at(robot, office), in(badge, depot), holding(badge) | best=None | today=None/17688/2 pen3+tt=None/8872/2 widenB=None/18296/2
+ROW courier | at(robot, office), in(badge, depot), holding(parcel) | best=Some(15000) | today=None/15862/2 pen3+tt=None/7335/2 widenB=None/17863/2
+ROW courier | at(robot, office), in(badge, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, office), in(badge, lab) | best=Some(14000) | today=None/934/2 pen3+tt=None/13116/2 widenB=None/934/2
+ROW courier | at(robot, office), in(badge, lab), handEmpty | best=Some(14000) | today=None/20000/2 pen3+tt=None/11899/2 widenB=None/20000/2
+ROW courier | at(robot, office), in(badge, lab), holding(badge) | best=None | today=None/16332/2 pen3+tt=None/10569/2 widenB=None/18598/2
+ROW courier | at(robot, office), in(badge, lab), holding(parcel) | best=Some(17000) | today=None/20000/2 pen3+tt=None/11625/2 widenB=None/20000/2
+ROW courier | at(robot, office), in(parcel, lab) | best=Some(10000) | today=None/852/2 pen3+tt=Some(10000)/3780/0 widenB=None/810/2
+ROW courier | at(robot, office), in(parcel, lab), handEmpty | best=Some(10000) | today=None/15523/2 pen3+tt=None/10800/2 widenB=None/20000/2
+ROW courier | at(robot, office), in(parcel, lab), holding(badge) | best=Some(11000) | today=None/14523/2 pen3+tt=None/8681/2 widenB=None/19718/2
+ROW courier | at(robot, office), in(parcel, lab), holding(parcel) | best=None | today=None/15041/2 pen3+tt=None/9820/2 widenB=None/16942/2
+ROW courier | at(robot, office), in(parcel, lab), in(badge, depot) | best=Some(20000) | today=None/7553/2 pen3+tt=None/5376/2 widenB=None/18601/2
+ROW courier | at(robot, office), in(parcel, lab), in(badge, lab) | best=Some(20000) | today=None/860/2 pen3+tt=None/12338/2 widenB=None/813/2
+ROW courier | at(robot, office), in(parcel, lab), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | at(robot, office), in(parcel, office) | best=Some(6000) | today=None/874/2 pen3+tt=Some(6000)/1249/0 widenB=None/833/2
+ROW courier | at(robot, office), in(parcel, office), handEmpty | best=Some(6000) | today=None/20000/2 pen3+tt=Some(6000)/2155/0 widenB=Some(6000)/5211/0
+ROW courier | at(robot, office), in(parcel, office), holding(badge) | best=Some(7000) | today=None/13750/2 pen3+tt=None/7112/2 widenB=Some(7000)/10463/0
+ROW courier | at(robot, office), in(parcel, office), holding(parcel) | best=None | today=None/15912/2 pen3+tt=None/10338/2 widenB=None/17142/2
+ROW courier | at(robot, office), in(parcel, office), in(badge, depot) | best=Some(16000) | today=None/12664/2 pen3+tt=None/6773/2 widenB=None/20000/2
+ROW courier | at(robot, office), in(parcel, office), in(badge, lab) | best=Some(16000) | today=None/844/2 pen3+tt=None/10313/2 widenB=None/840/2
+ROW courier | holding(badge) | best=Some(5000) | today=Some(5000)/87/0 pen3+tt=Some(5000)/79/0 widenB=Some(5000)/87/0
+ROW courier | holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | holding(parcel) | best=Some(1000) | today=Some(1000)/5/0 pen3+tt=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW courier | holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | holding(parcel), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot) | best=Some(10000) | today=None/18346/2 pen3+tt=None/4495/2 widenB=None/19431/2
+ROW courier | in(badge, depot), handEmpty | best=Some(10000) | today=None/18043/2 pen3+tt=None/8169/2 widenB=None/20000/2
+ROW courier | in(badge, depot), holding(badge) | best=None | today=None/10692/2 pen3+tt=None/7592/2 widenB=None/19779/2
+ROW courier | in(badge, depot), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot), holding(parcel) | best=Some(11000) | today=None/20000/2 pen3+tt=None/4667/2 widenB=None/17166/2
+ROW courier | in(badge, depot), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot), in(badge, lab), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot), in(badge, lab), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, depot), in(badge, lab), holding(parcel) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, lab) | best=Some(10000) | today=None/20000/2 pen3+tt=None/12421/2 widenB=Some(10000)/8617/0
+ROW courier | in(badge, lab), handEmpty | best=Some(10000) | today=None/20000/2 pen3+tt=None/11076/2 widenB=None/20000/2
+ROW courier | in(badge, lab), holding(badge) | best=None | today=None/15053/2 pen3+tt=None/9867/2 widenB=None/19716/2
+ROW courier | in(badge, lab), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, lab), holding(parcel) | best=Some(15000) | today=None/20000/2 pen3+tt=None/8893/2 widenB=None/20000/2
+ROW courier | in(badge, lab), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(badge, lab), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab) | best=Some(6000) | today=None/20000/2 pen3+tt=Some(6000)/862/0 widenB=Some(6000)/5062/0
+ROW courier | in(parcel, lab), handEmpty | best=Some(6000) | today=None/20000/2 pen3+tt=None/10206/2 widenB=Some(6000)/5198/0
+ROW courier | in(parcel, lab), holding(badge) | best=Some(11000) | today=None/12367/2 pen3+tt=None/8422/2 widenB=None/19395/2
+ROW courier | in(parcel, lab), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), holding(parcel) | best=None | today=None/13658/2 pen3+tt=None/9449/2 widenB=None/18562/2
+ROW courier | in(parcel, lab), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(badge, depot) | best=Some(16000) | today=None/13033/2 pen3+tt=None/7169/2 widenB=None/20000/2
+ROW courier | in(parcel, lab), in(badge, depot), handEmpty | best=Some(16000) | today=None/10910/2 pen3+tt=None/4512/2 widenB=None/19470/2
+ROW courier | in(parcel, lab), in(badge, depot), holding(badge) | best=None | today=None/10695/2 pen3+tt=None/7218/2 widenB=None/19677/2
+ROW courier | in(parcel, lab), in(badge, depot), holding(parcel) | best=None | today=None/11674/2 pen3+tt=None/7978/2 widenB=None/15411/2
+ROW courier | in(parcel, lab), in(badge, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(badge, lab) | best=Some(16000) | today=None/14511/2 pen3+tt=None/7321/2 widenB=None/17215/2
+ROW courier | in(parcel, lab), in(badge, lab), handEmpty | best=Some(16000) | today=None/19174/2 pen3+tt=None/9012/2 widenB=None/20000/2
+ROW courier | in(parcel, lab), in(badge, lab), holding(badge) | best=None | today=None/8741/2 pen3+tt=None/7539/2 widenB=None/18429/2
+ROW courier | in(parcel, lab), in(badge, lab), holding(parcel) | best=None | today=None/13355/2 pen3+tt=None/8715/2 widenB=None/18486/2
+ROW courier | in(parcel, lab), in(parcel, office) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(parcel, office), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(parcel, office), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(parcel, office), holding(parcel) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(parcel, office), in(badge, depot) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, lab), in(parcel, office), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, office) | best=Some(6000) | today=None/20000/2 pen3+tt=Some(6000)/879/0 widenB=Some(6000)/5064/0
+ROW courier | in(parcel, office), handEmpty | best=Some(6000) | today=None/20000/2 pen3+tt=None/10440/2 widenB=Some(6000)/5208/0
+ROW courier | in(parcel, office), holding(badge) | best=Some(7000) | today=None/12441/2 pen3+tt=None/8507/2 widenB=Some(7000)/5763/0
+ROW courier | in(parcel, office), holding(badge), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, office), holding(parcel) | best=None | today=None/13754/2 pen3+tt=None/9507/2 widenB=None/18254/2
+ROW courier | in(parcel, office), holding(parcel), handEmpty | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, office), holding(parcel), holding(badge) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, office), in(badge, depot) | best=Some(12000) | today=None/13843/2 pen3+tt=None/7671/2 widenB=None/20000/2
+ROW courier | in(parcel, office), in(badge, depot), handEmpty | best=Some(12000) | today=None/11764/2 pen3+tt=None/7441/2 widenB=None/20000/2
+ROW courier | in(parcel, office), in(badge, depot), holding(badge) | best=None | today=None/10719/2 pen3+tt=None/7576/2 widenB=None/19752/2
+ROW courier | in(parcel, office), in(badge, depot), holding(parcel) | best=None | today=None/12330/2 pen3+tt=None/8462/2 widenB=None/17549/2
+ROW courier | in(parcel, office), in(badge, depot), in(badge, lab) | best=None | today=None/0/1 pen3+tt=None/0/1 widenB=None/0/1
+ROW courier | in(parcel, office), in(badge, lab) | best=Some(12000) | today=None/20000/2 pen3+tt=None/11442/2 widenB=None/20000/2
+ROW courier | in(parcel, office), in(badge, lab), handEmpty | best=Some(12000) | today=None/20000/2 pen3+tt=None/9280/2 widenB=None/20000/2
+ROW courier | in(parcel, office), in(badge, lab), holding(badge) | best=None | today=None/13710/2 pen3+tt=None/8689/2 widenB=None/19013/2
+ROW courier | in(parcel, office), in(badge, lab), holding(parcel) | best=None | today=None/12586/2 pen3+tt=None/8685/2 widenB=None/19288/2
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 323.95s
+

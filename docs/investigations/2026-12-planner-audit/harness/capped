@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Usage: capped <limit, e.g. 2G> <command...>  — runs the command in a cgroup with a hard memory cap and no swap.
+set -euo pipefail
+limit=$1; shift
+exec systemd-run --user --scope -q -p MemoryMax="$limit" -p MemorySwapMax=0 -- "$@"

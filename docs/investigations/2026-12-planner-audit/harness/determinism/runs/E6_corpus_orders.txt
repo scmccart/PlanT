@@ -1,0 +1,131 @@
+test corpus_under_bucket_orders ... SCN Bindings/cost-preference.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"1"} nodes={4} steps#=1 closest#=0
+SCN Bindings/existential-goal.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=2 | VARIES | status={"ok"} cost={"1"} nodes={4} steps#=2 closest#=0
+      steps: Process(partA)
+      steps: Process(partB)
+SCN Bindings/shared-variable-threading.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={5} steps#=1 closest#=0
+SCN Bindings/standardize-apart-collision.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={7} steps#=1 closest#=0
+SCN Bindings/two-phase-cost.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=2 | VARIES | status={"ok"} cost={"5"} nodes={3} steps#=2 closest#=0
+      steps: Chop(birch7)
+      steps: Chop(oak3)
+SCN Domains/blocks-world-stack.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={9} steps#=1 closest#=0
+SCN Domains/blocks-world-sussman.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"3"} nodes={17} steps#=1 closest#=0
+SCN Domains/fetch-and-return-selection-commitment.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=1 | stable | status={"SearchExhausted"} cost={} nodes={59} steps#=0 closest#=1
+SCN Domains/firewood-basic.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=2 | VARIES | status={"ok"} cost={"7"} nodes={6} steps#=2 closest#=0
+      steps: GetAxe; ChopLog(birch7); MakeFirewood(birch7)
+      steps: GetAxe; ChopLog(oak3); MakeFirewood(oak3)
+SCN Domains/firewood-choice.json | expect=plan[length totalCost maxTotalCost nodesExpanded] | max_resolve_fanout=2 | VARIES | status={"ok"} cost={"7"} nodes={6} steps#=2 closest#=0
+      steps: GetAxe; ChopLog(maple2); MakeFirewood(maple2)
+      steps: GetAxe; ChopLog(pine9); MakeFirewood(pine9)
+SCN Domains/kettle-boiling.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"4"} nodes={6} steps#=1 closest#=0
+SCN Domains/reuse-beyond-selection-branching.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"8"} nodes={62} steps#=1 closest#=0
+SCN Domains/reuse-beyond-selection-default.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=1 | stable | status={"SearchExhausted"} cost={} nodes={10} steps#=0 closest#=1
+SCN Domains/selection-loses-order-independent-plan-branching.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={10} steps#=1 closest#=0
+SCN Domains/selection-loses-order-independent-plan.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"3"} nodes={11} steps#=1 closest#=0
+SCN Domains/survival-agent.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=5 | VARIES | status={"ok"} cost={"10"} nodes={164} steps#=42 closest#=0
+      steps: EatBerry(berry1); FetchWater(water1); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water1); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water2); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water3); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water3); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water3); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water3); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry1); FetchWater(water4); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder3); BuildFire(tinder3); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water1); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water2); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water2); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water3); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water3); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water3); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water3); GatherWood(wood4); BuildLeanto(wood4); GatherTinder(tinder4); BuildFire(tinder4); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water3); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder4); BuildFire(tinder4); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water4); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder3); BuildFire(tinder3); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water4); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder3); BuildFire(tinder3); EstablishCamp
+      steps: EatBerry(berry2); FetchWater(water4); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water1); GatherWood(wood4); BuildLeanto(wood4); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water1); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water2); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water4); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water4); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder1); BuildFire(tinder1); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water4); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water5); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder3); BuildFire(tinder3); EstablishCamp
+      steps: EatBerry(berry3); FetchWater(water5); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water1); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water3); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder4); BuildFire(tinder4); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water3); GatherWood(wood2); BuildLeanto(wood2); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water3); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water3); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water4); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder3); BuildFire(tinder3); EstablishCamp
+      steps: EatBerry(berry4); FetchWater(water5); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water1); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water1); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water2); GatherWood(wood3); BuildLeanto(wood3); GatherTinder(tinder4); BuildFire(tinder4); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water2); GatherWood(wood4); BuildLeanto(wood4); GatherTinder(tinder4); BuildFire(tinder4); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water3); GatherWood(wood1); BuildLeanto(wood1); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water3); GatherWood(wood4); BuildLeanto(wood4); GatherTinder(tinder3); BuildFire(tinder3); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water4); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder2); BuildFire(tinder2); EstablishCamp
+      steps: EatBerry(berry5); FetchWater(water5); GatherWood(wood5); BuildLeanto(wood5); GatherTinder(tinder5); BuildFire(tinder5); EstablishCamp
+SCN Domains/woodcutter-reuse-ground-goal.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"6"} nodes={6} steps#=1 closest#=0
+SCN Domains/woodcutter-reuse-single-tree.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"7"} nodes={7} steps#=1 closest#=0
+SCN Domains/woodcutter-shared-precondition.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"10"} nodes={7} steps#=1 closest#=0
+SCN Domains/woodcutter-step-reuse-goal-order.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"7"} nodes={7} steps#=1 closest#=0
+SCN Domains/woodcutter-step-reuse.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"7"} nodes={7} steps#=1 closest#=0
+SCN Domains/woodcutter-three-condition-branching.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"7"} nodes={25} steps#=1 closest#=0
+SCN Domains/woodcutter-three-condition-default.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=19 | VARIES | status={"ok"} cost={"13"} nodes={15} steps#=16 closest#=0
+      steps: GetAxe; ChopLog(tree0); MakeFirewood(tree0); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree10); MakeFirewood(tree10); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree11); MakeFirewood(tree11); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree12); MakeFirewood(tree12); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree13); MakeFirewood(tree13); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree14); MakeFirewood(tree14); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree15); MakeFirewood(tree15); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree17); MakeFirewood(tree17); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree18); MakeFirewood(tree18); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree2); MakeFirewood(tree2); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree3); MakeFirewood(tree3); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree4); MakeFirewood(tree4); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree5); MakeFirewood(tree5); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree6); MakeFirewood(tree6); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree8); MakeFirewood(tree8); GetAxe; ChopLog(tree7)
+      steps: GetAxe; ChopLog(tree9); MakeFirewood(tree9); GetAxe; ChopLog(tree7)
+SCN Failures/already-satisfied.json | expect=alreadySatisfied | max_resolve_fanout=0 | stable | status={"ok"} cost={"0"} nodes={0} steps#=1 closest#=0
+SCN Failures/iteration-cap.json | expect=failure[IterationLimitReached nodesExpanded] | max_resolve_fanout=0 | stable | status={"IterationLimitReached"} cost={} nodes={1} steps#=0 closest#=1
+SCN Failures/length-cap-exhaustion.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=0 | stable | status={"SearchExhausted"} cost={} nodes={3} steps#=0 closest#=1
+SCN Failures/unground-plan-step.json | expect=failure[UngroundPlanStep nodesExpanded] | max_resolve_fanout=1 | stable | status={"UngroundPlanStep"} cost={} nodes={3} steps#=0 closest#=1
+SCN Failures/unsolvable-goal.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=0 | stable | status={"SearchExhausted"} cost={} nodes={1} steps#=0 closest#=1
+SCN Soundness/clobber-conservative-prune.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=1 | stable | status={"SearchExhausted"} cost={} nodes={3} steps#=0 closest#=1
+SCN Soundness/clobber-multi-argument.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"1"} nodes={4} steps#=1 closest#=0
+SCN Soundness/clobber-must-equal-still-prunes.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=1 | stable | status={"SearchExhausted"} cost={} nodes={6} steps#=0 closest#=1
+SCN Soundness/clobber-no-unsound-plan.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=0 | stable | status={"SearchExhausted"} cost={} nodes={1} steps#=0 closest#=1
+SCN Soundness/clobber-prune-survives-step-reuse.json | expect=plan[length totalCost nodesExpanded] | max_resolve_fanout=19 | VARIES | status={"ok"} cost={"7"} nodes={7} steps#=16 closest#=0
+      steps: GetAxe; ChopLog(tree0); MakeFirewood(tree0)
+      steps: GetAxe; ChopLog(tree10); MakeFirewood(tree10)
+      steps: GetAxe; ChopLog(tree11); MakeFirewood(tree11)
+      steps: GetAxe; ChopLog(tree12); MakeFirewood(tree12)
+      steps: GetAxe; ChopLog(tree13); MakeFirewood(tree13)
+      steps: GetAxe; ChopLog(tree14); MakeFirewood(tree14)
+      steps: GetAxe; ChopLog(tree15); MakeFirewood(tree15)
+      steps: GetAxe; ChopLog(tree17); MakeFirewood(tree17)
+      steps: GetAxe; ChopLog(tree18); MakeFirewood(tree18)
+      steps: GetAxe; ChopLog(tree2); MakeFirewood(tree2)
+      steps: GetAxe; ChopLog(tree3); MakeFirewood(tree3)
+      steps: GetAxe; ChopLog(tree4); MakeFirewood(tree4)
+      steps: GetAxe; ChopLog(tree5); MakeFirewood(tree5)
+      steps: GetAxe; ChopLog(tree6); MakeFirewood(tree6)
+      steps: GetAxe; ChopLog(tree8); MakeFirewood(tree8)
+      steps: GetAxe; ChopLog(tree9); MakeFirewood(tree9)
+SCN Soundness/clobber-sound-alternative.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"5"} nodes={4} steps#=1 closest#=0
+SCN Soundness/consume-and-restore-selection-commitment.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=0 | stable | status={"SearchExhausted"} cost={} nodes={2} steps#=0 closest#=1
+SCN Soundness/delete-before-add.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"3"} nodes={3} steps#=1 closest#=0
+SCN Soundness/discharge-duplicate-effects.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=0 | stable | status={"ok"} cost={"1"} nodes={4} steps#=1 closest#=0
+SCN Soundness/discharge-free-and-binding-effects.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"1"} nodes={4} steps#=1 closest#=0
+SCN Soundness/free-discharge-keeps-grounding-branch.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=0 | stable | status={"ok"} cost={"2"} nodes={5} steps#=1 closest#=0
+SCN Soundness/nogood-chain-stays-bounded.json | expect=failure[IterationLimitReached nodesExpanded] | max_resolve_fanout=0 | stable | status={"IterationLimitReached"} cost={} nodes={40} steps#=0 closest#=1
+SCN Soundness/nogood-violated-by-regress-binding.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=1 | stable | status={"SearchExhausted"} cost={} nodes={4} steps#=0 closest#=1
+SCN Soundness/protected-condition-readded-by-same-step.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={9} steps#=1 closest#=0
+SCN Soundness/protected-condition-readded-with-binding.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={11} steps#=1 closest#=0
+SCN Soundness/selection-commitment-boundary.json | expect=failure[SearchExhausted nodesExpanded] | max_resolve_fanout=0 | stable | status={"SearchExhausted"} cost={} nodes={1} steps#=0 closest#=1
+SCN Soundness/selection-destroyers-first-reversed-goal.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={5} steps#=1 closest#=0
+SCN Soundness/selection-destroyers-first.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"2"} nodes={5} steps#=1 closest#=0
+SCN Soundness/unground-solution-keeps-searching.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"5"} nodes={5} steps#=1 closest#=0
+SCN Validation/add-only-parameter-accepted.json | expect=plan[steps totalCost nodesExpanded] | max_resolve_fanout=1 | stable | status={"ok"} cost={"1"} nodes={3} steps#=1 closest#=0
+TOTAL planned=48 with_multi_match_resolve=7 outcome_varies=7 orders=42

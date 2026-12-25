@@ -1,0 +1,21 @@
+// Courier, modelling variant C: travel is folded into the actions. Fetch goes to the thing and
+// picks it up; Deliver goes to the place and puts it down. The robot's place is still tracked.
+at(robot, depot).
+place(depot). place(hall). place(lab). place(office).
+in(parcel, depot). in(badge, office).
+handEmpty.
+
+operator Go(?from, ?to) cost 2
+    needs at(robot, ?from), place(?to)
+    adds at(robot, ?to)
+    drops at(robot, ?from).
+
+operator Fetch(?i, ?p, ?from) cost 3
+    needs in(?i, ?p), handEmpty, at(robot, ?from)
+    adds holding(?i), at(robot, ?p)
+    drops in(?i, ?p), handEmpty, at(robot, ?from).
+
+operator Deliver(?i, ?p, ?from) cost 3
+    needs holding(?i), at(robot, ?from), place(?p)
+    adds in(?i, ?p), handEmpty, at(robot, ?p)
+    drops holding(?i), at(robot, ?from).

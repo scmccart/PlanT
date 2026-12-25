@@ -1,0 +1,114 @@
+
+running 1 test
+mutant sweep: seeds 0..1000, default + branchOverTiedConditions, maxIterations 600, debug_assertions=true
+M0 (unmodified): runs 2000 plans 1408 UNSOUND 0 PANICS 0
+
+M1: forget a pending nogood when its needed fact is DISCHARGED by a later instance  [argument (a)/(b)]
+  fuzz: runs 2000 plans 1417 UNSOUND 23 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 23 ; checker disagreements 0
+  directed worlds broken: ["a/discharged"]
+  first fuzz catch: seed 0 branch=true (goal does not hold in the final state {q0(b) q0(d) q0(e) q2(d,d) q2(f,e) q3(d,d,d) q3(e,e,e) q4(d) q4(e)})
+  minimized world:
+    init 
+    op T3(?z,?x) cost=1 pre[] add[q3(?z,?z,?x)] del[]
+    op T4(?x) ccost=1 pre[q3(?x,?z,?y)] add[q4(?z)] del[q3(?x,?z,?y)]
+    goal q3(e,e,f) q4(e)
+    maxlen 10
+  mutant : PLAN cost 2 nodes 4: T3(e,f), T4(e)
+           Some("goal does not hold in the final state {q4(e)}")
+  real   : FAIL UngroundPlanStep Some(("T3", "?x")) nodes 9  oracle=Ok(())
+
+M2: forget a pending nogood when its needed fact is the SELECTED condition of a later regress
+  fuzz: runs 2000 plans 1414 UNSOUND 28 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 28 ; checker disagreements 0
+  directed worlds broken: ["a/selected", "b/protected", "b/protected-binding"]
+  first fuzz catch: seed 0 branch=false (goal does not hold in the final state {q0(b) q0(d) q0(e) q2(d,d) q2(f,e) q3(d,d,d) q3(e,e,e) q4(d) q4(e)})
+  minimized world:
+    init 
+    op T3(?z,?x) cost=1 pre[] add[q3(?z,?z,?x)] del[]
+    op T4(?x) ccost=1 pre[q3(?x,?z,?y)] add[q4(?z)] del[q3(?x,?z,?y)]
+    goal q3(e,e,f) q4(e)
+    maxlen 10
+  mutant : PLAN cost 2 nodes 3: T3(e,f), T4(e)
+           Some("goal does not hold in the final state {q4(e)}")
+  real   : FAIL UngroundPlanStep Some(("T3", "?x")) nodes 4  oracle=Ok(())
+
+M3: later-prepended steps are not probed against protected conditions  [argument (f)]
+  fuzz: runs 2000 plans 1421 UNSOUND 27 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 27 ; checker disagreements 0
+  directed worlds broken: ["f/0"]
+  first fuzz catch: seed 178 branch=false (step 2 T1(a): precondition q0(b) does not hold; state = {q0(d) q0(e) q1(d,d,d) q2(a) q2(d)})
+  minimized world:
+    init q0(e)
+    op T2(?x,?v) cost=1 pre[q0(?v)] add[q2(?x)] del[q0(?v)]
+    goal q2(d) q0(e)
+    maxlen 9
+  mutant : PLAN cost 1 nodes 4: T2(d,e)
+           Some("goal does not hold in the final state {q2(d)}")
+  real   : FAIL SearchExhausted None nodes 3  oracle=Ok(())
+
+M4: a resolve move does not check the parent's nogoods  [rule 2]
+  fuzz: runs 2000 plans 1313 UNSOUND 0 PANICS 103 | of the unsound plans Plan::validate/simulate also rejects 0 ; checker disagreements 0
+  directed worlds broken: ["a/discharged", "a/selected", "b/protected", "b/protected-binding", "d/dedup", "e/2", "f/0", "f/1", "f/2", "f/3", "misc/6"]
+  first fuzz catch: seed 0 branch=false (PANIC: planner bug: a groundable solution carries 2 pending nogood(s); rule 2 should have caught the violation before this node was ever pushed)
+  minimized world:
+    init q2(f,e)
+    op T3(?z,?x) cost=1 pre[q2(?x,?z)] add[q3(?z,?z,?x)] del[]
+    op T4(?x) ccost=1 pre[q3(?x,?z,?y)] add[q4(?z)] del[q3(?x,?z,?y)]
+    goal q3(e,e,f) q4(e)
+    maxlen 10
+  mutant : PANIC planner bug: a groundable solution carries 1 pending nogood(s); rule 2 should have caught the violation before this node was ever pushed
+           Some("PANIC: planner bug: a groundable solution carries 1 pending nogood(s); rule 2 should have caught the violation before this node was ever pushed")
+  real   : FAIL SearchExhausted None nodes 5  oracle=Ok(())
+
+M5: a merely-unifiable delete records no nogood  [rule 1]
+  fuzz: runs 2000 plans 1417 UNSOUND 81 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 81 ; checker disagreements 0
+  directed worlds broken: ["a/discharged", "a/selected", "b/protected", "b/protected-binding", "d/dedup", "e/2", "f/0", "f/1", "f/2", "f/3", "misc/6"]
+  first fuzz catch: seed 0 branch=false (goal does not hold in the final state {q0(b) q0(d) q0(e) q2(d,d) q2(f,e) q3(d,d,d) q3(e,e,e) q4(d) q4(e)})
+  minimized world:
+    init 
+    op T3(?z,?x) cost=1 pre[] add[q3(?z,?z,?x)] del[]
+    op T4(?x) ccost=1 pre[q3(?x,?z,?y)] add[q4(?z)] del[q3(?x,?z,?y)]
+    goal q3(e,e,f) q4(e)
+    maxlen 10
+  mutant : PLAN cost 2 nodes 3: T3(e,f), T4(e)
+           Some("goal does not hold in the final state {q4(e)}")
+  real   : FAIL UngroundPlanStep Some(("T3", "?x")) nodes 4  oracle=Ok(())
+test mutants_are_caught has been running for over 60 seconds
+
+M6: duplicate-dropping keyed on the needed fact alone  [argument (d)]
+  fuzz: runs 2000 plans 1412 UNSOUND 14 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 14 ; checker disagreements 0
+  directed worlds broken: []
+  first fuzz catch: seed 140 branch=false (goal does not hold in the final state {q0(f) q1(a) q1(e) q2(e) q4(d,d)})
+  minimized world:
+    init q0(e) q0(f)
+    op T1(?y) cost=1 pre[q0(?y)] add[q1(?y)] del[q0(?y)]
+    op T4(?x,?y) cost=1 pre[q3(?y) q1(?x)] add[q4(?y,?y)] del[]
+    op T2(?y) cost=1 pre[q1(?y)] add[q2(?y)] del[]
+    op T3(?z,?x) cost=1 pre[q2(?x)] add[q3(?z)] del[]
+    goal q0(e) q4(d,d)
+    maxlen 8
+  mutant : PLAN cost 5 nodes 9: T1(e), T2(e), T3(d,e), T1(f), T4(f,d)
+           Some("goal does not hold in the final state {q1(e) q1(f) q2(e) q3(d) q4(d,d)}")
+  real   : FAIL SearchExhausted None nodes 8  oracle=Ok(())
+
+M7: no standardize-apart
+  fuzz: runs 2000 plans 954 UNSOUND 0 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 0 ; checker disagreements 0
+  directed worlds broken: []
+
+M9: kept condition that merely unifies with an add effect is exempt from the probe
+  fuzz: runs 2000 plans 1404 UNSOUND 3 PANICS 0 | of the unsound plans Plan::validate/simulate also rejects 3 ; checker disagreements 0
+  directed worlds broken: []
+  first fuzz catch: seed 154 branch=false (step 1 S1(a,d): precondition p1(d) does not hold; state = {p0(a) p0(e) p1(b) p1(c) p1(e)})
+  minimized world:
+    init p1(e)
+    op S1(?x,?y) cost=1 pre[p1(?y)] add[p1(?x)] del[p1(?y)]
+    goal p1(a) p1(c)
+    maxlen 8
+  mutant : PLAN cost 2 nodes 5: S1(c,e), S1(a,e)
+           Some("step 1 S1(a,e): precondition p1(e) does not hold; state = {p1(c)}")
+  real   : FAIL SearchExhausted None nodes 37  oracle=Ok(())
+
+mutants the harness could NOT distinguish from the real planner: ["M7"]
+test mutants_are_caught ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 80.33s
+
+exit=0

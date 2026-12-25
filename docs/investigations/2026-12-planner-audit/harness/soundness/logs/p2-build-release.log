@@ -1,0 +1,6 @@
+   Compiling plant-planner v0.3.0 ($AUDIT/sound/rust/crates/plant-planner)
+    Finished `release` profile [optimized] target(s) in 6.54s
+  Executable tests/audit_directed.rs (/tmp/plant-audit-sound-target/release/deps/audit_directed-d05baad41856ee4d)
+  Executable tests/audit_mutants.rs (/tmp/plant-audit-sound-target/release/deps/audit_mutants-06ed00a65da0036e)
+  Executable tests/audit_sweep.rs (/tmp/plant-audit-sound-target/release/deps/audit_sweep-a5cbee6d797fd638)
+  Executable tests/audit_unify.rs (/tmp/plant-audit-sound-target/release/deps/audit_unify-e8c90e27227d574f)

@@ -1,0 +1,8 @@
+// Smallest world whose returned plan depends on the order of the two has facts.
+has(a). has(b).
+
+operator Use(?x) cost 1
+    needs has(?x)
+    adds done.
+
+?- done.

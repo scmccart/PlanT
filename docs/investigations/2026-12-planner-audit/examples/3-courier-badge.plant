@@ -1,0 +1,25 @@
+// A robot carries one thing at a time between four rooms.
+at(robot, depot).
+path(depot, hall). path(hall, depot).
+path(hall, lab). path(lab, hall).
+path(hall, office). path(office, hall).
+in(parcel, depot). in(badge, office).
+handEmpty.
+
+operator Move(?from, ?to) cost 2
+    needs at(robot, ?from), path(?from, ?to)
+    adds at(robot, ?to)
+    drops at(robot, ?from).
+
+operator PickUp(?i, ?p) cost 1
+    needs at(robot, ?p), in(?i, ?p), handEmpty
+    adds holding(?i)
+    drops in(?i, ?p), handEmpty.
+
+operator PutDown(?i, ?p) cost 1
+    needs at(robot, ?p), holding(?i)
+    adds in(?i, ?p), handEmpty
+    drops holding(?i).
+
+// Fetch the badge from the office and bring it to the depot. Six steps.
+?- in(badge, depot).

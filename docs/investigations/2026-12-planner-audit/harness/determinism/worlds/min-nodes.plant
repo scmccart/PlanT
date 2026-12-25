@@ -1,0 +1,15 @@
+// Smallest world found whose nodesExpanded depends on the order of the two p0 facts.
+p0(b). p0(c). p2(a).
+
+operator S0(?x) cost 1
+    adds p2(?x).
+
+operator S1(?x) cost 1
+    needs p2(?x), p0(?x)
+    adds p3(?x).
+
+operator S2(?x) cost 1
+    needs p2(?x)
+    adds p4(?x).
+
+?- p4(c), p3(?x).

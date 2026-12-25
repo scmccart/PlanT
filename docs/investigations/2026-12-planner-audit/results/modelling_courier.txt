@@ -1,0 +1,38 @@
+    Finished `release` profile [optimized] target(s) in 0.02s
+     Running tests/worlds.rs (/tmp/plant-audit-core-target/release/deps/worlds-c784f31797bbafc1)
+
+running 1 test
+world courier-a-paths: reachable states 96
+test worlds has been running for over 60 seconds
+   forward search: solved 80 proved-impossible 92 limit 0 states_expanded 12415 us 102534
+== courier-a-paths: goals=172 solvable=80 impossible=92
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                     8      0     0       8        0       163->163        1.0     0    72     0       718552       67         0   144877
+widenB                   22     14     0      22        0       163->163        1.0     0    58     0      1328857       92         0   227081
+world courier-b-teleport: reachable states 96
+   forward search: solved 80 proved-impossible 92 limit 0 states_expanded 11616 us 122582
+== courier-b-teleport: goals=172 solvable=80 impossible=92
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                     8      0     0       8        0         57->57        1.0     0    72     0       775444       67         0   145126
+widenB                   54     46     0      51        0         57->57        1.0     0    26     0      1370706       92         0   180153
+world courier-c-merged: reachable states 96
+   forward search: solved 80 proved-impossible 92 limit 0 states_expanded 11641 us 178392
+== courier-c-merged: goals=172 solvable=80 impossible=92
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    62      0     0      44        0   45711->45711        1.0     0    18     0       501916       67         0    92955
+widenB                   75     13     0      63        0   45711->35179        1.0     0     5     0      1181447       92         0   199963
+world courier-d-hostmove: reachable states 24
+   forward search: solved 22 proved-impossible 40 limit 0 states_expanded 1200 us 9447
+== courier-d-hostmove: goals=62 solvable=22 impossible=40
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    22      0     0      22        0       432->432        1.0     0     0     0       471716       24         0    18271
+widenB                   22      0     0      22        0       432->432        1.0     0     0     0       718804       40         0    35912
+   forward search: solved 262 proved-impossible 316 limit 0 states_expanded 36872 us 412955
+== ALL WORLDS: goals=578 solvable=262 impossible=316
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                   100      0     0      82        0   46363->46363        1.0     0   162     0      2467628      225         0   401230
+widenB                  173     73     0     158        0   46363->35831        1.0     0    89     0      4599814      316         0   643110
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 545.54s
+

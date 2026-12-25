@@ -1,0 +1,15 @@
+
+running 10 tests
+test a_nogood_survives_discharge_of_its_needed_fact ... ok
+test b_delete_before_the_readding_step_is_allowed_and_valid ... ok
+test b_nogood_survives_discharge_of_a_protected_fact ... ok
+test cost_function_is_reported_under_final_bindings ... ok
+test d_deduplicated_nogood_still_rejects ... ok
+test e_duplicate_add_effects_are_sound ... ok
+test f_protected_and_identical_conditions_are_guarded ... ok
+test misc_bait_is_sound ... ok
+test show_closest_goal_set_is_unwalked ... ignored, report helper
+test show_directed ... ignored, report helper
+
+test result: ok. 8 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.33s
+

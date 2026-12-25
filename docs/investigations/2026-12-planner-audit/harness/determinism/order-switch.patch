@@ -1,0 +1,82 @@
+--- a/rust/crates/plant-fact-store/src/lib.rs
++++ b/rust/crates/plant-fact-store/src/lib.rs
+@@ -12,3 +12,5 @@
+ pub use ordering::CandidateOrdering;
+ pub use query_match::QueryMatch;
+ pub use state::State;
++#[doc(hidden)]
++pub use state::audit_set_order;
+--- a/rust/crates/plant-fact-store/src/state.rs
++++ b/rust/crates/plant-fact-store/src/state.rs
+@@ -319,7 +319,7 @@
+ 
+         let result: Box<dyn Iterator<Item = QueryMatch> + 'a> = match effective_ordering {
+             Some(ord) => {
+-                let mut sorted: Vec<&GroundFact> = bucket.iter().collect();
++                let mut sorted: Vec<&GroundFact> = audit_order(bucket);
+                 sorted.sort_by(|a, b| ord.compare(a, b));
+                 Box::new(sorted.into_iter().filter_map(move |candidate| {
+                     let candidate_fact = Fact::from(candidate.clone());
+@@ -331,7 +331,7 @@
+                     })
+                 }))
+             }
+-            None => Box::new(bucket.iter().filter_map(move |candidate| {
++            None => Box::new(audit_order(bucket).into_iter().filter_map(move |candidate| {
+                 let candidate_fact = Fact::from(candidate.clone());
+                 unify_facts(&applied, &candidate_fact, &substitution).map(|bindings| QueryMatch {
+                     fact: candidate.clone(),
+@@ -958,3 +958,53 @@
+         assert_send_sync::<CandidateOrdering>();
+     }
+ }
++
++// ---- AUDIT-ONLY (scratch copy): controllable bucket enumeration order -----------------------
++// PLANT_ORDER unset or "hash": HashSet iteration order (unmodified behaviour).
++// "sorted": by Display string; "rev": reverse of that; "shuffle:<n>": a fixed pseudo-random
++// permutation keyed by n (sort by FNV-1a(n, Display string)) — emulates one particular hash seed.
++// `audit_set_order` overrides the mode in-process (mode 0 hash, 1 sorted, 2 rev, 3 shuffle).
++static AUDIT_MODE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
++
++#[doc(hidden)]
++pub fn audit_set_order(mode: u8, seed: u64) {
++    AUDIT_MODE.store((u64::from(mode) << 56) | (seed & 0x00FF_FFFF_FFFF_FFFF), std::sync::atomic::Ordering::Relaxed);
++}
++
++fn audit_order(bucket: &HashSet<GroundFact>) -> Vec<&GroundFact> {
++    let mut raw = AUDIT_MODE.load(std::sync::atomic::Ordering::Relaxed);
++    if raw == u64::MAX {
++        let (m, s) = match std::env::var("PLANT_ORDER").ok().as_deref() {
++            None | Some("hash") => (0u8, 0u64),
++            Some("sorted") => (1, 0),
++            Some("rev") => (2, 0),
++            Some(s) if s.starts_with("shuffle:") => (3, s[8..].parse().expect("shuffle:<u64>")),
++            Some(other) => panic!("bad PLANT_ORDER {other}"),
++        };
++        audit_set_order(m, s);
++        raw = AUDIT_MODE.load(std::sync::atomic::Ordering::Relaxed);
++    }
++    let (mode, seed) = ((raw >> 56) as u8, raw & 0x00FF_FFFF_FFFF_FFFF);
++    let mut v: Vec<&GroundFact> = bucket.iter().collect();
++    match mode {
++        0 => {}
++        1 => v.sort_by_key(|f| f.to_string()),
++        2 => {
++            v.sort_by_key(|f| f.to_string());
++            v.reverse();
++        }
++        _ => v.sort_by_key(|f| {
++            let s = f.to_string();
++            let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
++            for b in s.bytes() {
++                h ^= u64::from(b);
++                h = h.wrapping_mul(0x0000_0100_0000_01B3);
++            }
++            h ^= h >> 29;
++            h = h.wrapping_mul(0xBF58_476D_1CE4_E5B9);
++            h ^= h >> 32;
++            (h, s)
++        }),
++    }
++    v
++}

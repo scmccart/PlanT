@@ -1,0 +1,180 @@
+--- a/rust/crates/plant-planner/src/lib.rs
++++ b/rust/crates/plant-planner/src/lib.rs
+@@ -41,6 +41,7 @@
+ pub use goal::Goal;
+ pub use options::{CancellationToken, Clock, PlannerOptions, PlanningHeuristic, SystemClock};
+ pub use plan::{Plan, PlanStep, PlanValidity, SimulationFailure, SimulationTrace};
++pub use planner::audit_set_mutation;
+ pub use planner::{
+     PlanningDiagnostics, PlanningFailure, PlanningFailureKind, PlanningSuccess, UngroundedStep,
+     plan,
+--- a/rust/crates/plant-planner/src/planner.rs
++++ b/rust/crates/plant-planner/src/planner.rs
+@@ -485,6 +485,27 @@
+     }
+ }
+ 
++// ---------------------------------------------------------------------------------------------
++// AUDIT ONLY — exists in the scratch copy used by the 2026-12-24 soundness audit, never in the
++// repository. Fault injection: each bit removes one rule the written soundness arguments rely on,
++// so the audit's independent oracle can be shown to catch the resulting invalid plans. The switch
++// is thread-local (a `plan` call runs entirely on its caller's thread), defaults to 0, and with 0
++// every `audit_mut` test below is false, so the search is the unmodified one.
++thread_local! {
++    static AUDIT_MUTATION: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
++}
++
++/// AUDIT ONLY: selects injected faults for `plan` calls on the current thread (0 = none).
++#[doc(hidden)]
++pub fn audit_set_mutation(bits: u32) {
++    AUDIT_MUTATION.with(|m| m.set(bits));
++}
++
++fn audit_mut(bit: u32) -> bool {
++    AUDIT_MUTATION.with(|m| m.get() & bit != 0)
++}
++// ---------------------------------------------------------------------------------------------
++
+ // Builds and delivers one event, only when there is an observer: `event` is never called otherwise,
+ // so an unobserved search applies no substitution and allocates nothing for events.
+ fn observe(options: &PlannerOptions, event: impl FnOnce() -> SearchEvent) {
+@@ -790,6 +811,9 @@
+         // number, so the check must run before `search.next_sequence()` is called.
+         let pending = if existing_nogoods.is_empty() {
+             Vec::new()
++        } else if audit_mut(8) {
++            // AUDIT M4: a resolve carries the parent's nogoods forward without checking them.
++            existing_nogoods.to_vec()
+         } else {
+             match check_nogoods(existing_nogoods.iter().cloned(), &theta_prime) {
+                 Err(violated) => {
+@@ -887,7 +911,12 @@
+     for schema in schemas.schemas() {
+         // standardize_apart ONCE per (node, schema) expansion — every add-list effect below
+         // shares this one fresh-variable copy.
+-        let standardized = schema.standardize_apart();
++        let standardized = if audit_mut(64) {
++            // AUDIT M7: no standardize-apart.
++            schema.clone()
++        } else {
++            schema.standardize_apart()
++        };
+ 
+         for effect in standardized.add_list() {
+             let Some(theta_prime) = unify_facts(condition, effect, &node.theta) else {
+@@ -916,6 +945,35 @@
+                     .filter(|(index, _)| !branch.discharged.contains(index))
+                     .map(|(_, fact)| fact.clone())
+                     .collect();
++                // AUDIT M1 (bit 1): forget a pending nogood once its needed fact is discharged by
++                // this instance. AUDIT M2 (bit 2): forget it once its needed fact is the selected
++                // condition this instance achieves. Both negate "pending nogoods whose needed fact
++                // is a discharged condition are kept".
++                let audit_carried: Option<Vec<Nogood>> = if audit_mut(1 | 2) {
++                    let discharged_facts: Vec<&Fact> = branch
++                        .discharged
++                        .iter()
++                        .map(|&index| {
++                            open_without_condition
++                                .get(index)
++                                .unwrap_or_else(|| &protected[index - open_len])
++                        })
++                        .collect();
++                    Some(
++                        existing_nogoods
++                            .iter()
++                            .filter(|nogood| {
++                                !(audit_mut(1) && discharged_facts.contains(&&nogood.needed))
++                                    && !(audit_mut(2) && nogood.needed == *condition)
++                            })
++                            .cloned()
++                            .collect(),
++                    )
++                } else {
++                    None
++                };
++                let existing_nogoods: &[Nogood] =
++                    audit_carried.as_deref().unwrap_or(existing_nogoods);
+                 // The protected conditions this instance did not re-add (design D2). A discharged
+                 // protected condition leaves `protected`: the instance supplies it, so it is not
+                 // moved to `open` and is not probed. In the common case nothing protected was
+@@ -944,10 +1002,38 @@
+                 // outright; anything merely unifiable is collected as a new `Nogood` instead of
+                 // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
+                 // constrained).
++                // AUDIT M3 (bit 4): later-prepended steps are not probed against protected
++                // conditions. AUDIT M9 (bit 256): a kept condition that merely unifies with one of
++                // the instance's add effects is exempt from the probe (the "obvious patch"
++                // ADR-0009's 2026-11-04 amendment rejects).
++                let audit_exempt = |fact: &Fact| {
++                    audit_mut(256)
++                        && standardized
++                            .add_list()
++                            .iter()
++                            .any(|effect| unify_facts(fact, effect, &branch.theta).is_some())
++                };
++                let audit_probe_open: Vec<Fact>;
++                let audit_probe_protected: Vec<Fact>;
++                let (probe_open, probe_protected): (&[Fact], &[Fact]) = if audit_mut(4 | 256) {
++                    audit_probe_open = kept.iter().filter(|f| !audit_exempt(f)).cloned().collect();
++                    audit_probe_protected = if audit_mut(4) {
++                        Vec::new()
++                    } else {
++                        kept_protected
++                            .iter()
++                            .filter(|f| !audit_exempt(f))
++                            .cloned()
++                            .collect()
++                    };
++                    (&audit_probe_open, &audit_probe_protected)
++                } else {
++                    (&kept, &kept_protected)
++                };
+                 let new_nogoods = match probe_clobbers(
+                     standardized.delete_list(),
+-                    &kept,
+-                    &kept_protected,
++                    probe_open,
++                    probe_protected,
+                     &branch.theta,
+                 ) {
+                     ClobberOutcome::Prune { needed } => {
+@@ -956,6 +1042,8 @@
+                         });
+                         continue;
+                     }
++                    // AUDIT M5 (bit 16): a merely-unifiable delete records nothing.
++                    ClobberOutcome::Nogoods(_) if audit_mut(16) => Vec::new(),
+                     ClobberOutcome::Nogoods(new_nogoods) => new_nogoods,
+                 };
+ 
+@@ -1129,8 +1217,13 @@
+                     continue;
+                 };
+                 if theta_double_prime == branch.theta {
+-                    free_match.get_or_insert(theta_double_prime);
+-                } else if !binding_matches.contains(&theta_double_prime) {
++                    if audit_mut(128) && free_match.is_some() {
++                        // AUDIT M8: no same-theta collapse; a second free match is its own branch.
++                        binding_matches.push(theta_double_prime);
++                    } else {
++                        free_match.get_or_insert(theta_double_prime);
++                    }
++                } else if audit_mut(128) || !binding_matches.contains(&theta_double_prime) {
+                     // Two different add effects can still produce the SAME resulting
+                     // substitution (e.g. once an earlier discharge has already bound `?y`,
+                     // unifying the remaining condition against `p(a)` and against `p(?y)` yields
+@@ -1651,7 +1744,12 @@
+             ClobberProbe::NoClobber => {}
+             ClobberProbe::Constrain(_) => {
+                 let walked = (
+-                    theta.apply_fact(&nogood.deleted),
++                    if audit_mut(32) {
++                        // AUDIT M6: duplicates are judged on the needed fact alone.
++                        theta.apply_fact(&nogood.needed)
++                    } else {
++                        theta.apply_fact(&nogood.deleted)
++                    },
+                     theta.apply_fact(&nogood.needed),
+                 );
+                 if !seen.insert(walked) {

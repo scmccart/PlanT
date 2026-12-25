@@ -1,0 +1,18 @@
+== fam=1 seeds=12000 base=2000001 len=Some(8) blen=8 cap=20000: worlds=1633
+config               solved gained  lost cheaper dearer optimal unsound nodes_common    nodes_all    worst_x    exh    cap   ungr      p50      p99       ms
+today                  1379      0     0       0      0    1188       0 16869->16869        24280        1.0    254      0      0        8       62      274  lost=[]
+proposal19             1470     95     4      32      6    1291       0 16749->16539        26547       10.0    163      0      0        8       70      283  lost=[2002758, 2003199, 2003508, 2003586]
+tiedbranch             1484    109     4      42      2    1317       0 15723->198437       575615      628.9    137     12      0       17     3503    12334  lost=[2003199, 2004810, 2007834, 2010727]
+pen3+tt                1633    254     0      62      0    1482       0 16869->24241        57298       15.8      0      0      0       11      402     1609  lost=[]
+widen0-1-2-inf+tt      1632    253     0       0      0    1405       0 16869->15663        78008        1.0      0      1      0        9      418     1782  lost=[]
+== fam=0 seeds=12000 base=2000001 len=Some(5) blen=5 cap=20000: worlds=871
+config               solved gained  lost cheaper dearer optimal unsound nodes_common    nodes_all    worst_x    exh    cap   ungr      p50      p99       ms
+today                   856      0     0       0      0     840       0   4796->4796        30737        1.0     14      1      0        3       31      356  lost=[]
+proposal19              856      0     0       1      0     841       0   4796->4812        25741        1.8     14      1      0        3       31      208  lost=[]
+tiedbranch              855      0     1       2      0     841       0  4502->11715        71728       51.1     13      3      0        3      134     3631  lost=[2006454]
+pen3+tt                 871     15     0       3      0     857       0   4796->4302         4648        1.9      0      0      0        3       25       82  lost=[]
+widen0-1-2-inf+tt       871     15     0       0      0     854       0   4796->4183        10137        1.0      0      0      0        3       24      145  lost=[]
+== fam=1 seeds=12000 base=2000001 len=Some(8) blen=8 cap=200000: worlds=1633
+config               solved gained  lost cheaper dearer optimal unsound nodes_common    nodes_all    worst_x    exh    cap   ungr      p50      p99       ms
+today                  1379      0     0       0      0    1188       0 16869->16869        24280        1.0    254      0      0        8       62      201  lost=[]
+widen0-1-2-inf+tt      1633    254     0       0      0    1406       0 16869->15663       102086        1.0      0      0      0        9      421     1472  lost=[]

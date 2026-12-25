@@ -1,0 +1,48 @@
+// Jack's clearing: three trees, an axe in
+// the shed, and a loaf in the cabin.
+tree(oak1). tree(oak2). tree(pine1).
+axeInShed.
+bread(loaf1).
+
+operator TakeAxe cost 1
+    needs axeInShed
+    adds hasAxe
+    drops axeInShed.
+
+operator Chop(?t) cost 4
+    needs tree(?t), hasAxe
+    adds log(?t)
+    drops tree(?t).
+
+operator Split(?t) cost 2
+    needs log(?t), hasAxe
+    adds firewood(?t)
+    drops log(?t).
+
+operator SawPlanks(?t) cost 3
+    needs log(?t)
+    adds planks(?t)
+    drops log(?t).
+
+operator RepairCabin(?t) cost 3
+    needs planks(?t)
+    adds cabinRepaired
+    drops planks(?t).
+
+operator GatherSticks cost 9
+    adds sticks.
+
+operator LightFireWithWood(?t) cost 1
+    needs firewood(?t)
+    adds fireLit
+    drops firewood(?t).
+
+operator LightFireWithSticks cost 1
+    needs sticks
+    adds fireLit
+    drops sticks.
+
+operator Toast(?b) cost 1
+    needs bread(?b), fireLit
+    adds fed
+    drops bread(?b).

@@ -1,0 +1,15 @@
+// Courier, modelling variant D: the planner does not know where the robot is. Travel belongs
+// to the host, which walks the robot to wherever the next step happens.
+place(depot). place(hall). place(lab). place(office).
+in(parcel, depot). in(badge, office).
+handEmpty.
+
+operator PickUp(?i, ?p) cost 1
+    needs in(?i, ?p), handEmpty
+    adds holding(?i)
+    drops in(?i, ?p), handEmpty.
+
+operator PutDown(?i, ?p) cost 1
+    needs holding(?i), place(?p)
+    adds in(?i, ?p), handEmpty
+    drops holding(?i).

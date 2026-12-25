@@ -1,0 +1,3 @@
+   Compiling plant-planner v0.3.0 ($AUDIT/sound/rust/crates/plant-planner)
+    Finished `release` profile [optimized] target(s) in 4.13s
+  Executable tests/audit_sweep.rs (/tmp/plant-audit-sound-target/release/deps/audit_sweep-a5cbee6d797fd638)

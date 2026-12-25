@@ -1,0 +1,5 @@
+   Compiling plant-planner v0.3.0 ($AUDIT/sound/rust/crates/plant-planner)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.52s
+  Executable tests/audit_directed.rs (/tmp/plant-audit-sound-target/debug/deps/audit_directed-e731ada70f207b7a)
+  Executable tests/audit_mutants.rs (/tmp/plant-audit-sound-target/debug/deps/audit_mutants-f56f148f092fff1f)
+  Executable tests/audit_unify.rs (/tmp/plant-audit-sound-target/debug/deps/audit_unify-85e22a6b9f80a726)

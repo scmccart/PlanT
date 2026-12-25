@@ -1,0 +1,58 @@
+test shrinkn ... SHRUNK nodes from seed 906242: size 17
+  init ["p0(b)", "p0(c)", "p2(a)"]
+  S0 cost 1 pre [] add ["p2(?x)"] del []
+  S1 cost 1 pre ["p2(?x)", "p0(?x)"] add ["p3(?x)"] del []
+  S2 cost 1 pre ["p2(?x)"] add ["p4(?x)"] del []
+  goal ["p4(c)", "p3(?x)"]
+    mode 1:0 -> Some(Out { status: "ok", cost: 3, nodes: 6, detail: "S0(c); S2(c); S1(c)" })
+    mode 2:0 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:1 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:2 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:3 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:4 -> Some(Out { status: "ok", cost: 3, nodes: 6, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:5 -> Some(Out { status: "ok", cost: 3, nodes: 6, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:6 -> Some(Out { status: "ok", cost: 3, nodes: 6, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:7 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:8 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:9 -> Some(Out { status: "ok", cost: 3, nodes: 5, detail: "S0(c); S2(c); S1(c)" })
+    mode 3:10 -> Some(Out { status: "ok", cost: 3, nodes: 6, detail: "S0(c); S2(c); S1(c)" })
+SHRUNK nodes from seed 904917: size 29
+  init ["p0(a)", "p0(c)", "p1(c)"]
+  S0 cost 1 pre ["p0(?x)"] add ["p2"] del ["p0(?x)"]
+  S1 cost 1 pre ["p1(?x)", "p0(?x)"] add ["p3"] del []
+  S2 cost 3 pre ["p3", "p2"] add ["p4"] del []
+  S3 cost 4 pre ["p2"] add ["p4"] del []
+  S4 cost 1 pre ["p0(?x)"] add ["p5"] del []
+  goal ["p4", "p3", "p5"]
+    mode 1:0 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 2:0 -> Some(Out { status: "ok", cost: 7, nodes: 17, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:1 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:2 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:3 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:4 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:5 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:6 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:7 -> Some(Out { status: "ok", cost: 7, nodes: 17, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:8 -> Some(Out { status: "ok", cost: 7, nodes: 17, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:9 -> Some(Out { status: "ok", cost: 7, nodes: 17, detail: "S0(a); S3; S4(c); S1(c)" })
+    mode 3:10 -> Some(Out { status: "ok", cost: 7, nodes: 18, detail: "S0(a); S3; S4(c); S1(c)" })
+SHRUNK nodes from seed 903477: size 22
+  init ["p1(a)", "p1(b)"]
+  S1 cost 4 pre ["p1(a)"] add ["p3(?x)"] del []
+  S2 cost 4 pre [] add ["p3(?x)"] del ["p1(?x)"]
+  S3 cost 1 pre ["p1(?x)"] add ["p4"] del []
+  S5 cost 1 pre ["p3(b)"] add ["p5", "p3(?x)"] del []
+  goal ["p5", "p4", "p3(c)"]
+    mode 1:0 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 2:0 -> Some(Out { status: "ok", cost: 6, nodes: 17, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:1 -> Some(Out { status: "ok", cost: 6, nodes: 17, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:2 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:3 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:4 -> Some(Out { status: "ok", cost: 6, nodes: 17, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:5 -> Some(Out { status: "ok", cost: 6, nodes: 17, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:6 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:7 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:8 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:9 -> Some(Out { status: "ok", cost: 6, nodes: 16, detail: "S2(b); S5(c); S3(a)" })
+    mode 3:10 -> Some(Out { status: "ok", cost: 6, nodes: 17, detail: "S2(b); S5(c); S3(a)" })
+ok

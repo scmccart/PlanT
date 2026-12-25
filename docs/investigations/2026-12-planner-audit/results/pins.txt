@@ -1,0 +1,17 @@
+PIN part-and-tool                                  best=3          | today=EXH/1n | proposal19=3/6n | tiedbranch=3/12n | naive-all=3/12n | pen3+tt=3/6n | widenB=3/7n
+PIN look-ahead-limit (proposal's loss)             best=3          | today=4/4n | proposal19=EXH/2n | tiedbranch=4/5n | naive-all=3/7n | pen3+tt=4/4n | widenB=4/4n
+PIN selection-commitment-boundary                  best=impossible | today=EXH/1n | proposal19=EXH/1n | tiedbranch=EXH/1n | naive-all=2/4n | pen3+tt=2/4n | widenB=2/5n
+PIN fetch-and-return                               best=3          | today=CAP/12485n | proposal19=CAP/11437n | tiedbranch=CAP/20000n | naive-all=3/75n | pen3+tt=3/26n | widenB=3/2514n
+PIN consume-and-restore                            best=3          | today=EXH/2n | proposal19=EXH/2n | tiedbranch=EXH/2n | naive-all=3/6n | pen3+tt=3/5n | widenB=3/7n
+PIN reuse-beyond-selection                         best=8          | today=EXH/10n | proposal19=8/8n | tiedbranch=8/62n | naive-all=8/62n | pen3+tt=8/21n | widenB=8/28n
+test pins has been running for over 60 seconds
+PIN woodcutter-three-condition                     best=?          | today=13/15n | proposal19=7/6n | tiedbranch=7/25n | naive-all=7/46n | pen3+tt=7/16n | widenB=13/15n
+PIN sussman (corpus form)                          best=3          | today=3/17n | proposal19=3/17n | tiedbranch=3/730n | naive-all=CAP/20000n | pen3+tt=3/17n | widenB=3/17n
+PIN lumberjack: cabinRepaired, firewood(?t)        best=17         | today=EXH/10n | proposal19=17/12n | tiedbranch=17/429n | naive-all=17/8559n | pen3+tt=17/114n | widenB=17/53n
+PIN lumberjack: fed, cabinRepaired, firewood(?t)   best=25         | today=EXH/14n | proposal19=28/26n | tiedbranch=CAP/20000n | naive-all=CAP/20000n | pen3+tt=28/14266n | widenB=28/224n
+PIN kitchen: have(friedEgg), stoveOn               best=3          | today=CAP/20000n | proposal19=CAP/20000n | tiedbranch=CAP/20000n | naive-all=3/25n | pen3+tt=3/10n | widenB=3/2508n
+PIN kitchen: have(egg), have(batter)               best=7          | today=EXH/1n | proposal19=EXH/1n | tiedbranch=7/7n | naive-all=7/7n | pen3+tt=7/5n | widenB=7/6n
+PIN kitchen: fed, stoveOff                         best=5          | today=CAP/20000n | proposal19=CAP/20000n | tiedbranch=CAP/20000n | naive-all=5/396n | pen3+tt=5/31n | widenB=5/2537n
+test pins ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 117.58s

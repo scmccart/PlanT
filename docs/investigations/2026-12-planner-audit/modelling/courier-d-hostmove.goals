@@ -1,0 +1,7 @@
+in(parcel, lab)
+in(parcel, office)
+in(badge, depot)
+in(badge, lab)
+holding(parcel)
+holding(badge)
+handEmpty
