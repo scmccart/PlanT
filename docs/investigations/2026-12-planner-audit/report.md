@@ -238,10 +238,14 @@ Found on 2026-12-25 while the follow-up changes were drafted against the code an
 
 ## Follow-up changes
 
-Five OpenSpec changes were drafted from section 8, under `openspec/changes/`: `deterministic-candidate-order`,
-`created-node-limit`, `completeness-boundary-corrections`, `solve-rate-yardstick`, and
-`revisit-condition-selection`, to be applied in that order. The movement problem (step 6) has no change; it
-needs exploration first.
+Six OpenSpec changes were drafted from section 8, under `openspec/changes/`: `deterministic-candidate-order`,
+`created-node-limit`, `completeness-boundary-corrections`, `solve-rate-yardstick`,
+`revisit-condition-selection`, and `modelling-guide-by-world-type`, to be applied in that order. The movement
+problem (step 6) has no change; it needs exploration first.
+
+Step 1 is done: the `look-ahead-tie-break` draft was deleted on 2026-12-25. It was never committed, so the
+references to `openspec/changes/look-ahead-tie-break/` in this report and in `history.md` cannot be followed in
+the repository or its history.
 
 ## Files
 

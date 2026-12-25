@@ -63,5 +63,4 @@ Any run of a scratch planner goes through a hard memory cap (`docs/investigation
 ## Workflow follow-up
 
 - Apply and archive `deterministic-candidate-order`, `created-node-limit`, `completeness-boundary-corrections`, and `solve-rate-yardstick` before starting group 2.
-- Remove the `look-ahead-tie-break` change folder once this change is approved; this change replaces it.
 - Archive this change, then open the exploration of the movement-and-carry worlds.

@@ -46,7 +46,6 @@ None.
 - Code: none. The three corpus runners discover the new files without change.
 - Release: none. No library behaviour changes, so the pull request carries a `docs` title with no scope, and under ADR-0007 a `docs` change causes no release on its own. Plugin changes cause no release.
 - Ordering: the two new scenarios are decided by an iteration cap. They are repeatable only once candidate order is, which change `deterministic-candidate-order` provides. The corpus tasks wait until that change is archived; the document tasks do not. See design.md, D11.
-- Change `look-ahead-tie-break` also modifies "The completeness boundary is stated". The audit recommends shelving it. If it is kept, whichever of the two is archived second restates the requirement from the other's result.
 
 ADRs:
 

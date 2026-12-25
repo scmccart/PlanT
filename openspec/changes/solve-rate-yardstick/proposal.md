@@ -59,7 +59,7 @@ Two other changes must be applied and archived first:
 1. `deterministic-candidate-order`. Without it, an outcome decided by a bound can differ between runs and between ports, so no baseline would hold.
 2. `created-node-limit`. Without it, a call can exhaust memory before it reaches the iteration limit.
 
-`deterministic-candidate-order` asks in its own tasks to be archived before `created-node-limit`, so the order is: `deterministic-candidate-order`, then `created-node-limit`, then this change. Any change to the search itself, such as `revisit-condition-selection` or a revived `look-ahead-tie-break`, is applied after this one is archived, and reports its effect on the baseline.
+`deterministic-candidate-order` asks in its own tasks to be archived before `created-node-limit`, so the order is: `deterministic-candidate-order`, then `created-node-limit`, then this change. Any change to the search itself, such as `revisit-condition-selection`, is applied after this one is archived, and reports its effect on the baseline.
 
 The world files, the tool, and the reference answers do not use the planner, so task groups 1 and 2 can be applied before the prerequisites land. The bounds and the baseline cannot.
 

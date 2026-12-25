@@ -52,4 +52,3 @@ Do not start this group until `deterministic-candidate-order` is archived (D11).
 
 - Open each pull request with a `docs` title and no scope (`test` for one that holds only group 4), so the title check passes and no release is cut.
 - Archive this change after `deterministic-candidate-order` and before `revisit-condition-selection`, which modifies the same requirement.
-- If `look-ahead-tie-break` is kept, the second of the two to be archived restates "The completeness boundary is stated" from the first's result.

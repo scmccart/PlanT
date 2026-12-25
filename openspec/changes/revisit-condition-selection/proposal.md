@@ -4,7 +4,7 @@
 
 The planner picks one open condition at each node and never reconsiders the pick. Picking a condition makes its achiever the last step of the remaining plan, so every plan that needs a different last step is out of reach. The December 2026 audit (`docs/investigations/2026-12-planner-audit/report.md`) found this single commitment behind every "search exhausted on a solvable goal" it traced: the design's "tied-selection reach" and "selection commitment" classes are the same cause, and it is the cause the design says "the two most common GOAP idioms hit".
 
-Since the baseline, the project has answered each such miss by adding a stage to the selection rule. The audit counted 19 search rules added, each citing one failing example; the selection rules have no general argument behind them, and the newest proposal (`look-ahead-tie-break`) gained goals only in the world it was designed against. An ordering rule cannot be right for every world. The search has to be able to come back to the pick.
+Since the baseline, the project has answered each such miss by adding a stage to the selection rule. The audit counted 19 search rules added, each citing one failing example; the selection rules have no general argument behind them, and the newest proposal (`look-ahead-tie-break`, withdrawn on 2026-12-25 and never committed) gained goals only in the world it was designed against. An ordering rule cannot be right for every world. The search has to be able to come back to the pick.
 
 Measured by the audit on the Rust port, with scratch variants that let the search revisit the pick:
 
@@ -61,5 +61,5 @@ None.
 - Unground solutions (ADR-0005). They keep their own failure kind.
 - Duplicate-state detection, cycle detection, and any change to the heuristic.
 - Changing or removing a stage of the selection rule, and removing `branchOverTiedConditions`.
-- The `look-ahead-tie-break` change, which this replaces.
+- Another stage for the selection rule. The `look-ahead-tie-break` draft proposed one; it was withdrawn, and this change takes its place.
 - Mutual-exclusion reasoning, a planning graph, or forward search. Each would need its own ADR.
