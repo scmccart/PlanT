@@ -1,7 +1,7 @@
 # PlanT Hybrid Planner Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-09-23  
+**Last Updated**: 2026-12-26  
 **Decision Record**: [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0008](../adr/0008-step-reuse-in-regression.md), [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md)
 
 ## Overview
@@ -318,8 +318,10 @@ plan(s0, schemas, goal, options):
       // with the option set: every tied-best condition, iterated in canonical order
 
     for c in C:
-      // Move 1: RESOLVE against the initial state
-      for fact in s0.candidates(c):                  // via functor index
+      // Move 1: RESOLVE against the initial state. The matching facts are tried in the host's
+      // candidate ordering; facts it ranks equal, and all facts when the host supplies no
+      // ordering, in the canonical condition order, ascending (Push order, step 2).
+      for fact in inCandidateOrder(s0.candidates(c)):   // candidates come via the functor index
         θ' ← unify(c, fact, n.θ)
         if θ' ≠ FAILURE:
           pending ← checkNogoods(n.nogoods, θ')       // rule 2: drop settled and duplicates
@@ -381,7 +383,7 @@ plan(s0, schemas, goal, options):
 
 ### The Canonical Condition Order
 
-Selection and diagnostics both need a deterministic order over conditions that depends only on their structure, identical in every implementation, never on how a term happens to render as text — a rendering-based comparison would diverge, because .NET's ordinal string comparison is UTF-16 code-unit order while Rust's is Unicode code-point order, and the two disagree above the Basic Multilingual Plane (the class of divergence [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md) and Epic 13 exist to prevent). The order:
+Four things need a deterministic order over conditions: condition selection, the Step Reuse walk, the order in which resolve candidates are tried, and diagnostics. A resolve candidate is a ground fact, which is a condition with no variables, so the same order covers it. The order depends only on a condition's structure and is identical in every implementation. It never depends on how a term happens to render as text — a rendering-based comparison would diverge, because .NET's ordinal string comparison is UTF-16 code-unit order while Rust's is Unicode code-point order, and the two disagree above the Basic Multilingual Plane (the class of divergence [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md) and Epic 13 exist to prevent). The order:
 
 1. functor, compared by Unicode scalar value (code point), not UTF-16 code unit;
 2. arity, ascending;
@@ -397,23 +399,28 @@ Schemas: GetAxe            (pre: axeAvailable        → add: hasAxe)
          ChopLog(?tree)    (pre: mature(?tree), hasAxe → add: log(?tree) …)
          MakeFirewood(?log)(pre: log(?log)           → add: hasFirewood)
 Goal:    hasFirewood
+Candidate ordering: the host's, which puts mature(oak3) before mature(birch7)
 
 open: {hasFirewood}
   regress via MakeFirewood(?log)        plan: [MakeFirewood(?log)]
 open: {log(?log)}
   regress via ChopLog(?tree)            θ: {?log ↦ ?tree}
 open: {mature(?tree), hasAxe}           plan: [ChopLog(?tree), MakeFirewood(?tree)]
+  regress via GetAxe                    plan: [GetAxe, ChopLog(?tree), MakeFirewood(?tree)]
+open: {mature(?tree), axeAvailable}
+  resolve against fact                  protected: {axeAvailable}
+open: {mature(?tree)}
   resolve mature(?tree) ↦ mature(oak3)  θ: {…, ?tree ↦ oak3}   (choice point: birch7)
-open: {hasAxe}                          protected: {mature(oak3)}
-  regress via GetAxe                    plan: [GetAxe, ChopLog(oak3), MakeFirewood(oak3)]
-open: {axeAvailable}
-  resolve against fact                  protected: {mature(oak3), axeAvailable}
-open: {} → SOLUTION
+open: {} → SOLUTION                     protected: {axeAvailable, mature(oak3)}
 
 Plan: GetAxe → ChopLog(oak3) → MakeFirewood(oak3)     cost: 2 + 4 + 1 = 7
 ```
 
 The binding `?tree ↦ oak3`, chosen when a precondition met a fact, is threaded through every step — the plan itself records which tree gets chopped.
+
+`hasAxe` and then `axeAvailable` are worked on before `mature(?tree)` because condition selection takes the condition with the fewest candidates: each has one, and `mature(?tree)` has two.
+
+The trace assumes a host candidate ordering that puts `mature(oak3)` first. With no ordering, the two trees are tried in the canonical condition order, ascending, so `mature(birch7)` is tried first and the plan is `GetAxe → ChopLog(birch7) → MakeFirewood(birch7)`. Either way the cost is 7 and the search expands 6 nodes; the ordering changes only which tree is tried first. [`fixtures/search-trace/firewood-basic.json`](../../fixtures/search-trace/firewood-basic.json) records the events of the search with no ordering.
 
 ## Performance Controls
 

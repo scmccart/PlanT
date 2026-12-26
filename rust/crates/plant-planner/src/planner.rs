@@ -4467,7 +4467,7 @@ mod tests {
     #[test]
     fn a_violated_resolve_child_consumes_no_sequence_number() {
         // Node carries a nogood `d(?x) ≠ d(a)`, as a prior regress move would have recorded it.
-        // Resolving `d(?x)` against three candidates in store order —
+        // Resolving `d(?x)` against three candidates in canonical order —
         // `d(a)` (violates: identical to the nogood), `d(b)`, `d(c)` (both settle it) — must push
         // exactly two children, and their sequence numbers must be consecutive from the starting
         // counter with no gap for the skipped, violated candidate.

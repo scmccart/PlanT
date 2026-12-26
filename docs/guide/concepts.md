@@ -214,7 +214,7 @@ conditions were never tied on candidate count. Three workarounds, in the order t
 For `SearchExhausted` and `IterationLimitReached` alike, the result means "this search found no
 plan", never "the goal is unreachable".
 
-**The second gotcha: unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
+**The second gotcha: the default candidate order.** When more than one fact can satisfy a precondition (two mature
 trees, for instance), the planner tries them in your candidate ordering: supply
 `PlannerOptions.CandidateOrdering` per call, or `State.WithDefaultOrdering` to set it for every
 plan built from that state. Facts your ordering ranks equal, and all facts when you supply no

@@ -141,8 +141,8 @@ never changes a schema's own reported cost in this planner's architecture, so wi
 interchangeable candidates, ordering cannot reduce search effort. The measured time difference here
 is comparer overhead (a dictionary lookup per comparison), not search cost. This matches what
 Tutorial 03 already teaches: the value of `CandidateOrdering` for an interchangeable-candidate
-domain is **predictability** (which of several equally-valid plans you get, deterministically),
-not raw speed. `openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md`'s remarks on
+domain is **choice** (which of several equally valid plans you get; the result is repeatable with
+or without an ordering), not raw speed. `openspec/changes/archive/2026-07-07-benchmarking-and-performance/design.md`'s remarks on
 `CandidateFanoutDomain` explain the mechanism in full. For a domain where the "wrong" candidate
 actually leads to a dead end, ordering *does* move `NodesExpanded` — see the cost-function lever
 below, which demonstrates exactly that shape.

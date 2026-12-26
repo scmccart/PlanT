@@ -6,7 +6,7 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 - [x] 1.1 In `docs/designs/planner.md`, rewrite "Push order" step 2 to say candidates are tried in the host's candidate ordering, with ties and the no-ordering case in canonical order, ascending, and remove "in store order". Verify: `grep -n "store order" docs/designs/planner.md` prints nothing.
 - [x] 1.2 In the same file, extend the "Candidate ordering" bullet under "Heuristic and Ordering" to state the default and the tie rule, and add one sentence to "Search Space" or "Push order" saying a result is a function of the fact set, not of how the state was built, timeouts and cancellation excepted. Verify: the section names the canonical condition order as the default.
-- [ ] 1.3 Bring the rest of `docs/designs/planner.md` in line: the "Worked Trace" (it resolves a condition with two matching facts and states no ordering; run its world after the Rust fix and make the trace show what the planner does, or say which ordering the trace assumes), the pseudocode line that iterates a condition's candidates (name the order), and the opening of "The Canonical Condition Order" (resolve candidates now need the order too). Verify: the trace's choice equals what the Rust port returns for that world with the ordering the trace states.
+- [x] 1.3 Bring the rest of `docs/designs/planner.md` in line: the "Worked Trace" (it resolves a condition with two matching facts and states no ordering; run its world after the Rust fix and make the trace show what the planner does, or say which ordering the trace assumes), the pseudocode line that iterates a condition's candidates (name the order), and the opening of "The Canonical Condition Order" (resolve candidates now need the order too). Verify: the trace's choice equals what the Rust port returns for that world with the ordering the trace states.
 
 ## 2. Rust
 
@@ -39,7 +39,7 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 ## 7. Fact store wording
 
 - [ ] 7.1 In each port's fact-store documentation comments for unordered queries and for listing all facts, say the order is unspecified and that a host needing a repeatable order supplies an ordering that ranks no two facts equal. Add the same sentence to `docs/guide/concepts.md` where candidate ordering is described. Verify: each port's documentation build or lint passes, and the guide has the sentence.
-- [ ] 7.2 Update `docs/guide/tutorials/03-candidate-ordering.md`, which says the order is not stable across runs and that a predictable plan needs an ordering. Say what the planner does by default and what an ordering is for. Verify: no sentence in `docs/guide/` says the planner's choice among matching facts varies between runs, and the tutorial's code samples still compile.
+- [x] 7.2 Update `docs/guide/tutorials/03-candidate-ordering.md`, which says the order is not stable across runs and that a predictable plan needs an ordering. Say what the planner does by default and what an ordering is for. Verify: no sentence in `docs/guide/` says the planner's choice among matching facts varies between runs, and the tutorial's code samples still compile.
 
 ## 8. Integration
 
