@@ -8,6 +8,11 @@ Proposed. Builds on [ADR-0016](0016-planning-strategies.md), which is also propo
 it changes the meaning of some existing `.plant` files, as
 [ADR-0011](0011-plant-language-is-a-shared-contract.md) decision 2 requires an ADR to do.
 
+The change that carries this ADR out may be drafted, and applied on a branch, while it is proposed.
+Its evidence can only be reproduced by code that the change adds. It is accepted in that change's
+pull request, when the change meets the condition under Consequences. No loader or planner code
+that reads a limit merges before then.
+
 ## Context
 
 A model's author knows things about a world that its operators only imply: a unit stands in one

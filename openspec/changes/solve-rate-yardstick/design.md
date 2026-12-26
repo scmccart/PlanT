@@ -307,7 +307,7 @@ A **configuration** is one way of calling the planner: a name and the planner op
 ] }
 ```
 
-`name` is lowercase words joined by `-`. `options` uses the option names of `corpus/FORMAT.md`, as `bounds.json` does. It may not hold `maxIterations`, `maxNodesCreated`, `timeoutMs`, or a candidate ordering: the bounds are shared, and the clock and the ordering are never set (decision 6). The list always holds `default`, with no options, first. That entry is the planner as a host gets it without asking, and it is the fixed point the others are compared with, as `plain` is for models.
+`name` is lowercase words joined by `-`. `options` uses the option names of `corpus/FORMAT.md`, as `bounds.json` does. It may not hold `maxIterations`, `maxNodesCreated`, `timeoutMs`, or a candidate ordering: the bounds are shared, and the clock and the ordering are never set (decision 6). `maxPlanLength` is not one of the fixture's bounds, so a configuration may set it. The list always holds `default`, with no options, first. That entry is the planner as a host gets it without asking, and it is the fixed point the others are compared with, as `plain` is for models.
 
 A runner reads the list, and for each entry plans every measured goal of every world with the bounds and that entry's options. It fails on an option name its port does not have, naming the configuration and the option, and never skips an entry. So a configuration can be recorded only once all three ports have its options, which is ADR-0004's rule that the ports share one contract.
 

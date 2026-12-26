@@ -7,6 +7,11 @@ Date: 2026-12-26
 Proposed. If accepted, amends [ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md),
 decisions 2 and 4.
 
+The changes that carry this ADR out may be drafted, and applied on a branch, while it is proposed.
+Its evidence can only be reproduced by code that those changes add. It is accepted in the pull
+request of the change that adds forward progression, when that change meets the condition under
+Consequences. No library code that departs from ADR-0001 merges before then.
+
 ## Context
 
 ADR-0001 chose one search for every host: lifted backward A\*. It named two risks, weak estimates

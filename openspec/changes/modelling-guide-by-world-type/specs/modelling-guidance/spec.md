@@ -29,22 +29,30 @@ Each type's section SHALL say how to recognise the type in a host's own problem,
 - **THEN** it gives, for the direct way of writing it, how many of the fixture's solvable goals the planner finds and how unsolvable goals are reported
 
 ### Requirement: A strategy is advice only when a measurement backs it
-Each section SHALL list its strategies under three fixed headings: measured and helps, measured and did not help, and untested. Every strategy under a measured heading SHALL name the fixture model or the recorded host strategy that measures it, with its figures beside the direct model's on the same goals. The untested part SHALL say that nothing there has been measured.
+Each section SHALL list its strategies under three fixed headings: measured and helps, measured and did not help, and untested. Every strategy under a measured heading SHALL name the fixture model, the configuration, or the recorded host strategy that measures it, with its figures beside the direct model's on the same goals. The untested part SHALL say that nothing there has been measured.
 
 #### Scenario: A measured modelling strategy
 - **WHEN** the movement-and-carrying section lists folding travel into the actions as measured
 - **THEN** it names the `travel-folded-in` model of the `courier` problem and gives that model's solved count beside the `plain` model's on their shared goals
+
+#### Scenario: A measured configuration
+- **WHEN** a section lists turning on `branchOverTiedConditions` as measured
+- **THEN** it names the configuration that sets that option and gives its solved count on the type's plain models beside that of the `default` configuration
 
 #### Scenario: An idea nobody measured
 - **WHEN** a reader finds a strategy in a section's untested part
 - **THEN** the part says plainly that it has not been measured and may not help
 
 ### Requirement: The guide's strategies and the fixture are checked against each other
-A check SHALL fail when a strategy under a measured heading names no existing fixture model or recorded host strategy, and when a fixture model or host strategy is listed in no section of the guide.
+A check SHALL fail when a strategy under a measured heading names no existing fixture model, configuration, or recorded host strategy. It SHALL also fail when a fixture model, a host strategy, or a configuration other than `default` is listed in no section of the guide.
 
 #### Scenario: A strategy listed as measured that is not
-- **WHEN** a contributor adds a strategy under a measured heading that names no fixture model and no recorded host strategy
+- **WHEN** a contributor adds a strategy under a measured heading that names no fixture model, no configuration, and no recorded host strategy
 - **THEN** the check fails, naming the strategy
+
+#### Scenario: A configuration the guide does not mention
+- **WHEN** the fixture records a configuration other than `default` that no section lists
+- **THEN** the check fails, naming the configuration
 
 #### Scenario: A model the guide does not mention
 - **WHEN** the fixture holds a strategy model that no section lists

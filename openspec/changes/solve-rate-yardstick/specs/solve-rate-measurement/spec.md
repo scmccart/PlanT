@@ -135,7 +135,7 @@ The exhaustive forward search SHALL live in repository tooling that no library d
 - **THEN** the check fails if the generator calls the planning entry point
 
 ### Requirement: Configurations are recorded data
-The fixture SHALL record a list of named configurations. A configuration is one way of calling the planner: a name and the planner options it sets, under the option names the scenario corpus uses. A configuration SHALL NOT set a bound, a timeout, a cancellation, or a candidate ordering. The list SHALL hold a configuration named `default` that sets no option.
+The fixture SHALL record a list of named configurations. A configuration is one way of calling the planner: a name and the planner options it sets, under the option names the scenario corpus uses. A configuration SHALL NOT set a recorded bound, a timeout, a cancellation, or a candidate ordering. The list SHALL hold a configuration named `default` that sets no option.
 
 #### Scenario: The default configuration
 - **WHEN** the fixture's list of configurations is read
