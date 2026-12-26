@@ -84,7 +84,7 @@ Rule 1 is the ADR-0005 boundary. ADR-0005 lets a parameter be bound by an add ef
 
 Rule 2 keeps sums exact. The reference's least cost and a plan's total cost are compared for equality and order, and whole numbers add without rounding in every port.
 
-Rule 3 keeps generation fast and stops a careless world from hanging the check. The largest audit world has 1,000 reachable states.
+Rule 3 keeps generation fast and stops a careless world from hanging the check. The largest audit world has 1,000 reachable states, and the largest world in this change, the 36-position tactics map, has 4,788.
 
 The generator enforces all three and writes nothing for a world that breaks one. Runners enforce the pool rules of decision 2, which they need in order to build goals. They do not repeat rules 1 to 3; the staleness check in CI does.
 
@@ -253,7 +253,7 @@ In each port the runner is a test of the language layer, the only layer that can
 
 ### 11. Adding a world
 
-A world is added by a reviewed change that ships the `.plant` file, its generated reference, its baseline, and a row in the README's list of worlds saying what it models and what makes it hard for the search. The six audit worlds get their rows from the audit's README table.
+A world is added by a reviewed change that ships the `.plant` file, its generated reference, its baseline, and a row in the README's list of worlds saying what it models and what makes it hard for the search. The six audit worlds get their rows from the audit's README table, and the two tactics maps from the planning strategies investigation's README.
 
 A model is added the same way, under its problem's name, and `check` must pass on the shared goals (decision 13). Its row says what it changes from the plain model and what the host must now do itself. The change that adds it gives the comparison with the plain model in its proposal. A type is added by a change that adds its sentence to the README and its first problem. A world should stay small enough that its goals do not change the budget of decision 6 by much; the change that adds it reports the new run time.
 
@@ -275,8 +275,34 @@ The starting content:
 | `interfering-goals` | `blocks` | `plain` |
 | `movement-and-carrying` | `courier` | `plain` (travel along paths), `go-anywhere`, `travel-folded-in`, `host-moves` |
 | `movement-with-locks` | `keys` | `plain` |
+| `position-and-target-choice` | `tactics-m`, `tactics-l` | `plain` for each |
 
-The six `plain` models are the audit's six worlds. The three extra courier models are the audit's `modelling/` files B, C, and D.
+The first six `plain` models are the audit's six worlds. The three extra courier models are the audit's `modelling/` files B, C, and D.
+
+**The tactics type.** `tactics-m` and `tactics-l` are the 16- and 36-position maps of the planning strategies investigation (`docs/investigations/2026-12-planning-strategies/worlds/`), unchanged but for the goal pool moving into the file. One unit chooses where to stand, which skill to use, and on whom. The host works out the geometry before each call and gives it as facts: which targets a skill reaches from each position, and which positions are safe. One operator moves between any two positions, at a cost of 2. What makes the type hard for a backward search is that every objective can be met from many positions, and one move operator reaches all of them.
+
+They are two problems and not two models of one, because they differ in start state and in enemies. Both are `plain`: they are the direct way to write the world once the host has done the geometry.
+
+Checked on the investigation's files with a scratch exhaustive search, before this change was written:
+
+| World | Reachable states | Measured goals | Solvable | Holds at the start | Impossible |
+|---|---|---|---|---|---|
+| `tactics-m` | 936 | 41 | 40 | 1 | 0 |
+| `tactics-l` | 4,788 | 63 | 62 | 1 | 0 |
+
+Every operator parameter is in a precondition and every cost is a whole number, so both meet the world rules of decision 3. Task 2.2 confirms these counts with the real oracle.
+
+Three limits of these two worlds are stated in the README:
+
+- **No impossible goal.** The type says nothing about whether a search can show a goal to be impossible. Its `impossibleExhausted` is zero of zero.
+- **Fixed move costs.** A game prices a move by its distance through the cost callback, which a `.plant` file cannot hold and the oracle cannot call. The investigation found that this pricing changes which search is faster. It stays with the benchmarks.
+- **Small maps.** The investigation's 100- and 400-position maps are left out. The 100-position map fits world rule 3, with 14,592 reachable states by the same scratch search, but it has 10,000 ground moves, and a bounded backward call on it costs far more than on any other world here. A later change can add it once the run time of these two is known.
+
+The investigation's figures for today's planner on these maps, for task 6.1 to set its own beside: 21 of 40 solvable goals on `tactics-m` and 24 of 62 on `tactics-l` (its report, section 2), under its limits and not this fixture's.
+
+Alternative: leave tactics out until a forward strategy exists. Rejected: the first comparison of two searches would then leave out the one world the library's first user has, and adding a type later moves every total.
+
+Alternative: one type for the audit's `movement-and-carrying` and tactics. Rejected: the courier walks a path graph one edge at a time and carries things, and its difficulty is the walking. The tactics map has no paths, and its difficulty is the choice of position.
 
 **Comparing models.** Models of one problem must ask the same questions, or the comparison means nothing. Three rules, enforced by the tool's `check`:
 
@@ -295,7 +321,7 @@ Alternatives:
 - **A world may have several types.** The smith world both uses things up and borrows a tool. Rejected for now: a world counted under two types makes the per-type sums overlap. A world goes under the type that names its main difficulty, and the README says so.
 - **No plain model; all models equal.** Rejected: the modelling guide needs a fixed point to compare a strategy with, and the per-type count needs exactly one model per problem.
 
-The types above are the ones the six audit worlds cover. Kinds of problem with no world yet (many facts, long plans) get a type when a change adds their first problem.
+The types above are the ones the six audit worlds and the tactics maps cover. Kinds of problem with no world yet (many facts, long plans) get a type when a change adds their first problem.
 
 ### 14. Configurations
 
@@ -320,7 +346,7 @@ Alternatives:
 - **Wait for ADR-0016 and build this into the change that adds strategies.** Rejected: that change would then alter the yardstick and be judged on it in one step. The yardstick has to exist, with its shape settled, before the first strategy is measured.
 - **Name the axis "strategy" and record a strategy name instead of options.** Rejected: no strategy option exists, and it may never. An option set is something the planner has today, and a strategy is one more option if it comes.
 - **Bounds per configuration.** Rejected: two searches compared under different limits are not compared. If one search needs a different kind of limit, that is a finding to report, not a setting to tune.
-- **A baseline file for each world and configuration.** Considered. It keeps a new configuration's diff to new files only. Rejected for the file count: nine worlds today, each with three files, would gain nine more for every configuration. One block added to each existing baseline file reads as clearly in a diff.
+- **A baseline file for each world and configuration.** Considered. It keeps a new configuration's diff to new files only. Rejected for the file count: eleven worlds today, each with three files, would gain eleven more for every configuration. One block added to each existing baseline file reads as clearly in a diff.
 - **Measure the extra configurations in the tool only, on one port.** `modelling-guide-by-world-type` does this for host strategies, which are sequences of planning calls the ports already agree on. Rejected here: an option that changes the search is planner behaviour, and the three ports must be shown to agree on it.
 - **Compare search cost over all goals.** Rejected: a failed call costs the whole bound, so the total mostly counts failures. The comparison on goals every configuration solved is what the investigation used ("nodes on the goals every configuration solves").
 
@@ -339,7 +365,8 @@ An ADR is warranted because this changes how search changes are accepted, which 
 
 ## Risks / Trade-offs
 
-- [The six worlds become the new "one named example", and search changes get tuned to them] → The ADR and the README say the measurement samples and proves nothing. Adding a world is cheap and reviewed. The audit's generated worlds stay out of the repository, but nothing stops a later change from proposing them.
+- [The tactics maps cost more per call than the audit's worlds, and the budget was sized on the audit's rows] → A 36-position map has 1,260 ground moves, and a backward call that fails runs to the iteration limit. The runner tasks measure each port's time with these worlds in, and the step-down rule of decision 6 applies. If the tactics maps alone break the budget, `tactics-l` is dropped before the limit is lowered, and the task notes say so.
+- [The worlds become the new "one named example", and search changes get tuned to them] → The ADR and the README say the measurement samples and proves nothing. Adding a world is cheap and reviewed. The audit's generated worlds stay out of the repository, but nothing stops a later change from proposing them.
 - [The oracle is wrong and nobody notices] → Three planners on three fact stores check it from their side (decision 7). The tool's tests use worlds small enough to work out by hand. Task 2.2 compares the generated counts of solvable and impossible goals with the audit's, which came from a separate Rust implementation.
 - [The iteration limit hides gains that need more than 1,000 iterations] → Known and accepted. The audit's rows put this at about 13% of the best variant's solved goals. The summary counts the calls that ended on the limit, so the hidden part is visible as a number.
 - [The measurement does not fit the budget in some port] → The step-down rule of decision 6, and a stop that returns the choice to the user.

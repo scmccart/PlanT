@@ -102,6 +102,12 @@ Every type gets at least one candidate strategy model. These are hypotheses. Eac
 | `borrow-and-return` | `tool-kept` | Taking the hammer is not modelled; a separate goal asks for it back |
 | `use-up-chains` | `second-source` | A second, dearer way to make the scarce input, as the design's "add a second achiever" workaround suggests |
 | `interfering-goals` | `no-hand` | Moving a block is one action, with no separate pick-up and put-down |
+| `position-and-target-choice` | `no-two-moves` | A move uses up a `rested` fact that every other action restores, so two moves never follow each other |
+| `position-and-target-choice` | `useful-positions-only` | The host lists only the positions that are safe or from which some skill reaches some target |
+
+Both tactics candidates are written for both problems, `tactics-m` and `tactics-l`. `no-two-moves` is the planning strategies investigation's `worlds/rested/` model. On a repaired backward search it gave the same cheapest costs and was slower (its report, section 4), so it is expected under "did not help"; it has not been measured on today's planner. `useful-positions-only` is new.
+
+The tactics section also says what the fixture does not measure for this type: moves priced by distance through the cost callback, and maps of 100 positions and more. It gives no figure for them and points to the investigation.
 
 A candidate that cannot be written without changing which shared goals are possible is rejected by the fixture's check. That is recorded in the guide's untested part as "cannot be written as an equivalent model", with the reason. `tool-kept` and `no-off-fact` may end up there.
 
@@ -127,7 +133,7 @@ All of the checks in this change are parts of `tools/solve-rate/`'s `check` comm
 - [Each new model adds planning calls to every port's test run] → The yardstick's budget and step-down rule apply. This change reports the new run time per port. If the budget is missed, the least informative "did not help" models are measured by the tool only, as host strategies are, and the spec is revised to say so before that is done.
 - [Two more configurations make three times the planning calls, on every model, in every port] → The same budget covers all configurations together, and the task that adds them records each port's run time. A configuration cannot be moved to the tool, because every port measures every configuration. If the budget is missed after the yardstick's step-down rule, the less informative of the two is left out of this change and listed in the guide as untested.
 - [A candidate helps on the fixture's small world and not on a host's real one] → Each section says the figures are for one small problem and names it. The guide is evidence, not a promise.
-- [Six types with one problem each is thin] → True, and stated in the guide's introduction. Adding problems is cheap and is the fixture's own process.
+- [Seven types with one or two problems each is thin] → True, and stated in the guide's introduction. Adding problems is cheap and is the fixture's own process.
 - [The guide and the fixed headings read stiffly] → Accepted for the checks they allow. The first part of each section is free prose.
 - [Authors write the candidate models to win] → The fixture's rule that models agree on what is possible stops the obvious cheat. Reviewers check the "what it costs the host" paragraph against the model.
 

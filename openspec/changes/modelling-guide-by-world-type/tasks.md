@@ -19,7 +19,8 @@ Needs `solve-rate-yardstick` archived and merged. Every run that plans goes thro
 - [ ] 2.2 Write the `restore-and-toggle` candidates `kitchen.restore-folded-in` and `kitchen.no-off-fact`. Verify: as 2.1. A candidate the check rejects for changing what is possible is not added; its reason is recorded for the guide's untested part.
 - [ ] 2.3 Write the `borrow-and-return` candidate `smith.tool-kept`. Verify: as 2.2.
 - [ ] 2.4 Write the `use-up-chains` candidate `lumberjack.second-source` and the `interfering-goals` candidate `blocks.no-hand`. Verify: as 2.2.
-- [ ] 2.5 Record each port's solve-rate run time with the new models against the yardstick's budget. Verify: the three times are in this task's notes; if the budget is missed, the step-down in design's risks is followed and the spec delta is revised before anything is moved out of the ports' runs.
+- [ ] 2.5 Write the `position-and-target-choice` candidates `no-two-moves` and `useful-positions-only` for both `tactics-m` and `tactics-l`, the first from `docs/investigations/2026-12-planning-strategies/worlds/rested/`. Verify: as 2.2, with each candidate agreeing with its own problem's `plain` model.
+- [ ] 2.6 Record each port's solve-rate run time with the new models against the yardstick's budget. Verify: the three times are in this task's notes; if the budget is missed, the step-down in design's risks is followed and the spec delta is revised before anything is moved out of the ports' runs.
 
 ## 3. The guide
 
