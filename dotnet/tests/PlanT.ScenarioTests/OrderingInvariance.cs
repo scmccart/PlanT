@@ -223,6 +223,10 @@ internal static class NodesExpandedInvariance
     /// <summary>
     /// Builds the default, canonical-ascending, canonical-reversed, and eight seeded-shuffle
     /// cases for a scenario named <paramref name="scenarioName"/> over <paramref name="facts"/>.
+    /// The default case supplies no comparer. The planner then tries a condition's matching facts
+    /// in the canonical condition order, ascending, so the default case gives the same result as
+    /// the canonical-ascending case. The two differ only in how the planner gets there: with no
+    /// ordering in one, and with a host ordering that ranks no two facts equal in the other.
     /// </summary>
     public static IReadOnlyList<OrderingCase> BuildCases(IEnumerable<GroundFact> facts, string scenarioName)
     {

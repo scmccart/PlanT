@@ -15,10 +15,11 @@ namespace PlanT.Tests.Planning;
 /// </summary>
 public class PlannerTests
 {
-    // The mature/1 bucket's default (unordered) enumeration is not pinned across process runs —
-    // StateOrderingTests documents the same nondeterminism for State.Match directly. The worked
-    // trace names oak3 specifically, so this comparer pins candidate order the same way a host
-    // would (PlannerOptions.CandidateOrdering) rather than asserting on an unspecified enumeration.
+    // With no candidate ordering the planner tries the mature/1 facts in the canonical condition
+    // order, so it chops birch7 (Plan_MultipleMatureTrees_... below pins that). The worked-trace
+    // test names oak3 specifically, so this comparer, which sorts facts by their display form in
+    // descending order, puts oak3 first the same way a host would
+    // (PlannerOptions.CandidateOrdering).
     private static readonly IComparer<GroundFact> PreferOak3 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 
@@ -95,8 +96,10 @@ public class PlannerTests
         var makeFirewood = Assert.Single(plan.Steps, static step => step.SchemaName == "MakeFirewood");
 
         Assert.Equal<Constant>(chopLog.Arguments, makeFirewood.Arguments);
-        var tree = Assert.Single(chopLog.Arguments);
-        Assert.Contains(tree, new[] { Constant.Of("oak3"), Constant.Of("birch7") });
+
+        // No candidate ordering, so the two mature trees are tried in the canonical condition
+        // order: mature(birch7) before mature(oak3). The same in every run and every port.
+        Assert.Equal(Constant.Of("birch7"), Assert.Single(chopLog.Arguments));
 
         PlanAssertions.AssertPlanIsSound(FirewoodDomain.InitialState, plan);
     }

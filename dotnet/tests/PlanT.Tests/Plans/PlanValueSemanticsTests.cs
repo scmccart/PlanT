@@ -20,9 +20,9 @@ namespace PlanT.Tests.Plans;
 /// </summary>
 public class PlanValueSemanticsTests
 {
-    // Same construction as the other firewood-backed plan tests: the mature/1 bucket's default
-    // enumeration order is not guaranteed stable across process runs, so the plan used here pins
-    // an explicit ordering to deterministically commit to oak3.
+    // Same construction as the other firewood-backed plan tests: with no candidate ordering the
+    // planner tries the mature/1 facts in the canonical condition order and chops birch7, so the
+    // plan used here supplies an ordering that commits to oak3, the worked trace's tree.
     private static readonly IComparer<GroundFact> PreferOak3 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 

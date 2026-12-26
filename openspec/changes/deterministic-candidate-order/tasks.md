@@ -15,8 +15,8 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 ## 3. .NET
 
-- [ ] 3.1 Make the same change in the resolve move under `dotnet/src/PlanT/Planning/`, with the same unit tests, the state-default ones included, reading the default through the state's existing internal property. .NET seeds its hashes once per process, so twenty builds in one process agree and that test cannot fail before the fix; add a test that must: a condition matching eight facts, with the whole order of resolve candidates read from the observer's events. Verify: the tests pass, and the eight-fact test fails when the sort is removed.
-- [ ] 3.2 Run `PlanT.ScenarioTests` and the trace-fixture tests unchanged. Verify: all pass with no expectation edited, and `PublicAPI.Unshipped.txt` is unchanged.
+- [x] 3.1 Make the same change in the resolve move under `dotnet/src/PlanT/Planning/`, with the same unit tests, the state-default ones included, reading the default through the state's existing internal property. .NET seeds its hashes once per process, so twenty builds in one process agree and that test cannot fail before the fix; add a test that must: a condition matching eight facts, with the whole order of resolve candidates read from the observer's events. Verify: the tests pass, and the eight-fact test fails when the sort is removed.
+- [x] 3.2 Run `PlanT.ScenarioTests` and the trace-fixture tests unchanged. Verify: all pass with no expectation edited, and `PublicAPI.Unshipped.txt` is unchanged.
 
 ## 4. TypeScript
 

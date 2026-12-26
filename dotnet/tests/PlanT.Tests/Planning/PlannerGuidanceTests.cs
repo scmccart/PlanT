@@ -21,10 +21,9 @@ namespace PlanT.Tests.Planning;
 /// </summary>
 public class PlannerGuidanceTests
 {
-    // Same construction as PlannerTests' worked-trace pin: the mature/1 bucket's default
-    // enumeration order is not guaranteed stable across process runs (string hash randomization),
-    // so tests that care which of two candidate trees gets chosen supply an explicit ordering
-    // rather than relying on it.
+    // Same construction as PlannerTests' worked-trace pin. With no candidate ordering the planner
+    // tries the mature/1 facts in the canonical condition order and chops birch7, so a test that
+    // wants oak3, or that shows an ordering deciding, supplies one explicitly.
     private static readonly IComparer<GroundFact> PreferOak3 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 
@@ -34,9 +33,8 @@ public class PlannerGuidanceTests
     [Fact]
     public void Plan_ConstantZeroHeuristic_FindsTheSamePlanButChangesExpansionCount()
     {
-        // Pin CandidateOrdering identically for both runs so only the heuristic varies — otherwise
-        // the mature/1 default-enumeration nondeterminism could make two runs disagree on which
-        // tree they commit to, unrelated to the heuristic itself.
+        // Both runs use the same CandidateOrdering, the worked trace's, so only the heuristic
+        // varies and both commit to oak3.
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var defaultResult = Planner.Plan(

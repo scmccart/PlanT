@@ -97,8 +97,11 @@ internal static class ExpectationChecker
     /// node-count pin" specifies (the default, canonical ascending, canonical reversed, and eight
     /// seeded shuffles) — a scenario whose pinned count depends on candidate order is a scenario
     /// bug, caught here rather than left to luck (design "The <c>nodesExpanded</c> expectation").
-    /// <paramref name="defaultNodesExpanded"/> is the count <see cref="Check"/> already measured
-    /// for the default ordering, reused here instead of re-planning under it a second time.
+    /// The default ordering is the run with no comparer supplied, in which the planner tries a
+    /// condition's matching facts in the canonical condition order, so it gives the same count as
+    /// the canonical-ascending case. <paramref name="defaultNodesExpanded"/> is the count
+    /// <see cref="Check"/> already measured for it, reused here instead of re-planning under it a
+    /// second time.
     /// </summary>
     private static void CheckNodesExpandedInvariant(
         string scenarioLabel, Scenario scenario, SchemaSet schemas, int expected, int defaultNodesExpanded)

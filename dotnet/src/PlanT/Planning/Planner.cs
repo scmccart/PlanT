@@ -340,6 +340,16 @@ public static class Planner
     // in tests, mirroring the Rust port's `resolve_move` and this file's own `RegressMove`.
     // <paramref name="considerObserved"/>, when given, receives each child in place of
     // <paramref name="consider"/>, together with the move that produced it.
+    //
+    // The matches are tried in a specified order (design "Push order" step 2 and "Candidate
+    // ordering"), because each pushed child takes the next sequence number and sequence numbers
+    // break f-ties: the order decides the plan, the node count, and a failure's closest goal set.
+    // The host's candidate ordering decides first. It is the one supplied for the call, or else the
+    // state's default. The canonical condition order, ascending, then orders the facts the host
+    // ranks equal, and is the whole order when the host has no ordering. State.Match promises no
+    // order for facts its ordering ranks equal (they come out in hash order, seeded per process),
+    // so the sort here is what makes the result a function of the fact set and not of how the
+    // state was built.
     internal static void ResolveMove(
         SearchNode node,
         Fact condition,
@@ -349,7 +359,27 @@ public static class Planner
         Action<SearchNode> consider,
         Action<SearchNode, SearchMove>? considerObserved = null)
     {
-        foreach (var match in initialState.Match(condition, node.Theta, options.CandidateOrdering))
+        var hostOrdering = options.CandidateOrdering ?? initialState.DefaultOrdering;
+        var matches = initialState.Match(condition, node.Theta, hostOrdering).ToList();
+
+        // Most resolves have at most one match, which needs no order. Two matches never share a
+        // fact and the canonical order ranks no two distinct ground facts equal, so the combined
+        // order is total and the sort need not be stable (List<T>.Sort is not).
+        if (matches.Count > 1)
+        {
+            // Captured from a local of this block, so the closure is allocated only when a sort
+            // runs, not on every resolve.
+            var ordering = hostOrdering;
+            matches.Sort(ordering is null
+                ? static (a, b) => ConditionOrder.CompareConditions(a.Fact, b.Fact)
+                : (a, b) =>
+                {
+                    var host = ordering.Compare(a.Fact, b.Fact);
+                    return host != 0 ? host : ConditionOrder.CompareConditions(a.Fact, b.Fact);
+                });
+        }
+
+        foreach (var match in matches)
         {
             var thetaPrime = match.Bindings;
             var pending = CheckNogoods(node.Nogoods, thetaPrime, out var violated);

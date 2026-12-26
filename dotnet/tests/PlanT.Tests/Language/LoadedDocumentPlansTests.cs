@@ -38,9 +38,10 @@ public class LoadedDocumentPlansTests
 
         """;
 
-    // A state's facts enumerate in hash order, so without a candidate ordering the planner may
-    // chop either tree: the two plans tie on cost. Ordering candidates by their display form pins
-    // the choice, the same way for both runs.
+    // The two trees tie on cost. Without a candidate ordering the planner tries them in the
+    // canonical condition order, so both runs would chop birch7 anyway. Ordering candidates by
+    // their display form makes the same choice through a host ordering, the same way for both
+    // runs.
     private static readonly IComparer<GroundFact> ByDisplayForm =
         Comparer<GroundFact>.Create(static (a, b) => string.CompareOrdinal(a.ToString(), b.ToString()));
 

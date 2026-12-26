@@ -14,8 +14,8 @@ namespace PlanT.Planning;
 /// disagree above the BMP — exactly the class of cross-language divergence ADR-0006 and Epic 13
 /// exist to prevent. This helper lives in the planner layer, not <c>PlanT.Terms</c> or
 /// <c>PlanT.Unification</c>: ordering is a planner concern (the discharge enumeration, condition
-/// selection, and diagnostics reporting all consume it), and the lower layers must not gain a
-/// dependency on how their consumer orders things.
+/// selection, the order of resolve candidates, and diagnostics reporting all consume it), and the
+/// lower layers must not gain a dependency on how their consumer orders things.
 /// </summary>
 internal static class ConditionOrder
 {

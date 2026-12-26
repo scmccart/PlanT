@@ -24,10 +24,19 @@ public sealed record PlannerOptions
     public PlanningHeuristic Heuristic { get; init; } = Heuristics.UnsatisfiedConditionCount;
 
     /// <summary>
-    /// Per-call candidate ordering passed through to
-    /// <see cref="PlanT.States.State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>;
-    /// <see langword="null"/> (the default) falls back to the state's own default ordering.
+    /// Per-call candidate ordering: the order in which the planner tries the facts of the initial
+    /// state that match a condition. <see langword="null"/> (the default) falls back to the
+    /// state's own default ordering (<see cref="PlanT.States.State.WithDefaultOrdering"/>), if it
+    /// has one; an ordering given here takes the place of that default.
     /// </summary>
+    /// <remarks>
+    /// Facts the ordering ranks equal are tried in the canonical condition order, ascending
+    /// ("The Canonical Condition Order" in docs/designs/planner.md). With no ordering here and no
+    /// state default, the canonical order is the whole order. So the result is the same in every
+    /// run however the state was built, and an ordering changes only which of several matching
+    /// facts is tried first. The ordering is also passed through to
+    /// <see cref="PlanT.States.State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>.
+    /// </remarks>
     public IComparer<GroundFact>? CandidateOrdering { get; init; }
 
     /// <summary>
