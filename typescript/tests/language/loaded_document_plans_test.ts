@@ -113,8 +113,9 @@ test("loaded-document-plans/a loaded document plans like the API-built domain", 
   });
   assert.ok(document.goals[0].goal.equals(goal));
 
-  // Both trees are equally cheap to chop, so the plan depends on the order the state yields its
-  // candidates in. A fixed candidate ordering (by rendering) makes both runs pick `birch7`.
+  // Both trees are equally cheap to chop. Without a candidate ordering the planner tries matching
+  // facts in the canonical condition order, so both runs would chop `birch7` anyway. Ordering
+  // candidates by their rendering states that choice in the test and gives the same tree.
   const options = unwrap(
     PlannerOptions.create({
       candidateOrdering: (a: GroundFact, b: GroundFact): number =>
@@ -142,5 +143,6 @@ test("loaded-document-plans/without an ordering the plan still has the same shap
     found.steps.map((step) => step.schemaName),
     ["GetAxe", "ChopLog", "MakeFirewood"],
   );
-  assert.ok(["birch7", "oak3"].includes(String(found.steps[1].arguments[0])));
+  // The canonical condition order tries `mature(birch7)` before `mature(oak3)`.
+  assert.equal(String(found.steps[1].arguments[0]), "birch7");
 });

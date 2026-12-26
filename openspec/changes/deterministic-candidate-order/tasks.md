@@ -20,8 +20,8 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 ## 4. TypeScript
 
-- [ ] 4.1 Make the same change in the resolve move under `typescript/src/planner/`, with the same unit tests, the state-default ones included; the reverse-insertion test is the one that fails today. Add the read accessor `defaultOrdering` to the state (design D7). Verify: the tests pass and the surface test changes by that accessor only.
-- [ ] 4.2 Run the corpus and trace-fixture tests unchanged. Verify: all pass with no expectation edited.
+- [x] 4.1 Make the same change in the resolve move under `typescript/src/planner/`, with the same unit tests, the state-default ones included; the tests that plan from a state built in reverse order are the ones that fail today. Add the read accessor `defaultOrdering` to the state (design D7). Verify: the tests pass, and the member list in the state's own test changes by that accessor only (the surface test checks export names and does not see class members).
+- [x] 4.2 Run the corpus and trace-fixture tests unchanged. Verify: all pass with no expectation edited.
 
 ## 5. Corpus pins
 

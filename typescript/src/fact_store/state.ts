@@ -56,6 +56,15 @@ export class State {
     bucketsOf = (state: State): Buckets => state.#buckets;
   }
 
+  /**
+   * The default candidate ordering the state was given, or `undefined` when it was given none.
+   * Every state derived from this one (`add`, `remove`, `apply`) reports the same value. The
+   * planner reads it so that it can order the facts this ordering ranks equal.
+   */
+  get defaultOrdering(): CandidateOrdering | undefined {
+    return this.#ordering;
+  }
+
   /** The state with no facts. */
   static empty(): State {
     return new State(new Map(), 0, undefined);
