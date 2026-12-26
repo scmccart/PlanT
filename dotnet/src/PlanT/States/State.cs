@@ -153,7 +153,11 @@ public sealed class State : IEquatable<State>
     /// <summary>The total fact count across all buckets, cached at construction.</summary>
     public int Count { get; }
 
-    /// <summary>Every fact in this state, in unspecified order.</summary>
+    /// <summary>
+    /// Every fact in this state, in unspecified order: it can differ between two states that hold
+    /// the same facts, and between runs. A host that needs a repeatable order sorts the facts
+    /// with an ordering that ranks no two facts equal.
+    /// </summary>
     public IEnumerable<GroundFact> Facts => _buckets.Values.SelectMany(static bucket => bucket);
 
     /// <summary>
@@ -182,6 +186,13 @@ public sealed class State : IEquatable<State>
     /// before unification runs candidate by candidate. A caller that stops at the first success —
     /// the common case, especially with an ordering that puts the best candidate first — pays for
     /// one unification, not the bucket, because enumeration is lazy end to end.
+    /// <para>
+    /// The order of the matches is unspecified wherever the effective ordering does not decide it:
+    /// between facts the ordering ranks equal, and between all facts when there is no ordering. It
+    /// can differ between two states that hold the same facts, and between runs. A host that needs
+    /// a repeatable order supplies an ordering that ranks no two facts equal. The planner does not
+    /// rely on this order: it sorts a condition's matches itself.
+    /// </para>
     /// </remarks>
     public IEnumerable<QueryMatch> Match(Fact pattern, Substitution substitution, IComparer<GroundFact>? ordering = null) =>
         Match(pattern, substitution, ordering, onCandidateEnumerated: null);

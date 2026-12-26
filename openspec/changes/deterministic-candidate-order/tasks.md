@@ -40,7 +40,7 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 ## 7. Fact store wording
 
-- [ ] 7.1 In each port's fact-store documentation comments for unordered queries and for listing all facts, say the order is unspecified and that a host needing a repeatable order supplies an ordering that ranks no two facts equal. Add the same sentence to `docs/guide/concepts.md` where candidate ordering is described. Verify: each port's documentation build or lint passes, and the guide has the sentence.
+- [x] 7.1 In each port's fact-store documentation comments for unordered queries and for listing all facts, say the order is unspecified and that a host needing a repeatable order supplies an ordering that ranks no two facts equal. Add the same sentence to `docs/guide/concepts.md` where candidate ordering is described. Verify: each port's documentation build or lint passes, and the guide has the sentence.
 - [x] 7.2 Update `docs/guide/tutorials/03-candidate-ordering.md`, which says the order is not stable across runs and that a predictable plan needs an ordering. Say what the planner does by default and what an ordering is for. Verify: no sentence in `docs/guide/` says the planner's choice among matching facts varies between runs, and the tutorial's code samples still compile.
 
 ## 8. Integration

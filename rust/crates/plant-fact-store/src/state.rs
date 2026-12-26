@@ -285,7 +285,9 @@ impl State {
         self.default_ordering.as_ref()
     }
 
-    /// Every fact in this state, in unspecified order.
+    /// Every fact in this state, in unspecified order: it can differ between two states that hold
+    /// the same facts, and between runs. A host that needs a repeatable order sorts the facts
+    /// with an ordering that ranks no two facts equal.
     pub fn facts(&self) -> impl Iterator<Item = &GroundFact> + '_ {
         self.buckets.values().flat_map(|bucket| bucket.iter())
     }
@@ -303,6 +305,12 @@ impl State {
     /// bucket is enumerated (a missing bucket is zero candidates and zero work); `ordering`, if
     /// given, wins over this state's default ordering, and the effective ordering (if any) sorts
     /// that bucket before unification runs candidate by candidate.
+    ///
+    /// The order of the matches is unspecified wherever the effective ordering does not decide
+    /// it: between facts the ordering ranks equal, and between all facts when there is no
+    /// ordering. It can differ between two states that hold the same facts, and between runs. A
+    /// host that needs a repeatable order supplies an ordering that ranks no two facts equal. The
+    /// planner does not rely on this order: it sorts a condition's matches itself.
     pub fn matches<'a>(
         &'a self,
         pattern: &Fact,
