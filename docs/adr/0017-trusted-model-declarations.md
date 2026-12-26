@@ -119,7 +119,12 @@ rules that a plan must respect.
   compare equal.
 - A planning call does a little more work on every call: one pass over the initial facts and one
   over the returned plan.
-- This ADR rests on a spike, like ADR-0016. The yardstick must reproduce the table before it is
-  accepted.
+- This ADR rests on a spike, like ADR-0016. Before it is accepted, the yardstick must reproduce
+  the courier and keys rows of the table from this repository, with each world measured as two
+  models, one with its limits and one without. The yardstick's bounds are not the spike's, so the
+  counts are restated then.
+- The yardstick cannot reproduce the other rows. It records no time, and its reference answers
+  come from an exhaustive search that cannot cover the warehouse at 300 items or the 400-position
+  map. Those rows are reproduced by tests and benchmarks, in at least one port.
 
 The decision is carried out by one change, after the strategies of ADR-0016 exist.

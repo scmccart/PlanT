@@ -14,20 +14,25 @@ See proposal.md for motivation. Facts that shape the design:
 - A tool under `tools/` may read a language folder. `tools/plugins/check_examples.ts` imports the TypeScript loader from `typescript/src/`, is type-checked and linted with the TypeScript project's tooling, and has its own workflow. No language folder may reference another, and no library may depend on a tool.
 - The TypeScript test command runs under Node's permission model with read grants only.
 - The design says the default heuristic is not admissible and plans are near-optimal (`docs/designs/planner.md`, "Heuristic and Ordering"; `regressive-planning`, "Lower-cost plans are preferred"). No contract may promise cheapest plans.
-- `deterministic-candidate-order` promises the same plan, cost, failure kind, and node count in every run and every port when no timeout or cancellation decides the outcome. `created-node-limit` adds a bound on nodes created. This design assumes both.
+- `deterministic-candidate-order` promises the same plan, cost, failure kind, and node count in every run and every port when no timeout or cancellation decides the outcome. `created-node-limit` adds a bound on nodes created, and makes every outcome, plan or failure, report its nodes created beside its nodes expanded. This design assumes both.
+- The planning strategies investigation compared searches on four figures: goals solved, plans at the least cost, impossible goals proved, and search cost. It also found that today's planner reports 159 of the six worlds' 356 impossible goals as exhausted and 104 of their 623 solvable goals too (`docs/investigations/2026-12-planning-strategies/report.md`, section 3), so a count of impossible goals reported exhausted says nothing without the count of solvable goals reported the same way.
+- ADR-0016, proposed and not accepted, would make the search a choice the host passes in the planner options and would have strategies judged by this yardstick. The planner already has options that change the search, such as `branchOverTiedConditions`.
+- `modelling-guide-by-world-type` uses "host strategy" for a procedure over several planning calls, and this change uses "strategy" in model names for a way of writing a problem. The new axis therefore gets its own word, configuration.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - One number per world, and one per type, that every port reproduces exactly, on every run.
 - A modelling strategy is a number too: two models of one problem, compared on the same goals.
+- A way of calling the planner is a number too: two configurations, compared per type under the same bounds. Adding one needs data, not runner code.
 - A lost goal and a gained goal are both visible in a diff of committed data.
 - The reference answers are produced without the planner, so they can judge it.
 - Cheap enough to run in every port's normal test run.
 
 **Non-Goals:**
 - A proof of anything. The measurement samples small goals in a handful of worlds.
-- A benchmark. It records no times.
+- A benchmark. It records no times. Search cost is given as node counts, which are repeatable.
+- A planning strategy. This design gives one a place to be measured and adds none.
 - A forward-search planner. The oracle only works because the worlds are tiny, and the audit measured that it fails on a 300-fact store that the planner handles in 164 nodes (`report.md`, section 4).
 
 ## Decisions
@@ -38,10 +43,11 @@ See proposal.md for motivation. Facts that shape the design:
 fixtures/solve-rate/
   README.md                            the format, the world rules, the types, the list of worlds
   bounds.json                          the planner bounds for every call
+  configurations.json                  the named configurations to measure
   <type>/
     <problem>.<model>.plant            start facts, operators, and the goal pool
     <problem>.<model>.reference.json   generated: one answer per measured goal
-    <problem>.<model>.baseline.json    the goals the planner solves under the bounds
+    <problem>.<model>.baseline.json    the goals each configuration solves under the bounds
 ```
 
 `<type>`, `<problem>`, and `<model>` are each lowercase words joined by `-`. A world is one `.plant` file, and its name is `<problem>.<model>`. Decision 13 says what the three parts mean. A `.gitattributes` rule keeps the folder's files on LF line endings, as the plugin's generated packages are kept, so `check` compares the same bytes on every platform.
@@ -92,7 +98,7 @@ It lives in a new folder, `tools/solve-rate/`, as a Node tool with three command
 |---|---|
 | `reference` | Regenerates every `<world>.reference.json` |
 | `check` | Regenerates in memory and fails if any recorded reference differs, is missing, or has no world; writes nothing |
-| `baseline` | Plans every measured goal with the TypeScript port under `bounds.json` and rewrites every `<world>.baseline.json` |
+| `baseline` | Plans every measured goal with the TypeScript port under `bounds.json`, once for each configuration in `configurations.json`, and rewrites every `<world>.baseline.json` |
 
 The tool imports the TypeScript port's entry point, `typescript/src/mod.ts`, and nothing else from the port. The oracle uses the loader and the fact store's state values (matching a precondition against a state, applying a step's effects). It never calls the planner, and a test in the tool checks that. This follows `tools/plugins/check_examples.ts`, which runs the port from source with no build step, and the visualizer's rule of importing only the entry point.
 
@@ -126,7 +132,7 @@ Goals are listed by size, then by pool order. The tool writes one goal per line 
 
 ### 6. Bounds and the time budget
 
-`bounds.json` holds the two limits, under the field names `corpus/FORMAT.md` uses for planner options: `maxIterations`, and `maxNodesCreated`, the name `created-node-limit` proposes. Runners set exactly these two, no timeout, no cancellation, no candidate ordering, and leave every other option at its default.
+`bounds.json` holds the two limits, under the field names `corpus/FORMAT.md` uses for planner options: `maxIterations`, and `maxNodesCreated`, the name `created-node-limit` proposes. Runners set exactly these two and the options of the configuration being measured (decision 14), no timeout, no cancellation, no candidate ordering, and leave every other option at its default. The bounds are the same for every configuration.
 
 **Iteration limit: 1,000.** The reasons, from the audit's per-goal rows:
 
@@ -136,7 +142,7 @@ Goals are listed by size, then by pool order. The tool writes one goal per line 
 
 **Created-node limit: 100,000**, as a memory guard. That is half the library default `created-node-limit` proposes. It is not meant to decide outcomes. No measurement stands behind this number yet. The summary counts the calls that end on it, and the runner tasks lower it if a port's run goes over 1 GiB of memory.
 
-**Budget.** The measurement may add at most 60 seconds to each port's normal test command on the CI runner. Each port's runner task (3.2, 4.1, 5.1) measures its own run. If a port does not fit at 1,000, its test build settings are looked at first, because they affect that port alone. If that is not enough, the limit steps down to 500 and then 250, never below four times the largest iteration count of any baseline goal, and the baseline is regenerated in the same task. If 250 does not fit, the task stops and the choice comes back to the user. Task 6.1 writes the final values into this section.
+**Budget.** The measurement may add at most 60 seconds to each port's normal test command on the CI runner, for all configurations together. This change has one configuration. A change that adds one adds as many planning calls again, measures each port's run, and follows the same step-down rule if the budget is missed. Each port's runner task (3.2, 4.1, 5.1) measures its own run. If a port does not fit at 1,000, its test build settings are looked at first, because they affect that port alone. If that is not enough, the limit steps down to 500 and then 250, never below four times the largest iteration count of any baseline goal, and the baseline is regenerated in the same task. If 250 does not fit, the task stops and the choice comes back to the user. Task 6.1 writes the final values into this section.
 
 Both starting values come from the audit's rows, which were measured on the Rust port before the two prerequisite changes. They are a starting point to be confirmed, not a result.
 
@@ -146,16 +152,16 @@ Raising the limit later is allowed. It is a change of the yardstick, so it regen
 
 ### 7. What a run checks
 
-For each world a runner plans every measured goal whose answer is not `holdsAtStart`, then:
+For each configuration and each world a runner plans every measured goal whose answer is not `holdsAtStart`, then:
 
 | Check | Fails the run |
 |---|---|
-| The set of goals solved equals the baseline | A baseline goal not solved, or a solved goal not in the baseline |
+| The set of goals solved equals the configuration's baseline | A baseline goal not solved, or a solved goal not in the baseline |
 | Every returned plan validates against the start state | Any plan that does not |
 | No plan for an `impossible` goal | A valid plan for one: the reference is contradicted |
 | No plan cheaper than `leastCost` | A valid plan below it: the reference is contradicted |
 
-A plan that costs more than `leastCost` passes. The run counts the solved goals that met the least cost and reports the count.
+A plan that costs more than `leastCost` passes. The run counts the solved goals that met the least cost and reports the count. A solvable goal reported as exhausted also passes and is counted (decision 9); it is a known gap in today's search, and `revisit-condition-selection` proposes to forbid it for default options.
 
 Failing on a gained goal follows the corpus scenario "A pinned limitation flips when lifted": the boundary moves in the same change that moves it. The failure message lists every goal gained and lost by pool names, so the baseline diff can be read against it.
 
@@ -167,14 +173,18 @@ Alternative: also pin each solved goal's cost and each failure's kind in the bas
 
 `tools/solve-rate` `baseline` plans with the TypeScript port and rewrites the baseline files. Port runners only read. Updating a baseline is: change the search in all three ports, run `baseline`, and confirm the Rust and .NET runs agree.
 
-A baseline file lists the solved goals, one per line, in the reference's order:
+A baseline file lists the solved goals of each configuration, in the order of `configurations.json`, one goal per line, in the reference's order:
 
 ```json
-{ "world": "kitchen", "solved": [
-  ["fed"],
-  ["fed", "stoveOff"]
-] }
+{ "world": "kitchen", "solved": {
+  "default": [
+    ["fed"],
+    ["fed", "stoveOff"]
+  ]
+} }
 ```
+
+The file holds an entry for every recorded configuration and no other. One file per world keeps a world's three files together; a change that adds a configuration adds one block to each baseline file and touches no existing line.
 
 Alternative: an update mode in each port's test run. Rejected: three writers into the shared fixtures, and a write grant on `fixtures/` for the TypeScript tests.
 
@@ -187,29 +197,53 @@ Each port's run writes one JSON file under its own build output, never under `fi
 ```json
 {
   "bounds": { "maxIterations": 1000, "maxNodesCreated": 100000 },
-  "worlds": [
-    { "world": "example.plain", "type": "example-type", "problem": "example", "model": "plain",
-      "measured": 100, "solvable": 70, "solved": 40, "solvedAtLeastCost": 31,
-      "impossible": 30, "impossibleReportedAsFailure": 30, "invalidPlans": 0,
-      "failures": { "searchExhausted": 25, "iterationLimitReached": 35 } }
+  "configurations": [
+    { "configuration": "default", "options": {},
+      "worlds": [
+        { "world": "example.plain", "type": "example-type", "problem": "example", "model": "plain",
+          "measured": 100, "solvable": 70, "solved": 40, "solvedAtLeastCost": 31, "solvableExhausted": 5,
+          "impossible": 30, "impossibleReportedAsFailure": 30, "impossibleExhausted": 20, "invalidPlans": 0,
+          "failures": { "searchExhausted": 25, "iterationLimitReached": 35 },
+          "nodesExpanded": 41200, "nodesCreated": 388000 }
+      ],
+      "types": [
+        { "type": "example-type", "measured": 100, "solvable": 70, "solved": 40 }
+      ],
+      "problems": [
+        { "problem": "example", "type": "example-type", "sharedGoals": 90, "solvableShared": 64,
+          "models": [
+            { "model": "plain", "solved": 36, "impossibleExhausted": 20, "impossibleAtBound": 6 },
+            { "model": "some-strategy", "solved": 58, "impossibleExhausted": 4, "impossibleAtBound": 22 }
+          ] }
+      ],
+      "totals": { "measured": 100, "solvable": 70, "solved": 40 } }
   ],
-  "types": [
-    { "type": "example-type", "measured": 100, "solvable": 70, "solved": 40 }
-  ],
-  "problems": [
-    { "problem": "example", "type": "example-type", "sharedGoals": 90, "solvableShared": 64,
-      "models": [
-        { "model": "plain", "solved": 36, "impossibleExhausted": 20, "impossibleAtBound": 6 },
-        { "model": "some-strategy", "solved": 58, "impossibleExhausted": 4, "impossibleAtBound": 22 }
+  "comparisons": [
+    { "type": "example-type", "solvable": 70, "solvedByEvery": 38,
+      "configurations": [
+        { "configuration": "default", "nodesExpanded": 900, "nodesCreated": 7400 },
+        { "configuration": "some-other", "nodesExpanded": 310, "nodesCreated": 2100 }
       ] }
-  ],
-  "totals": { "measured": 100, "solvable": 70, "solved": 40 }
+  ]
 }
 ```
 
-The numbers above are invented to show the shape. `failures` counts every failed call, on solvable and impossible goals alike, under the failure-kind names of `corpus/FORMAT.md`. `types` and `totals` carry every count a world does, summed over plain models only (decision 13). `problems` lists only problems with more than one model and counts only their shared goals.
+The numbers above are invented to show the shape. There is one entry under `configurations` for each recorded configuration, in the recorded order, and everything inside it is counted from that configuration's planning calls only. `failures` counts every failed call, on solvable and impossible goals alike, under the failure-kind names of `corpus/FORMAT.md`. `types` and `totals` carry every count a world does, summed over plain models only (decision 13). `problems` lists only problems with more than one model and counts only their shared goals.
 
-Because results are repeatable, all three ports write the same summary for the same commit. Each language workflow uploads its file. Nothing compares them in CI; the shared baseline already forces agreement on what matters.
+Four of a world's counts are what a way of calling the planner is judged on:
+
+| Figure | Field | Read with |
+|---|---|---|
+| Goals solved | `solved` of `solvable` | |
+| Plans at the least cost | `solvedAtLeastCost` of `solved` | |
+| Impossible goals proved | `impossibleExhausted` of `impossible` | `solvableExhausted`: exhaustion is proof only where this is zero |
+| Cost of the search | `nodesExpanded`, `nodesCreated` | `comparisons`, for a fair comparison between configurations |
+
+`nodesExpanded` and `nodesCreated` are the outcome's two diagnostics summed over every planning call of the world, solved or failed. A call that fails at a bound adds the whole bound, so a configuration that fails more goals shows a higher total for that reason alone. `comparisons` removes that effect. It has one entry for each type and one with `"type": null` for the totals, plain models only. `solvedByEvery` counts the solvable goals every configuration solved, and each configuration's two counts are summed over those goals only. `comparisons` is an empty list when one configuration is recorded, as it is in this change.
+
+No time is written. A time differs between runs and ports and belongs to `benchmarking`. The cost of that choice is in Risks.
+
+Because results are repeatable, node counts included, all three ports write the same summary for the same commit. Each language workflow uploads its file. Nothing compares them in CI; the shared baseline already forces agreement on what matters.
 
 The TypeScript test command gains a write grant for one output folder inside `typescript/`. Alternative: print the summary to standard output. Rejected because each port's test runner treats the output of passing tests differently, and a file is the same everywhere.
 
@@ -263,15 +297,43 @@ Alternatives:
 
 The types above are the ones the six audit worlds cover. Kinds of problem with no world yet (many facts, long plans) get a type when a change adds their first problem.
 
+### 14. Configurations
+
+A **configuration** is one way of calling the planner: a name and the planner options it sets. `configurations.json` lists them:
+
+```json
+{ "configurations": [
+  { "name": "default", "options": {} }
+] }
+```
+
+`name` is lowercase words joined by `-`. `options` uses the option names of `corpus/FORMAT.md`, as `bounds.json` does. It may not hold `maxIterations`, `maxNodesCreated`, `timeoutMs`, or a candidate ordering: the bounds are shared, and the clock and the ordering are never set (decision 6). The list always holds `default`, with no options, first. That entry is the planner as a host gets it without asking, and it is the fixed point the others are compared with, as `plain` is for models.
+
+A runner reads the list, and for each entry plans every measured goal of every world with the bounds and that entry's options. It fails on an option name its port does not have, naming the configuration and the option, and never skips an entry. So a configuration can be recorded only once all three ports have its options, which is ADR-0004's rule that the ports share one contract.
+
+This change records `default` alone. The second configuration arrives with the first change that wants one measured. If ADR-0016 is accepted, the change that adds a strategy option adds an entry such as `{ "name": "forward", "options": { "strategy": "forward" } }`, its block in every baseline file, and its counts per type in its proposal. The option's name and values are that change's to decide. Until then the code that handles several configurations is exercised only by tests on a scratch copy of the fixture with a second entry that sets `branchOverTiedConditions` (task 3.2).
+
+Each of the four figures of decision 9 is the same in every run and every port, because every one is a count decided by the bounds and never by the clock. That is what lets a strategy be pinned by a baseline at all.
+
+Alternatives:
+
+- **Wait for ADR-0016 and build this into the change that adds strategies.** Rejected: that change would then alter the yardstick and be judged on it in one step. The yardstick has to exist, with its shape settled, before the first strategy is measured.
+- **Name the axis "strategy" and record a strategy name instead of options.** Rejected: no strategy option exists, and it may never. An option set is something the planner has today, and a strategy is one more option if it comes.
+- **Bounds per configuration.** Rejected: two searches compared under different limits are not compared. If one search needs a different kind of limit, that is a finding to report, not a setting to tune.
+- **A baseline file for each world and configuration.** Considered. It keeps a new configuration's diff to new files only. Rejected for the file count: nine worlds today, each with three files, would gain nine more for every configuration. One block added to each existing baseline file reads as clearly in a diff.
+- **Measure the extra configurations in the tool only, on one port.** `modelling-guide-by-world-type` does this for host strategies, which are sequences of planning calls the ports already agree on. Rejected here: an option that changes the search is planner behaviour, and the three ports must be shown to agree on it.
+- **Compare search cost over all goals.** Rejected: a failed call costs the whole bound, so the total mostly counts failures. The comparison on goals every configuration solved is what the investigation used ("nodes on the goals every configuration solves").
+
 ### 12. A new ADR
 
-The change adds one ADR, numbered with the next free number when task 1.1 is done. The last ADR today is 0015. `created-node-limit` also adds one and is applied first, so this one is likely 0017. It records:
+The change adds one ADR, numbered with the next free number when task 1.1 is done. The last ADR today is 0017 (0016 and 0017 are proposed). `created-node-limit` also adds one and is applied first, so this one is likely 0019. It records:
 
 - a change to the search is judged on the solve rate over the shared worlds, beside the corpus, and reports its baseline diff;
-- the reference comes from an exhaustive forward search that exists only as a tool, and putting forward search in a library would be an ADR-0001 departure needing its own ADR;
+- the reference comes from an exhaustive forward search that exists only as a tool, and putting forward search in a library is an ADR-0001 departure that needs its own ADR. ADR-0016 proposes it and is not accepted, and the oracle stays a tool whichever way that goes;
 - measurement bounds are counts, never the clock;
 - a gained goal fails the run as a lost one does;
-- results are read by type of problem, and modelling advice is judged the same way as a search change: by two models of one problem compared on the goals they share (decision 13).
+- results are read by type of problem, and modelling advice is judged the same way as a search change: by two models of one problem compared on the goals they share (decision 13);
+- a way of calling the planner, such as a planning strategy, is judged as a named configuration under the same bounds as every other: on goals solved, plans at the least cost, impossible goals reported exhausted beside solvable goals reported exhausted, and node counts on the goals every configuration solved (decision 14). The ADR records the mechanism and does not decide whether the planner gets strategies; that is ADR-0016's question.
 
 An ADR is warranted because this changes how search changes are accepted, which outlives this change, and because the oracle needs a recorded line between itself and the deferred forward-planning question.
 
@@ -285,13 +347,18 @@ An ADR is warranted because this changes how search changes are accepted, which 
 - [Test runs get slower for everyone] → A stated budget, measured per port, recorded in the task notes.
 - [A prerequisite change lands in a different shape] → The bounds file uses whatever option name `created-node-limit` settles on; task 3.1 checks it against `corpus/FORMAT.md`. If that change is dropped, this design needs a different memory guard and comes back for review before task group 3.
 - [The pool rules reject a natural world, such as one that wants two pool conditions to share a variable] → Accepted. Such a goal can be measured later by a reviewed change to the format.
+- [The worlds favour a forward search] → World rule 3 admits only worlds an exhaustive search can cover. The investigation found a forward search solves every such world and loses on worlds with hundreds of like objects, large maps, and many things to do that no goal needs, none of which fit. A comparison of strategies on this fixture alone would be read as "forward everywhere". The ADR and the README say the measurement covers small worlds only. Measuring the others needs reference answers from another source, and is named in the proposal as separate work that a strategy comparison should not be accepted without.
+- [Node counts miss work done outside the search] → A strategy that lists ground steps before it searches pays for that in time, and neither count shows it. The investigation measured about 120 ms of such work on a 400-position map. Accepted here, because a time cannot be pinned. A change that adds such a strategy adds a count for that work to its diagnostics or a benchmark for it, and says which.
+- [Two configurations' counts mean different things] → Nodes expanded and nodes created are defined for today's search. A search of another shape must report counts under the same two names for the bounds to apply to it at all (ADR-0002, `created-node-limit`), but one expansion may not cost the same in each. `comparisons` is therefore a comparison of counts, and the README says it is not a comparison of time.
+- [Each configuration multiplies the run] → The budget of decision 6 is for all configurations together, and a change that adds one reports the new time.
+- [A summary reader takes exhaustion for proof] → `impossibleExhausted` is always printed beside `solvableExhausted`, and decision 9's table says how to read them.
 
 ## Migration Plan
 
 1. `deterministic-candidate-order` is applied and archived.
 2. `created-node-limit` is applied and archived.
 3. This change: task groups 1 and 2 need neither prerequisite. Groups 3 to 5 need both.
-4. Search changes follow, each reporting its baseline diff.
+4. Search changes follow, each reporting its baseline diff. A change that adds a way of calling the planner adds its configuration and baselines.
 
 Rollback is deleting the fixture folder, the tool, the three runners, and the workflow. No library code is involved.
 

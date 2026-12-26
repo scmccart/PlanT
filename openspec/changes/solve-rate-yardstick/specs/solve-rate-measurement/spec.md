@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A measurement of how many reachable goals the planner finds: shared hand-written worlds grouped by type, a reference answer for every small goal from an exhaustive search, and a baseline of solved goals that every implementation's test run is compared with. It is the yardstick a change to the search is judged on, and, because one problem can be held in several models, the yardstick modelling advice is judged on.
+A measurement of how many reachable goals the planner finds: shared hand-written worlds grouped by type, a reference answer for every small goal from an exhaustive search, and a baseline of solved goals that every implementation's test run is compared with. It is the yardstick a change to the search is judged on. Because one problem can be held in several models, it is the yardstick modelling advice is judged on. Because the planner can be measured in several named configurations, it is the yardstick a way of calling the planner, such as a planning strategy, is judged on.
 
 ## ADDED Requirements
 
@@ -134,8 +134,34 @@ The exhaustive forward search SHALL live in repository tooling that no library d
 - **WHEN** the reference generator's dependencies are checked
 - **THEN** the check fails if the generator calls the planning entry point
 
+### Requirement: Configurations are recorded data
+The fixture SHALL record a list of named configurations. A configuration is one way of calling the planner: a name and the planner options it sets, under the option names the scenario corpus uses. A configuration SHALL NOT set a bound, a timeout, a cancellation, or a candidate ordering. The list SHALL hold a configuration named `default` that sets no option.
+
+#### Scenario: The default configuration
+- **WHEN** the fixture's list of configurations is read
+- **THEN** it holds `default`, which sets no option, so its planning calls differ from a host's default call in the recorded bounds only
+
+#### Scenario: A configuration that sets a bound
+- **WHEN** a configuration sets `maxIterations` or `timeoutMs`
+- **THEN** the run fails, naming the configuration and the option
+
+#### Scenario: No default configuration
+- **WHEN** the list of configurations does not hold `default`, or `default` sets an option
+- **THEN** the run fails, naming the file
+
+### Requirement: Every implementation measures every configuration
+Every implementation SHALL measure every recorded configuration and SHALL skip none. When a configuration sets an option the implementation does not know, its run SHALL fail, naming the configuration and the option.
+
+#### Scenario: A configuration that sets one option
+- **WHEN** a configuration named `branch-over-ties` sets `branchOverTiedConditions` to true
+- **THEN** every implementation plans that configuration's calls with that option, the recorded bounds, and every other option at its default
+
+#### Scenario: A configuration an implementation cannot run
+- **WHEN** a configuration sets an option that one implementation does not have
+- **THEN** that implementation's run fails, naming the configuration and the option, and measures nothing in its place
+
 ### Requirement: Bounds are recorded counts and never the clock
-The fixture SHALL record the bounds for every planning call of the measurement: an iteration limit and a created-node limit. Every implementation SHALL plan with exactly those bounds, with no timeout, no cancellation, no candidate ordering, and every other option at its default. An outcome SHALL therefore be the same in every run and in every implementation.
+The fixture SHALL record the bounds for every planning call of the measurement: an iteration limit and a created-node limit, the same for every configuration. Every implementation SHALL plan with exactly those bounds and the options of the configuration being measured, with no timeout, no cancellation, no candidate ordering, and every other option at its default. An outcome SHALL therefore be the same in every run and in every implementation.
 
 #### Scenario: Repeated runs
 - **WHEN** the measurement runs twice on one implementation
@@ -149,8 +175,12 @@ The fixture SHALL record the bounds for every planning call of the measurement: 
 - **WHEN** an implementation's runner builds the planner options
 - **THEN** it takes both limits from the fixture and sets no timeout
 
+#### Scenario: Equal limits for every configuration
+- **WHEN** two configurations are measured
+- **THEN** both plan under the same iteration limit and the same created-node limit
+
 ### Requirement: The measurement runs in every implementation's normal test run
-Each implementation's normal test command SHALL plan every measured goal that does not hold at the start, in every world, reading the worlds, reference answers, bounds, and baselines from the shared location without copying or transforming them. A file there that is missing, malformed, or holds an unknown property SHALL fail the run, naming the file, and SHALL never be skipped.
+Each implementation's normal test command SHALL plan every measured goal that does not hold at the start, in every world, under every configuration, reading the worlds, reference answers, bounds, configurations, and baselines from the shared location without copying or transforming them. A file there that is missing, malformed, or holds an unknown property SHALL fail the run, naming the file, and SHALL never be skipped.
 
 #### Scenario: No separate command
 - **WHEN** an implementation's normal test command runs
@@ -161,23 +191,42 @@ Each implementation's normal test command SHALL plan every measured goal that do
 - **THEN** the run fails, naming the world and the missing file
 
 #### Scenario: Unknown property
-- **WHEN** a reference, bounds, or baseline file holds a property the format does not define
+- **WHEN** a reference, bounds, configurations, or baseline file holds a property the format does not define
 - **THEN** the run fails, naming the file
 
 #### Scenario: New world discovered
 - **WHEN** a world is added with its reference and baseline
 - **THEN** every implementation measures it without a runner code change
 
+#### Scenario: New configuration discovered
+- **WHEN** a configuration that sets only options every implementation already has is added to the list, with its baselines
+- **THEN** every implementation measures it without a runner code change
+
 ### Requirement: The solved set is pinned by a shared baseline
-Each world SHALL have a recorded baseline: the measured goals the planner solves under the recorded bounds. A run SHALL fail when a baseline goal is not solved, and SHALL fail when a goal outside the baseline is solved, each time naming the world and every such goal. Every implementation SHALL compare with the same baseline files, so all implementations solve the same goals.
+Each world SHALL have a recorded baseline for each configuration: the measured goals the planner solves in that configuration under the recorded bounds. A run SHALL fail when a baseline goal is not solved or a goal outside the baseline is solved, naming the world, the configuration, and every such goal. Every implementation SHALL compare with the same baseline files, so all implementations solve the same goals.
 
 #### Scenario: Goal lost
-- **WHEN** a goal in a world's baseline is no longer solved
-- **THEN** the run fails, naming the world, the goal, and the failure kind the planner returned
+- **WHEN** a goal in a world's baseline for a configuration is no longer solved in that configuration
+- **THEN** the run fails, naming the world, the configuration, the goal, and the failure kind the planner returned
 
 #### Scenario: Goal gained
-- **WHEN** a goal outside a world's baseline is solved with a valid plan
-- **THEN** the run fails, naming the world and the goal, until the baseline lists it
+- **WHEN** a goal outside a world's baseline for a configuration is solved with a valid plan
+- **THEN** the run fails, naming the world, the configuration, and the goal, until the baseline lists it
+
+#### Scenario: Configurations are pinned apart
+- **WHEN** one configuration solves a goal that another does not
+- **THEN** the goal is in the first configuration's baseline and not in the second's, and the run passes
+
+### Requirement: A baseline covers exactly the recorded configurations
+A world's baseline SHALL hold an entry for every recorded configuration and for no other. A run SHALL fail otherwise, naming the world and the configuration.
+
+#### Scenario: Baseline without a configuration
+- **WHEN** a world's baseline has no entry for a recorded configuration
+- **THEN** the run fails, naming the world and the configuration
+
+#### Scenario: Baseline for an unknown configuration
+- **WHEN** a world's baseline holds an entry for a configuration the fixture does not record
+- **THEN** the run fails, naming the world and the configuration
 
 #### Scenario: Implementations disagree
 - **WHEN** one implementation solves a goal that another does not
@@ -196,10 +245,17 @@ A baseline SHALL be changed only by a reviewed change whose proposal states, for
 
 #### Scenario: Bounds changed
 - **WHEN** a change edits the recorded iteration limit
-- **THEN** the same change regenerates every world's baseline under the new limit
+- **THEN** the same change regenerates every world's baseline, for every configuration, under the new limit
+
+### Requirement: A configuration is added only by a reviewed change
+A configuration SHALL be added, edited, or removed only by a reviewed change that ships its baseline for every world and whose proposal gives, for each type, the configuration's counts beside those of `default`. The measurement SHALL NOT take a configuration from anywhere but the fixture.
+
+#### Scenario: Configuration added
+- **WHEN** a change adds a configuration for a new planning strategy
+- **THEN** the same change adds that configuration's baseline to every world, and its proposal gives, for each type, the solvable goals solved, the solved goals at least cost, and the impossible goals reported exhausted, for the new configuration and for `default`
 
 ### Requirement: Every returned plan is checked
-A run SHALL validate every returned plan against its world's start state and SHALL fail on any plan that is not valid, naming the world and the goal. A run SHALL also fail when a valid plan is returned for a goal whose reference answer is impossible, or with a total cost below the reference's least cost, and SHALL say that the reference answer is contradicted.
+A run SHALL validate every returned plan, in every configuration, against its world's start state and SHALL fail on any plan that is not valid, naming the world, the configuration, and the goal. A run SHALL also fail when a valid plan is returned for a goal whose reference answer is impossible, or with a total cost below the reference's least cost, and SHALL say that the reference answer is contradicted.
 
 #### Scenario: Invalid plan
 - **WHEN** a returned plan has a step whose preconditions do not hold, or does not reach its goal from the start state
@@ -214,7 +270,7 @@ A run SHALL validate every returned plan against its world's start state and SHA
 - **THEN** the run fails and says the reference answer for that goal is contradicted
 
 ### Requirement: Cost above the least cost is reported, not enforced
-A plan whose total cost is above the reference's least cost SHALL NOT fail the run, because the planner's plans are near-optimal and not promised to be cheapest. The run SHALL count, for each world, the solved goals whose plan cost equals the reference's least cost.
+A plan whose total cost is above the reference's least cost SHALL NOT fail the run, because the planner's plans are near-optimal and not promised to be cheapest. The run SHALL count, for each world and configuration, the solved goals whose plan cost equals the reference's least cost.
 
 #### Scenario: Costlier plan
 - **WHEN** a valid plan of total cost 13 is returned for a goal whose reference least cost is 7
@@ -225,11 +281,15 @@ A plan whose total cost is above the reference's least cost SHALL NOT fail the r
 - **THEN** the summary reports 40 solved and 31 at least cost for that world
 
 ### Requirement: Each run writes a machine-readable summary
-Each run SHALL write one summary in the shape the fixture's format documents, whether or not the baseline comparison passes. For each world, for each type, and in total it SHALL give the measured goals, solvable goals, solvable goals solved, solved goals at least cost, impossible goals, impossible goals reported as failures, invalid plans, and failures counted by failure kind. It SHALL also give the bounds used.
+Each run SHALL write one summary in the shape the fixture's format documents, whether or not the baseline comparison passes. For each configuration, and within it for each world, for each type, and in total, it SHALL give the measured goals, solvable goals, solvable goals solved, solved goals at least cost, impossible goals, impossible goals reported as failures, invalid plans, and failures counted by failure kind. It SHALL also give the bounds used and each configuration's options.
 
 #### Scenario: Passing run
 - **WHEN** a run matches every baseline
-- **THEN** its summary gives each world's counts, each type's counts, and totals equal to the sums over the plain models
+- **THEN** its summary gives, for each configuration, each world's counts, each type's counts, and totals equal to the sums over the plain models
+
+#### Scenario: One section for each configuration
+- **WHEN** the fixture records two configurations
+- **THEN** the summary holds two sections, each with every world, every type, and the totals, counted from that configuration's planning calls only
 
 #### Scenario: Failing run still reports
 - **WHEN** a run solves goals outside a baseline, as a candidate change to the search would
@@ -247,8 +307,38 @@ Each run SHALL write one summary in the shape the fixture's format documents, wh
 - **WHEN** a problem has a plain model and two strategy models
 - **THEN** the type's counts and the totals include the plain model once and leave the strategy models out, so adding a model does not change a type's solve rate
 
+### Requirement: The summary gives exhaustion and search cost as counts
+For each configuration, and within it for each world, for each type, and in total, the summary SHALL give the solvable goals reported exhausted, the impossible goals reported exhausted, and the cost of the search as two counts summed over every planning call: nodes expanded and nodes created. The summary SHALL give no time.
+
+#### Scenario: Exhaustion that is not proof
+- **WHEN** a configuration reports 25 impossible goals and 5 solvable goals of a world as exhausted
+- **THEN** the summary gives both counts for that world and configuration, so a reader can see that this configuration's exhaustion does not prove a goal impossible
+
+#### Scenario: Exhaustion that could be proof
+- **WHEN** a configuration reports every impossible goal of a type as exhausted and no solvable goal
+- **THEN** the summary gives the first count equal to the type's impossible goals and the second as zero
+
+#### Scenario: Search cost in counts
+- **WHEN** a world's planning calls in one configuration expand 41,200 nodes and create 388,000 in all
+- **THEN** the summary gives those two counts for that world and configuration, and they are the same in every run and every implementation
+
+### Requirement: Configurations are compared on the goals all of them solved
+When the fixture records more than one configuration, the summary SHALL give, for each type and in total, the number of solvable goals that every configuration solved and, for each configuration, the nodes expanded and nodes created summed over those goals only. The comparison SHALL count plain models only. Search cost SHALL be compared on these goals and not on all goals, because a configuration that fails a goal at a bound spends the whole bound on it.
+
+#### Scenario: Two configurations compared
+- **WHEN** in one type the `default` configuration solves 40 goals, a second configuration solves 66, and 38 goals are solved by both
+- **THEN** the summary reports 38 goals solved by every configuration for that type, and each configuration's nodes expanded and nodes created on those 38
+
+#### Scenario: Solve counts are read from the sections
+- **WHEN** a reader wants each configuration's solved goals, goals at least cost, and impossible goals reported exhausted for a type
+- **THEN** each configuration's own section gives them for that type, counted over the same worlds and the same measured goals
+
+#### Scenario: One configuration
+- **WHEN** the fixture records only `default`
+- **THEN** the summary holds no comparison of configurations
+
 ### Requirement: Models of a problem are compared on their shared goals
-For every problem with more than one model, the summary SHALL give the number of shared goals and, for each model, how many of the shared goals are solvable, how many it solved, and how many of the impossible ones it reported as exhausted and how many ended at a bound. The comparison SHALL count only shared goals, so the models are judged on the same questions.
+For every configuration and every problem with more than one model, the summary SHALL give the number of shared goals and, for each model, how many of the shared goals are solvable, how many it solved, and how many of the impossible ones it reported as exhausted and how many ended at a bound. The comparison SHALL count only shared goals, so the models are judged on the same questions.
 
 #### Scenario: Two models compared
 - **WHEN** a problem's plain model solves 8 of its 80 solvable shared goals and its `travel-folded-in` model solves 62 of the same 80
@@ -267,7 +357,7 @@ A world SHALL be added, edited, or removed only by a reviewed change that ships 
 
 #### Scenario: World added
 - **WHEN** a change adds a world
-- **THEN** the change also adds its reference answers, its baseline, and its entry in the list of worlds, and the staleness check passes
+- **THEN** the change also adds its reference answers, its baseline for every recorded configuration, and its entry in the list of worlds, and the staleness check passes
 
 #### Scenario: Model added
 - **WHEN** a change adds a second model of an existing problem

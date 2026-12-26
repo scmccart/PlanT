@@ -130,8 +130,16 @@ We will make the search a strategy that the host chooses for each planning call.
 10. **A strategy that cannot handle a model says so before it searches.** Forward progression
     returns a failure value naming the operator when a parameter is bound by no precondition.
 11. **Strategies are judged by the yardstick.** It reports, per world type and strategy, the goals
-    solved, the plans that are cheapest, the impossible goals proved, and the cost of the search. A
-    strategy's declared guarantees and the guide's advice must agree with those numbers.
+    solved, the plans that are cheapest, the impossible goals reported as exhausted beside the
+    solvable goals reported so, and the cost of the search in nodes. A strategy's declared
+    guarantees and the guide's advice must agree with those numbers. The yardstick records no
+    time. Time and memory are measured by benchmarks.
+12. **A strategy gives the same result on every run.** For the same model, goal, options and
+    limits, a strategy returns the same plan or the same failure, with the same node counts, on
+    every run and in every port. The spike's forward search did not: its expansion counts changed
+    between runs of one binary (the investigation's
+    [README](../investigations/2026-12-planning-strategies/README.md), under "Rebuilding the
+    harness"). Forward progression therefore fixes the order in which it takes states and steps.
 
 Not decided here: numeric facts, the cost function's contract, and search observer events for
 forward progression. Declarations by the modeller that let a strategy prune are
@@ -168,8 +176,14 @@ forward progression. Declarations by the modeller that let a strategy prune are
   pays for forward progression before the search starts.
 - Very large folded maps are served by neither direction for more than two objectives. That needs
   a different estimate or a model that lists fewer positions, and is left open.
-- This ADR rests on a spike. Before it is accepted, the yardstick must reproduce the table above
-  from this repository.
+- This ADR rests on a spike. Before it is accepted, the yardstick must reproduce the first two
+  rows of the table above from this repository, with each strategy measured as a configuration
+  under the yardstick's own bounds. Those bounds are not the spike's 2,000 nodes, so the backward
+  counts are restated then. Forward's 623 and 356 must hold.
+- The yardstick cannot reproduce the other rows. It records no time, and its reference answers
+  come from an exhaustive search that cannot cover the worlds with hundreds of like objects or the
+  400-position map, and cannot price a move through the host. Those rows are reproduced by
+  benchmarks, in at least one port.
 
 The decision is carried out by separate changes: a forward progression strategy, a rewrite of the
 drafted `revisit-condition-selection` change, a change for the estimate and queue order, and
