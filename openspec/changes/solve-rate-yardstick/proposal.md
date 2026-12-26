@@ -1,5 +1,7 @@
 # Proposal
 
+**Status:** Approved on 2026-12-26.
+
 ## Why
 
 Nothing in the repository measures how many reachable goals the planner finds. The scenario corpus pins single cases, so it can say that one example still works. It cannot say whether a change to the search helped or hurt overall. Every change to the condition-selection rule so far was justified by one named failing example (`docs/investigations/2026-12-planner-audit/history.md`).

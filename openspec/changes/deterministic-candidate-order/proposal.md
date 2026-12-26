@@ -1,5 +1,7 @@
 # Proposal
 
+**Status:** Approved on 2026-12-26.
+
 ## Why
 
 The same problem can return different plans in different runs. When a host supplies no candidate ordering, the planner tries a condition's matching facts in whatever order the fact store yields them, and that order is a hash order seeded per process in Rust and .NET and the order facts were added in TypeScript. The December 2026 audit (`docs/investigations/2026-12-planner-audit/determinism.md`) measured the effect on the Rust port: 52% of solved generated worlds returned different steps across runs, and under an iteration cap a six-fact world succeeded in 18 of 30 processes and failed in 12. The three ports can also disagree with each other.

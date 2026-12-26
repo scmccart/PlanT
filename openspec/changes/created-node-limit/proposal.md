@@ -1,5 +1,7 @@
 # Proposal
 
+**Status:** Approved on 2026-12-26.
+
 > Follows `deterministic-candidate-order`, which must be archived first so that a result decided by
 > a bound is repeatable. Relies on ADR-0001, ADR-0004, ADR-0005, ADR-0007 and ADR-0014. Adds a new
 > ADR that **amends ADR-0002** (decisions 1 and 2). Supersedes none.
