@@ -88,8 +88,9 @@ fn a_loaded_document_plans_like_the_api_built_domain() {
     assert_eq!(document.schemas().schemas(), schemas.schemas());
     assert_eq!(document.goals()[0].goal(), &goal);
 
-    // A state's facts iterate in hash order, so without a candidate ordering the planner may
-    // chop either tree. Ordering candidates by their rendering makes both runs pick `birch7`.
+    // Without a candidate ordering the planner tries matching facts in the canonical condition
+    // order, so both runs would chop `birch7` anyway. Ordering candidates by their rendering
+    // states that choice in the test and gives the same tree.
     let options =
         PlannerOptions::default().with_candidate_ordering(Some(CandidateOrdering::new(|a, b| {
             a.to_string().cmp(&b.to_string())

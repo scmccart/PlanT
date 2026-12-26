@@ -273,6 +273,18 @@ impl State {
         self.count == 0
     }
 
+    /// The default candidate ordering this state was given, or `None` if it was given none.
+    ///
+    /// It is the ordering [`matches`](State::matches) falls back to when a query supplies none.
+    /// A state derived from this one by [`add`](State::add), [`remove`](State::remove), or
+    /// [`apply`](State::apply) reports the same ordering. The planner reads it so that it can
+    /// break the ordering's ties itself: `matches` leaves facts the ordering ranks equal in an
+    /// unspecified relative order.
+    #[must_use]
+    pub fn default_ordering(&self) -> Option<&CandidateOrdering> {
+        self.default_ordering.as_ref()
+    }
+
     /// Every fact in this state, in unspecified order.
     pub fn facts(&self) -> impl Iterator<Item = &GroundFact> + '_ {
         self.buckets.values().flat_map(|bucket| bucket.iter())
@@ -861,6 +873,84 @@ mod tests {
                 gfact("holds", &["agent", "saw1"]),
                 gfact("holds", &["agent", "axe1"])
             ]
+        );
+    }
+
+    // --- reading the default ordering (fact-store "A state's default ordering can be read by the
+    // planner") ---
+
+    // `CandidateOrdering` has no equality, so these tests recognise the ordering a state reports
+    // by what it answers: `descending` ranks `axe1` after `saw1`, which neither rendering order
+    // ascending nor an ordering that ranks all facts equal would.
+    fn assert_is_the_descending_ordering(ordering: Option<&CandidateOrdering>) {
+        let ordering = ordering.expect("expected the state to report a default ordering");
+        let axe = gfact("holds", &["agent", "axe1"]);
+        let saw = gfact("holds", &["agent", "saw1"]);
+        assert_eq!(ordering.compare(&axe, &saw), CmpOrdering::Greater);
+        assert_eq!(ordering.compare(&saw, &axe), CmpOrdering::Less);
+        assert_eq!(ordering.compare(&axe, &axe), CmpOrdering::Equal);
+    }
+
+    fn state_with_descending_default() -> State {
+        let descending = CandidateOrdering::new(|a: &GroundFact, b: &GroundFact| {
+            b.to_string().cmp(&a.to_string())
+        });
+        State::from_facts_with_ordering(
+            [
+                gfact("holds", &["agent", "axe1"]),
+                gfact("holds", &["agent", "saw1"]),
+            ],
+            Some(descending),
+        )
+    }
+
+    #[test]
+    fn default_ordering_reads_the_ordering_the_state_was_given() {
+        let state = state_with_descending_default();
+
+        assert_is_the_descending_ordering(state.default_ordering());
+    }
+
+    #[test]
+    fn default_ordering_is_none_for_a_state_given_no_ordering() {
+        let facts = [gfact("holds", &["agent", "axe1"])];
+
+        assert!(State::empty().default_ordering().is_none());
+        assert!(
+            State::from_facts(facts.clone())
+                .default_ordering()
+                .is_none()
+        );
+        assert!(
+            State::from_facts_with_ordering(facts, None)
+                .default_ordering()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn default_ordering_is_the_same_on_every_derived_state() {
+        let state = state_with_descending_default();
+        let axe = gfact("holds", &["agent", "axe1"]);
+        let hatchet = gfact("holds", &["agent", "hatchet1"]);
+
+        // A derivation that changes the fact set, and one that changes nothing.
+        assert_is_the_descending_ordering(
+            state
+                .apply([axe.clone()], [hatchet.clone()])
+                .default_ordering(),
+        );
+        assert_is_the_descending_ordering(state.apply([], []).default_ordering());
+        assert_is_the_descending_ordering(state.add(hatchet.clone()).default_ordering());
+        assert_is_the_descending_ordering(state.remove(&axe).default_ordering());
+
+        // A state given no ordering does not gain one by derivation.
+        let unordered = State::from_facts([axe.clone()]);
+        assert!(
+            unordered
+                .apply([axe], [hatchet])
+                .default_ordering()
+                .is_none()
         );
     }
 
