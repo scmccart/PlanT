@@ -196,6 +196,107 @@ test("candidate-order/states holding the same facts plan the same however they w
   );
 });
 
+// --- the failure rail: a result decided by the iteration cap ---
+
+// The spec's node-count world. `p0(?x)` matches `p0(b)` and `p0(c)`, and which is tried first
+// changes how many nodes the search expands: six with `p0(b)` first, which is the canonical order,
+// and five with `p0(c)` first. The corpus twins of this world (`fact-order-nodes`,
+// `fact-order-iteration-cap`, and their `-swapped` files) pin the steps and the failure kind; they
+// carry no node count, so the counts and the failure's diagnostics are pinned here.
+const nodeCountSchemas = (): SchemaSet => {
+  const schema = (
+    name: string,
+    preconditions: ReadonlyArray<Fact>,
+    addList: ReadonlyArray<Fact>,
+  ): OperatorSchema =>
+    unwrap(OperatorSchema.create({ name, parameters: [v("x")], preconditions, addList }));
+  return unwrap(
+    SchemaSet.create([
+      schema("S0", [], [fact("p2", v("x"))]),
+      schema("S1", [fact("p2", v("x")), fact("p0", v("x"))], [fact("p3", v("x"))]),
+      schema("S2", [fact("p2", v("x"))], [fact("p4", v("x"))]),
+    ]),
+  );
+};
+const nodeCountGoal = (): Goal => Goal.of([fact("p4", c("c")), fact("p3", v("x"))]);
+
+const ground = (functor: string, name: string): GroundFact =>
+  unwrap(GroundFact.create(functor, [c(name)]));
+const p0C = ground("p0", "c");
+
+// The two fact lists of the corpus twins: the `p0` facts in either order, then `p2(a)`.
+const NODE_COUNT_FACT_ORDERS: ReadonlyArray<readonly [string, ReadonlyArray<GroundFact>]> = [
+  ["p0(b), p0(c), p2(a)", [ground("p0", "b"), p0C, ground("p2", "a")]],
+  ["p0(c), p0(b), p2(a)", [p0C, ground("p0", "b"), ground("p2", "a")]],
+];
+
+function planNodeCount(
+  facts: ReadonlyArray<GroundFact>,
+  init: PlannerOptionsInit = {},
+): PlanningOutcome {
+  return plan(
+    State.fromFacts(facts),
+    nodeCountSchemas(),
+    nodeCountGoal(),
+    unwrap(PlannerOptions.create(init)),
+  );
+}
+
+test("candidate-order/the node-count world plans in six nodes from either fact order", async (t) => {
+  for (const [label, facts] of NODE_COUNT_FACT_ORDERS) {
+    await t.test(`state built ${label}`, () => {
+      assert.deepEqual(outcomeOf(planNodeCount(facts)), {
+        steps: ["S0(c)", "S2(c)", "S1(c)"],
+        totalCost: 3,
+        nodesExpanded: 6,
+      });
+    });
+  }
+});
+
+test("candidate-order/an iteration cap of five trips in the node-count world from either fact order", async (t) => {
+  // The cap sits between the two counts, so an order left to the store returns a plan from the
+  // state whose `p0(c)` was added first.
+  for (const [label, facts] of NODE_COUNT_FACT_ORDERS) {
+    await t.test(`state built ${label}`, () => {
+      const outcome = planNodeCount(facts, { maxIterations: 5 });
+
+      if (outcome.kind !== "failure") {
+        const steps = outcome.plan.steps.map(String).join(", ");
+        assert.fail(`expected the iteration cap to trip, got the plan [${steps}]`);
+      }
+      assert.equal(outcome.failureKind, "iterationLimitReached");
+
+      // The capped search is the first five expansions of the uncapped one, whose sixth accepts
+      // the solution. So the closest node has nothing left open and all three steps.
+      const diagnostics = outcome.diagnostics;
+      assert.equal(diagnostics.nodesExpanded, 5);
+      assert.deepEqual(diagnostics.closestGoalSet.map(String), []);
+      assert.equal(diagnostics.closestPartialPlanLength, 3);
+      assert.equal(diagnostics.planLengthBoundPruned, false);
+    });
+  }
+});
+
+test("candidate-order/an ordering that tries p0(c) first plans the node-count world under the cap of five", async (t) => {
+  // Why the corpus twins say they are expected to change under another ordering: the same world
+  // and the same cap return the plan once a host ordering puts `p0(c)` ahead of `p0(b)`.
+  const preferP0C: CandidateOrdering = (x: GroundFact, y: GroundFact) =>
+    Number(!x.equals(p0C)) - Number(!y.equals(p0C));
+
+  for (const [label, facts] of NODE_COUNT_FACT_ORDERS) {
+    await t.test(`state built ${label}`, () => {
+      const outcome = planNodeCount(facts, { maxIterations: 5, candidateOrdering: preferP0C });
+
+      assert.deepEqual(outcomeOf(outcome), {
+        steps: ["S0(c)", "S2(c)", "S1(c)"],
+        totalCost: 3,
+        nodesExpanded: 5,
+      });
+    });
+  }
+});
+
 // --- a state's default ordering (design D7) ---
 
 test("candidate-order/a state default ordering that ranks all facts equal falls back to canonical order", () => {

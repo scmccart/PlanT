@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Corpus pins results across fact order
-The corpus SHALL pin, with exact steps or an exact failure kind, problems whose result used to depend on the order of the initial facts. Each such problem SHALL appear twice, as two scenarios whose fact lists hold the same facts in opposite orders and whose expectations are identical. Each description SHALL say that the scenario pins the default candidate order and is expected to change under another ordering.
+The corpus SHALL pin, with exact steps or an exact failure kind, problems whose result used to depend on the order of the initial facts. Each such problem SHALL appear twice, as two scenarios whose fact lists hold the same facts, with the facts that match one condition in opposite orders, and whose expectations are identical. Each description SHALL say that the scenario pins the default candidate order and is expected to change under another ordering.
 
 #### Scenario: The plan that depended on fact order
 - **WHEN** the corpus is enumerated

@@ -48,8 +48,9 @@ For the same set of initial facts, the same schemas in the same registration ord
 - **THEN** every call returns the same outcome
 
 #### Scenario: A failure's diagnostics
-- **WHEN** a problem that trips the iteration cap is planned from states built in either order
-- **THEN** every call reports the same closest goal set
+- **WHEN** a problem that trips the iteration cap, and whose closest goal set used to depend on fact order, is planned from states built in either order
+- **THEN** every call reports the same closest goal set, and that set is not empty
+- **AND** two sets count as the same when they differ only in the generation numbers of their variables, which differ from one call to the next
 
 #### Scenario: Every implementation agrees
 - **WHEN** the corpus scenarios that pin a result across fact order are run in every implementation

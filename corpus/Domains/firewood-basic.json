@@ -1,6 +1,6 @@
 {
   "name": "firewood-basic",
-  "description": "The planner design's worked trace (Epic 06 Task 3 smoke scenario). Two mature trees make the ChopLog choice symmetric (equal cost either way), so this pins length/totalCost rather than exact steps: the state's mature/1 bucket has no defined enumeration order across runs, and the corpus must hold under default candidate ordering only -- an exact-steps expectation naming one specific tree would flake.",
+  "description": "The world of the planner design's worked trace (Epic 06 Task 3 smoke scenario). Two mature trees make the ChopLog choice symmetric (equal cost either way). With no candidate ordering the planner tries matching facts in the canonical condition order, ascending, so mature(birch7) is tried before mature(oak3) and the plan is GetAxe, ChopLog(birch7), MakeFirewood(birch7) in every run. This still pins length/totalCost rather than exact steps: which tree is chopped is decided by the candidate ordering alone, and this scenario's expectations, nodesExpanded among them, are meant to hold under every ordering -- an exact-steps expectation naming one tree would make it ordering-sensitive, which only the fact-order-* scenarios are, on purpose.",
   "facts": ["mature(oak3)", "mature(birch7)", "axeAvailable"],
   "schemas": [
     { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "cost": 2 },

@@ -1,0 +1,14 @@
+{
+  "name": "fact-order-iteration-cap-swapped",
+  "description": "Twin of fact-order-iteration-cap with the two p0 facts written in the other order: p0(c), then p0(b). The world of Bindings/fact-order-nodes-swapped under maxIterations 5. S1's precondition p0(?x) matches both facts: with p0(b) tried first the search accepts the plan S0(c), S2(c), S1(c) on its sixth expansion, with p0(c) first on its fifth. The cap sits between the two counts, so the order the matching facts are tried in decides between a plan and a failure. With no candidate ordering the planner tries them in the canonical condition order, ascending -- p0(b) before p0(c) -- however the fact list is written, so five expansions pass without a solution and the cap trips: iterationLimitReached; a planner that followed the order the facts were added in would return the plan here. This scenario pins the default candidate order and is expected to change under another ordering: one that tries p0(c) first returns the plan. It carries no nodesExpanded, because that pin must hold under every candidate ordering.",
+  "facts": ["p0(c)", "p0(b)", "p2(a)"],
+  "schemas": [
+    { "name": "S0", "parameters": ["?x"], "add": ["p2(?x)"], "cost": 1 },
+    { "name": "S1", "parameters": ["?x"],
+      "preconditions": ["p2(?x)", "p0(?x)"], "add": ["p3(?x)"], "cost": 1 },
+    { "name": "S2", "parameters": ["?x"], "preconditions": ["p2(?x)"], "add": ["p4(?x)"], "cost": 1 }
+  ],
+  "goal": ["p4(c)", "p3(?x)"],
+  "options": { "maxIterations": 5 },
+  "expect": { "kind": "failure", "failureKind": "iterationLimitReached" }
+}

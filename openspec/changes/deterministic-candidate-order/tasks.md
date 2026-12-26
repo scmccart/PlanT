@@ -25,10 +25,12 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 ## 5. Corpus pins
 
-- [ ] 5.1 Add `fact-order-plan` and `fact-order-plan-swapped` under `corpus/Bindings/`: schema `Use(?x)`, goal `[done]`, facts `has(a)`, `has(b)` and the reverse, both expecting steps `Use(a)`. Verify: all three runners pass both.
-- [ ] 5.2 Add `fact-order-nodes` and `fact-order-nodes-swapped` under `corpus/Bindings/`: the three-schema world from the spec with default options, both expecting steps `S0(c), S2(c), S1(c)` and total cost 3, with no `nodesExpanded`. Verify: all three runners pass both.
-- [ ] 5.3 Add `fact-order-iteration-cap` and `fact-order-iteration-cap-swapped` under `corpus/Failures/`: the same world with `maxIterations` 5, both expecting `iterationLimitReached`. Verify: all three runners pass both, and each port reports 6 nodes expanded for the uncapped twin.
-- [ ] 5.4 Update `corpus/FORMAT.md`: the default ordering is the canonical order, so ordering 1 of the eleven equals ordering 2; remove the sentence that Rust's default enumeration is hash-ordered; under "Non-goals", add the exception for scenarios whose description says they pin the default candidate order. Give all six descriptions that sentence. Verify: `grep -n "hash-ordered" corpus/FORMAT.md` prints nothing.
+- [x] 5.1 Add `fact-order-plan` and `fact-order-plan-swapped` under `corpus/Bindings/`: schema `Use(?x)`, goal `[done]`, facts `has(a)`, `has(b)` and the reverse, both expecting steps `Use(a)`. Verify: all three runners pass both.
+- [x] 5.2 Add `fact-order-nodes` and `fact-order-nodes-swapped` under `corpus/Bindings/`: the three-schema world from the spec with default options, both expecting steps `S0(c), S2(c), S1(c)` and total cost 3, with no `nodesExpanded`. Verify: all three runners pass both.
+- [ ] 5.3 Add `fact-order-iteration-cap` and `fact-order-iteration-cap-swapped` under `corpus/Failures/`: the same world with `maxIterations` 5, both expecting `iterationLimitReached`. Verify: all three runners pass both, and each port has a unit test that reports 6 nodes expanded for the uncapped twin from either fact order (the corpus cannot carry the count; see 5.2).
+- [x] 5.4 Update `corpus/FORMAT.md`: the default ordering is the canonical order, so ordering 1 of the eleven equals ordering 2; remove the sentence that Rust's default enumeration is hash-ordered; under "Non-goals", add the exception for scenarios whose description says they pin the default candidate order. Give all six descriptions that sentence. Verify: `grep -n "hash-ordered" corpus/FORMAT.md` prints nothing.
+
+- [ ] 5.5 Add a unit test in each port for the scenario "A failure's diagnostics", which the cap world of 5.3 does not exercise (its closest goal set is empty in both orders). World: facts `p0(b)`, `p0(c)`, `ub`, `wc`; schemas `Sb` (precondition `ub`; adds `r(b)`; cost 1) and `Sc` (precondition `wc`; adds `r(c)`; cost 1); goal `[p0(?x), r(?x)]`; `maxIterations` 2. Expect `iterationLimitReached`, 2 nodes expanded, and closest goal set `[ub]`, from states built with the two `p0` facts in either order. Verify: the test passes in each port, and fails in each when the sort is removed.
 
 ## 6. Trace fixtures
 
