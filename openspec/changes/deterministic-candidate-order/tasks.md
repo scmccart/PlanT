@@ -4,22 +4,23 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 ## 1. Contract
 
-- [ ] 1.1 In `docs/designs/planner.md`, rewrite "Push order" step 2 to say candidates are tried in the host's candidate ordering, with ties and the no-ordering case in canonical order, ascending, and remove "in store order". Verify: `grep -n "store order" docs/designs/planner.md` prints nothing.
-- [ ] 1.2 In the same file, extend the "Candidate ordering" bullet under "Heuristic and Ordering" to state the default and the tie rule, and add one sentence to "Search Space" or "Push order" saying a result is a function of the fact set, not of how the state was built, timeouts and cancellation excepted. Verify: the section names the canonical condition order as the default.
+- [x] 1.1 In `docs/designs/planner.md`, rewrite "Push order" step 2 to say candidates are tried in the host's candidate ordering, with ties and the no-ordering case in canonical order, ascending, and remove "in store order". Verify: `grep -n "store order" docs/designs/planner.md` prints nothing.
+- [x] 1.2 In the same file, extend the "Candidate ordering" bullet under "Heuristic and Ordering" to state the default and the tie rule, and add one sentence to "Search Space" or "Push order" saying a result is a function of the fact set, not of how the state was built, timeouts and cancellation excepted. Verify: the section names the canonical condition order as the default.
+- [ ] 1.3 Bring the rest of `docs/designs/planner.md` in line: the "Worked Trace" (it resolves a condition with two matching facts and states no ordering; run its world after the Rust fix and make the trace show what the planner does, or say which ordering the trace assumes), the pseudocode line that iterates a condition's candidates (name the order), and the opening of "The Canonical Condition Order" (resolve candidates now need the order too). Verify: the trace's choice equals what the Rust port returns for that world with the ordering the trace states.
 
 ## 2. Rust
 
-- [ ] 2.1 Order the resolve move's matches by the host ordering, then the canonical comparison, skipping the sort for a single match (`rust/crates/plant-planner/src/planner.rs`, `resolve_move`). Add unit tests: no ordering returns `Use(a)` from a state built `has(b)`, `has(a)`; an ordering that ranks all facts equal returns `Use(a)`; an ordering preferring `has(b)` returns `Use(b)`; a state built twenty times plans identically each time. Verify: the new tests pass, and the twenty-builds test fails when the sort is removed.
+- [ ] 2.1 Order the resolve move's matches by the host ordering, then the canonical comparison, skipping the sort for a single match (`rust/crates/plant-planner/src/planner.rs`, `resolve_move`). Add unit tests: no ordering returns `Use(a)` from a state built `has(b)`, `has(a)`; an ordering that ranks all facts equal returns `Use(a)`; an ordering preferring `has(b)` returns `Use(b)`; a state built twenty times plans identically each time. Add the read accessor `State::default_ordering()` to `plant-fact-store` (design D7), use the state's default when the call supplies no ordering, and add unit tests for the three scenarios of "A state's default ordering is the host's ordering when the call supplies none" and for the accessor. Bring the two existing test passages that the fix makes stale up to date: the comment that says the default enumeration is not pinned, and the test that accepts either of two trees. Verify: the new tests pass, and the twenty-builds test fails when the sort is removed.
 - [ ] 2.2 Run the Rust corpus runner and trace-fixture runner unchanged. Verify: every existing scenario and fixture passes with no expectation edited.
 
 ## 3. .NET
 
-- [ ] 3.1 Make the same change in the resolve move under `dotnet/src/PlanT/Planning/`, with the same four unit tests. Verify: the tests pass.
+- [ ] 3.1 Make the same change in the resolve move under `dotnet/src/PlanT/Planning/`, with the same unit tests, the state-default ones included, reading the default through the state's existing internal property. .NET seeds its hashes once per process, so twenty builds in one process agree and that test cannot fail before the fix; add a test that must: a condition matching eight facts, with the whole order of resolve candidates read from the observer's events. Verify: the tests pass, and the eight-fact test fails when the sort is removed.
 - [ ] 3.2 Run `PlanT.ScenarioTests` and the trace-fixture tests unchanged. Verify: all pass with no expectation edited, and `PublicAPI.Unshipped.txt` is unchanged.
 
 ## 4. TypeScript
 
-- [ ] 4.1 Make the same change in the resolve move under `typescript/src/planner/`, with the same four unit tests; the reverse-insertion test is the one that fails today. Verify: the tests pass and the surface test is unchanged.
+- [ ] 4.1 Make the same change in the resolve move under `typescript/src/planner/`, with the same unit tests, the state-default ones included; the reverse-insertion test is the one that fails today. Add the read accessor `defaultOrdering` to the state (design D7). Verify: the tests pass and the surface test changes by that accessor only.
 - [ ] 4.2 Run the corpus and trace-fixture tests unchanged. Verify: all pass with no expectation edited.
 
 ## 5. Corpus pins
@@ -38,6 +39,7 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 ## 7. Fact store wording
 
 - [ ] 7.1 In each port's fact-store documentation comments for unordered queries and for listing all facts, say the order is unspecified and that a host needing a repeatable order supplies an ordering that ranks no two facts equal. Add the same sentence to `docs/guide/concepts.md` where candidate ordering is described. Verify: each port's documentation build or lint passes, and the guide has the sentence.
+- [ ] 7.2 Update `docs/guide/tutorials/03-candidate-ordering.md`, which says the order is not stable across runs and that a predictable plan needs an ordering. Say what the planner does by default and what an ordering is for. Verify: no sentence in `docs/guide/` says the planner's choice among matching facts varies between runs, and the tutorial's code samples still compile.
 
 ## 8. Integration
 

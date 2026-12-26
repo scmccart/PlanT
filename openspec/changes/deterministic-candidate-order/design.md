@@ -15,7 +15,7 @@ See proposal.md for the motivation. The facts that shape the approach:
 **Goals:**
 
 - One specified order for resolve candidates, the same in every port.
-- No change to the fact store, its data structures, or the layering.
+- No change to the fact store's behaviour, its data structures, or the layering. The one addition is a read accessor (D7).
 - No change to any existing corpus expectation or trace fixture.
 
 **Non-Goals:**
@@ -58,7 +58,19 @@ The three ports' comments already call the order unspecified. The fact-store spe
 
 - **Corpus.** The audit's two smallest worlds, each with a twin listing the same facts in the other order: the plan world (`Use(a)` expected), and the node-count world both with default options (exact steps) and with `maxIterations` 5 (`iterationLimitReached`, because the canonical order gives 6 nodes and the other order gave 5). These scenarios are sensitive to the candidate ordering on purpose. `corpus/FORMAT.md` says an ordering-sensitive scenario is a scenario bug; it gains one stated exception for scenarios whose description says they pin the default order. They carry no `nodesExpanded`, since that pin is checked under eleven orderings.
 - **Trace fixtures.** Each runner plans every fixture a second time with no candidate ordering and expects the same events. One new fixture has a condition matching at least eight facts listed out of canonical order. Before the fix, Rust and .NET pass it by chance about once in 8! runs, and TypeScript never does.
-- **Unit tests.** One per port for a host ordering that ranks every fact equal.
+- **Unit tests.** Per port, the tests the tasks list: no ordering, a host ordering that ranks every fact equal, a host ordering that decides, a state default ordering with ties and one that decides, and a state built many times. A test that builds one state shows one hash order, so a test meant to fail before the fix builds the state many times (Rust seeds each set) or compares the whole order of eight candidates through the observer (.NET seeds once per process, so repeated builds in one process agree).
+
+### D7. The planner reads the state's default ordering
+
+Added while applying the change. The host's candidate ordering is the one supplied for the call, or else the state's default ordering. All three ports already fall back to the state default inside the store's query. The planner must break that ordering's ties too, or the defect stays for every host that sets a default with ties. It also cannot sort by the canonical order alone when the call supplies no ordering, because that would override a state default.
+
+So the planner needs the effective ordering in hand. In .NET the state already exposes its default inside the assembly. In Rust the field is private to another crate, and in TypeScript it is a private class field, so each gains a read accessor on the state: `default_ordering()` in Rust and `defaultOrdering` in TypeScript, returning the ordering the state was given or nothing. .NET's stays internal, because the planner is in the same assembly and nothing else needs it.
+
+Alternatives considered:
+
+- **Have the store break ties.** That is the first alternative of D1, with the same costs.
+- **A query that takes a tie-break comparator.** A larger addition to the store's interface than a getter, for the same effect.
+- **Leave a state default's ties unspecified.** Rejected: it keeps the defect for hosts that use the feature, and the "same result in every run" requirement would then need an exception.
 
 The corpus twins alone are weak evidence in Rust and .NET, where the order does not follow the fact list, so the scenarios passed in about half of runs before the fix. The eight-fact trace fixture is the test that fails reliably without the fix.
 

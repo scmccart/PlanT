@@ -215,11 +215,18 @@ For `SearchExhausted` and `IterationLimitReached` alike, the result means "this 
 plan", never "the goal is unreachable".
 
 **The second gotcha: unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
-trees, for instance), the store's default candidate enumeration does not promise a stable order
-across runs. If your domain has more than one equally-valid branch and you need deterministic
-output — for tests, for reproducible traces, for a UI — supply `PlannerOptions.CandidateOrdering`
-per call, or `State.WithDefaultOrdering` to pin it for every plan built from that state. See
+trees, for instance), the planner tries them in your candidate ordering: supply
+`PlannerOptions.CandidateOrdering` per call, or `State.WithDefaultOrdering` to set it for every
+plan built from that state. Facts your ordering ranks equal, and all facts when you supply no
+ordering, are tried in the canonical condition order, ascending (see
+[`docs/designs/planner.md` § The Canonical Condition Order](../designs/planner.md#the-canonical-condition-order)).
+So the same facts, schemas, goal, and options give the same result however the state was built,
+unless a timeout or cancellation decides it. The canonical order compares names. It is repeatable,
+but it does not know which tree is nearest, so supply an ordering when the choice matters. See
 [Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) for a worked example.
+
+This holds for planning only. The order of a fact query without an ordering is unspecified, and a
+host that needs a repeatable order supplies an ordering that ranks no two facts equal.
 
 ## Where to go next
 
