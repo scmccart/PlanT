@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Host strategies are measured and recorded
-The fixture SHALL define a set of named host strategies, each as a procedure over planning calls that a host could follow without knowing the answer. The repository's solve-rate tooling SHALL measure every strategy on every world under the recorded bounds and SHALL record, for each world and strategy, the measured goals it solves. Every plan a strategy produces SHALL be validated from the start state as a whole.
+The fixture SHALL define a set of named host strategies, each a procedure of more than one planning call that a host could follow without knowing the answer. Each call SHALL be a call of the `default` configuration under the recorded bounds. The repository's solve-rate tooling SHALL measure every strategy on every world and SHALL record, for each world and strategy, the measured goals it solves. Every plan a strategy produces SHALL be validated from the start state as a whole.
 
 #### Scenario: One condition at a time
 - **WHEN** the strategy that plans a goal's conditions one at a time is measured on a goal of three conditions
@@ -13,9 +13,9 @@ The fixture SHALL define a set of named host strategies, each as a procedure ove
 - **WHEN** the plan for the second condition removes the fact the first condition asked for
 - **THEN** the goal is not counted solved for that strategy
 
-#### Scenario: A strategy that sets an option
-- **WHEN** the strategy that turns on `branchOverTiedConditions` is measured
-- **THEN** it differs from the baseline measurement in that option only
+#### Scenario: A single call that sets an option
+- **WHEN** a way of calling the planner is one call that only sets planner options, such as turning on `branchOverTiedConditions`
+- **THEN** it is recorded as a configuration and measured by every implementation, and it is not a host strategy
 
 #### Scenario: The strategy does not see the answer
 - **WHEN** a strategy's definition is read
@@ -33,7 +33,7 @@ A check SHALL measure the host strategies again and SHALL fail when a recorded r
 - **THEN** the check passes and no file is changed
 
 ### Requirement: Host strategies are measured on one implementation
-Host-strategy measurements SHALL be produced by the repository's solve-rate tooling on one implementation and SHALL NOT be part of every implementation's test run, because each is a sequence of planning calls on which the implementations already agree.
+Host-strategy measurements SHALL be produced by the repository's solve-rate tooling on one implementation and SHALL NOT be part of every implementation's test run, because each is a sequence of planning calls of the `default` configuration, on which the implementations already agree.
 
 #### Scenario: A port's test run
 - **WHEN** an implementation's normal test command runs

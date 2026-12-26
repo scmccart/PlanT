@@ -8,6 +8,11 @@ Proposed. Builds on [ADR-0016](0016-planning-strategies.md), which is also propo
 it changes the meaning of some existing `.plant` files, as
 [ADR-0011](0011-plant-language-is-a-shared-contract.md) decision 2 requires an ADR to do.
 
+The change that carries this ADR out may be drafted, and applied on a branch, while it is proposed.
+Its evidence can only be reproduced by code that the change adds. It is accepted in that change's
+pull request, when the change meets the condition under Consequences. No loader or planner code
+that reads a limit merges before then.
+
 ## Context
 
 A model's author knows things about a world that its operators only imply: a unit stands in one
@@ -119,7 +124,12 @@ rules that a plan must respect.
   compare equal.
 - A planning call does a little more work on every call: one pass over the initial facts and one
   over the returned plan.
-- This ADR rests on a spike, like ADR-0016. The yardstick must reproduce the table before it is
-  accepted.
+- This ADR rests on a spike, like ADR-0016. Before it is accepted, the yardstick must reproduce
+  the courier and keys rows of the table from this repository, with each world measured as two
+  models, one with its limits and one without. The yardstick's bounds are not the spike's, so the
+  counts are restated then.
+- The yardstick cannot reproduce the other rows. It records no time, and its reference answers
+  come from an exhaustive search that cannot cover the warehouse at 300 items or the 400-position
+  map. Those rows are reproduced by tests and benchmarks, in at least one port.
 
 The decision is carried out by one change, after the strategies of ADR-0016 exist.
