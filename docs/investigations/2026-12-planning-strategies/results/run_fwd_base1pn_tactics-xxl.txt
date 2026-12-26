@@ -1,0 +1,18 @@
+FWDS tactics-xxl | down(e1) | h=blind | cost=5 exp=9 evals=0 created=595 us=228 ground_us=150143 acts=39331 facts=424 
+FWDS tactics-xxl | down(e1) | h=hmax | cost=5 exp=3 evals=10 created=397 us=233 ground_us=150143 acts=39331 facts=424 
+FWDS tactics-xxl | down(e2) | h=blind | cost=8 exp=68 evals=0 created=1923 us=1247 ground_us=131340 acts=39732 facts=424 
+FWDS tactics-xxl | down(e2) | h=hmax | cost=8 exp=3 evals=16 created=399 us=1324 ground_us=131340 acts=39732 facts=424 
+FWDS tactics-xxl | inCover | h=blind | cost=1 exp=2 evals=0 created=206 us=77 ground_us=130250 acts=41821 facts=424 
+FWDS tactics-xxl | inCover | h=hmax | cost=1 exp=2 evals=2 created=206 us=60 ground_us=130250 acts=41821 facts=424 
+FWDS tactics-xxl | down(e1), inCover | h=blind | cost=8 exp=137 evals=0 created=3949 us=4059 ground_us=133095 acts=158138 facts=424 
+FWDS tactics-xxl | down(e1), inCover | h=hmax | cost=8 exp=22 evals=80 created=813 us=10402 ground_us=133095 acts=158138 facts=424 
+FWDS tactics-xxl | down(e2), down(e4) | h=blind | cost=12 exp=505 evals=0 created=6185 us=6892 ground_us=131447 acts=41368 facts=424 
+FWDS tactics-xxl | down(e2), down(e4) | h=hmax | cost=12 exp=45 evals=428 created=1272 us=34943 ground_us=131447 acts=41368 facts=424 
+FWDS tactics-xxl | down(e1), healed(buddy) | h=blind | cost=19 exp=5094 evals=0 created=29486 us=94788 ground_us=134538 acts=40936 facts=424 
+FWDS tactics-xxl | down(e1), healed(buddy) | h=hmax | cost=19 exp=69 evals=1713 created=2546 us=830458 ground_us=134538 acts=40936 facts=424 
+FWDS tactics-xxl | down(e1), down(e2), down(e3) | h=blind | cost=18 exp=4746 evals=0 created=30275 us=81161 ground_us=132761 acts=42209 facts=424 
+FWDS tactics-xxl | down(e1), down(e2), down(e3) | h=hmax | cost=18 exp=562 evals=4760 created=8905 us=1380595 ground_us=132761 acts=42209 facts=424 
+FWDS tactics-xxl | down(e2), inCover, healed(buddy) | h=blind | cost=22 exp=18852 evals=0 created=124738 us=965147 ground_us=147973 acts=158152 facts=424 
+FWDS tactics-xxl | down(e2), inCover, healed(buddy) | h=hmax | cost=FAIL:timeout exp=256 evals=5268 created=7459 us=12491036 ground_us=147973 acts=158152 facts=424 
+FWDS tactics-xxl | down(e1), down(e3), healed(buddy) | h=blind | cost=22 exp=11775 evals=0 created=70284 us=194888 ground_us=135782 acts=43008 facts=424 
+FWDS tactics-xxl | down(e1), down(e3), healed(buddy) | h=hmax | cost=22 exp=322 evals=5536 created=7226 us=2564393 ground_us=135782 acts=43008 facts=424 

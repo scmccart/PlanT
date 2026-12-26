@@ -1,0 +1,678 @@
+
+running 1 test
+FWDS lumberjack | axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=732 ground_us=61 relax_us=32 acts=20 facts=20 alts=1
+FWDS lumberjack | axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=10 ground_us=61 relax_us=32 acts=20 facts=20 alts=1
+FWDS lumberjack | axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=61 relax_us=32 acts=20 facts=20 alts=1
+FWDS lumberjack | axeInShed, hasAxe, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=644 ground_us=37 relax_us=19 acts=20 facts=20 alts=1
+FWDS lumberjack | axeInShed, hasAxe, bread(?e) | h=hmax | cost=FAIL:exhausted exp=4 evals=10 created=10 us=7 ground_us=37 relax_us=19 acts=20 facts=20 alts=1
+FWDS lumberjack | axeInShed, hasAxe, bread(?e) | h=hadd | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=37 relax_us=19 acts=20 facts=20 alts=1
+FWDS lumberjack | axeInShed, hasAxe, tree(?d) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=625 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | axeInShed, hasAxe, tree(?d) | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | axeInShed, hasAxe, tree(?d) | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired | h=blind | cost=11 exp=26 evals=0 created=82 us=17 ground_us=31 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired | h=hmax | cost=11 exp=5 evals=9 created=20 us=7 ground_us=31 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired | h=hadd | cost=11 exp=5 evals=9 created=20 us=7 ground_us=31 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=621 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=634 ground_us=32 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, bread(?e) | h=hmax | cost=FAIL:exhausted exp=4 evals=10 created=10 us=7 ground_us=32 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, bread(?e) | h=hadd | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=32 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=623 ground_us=32 relax_us=17 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=32 relax_us=17 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=32 relax_us=17 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, axeInShed, tree(?d) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=586 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, axeInShed, tree(?d) | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, axeInShed, tree(?d) | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, bread(?e) | h=blind | cost=11 exp=26 evals=0 created=82 us=17 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, bread(?e) | h=hmax | cost=11 exp=5 evals=9 created=20 us=8 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, bread(?e) | h=hadd | cost=11 exp=5 evals=9 created=20 us=7 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, firewood(?a) | h=blind | cost=17 exp=127 evals=0 created=326 us=100 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a) | h=hmax | cost=17 exp=19 evals=57 created=73 us=34 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a) | h=hadd | cost=17 exp=7 evals=15 created=31 us=13 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=563 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), bread(?e) | h=blind | cost=17 exp=127 evals=0 created=326 us=93 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), bread(?e) | h=hmax | cost=17 exp=19 evals=57 created=73 us=32 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), bread(?e) | h=hadd | cost=17 exp=7 evals=15 created=31 us=12 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), hasAxe | h=blind | cost=17 exp=127 evals=0 created=326 us=75 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), hasAxe | h=hmax | cost=17 exp=19 evals=57 created=73 us=29 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), hasAxe | h=hadd | cost=17 exp=7 evals=15 created=31 us=11 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), log(?b) | h=blind | cost=21 exp=260 evals=0 created=547 us=195 ground_us=32 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), log(?b) | h=hmax | cost=21 exp=70 evals=173 created=204 us=113 ground_us=32 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), log(?b) | h=hadd | cost=21 exp=23 evals=82 created=97 us=50 ground_us=32 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), planks(?c) | h=blind | cost=24 exp=380 evals=0 created=708 us=191 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), planks(?c) | h=hmax | cost=24 exp=140 evals=317 created=372 us=186 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), planks(?c) | h=hadd | cost=24 exp=46 evals=140 created=166 us=84 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), sticks | h=blind | cost=26 exp=494 evals=0 created=808 us=236 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), sticks | h=hmax | cost=26 exp=131 evals=315 created=322 us=176 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), sticks | h=hadd | cost=26 exp=8 evals=15 created=33 us=14 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, firewood(?a), tree(?d) | h=blind | cost=17 exp=127 evals=0 created=326 us=68 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), tree(?d) | h=hmax | cost=17 exp=19 evals=57 created=73 us=35 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, firewood(?a), tree(?d) | h=hadd | cost=17 exp=7 evals=15 created=31 us=14 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, hasAxe | h=blind | cost=11 exp=26 evals=0 created=82 us=16 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, hasAxe | h=hmax | cost=11 exp=5 evals=9 created=20 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, hasAxe | h=hadd | cost=11 exp=5 evals=9 created=20 us=6 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, hasAxe, bread(?e) | h=blind | cost=11 exp=26 evals=0 created=82 us=15 ground_us=29 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, hasAxe, bread(?e) | h=hmax | cost=11 exp=5 evals=9 created=20 us=6 ground_us=29 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, hasAxe, bread(?e) | h=hadd | cost=11 exp=5 evals=9 created=20 us=6 ground_us=29 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, hasAxe, tree(?d) | h=blind | cost=11 exp=26 evals=0 created=82 us=15 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, hasAxe, tree(?d) | h=hmax | cost=11 exp=5 evals=9 created=20 us=7 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, hasAxe, tree(?d) | h=hadd | cost=11 exp=5 evals=9 created=20 us=7 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b) | h=blind | cost=15 exp=94 evals=0 created=257 us=55 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b) | h=hmax | cost=15 exp=10 evals=29 created=41 us=16 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b) | h=hadd | cost=15 exp=6 evals=13 created=28 us=11 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=511 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), bread(?e) | h=blind | cost=15 exp=94 evals=0 created=257 us=65 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), bread(?e) | h=hmax | cost=15 exp=10 evals=29 created=41 us=16 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), bread(?e) | h=hadd | cost=15 exp=6 evals=13 created=28 us=9 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), hasAxe | h=blind | cost=15 exp=94 evals=0 created=257 us=54 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), hasAxe | h=hmax | cost=15 exp=10 evals=29 created=41 us=15 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), hasAxe | h=hadd | cost=15 exp=6 evals=13 created=28 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), planks(?c) | h=blind | cost=22 exp=308 evals=0 created=611 us=220 ground_us=32 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, log(?b), planks(?c) | h=hmax | cost=22 exp=108 evals=241 created=297 us=144 ground_us=32 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, log(?b), planks(?c) | h=hadd | cost=22 exp=43 evals=129 created=162 us=78 ground_us=32 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, log(?b), sticks | h=blind | cost=24 exp=393 evals=0 created=719 us=188 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), sticks | h=hmax | cost=24 exp=71 evals=192 created=200 us=101 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), sticks | h=hadd | cost=24 exp=7 evals=13 created=30 us=12 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, log(?b), tree(?d) | h=blind | cost=15 exp=94 evals=0 created=257 us=57 ground_us=38 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, log(?b), tree(?d) | h=hmax | cost=15 exp=10 evals=29 created=41 us=18 ground_us=38 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, log(?b), tree(?d) | h=hadd | cost=15 exp=6 evals=13 created=28 us=11 ground_us=38 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, planks(?c) | h=blind | cost=18 exp=151 evals=0 created=370 us=77 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c) | h=hmax | cost=18 exp=40 evals=105 created=141 us=59 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c) | h=hadd | cost=18 exp=12 evals=32 created=48 us=20 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=527 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), bread(?e) | h=blind | cost=18 exp=151 evals=0 created=370 us=95 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), bread(?e) | h=hmax | cost=18 exp=40 evals=105 created=141 us=57 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), bread(?e) | h=hadd | cost=18 exp=12 evals=32 created=48 us=19 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), hasAxe | h=blind | cost=18 exp=151 evals=0 created=370 us=76 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), hasAxe | h=hmax | cost=18 exp=40 evals=105 created=141 us=55 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), hasAxe | h=hadd | cost=18 exp=12 evals=32 created=48 us=17 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), sticks | h=blind | cost=27 exp=533 evals=0 created=833 us=306 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), sticks | h=hmax | cost=27 exp=167 evals=364 created=376 us=203 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), sticks | h=hadd | cost=27 exp=13 evals=38 created=50 us=24 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, planks(?c), tree(?d) | h=blind | cost=18 exp=151 evals=0 created=370 us=78 ground_us=36 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, planks(?c), tree(?d) | h=hmax | cost=18 exp=40 evals=105 created=141 us=62 ground_us=36 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, planks(?c), tree(?d) | h=hadd | cost=18 exp=12 evals=32 created=48 us=21 ground_us=36 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | cabinRepaired, sticks | h=blind | cost=20 exp=234 evals=0 created=506 us=125 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks | h=hmax | cost=20 exp=22 evals=69 created=76 us=36 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks | h=hadd | cost=20 exp=6 evals=9 created=22 us=7 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=544 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, bread(?e) | h=blind | cost=20 exp=234 evals=0 created=506 us=183 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, bread(?e) | h=hmax | cost=20 exp=19 evals=60 created=67 us=33 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, bread(?e) | h=hadd | cost=20 exp=6 evals=9 created=22 us=8 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, hasAxe | h=blind | cost=20 exp=234 evals=0 created=506 us=123 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, hasAxe | h=hmax | cost=20 exp=22 evals=69 created=76 us=34 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, hasAxe | h=hadd | cost=20 exp=6 evals=9 created=22 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | cabinRepaired, sticks, tree(?d) | h=blind | cost=20 exp=234 evals=0 created=506 us=122 ground_us=34 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, sticks, tree(?d) | h=hmax | cost=20 exp=22 evals=69 created=76 us=37 ground_us=34 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, sticks, tree(?d) | h=hadd | cost=20 exp=6 evals=9 created=22 us=8 ground_us=34 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, tree(?d) | h=blind | cost=11 exp=26 evals=0 created=82 us=15 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, tree(?d) | h=hmax | cost=11 exp=5 evals=9 created=20 us=7 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, tree(?d) | h=hadd | cost=11 exp=5 evals=9 created=20 us=7 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, tree(?d), bread(?e) | h=blind | cost=11 exp=26 evals=0 created=82 us=15 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, tree(?d), bread(?e) | h=hmax | cost=11 exp=5 evals=9 created=20 us=7 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | cabinRepaired, tree(?d), bread(?e) | h=hadd | cost=11 exp=5 evals=9 created=20 us=7 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed | h=blind | cost=9 exp=15 evals=0 created=59 us=10 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed | h=hmax | cost=9 exp=6 evals=10 created=24 us=7 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed | h=hadd | cost=9 exp=6 evals=10 created=24 us=7 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed | h=blind | cost=11 exp=24 evals=0 created=75 us=14 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed | h=hmax | cost=11 exp=4 evals=5 created=11 us=3 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed | h=hadd | cost=11 exp=4 evals=5 created=11 us=3 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=564 ground_us=27 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, bread(?e) | h=hmax | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=27 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, bread(?e) | h=hadd | cost=FAIL:exhausted exp=4 evals=10 created=10 us=5 ground_us=27 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=615 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, axeInShed, tree(?d) | h=blind | cost=11 exp=24 evals=0 created=75 us=15 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, axeInShed, tree(?d) | h=hmax | cost=11 exp=4 evals=5 created=11 us=4 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, axeInShed, tree(?d) | h=hadd | cost=11 exp=4 evals=5 created=11 us=4 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=601 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, bread(?e) | h=hmax | cost=FAIL:exhausted exp=626 evals=1000 created=1000 us=704 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, bread(?e) | h=hadd | cost=FAIL:exhausted exp=626 evals=1000 created=1000 us=712 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired | h=blind | cost=19 exp=182 evals=0 created=427 us=123 ground_us=32 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired | h=hmax | cost=19 exp=49 evals=132 created=167 us=70 ground_us=32 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired | h=hadd | cost=19 exp=9 evals=20 created=36 us=15 ground_us=32 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=592 ground_us=29 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=29 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=617 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, bread(?e) | h=hmax | cost=FAIL:exhausted exp=608 evals=982 created=982 us=718 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, bread(?e) | h=hadd | cost=FAIL:exhausted exp=608 evals=982 created=982 us=735 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, firewood(?a) | h=blind | cost=25 exp=435 evals=0 created=759 us=302 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, firewood(?a) | h=hmax | cost=25 exp=191 evals=372 created=445 us=225 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, firewood(?a) | h=hadd | cost=25 exp=55 evals=166 created=190 us=94 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, hasAxe | h=blind | cost=19 exp=182 evals=0 created=427 us=91 ground_us=33 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, hasAxe | h=hmax | cost=19 exp=49 evals=132 created=167 us=70 ground_us=33 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, hasAxe | h=hadd | cost=19 exp=9 evals=20 created=36 us=14 ground_us=33 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, log(?b) | h=blind | cost=23 exp=350 evals=0 created=668 us=171 ground_us=31 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, log(?b) | h=hmax | cost=23 exp=125 evals=273 created=337 us=154 ground_us=31 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, log(?b) | h=hadd | cost=23 exp=32 evals=114 created=133 us=64 ground_us=31 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, planks(?c) | h=blind | cost=26 exp=472 evals=0 created=790 us=218 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, planks(?c) | h=hmax | cost=26 exp=233 evals=445 created=539 us=264 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, planks(?c) | h=hadd | cost=26 exp=85 evals=215 created=258 us=125 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, sticks | h=blind | cost=28 exp=593 evals=0 created=877 us=291 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, sticks | h=hmax | cost=28 exp=215 evals=430 created=433 us=234 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, sticks | h=hadd | cost=28 exp=30 evals=94 created=100 us=50 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, cabinRepaired, tree(?d) | h=blind | cost=19 exp=182 evals=0 created=427 us=91 ground_us=32 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, tree(?d) | h=hmax | cost=19 exp=49 evals=132 created=167 us=73 ground_us=32 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, cabinRepaired, tree(?d) | h=hadd | cost=19 exp=9 evals=20 created=36 us=16 ground_us=32 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit | h=blind | cost=9 exp=15 evals=0 created=59 us=11 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit | h=hmax | cost=9 exp=6 evals=10 created=24 us=7 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit | h=hadd | cost=11 exp=4 evals=4 created=11 us=3 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, axeInShed | h=blind | cost=11 exp=24 evals=0 created=75 us=15 ground_us=30 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, axeInShed | h=hmax | cost=11 exp=4 evals=5 created=11 us=4 ground_us=30 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, axeInShed | h=hadd | cost=11 exp=4 evals=4 created=11 us=3 ground_us=30 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=519 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, bread(?e) | h=hmax | cost=FAIL:exhausted exp=626 evals=1000 created=1000 us=712 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, bread(?e) | h=hadd | cost=FAIL:exhausted exp=629 evals=1006 created=1015 us=731 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, cabinRepaired | h=blind | cost=19 exp=182 evals=0 created=427 us=123 ground_us=37 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, cabinRepaired | h=hmax | cost=19 exp=49 evals=132 created=167 us=71 ground_us=37 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, cabinRepaired | h=hadd | cost=22 exp=8 evals=13 created=27 us=10 ground_us=37 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, firewood(?a) | h=blind | cost=15 exp=76 evals=0 created=215 us=42 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, firewood(?a) | h=hmax | cost=15 exp=28 evals=76 created=106 us=41 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, firewood(?a) | h=hadd | cost=18 exp=7 evals=8 created=24 us=8 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, hasAxe | h=blind | cost=9 exp=15 evals=0 created=59 us=11 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, hasAxe | h=hmax | cost=9 exp=6 evals=10 created=24 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, hasAxe | h=hadd | cost=12 exp=5 evals=5 created=15 us=4 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, log(?b) | h=blind | cost=13 exp=52 evals=0 created=154 us=31 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, log(?b) | h=hmax | cost=13 exp=13 evals=35 created=53 us=19 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, log(?b) | h=hadd | cost=16 exp=6 evals=6 created=20 us=6 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, planks(?c) | h=blind | cost=16 exp=106 evals=0 created=285 us=63 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, planks(?c) | h=hmax | cost=16 exp=28 evals=81 created=106 us=41 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, planks(?c) | h=hadd | cost=19 exp=7 evals=8 created=24 us=7 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, sticks | h=blind | cost=18 exp=175 evals=0 created=412 us=95 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, sticks | h=hmax | cost=18 exp=21 evals=64 created=69 us=35 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, sticks | h=hadd | cost=18 exp=9 evals=24 created=33 us=16 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, fireLit, tree(?d) | h=blind | cost=9 exp=15 evals=0 created=59 us=11 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, tree(?d) | h=hmax | cost=9 exp=6 evals=10 created=24 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, fireLit, tree(?d) | h=hadd | cost=11 exp=4 evals=4 created=11 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a) | h=blind | cost=15 exp=76 evals=0 created=215 us=40 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a) | h=hmax | cost=15 exp=28 evals=76 created=106 us=40 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a) | h=hadd | cost=15 exp=9 evals=23 created=37 us=16 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=625 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=632 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), bread(?e) | h=hmax | cost=FAIL:exhausted exp=580 evals=968 created=968 us=779 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), bread(?e) | h=hadd | cost=FAIL:exhausted exp=580 evals=968 created=968 us=806 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), hasAxe | h=blind | cost=15 exp=76 evals=0 created=215 us=43 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), hasAxe | h=hmax | cost=15 exp=28 evals=76 created=106 us=41 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), hasAxe | h=hadd | cost=15 exp=9 evals=23 created=37 us=19 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), log(?b) | h=blind | cost=19 exp=200 evals=0 created=454 us=175 ground_us=35 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), log(?b) | h=hmax | cost=19 exp=83 evals=180 created=246 us=119 ground_us=35 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), log(?b) | h=hadd | cost=19 exp=31 evals=93 created=129 us=61 ground_us=35 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), planks(?c) | h=blind | cost=22 exp=292 evals=0 created=581 us=178 ground_us=35 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), planks(?c) | h=hmax | cost=22 exp=128 evals=275 created=344 us=167 ground_us=35 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), planks(?c) | h=hadd | cost=22 exp=41 evals=132 created=158 us=82 ground_us=35 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), sticks | h=blind | cost=24 exp=411 evals=0 created=719 us=198 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), sticks | h=hmax | cost=24 exp=104 evals=244 created=254 us=145 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), sticks | h=hadd | cost=24 exp=21 evals=71 created=79 us=41 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, firewood(?a), tree(?d) | h=blind | cost=15 exp=76 evals=0 created=215 us=42 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), tree(?d) | h=hmax | cost=15 exp=28 evals=76 created=106 us=43 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, firewood(?a), tree(?d) | h=hadd | cost=15 exp=9 evals=23 created=37 us=17 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, hasAxe | h=blind | cost=9 exp=15 evals=0 created=59 us=11 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, hasAxe | h=hmax | cost=9 exp=6 evals=10 created=24 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, hasAxe | h=hadd | cost=9 exp=6 evals=10 created=24 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, hasAxe, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=484 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, hasAxe, bread(?e) | h=hmax | cost=FAIL:exhausted exp=626 evals=1000 created=1000 us=703 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, hasAxe, bread(?e) | h=hadd | cost=FAIL:exhausted exp=626 evals=1000 created=1000 us=725 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, hasAxe, tree(?d) | h=blind | cost=9 exp=15 evals=0 created=59 us=12 ground_us=33 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, hasAxe, tree(?d) | h=hmax | cost=9 exp=6 evals=10 created=24 us=8 ground_us=33 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, hasAxe, tree(?d) | h=hadd | cost=9 exp=6 evals=10 created=24 us=8 ground_us=33 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b) | h=blind | cost=13 exp=52 evals=0 created=154 us=32 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b) | h=hmax | cost=13 exp=13 evals=35 created=53 us=20 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b) | h=hadd | cost=13 exp=7 evals=16 created=33 us=13 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=635 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=638 ground_us=32 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), bread(?e) | h=hmax | cost=FAIL:exhausted exp=480 evals=902 created=902 us=720 ground_us=32 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), bread(?e) | h=hadd | cost=FAIL:exhausted exp=480 evals=902 created=902 us=740 ground_us=32 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), hasAxe | h=blind | cost=13 exp=52 evals=0 created=154 us=33 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), hasAxe | h=hmax | cost=13 exp=13 evals=35 created=53 us=20 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), hasAxe | h=hadd | cost=13 exp=7 evals=16 created=33 us=14 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), planks(?c) | h=blind | cost=20 exp=219 evals=0 created=490 us=198 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, log(?b), planks(?c) | h=hmax | cost=20 exp=89 evals=202 created=261 us=142 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, log(?b), planks(?c) | h=hadd | cost=20 exp=26 evals=86 created=111 us=62 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, log(?b), sticks | h=blind | cost=22 exp=326 evals=0 created=646 us=187 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), sticks | h=hmax | cost=22 exp=64 evals=153 created=160 us=87 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), sticks | h=hadd | cost=22 exp=12 evals=41 created=52 us=24 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, log(?b), tree(?d) | h=blind | cost=13 exp=52 evals=0 created=154 us=31 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, log(?b), tree(?d) | h=hmax | cost=13 exp=13 evals=35 created=53 us=22 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, log(?b), tree(?d) | h=hadd | cost=13 exp=7 evals=16 created=33 us=14 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, planks(?c) | h=blind | cost=16 exp=106 evals=0 created=285 us=60 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c) | h=hmax | cost=16 exp=28 evals=81 created=106 us=42 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c) | h=hadd | cost=16 exp=8 evals=18 created=35 us=14 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=511 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=633 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), bread(?e) | h=hmax | cost=FAIL:exhausted exp=580 evals=968 created=968 us=794 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), bread(?e) | h=hadd | cost=FAIL:exhausted exp=580 evals=968 created=968 us=812 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), hasAxe | h=blind | cost=16 exp=106 evals=0 created=285 us=74 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), hasAxe | h=hmax | cost=16 exp=28 evals=81 created=106 us=44 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), hasAxe | h=hadd | cost=16 exp=8 evals=18 created=35 us=15 ground_us=34 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), sticks | h=blind | cost=25 exp=460 evals=0 created=777 us=290 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), sticks | h=hmax | cost=25 exp=134 evals=294 created=299 us=168 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), sticks | h=hadd | cost=25 exp=21 evals=70 created=79 us=40 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, planks(?c), tree(?d) | h=blind | cost=16 exp=106 evals=0 created=285 us=62 ground_us=34 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, planks(?c), tree(?d) | h=hmax | cost=16 exp=28 evals=81 created=106 us=46 ground_us=34 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, planks(?c), tree(?d) | h=hadd | cost=16 exp=8 evals=18 created=35 us=15 ground_us=34 relax_us=16 acts=28 facts=20 alts=9
+FWDS lumberjack | fed, sticks | h=blind | cost=18 exp=175 evals=0 created=412 us=86 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks | h=hmax | cost=18 exp=21 evals=64 created=69 us=34 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks | h=hadd | cost=18 exp=9 evals=24 created=33 us=15 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, axeInShed | h=blind | cost=20 exp=238 evals=0 created=506 us=126 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, axeInShed | h=hmax | cost=20 exp=5 evals=9 created=12 us=6 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, axeInShed | h=hadd | cost=20 exp=5 evals=7 created=12 us=5 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=520 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, bread(?e) | h=hmax | cost=FAIL:exhausted exp=626 evals=1000 created=1000 us=709 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, bread(?e) | h=hadd | cost=FAIL:exhausted exp=626 evals=1003 created=1003 us=733 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, hasAxe | h=blind | cost=18 exp=175 evals=0 created=412 us=117 ground_us=33 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, hasAxe | h=hmax | cost=18 exp=21 evals=64 created=69 us=36 ground_us=33 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, hasAxe | h=hadd | cost=18 exp=9 evals=24 created=33 us=20 ground_us=33 relax_us=16 acts=20 facts=20 alts=1
+FWDS lumberjack | fed, sticks, tree(?d) | h=blind | cost=18 exp=175 evals=0 created=412 us=90 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, sticks, tree(?d) | h=hmax | cost=18 exp=21 evals=64 created=69 us=35 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, sticks, tree(?d) | h=hadd | cost=18 exp=9 evals=24 created=33 us=15 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, tree(?d) | h=blind | cost=9 exp=15 evals=0 created=59 us=11 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, tree(?d) | h=hmax | cost=9 exp=6 evals=10 created=24 us=7 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, tree(?d) | h=hadd | cost=9 exp=6 evals=10 created=24 us=7 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, tree(?d), bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=588 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, tree(?d), bread(?e) | h=hmax | cost=FAIL:exhausted exp=296 evals=652 created=652 us=376 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fed, tree(?d), bread(?e) | h=hadd | cost=FAIL:exhausted exp=296 evals=652 created=652 us=334 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit | h=blind | cost=8 exp=9 evals=0 created=36 us=7 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit | h=hmax | cost=8 exp=5 evals=6 created=21 us=6 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit | h=hadd | cost=8 exp=5 evals=7 created=21 us=6 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed | h=blind | cost=10 exp=22 evals=0 created=73 us=14 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed | h=hmax | cost=10 exp=3 evals=4 created=9 us=3 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed | h=hadd | cost=10 exp=3 evals=4 created=9 us=3 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, bread(?e) | h=blind | cost=10 exp=22 evals=0 created=73 us=14 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, bread(?e) | h=hmax | cost=10 exp=3 evals=4 created=9 us=4 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, bread(?e) | h=hadd | cost=10 exp=3 evals=4 created=9 us=3 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=562 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, axeInShed, tree(?d) | h=blind | cost=10 exp=22 evals=0 created=73 us=15 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, axeInShed, tree(?d) | h=hmax | cost=10 exp=3 evals=4 created=9 us=4 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, axeInShed, tree(?d) | h=hadd | cost=10 exp=3 evals=4 created=9 us=3 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, bread(?e) | h=blind | cost=8 exp=9 evals=0 created=36 us=8 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, bread(?e) | h=hmax | cost=8 exp=5 evals=6 created=21 us=6 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, bread(?e) | h=hadd | cost=8 exp=5 evals=7 created=21 us=6 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired | h=blind | cost=18 exp=157 evals=0 created=384 us=108 ground_us=27 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired | h=hmax | cost=18 exp=34 evals=96 created=120 us=54 ground_us=27 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired | h=hadd | cost=18 exp=8 evals=18 created=34 us=14 ground_us=27 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=584 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, bread(?e) | h=blind | cost=18 exp=157 evals=0 created=384 us=101 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, bread(?e) | h=hmax | cost=18 exp=34 evals=96 created=120 us=52 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, bread(?e) | h=hadd | cost=18 exp=8 evals=18 created=34 us=13 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, firewood(?a) | h=blind | cost=24 exp=386 evals=0 created=716 us=247 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, firewood(?a) | h=hmax | cost=24 exp=152 evals=323 created=389 us=180 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, firewood(?a) | h=hadd | cost=24 exp=53 evals=159 created=183 us=89 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, hasAxe | h=blind | cost=18 exp=157 evals=0 created=384 us=85 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, hasAxe | h=hmax | cost=18 exp=34 evals=96 created=120 us=59 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, hasAxe | h=hadd | cost=18 exp=8 evals=18 created=34 us=14 ground_us=30 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, log(?b) | h=blind | cost=22 exp=305 evals=0 created=608 us=164 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, log(?b) | h=hmax | cost=22 exp=105 evals=229 created=282 us=133 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, log(?b) | h=hadd | cost=22 exp=30 evals=108 created=125 us=61 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, planks(?c) | h=blind | cost=25 exp=432 evals=0 created=756 us=200 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, planks(?c) | h=hmax | cost=25 exp=188 evals=377 created=449 us=239 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, planks(?c) | h=hadd | cost=25 exp=84 evals=211 created=255 us=124 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, sticks | h=blind | cost=27 exp=530 evals=0 created=833 us=230 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, sticks | h=hmax | cost=27 exp=170 evals=377 created=384 us=200 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, sticks | h=hadd | cost=27 exp=29 evals=89 created=98 us=47 ground_us=31 relax_us=15 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, cabinRepaired, tree(?d) | h=blind | cost=18 exp=157 evals=0 created=384 us=81 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, tree(?d) | h=hmax | cost=18 exp=34 evals=96 created=120 us=63 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, cabinRepaired, tree(?d) | h=hadd | cost=18 exp=8 evals=18 created=34 us=15 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a) | h=blind | cost=14 exp=58 evals=0 created=174 us=33 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a) | h=hmax | cost=14 exp=19 evals=51 created=74 us=29 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a) | h=hadd | cost=14 exp=8 evals=20 created=34 us=14 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=541 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), bread(?e) | h=blind | cost=14 exp=58 evals=0 created=174 us=40 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), bread(?e) | h=hmax | cost=14 exp=19 evals=51 created=74 us=29 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), bread(?e) | h=hadd | cost=14 exp=8 evals=20 created=34 us=13 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), hasAxe | h=blind | cost=14 exp=58 evals=0 created=174 us=33 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), hasAxe | h=hmax | cost=14 exp=19 evals=51 created=74 us=26 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), hasAxe | h=hadd | cost=14 exp=8 evals=20 created=34 us=12 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), log(?b) | h=blind | cost=18 exp=166 evals=0 created=400 us=111 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), log(?b) | h=hmax | cost=18 exp=63 evals=148 created=197 us=85 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), log(?b) | h=hadd | cost=18 exp=29 evals=86 created=120 us=55 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), planks(?c) | h=blind | cost=21 exp=245 evals=0 created=515 us=197 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), planks(?c) | h=hmax | cost=21 exp=101 evals=240 created=297 us=146 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), planks(?c) | h=hadd | cost=21 exp=39 evals=122 created=150 us=75 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), sticks | h=blind | cost=23 exp=365 evals=0 created=682 us=178 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), sticks | h=hmax | cost=23 exp=74 evals=190 created=199 us=103 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), sticks | h=hadd | cost=23 exp=20 evals=65 created=76 us=38 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, firewood(?a), tree(?d) | h=blind | cost=14 exp=58 evals=0 created=174 us=34 ground_us=33 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), tree(?d) | h=hmax | cost=14 exp=19 evals=51 created=74 us=31 ground_us=33 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, firewood(?a), tree(?d) | h=hadd | cost=14 exp=8 evals=20 created=34 us=15 ground_us=33 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, hasAxe | h=blind | cost=8 exp=9 evals=0 created=36 us=7 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, hasAxe | h=hmax | cost=8 exp=5 evals=6 created=21 us=6 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, hasAxe | h=hadd | cost=8 exp=5 evals=7 created=21 us=6 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, hasAxe, bread(?e) | h=blind | cost=8 exp=9 evals=0 created=36 us=7 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, hasAxe, bread(?e) | h=hmax | cost=8 exp=5 evals=6 created=21 us=5 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, hasAxe, bread(?e) | h=hadd | cost=8 exp=5 evals=7 created=21 us=5 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, hasAxe, tree(?d) | h=blind | cost=8 exp=9 evals=0 created=36 us=11 ground_us=29 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, hasAxe, tree(?d) | h=hmax | cost=8 exp=5 evals=6 created=21 us=6 ground_us=29 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, hasAxe, tree(?d) | h=hadd | cost=8 exp=5 evals=7 created=21 us=6 ground_us=29 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b) | h=blind | cost=12 exp=42 evals=0 created=126 us=26 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b) | h=hmax | cost=12 exp=10 evals=26 created=42 us=15 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b) | h=hadd | cost=12 exp=6 evals=13 created=29 us=10 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=520 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), bread(?e) | h=blind | cost=12 exp=42 evals=0 created=126 us=26 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), bread(?e) | h=hmax | cost=12 exp=10 evals=26 created=42 us=15 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), bread(?e) | h=hadd | cost=12 exp=6 evals=13 created=29 us=10 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), hasAxe | h=blind | cost=12 exp=42 evals=0 created=126 us=26 ground_us=34 relax_us=18 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), hasAxe | h=hmax | cost=12 exp=10 evals=26 created=42 us=14 ground_us=34 relax_us=18 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), hasAxe | h=hadd | cost=12 exp=6 evals=13 created=29 us=9 ground_us=34 relax_us=18 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), planks(?c) | h=blind | cost=19 exp=194 evals=0 created=444 us=135 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, log(?b), planks(?c) | h=hmax | cost=19 exp=75 evals=167 created=224 us=99 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, log(?b), planks(?c) | h=hadd | cost=19 exp=26 evals=80 created=112 us=49 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, log(?b), sticks | h=blind | cost=21 exp=272 evals=0 created=570 us=203 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), sticks | h=hmax | cost=21 exp=45 evals=119 created=128 us=68 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), sticks | h=hadd | cost=21 exp=11 evals=37 created=48 us=22 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, log(?b), tree(?d) | h=blind | cost=12 exp=42 evals=0 created=126 us=27 ground_us=33 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, log(?b), tree(?d) | h=hmax | cost=12 exp=10 evals=26 created=42 us=17 ground_us=33 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, log(?b), tree(?d) | h=hadd | cost=12 exp=6 evals=13 created=29 us=18 ground_us=33 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, planks(?c) | h=blind | cost=15 exp=82 evals=0 created=228 us=50 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c) | h=hmax | cost=15 exp=19 evals=54 created=74 us=30 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c) | h=hadd | cost=15 exp=7 evals=16 created=32 us=13 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=523 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), bread(?e) | h=blind | cost=15 exp=82 evals=0 created=228 us=73 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), bread(?e) | h=hmax | cost=15 exp=19 evals=54 created=74 us=33 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), bread(?e) | h=hadd | cost=15 exp=7 evals=16 created=32 us=12 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), hasAxe | h=blind | cost=15 exp=82 evals=0 created=228 us=50 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), hasAxe | h=hmax | cost=15 exp=19 evals=54 created=74 us=27 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), hasAxe | h=hadd | cost=15 exp=7 evals=16 created=32 us=11 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), sticks | h=blind | cost=24 exp=405 evals=0 created=719 us=251 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), sticks | h=hmax | cost=24 exp=95 evals=238 created=247 us=133 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), sticks | h=hadd | cost=24 exp=20 evals=65 created=76 us=38 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, planks(?c), tree(?d) | h=blind | cost=15 exp=82 evals=0 created=228 us=51 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, planks(?c), tree(?d) | h=hmax | cost=15 exp=19 evals=54 created=74 us=32 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, planks(?c), tree(?d) | h=hadd | cost=15 exp=7 evals=16 created=32 us=14 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | fireLit, sticks | h=blind | cost=17 exp=142 evals=0 created=346 us=74 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks | h=hmax | cost=17 exp=15 evals=41 created=50 us=22 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks | h=hadd | cost=17 exp=8 evals=19 created=30 us=13 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, axeInShed | h=blind | cost=19 exp=209 evals=0 created=475 us=115 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, axeInShed | h=hmax | cost=19 exp=4 evals=6 created=11 us=5 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, axeInShed | h=hadd | cost=19 exp=4 evals=6 created=11 us=4 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, bread(?e) | h=blind | cost=17 exp=142 evals=0 created=346 us=73 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, bread(?e) | h=hmax | cost=17 exp=15 evals=41 created=50 us=21 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, bread(?e) | h=hadd | cost=17 exp=8 evals=19 created=30 us=11 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, hasAxe | h=blind | cost=17 exp=142 evals=0 created=346 us=71 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, hasAxe | h=hmax | cost=17 exp=15 evals=41 created=50 us=20 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, hasAxe | h=hadd | cost=17 exp=8 evals=19 created=30 us=11 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | fireLit, sticks, tree(?d) | h=blind | cost=17 exp=142 evals=0 created=346 us=72 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, sticks, tree(?d) | h=hmax | cost=17 exp=15 evals=41 created=50 us=22 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, sticks, tree(?d) | h=hadd | cost=17 exp=8 evals=19 created=30 us=12 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, tree(?d) | h=blind | cost=8 exp=9 evals=0 created=36 us=6 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, tree(?d) | h=hmax | cost=8 exp=5 evals=6 created=21 us=6 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, tree(?d) | h=hadd | cost=8 exp=5 evals=7 created=21 us=6 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, tree(?d), bread(?e) | h=blind | cost=8 exp=9 evals=0 created=36 us=7 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, tree(?d), bread(?e) | h=hmax | cost=8 exp=5 evals=6 created=21 us=6 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | fireLit, tree(?d), bread(?e) | h=hadd | cost=8 exp=5 evals=7 created=21 us=6 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a) | h=blind | cost=7 exp=6 evals=0 created=24 us=4 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a) | h=hmax | cost=7 exp=4 evals=4 created=17 us=4 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a) | h=hadd | cost=7 exp=4 evals=4 created=17 us=4 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=522 ground_us=27 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=27 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=27 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=635 ground_us=32 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, bread(?e) | h=hmax | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=32 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, bread(?e) | h=hadd | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=32 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=600 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=32 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), axeInShed, tree(?d) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=606 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), axeInShed, tree(?d) | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), axeInShed, tree(?d) | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), bread(?e) | h=blind | cost=7 exp=6 evals=0 created=24 us=5 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), bread(?e) | h=hmax | cost=7 exp=4 evals=4 created=17 us=5 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), bread(?e) | h=hadd | cost=7 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe | h=blind | cost=7 exp=6 evals=0 created=24 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe | h=hmax | cost=7 exp=4 evals=4 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe | h=hadd | cost=7 exp=4 evals=5 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe, bread(?e) | h=blind | cost=7 exp=6 evals=0 created=24 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe, bread(?e) | h=hmax | cost=7 exp=4 evals=4 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe, bread(?e) | h=hadd | cost=7 exp=4 evals=5 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), hasAxe, tree(?d) | h=blind | cost=7 exp=6 evals=0 created=24 us=4 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), hasAxe, tree(?d) | h=hmax | cost=7 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), hasAxe, tree(?d) | h=hadd | cost=7 exp=4 evals=5 created=17 us=5 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b) | h=blind | cost=11 exp=29 evals=0 created=92 us=17 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b) | h=hmax | cost=11 exp=7 evals=17 created=31 us=12 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b) | h=hadd | cost=11 exp=5 evals=10 created=24 us=8 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=623 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), bread(?e) | h=blind | cost=11 exp=29 evals=0 created=92 us=17 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), bread(?e) | h=hmax | cost=11 exp=7 evals=17 created=31 us=11 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), bread(?e) | h=hadd | cost=11 exp=5 evals=10 created=24 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), hasAxe | h=blind | cost=11 exp=29 evals=0 created=92 us=16 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), hasAxe | h=hmax | cost=11 exp=7 evals=17 created=31 us=11 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), hasAxe | h=hadd | cost=11 exp=5 evals=10 created=24 us=7 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), planks(?c) | h=blind | cost=18 exp=160 evals=0 created=390 us=101 ground_us=39 relax_us=13 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), log(?b), planks(?c) | h=hmax | cost=18 exp=52 evals=128 created=164 us=81 ground_us=39 relax_us=13 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), log(?b), planks(?c) | h=hadd | cost=18 exp=19 evals=59 created=84 us=41 ground_us=39 relax_us=13 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), log(?b), sticks | h=blind | cost=20 exp=228 evals=0 created=506 us=160 ground_us=33 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), sticks | h=hmax | cost=20 exp=28 evals=76 created=87 us=48 ground_us=33 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), sticks | h=hadd | cost=20 exp=6 evals=11 created=26 us=11 ground_us=33 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), log(?b), tree(?d) | h=blind | cost=11 exp=29 evals=0 created=92 us=17 ground_us=41 relax_us=14 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), log(?b), tree(?d) | h=hmax | cost=11 exp=7 evals=17 created=31 us=13 ground_us=41 relax_us=14 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), log(?b), tree(?d) | h=hadd | cost=11 exp=5 evals=10 created=24 us=10 ground_us=41 relax_us=14 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), planks(?c) | h=blind | cost=14 exp=64 evals=0 created=189 us=36 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c) | h=hmax | cost=14 exp=10 evals=33 created=45 us=19 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c) | h=hadd | cost=14 exp=6 evals=13 created=28 us=11 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=567 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), bread(?e) | h=blind | cost=14 exp=64 evals=0 created=189 us=36 ground_us=33 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), bread(?e) | h=hmax | cost=14 exp=10 evals=33 created=45 us=19 ground_us=33 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), bread(?e) | h=hadd | cost=14 exp=6 evals=13 created=28 us=10 ground_us=33 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), hasAxe | h=blind | cost=14 exp=64 evals=0 created=189 us=36 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), hasAxe | h=hmax | cost=14 exp=10 evals=33 created=45 us=17 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), hasAxe | h=hadd | cost=14 exp=6 evals=13 created=28 us=9 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), sticks | h=blind | cost=23 exp=359 evals=0 created=682 us=250 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), sticks | h=hmax | cost=23 exp=65 evals=174 created=183 us=106 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), sticks | h=hadd | cost=23 exp=7 evals=13 created=30 us=13 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), planks(?c), tree(?d) | h=blind | cost=14 exp=64 evals=0 created=189 us=36 ground_us=42 relax_us=15 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), planks(?c), tree(?d) | h=hmax | cost=14 exp=10 evals=33 created=45 us=21 ground_us=42 relax_us=15 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), planks(?c), tree(?d) | h=hadd | cost=14 exp=6 evals=13 created=28 us=12 ground_us=42 relax_us=15 acts=46 facts=20 alts=27
+FWDS lumberjack | firewood(?a), sticks | h=blind | cost=16 exp=121 evals=0 created=315 us=66 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks | h=hmax | cost=16 exp=7 evals=20 created=29 us=14 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks | h=hadd | cost=16 exp=5 evals=6 created=19 us=7 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=535 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, bread(?e) | h=blind | cost=16 exp=121 evals=0 created=315 us=82 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, bread(?e) | h=hmax | cost=16 exp=7 evals=20 created=29 us=13 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, bread(?e) | h=hadd | cost=16 exp=5 evals=6 created=19 us=6 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, hasAxe | h=blind | cost=16 exp=121 evals=0 created=315 us=68 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, hasAxe | h=hmax | cost=16 exp=7 evals=20 created=29 us=12 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, hasAxe | h=hadd | cost=16 exp=5 evals=6 created=19 us=5 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | firewood(?a), sticks, tree(?d) | h=blind | cost=16 exp=121 evals=0 created=315 us=65 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), sticks, tree(?d) | h=hmax | cost=16 exp=7 evals=20 created=29 us=14 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), sticks, tree(?d) | h=hadd | cost=16 exp=5 evals=6 created=19 us=6 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), tree(?d) | h=blind | cost=7 exp=6 evals=0 created=24 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), tree(?d) | h=hmax | cost=7 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), tree(?d) | h=hadd | cost=7 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), tree(?d), bread(?e) | h=blind | cost=7 exp=6 evals=0 created=24 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), tree(?d), bread(?e) | h=hmax | cost=7 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | firewood(?a), tree(?d), bread(?e) | h=hadd | cost=7 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | hasAxe | h=blind | cost=1 exp=2 evals=0 created=8 us=1 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | hasAxe | h=hmax | cost=1 exp=2 evals=2 created=8 us=2 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | hasAxe | h=hadd | cost=1 exp=2 evals=2 created=8 us=2 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | hasAxe, bread(?e) | h=blind | cost=1 exp=2 evals=0 created=8 us=1 ground_us=28 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | hasAxe, bread(?e) | h=hmax | cost=1 exp=2 evals=2 created=8 us=2 ground_us=28 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | hasAxe, bread(?e) | h=hadd | cost=1 exp=2 evals=2 created=8 us=2 ground_us=28 relax_us=13 acts=20 facts=20 alts=1
+FWDS lumberjack | hasAxe, tree(?d) | h=blind | cost=1 exp=2 evals=0 created=8 us=1 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | hasAxe, tree(?d) | h=hmax | cost=1 exp=2 evals=2 created=8 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | hasAxe, tree(?d) | h=hadd | cost=1 exp=2 evals=2 created=8 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | hasAxe, tree(?d), bread(?e) | h=blind | cost=1 exp=2 evals=0 created=8 us=1 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | hasAxe, tree(?d), bread(?e) | h=hmax | cost=1 exp=2 evals=2 created=8 us=2 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | hasAxe, tree(?d), bread(?e) | h=hadd | cost=1 exp=2 evals=2 created=8 us=2 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b) | h=blind | cost=5 exp=3 evals=0 created=13 us=2 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b) | h=hmax | cost=5 exp=3 evals=3 created=13 us=3 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b) | h=hadd | cost=5 exp=3 evals=3 created=13 us=3 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=610 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=9 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=621 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, bread(?e) | h=hmax | cost=FAIL:exhausted exp=4 evals=10 created=10 us=7 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, bread(?e) | h=hadd | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=609 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=6 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), axeInShed, tree(?d) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=603 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), axeInShed, tree(?d) | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), axeInShed, tree(?d) | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), bread(?e) | h=blind | cost=5 exp=3 evals=0 created=13 us=2 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), bread(?e) | h=hmax | cost=5 exp=3 evals=3 created=13 us=3 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), bread(?e) | h=hadd | cost=5 exp=3 evals=3 created=13 us=3 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe | h=blind | cost=5 exp=3 evals=0 created=13 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe | h=hmax | cost=5 exp=3 evals=3 created=13 us=3 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe | h=hadd | cost=5 exp=3 evals=3 created=13 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe, bread(?e) | h=blind | cost=5 exp=3 evals=0 created=13 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe, bread(?e) | h=hmax | cost=5 exp=3 evals=3 created=13 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe, bread(?e) | h=hadd | cost=5 exp=3 evals=3 created=13 us=2 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), hasAxe, tree(?d) | h=blind | cost=5 exp=3 evals=0 created=13 us=2 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), hasAxe, tree(?d) | h=hmax | cost=5 exp=3 evals=3 created=13 us=3 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), hasAxe, tree(?d) | h=hadd | cost=5 exp=3 evals=3 created=13 us=3 ground_us=30 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c) | h=blind | cost=12 exp=36 evals=0 created=113 us=25 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c) | h=hmax | cost=12 exp=7 evals=17 created=31 us=13 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c) | h=hadd | cost=12 exp=5 evals=10 created=24 us=9 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=638 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), bread(?e) | h=blind | cost=12 exp=36 evals=0 created=113 us=25 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), bread(?e) | h=hmax | cost=12 exp=7 evals=17 created=31 us=13 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), bread(?e) | h=hadd | cost=12 exp=5 evals=10 created=24 us=9 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), hasAxe | h=blind | cost=12 exp=36 evals=0 created=113 us=24 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), hasAxe | h=hmax | cost=12 exp=7 evals=17 created=31 us=11 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), hasAxe | h=hadd | cost=12 exp=5 evals=10 created=24 us=8 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), sticks | h=blind | cost=21 exp=278 evals=0 created=570 us=242 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), sticks | h=hmax | cost=21 exp=39 evals=106 created=115 us=69 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), sticks | h=hadd | cost=21 exp=6 evals=11 created=26 us=11 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), planks(?c), tree(?d) | h=blind | cost=12 exp=36 evals=0 created=113 us=24 ground_us=42 relax_us=15 acts=46 facts=20 alts=27
+FWDS lumberjack | log(?b), planks(?c), tree(?d) | h=hmax | cost=12 exp=7 evals=17 created=31 us=14 ground_us=42 relax_us=15 acts=46 facts=20 alts=27
+FWDS lumberjack | log(?b), planks(?c), tree(?d) | h=hadd | cost=12 exp=5 evals=10 created=24 us=10 ground_us=42 relax_us=15 acts=46 facts=20 alts=27
+FWDS lumberjack | log(?b), sticks | h=blind | cost=14 exp=70 evals=0 created=204 us=38 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks | h=hmax | cost=14 exp=4 evals=8 created=17 us=7 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks | h=hadd | cost=14 exp=4 evals=5 created=15 us=5 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=718 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=17 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=14 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, bread(?e) | h=blind | cost=14 exp=70 evals=0 created=204 us=62 ground_us=58 relax_us=28 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, bread(?e) | h=hmax | cost=14 exp=4 evals=8 created=17 us=12 ground_us=58 relax_us=28 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, bread(?e) | h=hadd | cost=14 exp=4 evals=5 created=15 us=8 ground_us=58 relax_us=28 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, hasAxe | h=blind | cost=14 exp=70 evals=0 created=204 us=60 ground_us=48 relax_us=23 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, hasAxe | h=hmax | cost=14 exp=4 evals=8 created=17 us=10 ground_us=48 relax_us=23 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, hasAxe | h=hadd | cost=14 exp=4 evals=5 created=15 us=8 ground_us=48 relax_us=23 acts=22 facts=20 alts=3
+FWDS lumberjack | log(?b), sticks, tree(?d) | h=blind | cost=14 exp=70 evals=0 created=204 us=73 ground_us=50 relax_us=22 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), sticks, tree(?d) | h=hmax | cost=14 exp=4 evals=8 created=17 us=9 ground_us=50 relax_us=22 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), sticks, tree(?d) | h=hadd | cost=14 exp=4 evals=5 created=15 us=6 ground_us=50 relax_us=22 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), tree(?d) | h=blind | cost=5 exp=3 evals=0 created=13 us=3 ground_us=40 relax_us=20 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), tree(?d) | h=hmax | cost=5 exp=3 evals=3 created=13 us=4 ground_us=40 relax_us=20 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), tree(?d) | h=hadd | cost=5 exp=3 evals=3 created=13 us=3 ground_us=40 relax_us=20 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), tree(?d), bread(?e) | h=blind | cost=5 exp=3 evals=0 created=13 us=2 ground_us=35 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), tree(?d), bread(?e) | h=hmax | cost=5 exp=3 evals=3 created=13 us=3 ground_us=35 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | log(?b), tree(?d), bread(?e) | h=hadd | cost=5 exp=3 evals=3 created=13 us=3 ground_us=35 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c) | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c) | h=hmax | cost=8 exp=4 evals=4 created=17 us=5 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c) | h=hadd | cost=8 exp=4 evals=4 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=652 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=9 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, bread(?e) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=613 ground_us=33 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, bread(?e) | h=hmax | cost=FAIL:exhausted exp=4 evals=10 created=10 us=7 ground_us=33 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, bread(?e) | h=hadd | cost=FAIL:exhausted exp=4 evals=10 created=10 us=6 ground_us=33 relax_us=16 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=605 ground_us=35 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=35 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=35 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), axeInShed, tree(?d) | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=610 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), axeInShed, tree(?d) | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), axeInShed, tree(?d) | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=34 relax_us=15 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), bread(?e) | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), bread(?e) | h=hmax | cost=8 exp=4 evals=4 created=17 us=5 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), bread(?e) | h=hadd | cost=8 exp=4 evals=4 created=17 us=5 ground_us=30 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe | h=hmax | cost=8 exp=4 evals=4 created=17 us=5 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe | h=hadd | cost=8 exp=4 evals=5 created=17 us=5 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe, bread(?e) | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe, bread(?e) | h=hmax | cost=8 exp=4 evals=4 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe, bread(?e) | h=hadd | cost=8 exp=4 evals=5 created=17 us=4 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), hasAxe, tree(?d) | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), hasAxe, tree(?d) | h=hmax | cost=8 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), hasAxe, tree(?d) | h=hadd | cost=8 exp=4 evals=5 created=17 us=5 ground_us=31 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), sticks | h=blind | cost=17 exp=139 evals=0 created=346 us=93 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks | h=hmax | cost=17 exp=10 evals=32 created=40 us=25 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks | h=hadd | cost=17 exp=5 evals=6 created=19 us=7 ground_us=28 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, axeInShed | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=602 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, axeInShed | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=9 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, axeInShed | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=29 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, bread(?e) | h=blind | cost=17 exp=139 evals=0 created=346 us=97 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, bread(?e) | h=hmax | cost=17 exp=10 evals=32 created=40 us=20 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, bread(?e) | h=hadd | cost=17 exp=5 evals=6 created=19 us=6 ground_us=34 relax_us=17 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, hasAxe | h=blind | cost=17 exp=139 evals=0 created=346 us=77 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, hasAxe | h=hmax | cost=17 exp=10 evals=32 created=40 us=17 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, hasAxe | h=hadd | cost=17 exp=5 evals=6 created=19 us=5 ground_us=30 relax_us=14 acts=22 facts=20 alts=3
+FWDS lumberjack | planks(?c), sticks, tree(?d) | h=blind | cost=17 exp=139 evals=0 created=346 us=72 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), sticks, tree(?d) | h=hmax | cost=17 exp=10 evals=32 created=40 us=19 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), sticks, tree(?d) | h=hadd | cost=17 exp=5 evals=6 created=19 us=6 ground_us=32 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), tree(?d) | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), tree(?d) | h=hmax | cost=8 exp=4 evals=4 created=17 us=5 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), tree(?d) | h=hadd | cost=8 exp=4 evals=4 created=17 us=4 ground_us=30 relax_us=14 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), tree(?d), bread(?e) | h=blind | cost=8 exp=12 evals=0 created=48 us=8 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), tree(?d), bread(?e) | h=hmax | cost=8 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | planks(?c), tree(?d), bread(?e) | h=hadd | cost=8 exp=4 evals=4 created=17 us=4 ground_us=31 relax_us=13 acts=28 facts=20 alts=9
+FWDS lumberjack | sticks | h=blind | cost=9 exp=21 evals=0 created=70 us=13 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks | h=hmax | cost=9 exp=2 evals=2 created=6 us=2 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks | h=hadd | cost=9 exp=2 evals=2 created=6 us=1 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed | h=blind | cost=9 exp=21 evals=0 created=70 us=13 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed | h=hmax | cost=9 exp=2 evals=2 created=6 us=1 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed | h=hadd | cost=9 exp=2 evals=2 created=6 us=1 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, bread(?e) | h=blind | cost=9 exp=21 evals=0 created=70 us=13 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, bread(?e) | h=hmax | cost=9 exp=2 evals=2 created=6 us=1 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, bread(?e) | h=hadd | cost=9 exp=2 evals=2 created=6 us=1 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, hasAxe | h=blind | cost=FAIL:exhausted exp=1000 evals=0 created=1000 us=594 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, hasAxe | h=hmax | cost=FAIL:exhausted exp=6 evals=12 created=12 us=8 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, hasAxe | h=hadd | cost=FAIL:exhausted exp=6 evals=12 created=12 us=7 ground_us=28 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, axeInShed, tree(?d) | h=blind | cost=9 exp=21 evals=0 created=70 us=14 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, axeInShed, tree(?d) | h=hmax | cost=9 exp=2 evals=2 created=6 us=2 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, axeInShed, tree(?d) | h=hadd | cost=9 exp=2 evals=2 created=6 us=2 ground_us=31 relax_us=15 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, bread(?e) | h=blind | cost=9 exp=21 evals=0 created=70 us=13 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, bread(?e) | h=hmax | cost=9 exp=2 evals=2 created=6 us=1 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, bread(?e) | h=hadd | cost=9 exp=2 evals=2 created=6 us=1 ground_us=29 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe | h=blind | cost=10 exp=23 evals=0 created=73 us=14 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe | h=hmax | cost=10 exp=3 evals=5 created=10 us=4 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe | h=hadd | cost=10 exp=3 evals=4 created=10 us=3 ground_us=27 relax_us=14 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe, bread(?e) | h=blind | cost=10 exp=23 evals=0 created=73 us=13 ground_us=33 relax_us=19 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe, bread(?e) | h=hmax | cost=10 exp=3 evals=5 created=10 us=3 ground_us=33 relax_us=19 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe, bread(?e) | h=hadd | cost=10 exp=3 evals=4 created=10 us=3 ground_us=33 relax_us=19 acts=20 facts=20 alts=1
+FWDS lumberjack | sticks, hasAxe, tree(?d) | h=blind | cost=10 exp=23 evals=0 created=73 us=14 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, hasAxe, tree(?d) | h=hmax | cost=10 exp=3 evals=5 created=10 us=4 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, hasAxe, tree(?d) | h=hadd | cost=10 exp=3 evals=4 created=10 us=3 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, tree(?d) | h=blind | cost=9 exp=21 evals=0 created=70 us=13 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, tree(?d) | h=hmax | cost=9 exp=2 evals=2 created=6 us=2 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, tree(?d) | h=hadd | cost=9 exp=2 evals=2 created=6 us=1 ground_us=27 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, tree(?d), bread(?e) | h=blind | cost=9 exp=21 evals=0 created=70 us=13 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, tree(?d), bread(?e) | h=hmax | cost=9 exp=2 evals=2 created=6 us=2 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+FWDS lumberjack | sticks, tree(?d), bread(?e) | h=hadd | cost=9 exp=2 evals=2 created=6 us=1 ground_us=28 relax_us=13 acts=22 facts=20 alts=3
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.09s
+

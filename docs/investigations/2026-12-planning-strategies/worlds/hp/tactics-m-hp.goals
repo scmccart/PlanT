@@ -1,0 +1,6 @@
+hp(e1, 0)
+hp(e2, 0)
+hp(e3, 0)
+inCover
+healed(buddy)
+loaded(rifle)

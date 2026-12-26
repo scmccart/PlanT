@@ -1,0 +1,342 @@
+
+running 1 test
+FWDS keys | at(hall), at(study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=15 ground_us=134 relax_us=62 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=22 ground_us=134 relax_us=62 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=76 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=76 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=75 ground_us=76 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=85 ground_us=76 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=93 relax_us=36 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=93 relax_us=36 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=82 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=82 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), unlocked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=10 ground_us=76 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(study), unlocked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=76 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=74 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=16 ground_us=74 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), at(study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=76 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), at(study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=16 ground_us=76 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=85 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=85 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=63 ground_us=93 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=84 ground_us=93 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=88 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=88 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=77 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=77 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), unlocked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=82 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), at(vault), unlocked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=82 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), locked(vault), lying(gem, hall) | h=blind | cost=9 exp=35 evals=0 created=51 us=25 ground_us=76 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), locked(vault), lying(gem, hall) | h=hmax | cost=9 exp=12 evals=22 created=27 us=24 ground_us=76 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), locked(vault), lying(key, hall) | h=blind | cost=4 exp=5 evals=0 created=8 us=5 ground_us=78 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), locked(vault), lying(key, hall) | h=hmax | cost=4 exp=5 evals=5 created=8 us=6 ground_us=78 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(gem, hall) | h=blind | cost=8 exp=23 evals=0 created=34 us=21 ground_us=80 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=18 ground_us=80 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(gem, hall), lying(key, hall) | h=blind | cost=9 exp=33 evals=0 created=50 us=28 ground_us=82 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(gem, hall), lying(key, hall) | h=hmax | cost=9 exp=13 evals=22 created=28 us=23 ground_us=82 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(gem, hall), lying(key, study) | h=blind | cost=11 exp=64 evals=0 created=73 us=75 ground_us=93 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(gem, hall), lying(key, study) | h=hmax | cost=11 exp=27 evals=39 created=42 us=41 ground_us=93 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(key, hall) | h=blind | cost=4 exp=5 evals=0 created=8 us=6 ground_us=86 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(key, hall) | h=hmax | cost=4 exp=5 evals=5 created=8 us=6 ground_us=86 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=75 relax_us=27 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=75 relax_us=27 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault) | h=blind | cost=4 exp=6 evals=0 created=11 us=7 ground_us=79 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault) | h=hmax | cost=4 exp=5 evals=6 created=10 us=6 ground_us=79 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=77 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=531 ground_us=77 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), lying(gem, hall) | h=blind | cost=8 exp=24 evals=0 created=35 us=22 ground_us=95 relax_us=35 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=17 ground_us=95 relax_us=35 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), lying(key, hall) | h=blind | cost=5 exp=7 evals=0 created=13 us=7 ground_us=82 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), lying(key, hall) | h=hmax | cost=5 exp=6 evals=7 created=12 us=12 ground_us=82 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), lying(key, study) | h=blind | cost=7 exp=15 evals=0 created=18 us=11 ground_us=71 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(hall), unlocked(vault), lying(key, study) | h=hmax | cost=7 exp=9 evals=12 created=14 us=10 ground_us=71 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study) | h=blind | cost=1 exp=2 evals=0 created=4 us=2 ground_us=72 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study) | h=hmax | cost=1 exp=2 evals=2 created=4 us=2 ground_us=72 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault) | h=blind | cost=1 exp=2 evals=0 created=4 us=2 ground_us=79 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault) | h=hmax | cost=1 exp=2 evals=2 created=4 us=3 ground_us=79 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault), lying(gem, hall) | h=blind | cost=10 exp=44 evals=0 created=58 us=59 ground_us=86 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault), lying(gem, hall) | h=hmax | cost=10 exp=19 evals=33 created=35 us=38 ground_us=86 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault), lying(key, hall) | h=blind | cost=5 exp=10 evals=0 created=15 us=10 ground_us=81 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault), lying(key, hall) | h=hmax | cost=5 exp=6 evals=7 created=8 us=7 ground_us=81 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault), lying(key, study) | h=blind | cost=1 exp=2 evals=0 created=4 us=3 ground_us=76 relax_us=27 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), locked(vault), lying(key, study) | h=hmax | cost=1 exp=2 evals=2 created=4 us=2 ground_us=76 relax_us=27 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(gem, hall) | h=blind | cost=9 exp=36 evals=0 created=53 us=29 ground_us=75 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(gem, hall) | h=hmax | cost=9 exp=13 evals=25 created=27 us=23 ground_us=75 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(gem, hall), lying(key, hall) | h=blind | cost=10 exp=46 evals=0 created=58 us=54 ground_us=81 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(gem, hall), lying(key, hall) | h=hmax | cost=10 exp=21 evals=35 created=36 us=37 ground_us=81 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(gem, hall), lying(key, study) | h=blind | cost=10 exp=43 evals=0 created=57 us=37 ground_us=91 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(gem, hall), lying(key, study) | h=hmax | cost=10 exp=16 evals=27 created=30 us=28 ground_us=91 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(key, hall) | h=blind | cost=5 exp=10 evals=0 created=15 us=9 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(key, hall) | h=hmax | cost=5 exp=6 evals=7 created=8 us=7 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(key, study) | h=blind | cost=1 exp=2 evals=0 created=4 us=3 ground_us=82 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(key, study) | h=hmax | cost=1 exp=2 evals=2 created=4 us=2 ground_us=82 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=79 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=79 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault) | h=blind | cost=5 exp=8 evals=0 created=14 us=8 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault) | h=hmax | cost=5 exp=6 evals=8 created=11 us=8 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=83 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=83 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), lying(gem, hall) | h=blind | cost=9 exp=36 evals=0 created=53 us=29 ground_us=78 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), lying(gem, hall) | h=hmax | cost=9 exp=13 evals=25 created=27 us=24 ground_us=78 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), lying(key, hall) | h=blind | cost=6 exp=14 evals=0 created=17 us=12 ground_us=78 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), lying(key, hall) | h=hmax | cost=6 exp=7 evals=11 created=12 us=9 ground_us=78 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), lying(key, study) | h=blind | cost=6 exp=12 evals=0 created=17 us=11 ground_us=84 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(study), unlocked(vault), lying(key, study) | h=hmax | cost=6 exp=8 evals=10 created=13 us=10 ground_us=84 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault) | h=blind | cost=5 exp=8 evals=0 created=14 us=16 ground_us=79 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault) | h=hmax | cost=5 exp=6 evals=8 created=11 us=8 ground_us=79 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=18 ground_us=87 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=22 ground_us=87 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=92 relax_us=34 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=92 relax_us=34 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=78 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=84 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=88 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=88 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=84 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=16 ground_us=84 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), unlocked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=83 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), at(study), unlocked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=83 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=88 ground_us=90 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=86 ground_us=90 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=89 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=89 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=80 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), locked(vault), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=80 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(gem, hall) | h=blind | cost=9 exp=35 evals=0 created=52 us=29 ground_us=75 relax_us=27 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(gem, hall) | h=hmax | cost=9 exp=13 evals=24 created=27 us=23 ground_us=75 relax_us=27 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(gem, hall), lying(key, hall) | h=blind | cost=10 exp=45 evals=0 created=58 us=50 ground_us=76 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(gem, hall), lying(key, hall) | h=hmax | cost=10 exp=19 evals=30 created=32 us=34 ground_us=76 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(gem, hall), lying(key, study) | h=blind | cost=12 exp=66 evals=0 created=73 us=57 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(gem, hall), lying(key, study) | h=hmax | cost=12 exp=35 evals=49 created=50 us=52 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(key, hall) | h=blind | cost=6 exp=13 evals=0 created=17 us=11 ground_us=82 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(key, hall) | h=hmax | cost=6 exp=7 evals=10 created=12 us=9 ground_us=82 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(key, study) | h=blind | cost=8 exp=18 evals=0 created=19 us=14 ground_us=77 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(key, study) | h=hmax | cost=8 exp=11 evals=15 created=16 us=13 ground_us=77 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=81 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault) | h=blind | cost=5 exp=8 evals=0 created=14 us=7 ground_us=81 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault) | h=hmax | cost=5 exp=6 evals=8 created=11 us=8 ground_us=81 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=84 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=84 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), lying(gem, hall) | h=blind | cost=9 exp=35 evals=0 created=52 us=30 ground_us=82 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), lying(gem, hall) | h=hmax | cost=9 exp=13 evals=24 created=27 us=26 ground_us=82 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), lying(key, hall) | h=blind | cost=6 exp=13 evals=0 created=17 us=11 ground_us=89 relax_us=38 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), lying(key, hall) | h=hmax | cost=6 exp=7 evals=10 created=12 us=9 ground_us=89 relax_us=38 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), lying(key, study) | h=blind | cost=8 exp=17 evals=0 created=19 us=12 ground_us=73 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | at(vault), unlocked(vault), lying(key, study) | h=hmax | cost=8 exp=11 evals=15 created=16 us=14 ground_us=73 relax_us=26 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem) | h=blind | cost=6 exp=12 evals=0 created=19 us=11 ground_us=82 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem) | h=hmax | cost=6 exp=7 evals=11 created=14 us=19 ground_us=82 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall) | h=blind | cost=7 exp=17 evals=0 created=25 us=15 ground_us=81 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall) | h=hmax | cost=7 exp=9 evals=14 created=19 us=16 ground_us=81 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), at(study) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=70 ground_us=83 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), at(study) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=78 ground_us=83 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), at(vault) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=70 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), at(vault) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=78 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), locked(vault) | h=blind | cost=8 exp=24 evals=0 created=36 us=23 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), locked(vault) | h=hmax | cost=8 exp=11 evals=19 created=24 us=20 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=55 ground_us=81 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=93 ground_us=81 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), lying(key, hall) | h=blind | cost=8 exp=27 evals=0 created=40 us=24 ground_us=87 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), lying(key, hall) | h=hmax | cost=8 exp=10 evals=15 created=19 us=17 ground_us=87 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), lying(key, study) | h=blind | cost=10 exp=53 evals=0 created=66 us=53 ground_us=79 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), lying(key, study) | h=hmax | cost=10 exp=20 evals=29 created=31 us=30 ground_us=79 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), unlocked(vault) | h=blind | cost=7 exp=17 evals=0 created=25 us=14 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(hall), unlocked(vault) | h=hmax | cost=7 exp=9 evals=14 created=19 us=14 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study) | h=blind | cost=8 exp=25 evals=0 created=38 us=27 ground_us=90 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study) | h=hmax | cost=8 exp=11 evals=20 created=23 us=19 ground_us=90 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), locked(vault) | h=blind | cost=9 exp=32 evals=0 created=48 us=28 ground_us=80 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), locked(vault) | h=hmax | cost=9 exp=15 evals=28 created=31 us=29 ground_us=80 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=59 ground_us=83 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=85 ground_us=83 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), lying(key, hall) | h=blind | cost=9 exp=28 evals=0 created=41 us=24 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), lying(key, hall) | h=hmax | cost=9 exp=16 evals=28 created=30 us=28 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), lying(key, study) | h=blind | cost=9 exp=31 evals=0 created=44 us=26 ground_us=81 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), lying(key, study) | h=hmax | cost=9 exp=14 evals=24 created=27 us=22 ground_us=81 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), unlocked(vault) | h=blind | cost=8 exp=25 evals=0 created=38 us=22 ground_us=80 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(study), unlocked(vault) | h=hmax | cost=8 exp=11 evals=20 created=23 us=17 ground_us=80 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault) | h=blind | cost=6 exp=12 evals=0 created=19 us=12 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault) | h=hmax | cost=6 exp=7 evals=11 created=14 us=10 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), at(study) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=63 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), at(study) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=81 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=53 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=81 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=54 ground_us=86 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=79 ground_us=86 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), lying(key, hall) | h=blind | cost=7 exp=16 evals=0 created=22 us=12 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), lying(key, hall) | h=hmax | cost=7 exp=8 evals=11 created=14 us=10 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), lying(key, study) | h=blind | cost=9 exp=39 evals=0 created=55 us=28 ground_us=88 relax_us=40 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), lying(key, study) | h=hmax | cost=9 exp=13 evals=18 created=20 us=17 ground_us=88 relax_us=40 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), unlocked(vault) | h=blind | cost=6 exp=13 evals=0 created=20 us=11 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), at(vault), unlocked(vault) | h=hmax | cost=6 exp=7 evals=10 created=14 us=9 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key) | h=blind | cost=6 exp=13 evals=0 created=20 us=14 ground_us=79 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key) | h=hmax | cost=6 exp=7 evals=10 created=14 us=10 ground_us=79 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), at(hall) | h=blind | cost=7 exp=18 evals=0 created=26 us=14 ground_us=77 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), at(hall) | h=hmax | cost=7 exp=9 evals=14 created=19 us=15 ground_us=77 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), at(study) | h=blind | cost=8 exp=26 evals=0 created=39 us=23 ground_us=79 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), at(study) | h=hmax | cost=8 exp=11 evals=20 created=23 us=29 ground_us=79 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), at(vault) | h=blind | cost=6 exp=12 evals=0 created=19 us=11 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), at(vault) | h=hmax | cost=6 exp=7 evals=11 created=14 us=10 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), locked(vault) | h=blind | cost=8 exp=25 evals=0 created=37 us=22 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), locked(vault) | h=hmax | cost=8 exp=11 evals=19 created=24 us=18 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=65 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=82 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=68 ground_us=96 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=81 ground_us=96 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), lying(key, study) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=55 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=82 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), unlocked(vault) | h=blind | cost=6 exp=13 evals=0 created=20 us=12 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), has(key), unlocked(vault) | h=hmax | cost=6 exp=7 evals=10 created=14 us=9 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault) | h=blind | cost=8 exp=24 evals=0 created=36 us=22 ground_us=86 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault) | h=hmax | cost=8 exp=11 evals=19 created=24 us=29 ground_us=86 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=65 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=82 ground_us=80 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault), lying(key, hall) | h=blind | cost=9 exp=31 evals=0 created=46 us=28 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault), lying(key, hall) | h=hmax | cost=9 exp=15 evals=27 created=31 us=28 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault), lying(key, study) | h=blind | cost=10 exp=48 evals=0 created=61 us=42 ground_us=81 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), locked(vault), lying(key, study) | h=hmax | cost=10 exp=20 evals=33 created=36 us=33 ground_us=81 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=76 ground_us=82 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=94 ground_us=82 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(gem, hall), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=58 ground_us=88 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(gem, hall), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=80 ground_us=88 relax_us=33 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(gem, hall), lying(key, study) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=57 ground_us=84 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(gem, hall), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=80 ground_us=84 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(key, hall) | h=blind | cost=7 exp=16 evals=0 created=22 us=13 ground_us=82 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(key, hall) | h=hmax | cost=7 exp=8 evals=12 created=14 us=12 ground_us=82 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(key, study) | h=blind | cost=9 exp=30 evals=0 created=44 us=30 ground_us=81 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(key, study) | h=hmax | cost=9 exp=13 evals=18 created=20 us=17 ground_us=81 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=61 ground_us=82 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=78 ground_us=82 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault) | h=blind | cost=6 exp=13 evals=0 created=20 us=21 ground_us=79 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault) | h=hmax | cost=6 exp=7 evals=10 created=14 us=8 ground_us=79 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=54 ground_us=82 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=82 ground_us=82 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=63 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=88 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), lying(key, hall) | h=blind | cost=7 exp=16 evals=0 created=22 us=13 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), lying(key, hall) | h=hmax | cost=7 exp=8 evals=11 created=14 us=10 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), lying(key, study) | h=blind | cost=9 exp=29 evals=0 created=42 us=25 ground_us=82 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(gem), unlocked(vault), lying(key, study) | h=hmax | cost=9 exp=14 evals=24 created=27 us=23 ground_us=82 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key) | h=blind | cost=2 exp=3 evals=0 created=5 us=4 ground_us=84 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key) | h=hmax | cost=2 exp=3 evals=3 created=5 us=3 ground_us=84 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall) | h=blind | cost=3 exp=4 evals=0 created=7 us=5 ground_us=80 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall) | h=hmax | cost=3 exp=4 evals=4 created=7 us=5 ground_us=80 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), at(study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=79 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), at(study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=79 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), at(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=21 ground_us=78 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), at(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=78 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), locked(vault) | h=blind | cost=3 exp=4 evals=0 created=7 us=3 ground_us=82 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), locked(vault) | h=hmax | cost=3 exp=4 evals=4 created=7 us=4 ground_us=82 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), lying(gem, hall) | h=blind | cost=8 exp=23 evals=0 created=34 us=22 ground_us=82 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=19 ground_us=82 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=83 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=19 ground_us=83 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=14 ground_us=77 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=16 ground_us=77 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), unlocked(vault) | h=blind | cost=4 exp=6 evals=0 created=11 us=7 ground_us=83 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(hall), unlocked(vault) | h=hmax | cost=4 exp=5 evals=6 created=10 us=7 ground_us=83 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study) | h=blind | cost=2 exp=3 evals=0 created=5 us=3 ground_us=81 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study) | h=hmax | cost=2 exp=3 evals=3 created=5 us=3 ground_us=81 relax_us=28 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), locked(vault) | h=blind | cost=2 exp=3 evals=0 created=5 us=3 ground_us=78 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), locked(vault) | h=hmax | cost=2 exp=3 evals=3 created=5 us=3 ground_us=78 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), lying(gem, hall) | h=blind | cost=9 exp=36 evals=0 created=52 us=30 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), lying(gem, hall) | h=hmax | cost=9 exp=13 evals=24 created=27 us=23 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=85 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=85 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=85 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=85 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), unlocked(vault) | h=blind | cost=5 exp=8 evals=0 created=14 us=10 ground_us=122 relax_us=48 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(study), unlocked(vault) | h=hmax | cost=5 exp=6 evals=8 created=11 us=13 ground_us=122 relax_us=48 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault) | h=blind | cost=5 exp=9 evals=0 created=15 us=16 ground_us=133 relax_us=48 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault) | h=hmax | cost=5 exp=6 evals=9 created=11 us=13 ground_us=133 relax_us=48 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), at(study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=18 ground_us=134 relax_us=53 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), at(study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=26 ground_us=134 relax_us=53 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=19 ground_us=140 relax_us=55 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=28 ground_us=140 relax_us=55 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), lying(gem, hall) | h=blind | cost=9 exp=37 evals=0 created=53 us=48 ground_us=126 relax_us=48 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), lying(gem, hall) | h=hmax | cost=9 exp=13 evals=25 created=27 us=37 ground_us=126 relax_us=48 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=19 ground_us=134 relax_us=52 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=24 ground_us=134 relax_us=52 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=17 ground_us=126 relax_us=47 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=32 ground_us=126 relax_us=47 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), unlocked(vault) | h=blind | cost=5 exp=9 evals=0 created=15 us=15 ground_us=130 relax_us=48 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), at(vault), unlocked(vault) | h=hmax | cost=5 exp=6 evals=9 created=11 us=12 ground_us=130 relax_us=48 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault) | h=blind | cost=2 exp=3 evals=0 created=5 us=5 ground_us=108 relax_us=49 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault) | h=hmax | cost=2 exp=3 evals=3 created=5 us=4 ground_us=108 relax_us=49 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault), lying(gem, hall) | h=blind | cost=9 exp=35 evals=0 created=51 us=31 ground_us=86 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault), lying(gem, hall) | h=hmax | cost=9 exp=12 evals=22 created=27 us=25 ground_us=86 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=87 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=23 ground_us=87 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=112 relax_us=40 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), locked(vault), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=112 relax_us=40 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(gem, hall) | h=blind | cost=8 exp=24 evals=0 created=35 us=23 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=19 ground_us=84 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(gem, hall), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=85 ground_us=83 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(gem, hall), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=89 ground_us=83 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(gem, hall), lying(key, study) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=54 ground_us=87 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(gem, hall), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=93 ground_us=87 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=87 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=87 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=14 ground_us=81 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=81 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=79 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=19 ground_us=79 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault) | h=blind | cost=4 exp=6 evals=0 created=11 us=6 ground_us=79 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault) | h=hmax | cost=4 exp=5 evals=6 created=10 us=7 ground_us=79 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=89 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=89 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), lying(gem, hall) | h=blind | cost=8 exp=23 evals=0 created=34 us=23 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=18 ground_us=84 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=82 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=82 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=81 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | has(key), unlocked(vault), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=81 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(gem, hall) | h=blind | cost=9 exp=34 evals=0 created=51 us=31 ground_us=80 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(gem, hall) | h=hmax | cost=9 exp=12 evals=22 created=27 us=24 ground_us=80 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(gem, hall), lying(key, hall) | h=blind | cost=10 exp=49 evals=0 created=62 us=64 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(gem, hall), lying(key, hall) | h=hmax | cost=10 exp=18 evals=31 created=34 us=43 ground_us=86 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(gem, hall), lying(key, study) | h=blind | cost=11 exp=63 evals=0 created=72 us=64 ground_us=125 relax_us=47 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(gem, hall), lying(key, study) | h=hmax | cost=11 exp=31 evals=47 created=49 us=69 ground_us=125 relax_us=47 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(key, hall) | h=blind | cost=4 exp=5 evals=0 created=8 us=8 ground_us=93 relax_us=37 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(key, hall) | h=hmax | cost=4 exp=5 evals=5 created=8 us=6 ground_us=93 relax_us=37 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=82 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | locked(vault), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=82 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall) | h=blind | cost=8 exp=23 evals=0 created=34 us=23 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=17 ground_us=85 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall), lying(key, hall) | h=blind | cost=9 exp=33 evals=0 created=50 us=28 ground_us=81 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall), lying(key, hall) | h=hmax | cost=9 exp=13 evals=22 created=28 us=21 ground_us=81 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall), lying(key, study) | h=blind | cost=10 exp=42 evals=0 created=57 us=44 ground_us=81 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall), lying(key, study) | h=hmax | cost=10 exp=16 evals=28 created=30 us=28 ground_us=81 relax_us=30 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=54 ground_us=86 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(gem, hall), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=84 ground_us=86 relax_us=31 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | lying(key, hall) | h=blind | cost=4 exp=5 evals=0 created=8 us=5 ground_us=90 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | lying(key, hall) | h=hmax | cost=4 exp=5 evals=5 created=8 us=6 ground_us=90 relax_us=33 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=83 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=83 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault) | h=blind | cost=4 exp=6 evals=0 created=11 us=6 ground_us=82 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault) | h=hmax | cost=4 exp=5 evals=6 created=10 us=7 ground_us=82 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=11 ground_us=80 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=17 ground_us=80 relax_us=30 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault), lying(gem, hall) | h=blind | cost=FAIL:exhausted exp=72 evals=0 created=72 us=63 ground_us=84 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault), lying(gem, hall) | h=hmax | cost=FAIL:exhausted exp=72 evals=72 created=72 us=83 ground_us=84 relax_us=32 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=85 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=32 ground_us=85 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault), lying(key, study) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=13 ground_us=86 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), locked(vault), lying(key, study) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=19 ground_us=86 relax_us=31 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(gem, hall) | h=blind | cost=8 exp=23 evals=0 created=34 us=23 ground_us=78 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(gem, hall) | h=hmax | cost=8 exp=10 evals=15 created=23 us=17 ground_us=78 relax_us=29 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(gem, hall), lying(key, hall) | h=blind | cost=9 exp=33 evals=0 created=50 us=26 ground_us=79 relax_us=27 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(gem, hall), lying(key, hall) | h=hmax | cost=9 exp=13 evals=22 created=28 us=22 ground_us=79 relax_us=27 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(gem, hall), lying(key, study) | h=blind | cost=10 exp=42 evals=0 created=57 us=43 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(gem, hall), lying(key, study) | h=hmax | cost=10 exp=16 evals=28 created=30 us=40 ground_us=80 relax_us=28 acts=19 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(key, hall) | h=blind | cost=5 exp=7 evals=0 created=13 us=8 ground_us=93 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(key, hall) | h=hmax | cost=5 exp=6 evals=7 created=12 us=7 ground_us=93 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(key, study) | h=blind | cost=6 exp=12 evals=0 created=17 us=10 ground_us=84 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(key, study) | h=hmax | cost=6 exp=8 evals=10 created=13 us=9 ground_us=84 relax_us=32 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(key, study), lying(key, hall) | h=blind | cost=FAIL:exhausted exp=18 evals=0 created=18 us=12 ground_us=79 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+FWDS keys | unlocked(vault), lying(key, study), lying(key, hall) | h=hmax | cost=FAIL:exhausted exp=18 evals=18 created=18 us=18 ground_us=79 relax_us=29 acts=13 facts=16 alts=1 classes=0/0
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+

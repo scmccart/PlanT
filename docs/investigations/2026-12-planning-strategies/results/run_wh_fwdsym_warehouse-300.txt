@@ -1,0 +1,28 @@
+
+running 1 test
+FWDS warehouse-300 | in(item1, lab) | h=blind | cost=6 exp=33 evals=0 created=76 us=251 ground_us=15604 relax_us=2883 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab) | h=hmax | cost=6 exp=7 evals=13 created=18 us=972 ground_us=15604 relax_us=2883 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | holding(item3) | h=blind | cost=7 exp=37 evals=0 created=72 us=270 ground_us=15285 relax_us=2598 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | holding(item3) | h=hmax | cost=7 exp=5 evals=6 created=13 us=430 ground_us=15285 relax_us=2598 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab), at(robot, depot) | h=blind | cost=10 exp=237 evals=0 created=573 us=1856 ground_us=13659 relax_us=2535 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab), at(robot, depot) | h=hmax | cost=10 exp=15 evals=44 created=49 us=3091 ground_us=13659 relax_us=2535 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab), in(item2, depot) | h=blind | cost=16 exp=4396 evals=0 created=9845 us=36072 ground_us=13519 relax_us=2572 acts=3611 facts=2108 alts=1 classes=6/298
+FWDS warehouse-300 | in(item1, lab), in(item2, depot) | h=hmax | cost=16 exp=285 evals=900 created=906 us=82467 ground_us=13519 relax_us=2572 acts=3611 facts=2108 alts=1 classes=6/298
+FWDS warehouse-300 | holding(item2), in(item1, office) | h=blind | cost=7 exp=65 evals=0 created=126 us=400 ground_us=13524 relax_us=2583 acts=3611 facts=2108 alts=1 classes=6/298
+FWDS warehouse-300 | holding(item2), in(item1, office) | h=hmax | cost=7 exp=8 evals=17 created=20 us=1134 ground_us=13524 relax_us=2583 acts=3611 facts=2108 alts=1 classes=6/298
+FWDS warehouse-300 | in(item1, dock), in(item2, dock), in(item3, depot) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=39734 us=167623 ground_us=13491 relax_us=2538 acts=3611 facts=2108 alts=1 classes=6/297
+FWDS warehouse-300 | in(item1, dock), in(item2, dock), in(item3, depot) | h=hmax | cost=FAIL:timeout exp=14592 evals=38667 created=38667 us=5067739 ground_us=13491 relax_us=2538 acts=3611 facts=2108 alts=1 classes=6/297
+FWDS warehouse-300 | in(item1, lab), in(item1, office) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=37555 us=171813 ground_us=14376 relax_us=2755 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab), in(item1, office) | h=hmax | cost=FAIL:timeout exp=18688 evals=47109 created=47109 us=5034263 ground_us=14376 relax_us=2755 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | at(robot, lab), at(robot, office) | h=blind | cost=FAIL:exhausted exp=6 evals=0 created=6 us=56 ground_us=22061 relax_us=4135 acts=11 facts=2108 alts=1 classes=6/300
+FWDS warehouse-300 | at(robot, lab), at(robot, office) | h=hmax | cost=FAIL:exhausted exp=6 evals=6 created=6 us=133 ground_us=22061 relax_us=4135 acts=11 facts=2108 alts=1 classes=6/300
+FWDS warehouse-300 | holding(item1), holding(item2) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=38347 us=428676 ground_us=23826 relax_us=3947 acts=3611 facts=2108 alts=1 classes=6/298
+FWDS warehouse-300 | holding(item1), holding(item2) | h=hmax | cost=FAIL:timeout exp=18176 evals=45158 created=45877 us=5024729 ground_us=23826 relax_us=3947 acts=3611 facts=2108 alts=1 classes=6/298
+FWDS warehouse-300 | holding(item1), handEmpty | h=blind | cost=FAIL:limit exp=20001 evals=0 created=37555 us=190870 ground_us=17205 relax_us=3116 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | holding(item1), handEmpty | h=hmax | cost=FAIL:limit exp=20001 evals=40210 created=43476 us=1935346 ground_us=17205 relax_us=3116 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab), holding(item1) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=37553 us=184297 ground_us=16365 relax_us=3140 acts=3611 facts=2108 alts=1 classes=6/299
+FWDS warehouse-300 | in(item1, lab), holding(item1) | h=hmax | cost=FAIL:limit exp=20001 evals=45588 created=46058 us=3944534 ground_us=16365 relax_us=3140 acts=3611 facts=2108 alts=1 classes=6/299
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 22.47s
+

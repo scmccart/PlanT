@@ -1,0 +1,236 @@
+
+running 1 test
+PRE kitchen | clean(pan), have(batter) | relaxed facts 13 rounds 4 us 56 skipped_adds 0 indexed_us 20 sort_us 1
+HEUR kitchen | clean(pan), have(batter) | mode=2 heur=hfast tie=1 | cost=2 nodes=5 us=74 valid=true h_us=4
+PRE kitchen | clean(pan), have(batter), have(butter) | relaxed facts 13 rounds 4 us 45 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR kitchen | clean(pan), have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=2 nodes=6 us=74 valid=true h_us=5
+PRE kitchen | clean(pan), have(egg), have(batter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | clean(pan), have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=7 nodes=7 us=53 valid=true h_us=2
+PRE kitchen | clean(pan), stoveOff, have(batter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | clean(pan), stoveOff, have(batter) | mode=2 heur=hfast tie=1 | cost=2 nodes=6 us=58 valid=true h_us=5
+PRE kitchen | clean(pan), stoveOff, stoveOn | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | clean(pan), stoveOff, stoveOn | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=8683266 valid=true h_us=40910
+PRE kitchen | clean(pan), stoveOn | relaxed facts 13 rounds 4 us 48 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR kitchen | clean(pan), stoveOn | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=51 valid=true h_us=2
+PRE kitchen | clean(pan), stoveOn, have(batter) | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | clean(pan), stoveOn, have(batter) | mode=2 heur=hfast tie=1 | cost=3 nodes=7 us=71 valid=true h_us=7
+PRE kitchen | clean(pan), stoveOn, have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | clean(pan), stoveOn, have(butter) | mode=2 heur=hfast tie=1 | cost=1 nodes=5 us=45 valid=true h_us=2
+PRE kitchen | clean(pan), stoveOn, have(egg) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | clean(pan), stoveOn, have(egg) | mode=2 heur=hfast tie=1 | cost=1 nodes=5 us=47 valid=true h_us=3
+PRE kitchen | fed | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed | mode=2 heur=hfast tie=1 | cost=4 nodes=8 us=74 valid=true h_us=9
+PRE kitchen | fed, clean(pan) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed, clean(pan) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=104 valid=true h_us=15
+PRE kitchen | fed, clean(pan), have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed, clean(pan), have(batter) | mode=2 heur=hfast tie=1 | cost=13 nodes=503 us=6732 valid=true h_us=702
+PRE kitchen | fed, clean(pan), have(butter) | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR kitchen | fed, clean(pan), have(butter) | mode=2 heur=hfast tie=1 | cost=6 nodes=13 us=137 valid=true h_us=16
+PRE kitchen | fed, clean(pan), have(egg) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed, clean(pan), have(egg) | mode=2 heur=hfast tie=1 | cost=11 nodes=106 us=1431 valid=true h_us=161
+PRE kitchen | fed, clean(pan), stoveOff | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, clean(pan), stoveOff | mode=2 heur=hfast tie=1 | cost=7 nodes=46 us=440 valid=true h_us=75
+PRE kitchen | fed, clean(pan), stoveOn | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, clean(pan), stoveOn | mode=2 heur=hfast tie=1 | cost=6 nodes=24 us=229 valid=true h_us=33
+PRE kitchen | fed, have(batter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed, have(batter) | mode=2 heur=hfast tie=1 | cost=11 nodes=179 us=1762 valid=true h_us=179
+PRE kitchen | fed, have(batter), have(butter) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=11 nodes=116 us=1236 valid=true h_us=119
+PRE kitchen | fed, have(butter) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | fed, have(butter) | mode=2 heur=hfast tie=1 | cost=4 nodes=9 us=97 valid=true h_us=10
+PRE kitchen | fed, have(egg) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, have(egg) | mode=2 heur=hfast tie=1 | cost=9 nodes=54 us=536 valid=true h_us=54
+PRE kitchen | fed, have(egg), have(batter) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed, have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=16 nodes=377 us=3609 valid=true h_us=354
+PRE kitchen | fed, have(egg), have(butter) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | fed, have(egg), have(butter) | mode=2 heur=hfast tie=1 | cost=9 nodes=14 us=120 valid=true h_us=10
+PRE kitchen | fed, stoveOff | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, stoveOff | mode=2 heur=hfast tie=1 | cost=5 nodes=13 us=120 valid=true h_us=14
+PRE kitchen | fed, stoveOff, have(batter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | fed, stoveOff, have(batter) | mode=2 heur=hfast tie=1 | cost=12 nodes=1742 us=18397 valid=true h_us=2015
+PRE kitchen | fed, stoveOff, have(butter) | relaxed facts 13 rounds 4 us 38 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR kitchen | fed, stoveOff, have(butter) | mode=2 heur=hfast tie=1 | cost=5 nodes=16 us=171 valid=true h_us=20
+PRE kitchen | fed, stoveOff, have(egg) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, stoveOff, have(egg) | mode=2 heur=hfast tie=1 | cost=10 nodes=259 us=2779 valid=true h_us=306
+PRE kitchen | fed, stoveOff, stoveOn | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | fed, stoveOff, stoveOn | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=8820383 valid=true h_us=47780
+PRE kitchen | fed, stoveOn | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 19 sort_us 1
+HEUR kitchen | fed, stoveOn | mode=2 heur=hfast tie=1 | cost=4 nodes=8 us=103 valid=true h_us=12
+PRE kitchen | fed, stoveOn, have(batter) | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | fed, stoveOn, have(batter) | mode=2 heur=hfast tie=1 | cost=11 nodes=868 us=9096 valid=true h_us=1045
+PRE kitchen | fed, stoveOn, have(butter) | relaxed facts 13 rounds 4 us 38 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR kitchen | fed, stoveOn, have(butter) | mode=2 heur=hfast tie=1 | cost=4 nodes=9 us=113 valid=true h_us=13
+PRE kitchen | fed, stoveOn, have(egg) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | fed, stoveOn, have(egg) | mode=2 heur=hfast tie=1 | cost=9 nodes=170 us=1688 valid=true h_us=199
+PRE kitchen | have(batter) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | have(batter) | mode=2 heur=hfast tie=1 | cost=2 nodes=4 us=36 valid=true h_us=1
+PRE kitchen | have(batter), have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=2 nodes=5 us=45 valid=true h_us=1
+PRE kitchen | have(egg), have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=7 nodes=5 us=39 valid=true h_us=1
+PRE kitchen | have(egg), have(batter), have(butter) | relaxed facts 13 rounds 4 us 38 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | have(egg), have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=52 valid=true h_us=2
+PRE kitchen | have(friedEgg) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | have(friedEgg) | mode=2 heur=hfast tie=1 | cost=3 nodes=6 us=51 valid=true h_us=4
+PRE kitchen | have(friedEgg), clean(pan) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), clean(pan) | mode=2 heur=hfast tie=1 | cost=5 nodes=8 us=64 valid=true h_us=6
+PRE kitchen | have(friedEgg), clean(pan), have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), clean(pan), have(batter) | mode=2 heur=hfast tie=1 | cost=12 nodes=99 us=964 valid=true h_us=96
+PRE kitchen | have(friedEgg), clean(pan), have(butter) | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), clean(pan), have(butter) | mode=2 heur=hfast tie=1 | cost=5 nodes=10 us=85 valid=true h_us=7
+PRE kitchen | have(friedEgg), clean(pan), have(egg) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), clean(pan), have(egg) | mode=2 heur=hfast tie=1 | cost=10 nodes=19 us=184 valid=true h_us=19
+PRE kitchen | have(friedEgg), clean(pan), stoveOff | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), clean(pan), stoveOff | mode=2 heur=hfast tie=1 | cost=6 nodes=20 us=149 valid=true h_us=17
+PRE kitchen | have(friedEgg), clean(pan), stoveOn | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), clean(pan), stoveOn | mode=2 heur=hfast tie=1 | cost=5 nodes=12 us=97 valid=true h_us=10
+PRE kitchen | have(friedEgg), fed | relaxed facts 13 rounds 4 us 38 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), fed | mode=2 heur=hfast tie=1 | cost=13 nodes=1715 us=22040 valid=true h_us=2600
+PRE kitchen | have(friedEgg), fed, clean(pan) | relaxed facts 13 rounds 4 us 39 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR kitchen | have(friedEgg), fed, clean(pan) | mode=2 heur=hfast tie=1 | cost=15 nodes=4047 us=74089 valid=true h_us=8048
+PRE kitchen | have(friedEgg), fed, have(batter) | relaxed facts 13 rounds 4 us 44 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(friedEgg), fed, have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=312016 valid=true h_us=30551
+PRE kitchen | have(friedEgg), fed, have(butter) | relaxed facts 13 rounds 4 us 48 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR kitchen | have(friedEgg), fed, have(butter) | mode=2 heur=hfast tie=1 | cost=13 nodes=858 us=9897 valid=true h_us=939
+PRE kitchen | have(friedEgg), fed, have(egg) | relaxed facts 13 rounds 4 us 38 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR kitchen | have(friedEgg), fed, have(egg) | mode=2 heur=hfast tie=1 | cost=18 nodes=5613 us=75107 valid=true h_us=7490
+PRE kitchen | have(friedEgg), fed, stoveOff | relaxed facts 13 rounds 4 us 44 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(friedEgg), fed, stoveOff | mode=2 heur=hfast tie=1 | cost=14 nodes=4820 us=75684 valid=true h_us=8074
+PRE kitchen | have(friedEgg), fed, stoveOn | relaxed facts 13 rounds 4 us 43 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR kitchen | have(friedEgg), fed, stoveOn | mode=2 heur=hfast tie=1 | cost=13 nodes=3189 us=48861 valid=true h_us=5621
+PRE kitchen | have(friedEgg), have(batter) | relaxed facts 13 rounds 4 us 42 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR kitchen | have(friedEgg), have(batter) | mode=2 heur=hfast tie=1 | cost=10 nodes=40 us=336 valid=true h_us=33
+PRE kitchen | have(friedEgg), have(batter), have(butter) | relaxed facts 13 rounds 4 us 1290 skipped_adds 0 indexed_us 15 sort_us 0
+HEUR kitchen | have(friedEgg), have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=10 nodes=42 us=441 valid=true h_us=42
+PRE kitchen | have(friedEgg), have(butter) | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | have(friedEgg), have(butter) | mode=2 heur=hfast tie=1 | cost=3 nodes=7 us=77 valid=true h_us=5
+PRE kitchen | have(friedEgg), have(egg) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), have(egg) | mode=2 heur=hfast tie=1 | cost=8 nodes=8 us=60 valid=true h_us=4
+PRE kitchen | have(friedEgg), have(egg), have(batter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=15 nodes=41 us=333 valid=true h_us=31
+PRE kitchen | have(friedEgg), have(egg), have(butter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), have(egg), have(butter) | mode=2 heur=hfast tie=1 | cost=8 nodes=9 us=69 valid=true h_us=5
+PRE kitchen | have(friedEgg), stoveOff | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOff | mode=2 heur=hfast tie=1 | cost=4 nodes=10 us=88 valid=true h_us=8
+PRE kitchen | have(friedEgg), stoveOff, have(batter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOff, have(batter) | mode=2 heur=hfast tie=1 | cost=11 nodes=161 us=1319 valid=true h_us=126
+PRE kitchen | have(friedEgg), stoveOff, have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOff, have(butter) | mode=2 heur=hfast tie=1 | cost=4 nodes=13 us=121 valid=true h_us=12
+PRE kitchen | have(friedEgg), stoveOff, have(egg) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOff, have(egg) | mode=2 heur=hfast tie=1 | cost=9 nodes=24 us=162 valid=true h_us=19
+PRE kitchen | have(friedEgg), stoveOff, stoveOn | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOff, stoveOn | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=8549601 valid=true h_us=39746
+PRE kitchen | have(friedEgg), stoveOn | relaxed facts 13 rounds 4 us 45 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(friedEgg), stoveOn | mode=2 heur=hfast tie=1 | cost=3 nodes=6 us=76 valid=true h_us=9
+PRE kitchen | have(friedEgg), stoveOn, have(batter) | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOn, have(batter) | mode=2 heur=hfast tie=1 | cost=10 nodes=119 us=1009 valid=true h_us=99
+PRE kitchen | have(friedEgg), stoveOn, have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOn, have(butter) | mode=2 heur=hfast tie=1 | cost=3 nodes=7 us=73 valid=true h_us=6
+PRE kitchen | have(friedEgg), stoveOn, have(egg) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(friedEgg), stoveOn, have(egg) | mode=2 heur=hfast tie=1 | cost=8 nodes=18 us=120 valid=true h_us=10
+PRE kitchen | have(pancake) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(pancake) | mode=2 heur=hfast tie=1 | cost=6 nodes=9 us=88 valid=true h_us=8
+PRE kitchen | have(pancake), clean(pan) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | have(pancake), clean(pan) | mode=2 heur=hfast tie=1 | cost=8 nodes=11 us=107 valid=true h_us=10
+PRE kitchen | have(pancake), clean(pan), have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | have(pancake), clean(pan), have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=303763 valid=true h_us=25860
+PRE kitchen | have(pancake), clean(pan), have(butter) | relaxed facts 13 rounds 4 us 47 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), clean(pan), have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=224038 valid=true h_us=16887
+PRE kitchen | have(pancake), clean(pan), have(egg) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), clean(pan), have(egg) | mode=2 heur=hfast tie=1 | cost=13 nodes=69 us=771 valid=true h_us=80
+PRE kitchen | have(pancake), clean(pan), stoveOff | relaxed facts 13 rounds 4 us 35 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | have(pancake), clean(pan), stoveOff | mode=2 heur=hfast tie=1 | cost=9 nodes=32 us=311 valid=true h_us=38
+PRE kitchen | have(pancake), clean(pan), stoveOn | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), clean(pan), stoveOn | mode=2 heur=hfast tie=1 | cost=8 nodes=15 us=148 valid=true h_us=17
+PRE kitchen | have(pancake), fed | relaxed facts 13 rounds 4 us 38 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), fed | mode=2 heur=hfast tie=1 | cost=16 nodes=8296 us=123555 valid=true h_us=11798
+PRE kitchen | have(pancake), fed, clean(pan) | relaxed facts 13 rounds 4 us 45 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), fed, clean(pan) | mode=2 heur=hfast tie=1 | cost=18 nodes=14490 us=265184 valid=true h_us=24258
+PRE kitchen | have(pancake), fed, have(batter) | relaxed facts 13 rounds 4 us 48 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR kitchen | have(pancake), fed, have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=341835 valid=true h_us=31333
+PRE kitchen | have(pancake), fed, have(butter) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), fed, have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=220000 valid=true h_us=17286
+PRE kitchen | have(pancake), fed, have(egg) | relaxed facts 13 rounds 4 us 44 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR kitchen | have(pancake), fed, have(egg) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=329714 valid=true h_us=31190
+PRE kitchen | have(pancake), fed, stoveOff | relaxed facts 13 rounds 4 us 45 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), fed, stoveOff | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=334465 valid=true h_us=31544
+PRE kitchen | have(pancake), fed, stoveOn | relaxed facts 13 rounds 4 us 52 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), fed, stoveOn | mode=2 heur=hfast tie=1 | cost=16 nodes=15081 us=248823 valid=true h_us=24331
+PRE kitchen | have(pancake), have(batter) | relaxed facts 13 rounds 4 us 43 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR kitchen | have(pancake), have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=284201 valid=true h_us=22121
+PRE kitchen | have(pancake), have(batter), have(butter) | relaxed facts 13 rounds 4 us 44 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=10 us=95 valid=true h_us=3
+PRE kitchen | have(pancake), have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=2 us=30 valid=true h_us=0
+PRE kitchen | have(pancake), have(egg) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | have(pancake), have(egg) | mode=2 heur=hfast tie=1 | cost=11 nodes=70 us=648 valid=true h_us=57
+PRE kitchen | have(pancake), have(egg), have(batter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=287964 valid=true h_us=22290
+PRE kitchen | have(pancake), have(egg), have(butter) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), have(egg), have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=6 us=60 valid=true h_us=2
+PRE kitchen | have(pancake), have(friedEgg) | relaxed facts 13 rounds 4 us 40 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), have(friedEgg) | mode=2 heur=hfast tie=1 | cost=15 nodes=1075 us=13002 valid=true h_us=1273
+PRE kitchen | have(pancake), have(friedEgg), clean(pan) | relaxed facts 13 rounds 4 us 39 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR kitchen | have(pancake), have(friedEgg), clean(pan) | mode=2 heur=hfast tie=1 | cost=17 nodes=1803 us=24458 valid=true h_us=2366
+PRE kitchen | have(pancake), have(friedEgg), fed | relaxed facts 13 rounds 4 us 40 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR kitchen | have(pancake), have(friedEgg), fed | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=508774 valid=true h_us=43760
+PRE kitchen | have(pancake), have(friedEgg), have(batter) | relaxed facts 13 rounds 4 us 48 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR kitchen | have(pancake), have(friedEgg), have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=314498 valid=true h_us=26831
+PRE kitchen | have(pancake), have(friedEgg), have(butter) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), have(friedEgg), have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=210519 valid=true h_us=16040
+PRE kitchen | have(pancake), have(friedEgg), have(egg) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR kitchen | have(pancake), have(friedEgg), have(egg) | mode=2 heur=hfast tie=1 | cost=20 nodes=4499 us=56764 valid=true h_us=5189
+PRE kitchen | have(pancake), have(friedEgg), stoveOff | relaxed facts 13 rounds 4 us 43 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), have(friedEgg), stoveOff | mode=2 heur=hfast tie=1 | cost=16 nodes=1945 us=26222 valid=true h_us=2621
+PRE kitchen | have(pancake), have(friedEgg), stoveOn | relaxed facts 13 rounds 4 us 39 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR kitchen | have(pancake), have(friedEgg), stoveOn | mode=2 heur=hfast tie=1 | cost=15 nodes=1863 us=24527 valid=true h_us=2439
+PRE kitchen | have(pancake), stoveOff | relaxed facts 13 rounds 4 us 40 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR kitchen | have(pancake), stoveOff | mode=2 heur=hfast tie=1 | cost=7 nodes=15 us=173 valid=true h_us=19
+PRE kitchen | have(pancake), stoveOff, have(batter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), stoveOff, have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=281086 valid=true h_us=22214
+PRE kitchen | have(pancake), stoveOff, have(butter) | relaxed facts 13 rounds 4 us 45 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR kitchen | have(pancake), stoveOff, have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=3026310 valid=true h_us=8858
+PRE kitchen | have(pancake), stoveOff, have(egg) | relaxed facts 13 rounds 4 us 44 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR kitchen | have(pancake), stoveOff, have(egg) | mode=2 heur=hfast tie=1 | cost=12 nodes=113 us=1227 valid=true h_us=124
+PRE kitchen | have(pancake), stoveOff, stoveOn | relaxed facts 13 rounds 4 us 36 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR kitchen | have(pancake), stoveOff, stoveOn | mode=2 heur=hfast tie=1 | cost=FAIL:TimeoutReached nodes=9421 us=10006640 valid=true h_us=20108
+PRE kitchen | have(pancake), stoveOn | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), stoveOn | mode=2 heur=hfast tie=1 | cost=6 nodes=9 us=120 valid=true h_us=12
+PRE kitchen | have(pancake), stoveOn, have(batter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | have(pancake), stoveOn, have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=278636 valid=true h_us=21079
+PRE kitchen | have(pancake), stoveOn, have(butter) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), stoveOn, have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=3020103 valid=true h_us=8769
+PRE kitchen | have(pancake), stoveOn, have(egg) | relaxed facts 13 rounds 4 us 46 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR kitchen | have(pancake), stoveOn, have(egg) | mode=2 heur=hfast tie=1 | cost=11 nodes=89 us=1033 valid=true h_us=105
+PRE kitchen | stoveOff, have(batter) | relaxed facts 13 rounds 4 us 37 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR kitchen | stoveOff, have(batter) | mode=2 heur=hfast tie=1 | cost=2 nodes=5 us=50 valid=true h_us=3
+PRE kitchen | stoveOff, have(batter), have(butter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 11 sort_us 0
+HEUR kitchen | stoveOff, have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=2 nodes=6 us=62 valid=true h_us=4
+PRE kitchen | stoveOff, have(egg), have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | stoveOff, have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=7 nodes=13 us=96 valid=true h_us=6
+PRE kitchen | stoveOff, stoveOn | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | stoveOff, stoveOn | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=1 us=6 valid=true h_us=0
+PRE kitchen | stoveOff, stoveOn, have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | stoveOff, stoveOn, have(batter) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=3 us=22 valid=true h_us=1
+PRE kitchen | stoveOff, stoveOn, have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 15 sort_us 0
+HEUR kitchen | stoveOff, stoveOn, have(butter) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=1 us=8 valid=true h_us=0
+PRE kitchen | stoveOff, stoveOn, have(egg) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | stoveOff, stoveOn, have(egg) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=2 us=11 valid=true h_us=0
+PRE kitchen | stoveOn | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | stoveOn | mode=2 heur=hfast tie=1 | cost=1 nodes=3 us=7 valid=true h_us=0
+PRE kitchen | stoveOn, have(batter) | relaxed facts 13 rounds 4 us 30 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | stoveOn, have(batter) | mode=2 heur=hfast tie=1 | cost=3 nodes=6 us=53 valid=true h_us=3
+PRE kitchen | stoveOn, have(batter), have(butter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | stoveOn, have(batter), have(butter) | mode=2 heur=hfast tie=1 | cost=3 nodes=7 us=66 valid=true h_us=4
+PRE kitchen | stoveOn, have(butter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | stoveOn, have(butter) | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=12 valid=true h_us=1
+PRE kitchen | stoveOn, have(egg) | relaxed facts 13 rounds 4 us 32 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | stoveOn, have(egg) | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=14 valid=true h_us=1
+PRE kitchen | stoveOn, have(egg), have(batter) | relaxed facts 13 rounds 4 us 33 skipped_adds 0 indexed_us 9 sort_us 0
+HEUR kitchen | stoveOn, have(egg), have(batter) | mode=2 heur=hfast tie=1 | cost=8 nodes=15 us=119 valid=true h_us=8
+PRE kitchen | stoveOn, have(egg), have(butter) | relaxed facts 13 rounds 4 us 34 skipped_adds 0 indexed_us 10 sort_us 0
+HEUR kitchen | stoveOn, have(egg), have(butter) | mode=2 heur=hfast tie=1 | cost=1 nodes=5 us=45 valid=true h_us=2
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.51s
+

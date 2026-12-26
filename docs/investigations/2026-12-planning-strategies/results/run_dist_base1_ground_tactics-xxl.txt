@@ -1,0 +1,18 @@
+PRE tactics-xxl | down(e1) | relaxed facts 1583 rounds 3 us 90219 skipped_adds 0 indexed_us 78352 sort_us 228
+HEUR tactics-xxl | down(e1) | mode=2 heur=hfast tie=1 | cost=5 nodes=8 us=475 valid=true h_us=135
+PRE tactics-xxl | down(e2) | relaxed facts 1583 rounds 3 us 89242 skipped_adds 0 indexed_us 68615 sort_us 224
+HEUR tactics-xxl | down(e2) | mode=2 heur=hfast tie=1 | cost=8 nodes=785 us=584629 valid=true h_us=92454
+PRE tactics-xxl | inCover | relaxed facts 1583 rounds 3 us 92036 skipped_adds 0 indexed_us 69416 sort_us 334
+HEUR tactics-xxl | inCover | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=117 valid=true h_us=5
+PRE tactics-xxl | down(e1), inCover | relaxed facts 1583 rounds 3 us 91673 skipped_adds 0 indexed_us 63623 sort_us 212
+HEUR tactics-xxl | down(e1), inCover | mode=2 heur=hfast tie=1 | cost=8 nodes=491 us=70635 valid=true h_us=21384
+PRE tactics-xxl | down(e2), down(e4) | relaxed facts 1583 rounds 3 us 89273 skipped_adds 0 indexed_us 62517 sort_us 202
+HEUR tactics-xxl | down(e2), down(e4) | mode=2 heur=hfast tie=1 | cost=12 nodes=1840 us=1416048 valid=true h_us=310150
+PRE tactics-xxl | down(e1), healed(buddy) | relaxed facts 1583 rounds 3 us 88515 skipped_adds 0 indexed_us 64639 sort_us 233
+HEUR tactics-xxl | down(e1), healed(buddy) | mode=2 heur=hfast tie=1 | cost=FAIL:TimeoutReached nodes=10865 us=5162729 valid=true h_us=1947400
+PRE tactics-xxl | down(e1), down(e2), down(e3) | relaxed facts 1583 rounds 3 us 105451 skipped_adds 0 indexed_us 67919 sort_us 328
+HEUR tactics-xxl | down(e1), down(e2), down(e3) | mode=2 heur=hfast tie=1 | cost=FAIL:TimeoutReached nodes=14796 us=5112932 valid=true h_us=1950886
+PRE tactics-xxl | down(e2), inCover, healed(buddy) | relaxed facts 1583 rounds 3 us 156970 skipped_adds 0 indexed_us 80542 sort_us 558
+HEUR tactics-xxl | down(e2), inCover, healed(buddy) | mode=2 heur=hfast tie=1 | cost=FAIL:TimeoutReached nodes=10093 us=5120101 valid=true h_us=1936178
+PRE tactics-xxl | down(e1), down(e3), healed(buddy) | relaxed facts 1583 rounds 3 us 108181 skipped_adds 0 indexed_us 82143 sort_us 551
+HEUR tactics-xxl | down(e1), down(e3), healed(buddy) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=4895623 valid=true h_us=1742346

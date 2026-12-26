@@ -1,0 +1,646 @@
+
+running 1 test
+PRE smith | blade(?b) | relaxed facts 16 rounds 4 us 47 skipped_adds 0
+HEUR smith | blade(?b) | mode=2 heur=count tie=0 | cost=8 nodes=17 us=204 valid=true
+HEUR smith | blade(?b) | mode=2 heur=count tie=1 | cost=8 nodes=7 us=95 valid=true
+HEUR smith | blade(?b) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=15 us=124 valid=true
+HEUR smith | blade(?b) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=7 us=72 valid=true
+PRE smith | blade(?b), handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | blade(?b), handle | mode=2 heur=count tie=0 | cost=13 nodes=250 us=2247 valid=true
+HEUR smith | blade(?b), handle | mode=2 heur=count tie=1 | cost=13 nodes=57 us=576 valid=true
+HEUR smith | blade(?b), handle | mode=2 heur=hmaxj tie=0 | cost=13 nodes=156 us=1378 valid=true
+HEUR smith | blade(?b), handle | mode=2 heur=hmaxj tie=1 | cost=13 nodes=33 us=412 valid=true
+PRE smith | blade(?b), nails(?c) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | blade(?b), nails(?c) | mode=2 heur=count tie=0 | cost=13 nodes=299 us=3665 valid=true
+HEUR smith | blade(?b), nails(?c) | mode=2 heur=count tie=1 | cost=13 nodes=120 us=1710 valid=true
+HEUR smith | blade(?b), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=13 nodes=274 us=3714 valid=true
+HEUR smith | blade(?b), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=13 nodes=48 us=969 valid=true
+PRE smith | blade(?b), nails(?c), handle | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | blade(?b), nails(?c), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=38194 valid=true
+HEUR smith | blade(?b), nails(?c), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32279 valid=true
+HEUR smith | blade(?b), nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=51250 valid=true
+HEUR smith | blade(?b), nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=50092 valid=true
+PRE smith | blade(?b), nails(?c), wood | relaxed facts 16 rounds 4 us 33 skipped_adds 0
+HEUR smith | blade(?b), nails(?c), wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=29737 valid=true
+HEUR smith | blade(?b), nails(?c), wood | mode=2 heur=count tie=1 | cost=16 nodes=913 us=14188 valid=true
+HEUR smith | blade(?b), nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=16 nodes=1891 us=29069 valid=true
+HEUR smith | blade(?b), nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=16 nodes=415 us=9654 valid=true
+PRE smith | blade(?b), wood | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | blade(?b), wood | mode=2 heur=count tie=0 | cost=11 nodes=76 us=575 valid=true
+HEUR smith | blade(?b), wood | mode=2 heur=count tie=1 | cost=11 nodes=18 us=169 valid=true
+HEUR smith | blade(?b), wood | mode=2 heur=hmaxj tie=0 | cost=11 nodes=59 us=503 valid=true
+HEUR smith | blade(?b), wood | mode=2 heur=hmaxj tie=1 | cost=11 nodes=14 us=163 valid=true
+PRE smith | blade(?b), wood, handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | blade(?b), wood, handle | mode=2 heur=count tie=0 | cost=16 nodes=745 us=7190 valid=true
+HEUR smith | blade(?b), wood, handle | mode=2 heur=count tie=1 | cost=16 nodes=188 us=2147 valid=true
+HEUR smith | blade(?b), wood, handle | mode=2 heur=hmaxj tie=0 | cost=16 nodes=358 us=3606 valid=true
+HEUR smith | blade(?b), wood, handle | mode=2 heur=hmaxj tie=1 | cost=16 nodes=87 us=1240 valid=true
+PRE smith | crate | relaxed facts 16 rounds 4 us 31 skipped_adds 0
+HEUR smith | crate | mode=2 heur=count tie=0 | cost=11 nodes=77 us=570 valid=true
+HEUR smith | crate | mode=2 heur=count tie=1 | cost=11 nodes=19 us=173 valid=true
+HEUR smith | crate | mode=2 heur=hmaxj tie=0 | cost=11 nodes=60 us=499 valid=true
+HEUR smith | crate | mode=2 heur=hmaxj tie=1 | cost=11 nodes=15 us=166 valid=true
+PRE smith | crate, blade(?b) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | crate, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31483 valid=true
+HEUR smith | crate, blade(?b) | mode=2 heur=count tie=1 | cost=18 nodes=1756 us=27979 valid=true
+HEUR smith | crate, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=44614 valid=true
+HEUR smith | crate, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=18 nodes=865 us=20354 valid=true
+PRE smith | crate, blade(?b), handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, blade(?b), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32293 valid=true
+HEUR smith | crate, blade(?b), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=33729 valid=true
+HEUR smith | crate, blade(?b), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=53980 valid=true
+HEUR smith | crate, blade(?b), handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55598 valid=true
+PRE smith | crate, blade(?b), nails(?c) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, blade(?b), nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=45921 valid=true
+HEUR smith | crate, blade(?b), nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=42273 valid=true
+HEUR smith | crate, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=91949 valid=true
+HEUR smith | crate, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=90625 valid=true
+PRE smith | crate, blade(?b), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, blade(?b), wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=29907 valid=true
+HEUR smith | crate, blade(?b), wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=28869 valid=true
+HEUR smith | crate, blade(?b), wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=48081 valid=true
+HEUR smith | crate, blade(?b), wood | mode=2 heur=hmaxj tie=1 | cost=21 nodes=1893 us=46725 valid=true
+PRE smith | crate, hammerOnRack | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, hammerOnRack | mode=2 heur=count tie=0 | cost=12 nodes=345 us=3017 valid=true
+HEUR smith | crate, hammerOnRack | mode=2 heur=count tie=1 | cost=12 nodes=173 us=1749 valid=true
+HEUR smith | crate, hammerOnRack | mode=2 heur=hmaxj tie=0 | cost=12 nodes=242 us=2727 valid=true
+HEUR smith | crate, hammerOnRack | mode=2 heur=hmaxj tie=1 | cost=12 nodes=79 us=1152 valid=true
+PRE smith | crate, hammerOnRack, blade(?b) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | crate, hammerOnRack, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31176 valid=true
+HEUR smith | crate, hammerOnRack, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=30940 valid=true
+HEUR smith | crate, hammerOnRack, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=55680 valid=true
+HEUR smith | crate, hammerOnRack, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=53931 valid=true
+PRE smith | crate, hammerOnRack, handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, hammerOnRack, handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=21589 valid=true
+HEUR smith | crate, hammerOnRack, handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21486 valid=true
+HEUR smith | crate, hammerOnRack, handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=30164 valid=true
+HEUR smith | crate, hammerOnRack, handle | mode=2 heur=hmaxj tie=1 | cost=17 nodes=1301 us=20294 valid=true
+PRE smith | crate, hammerOnRack, hasHammer | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | crate, hammerOnRack, hasHammer | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=10 us=166 valid=true
+HEUR smith | crate, hammerOnRack, hasHammer | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=10 us=163 valid=true
+HEUR smith | crate, hammerOnRack, hasHammer | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=10 us=168 valid=true
+HEUR smith | crate, hammerOnRack, hasHammer | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=10 us=175 valid=true
+PRE smith | crate, hammerOnRack, ingot(?a) | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | crate, hammerOnRack, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31591 valid=true
+HEUR smith | crate, hammerOnRack, ingot(?a) | mode=2 heur=count tie=1 | cost=15 nodes=1515 us=24394 valid=true
+HEUR smith | crate, hammerOnRack, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=43965 valid=true
+HEUR smith | crate, hammerOnRack, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=15 nodes=793 us=18707 valid=true
+PRE smith | crate, hammerOnRack, nails(?c) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, hammerOnRack, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=35369 valid=true
+HEUR smith | crate, hammerOnRack, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31103 valid=true
+HEUR smith | crate, hammerOnRack, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=56404 valid=true
+HEUR smith | crate, hammerOnRack, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55683 valid=true
+PRE smith | crate, hammerOnRack, wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, hammerOnRack, wood | mode=2 heur=count tie=0 | cost=15 nodes=797 us=7036 valid=true
+HEUR smith | crate, hammerOnRack, wood | mode=2 heur=count tie=1 | cost=15 nodes=403 us=3904 valid=true
+HEUR smith | crate, hammerOnRack, wood | mode=2 heur=hmaxj tie=0 | cost=15 nodes=442 us=5300 valid=true
+HEUR smith | crate, hammerOnRack, wood | mode=2 heur=hmaxj tie=1 | cost=15 nodes=164 us=2341 valid=true
+PRE smith | crate, handle | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, handle | mode=2 heur=count tie=0 | cost=16 nodes=823 us=7838 valid=true
+HEUR smith | crate, handle | mode=2 heur=count tie=1 | cost=16 nodes=205 us=2289 valid=true
+HEUR smith | crate, handle | mode=2 heur=hmaxj tie=0 | cost=16 nodes=419 us=4096 valid=true
+HEUR smith | crate, handle | mode=2 heur=hmaxj tie=1 | cost=16 nodes=99 us=1376 valid=true
+PRE smith | crate, hasHammer | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, hasHammer | mode=2 heur=count tie=0 | cost=11 nodes=207 us=1857 valid=true
+HEUR smith | crate, hasHammer | mode=2 heur=count tie=1 | cost=11 nodes=104 us=1064 valid=true
+HEUR smith | crate, hasHammer | mode=2 heur=hmaxj tie=0 | cost=11 nodes=126 us=1527 valid=true
+HEUR smith | crate, hasHammer | mode=2 heur=hmaxj tie=1 | cost=11 nodes=47 us=706 valid=true
+PRE smith | crate, hasHammer, blade(?b) | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | crate, hasHammer, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32212 valid=true
+HEUR smith | crate, hasHammer, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=29089 valid=true
+HEUR smith | crate, hasHammer, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=53191 valid=true
+HEUR smith | crate, hasHammer, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=53317 valid=true
+PRE smith | crate, hasHammer, handle | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, hasHammer, handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=23074 valid=true
+HEUR smith | crate, hasHammer, handle | mode=2 heur=count tie=1 | cost=16 nodes=1958 us=22651 valid=true
+HEUR smith | crate, hasHammer, handle | mode=2 heur=hmaxj tie=0 | cost=16 nodes=1551 us=22260 valid=true
+HEUR smith | crate, hasHammer, handle | mode=2 heur=hmaxj tie=1 | cost=16 nodes=721 us=11336 valid=true
+PRE smith | crate, hasHammer, ingot(?a) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, hasHammer, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=29236 valid=true
+HEUR smith | crate, hasHammer, ingot(?a) | mode=2 heur=count tie=1 | cost=14 nodes=848 us=13611 valid=true
+HEUR smith | crate, hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=14 nodes=1366 us=25232 valid=true
+HEUR smith | crate, hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=14 nodes=456 us=10945 valid=true
+PRE smith | crate, hasHammer, nails(?c) | relaxed facts 16 rounds 4 us 31 skipped_adds 0
+HEUR smith | crate, hasHammer, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=34766 valid=true
+HEUR smith | crate, hasHammer, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32013 valid=true
+HEUR smith | crate, hasHammer, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=54730 valid=true
+HEUR smith | crate, hasHammer, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55630 valid=true
+PRE smith | crate, hasHammer, wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, hasHammer, wood | mode=2 heur=count tie=0 | cost=14 nodes=452 us=3937 valid=true
+HEUR smith | crate, hasHammer, wood | mode=2 heur=count tie=1 | cost=14 nodes=233 us=2207 valid=true
+HEUR smith | crate, hasHammer, wood | mode=2 heur=hmaxj tie=0 | cost=14 nodes=200 us=2583 valid=true
+HEUR smith | crate, hasHammer, wood | mode=2 heur=hmaxj tie=1 | cost=14 nodes=89 us=1258 valid=true
+PRE smith | crate, ingot(?a) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, ingot(?a) | mode=2 heur=count tie=0 | cost=14 nodes=834 us=9199 valid=true
+HEUR smith | crate, ingot(?a) | mode=2 heur=count tie=1 | cost=14 nodes=111 us=1698 valid=true
+HEUR smith | crate, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=14 nodes=669 us=8071 valid=true
+HEUR smith | crate, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=14 nodes=80 us=1659 valid=true
+PRE smith | crate, ingot(?a), blade(?b) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, ingot(?a), blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=44889 valid=true
+HEUR smith | crate, ingot(?a), blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=44123 valid=true
+HEUR smith | crate, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=75149 valid=true
+HEUR smith | crate, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=76688 valid=true
+PRE smith | crate, ingot(?a), handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, ingot(?a), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=36161 valid=true
+HEUR smith | crate, ingot(?a), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=36003 valid=true
+HEUR smith | crate, ingot(?a), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=48237 valid=true
+HEUR smith | crate, ingot(?a), handle | mode=2 heur=hmaxj tie=1 | cost=19 nodes=1099 us=27683 valid=true
+PRE smith | crate, ingot(?a), nails(?c) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, ingot(?a), nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=47631 valid=true
+HEUR smith | crate, ingot(?a), nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=46796 valid=true
+HEUR smith | crate, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=78436 valid=true
+HEUR smith | crate, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=79167 valid=true
+PRE smith | crate, ingot(?a), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, ingot(?a), wood | mode=2 heur=count tie=0 | cost=17 nodes=960 us=10468 valid=true
+HEUR smith | crate, ingot(?a), wood | mode=2 heur=count tie=1 | cost=17 nodes=128 us=1944 valid=true
+HEUR smith | crate, ingot(?a), wood | mode=2 heur=hmaxj tie=0 | cost=17 nodes=778 us=9313 valid=true
+HEUR smith | crate, ingot(?a), wood | mode=2 heur=hmaxj tie=1 | cost=17 nodes=92 us=1881 valid=true
+PRE smith | crate, nails(?c) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | crate, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32787 valid=true
+HEUR smith | crate, nails(?c) | mode=2 heur=count tie=1 | cost=16 nodes=1639 us=27205 valid=true
+HEUR smith | crate, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=46135 valid=true
+HEUR smith | crate, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=16 nodes=865 us=21115 valid=true
+PRE smith | crate, nails(?c), handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | crate, nails(?c), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=36523 valid=true
+HEUR smith | crate, nails(?c), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32845 valid=true
+HEUR smith | crate, nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=54982 valid=true
+HEUR smith | crate, nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=56541 valid=true
+PRE smith | crate, nails(?c), wood | relaxed facts 16 rounds 4 us 33 skipped_adds 0
+HEUR smith | crate, nails(?c), wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=30343 valid=true
+HEUR smith | crate, nails(?c), wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=29954 valid=true
+HEUR smith | crate, nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=50242 valid=true
+HEUR smith | crate, nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=19 nodes=1893 us=48682 valid=true
+PRE smith | crate, wood | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | crate, wood | mode=2 heur=count tie=0 | cost=14 nodes=78 us=593 valid=true
+HEUR smith | crate, wood | mode=2 heur=count tie=1 | cost=14 nodes=20 us=183 valid=true
+HEUR smith | crate, wood | mode=2 heur=hmaxj tie=0 | cost=14 nodes=61 us=498 valid=true
+HEUR smith | crate, wood | mode=2 heur=hmaxj tie=1 | cost=14 nodes=16 us=169 valid=true
+PRE smith | crate, wood, handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | crate, wood, handle | mode=2 heur=count tie=0 | cost=19 nodes=824 us=8318 valid=true
+HEUR smith | crate, wood, handle | mode=2 heur=count tie=1 | cost=19 nodes=206 us=2369 valid=true
+HEUR smith | crate, wood, handle | mode=2 heur=hmaxj tie=0 | cost=19 nodes=420 us=4301 valid=true
+HEUR smith | crate, wood, handle | mode=2 heur=hmaxj tie=1 | cost=19 nodes=100 us=1444 valid=true
+PRE smith | hammerOnRack, blade(?b) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | hammerOnRack, blade(?b) | mode=2 heur=count tie=0 | cost=9 nodes=24 us=203 valid=true
+HEUR smith | hammerOnRack, blade(?b) | mode=2 heur=count tie=1 | cost=9 nodes=18 us=166 valid=true
+HEUR smith | hammerOnRack, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=22 us=224 valid=true
+HEUR smith | hammerOnRack, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=10 us=122 valid=true
+PRE smith | hammerOnRack, blade(?b), handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hammerOnRack, blade(?b), handle | mode=2 heur=count tie=0 | cost=14 nodes=701 us=6666 valid=true
+HEUR smith | hammerOnRack, blade(?b), handle | mode=2 heur=count tie=1 | cost=14 nodes=348 us=3700 valid=true
+HEUR smith | hammerOnRack, blade(?b), handle | mode=2 heur=hmaxj tie=0 | cost=14 nodes=402 us=4791 valid=true
+HEUR smith | hammerOnRack, blade(?b), handle | mode=2 heur=hmaxj tie=1 | cost=14 nodes=129 us=1989 valid=true
+PRE smith | hammerOnRack, blade(?b), nails(?c) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | hammerOnRack, blade(?b), nails(?c) | mode=2 heur=count tie=0 | cost=14 nodes=554 us=7873 valid=true
+HEUR smith | hammerOnRack, blade(?b), nails(?c) | mode=2 heur=count tie=1 | cost=14 nodes=218 us=3228 valid=true
+HEUR smith | hammerOnRack, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=14 nodes=435 us=7891 valid=true
+HEUR smith | hammerOnRack, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=14 nodes=126 us=2912 valid=true
+PRE smith | hammerOnRack, blade(?b), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | hammerOnRack, blade(?b), wood | mode=2 heur=count tie=0 | cost=12 nodes=157 us=1364 valid=true
+HEUR smith | hammerOnRack, blade(?b), wood | mode=2 heur=count tie=1 | cost=12 nodes=87 us=864 valid=true
+HEUR smith | hammerOnRack, blade(?b), wood | mode=2 heur=hmaxj tie=0 | cost=12 nodes=116 us=1268 valid=true
+HEUR smith | hammerOnRack, blade(?b), wood | mode=2 heur=hmaxj tie=1 | cost=12 nodes=36 us=520 valid=true
+PRE smith | hammerOnRack, handle | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hammerOnRack, handle | mode=2 heur=count tie=0 | cost=5 nodes=10 us=83 valid=true
+HEUR smith | hammerOnRack, handle | mode=2 heur=count tie=1 | cost=5 nodes=6 us=52 valid=true
+HEUR smith | hammerOnRack, handle | mode=2 heur=hmaxj tie=0 | cost=5 nodes=4 us=18 valid=true
+HEUR smith | hammerOnRack, handle | mode=2 heur=hmaxj tie=1 | cost=5 nodes=4 us=17 valid=true
+PRE smith | hammerOnRack, hasHammer | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hammerOnRack, hasHammer | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=1 us=7 valid=true
+HEUR smith | hammerOnRack, hasHammer | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=1 us=6 valid=true
+HEUR smith | hammerOnRack, hasHammer | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=1 us=6 valid=true
+HEUR smith | hammerOnRack, hasHammer | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=1 us=6 valid=true
+PRE smith | hammerOnRack, hasHammer, blade(?b) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hammerOnRack, hasHammer, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=3 us=63 valid=true
+HEUR smith | hammerOnRack, hasHammer, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=3 us=61 valid=true
+HEUR smith | hammerOnRack, hasHammer, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=3 us=63 valid=true
+HEUR smith | hammerOnRack, hasHammer, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=3 us=62 valid=true
+PRE smith | hammerOnRack, hasHammer, handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hammerOnRack, hasHammer, handle | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=3 us=47 valid=true
+HEUR smith | hammerOnRack, hasHammer, handle | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=3 us=46 valid=true
+HEUR smith | hammerOnRack, hasHammer, handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=3 us=51 valid=true
+HEUR smith | hammerOnRack, hasHammer, handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=3 us=45 valid=true
+PRE smith | hammerOnRack, hasHammer, ingot(?a) | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hammerOnRack, hasHammer, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=2 us=44 valid=true
+HEUR smith | hammerOnRack, hasHammer, ingot(?a) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=2 us=42 valid=true
+HEUR smith | hammerOnRack, hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=2 us=44 valid=true
+HEUR smith | hammerOnRack, hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=2 us=44 valid=true
+PRE smith | hammerOnRack, hasHammer, nails(?c) | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hammerOnRack, hasHammer, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=3 us=61 valid=true
+HEUR smith | hammerOnRack, hasHammer, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=3 us=59 valid=true
+HEUR smith | hammerOnRack, hasHammer, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=3 us=63 valid=true
+HEUR smith | hammerOnRack, hasHammer, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=3 us=61 valid=true
+PRE smith | hammerOnRack, hasHammer, wood | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hammerOnRack, hasHammer, wood | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=2 us=38 valid=true
+HEUR smith | hammerOnRack, hasHammer, wood | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=2 us=36 valid=true
+HEUR smith | hammerOnRack, hasHammer, wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=2 us=37 valid=true
+HEUR smith | hammerOnRack, hasHammer, wood | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=2 us=36 valid=true
+PRE smith | hammerOnRack, ingot(?a) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | hammerOnRack, ingot(?a) | mode=2 heur=count tie=0 | cost=3 nodes=9 us=77 valid=true
+HEUR smith | hammerOnRack, ingot(?a) | mode=2 heur=count tie=1 | cost=3 nodes=5 us=50 valid=true
+HEUR smith | hammerOnRack, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=7 us=65 valid=true
+HEUR smith | hammerOnRack, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=5 us=54 valid=true
+PRE smith | hammerOnRack, ingot(?a), blade(?b) | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hammerOnRack, ingot(?a), blade(?b) | mode=2 heur=count tie=0 | cost=12 nodes=193 us=2313 valid=true
+HEUR smith | hammerOnRack, ingot(?a), blade(?b) | mode=2 heur=count tie=1 | cost=12 nodes=89 us=1268 valid=true
+HEUR smith | hammerOnRack, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=0 | cost=12 nodes=176 us=2421 valid=true
+HEUR smith | hammerOnRack, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=1 | cost=12 nodes=38 us=757 valid=true
+PRE smith | hammerOnRack, ingot(?a), handle | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hammerOnRack, ingot(?a), handle | mode=2 heur=count tie=0 | cost=8 nodes=83 us=838 valid=true
+HEUR smith | hammerOnRack, ingot(?a), handle | mode=2 heur=count tie=1 | cost=8 nodes=24 us=267 valid=true
+HEUR smith | hammerOnRack, ingot(?a), handle | mode=2 heur=hmaxj tie=0 | cost=8 nodes=34 us=375 valid=true
+HEUR smith | hammerOnRack, ingot(?a), handle | mode=2 heur=hmaxj tie=1 | cost=8 nodes=17 us=233 valid=true
+PRE smith | hammerOnRack, ingot(?a), nails(?c) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | hammerOnRack, ingot(?a), nails(?c) | mode=2 heur=count tie=0 | cost=10 nodes=174 us=2101 valid=true
+HEUR smith | hammerOnRack, ingot(?a), nails(?c) | mode=2 heur=count tie=1 | cost=10 nodes=74 us=1083 valid=true
+HEUR smith | hammerOnRack, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=176 us=2408 valid=true
+HEUR smith | hammerOnRack, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=38 us=747 valid=true
+PRE smith | hammerOnRack, ingot(?a), wood | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hammerOnRack, ingot(?a), wood | mode=2 heur=count tie=0 | cost=6 nodes=28 us=254 valid=true
+HEUR smith | hammerOnRack, ingot(?a), wood | mode=2 heur=count tie=1 | cost=6 nodes=9 us=96 valid=true
+HEUR smith | hammerOnRack, ingot(?a), wood | mode=2 heur=hmaxj tie=0 | cost=6 nodes=17 us=177 valid=true
+HEUR smith | hammerOnRack, ingot(?a), wood | mode=2 heur=hmaxj tie=1 | cost=6 nodes=9 us=111 valid=true
+PRE smith | hammerOnRack, nails(?c) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hammerOnRack, nails(?c) | mode=2 heur=count tie=0 | cost=7 nodes=22 us=180 valid=true
+HEUR smith | hammerOnRack, nails(?c) | mode=2 heur=count tie=1 | cost=7 nodes=16 us=141 valid=true
+HEUR smith | hammerOnRack, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=22 us=215 valid=true
+HEUR smith | hammerOnRack, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=10 us=124 valid=true
+PRE smith | hammerOnRack, nails(?c), handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hammerOnRack, nails(?c), handle | mode=2 heur=count tie=0 | cost=12 nodes=597 us=5852 valid=true
+HEUR smith | hammerOnRack, nails(?c), handle | mode=2 heur=count tie=1 | cost=12 nodes=280 us=3221 valid=true
+HEUR smith | hammerOnRack, nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=12 nodes=402 us=4748 valid=true
+HEUR smith | hammerOnRack, nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=12 nodes=129 us=1997 valid=true
+PRE smith | hammerOnRack, nails(?c), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | hammerOnRack, nails(?c), wood | mode=2 heur=count tie=0 | cost=10 nodes=138 us=1227 valid=true
+HEUR smith | hammerOnRack, nails(?c), wood | mode=2 heur=count tie=1 | cost=10 nodes=72 us=746 valid=true
+HEUR smith | hammerOnRack, nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=10 nodes=116 us=1242 valid=true
+HEUR smith | hammerOnRack, nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=10 nodes=36 us=511 valid=true
+PRE smith | hammerOnRack, wood | relaxed facts 16 rounds 4 us 32 skipped_adds 0
+HEUR smith | hammerOnRack, wood | mode=2 heur=count tie=0 | cost=3 nodes=4 us=43 valid=true
+HEUR smith | hammerOnRack, wood | mode=2 heur=count tie=1 | cost=3 nodes=3 us=10 valid=true
+HEUR smith | hammerOnRack, wood | mode=2 heur=hmaxj tie=0 | cost=3 nodes=3 us=11 valid=true
+HEUR smith | hammerOnRack, wood | mode=2 heur=hmaxj tie=1 | cost=3 nodes=3 us=10 valid=true
+PRE smith | hammerOnRack, wood, handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hammerOnRack, wood, handle | mode=2 heur=count tie=0 | cost=8 nodes=27 us=199 valid=true
+HEUR smith | hammerOnRack, wood, handle | mode=2 heur=count tie=1 | cost=8 nodes=14 us=116 valid=true
+HEUR smith | hammerOnRack, wood, handle | mode=2 heur=hmaxj tie=0 | cost=8 nodes=8 us=79 valid=true
+HEUR smith | hammerOnRack, wood, handle | mode=2 heur=hmaxj tie=1 | cost=8 nodes=8 us=78 valid=true
+PRE smith | handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | handle | mode=2 heur=count tie=0 | cost=5 nodes=3 us=7 valid=true
+HEUR smith | handle | mode=2 heur=count tie=1 | cost=5 nodes=3 us=7 valid=true
+HEUR smith | handle | mode=2 heur=hmaxj tie=0 | cost=5 nodes=3 us=7 valid=true
+HEUR smith | handle | mode=2 heur=hmaxj tie=1 | cost=5 nodes=3 us=7 valid=true
+PRE smith | hasHammer | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hasHammer | mode=2 heur=count tie=0 | cost=1 nodes=3 us=8 valid=true
+HEUR smith | hasHammer | mode=2 heur=count tie=1 | cost=1 nodes=3 us=7 valid=true
+HEUR smith | hasHammer | mode=2 heur=hmaxj tie=0 | cost=1 nodes=3 us=7 valid=true
+HEUR smith | hasHammer | mode=2 heur=hmaxj tie=1 | cost=1 nodes=3 us=7 valid=true
+PRE smith | hasHammer, blade(?b) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | hasHammer, blade(?b) | mode=2 heur=count tie=0 | cost=8 nodes=21 us=174 valid=true
+HEUR smith | hasHammer, blade(?b) | mode=2 heur=count tie=1 | cost=8 nodes=15 us=134 valid=true
+HEUR smith | hasHammer, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=19 us=185 valid=true
+HEUR smith | hasHammer, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=7 us=89 valid=true
+PRE smith | hasHammer, blade(?b), handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hasHammer, blade(?b), handle | mode=2 heur=count tie=0 | cost=13 nodes=535 us=5048 valid=true
+HEUR smith | hasHammer, blade(?b), handle | mode=2 heur=count tie=1 | cost=13 nodes=255 us=2741 valid=true
+HEUR smith | hasHammer, blade(?b), handle | mode=2 heur=hmaxj tie=0 | cost=13 nodes=277 us=3353 valid=true
+HEUR smith | hasHammer, blade(?b), handle | mode=2 heur=hmaxj tie=1 | cost=13 nodes=88 us=1402 valid=true
+PRE smith | hasHammer, blade(?b), nails(?c) | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hasHammer, blade(?b), nails(?c) | mode=2 heur=count tie=0 | cost=13 nodes=535 us=7347 valid=true
+HEUR smith | hasHammer, blade(?b), nails(?c) | mode=2 heur=count tie=1 | cost=13 nodes=205 us=2930 valid=true
+HEUR smith | hasHammer, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=13 nodes=416 us=7210 valid=true
+HEUR smith | hasHammer, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=13 nodes=107 us=2480 valid=true
+PRE smith | hasHammer, blade(?b), wood | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | hasHammer, blade(?b), wood | mode=2 heur=count tie=0 | cost=11 nodes=128 us=1120 valid=true
+HEUR smith | hasHammer, blade(?b), wood | mode=2 heur=count tie=1 | cost=11 nodes=67 us=682 valid=true
+HEUR smith | hasHammer, blade(?b), wood | mode=2 heur=hmaxj tie=0 | cost=11 nodes=89 us=986 valid=true
+HEUR smith | hasHammer, blade(?b), wood | mode=2 heur=hmaxj tie=1 | cost=11 nodes=25 us=385 valid=true
+PRE smith | hasHammer, handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hasHammer, handle | mode=2 heur=count tie=0 | cost=6 nodes=17 us=114 valid=true
+HEUR smith | hasHammer, handle | mode=2 heur=count tie=1 | cost=6 nodes=9 us=77 valid=true
+HEUR smith | hasHammer, handle | mode=2 heur=hmaxj tie=0 | cost=6 nodes=10 us=70 valid=true
+HEUR smith | hasHammer, handle | mode=2 heur=hmaxj tie=1 | cost=6 nodes=5 us=42 valid=true
+PRE smith | hasHammer, ingot(?a) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hasHammer, ingot(?a) | mode=2 heur=count tie=0 | cost=4 nodes=16 us=119 valid=true
+HEUR smith | hasHammer, ingot(?a) | mode=2 heur=count tie=1 | cost=4 nodes=6 us=57 valid=true
+HEUR smith | hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=14 us=118 valid=true
+HEUR smith | hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=6 us=65 valid=true
+PRE smith | hasHammer, ingot(?a), blade(?b) | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hasHammer, ingot(?a), blade(?b) | mode=2 heur=count tie=0 | cost=11 nodes=158 us=1915 valid=true
+HEUR smith | hasHammer, ingot(?a), blade(?b) | mode=2 heur=count tie=1 | cost=11 nodes=69 us=995 valid=true
+HEUR smith | hasHammer, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=137 us=1894 valid=true
+HEUR smith | hasHammer, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=27 us=551 valid=true
+PRE smith | hasHammer, ingot(?a), handle | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hasHammer, ingot(?a), handle | mode=2 heur=count tie=0 | cost=9 nodes=174 us=1567 valid=true
+HEUR smith | hasHammer, ingot(?a), handle | mode=2 heur=count tie=1 | cost=9 nodes=42 us=472 valid=true
+HEUR smith | hasHammer, ingot(?a), handle | mode=2 heur=hmaxj tie=0 | cost=9 nodes=97 us=938 valid=true
+HEUR smith | hasHammer, ingot(?a), handle | mode=2 heur=hmaxj tie=1 | cost=9 nodes=23 us=313 valid=true
+PRE smith | hasHammer, ingot(?a), nails(?c) | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hasHammer, ingot(?a), nails(?c) | mode=2 heur=count tie=0 | cost=9 nodes=141 us=1686 valid=true
+HEUR smith | hasHammer, ingot(?a), nails(?c) | mode=2 heur=count tie=1 | cost=9 nodes=56 us=819 valid=true
+HEUR smith | hasHammer, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=137 us=1899 valid=true
+HEUR smith | hasHammer, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=27 us=557 valid=true
+PRE smith | hasHammer, ingot(?a), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | hasHammer, ingot(?a), wood | mode=2 heur=count tie=0 | cost=7 nodes=59 us=476 valid=true
+HEUR smith | hasHammer, ingot(?a), wood | mode=2 heur=count tie=1 | cost=7 nodes=14 us=147 valid=true
+HEUR smith | hasHammer, ingot(?a), wood | mode=2 heur=hmaxj tie=0 | cost=7 nodes=44 us=389 valid=true
+HEUR smith | hasHammer, ingot(?a), wood | mode=2 heur=hmaxj tie=1 | cost=7 nodes=11 us=139 valid=true
+PRE smith | hasHammer, nails(?c) | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | hasHammer, nails(?c) | mode=2 heur=count tie=0 | cost=6 nodes=19 us=160 valid=true
+HEUR smith | hasHammer, nails(?c) | mode=2 heur=count tie=1 | cost=6 nodes=13 us=118 valid=true
+HEUR smith | hasHammer, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=19 us=183 valid=true
+HEUR smith | hasHammer, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=7 us=89 valid=true
+PRE smith | hasHammer, nails(?c), handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hasHammer, nails(?c), handle | mode=2 heur=count tie=0 | cost=11 nodes=450 us=4435 valid=true
+HEUR smith | hasHammer, nails(?c), handle | mode=2 heur=count tie=1 | cost=11 nodes=202 us=2347 valid=true
+HEUR smith | hasHammer, nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=11 nodes=277 us=3363 valid=true
+HEUR smith | hasHammer, nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=11 nodes=88 us=1397 valid=true
+PRE smith | hasHammer, nails(?c), wood | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | hasHammer, nails(?c), wood | mode=2 heur=count tie=0 | cost=9 nodes=111 us=1000 valid=true
+HEUR smith | hasHammer, nails(?c), wood | mode=2 heur=count tie=1 | cost=9 nodes=54 us=575 valid=true
+HEUR smith | hasHammer, nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=9 nodes=89 us=996 valid=true
+HEUR smith | hasHammer, nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=9 nodes=25 us=391 valid=true
+PRE smith | hasHammer, wood | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | hasHammer, wood | mode=2 heur=count tie=0 | cost=4 nodes=7 us=55 valid=true
+HEUR smith | hasHammer, wood | mode=2 heur=count tie=1 | cost=4 nodes=4 us=40 valid=true
+HEUR smith | hasHammer, wood | mode=2 heur=hmaxj tie=0 | cost=4 nodes=6 us=47 valid=true
+HEUR smith | hasHammer, wood | mode=2 heur=hmaxj tie=1 | cost=4 nodes=4 us=36 valid=true
+PRE smith | hasHammer, wood, handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | hasHammer, wood, handle | mode=2 heur=count tie=0 | cost=9 nodes=44 us=302 valid=true
+HEUR smith | hasHammer, wood, handle | mode=2 heur=count tie=1 | cost=9 nodes=22 us=167 valid=true
+HEUR smith | hasHammer, wood, handle | mode=2 heur=hmaxj tie=0 | cost=9 nodes=18 us=137 valid=true
+HEUR smith | hasHammer, wood, handle | mode=2 heur=hmaxj tie=1 | cost=9 nodes=9 us=81 valid=true
+PRE smith | ingot(?a) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | ingot(?a) | mode=2 heur=count tie=0 | cost=3 nodes=5 us=41 valid=true
+HEUR smith | ingot(?a) | mode=2 heur=count tie=1 | cost=3 nodes=4 us=36 valid=true
+HEUR smith | ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=5 us=41 valid=true
+HEUR smith | ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=4 us=38 valid=true
+PRE smith | ingot(?a), blade(?b) | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | ingot(?a), blade(?b) | mode=2 heur=count tie=0 | cost=11 nodes=124 us=1257 valid=true
+HEUR smith | ingot(?a), blade(?b) | mode=2 heur=count tie=1 | cost=11 nodes=20 us=264 valid=true
+HEUR smith | ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=107 us=1230 valid=true
+HEUR smith | ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=16 us=265 valid=true
+PRE smith | ingot(?a), blade(?b), handle | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | ingot(?a), blade(?b), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32063 valid=true
+HEUR smith | ingot(?a), blade(?b), handle | mode=2 heur=count tie=1 | cost=16 nodes=420 us=7036 valid=true
+HEUR smith | ingot(?a), blade(?b), handle | mode=2 heur=hmaxj tie=0 | cost=16 nodes=1804 us=24588 valid=true
+HEUR smith | ingot(?a), blade(?b), handle | mode=2 heur=hmaxj tie=1 | cost=16 nodes=267 us=6081 valid=true
+PRE smith | ingot(?a), blade(?b), nails(?c) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | ingot(?a), blade(?b), nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=45415 valid=true
+HEUR smith | ingot(?a), blade(?b), nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=45159 valid=true
+HEUR smith | ingot(?a), blade(?b), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=60338 valid=true
+HEUR smith | ingot(?a), blade(?b), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=61264 valid=true
+PRE smith | ingot(?a), blade(?b), wood | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | ingot(?a), blade(?b), wood | mode=2 heur=count tie=0 | cost=14 nodes=709 us=7935 valid=true
+HEUR smith | ingot(?a), blade(?b), wood | mode=2 heur=count tie=1 | cost=14 nodes=95 us=1474 valid=true
+HEUR smith | ingot(?a), blade(?b), wood | mode=2 heur=hmaxj tie=0 | cost=14 nodes=561 us=6853 valid=true
+HEUR smith | ingot(?a), blade(?b), wood | mode=2 heur=hmaxj tie=1 | cost=14 nodes=69 us=1459 valid=true
+PRE smith | ingot(?a), handle | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | ingot(?a), handle | mode=2 heur=count tie=0 | cost=8 nodes=16 us=109 valid=true
+HEUR smith | ingot(?a), handle | mode=2 heur=count tie=1 | cost=8 nodes=9 us=83 valid=true
+HEUR smith | ingot(?a), handle | mode=2 heur=hmaxj tie=0 | cost=8 nodes=16 us=113 valid=true
+HEUR smith | ingot(?a), handle | mode=2 heur=hmaxj tie=1 | cost=8 nodes=6 us=57 valid=true
+PRE smith | ingot(?a), nails(?c) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | ingot(?a), nails(?c) | mode=2 heur=count tie=0 | cost=9 nodes=124 us=1274 valid=true
+HEUR smith | ingot(?a), nails(?c) | mode=2 heur=count tie=1 | cost=9 nodes=20 us=271 valid=true
+HEUR smith | ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=107 us=1238 valid=true
+HEUR smith | ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=16 us=263 valid=true
+PRE smith | ingot(?a), nails(?c), handle | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | ingot(?a), nails(?c), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31461 valid=true
+HEUR smith | ingot(?a), nails(?c), handle | mode=2 heur=count tie=1 | cost=14 nodes=420 us=7068 valid=true
+HEUR smith | ingot(?a), nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=14 nodes=1804 us=24354 valid=true
+HEUR smith | ingot(?a), nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=14 nodes=267 us=6034 valid=true
+PRE smith | ingot(?a), nails(?c), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | ingot(?a), nails(?c), wood | mode=2 heur=count tie=0 | cost=12 nodes=709 us=7865 valid=true
+HEUR smith | ingot(?a), nails(?c), wood | mode=2 heur=count tie=1 | cost=12 nodes=95 us=1468 valid=true
+HEUR smith | ingot(?a), nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=12 nodes=561 us=6773 valid=true
+HEUR smith | ingot(?a), nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=12 nodes=69 us=1432 valid=true
+PRE smith | ingot(?a), wood | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | ingot(?a), wood | mode=2 heur=count tie=0 | cost=6 nodes=10 us=71 valid=true
+HEUR smith | ingot(?a), wood | mode=2 heur=count tie=1 | cost=6 nodes=6 us=51 valid=true
+HEUR smith | ingot(?a), wood | mode=2 heur=hmaxj tie=0 | cost=6 nodes=10 us=72 valid=true
+HEUR smith | ingot(?a), wood | mode=2 heur=hmaxj tie=1 | cost=6 nodes=5 us=47 valid=true
+PRE smith | ingot(?a), wood, handle | relaxed facts 16 rounds 4 us 31 skipped_adds 0
+HEUR smith | ingot(?a), wood, handle | mode=2 heur=count tie=0 | cost=11 nodes=23 us=156 valid=true
+HEUR smith | ingot(?a), wood, handle | mode=2 heur=count tie=1 | cost=11 nodes=13 us=111 valid=true
+HEUR smith | ingot(?a), wood, handle | mode=2 heur=hmaxj tie=0 | cost=11 nodes=23 us=168 valid=true
+HEUR smith | ingot(?a), wood, handle | mode=2 heur=hmaxj tie=1 | cost=11 nodes=8 us=81 valid=true
+PRE smith | nails(?c) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | nails(?c) | mode=2 heur=count tie=0 | cost=6 nodes=17 us=123 valid=true
+HEUR smith | nails(?c) | mode=2 heur=count tie=1 | cost=6 nodes=7 us=60 valid=true
+HEUR smith | nails(?c) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=15 us=122 valid=true
+HEUR smith | nails(?c) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=7 us=73 valid=true
+PRE smith | nails(?c), handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | nails(?c), handle | mode=2 heur=count tie=0 | cost=11 nodes=250 us=2118 valid=true
+HEUR smith | nails(?c), handle | mode=2 heur=count tie=1 | cost=11 nodes=57 us=596 valid=true
+HEUR smith | nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=11 nodes=156 us=1415 valid=true
+HEUR smith | nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=11 nodes=33 us=421 valid=true
+PRE smith | nails(?c), wood | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | nails(?c), wood | mode=2 heur=count tie=0 | cost=9 nodes=76 us=576 valid=true
+HEUR smith | nails(?c), wood | mode=2 heur=count tie=1 | cost=9 nodes=18 us=169 valid=true
+HEUR smith | nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=9 nodes=59 us=517 valid=true
+HEUR smith | nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=9 nodes=14 us=161 valid=true
+PRE smith | nails(?c), wood, handle | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | nails(?c), wood, handle | mode=2 heur=count tie=0 | cost=14 nodes=745 us=7212 valid=true
+HEUR smith | nails(?c), wood, handle | mode=2 heur=count tie=1 | cost=14 nodes=188 us=2157 valid=true
+HEUR smith | nails(?c), wood, handle | mode=2 heur=hmaxj tie=0 | cost=14 nodes=358 us=3608 valid=true
+HEUR smith | nails(?c), wood, handle | mode=2 heur=hmaxj tie=1 | cost=14 nodes=87 us=1245 valid=true
+PRE smith | sword | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | sword | mode=2 heur=count tie=0 | cost=15 nodes=251 us=2137 valid=true
+HEUR smith | sword | mode=2 heur=count tie=1 | cost=15 nodes=58 us=606 valid=true
+HEUR smith | sword | mode=2 heur=hmaxj tie=0 | cost=15 nodes=157 us=1420 valid=true
+HEUR smith | sword | mode=2 heur=hmaxj tie=1 | cost=15 nodes=34 us=436 valid=true
+PRE smith | sword, blade(?b) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | sword, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31875 valid=true
+HEUR smith | sword, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31548 valid=true
+HEUR smith | sword, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=54104 valid=true
+HEUR smith | sword, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=52478 valid=true
+PRE smith | sword, blade(?b), handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, blade(?b), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31778 valid=true
+HEUR smith | sword, blade(?b), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=30931 valid=true
+HEUR smith | sword, blade(?b), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=54856 valid=true
+HEUR smith | sword, blade(?b), handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=57797 valid=true
+PRE smith | sword, blade(?b), nails(?c) | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, blade(?b), nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=48164 valid=true
+HEUR smith | sword, blade(?b), nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=47114 valid=true
+HEUR smith | sword, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=86440 valid=true
+HEUR smith | sword, blade(?b), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=92253 valid=true
+PRE smith | sword, blade(?b), wood | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, blade(?b), wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=33790 valid=true
+HEUR smith | sword, blade(?b), wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32903 valid=true
+HEUR smith | sword, blade(?b), wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=55940 valid=true
+HEUR smith | sword, blade(?b), wood | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=57463 valid=true
+PRE smith | sword, crate | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, crate | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=33687 valid=true
+HEUR smith | sword, crate | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31456 valid=true
+HEUR smith | sword, crate | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=53858 valid=true
+HEUR smith | sword, crate | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55174 valid=true
+PRE smith | sword, crate, blade(?b) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, crate, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=44875 valid=true
+HEUR smith | sword, crate, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=43806 valid=true
+HEUR smith | sword, crate, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=82858 valid=true
+HEUR smith | sword, crate, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=84880 valid=true
+PRE smith | sword, crate, hammerOnRack | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, crate, hammerOnRack | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=33503 valid=true
+HEUR smith | sword, crate, hammerOnRack | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=30087 valid=true
+HEUR smith | sword, crate, hammerOnRack | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=56116 valid=true
+HEUR smith | sword, crate, hammerOnRack | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=58399 valid=true
+PRE smith | sword, crate, handle | relaxed facts 16 rounds 4 us 32 skipped_adds 0
+HEUR smith | sword, crate, handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=30488 valid=true
+HEUR smith | sword, crate, handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=30981 valid=true
+HEUR smith | sword, crate, handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=52708 valid=true
+HEUR smith | sword, crate, handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=53293 valid=true
+PRE smith | sword, crate, hasHammer | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, crate, hasHammer | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31995 valid=true
+HEUR smith | sword, crate, hasHammer | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31350 valid=true
+HEUR smith | sword, crate, hasHammer | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=56644 valid=true
+HEUR smith | sword, crate, hasHammer | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=57470 valid=true
+PRE smith | sword, crate, ingot(?a) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, crate, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=45936 valid=true
+HEUR smith | sword, crate, ingot(?a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=44399 valid=true
+HEUR smith | sword, crate, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=80352 valid=true
+HEUR smith | sword, crate, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=82185 valid=true
+PRE smith | sword, crate, nails(?c) | relaxed facts 16 rounds 4 us 31 skipped_adds 0
+HEUR smith | sword, crate, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=44933 valid=true
+HEUR smith | sword, crate, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=44075 valid=true
+HEUR smith | sword, crate, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=84672 valid=true
+HEUR smith | sword, crate, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=87378 valid=true
+PRE smith | sword, crate, wood | relaxed facts 16 rounds 4 us 31 skipped_adds 0
+HEUR smith | sword, crate, wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32432 valid=true
+HEUR smith | sword, crate, wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31772 valid=true
+HEUR smith | sword, crate, wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=53780 valid=true
+HEUR smith | sword, crate, wood | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55883 valid=true
+PRE smith | sword, hammerOnRack | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, hammerOnRack | mode=2 heur=count tie=0 | cost=16 nodes=1861 us=18557 valid=true
+HEUR smith | sword, hammerOnRack | mode=2 heur=count tie=1 | cost=16 nodes=911 us=9709 valid=true
+HEUR smith | sword, hammerOnRack | mode=2 heur=hmaxj tie=0 | cost=16 nodes=813 us=10138 valid=true
+HEUR smith | sword, hammerOnRack | mode=2 heur=hmaxj tie=1 | cost=16 nodes=293 us=4474 valid=true
+PRE smith | sword, hammerOnRack, blade(?b) | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | sword, hammerOnRack, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=34609 valid=true
+HEUR smith | sword, hammerOnRack, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32896 valid=true
+HEUR smith | sword, hammerOnRack, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=57973 valid=true
+HEUR smith | sword, hammerOnRack, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=61173 valid=true
+PRE smith | sword, hammerOnRack, handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, hammerOnRack, handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=20996 valid=true
+HEUR smith | sword, hammerOnRack, handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20029 valid=true
+HEUR smith | sword, hammerOnRack, handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32680 valid=true
+HEUR smith | sword, hammerOnRack, handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32378 valid=true
+PRE smith | sword, hammerOnRack, hasHammer | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, hammerOnRack, hasHammer | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=20 us=335 valid=true
+HEUR smith | sword, hammerOnRack, hasHammer | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=20 us=329 valid=true
+HEUR smith | sword, hammerOnRack, hasHammer | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=20 us=348 valid=true
+HEUR smith | sword, hammerOnRack, hasHammer | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=20 us=346 valid=true
+PRE smith | sword, hammerOnRack, ingot(?a) | relaxed facts 16 rounds 4 us 26 skipped_adds 0
+HEUR smith | sword, hammerOnRack, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=30409 valid=true
+HEUR smith | sword, hammerOnRack, ingot(?a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=30070 valid=true
+HEUR smith | sword, hammerOnRack, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=51293 valid=true
+HEUR smith | sword, hammerOnRack, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=50427 valid=true
+PRE smith | sword, hammerOnRack, nails(?c) | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, hammerOnRack, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32102 valid=true
+HEUR smith | sword, hammerOnRack, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32198 valid=true
+HEUR smith | sword, hammerOnRack, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=58401 valid=true
+HEUR smith | sword, hammerOnRack, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=59449 valid=true
+PRE smith | sword, hammerOnRack, wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, hammerOnRack, wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=21566 valid=true
+HEUR smith | sword, hammerOnRack, wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21478 valid=true
+HEUR smith | sword, hammerOnRack, wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31002 valid=true
+HEUR smith | sword, hammerOnRack, wood | mode=2 heur=hmaxj tie=1 | cost=19 nodes=1575 us=24662 valid=true
+PRE smith | sword, handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, handle | mode=2 heur=count tie=0 | cost=20 nodes=997 us=9707 valid=true
+HEUR smith | sword, handle | mode=2 heur=count tie=1 | cost=20 nodes=244 us=2810 valid=true
+HEUR smith | sword, handle | mode=2 heur=hmaxj tie=0 | cost=20 nodes=516 us=5148 valid=true
+HEUR smith | sword, handle | mode=2 heur=hmaxj tie=1 | cost=20 nodes=118 us=1661 valid=true
+PRE smith | sword, hasHammer | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | sword, hasHammer | mode=2 heur=count tie=0 | cost=15 nodes=1160 us=11078 valid=true
+HEUR smith | sword, hasHammer | mode=2 heur=count tie=1 | cost=15 nodes=566 us=5912 valid=true
+HEUR smith | sword, hasHammer | mode=2 heur=hmaxj tie=0 | cost=15 nodes=411 us=5450 valid=true
+HEUR smith | sword, hasHammer | mode=2 heur=hmaxj tie=1 | cost=15 nodes=168 us=2547 valid=true
+PRE smith | sword, hasHammer, blade(?b) | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | sword, hasHammer, blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=33279 valid=true
+HEUR smith | sword, hasHammer, blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=33640 valid=true
+HEUR smith | sword, hasHammer, blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=58326 valid=true
+HEUR smith | sword, hasHammer, blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=58611 valid=true
+PRE smith | sword, hasHammer, handle | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, hasHammer, handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=21526 valid=true
+HEUR smith | sword, hasHammer, handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20696 valid=true
+HEUR smith | sword, hasHammer, handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32485 valid=true
+HEUR smith | sword, hasHammer, handle | mode=2 heur=hmaxj tie=1 | cost=20 nodes=1661 us=26491 valid=true
+PRE smith | sword, hasHammer, ingot(?a) | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, hasHammer, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32374 valid=true
+HEUR smith | sword, hasHammer, ingot(?a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32179 valid=true
+HEUR smith | sword, hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=50707 valid=true
+HEUR smith | sword, hasHammer, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=18 nodes=1985 us=50036 valid=true
+PRE smith | sword, hasHammer, nails(?c) | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, hasHammer, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32249 valid=true
+HEUR smith | sword, hasHammer, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=33086 valid=true
+HEUR smith | sword, hasHammer, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=56708 valid=true
+HEUR smith | sword, hasHammer, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=56192 valid=true
+PRE smith | sword, hasHammer, wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, hasHammer, wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=20664 valid=true
+HEUR smith | sword, hasHammer, wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20240 valid=true
+HEUR smith | sword, hasHammer, wood | mode=2 heur=hmaxj tie=0 | cost=18 nodes=1874 us=27104 valid=true
+HEUR smith | sword, hasHammer, wood | mode=2 heur=hmaxj tie=1 | cost=18 nodes=866 us=13722 valid=true
+PRE smith | sword, ingot(?a) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, ingot(?a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32796 valid=true
+HEUR smith | sword, ingot(?a) | mode=2 heur=count tie=1 | cost=18 nodes=475 us=8050 valid=true
+HEUR smith | sword, ingot(?a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27999 valid=true
+HEUR smith | sword, ingot(?a) | mode=2 heur=hmaxj tie=1 | cost=18 nodes=297 us=6807 valid=true
+PRE smith | sword, ingot(?a), blade(?b) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, ingot(?a), blade(?b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=47285 valid=true
+HEUR smith | sword, ingot(?a), blade(?b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=46284 valid=true
+HEUR smith | sword, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=82224 valid=true
+HEUR smith | sword, ingot(?a), blade(?b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=81984 valid=true
+PRE smith | sword, ingot(?a), handle | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, ingot(?a), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=36602 valid=true
+HEUR smith | sword, ingot(?a), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=35932 valid=true
+HEUR smith | sword, ingot(?a), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=47062 valid=true
+HEUR smith | sword, ingot(?a), handle | mode=2 heur=hmaxj tie=1 | cost=23 nodes=1436 us=35282 valid=true
+PRE smith | sword, ingot(?a), nails(?c) | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, ingot(?a), nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=47620 valid=true
+HEUR smith | sword, ingot(?a), nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=45905 valid=true
+HEUR smith | sword, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=80291 valid=true
+HEUR smith | sword, ingot(?a), nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=79727 valid=true
+PRE smith | sword, ingot(?a), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, ingot(?a), wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=37115 valid=true
+HEUR smith | sword, ingot(?a), wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=37367 valid=true
+HEUR smith | sword, ingot(?a), wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=46789 valid=true
+HEUR smith | sword, ingot(?a), wood | mode=2 heur=hmaxj tie=1 | cost=21 nodes=1322 us=32977 valid=true
+PRE smith | sword, nails(?c) | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, nails(?c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31967 valid=true
+HEUR smith | sword, nails(?c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31619 valid=true
+HEUR smith | sword, nails(?c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=52881 valid=true
+HEUR smith | sword, nails(?c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=52087 valid=true
+PRE smith | sword, nails(?c), handle | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, nails(?c), handle | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=31296 valid=true
+HEUR smith | sword, nails(?c), handle | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31675 valid=true
+HEUR smith | sword, nails(?c), handle | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=54851 valid=true
+HEUR smith | sword, nails(?c), handle | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55717 valid=true
+PRE smith | sword, nails(?c), wood | relaxed facts 16 rounds 4 us 29 skipped_adds 0
+HEUR smith | sword, nails(?c), wood | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=33064 valid=true
+HEUR smith | sword, nails(?c), wood | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=32047 valid=true
+HEUR smith | sword, nails(?c), wood | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=55325 valid=true
+HEUR smith | sword, nails(?c), wood | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=55772 valid=true
+PRE smith | sword, wood | relaxed facts 16 rounds 4 us 30 skipped_adds 0
+HEUR smith | sword, wood | mode=2 heur=count tie=0 | cost=18 nodes=996 us=9427 valid=true
+HEUR smith | sword, wood | mode=2 heur=count tie=1 | cost=18 nodes=243 us=2714 valid=true
+HEUR smith | sword, wood | mode=2 heur=hmaxj tie=0 | cost=18 nodes=515 us=5043 valid=true
+HEUR smith | sword, wood | mode=2 heur=hmaxj tie=1 | cost=18 nodes=117 us=1630 valid=true
+PRE smith | sword, wood, handle | relaxed facts 16 rounds 4 us 27 skipped_adds 0
+HEUR smith | sword, wood, handle | mode=2 heur=count tie=0 | cost=23 nodes=998 us=9683 valid=true
+HEUR smith | sword, wood, handle | mode=2 heur=count tie=1 | cost=23 nodes=245 us=2752 valid=true
+HEUR smith | sword, wood, handle | mode=2 heur=hmaxj tie=0 | cost=23 nodes=517 us=5106 valid=true
+HEUR smith | sword, wood, handle | mode=2 heur=hmaxj tie=1 | cost=23 nodes=119 us=1645 valid=true
+PRE smith | wood | relaxed facts 16 rounds 4 us 28 skipped_adds 0
+HEUR smith | wood | mode=2 heur=count tie=0 | cost=3 nodes=2 us=5 valid=true
+HEUR smith | wood | mode=2 heur=count tie=1 | cost=3 nodes=2 us=4 valid=true
+HEUR smith | wood | mode=2 heur=hmaxj tie=0 | cost=3 nodes=2 us=4 valid=true
+HEUR smith | wood | mode=2 heur=hmaxj tie=1 | cost=3 nodes=2 us=3 valid=true
+PRE smith | wood, handle | relaxed facts 16 rounds 4 us 25 skipped_adds 0
+HEUR smith | wood, handle | mode=2 heur=count tie=0 | cost=8 nodes=4 us=38 valid=true
+HEUR smith | wood, handle | mode=2 heur=count tie=1 | cost=8 nodes=4 us=36 valid=true
+HEUR smith | wood, handle | mode=2 heur=hmaxj tie=0 | cost=8 nodes=4 us=36 valid=true
+HEUR smith | wood, handle | mode=2 heur=hmaxj tie=1 | cost=8 nodes=4 us=35 valid=true
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.32s
+

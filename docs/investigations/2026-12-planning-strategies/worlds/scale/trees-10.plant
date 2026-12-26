@@ -1,0 +1,25 @@
+axeAvailable.
+mature(t1).
+mature(t2).
+mature(t3).
+mature(t4).
+mature(t5).
+mature(t6).
+mature(t7).
+mature(t8).
+mature(t9).
+mature(t10).
+
+operator GetAxe cost 2
+    needs axeAvailable
+    adds hasAxe.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree), felled(?tree)
+    drops mature(?tree).
+
+operator MakeFirewood(?log) cost 1
+    needs log(?log)
+    adds hasFirewood
+    drops log(?log).

@@ -1,0 +1,24 @@
+FWDS trees-10 | hasFirewood | h=blind | cost=7 exp=4 evals=0 us=5 ground_us=102 acts=22 facts=33 classes=1/10
+FWDS trees-10 | hasFirewood | h=hmax | cost=7 exp=4 evals=4 us=7 ground_us=102 acts=22 facts=33 classes=1/10
+FWDS trees-10 | hasFirewood, felled(t3) | h=blind | cost=7 exp=5 evals=0 us=5 ground_us=68 acts=22 facts=33 classes=1/9
+FWDS trees-10 | hasFirewood, felled(t3) | h=hmax | cost=7 exp=4 evals=5 us=7 ground_us=68 acts=22 facts=33 classes=1/9
+FWDS trees-10 | felled(t1), felled(t2), hasFirewood | h=blind | cost=11 exp=17 evals=0 us=50 ground_us=58 acts=22 facts=33 classes=1/8
+FWDS trees-10 | felled(t1), felled(t2), hasFirewood | h=hmax | cost=11 exp=7 evals=13 us=17 ground_us=58 acts=22 facts=33 classes=1/8
+FWDS trees-10 | felled(t1), felled(t2), felled(t3), felled(t4) | h=blind | cost=18 exp=176 evals=0 us=620 ground_us=58 acts=22 facts=33 classes=1/6
+FWDS trees-10 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hmax | cost=18 exp=58 evals=152 us=224 ground_us=58 acts=22 facts=33 classes=1/6
+FWDS trees-100 | hasFirewood | h=blind | cost=7 exp=4 evals=0 us=20 ground_us=1574 acts=202 facts=303 classes=1/100
+FWDS trees-100 | hasFirewood | h=hmax | cost=7 exp=4 evals=4 us=56 ground_us=1574 acts=202 facts=303 classes=1/100
+FWDS trees-100 | hasFirewood, felled(t3) | h=blind | cost=7 exp=5 evals=0 us=33 ground_us=1402 acts=202 facts=303 classes=1/99
+FWDS trees-100 | hasFirewood, felled(t3) | h=hmax | cost=7 exp=4 evals=5 us=98 ground_us=1402 acts=202 facts=303 classes=1/99
+FWDS trees-100 | felled(t1), felled(t2), hasFirewood | h=blind | cost=11 exp=13 evals=0 us=63 ground_us=1841 acts=202 facts=303 classes=1/98
+FWDS trees-100 | felled(t1), felled(t2), hasFirewood | h=hmax | cost=11 exp=7 evals=13 us=186 ground_us=1841 acts=202 facts=303 classes=1/98
+FWDS trees-100 | felled(t1), felled(t2), felled(t3), felled(t4) | h=blind | cost=18 exp=179 evals=0 us=869 ground_us=1423 acts=202 facts=303 classes=1/96
+FWDS trees-100 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hmax | cost=18 exp=57 evals=150 us=2171 ground_us=1423 acts=202 facts=303 classes=1/96
+FWDS trees-300 | hasFirewood | h=blind | cost=7 exp=4 evals=0 us=15 ground_us=3930 acts=602 facts=903 classes=1/300
+FWDS trees-300 | hasFirewood | h=hmax | cost=7 exp=4 evals=4 us=102 ground_us=3930 acts=602 facts=903 classes=1/300
+FWDS trees-300 | hasFirewood, felled(t3) | h=blind | cost=7 exp=6 evals=0 us=24 ground_us=4064 acts=602 facts=903 classes=1/299
+FWDS trees-300 | hasFirewood, felled(t3) | h=hmax | cost=7 exp=4 evals=4 us=102 ground_us=4064 acts=602 facts=903 classes=1/299
+FWDS trees-300 | felled(t1), felled(t2), hasFirewood | h=blind | cost=11 exp=17 evals=0 us=70 ground_us=5260 acts=602 facts=903 classes=1/298
+FWDS trees-300 | felled(t1), felled(t2), hasFirewood | h=hmax | cost=11 exp=7 evals=13 us=557 ground_us=5260 acts=602 facts=903 classes=1/298
+FWDS trees-300 | felled(t1), felled(t2), felled(t3), felled(t4) | h=blind | cost=18 exp=179 evals=0 us=1325 ground_us=5424 acts=602 facts=903 classes=1/296
+FWDS trees-300 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hmax | cost=18 exp=57 evals=150 us=5624 ground_us=5424 acts=602 facts=903 classes=1/296

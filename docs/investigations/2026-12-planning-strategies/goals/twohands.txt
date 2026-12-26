@@ -1,0 +1,1 @@
+in(item1, lab); in(item1, lab), at(robot, depot); in(item1, lab), in(item6, lab); in(item1, lab), in(item2, depot); in(item1, lab), in(item6, lab), in(item12, lab); holding(item1, ?a), holding(item6, ?b); holding(item1, ?a), holding(item6, ?b), holding(item12, ?c); holding(item1, h1), holding(item6, h1); in(item1, lab), in(item1, office); at(robot, lab), at(robot, office)

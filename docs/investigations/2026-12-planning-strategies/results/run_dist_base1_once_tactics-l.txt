@@ -1,0 +1,132 @@
+
+running 1 test
+PRE tactics-l | down(e1) | relaxed facts 233 rounds 3 us 2424 skipped_adds 0 indexed_us 198 sort_us 22
+HEUR tactics-l | down(e1) | mode=2 heur=hfast tie=1 | cost=6 nodes=7 us=119 valid=true h_us=22
+PRE tactics-l | down(e2) | relaxed facts 233 rounds 3 us 2437 skipped_adds 0 indexed_us 176 sort_us 21
+HEUR tactics-l | down(e2) | mode=2 heur=hfast tie=1 | cost=6 nodes=7 us=98 valid=true h_us=19
+PRE tactics-l | down(e3) | relaxed facts 233 rounds 3 us 2382 skipped_adds 0 indexed_us 166 sort_us 21
+HEUR tactics-l | down(e3) | mode=2 heur=hfast tie=1 | cost=1 nodes=6 us=95 valid=true h_us=9
+PRE tactics-l | down(e4) | relaxed facts 233 rounds 3 us 2483 skipped_adds 0 indexed_us 178 sort_us 22
+HEUR tactics-l | down(e4) | mode=2 heur=hfast tie=1 | cost=6 nodes=7 us=163 valid=true h_us=26
+PRE tactics-l | inCover | relaxed facts 233 rounds 3 us 2667 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | inCover | mode=2 heur=hfast tie=1 | cost=4 nodes=6 us=55 valid=true h_us=5
+PRE tactics-l | healed(buddy) | relaxed facts 233 rounds 3 us 2411 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | healed(buddy) | mode=2 heur=hfast tie=1 | cost=7 nodes=8 us=147 valid=true h_us=19
+PRE tactics-l | loaded(rifle) | relaxed facts 233 rounds 3 us 2426 skipped_adds 0 indexed_us 180 sort_us 22
+HEUR tactics-l | loaded(rifle) | mode=2 heur=hfast tie=1 | cost=0 nodes=0 us=0 valid=true h_us=0
+PRE tactics-l | down(e1), down(e2) | relaxed facts 233 rounds 3 us 2915 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | down(e1), down(e2) | mode=2 heur=hfast tie=1 | cost=8 nodes=10 us=245 valid=true h_us=48
+PRE tactics-l | down(e1), down(e3) | relaxed facts 233 rounds 3 us 2471 skipped_adds 0 indexed_us 183 sort_us 22
+HEUR tactics-l | down(e1), down(e3) | mode=2 heur=hfast tie=1 | cost=8 nodes=16 us=436 valid=true h_us=85
+PRE tactics-l | down(e1), down(e4) | relaxed facts 233 rounds 3 us 2412 skipped_adds 0 indexed_us 173 sort_us 21
+HEUR tactics-l | down(e1), down(e4) | mode=2 heur=hfast tie=1 | cost=7 nodes=12 us=309 valid=true h_us=57
+PRE tactics-l | down(e1), inCover | relaxed facts 233 rounds 3 us 2435 skipped_adds 0 indexed_us 172 sort_us 22
+HEUR tactics-l | down(e1), inCover | mode=2 heur=hfast tie=1 | cost=8 nodes=9 us=160 valid=true h_us=18
+PRE tactics-l | down(e1), healed(buddy) | relaxed facts 233 rounds 3 us 2389 skipped_adds 0 indexed_us 182 sort_us 23
+HEUR tactics-l | down(e1), healed(buddy) | mode=2 heur=hfast tie=1 | cost=8 nodes=11 us=297 valid=true h_us=62
+PRE tactics-l | down(e1), loaded(rifle) | relaxed facts 233 rounds 3 us 2463 skipped_adds 0 indexed_us 181 sort_us 23
+HEUR tactics-l | down(e1), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=7 nodes=8 us=159 valid=true h_us=24
+PRE tactics-l | down(e2), down(e3) | relaxed facts 233 rounds 3 us 2481 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | down(e2), down(e3) | mode=2 heur=hfast tie=1 | cost=7 nodes=16 us=434 valid=true h_us=85
+PRE tactics-l | down(e2), down(e4) | relaxed facts 233 rounds 3 us 2426 skipped_adds 0 indexed_us 178 sort_us 22
+HEUR tactics-l | down(e2), down(e4) | mode=2 heur=hfast tie=1 | cost=10 nodes=32 us=1120 valid=true h_us=206
+PRE tactics-l | down(e2), inCover | relaxed facts 233 rounds 3 us 2437 skipped_adds 0 indexed_us 178 sort_us 22
+HEUR tactics-l | down(e2), inCover | mode=2 heur=hfast tie=1 | cost=7 nodes=9 us=170 valid=true h_us=21
+PRE tactics-l | down(e2), healed(buddy) | relaxed facts 233 rounds 3 us 2464 skipped_adds 0 indexed_us 173 sort_us 22
+HEUR tactics-l | down(e2), healed(buddy) | mode=2 heur=hfast tie=1 | cost=8 nodes=15 us=436 valid=true h_us=87
+PRE tactics-l | down(e2), loaded(rifle) | relaxed facts 233 rounds 3 us 2445 skipped_adds 0 indexed_us 183 sort_us 22
+HEUR tactics-l | down(e2), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=7 nodes=8 us=158 valid=true h_us=24
+PRE tactics-l | down(e3), down(e4) | relaxed facts 233 rounds 3 us 2446 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | down(e3), down(e4) | mode=2 heur=hfast tie=1 | cost=7 nodes=16 us=427 valid=true h_us=84
+PRE tactics-l | down(e3), inCover | relaxed facts 233 rounds 3 us 2424 skipped_adds 0 indexed_us 181 sort_us 22
+HEUR tactics-l | down(e3), inCover | mode=2 heur=hfast tie=1 | cost=8 nodes=11 us=241 valid=true h_us=36
+PRE tactics-l | down(e3), healed(buddy) | relaxed facts 233 rounds 3 us 2450 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | down(e3), healed(buddy) | mode=2 heur=hfast tie=1 | cost=6 nodes=13 us=324 valid=true h_us=67
+PRE tactics-l | down(e3), loaded(rifle) | relaxed facts 233 rounds 3 us 2545 skipped_adds 0 indexed_us 186 sort_us 23
+HEUR tactics-l | down(e3), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=3 nodes=8 us=126 valid=true h_us=20
+PRE tactics-l | down(e4), inCover | relaxed facts 233 rounds 3 us 2593 skipped_adds 0 indexed_us 184 sort_us 22
+HEUR tactics-l | down(e4), inCover | mode=2 heur=hfast tie=1 | cost=8 nodes=9 us=174 valid=true h_us=22
+PRE tactics-l | down(e4), healed(buddy) | relaxed facts 233 rounds 3 us 2543 skipped_adds 0 indexed_us 192 sort_us 24
+HEUR tactics-l | down(e4), healed(buddy) | mode=2 heur=hfast tie=1 | cost=8 nodes=11 us=304 valid=true h_us=62
+PRE tactics-l | down(e4), loaded(rifle) | relaxed facts 233 rounds 3 us 2450 skipped_adds 0 indexed_us 175 sort_us 22
+HEUR tactics-l | down(e4), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=7 nodes=8 us=165 valid=true h_us=24
+PRE tactics-l | inCover, healed(buddy) | relaxed facts 233 rounds 3 us 2491 skipped_adds 0 indexed_us 185 sort_us 22
+HEUR tactics-l | inCover, healed(buddy) | mode=2 heur=hfast tie=1 | cost=6 nodes=10 us=214 valid=true h_us=26
+PRE tactics-l | inCover, loaded(rifle) | relaxed facts 233 rounds 3 us 2428 skipped_adds 0 indexed_us 179 sort_us 22
+HEUR tactics-l | inCover, loaded(rifle) | mode=2 heur=hfast tie=1 | cost=7 nodes=7 us=113 valid=true h_us=9
+PRE tactics-l | healed(buddy), loaded(rifle) | relaxed facts 233 rounds 3 us 2462 skipped_adds 0 indexed_us 176 sort_us 22
+HEUR tactics-l | healed(buddy), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=6 nodes=9 us=199 valid=true h_us=27
+PRE tactics-l | down(e1), down(e2), down(e3) | relaxed facts 233 rounds 3 us 2461 skipped_adds 0 indexed_us 178 sort_us 22
+HEUR tactics-l | down(e1), down(e2), down(e3) | mode=2 heur=hfast tie=1 | cost=8 nodes=33 us=1236 valid=true h_us=301
+PRE tactics-l | down(e1), down(e2), down(e4) | relaxed facts 233 rounds 3 us 2450 skipped_adds 0 indexed_us 181 sort_us 22
+HEUR tactics-l | down(e1), down(e2), down(e4) | mode=2 heur=hfast tie=1 | cost=10 nodes=220 us=12624 valid=true h_us=2467
+PRE tactics-l | down(e1), down(e2), inCover | relaxed facts 233 rounds 3 us 2440 skipped_adds 0 indexed_us 184 sort_us 24
+HEUR tactics-l | down(e1), down(e2), inCover | mode=2 heur=hfast tie=1 | cost=8 nodes=16 us=442 valid=true h_us=84
+PRE tactics-l | down(e1), down(e2), healed(buddy) | relaxed facts 233 rounds 3 us 2514 skipped_adds 0 indexed_us 187 sort_us 22
+HEUR tactics-l | down(e1), down(e2), healed(buddy) | mode=2 heur=hfast tie=1 | cost=9 nodes=33 us=1684 valid=true h_us=483
+PRE tactics-l | down(e1), down(e2), loaded(rifle) | relaxed facts 233 rounds 3 us 2506 skipped_adds 0 indexed_us 199 sort_us 22
+HEUR tactics-l | down(e1), down(e2), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=7 nodes=11 us=258 valid=true h_us=46
+PRE tactics-l | down(e1), down(e3), down(e4) | relaxed facts 233 rounds 3 us 2992 skipped_adds 0 indexed_us 236 sort_us 28
+HEUR tactics-l | down(e1), down(e3), down(e4) | mode=2 heur=hfast tie=1 | cost=12 nodes=225 us=11145 valid=true h_us=2772
+PRE tactics-l | down(e1), down(e3), inCover | relaxed facts 233 rounds 3 us 2423 skipped_adds 0 indexed_us 189 sort_us 23
+HEUR tactics-l | down(e1), down(e3), inCover | mode=2 heur=hfast tie=1 | cost=9 nodes=21 us=655 valid=true h_us=141
+PRE tactics-l | down(e1), down(e3), healed(buddy) | relaxed facts 233 rounds 3 us 2486 skipped_adds 0 indexed_us 181 sort_us 23
+HEUR tactics-l | down(e1), down(e3), healed(buddy) | mode=2 heur=hfast tie=1 | cost=9 nodes=49 us=1962 valid=true h_us=505
+PRE tactics-l | down(e1), down(e3), loaded(rifle) | relaxed facts 233 rounds 3 us 2502 skipped_adds 0 indexed_us 174 sort_us 22
+HEUR tactics-l | down(e1), down(e3), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=10 nodes=38 us=1124 valid=true h_us=243
+PRE tactics-l | down(e1), down(e4), inCover | relaxed facts 233 rounds 3 us 2513 skipped_adds 0 indexed_us 180 sort_us 23
+HEUR tactics-l | down(e1), down(e4), inCover | mode=2 heur=hfast tie=1 | cost=10 nodes=572 us=29597 valid=true h_us=5230
+PRE tactics-l | down(e1), down(e4), healed(buddy) | relaxed facts 233 rounds 3 us 2458 skipped_adds 0 indexed_us 188 sort_us 24
+HEUR tactics-l | down(e1), down(e4), healed(buddy) | mode=2 heur=hfast tie=1 | cost=9 nodes=21 us=772 valid=true h_us=177
+PRE tactics-l | down(e1), down(e4), loaded(rifle) | relaxed facts 233 rounds 3 us 2536 skipped_adds 0 indexed_us 196 sort_us 23
+HEUR tactics-l | down(e1), down(e4), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=9 nodes=73 us=2631 valid=true h_us=384
+PRE tactics-l | down(e1), inCover, healed(buddy) | relaxed facts 233 rounds 3 us 2479 skipped_adds 0 indexed_us 185 sort_us 23
+HEUR tactics-l | down(e1), inCover, healed(buddy) | mode=2 heur=hfast tie=1 | cost=12 nodes=2973 us=153629 valid=true h_us=22760
+PRE tactics-l | down(e1), inCover, loaded(rifle) | relaxed facts 233 rounds 3 us 2400 skipped_adds 0 indexed_us 201 sort_us 24
+HEUR tactics-l | down(e1), inCover, loaded(rifle) | mode=2 heur=hfast tie=1 | cost=8 nodes=10 us=249 valid=true h_us=31
+PRE tactics-l | down(e1), healed(buddy), loaded(rifle) | relaxed facts 233 rounds 3 us 2649 skipped_adds 0 indexed_us 231 sort_us 25
+HEUR tactics-l | down(e1), healed(buddy), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=8 nodes=12 us=399 valid=true h_us=75
+PRE tactics-l | down(e2), down(e3), down(e4) | relaxed facts 233 rounds 3 us 2608 skipped_adds 0 indexed_us 213 sort_us 25
+HEUR tactics-l | down(e2), down(e3), down(e4) | mode=2 heur=hfast tie=1 | cost=14 nodes=213 us=12320 valid=true h_us=2955
+PRE tactics-l | down(e2), down(e3), inCover | relaxed facts 233 rounds 3 us 2497 skipped_adds 0 indexed_us 208 sort_us 26
+HEUR tactics-l | down(e2), down(e3), inCover | mode=2 heur=hfast tie=1 | cost=8 nodes=21 us=724 valid=true h_us=148
+PRE tactics-l | down(e2), down(e3), healed(buddy) | relaxed facts 233 rounds 3 us 2688 skipped_adds 0 indexed_us 256 sort_us 27
+HEUR tactics-l | down(e2), down(e3), healed(buddy) | mode=2 heur=hfast tie=1 | cost=10 nodes=415 us=26410 valid=true h_us=7184
+PRE tactics-l | down(e2), down(e3), loaded(rifle) | relaxed facts 233 rounds 3 us 2439 skipped_adds 0 indexed_us 200 sort_us 25
+HEUR tactics-l | down(e2), down(e3), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=10 nodes=38 us=1201 valid=true h_us=256
+PRE tactics-l | down(e2), down(e4), inCover | relaxed facts 233 rounds 3 us 2540 skipped_adds 0 indexed_us 206 sort_us 25
+HEUR tactics-l | down(e2), down(e4), inCover | mode=2 heur=hfast tie=1 | cost=12 nodes=515 us=28100 valid=true h_us=5325
+PRE tactics-l | down(e2), down(e4), healed(buddy) | relaxed facts 233 rounds 3 us 2422 skipped_adds 0 indexed_us 186 sort_us 24
+HEUR tactics-l | down(e2), down(e4), healed(buddy) | mode=2 heur=hfast tie=1 | cost=10 nodes=779 us=47139 valid=true h_us=9269
+PRE tactics-l | down(e2), down(e4), loaded(rifle) | relaxed facts 233 rounds 3 us 2462 skipped_adds 0 indexed_us 202 sort_us 24
+HEUR tactics-l | down(e2), down(e4), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=13 nodes=97 us=3682 valid=true h_us=612
+PRE tactics-l | down(e2), inCover, healed(buddy) | relaxed facts 233 rounds 3 us 2846 skipped_adds 0 indexed_us 205 sort_us 25
+HEUR tactics-l | down(e2), inCover, healed(buddy) | mode=2 heur=hfast tie=1 | cost=12 nodes=2534 us=128229 valid=true h_us=19925
+PRE tactics-l | down(e2), inCover, loaded(rifle) | relaxed facts 233 rounds 3 us 2457 skipped_adds 0 indexed_us 193 sort_us 24
+HEUR tactics-l | down(e2), inCover, loaded(rifle) | mode=2 heur=hfast tie=1 | cost=7 nodes=10 us=245 valid=true h_us=29
+PRE tactics-l | down(e2), healed(buddy), loaded(rifle) | relaxed facts 233 rounds 3 us 2500 skipped_adds 0 indexed_us 189 sort_us 23
+HEUR tactics-l | down(e2), healed(buddy), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=9 nodes=97 us=3841 valid=true h_us=587
+PRE tactics-l | down(e3), down(e4), inCover | relaxed facts 233 rounds 3 us 2490 skipped_adds 0 indexed_us 195 sort_us 24
+HEUR tactics-l | down(e3), down(e4), inCover | mode=2 heur=hfast tie=1 | cost=9 nodes=21 us=691 valid=true h_us=145
+PRE tactics-l | down(e3), down(e4), healed(buddy) | relaxed facts 233 rounds 3 us 2511 skipped_adds 0 indexed_us 189 sort_us 23
+HEUR tactics-l | down(e3), down(e4), healed(buddy) | mode=2 heur=hfast tie=1 | cost=9 nodes=49 us=1989 valid=true h_us=506
+PRE tactics-l | down(e3), down(e4), loaded(rifle) | relaxed facts 233 rounds 3 us 2485 skipped_adds 0 indexed_us 192 sort_us 24
+HEUR tactics-l | down(e3), down(e4), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=9 nodes=38 us=1150 valid=true h_us=238
+PRE tactics-l | down(e3), inCover, healed(buddy) | relaxed facts 233 rounds 3 us 2502 skipped_adds 0 indexed_us 193 sort_us 24
+HEUR tactics-l | down(e3), inCover, healed(buddy) | mode=2 heur=hfast tie=1 | cost=7 nodes=24 us=830 valid=true h_us=199
+PRE tactics-l | down(e3), inCover, loaded(rifle) | relaxed facts 233 rounds 3 us 2540 skipped_adds 0 indexed_us 194 sort_us 24
+HEUR tactics-l | down(e3), inCover, loaded(rifle) | mode=2 heur=hfast tie=1 | cost=10 nodes=20 us=552 valid=true h_us=107
+PRE tactics-l | down(e3), healed(buddy), loaded(rifle) | relaxed facts 233 rounds 3 us 2543 skipped_adds 0 indexed_us 191 sort_us 24
+HEUR tactics-l | down(e3), healed(buddy), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=9 nodes=45 us=1451 valid=true h_us=343
+PRE tactics-l | down(e4), inCover, healed(buddy) | relaxed facts 233 rounds 3 us 2514 skipped_adds 0 indexed_us 206 sort_us 24
+HEUR tactics-l | down(e4), inCover, healed(buddy) | mode=2 heur=hfast tie=1 | cost=13 nodes=2973 us=141805 valid=true h_us=19553
+PRE tactics-l | down(e4), inCover, loaded(rifle) | relaxed facts 233 rounds 3 us 2376 skipped_adds 0 indexed_us 187 sort_us 23
+HEUR tactics-l | down(e4), inCover, loaded(rifle) | mode=2 heur=hfast tie=1 | cost=8 nodes=10 us=238 valid=true h_us=30
+PRE tactics-l | down(e4), healed(buddy), loaded(rifle) | relaxed facts 233 rounds 3 us 2492 skipped_adds 0 indexed_us 186 sort_us 23
+HEUR tactics-l | down(e4), healed(buddy), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=8 nodes=12 us=371 valid=true h_us=71
+PRE tactics-l | inCover, healed(buddy), loaded(rifle) | relaxed facts 233 rounds 3 us 2509 skipped_adds 0 indexed_us 186 sort_us 23
+HEUR tactics-l | inCover, healed(buddy), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=288 valid=true h_us=42
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+

@@ -1,0 +1,195 @@
+
+running 1 test
+FWDS tactics-xl-loot10 | down(e1) | h=blind | cost=4 exp=17 evals=0 created=411 us=223 ground_us=8296 relax_us=315 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1) | h=hmax | cost=4 exp=3 evals=14 created=204 us=170 ground_us=8296 relax_us=315 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1) | h=hadd | cost=4 exp=3 evals=14 created=204 us=160 ground_us=8296 relax_us=315 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2) | h=blind | cost=7 exp=110 evals=0 created=1155 us=984 ground_us=7365 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2) | h=hmax | cost=7 exp=3 evals=16 created=208 us=235 ground_us=7365 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2) | h=hadd | cost=7 exp=3 evals=16 created=208 us=273 ground_us=7365 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3) | h=blind | cost=5 exp=37 evals=0 created=698 us=271 ground_us=6289 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3) | h=hmax | cost=5 exp=3 evals=17 created=209 us=285 ground_us=6289 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3) | h=hadd | cost=5 exp=3 evals=17 created=209 us=326 ground_us=6289 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4) | h=blind | cost=4 exp=16 evals=0 created=311 us=116 ground_us=6294 relax_us=276 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4) | h=hmax | cost=4 exp=3 evals=12 created=203 us=113 ground_us=6294 relax_us=276 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4) | h=hadd | cost=4 exp=3 evals=12 created=203 us=139 ground_us=6294 relax_us=276 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover | h=blind | cost=1 exp=2 evals=0 created=102 us=25 ground_us=6364 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover | h=hmax | cost=1 exp=2 evals=2 created=102 us=28 ground_us=6364 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover | h=hadd | cost=1 exp=2 evals=2 created=102 us=28 ground_us=6364 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | healed(buddy) | h=blind | cost=7 exp=166 evals=0 created=2713 us=1493 ground_us=6286 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | healed(buddy) | h=hmax | cost=7 exp=3 evals=29 created=204 us=1008 ground_us=6286 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | healed(buddy) | h=hadd | cost=7 exp=3 evals=29 created=204 us=1147 ground_us=6286 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | loaded(rifle) | h=blind | cost=0 exp=1 evals=0 created=102 us=19 ground_us=6319 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | loaded(rifle) | h=hmax | cost=0 exp=1 evals=1 created=102 us=20 ground_us=6319 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | loaded(rifle) | h=hadd | cost=0 exp=1 evals=1 created=102 us=20 ground_us=6319 relax_us=275 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2) | h=blind | cost=8 exp=341 evals=0 created=4035 us=2188 ground_us=6420 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2) | h=hmax | cost=8 exp=6 evals=80 created=422 us=1373 ground_us=6420 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2) | h=hadd | cost=10 exp=8 evals=75 created=440 us=2000 ground_us=6420 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3) | h=blind | cost=7 exp=162 evals=0 created=2590 us=1103 ground_us=6348 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3) | h=hmax | cost=7 exp=8 evals=66 created=322 us=895 ground_us=6348 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3) | h=hadd | cost=9 exp=4 evals=39 created=314 us=865 ground_us=6348 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4) | h=blind | cost=7 exp=158 evals=0 created=2330 us=1065 ground_us=6287 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4) | h=hmax | cost=7 exp=20 evals=87 created=342 us=855 ground_us=6287 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4) | h=hadd | cost=8 exp=4 evals=32 created=312 us=840 ground_us=6287 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover | h=blind | cost=7 exp=150 evals=0 created=1922 us=928 ground_us=6331 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover | h=hmax | cost=7 exp=13 evals=62 created=221 us=728 ground_us=6331 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover | h=hadd | cost=7 exp=7 evals=53 created=213 us=1325 ground_us=6331 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), healed(buddy) | h=blind | cost=9 exp=597 evals=0 created=7429 us=4307 ground_us=6356 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), healed(buddy) | h=hmax | cost=9 exp=20 evals=214 created=522 us=6312 ground_us=6356 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), healed(buddy) | h=hadd | cost=11 exp=5 evals=83 created=308 us=3640 ground_us=6356 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), loaded(rifle) | h=blind | cost=6 exp=59 evals=0 created=927 us=377 ground_us=6314 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), loaded(rifle) | h=hmax | cost=6 exp=10 evals=51 created=226 us=463 ground_us=6314 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), loaded(rifle) | h=hadd | cost=6 exp=10 evals=51 created=226 us=665 ground_us=6314 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3) | h=blind | cost=8 exp=343 evals=0 created=4175 us=2139 ground_us=6277 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3) | h=hmax | cost=8 exp=5 evals=79 created=321 us=1492 ground_us=6277 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3) | h=hadd | cost=12 exp=4 evals=9 created=306 us=303 ground_us=6277 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4) | h=blind | cost=10 exp=1018 evals=0 created=10779 us=7044 ground_us=6325 relax_us=281 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4) | h=hmax | cost=10 exp=84 evals=776 created=2122 us=14697 ground_us=6325 relax_us=281 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4) | h=hadd | cost=11 exp=10 evals=124 created=342 us=4431 ground_us=6325 relax_us=281 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover | h=blind | cost=10 exp=1002 evals=0 created=10115 us=7183 ground_us=6304 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover | h=hmax | cost=10 exp=70 evals=660 created=1175 us=12595 ground_us=6304 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover | h=hadd | cost=10 exp=31 evals=258 created=542 us=8998 ground_us=6304 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), healed(buddy) | h=blind | cost=9 exp=720 evals=0 created=8440 us=4759 ground_us=6291 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), healed(buddy) | h=hmax | cost=9 exp=16 evals=104 created=320 us=3260 ground_us=6291 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), healed(buddy) | h=hadd | cost=13 exp=5 evals=72 created=306 us=2977 ground_us=6291 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), loaded(rifle) | h=blind | cost=9 exp=458 evals=0 created=4931 us=3135 ground_us=6347 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), loaded(rifle) | h=hmax | cost=9 exp=37 evals=189 created=962 us=2679 ground_us=6347 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), loaded(rifle) | h=hadd | cost=9 exp=37 evals=189 created=962 us=3945 ground_us=6347 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4) | h=blind | cost=7 exp=160 evals=0 created=2439 us=1076 ground_us=6299 relax_us=297 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4) | h=hmax | cost=7 exp=9 evals=67 created=422 us=940 ground_us=6299 relax_us=297 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4) | h=hadd | cost=9 exp=4 evals=40 created=314 us=1238 ground_us=6299 relax_us=297 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover | h=blind | cost=8 exp=310 evals=0 created=3478 us=1910 ground_us=6285 relax_us=276 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover | h=hmax | cost=8 exp=20 evals=185 created=439 us=2696 ground_us=6285 relax_us=276 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover | h=hadd | cost=8 exp=8 evals=93 created=219 us=2527 ground_us=6285 relax_us=276 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), healed(buddy) | h=blind | cost=10 exp=1152 evals=0 created=12053 us=7794 ground_us=6256 relax_us=283 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), healed(buddy) | h=hmax | cost=10 exp=47 evals=486 created=880 us=15638 ground_us=6256 relax_us=283 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), healed(buddy) | h=hadd | cost=12 exp=5 evals=132 created=312 us=5979 ground_us=6256 relax_us=283 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), loaded(rifle) | h=blind | cost=7 exp=121 evals=0 created=1339 us=849 ground_us=6972 relax_us=361 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), loaded(rifle) | h=hmax | cost=7 exp=11 evals=73 created=437 us=1086 ground_us=6972 relax_us=361 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), loaded(rifle) | h=hadd | cost=7 exp=11 evals=73 created=437 us=1405 ground_us=6972 relax_us=361 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover | h=blind | cost=7 exp=147 evals=0 created=1984 us=964 ground_us=6282 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover | h=hmax | cost=7 exp=15 evals=72 created=216 us=898 ground_us=6282 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover | h=hadd | cost=7 exp=10 evals=73 created=211 us=1606 ground_us=6282 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), healed(buddy) | h=blind | cost=9 exp=597 evals=0 created=7687 us=4129 ground_us=6254 relax_us=280 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), healed(buddy) | h=hmax | cost=9 exp=20 evals=213 created=522 us=6309 ground_us=6254 relax_us=280 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), healed(buddy) | h=hadd | cost=11 exp=5 evals=92 created=308 us=4191 ground_us=6254 relax_us=280 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), loaded(rifle) | h=blind | cost=6 exp=59 evals=0 created=927 us=375 ground_us=6271 relax_us=286 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), loaded(rifle) | h=hmax | cost=6 exp=13 evals=53 created=229 us=476 ground_us=6271 relax_us=286 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), loaded(rifle) | h=hadd | cost=6 exp=13 evals=53 created=229 us=683 ground_us=6271 relax_us=286 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, healed(buddy) | h=blind | cost=8 exp=367 evals=0 created=4281 us=2440 ground_us=6294 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, healed(buddy) | h=hmax | cost=8 exp=5 evals=70 created=205 us=2162 ground_us=6294 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, healed(buddy) | h=hadd | cost=8 exp=4 evals=46 created=204 us=2214 ground_us=6294 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, loaded(rifle) | h=blind | cost=1 exp=2 evals=0 created=102 us=23 ground_us=6441 relax_us=278 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, loaded(rifle) | h=hmax | cost=1 exp=2 evals=2 created=102 us=27 ground_us=6441 relax_us=278 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, loaded(rifle) | h=hadd | cost=1 exp=2 evals=2 created=102 us=28 ground_us=6441 relax_us=278 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | healed(buddy), loaded(rifle) | h=blind | cost=7 exp=166 evals=0 created=2590 us=1147 ground_us=6286 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | healed(buddy), loaded(rifle) | h=hmax | cost=7 exp=3 evals=28 created=204 us=955 ground_us=6286 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | healed(buddy), loaded(rifle) | h=hadd | cost=7 exp=3 evals=28 created=204 us=1246 ground_us=6286 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), down(e3) | h=blind | cost=9 exp=571 evals=0 created=6807 us=3918 ground_us=6300 relax_us=286 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), down(e3) | h=hmax | cost=9 exp=24 evals=161 created=671 us=2688 ground_us=6300 relax_us=286 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), down(e3) | h=hadd | cost=16 exp=7 evals=45 created=413 us=1464 ground_us=6300 relax_us=286 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), down(e4) | h=blind | cost=11 exp=1912 evals=0 created=16965 us=14434 ground_us=6355 relax_us=280 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), down(e4) | h=hmax | cost=11 exp=132 evals=1178 created=2664 us=23249 ground_us=6355 relax_us=280 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), down(e4) | h=hadd | cost=14 exp=15 evals=233 created=682 us=10448 ground_us=6355 relax_us=280 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), inCover | h=blind | cost=11 exp=2043 evals=0 created=17753 us=17858 ground_us=6256 relax_us=296 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), inCover | h=hmax | cost=11 exp=119 evals=1117 created=1824 us=21134 ground_us=6256 relax_us=296 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), inCover | h=hadd | cost=11 exp=24 evals=324 created=602 us=11867 ground_us=6256 relax_us=296 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), healed(buddy) | h=blind | cost=13 exp=6162 evals=0 created=47605 us=51073 ground_us=6227 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), healed(buddy) | h=hmax | cost=13 exp=269 evals=2771 created=4553 us=83450 ground_us=6227 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), healed(buddy) | h=hadd | cost=18 exp=7 evals=134 created=407 us=6212 ground_us=6227 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), loaded(rifle) | h=blind | cost=10 exp=1198 evals=0 created=12401 us=8453 ground_us=6225 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), loaded(rifle) | h=hmax | cost=10 exp=78 evals=718 created=1696 us=12339 ground_us=6225 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e2), loaded(rifle) | h=hadd | cost=10 exp=47 evals=379 created=1651 us=9018 ground_us=6225 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), down(e4) | h=blind | cost=8 exp=329 evals=0 created=3673 us=1988 ground_us=6197 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), down(e4) | h=hmax | cost=8 exp=29 evals=204 created=980 us=2870 ground_us=6197 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), down(e4) | h=hadd | cost=13 exp=13 evals=161 created=564 us=5557 ground_us=6197 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), inCover | h=blind | cost=9 exp=572 evals=0 created=6717 us=3653 ground_us=6226 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), inCover | h=hmax | cost=9 exp=40 evals=338 created=775 us=4799 ground_us=6226 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), inCover | h=hadd | cost=10 exp=5 evals=70 created=312 us=2856 ground_us=6226 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), healed(buddy) | h=blind | cost=13 exp=6163 evals=0 created=47960 us=53769 ground_us=6211 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), healed(buddy) | h=hmax | cost=13 exp=219 evals=2316 created=3370 us=75552 ground_us=6211 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), healed(buddy) | h=hadd | cost=16 exp=10 evals=201 created=535 us=9908 ground_us=6211 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), loaded(rifle) | h=blind | cost=8 exp=336 evals=0 created=4052 us=2268 ground_us=6234 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), loaded(rifle) | h=hmax | cost=8 exp=24 evals=191 created=751 us=2542 ground_us=6234 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e3), loaded(rifle) | h=hadd | cost=9 exp=10 evals=70 created=485 us=1716 ground_us=6234 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), inCover | h=blind | cost=9 exp=573 evals=0 created=6837 us=4327 ground_us=6240 relax_us=283 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), inCover | h=hmax | cost=9 exp=54 evals=389 created=881 us=4889 ground_us=6240 relax_us=283 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), inCover | h=hadd | cost=10 exp=14 evals=132 created=324 us=5563 ground_us=6240 relax_us=283 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), healed(buddy) | h=blind | cost=12 exp=3694 evals=0 created=33425 us=28654 ground_us=6256 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), healed(buddy) | h=hmax | cost=12 exp=177 evals=1776 created=3751 us=50348 ground_us=6256 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), healed(buddy) | h=hadd | cost=15 exp=7 evals=203 created=423 us=10033 ground_us=6256 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), loaded(rifle) | h=blind | cost=7 exp=161 evals=0 created=2471 us=1229 ground_us=6271 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), loaded(rifle) | h=hmax | cost=7 exp=21 evals=88 created=445 us=903 ground_us=6271 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), down(e4), loaded(rifle) | h=hadd | cost=8 exp=4 evals=36 created=312 us=930 ground_us=6271 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover, healed(buddy) | h=blind | cost=10 exp=1242 evals=0 created=13175 us=9585 ground_us=6205 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover, healed(buddy) | h=hmax | cost=10 exp=35 evals=425 created=762 us=13232 ground_us=6205 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover, healed(buddy) | h=hadd | cost=11 exp=16 evals=232 created=417 us=10493 ground_us=6205 relax_us=277 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover, loaded(rifle) | h=blind | cost=7 exp=159 evals=0 created=2204 us=1166 ground_us=6316 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover, loaded(rifle) | h=hmax | cost=7 exp=13 evals=62 created=221 us=1063 ground_us=6316 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), inCover, loaded(rifle) | h=hadd | cost=7 exp=7 evals=53 created=213 us=1518 ground_us=6316 relax_us=282 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), healed(buddy), loaded(rifle) | h=blind | cost=11 exp=2179 evals=0 created=20341 us=18772 ground_us=6408 relax_us=297 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), healed(buddy), loaded(rifle) | h=hmax | cost=11 exp=79 evals=758 created=1433 us=22666 ground_us=6408 relax_us=297 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e1), healed(buddy), loaded(rifle) | h=hadd | cost=11 exp=25 evals=280 created=633 us=10738 ground_us=6408 relax_us=297 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), down(e4) | h=blind | cost=11 exp=2041 evals=0 created=18104 us=14780 ground_us=6278 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), down(e4) | h=hmax | cost=11 exp=119 evals=1088 created=2254 us=21464 ground_us=6278 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), down(e4) | h=hadd | cost=16 exp=9 evals=89 created=428 us=3727 ground_us=6278 relax_us=291 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), inCover | h=blind | cost=11 exp=2009 evals=0 created=18013 us=13466 ground_us=6262 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), inCover | h=hmax | cost=11 exp=104 evals=1012 created=1512 us=19489 ground_us=6262 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), inCover | h=hadd | cost=13 exp=6 evals=110 created=313 us=3382 ground_us=6262 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), healed(buddy) | h=blind | cost=13 exp=6160 evals=0 created=47580 us=47722 ground_us=6248 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), healed(buddy) | h=hmax | cost=13 exp=219 evals=2307 created=3390 us=75870 ground_us=6248 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), healed(buddy) | h=hadd | cost=18 exp=6 evals=104 created=408 us=4942 ground_us=6248 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), loaded(rifle) | h=blind | cost=10 exp=1199 evals=0 created=12946 us=9723 ground_us=6336 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), loaded(rifle) | h=hmax | cost=10 exp=67 evals=692 created=1578 us=12649 ground_us=6336 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e3), loaded(rifle) | h=hadd | cost=12 exp=18 evals=100 created=700 us=2119 ground_us=6336 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), inCover | h=blind | cost=13 exp=6017 evals=0 created=46466 us=46990 ground_us=6284 relax_us=285 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), inCover | h=hmax | cost=13 exp=511 evals=4748 created=7570 us=94190 ground_us=6284 relax_us=285 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), inCover | h=hadd | cost=13 exp=35 evals=806 created=1145 us=37726 ground_us=6284 relax_us=285 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), healed(buddy) | h=blind | cost=13 exp=6698 evals=0 created=54085 us=54349 ground_us=6267 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), healed(buddy) | h=hmax | cost=13 exp=255 evals=2749 created=4524 us=84102 ground_us=6267 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), healed(buddy) | h=hadd | cost=18 exp=9 evals=128 created=415 us=6014 ground_us=6267 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), loaded(rifle) | h=blind | cost=12 exp=3095 evals=0 created=25801 us=26539 ground_us=6245 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), loaded(rifle) | h=hmax | cost=12 exp=317 evals=2817 created=6666 us=61627 ground_us=6245 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), down(e4), loaded(rifle) | h=hadd | cost=12 exp=88 evals=953 created=2332 us=31736 ground_us=6245 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover, healed(buddy) | h=blind | cost=12 exp=3543 evals=0 created=30897 us=24370 ground_us=6567 relax_us=300 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover, healed(buddy) | h=hmax | cost=12 exp=137 evals=1429 created=2273 us=45121 ground_us=6567 relax_us=300 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover, healed(buddy) | h=hadd | cost=13 exp=6 evals=111 created=309 us=4307 ground_us=6567 relax_us=300 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover, loaded(rifle) | h=blind | cost=12 exp=3428 evals=0 created=29548 us=24950 ground_us=6364 relax_us=296 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover, loaded(rifle) | h=hmax | cost=12 exp=275 evals=2680 created=4288 us=48585 ground_us=6364 relax_us=296 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), inCover, loaded(rifle) | h=hadd | cost=12 exp=84 evals=821 created=1343 us=28962 ground_us=6364 relax_us=296 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), healed(buddy), loaded(rifle) | h=blind | cost=11 exp=2113 evals=0 created=20324 us=15589 ground_us=6279 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), healed(buddy), loaded(rifle) | h=hmax | cost=11 exp=101 evals=831 created=2612 us=22839 ground_us=6279 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e2), healed(buddy), loaded(rifle) | h=hadd | cost=14 exp=5 evals=79 created=310 us=3448 ground_us=6279 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), inCover | h=blind | cost=10 exp=1091 evals=0 created=11386 us=6967 ground_us=6298 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), inCover | h=hmax | cost=10 exp=76 evals=652 created=1105 us=9917 ground_us=6298 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), inCover | h=hadd | cost=10 exp=6 evals=158 created=319 us=6185 ground_us=6298 relax_us=284 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), healed(buddy) | h=blind | cost=13 exp=6164 evals=0 created=47956 us=45800 ground_us=6248 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), healed(buddy) | h=hmax | cost=13 exp=214 evals=2308 created=3408 us=75997 ground_us=6248 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), healed(buddy) | h=hadd | cost=15 exp=8 evals=218 created=427 us=10848 ground_us=6248 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), loaded(rifle) | h=blind | cost=9 exp=623 evals=0 created=7985 us=4505 ground_us=6237 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), loaded(rifle) | h=hmax | cost=9 exp=58 evals=447 created=1429 us=5809 ground_us=6237 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), down(e4), loaded(rifle) | h=hadd | cost=9 exp=22 evals=197 created=1254 us=4968 ground_us=6237 relax_us=288 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover, healed(buddy) | h=blind | cost=11 exp=2245 evals=0 created=21531 us=18331 ground_us=6413 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover, healed(buddy) | h=hmax | cost=11 exp=55 evals=598 created=890 us=19676 ground_us=6413 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover, healed(buddy) | h=hadd | cost=12 exp=16 evals=234 created=420 us=10772 ground_us=6413 relax_us=279 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover, loaded(rifle) | h=blind | cost=9 exp=577 evals=0 created=7039 us=3733 ground_us=6238 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover, loaded(rifle) | h=hmax | cost=9 exp=38 evals=333 created=666 us=4669 ground_us=6238 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), inCover, loaded(rifle) | h=hadd | cost=9 exp=16 evals=96 created=224 us=3035 ground_us=6238 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), healed(buddy), loaded(rifle) | h=blind | cost=12 exp=3781 evals=0 created=34292 us=31485 ground_us=6229 relax_us=274 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), healed(buddy), loaded(rifle) | h=hmax | cost=12 exp=116 evals=1406 created=2313 us=44392 ground_us=6229 relax_us=274 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e3), healed(buddy), loaded(rifle) | h=hadd | cost=12 exp=31 evals=319 created=679 us=12326 ground_us=6229 relax_us=274 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover, healed(buddy) | h=blind | cost=10 exp=1242 evals=0 created=12539 us=8980 ground_us=6220 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover, healed(buddy) | h=hmax | cost=10 exp=35 evals=425 created=762 us=14383 ground_us=6220 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover, healed(buddy) | h=hadd | cost=11 exp=16 evals=238 created=481 us=11789 ground_us=6220 relax_us=287 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover, loaded(rifle) | h=blind | cost=8 exp=335 evals=0 created=3858 us=2168 ground_us=6452 relax_us=293 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover, loaded(rifle) | h=hmax | cost=8 exp=28 evals=200 created=589 us=2452 ground_us=6452 relax_us=293 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), inCover, loaded(rifle) | h=hadd | cost=8 exp=17 evals=77 created=216 us=2294 ground_us=6452 relax_us=293 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), healed(buddy), loaded(rifle) | h=blind | cost=11 exp=2179 evals=0 created=20683 us=16892 ground_us=6588 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), healed(buddy), loaded(rifle) | h=hmax | cost=11 exp=76 evals=750 created=1422 us=22972 ground_us=6588 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | down(e4), healed(buddy), loaded(rifle) | h=hadd | cost=11 exp=23 evals=268 created=625 us=10630 ground_us=6588 relax_us=289 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, healed(buddy), loaded(rifle) | h=blind | cost=8 exp=372 evals=0 created=4400 us=2560 ground_us=6365 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, healed(buddy), loaded(rifle) | h=hmax | cost=8 exp=5 evals=70 created=205 us=2169 ground_us=6365 relax_us=290 acts=10303 facts=136 alts=1
+FWDS tactics-xl-loot10 | inCover, healed(buddy), loaded(rifle) | h=hadd | cost=8 exp=4 evals=49 created=204 us=2502 ground_us=6365 relax_us=290 acts=10303 facts=136 alts=1
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.61s
+

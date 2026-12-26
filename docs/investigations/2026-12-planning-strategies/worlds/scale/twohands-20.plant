@@ -1,0 +1,44 @@
+// A robot with two hands carries things between six rooms.
+at(robot, depot).
+free(h1).
+free(h2).
+path(depot, hall). path(hall, depot).
+path(hall, lab). path(lab, hall).
+path(hall, office). path(office, hall).
+path(hall, store). path(store, hall).
+path(store, dock). path(dock, store).
+in(item1, depot).
+in(item2, office).
+in(item3, dock).
+in(item4, store).
+in(item5, dock).
+in(item6, depot).
+in(item7, hall).
+in(item8, lab).
+in(item9, office).
+in(item10, store).
+in(item11, dock).
+in(item12, depot).
+in(item13, hall).
+in(item14, lab).
+in(item15, office).
+in(item16, store).
+in(item17, dock).
+in(item18, depot).
+in(item19, hall).
+in(item20, lab).
+
+operator Move(?from, ?to) cost 2
+    needs at(robot, ?from), path(?from, ?to)
+    adds at(robot, ?to)
+    drops at(robot, ?from).
+
+operator PickUp(?i, ?p, ?h) cost 1
+    needs at(robot, ?p), in(?i, ?p), free(?h)
+    adds holding(?i, ?h)
+    drops in(?i, ?p), free(?h).
+
+operator PutDown(?i, ?p, ?h) cost 1
+    needs at(robot, ?p), holding(?i, ?h)
+    adds in(?i, ?p), free(?h)
+    drops holding(?i, ?h).

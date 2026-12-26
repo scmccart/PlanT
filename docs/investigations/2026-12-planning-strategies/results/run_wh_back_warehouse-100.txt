@@ -1,0 +1,28 @@
+
+running 1 test
+PRE warehouse-100 | in(item1, lab) | relaxed facts 717 rounds 6 us 9378 skipped_adds 0 indexed_us 1353 sort_us 129
+HEUR warehouse-100 | in(item1, lab) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=365 valid=true h_us=83
+PRE warehouse-100 | holding(item3) | relaxed facts 717 rounds 6 us 8847 skipped_adds 0 indexed_us 1298 sort_us 131
+HEUR warehouse-100 | holding(item3) | mode=2 heur=hfast tie=1 | cost=7 nodes=11 us=424 valid=true h_us=114
+PRE warehouse-100 | in(item1, lab), at(robot, depot) | relaxed facts 717 rounds 6 us 9482 skipped_adds 0 indexed_us 1324 sort_us 125
+HEUR warehouse-100 | in(item1, lab), at(robot, depot) | mode=2 heur=hfast tie=1 | cost=10 nodes=2280 us=565380 valid=true h_us=85946
+PRE warehouse-100 | in(item1, lab), in(item2, depot) | relaxed facts 717 rounds 6 us 6563 skipped_adds 0 indexed_us 824 sort_us 88
+HEUR warehouse-100 | in(item1, lab), in(item2, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1839778 valid=true h_us=342658
+PRE warehouse-100 | holding(item2), in(item1, office) | relaxed facts 717 rounds 6 us 6270 skipped_adds 0 indexed_us 823 sort_us 82
+HEUR warehouse-100 | holding(item2), in(item1, office) | mode=2 heur=hfast tie=1 | cost=7 nodes=23 us=670 valid=true h_us=184
+PRE warehouse-100 | in(item1, dock), in(item2, dock), in(item3, depot) | relaxed facts 717 rounds 6 us 6378 skipped_adds 0 indexed_us 832 sort_us 79
+HEUR warehouse-100 | in(item1, dock), in(item2, dock), in(item3, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1344380 valid=true h_us=285444
+PRE warehouse-100 | in(item1, lab), in(item1, office) | relaxed facts 717 rounds 6 us 8165 skipped_adds 0 indexed_us 852 sort_us 94
+HEUR warehouse-100 | in(item1, lab), in(item1, office) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1695787 valid=true h_us=228595
+PRE warehouse-100 | at(robot, lab), at(robot, office) | relaxed facts 717 rounds 6 us 7418 skipped_adds 0 indexed_us 1085 sort_us 142
+HEUR warehouse-100 | at(robot, lab), at(robot, office) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=665185 valid=true h_us=217155
+PRE warehouse-100 | holding(item1), holding(item2) | relaxed facts 717 rounds 6 us 8077 skipped_adds 0 indexed_us 1191 sort_us 135
+HEUR warehouse-100 | holding(item1), holding(item2) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1257559 valid=true h_us=214276
+PRE warehouse-100 | holding(item1), handEmpty | relaxed facts 717 rounds 6 us 5817 skipped_adds 0 indexed_us 792 sort_us 78
+HEUR warehouse-100 | holding(item1), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=3613603 valid=true h_us=514211
+PRE warehouse-100 | in(item1, lab), holding(item1) | relaxed facts 717 rounds 6 us 5865 skipped_adds 0 indexed_us 762 sort_us 79
+HEUR warehouse-100 | in(item1, lab), holding(item1) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1332324 valid=true h_us=165827
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 12.47s
+

@@ -1,0 +1,29 @@
+
+running 1 test
+world tactics-l: reachable states 4788
+   forward search: solved 27 proved-impossible 0 limit 0 states_expanded 4727 us 4760529
+== tactics-l: goals=27 solvable=27 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    17      0     0      17        0       413->413        1.0     0    10     0            0        0         0     1400
+complete                 27     10     0      27        0      413->1458       11.5     0     0     0            0        0         0      136
+widenB                   27     10     0      27        0       413->413        1.0     0     0     0            0        0         0      208
+pen3                     26      9     0      26        0       413->416        1.1     0     1     0            0        0         0      366
+world tactics-m: reachable states 936
+   forward search: solved 20 proved-impossible 0 limit 0 states_expanded 1675 us 561805
+== tactics-m: goals=20 solvable=20 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    15      0     0      15        0       347->347        1.0     0     5     0            0        0         0      641
+complete                 20      5     0      20        0      347->1501       14.5     0     0     0            0        0         0       61
+widenB                   20      5     0      20        0       347->347        1.0     0     0     0            0        0         0       86
+pen3                     20      5     0      20        0       347->350        1.1     0     0     0            0        0         0       37
+   forward search: solved 47 proved-impossible 0 limit 0 states_expanded 6402 us 5322334
+== ALL WORLDS: goals=47 solvable=47 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    32      0     0      32        0       760->760        1.0     0    15     0            0        0         0     2042
+complete                 47     15     0      47        0      760->2959       14.5     0     0     0            0        0         0      197
+widenB                   47     15     0      47        0       760->760        1.0     0     0     0            0        0         0      295
+pen3                     46     14     0      46        0       760->766        1.1     0     1     0            0        0         0      404
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 10.87s
+

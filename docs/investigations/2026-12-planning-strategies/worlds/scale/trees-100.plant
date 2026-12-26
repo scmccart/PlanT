@@ -1,0 +1,115 @@
+axeAvailable.
+mature(t1).
+mature(t2).
+mature(t3).
+mature(t4).
+mature(t5).
+mature(t6).
+mature(t7).
+mature(t8).
+mature(t9).
+mature(t10).
+mature(t11).
+mature(t12).
+mature(t13).
+mature(t14).
+mature(t15).
+mature(t16).
+mature(t17).
+mature(t18).
+mature(t19).
+mature(t20).
+mature(t21).
+mature(t22).
+mature(t23).
+mature(t24).
+mature(t25).
+mature(t26).
+mature(t27).
+mature(t28).
+mature(t29).
+mature(t30).
+mature(t31).
+mature(t32).
+mature(t33).
+mature(t34).
+mature(t35).
+mature(t36).
+mature(t37).
+mature(t38).
+mature(t39).
+mature(t40).
+mature(t41).
+mature(t42).
+mature(t43).
+mature(t44).
+mature(t45).
+mature(t46).
+mature(t47).
+mature(t48).
+mature(t49).
+mature(t50).
+mature(t51).
+mature(t52).
+mature(t53).
+mature(t54).
+mature(t55).
+mature(t56).
+mature(t57).
+mature(t58).
+mature(t59).
+mature(t60).
+mature(t61).
+mature(t62).
+mature(t63).
+mature(t64).
+mature(t65).
+mature(t66).
+mature(t67).
+mature(t68).
+mature(t69).
+mature(t70).
+mature(t71).
+mature(t72).
+mature(t73).
+mature(t74).
+mature(t75).
+mature(t76).
+mature(t77).
+mature(t78).
+mature(t79).
+mature(t80).
+mature(t81).
+mature(t82).
+mature(t83).
+mature(t84).
+mature(t85).
+mature(t86).
+mature(t87).
+mature(t88).
+mature(t89).
+mature(t90).
+mature(t91).
+mature(t92).
+mature(t93).
+mature(t94).
+mature(t95).
+mature(t96).
+mature(t97).
+mature(t98).
+mature(t99).
+mature(t100).
+
+operator GetAxe cost 2
+    needs axeAvailable
+    adds hasAxe.
+
+operator ChopLog(?tree) cost 4
+    needs mature(?tree), hasAxe
+    adds log(?tree), felled(?tree)
+    drops mature(?tree).
+
+operator MakeFirewood(?log) cost 1
+    needs log(?log)
+    adds hasFirewood
+    drops log(?log).

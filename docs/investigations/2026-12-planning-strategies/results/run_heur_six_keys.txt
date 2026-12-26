@@ -1,0 +1,847 @@
+
+running 1 test
+PRE keys | at(hall), at(study) | relaxed facts 20 rounds 7 us 134 skipped_adds 0
+HEUR keys | at(hall), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=378834 valid=true
+HEUR keys | at(hall), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=313674 valid=true
+HEUR keys | at(hall), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2108685 valid=true
+HEUR keys | at(hall), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1962128 valid=true
+PRE keys | at(hall), at(study), locked(vault) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(hall), at(study), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=275989 valid=true
+HEUR keys | at(hall), at(study), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=327061 valid=true
+HEUR keys | at(hall), at(study), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=727024 valid=true
+HEUR keys | at(hall), at(study), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=779550 valid=true
+PRE keys | at(hall), at(study), lying(gem, hall) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(hall), at(study), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235551 valid=true
+HEUR keys | at(hall), at(study), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=263777 valid=true
+HEUR keys | at(hall), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1652405 valid=true
+HEUR keys | at(hall), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1518665 valid=true
+PRE keys | at(hall), at(study), lying(key, hall) | relaxed facts 20 rounds 7 us 108 skipped_adds 0
+HEUR keys | at(hall), at(study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=230784 valid=true
+HEUR keys | at(hall), at(study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=245962 valid=true
+HEUR keys | at(hall), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=554862 valid=true
+HEUR keys | at(hall), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=619075 valid=true
+PRE keys | at(hall), at(study), lying(key, study) | relaxed facts 20 rounds 7 us 109 skipped_adds 0
+HEUR keys | at(hall), at(study), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=242801 valid=true
+HEUR keys | at(hall), at(study), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=256017 valid=true
+HEUR keys | at(hall), at(study), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=542744 valid=true
+HEUR keys | at(hall), at(study), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=529024 valid=true
+PRE keys | at(hall), at(study), unlocked(vault) | relaxed facts 20 rounds 7 us 107 skipped_adds 0
+HEUR keys | at(hall), at(study), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=245286 valid=true
+HEUR keys | at(hall), at(study), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=249088 valid=true
+HEUR keys | at(hall), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=536582 valid=true
+HEUR keys | at(hall), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=582118 valid=true
+PRE keys | at(hall), at(vault) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), at(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235281 valid=true
+HEUR keys | at(hall), at(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=240551 valid=true
+HEUR keys | at(hall), at(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=752248 valid=true
+HEUR keys | at(hall), at(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=753324 valid=true
+PRE keys | at(hall), at(vault), at(study) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), at(vault), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=327560 valid=true
+HEUR keys | at(hall), at(vault), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=329526 valid=true
+HEUR keys | at(hall), at(vault), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=699856 valid=true
+HEUR keys | at(hall), at(vault), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=746730 valid=true
+PRE keys | at(hall), at(vault), locked(vault) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), at(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=301704 valid=true
+HEUR keys | at(hall), at(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=406266 valid=true
+HEUR keys | at(hall), at(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=742873 valid=true
+HEUR keys | at(hall), at(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1000252 valid=true
+PRE keys | at(hall), at(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 106 skipped_adds 0
+HEUR keys | at(hall), at(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=242548 valid=true
+HEUR keys | at(hall), at(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=408220 valid=true
+HEUR keys | at(hall), at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=682125 valid=true
+HEUR keys | at(hall), at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=866791 valid=true
+PRE keys | at(hall), at(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(hall), at(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=250205 valid=true
+HEUR keys | at(hall), at(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=332727 valid=true
+HEUR keys | at(hall), at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=634552 valid=true
+HEUR keys | at(hall), at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=858672 valid=true
+PRE keys | at(hall), at(vault), lying(key, study) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), at(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=265625 valid=true
+HEUR keys | at(hall), at(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=268519 valid=true
+HEUR keys | at(hall), at(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=778236 valid=true
+HEUR keys | at(hall), at(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=879508 valid=true
+PRE keys | at(hall), at(vault), unlocked(vault) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(hall), at(vault), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=211800 valid=true
+HEUR keys | at(hall), at(vault), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=206285 valid=true
+HEUR keys | at(hall), at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=717122 valid=true
+HEUR keys | at(hall), at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=754117 valid=true
+PRE keys | at(hall), locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(hall), locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=161340 valid=true
+HEUR keys | at(hall), locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=160151 valid=true
+HEUR keys | at(hall), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1190841 valid=true
+HEUR keys | at(hall), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1117660 valid=true
+PRE keys | at(hall), locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(hall), locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=4 nodes=428 us=22880 valid=true
+HEUR keys | at(hall), locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=4 nodes=90 us=3048 valid=true
+HEUR keys | at(hall), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=103 us=7493 valid=true
+HEUR keys | at(hall), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=53 us=3540 valid=true
+PRE keys | at(hall), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(hall), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=148575 valid=true
+HEUR keys | at(hall), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=195440 valid=true
+HEUR keys | at(hall), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1623260 valid=true
+HEUR keys | at(hall), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1446020 valid=true
+PRE keys | at(hall), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=191702 valid=true
+HEUR keys | at(hall), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=219305 valid=true
+HEUR keys | at(hall), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=905716 valid=true
+HEUR keys | at(hall), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1090218 valid=true
+PRE keys | at(hall), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=170583 valid=true
+HEUR keys | at(hall), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=203049 valid=true
+HEUR keys | at(hall), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=975381 valid=true
+HEUR keys | at(hall), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=901544 valid=true
+PRE keys | at(hall), lying(key, hall) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=4 nodes=208 us=10023 valid=true
+HEUR keys | at(hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=4 nodes=52 us=1568 valid=true
+HEUR keys | at(hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=56 us=3290 valid=true
+HEUR keys | at(hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=35 us=1978 valid=true
+PRE keys | at(hall), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | at(hall), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=173323 valid=true
+HEUR keys | at(hall), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=223190 valid=true
+HEUR keys | at(hall), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=426688 valid=true
+HEUR keys | at(hall), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=444806 valid=true
+PRE keys | at(hall), unlocked(vault) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(hall), unlocked(vault) | mode=2 heur=count tie=0 | cost=4 nodes=650 us=43516 valid=true
+HEUR keys | at(hall), unlocked(vault) | mode=2 heur=count tie=1 | cost=4 nodes=112 us=5096 valid=true
+HEUR keys | at(hall), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=145 us=14858 valid=true
+HEUR keys | at(hall), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=79 us=7859 valid=true
+PRE keys | at(hall), unlocked(vault), locked(vault) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(hall), unlocked(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=318072 valid=true
+HEUR keys | at(hall), unlocked(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=399906 valid=true
+HEUR keys | at(hall), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=8851620 valid=true
+test heur has been running for over 60 seconds
+HEUR keys | at(hall), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=9199873 valid=true
+PRE keys | at(hall), unlocked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | at(hall), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=236115 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=269118 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=856938 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=986498 valid=true
+PRE keys | at(hall), unlocked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(hall), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=214666 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=251598 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=482 us=81176 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=205 us=30288 valid=true
+PRE keys | at(hall), unlocked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 108 skipped_adds 0
+HEUR keys | at(hall), unlocked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=194882 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=202154 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=587112 valid=true
+HEUR keys | at(hall), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=599289 valid=true
+PRE keys | at(study) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(study) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=44 valid=true
+HEUR keys | at(study) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=34 valid=true
+HEUR keys | at(study) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=48 valid=true
+HEUR keys | at(study) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=45 valid=true
+PRE keys | at(study), locked(vault) | relaxed facts 20 rounds 7 us 94 skipped_adds 0
+HEUR keys | at(study), locked(vault) | mode=2 heur=count tie=0 | cost=1 nodes=10 us=135 valid=true
+HEUR keys | at(study), locked(vault) | mode=2 heur=count tie=1 | cost=1 nodes=6 us=96 valid=true
+HEUR keys | at(study), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=10 us=171 valid=true
+HEUR keys | at(study), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=6 us=119 valid=true
+PRE keys | at(study), locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 95 skipped_adds 0
+HEUR keys | at(study), locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=186979 valid=true
+HEUR keys | at(study), locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=206989 valid=true
+HEUR keys | at(study), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2013164 valid=true
+HEUR keys | at(study), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2181327 valid=true
+PRE keys | at(study), locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(study), locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=5 nodes=1085 us=89415 valid=true
+HEUR keys | at(study), locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=5 nodes=252 us=14348 valid=true
+HEUR keys | at(study), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=328 us=40067 valid=true
+HEUR keys | at(study), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=175 us=20233 valid=true
+PRE keys | at(study), locked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(study), locked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=1 nodes=12 us=200 valid=true
+HEUR keys | at(study), locked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=1 nodes=7 us=134 valid=true
+HEUR keys | at(study), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=12 us=263 valid=true
+HEUR keys | at(study), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=7 us=172 valid=true
+PRE keys | at(study), lying(gem, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | at(study), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=229146 valid=true
+HEUR keys | at(study), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=232921 valid=true
+HEUR keys | at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1143968 valid=true
+HEUR keys | at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1087764 valid=true
+PRE keys | at(study), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(study), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=230713 valid=true
+HEUR keys | at(study), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=271237 valid=true
+HEUR keys | at(study), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1228417 valid=true
+HEUR keys | at(study), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1246218 valid=true
+PRE keys | at(study), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 105 skipped_adds 0
+HEUR keys | at(study), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=222052 valid=true
+HEUR keys | at(study), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=242352 valid=true
+HEUR keys | at(study), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1365076 valid=true
+HEUR keys | at(study), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1307323 valid=true
+PRE keys | at(study), lying(key, hall) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(study), lying(key, hall) | mode=2 heur=count tie=0 | cost=5 nodes=397 us=30026 valid=true
+HEUR keys | at(study), lying(key, hall) | mode=2 heur=count tie=1 | cost=5 nodes=107 us=5646 valid=true
+HEUR keys | at(study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=123 us=13995 valid=true
+HEUR keys | at(study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=82 us=8802 valid=true
+PRE keys | at(study), lying(key, study) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(study), lying(key, study) | mode=2 heur=count tie=0 | cost=1 nodes=6 us=97 valid=true
+HEUR keys | at(study), lying(key, study) | mode=2 heur=count tie=1 | cost=1 nodes=6 us=88 valid=true
+HEUR keys | at(study), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=6 us=116 valid=true
+HEUR keys | at(study), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=6 us=106 valid=true
+PRE keys | at(study), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | at(study), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=232583 valid=true
+HEUR keys | at(study), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=248656 valid=true
+HEUR keys | at(study), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=592743 valid=true
+HEUR keys | at(study), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=638329 valid=true
+PRE keys | at(study), unlocked(vault) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(study), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=215889 valid=true
+HEUR keys | at(study), unlocked(vault) | mode=2 heur=count tie=1 | cost=5 nodes=443 us=33847 valid=true
+HEUR keys | at(study), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=514 us=103810 valid=true
+HEUR keys | at(study), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=342 us=67254 valid=true
+PRE keys | at(study), unlocked(vault), locked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(study), unlocked(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=317416 valid=true
+HEUR keys | at(study), unlocked(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=400059 valid=true
+HEUR keys | at(study), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:TimeoutReached nodes=1442 us=10027723 valid=true
+HEUR keys | at(study), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:TimeoutReached nodes=1703 us=10026632 valid=true
+PRE keys | at(study), unlocked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | at(study), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=250505 valid=true
+HEUR keys | at(study), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=336826 valid=true
+HEUR keys | at(study), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1253692 valid=true
+HEUR keys | at(study), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1122475 valid=true
+PRE keys | at(study), unlocked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | at(study), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=234383 valid=true
+HEUR keys | at(study), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=303830 valid=true
+HEUR keys | at(study), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=559128 valid=true
+HEUR keys | at(study), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=1255 us=338124 valid=true
+PRE keys | at(study), unlocked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 105 skipped_adds 0
+HEUR keys | at(study), unlocked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235328 valid=true
+HEUR keys | at(study), unlocked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=240248 valid=true
+HEUR keys | at(study), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=629622 valid=true
+HEUR keys | at(study), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=616742 valid=true
+PRE keys | at(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault) | mode=2 heur=count tie=0 | cost=5 nodes=835 us=62260 valid=true
+HEUR keys | at(vault) | mode=2 heur=count tie=1 | cost=5 nodes=142 us=7128 valid=true
+HEUR keys | at(vault) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=150 us=19503 valid=true
+HEUR keys | at(vault) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=81 us=9295 valid=true
+PRE keys | at(vault), at(study) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | at(vault), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=274081 valid=true
+HEUR keys | at(vault), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=271068 valid=true
+HEUR keys | at(vault), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=668324 valid=true
+HEUR keys | at(vault), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=764670 valid=true
+PRE keys | at(vault), at(study), locked(vault) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | at(vault), at(study), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=345953 valid=true
+HEUR keys | at(vault), at(study), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=385541 valid=true
+HEUR keys | at(vault), at(study), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=923006 valid=true
+HEUR keys | at(vault), at(study), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=971129 valid=true
+PRE keys | at(vault), at(study), lying(gem, hall) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | at(vault), at(study), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=351263 valid=true
+HEUR keys | at(vault), at(study), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=361888 valid=true
+HEUR keys | at(vault), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=886953 valid=true
+HEUR keys | at(vault), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=923594 valid=true
+PRE keys | at(vault), at(study), lying(key, hall) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | at(vault), at(study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=300099 valid=true
+HEUR keys | at(vault), at(study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=335121 valid=true
+HEUR keys | at(vault), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=678849 valid=true
+HEUR keys | at(vault), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=746866 valid=true
+PRE keys | at(vault), at(study), lying(key, study) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault), at(study), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=312394 valid=true
+HEUR keys | at(vault), at(study), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=318763 valid=true
+HEUR keys | at(vault), at(study), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=664652 valid=true
+HEUR keys | at(vault), at(study), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=685933 valid=true
+PRE keys | at(vault), at(study), unlocked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault), at(study), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246172 valid=true
+HEUR keys | at(vault), at(study), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=249553 valid=true
+HEUR keys | at(vault), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=607979 valid=true
+HEUR keys | at(vault), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=757550 valid=true
+PRE keys | at(vault), locked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=270959 valid=true
+HEUR keys | at(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=277671 valid=true
+HEUR keys | at(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=784079 valid=true
+HEUR keys | at(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=907307 valid=true
+PRE keys | at(vault), locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | at(vault), locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=183211 valid=true
+HEUR keys | at(vault), locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=271758 valid=true
+HEUR keys | at(vault), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=809598 valid=true
+HEUR keys | at(vault), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=804494 valid=true
+PRE keys | at(vault), locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 107 skipped_adds 0
+HEUR keys | at(vault), locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=208485 valid=true
+HEUR keys | at(vault), locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=313326 valid=true
+HEUR keys | at(vault), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=619498 valid=true
+HEUR keys | at(vault), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=880657 valid=true
+PRE keys | at(vault), locked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | at(vault), locked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=259293 valid=true
+HEUR keys | at(vault), locked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=321358 valid=true
+HEUR keys | at(vault), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=725287 valid=true
+HEUR keys | at(vault), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=952597 valid=true
+PRE keys | at(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=236034 valid=true
+HEUR keys | at(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=279580 valid=true
+HEUR keys | at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=854652 valid=true
+HEUR keys | at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=886197 valid=true
+PRE keys | at(vault), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 105 skipped_adds 0
+HEUR keys | at(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240777 valid=true
+HEUR keys | at(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=397965 valid=true
+HEUR keys | at(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=691793 valid=true
+HEUR keys | at(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=847578 valid=true
+PRE keys | at(vault), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=268972 valid=true
+HEUR keys | at(vault), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=324433 valid=true
+HEUR keys | at(vault), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=836152 valid=true
+HEUR keys | at(vault), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=905129 valid=true
+PRE keys | at(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | at(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=210523 valid=true
+HEUR keys | at(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=257939 valid=true
+HEUR keys | at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=595 us=120506 valid=true
+HEUR keys | at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=274 us=51639 valid=true
+PRE keys | at(vault), lying(key, study) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | at(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=186135 valid=true
+HEUR keys | at(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=200195 valid=true
+HEUR keys | at(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=600697 valid=true
+HEUR keys | at(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=587175 valid=true
+PRE keys | at(vault), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 106 skipped_adds 0
+HEUR keys | at(vault), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=248294 valid=true
+HEUR keys | at(vault), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=311928 valid=true
+HEUR keys | at(vault), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=541268 valid=true
+HEUR keys | at(vault), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=742834 valid=true
+PRE keys | at(vault), unlocked(vault) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | at(vault), unlocked(vault) | mode=2 heur=count tie=0 | cost=5 nodes=1265 us=85790 valid=true
+HEUR keys | at(vault), unlocked(vault) | mode=2 heur=count tie=1 | cost=5 nodes=270 us=14931 valid=true
+HEUR keys | at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=156 us=18739 valid=true
+HEUR keys | at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=81 us=9033 valid=true
+PRE keys | at(vault), unlocked(vault), locked(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | at(vault), unlocked(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=305311 valid=true
+HEUR keys | at(vault), unlocked(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=358000 valid=true
+HEUR keys | at(vault), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:TimeoutReached nodes=963 us=10014104 valid=true
+HEUR keys | at(vault), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:TimeoutReached nodes=1129 us=10045768 valid=true
+PRE keys | at(vault), unlocked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 105 skipped_adds 0
+HEUR keys | at(vault), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=237884 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=286841 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=753976 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=828479 valid=true
+PRE keys | at(vault), unlocked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | at(vault), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=217609 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=260622 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=662 us=128074 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=280 us=52540 valid=true
+PRE keys | at(vault), unlocked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | at(vault), unlocked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=175506 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=181562 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=629798 valid=true
+HEUR keys | at(vault), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=614442 valid=true
+PRE keys | has(gem) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(gem) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=162704 valid=true
+HEUR keys | has(gem) | mode=2 heur=count tie=1 | cost=6 nodes=957 us=65810 valid=true
+HEUR keys | has(gem) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=207 us=44824 valid=true
+HEUR keys | has(gem) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=104 us=17728 valid=true
+PRE keys | has(gem), at(hall) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | has(gem), at(hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=177690 valid=true
+HEUR keys | has(gem), at(hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=187534 valid=true
+HEUR keys | has(gem), at(hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1862980 valid=true
+HEUR keys | has(gem), at(hall) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=1842 us=1432049 valid=true
+PRE keys | has(gem), at(hall), at(study) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(gem), at(hall), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=252184 valid=true
+HEUR keys | has(gem), at(hall), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=256605 valid=true
+HEUR keys | has(gem), at(hall), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1318066 valid=true
+HEUR keys | has(gem), at(hall), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1076915 valid=true
+PRE keys | has(gem), at(hall), at(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(gem), at(hall), at(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=254683 valid=true
+HEUR keys | has(gem), at(hall), at(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=271273 valid=true
+HEUR keys | has(gem), at(hall), at(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=755847 valid=true
+HEUR keys | has(gem), at(hall), at(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=854547 valid=true
+PRE keys | has(gem), at(hall), locked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(hall), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=192331 valid=true
+HEUR keys | has(gem), at(hall), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=200944 valid=true
+HEUR keys | has(gem), at(hall), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=3782886 valid=true
+HEUR keys | has(gem), at(hall), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=3196946 valid=true
+PRE keys | has(gem), at(hall), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(hall), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=263690 valid=true
+HEUR keys | has(gem), at(hall), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=305368 valid=true
+HEUR keys | has(gem), at(hall), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2417829 valid=true
+HEUR keys | has(gem), at(hall), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=4277277 valid=true
+PRE keys | has(gem), at(hall), lying(key, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=210717 valid=true
+HEUR keys | has(gem), at(hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=244254 valid=true
+HEUR keys | has(gem), at(hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=971476 valid=true
+HEUR keys | has(gem), at(hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1039019 valid=true
+PRE keys | has(gem), at(hall), lying(key, study) | relaxed facts 20 rounds 7 us 108 skipped_adds 0
+HEUR keys | has(gem), at(hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=180016 valid=true
+HEUR keys | has(gem), at(hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=180130 valid=true
+HEUR keys | has(gem), at(hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2315868 valid=true
+HEUR keys | has(gem), at(hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1882653 valid=true
+PRE keys | has(gem), at(hall), unlocked(vault) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(gem), at(hall), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=216348 valid=true
+HEUR keys | has(gem), at(hall), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=213721 valid=true
+HEUR keys | has(gem), at(hall), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1011739 valid=true
+HEUR keys | has(gem), at(hall), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=893461 valid=true
+PRE keys | has(gem), at(study) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | has(gem), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=211877 valid=true
+HEUR keys | has(gem), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=217369 valid=true
+HEUR keys | has(gem), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=837795 valid=true
+HEUR keys | has(gem), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=803849 valid=true
+PRE keys | has(gem), at(study), locked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(study), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=217377 valid=true
+HEUR keys | has(gem), at(study), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=231585 valid=true
+HEUR keys | has(gem), at(study), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1943502 valid=true
+HEUR keys | has(gem), at(study), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1396147 valid=true
+PRE keys | has(gem), at(study), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(study), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=271601 valid=true
+HEUR keys | has(gem), at(study), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=269155 valid=true
+HEUR keys | has(gem), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1870485 valid=true
+HEUR keys | has(gem), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=7443904 valid=true
+PRE keys | has(gem), at(study), lying(key, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=226358 valid=true
+HEUR keys | has(gem), at(study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=253735 valid=true
+HEUR keys | has(gem), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1125059 valid=true
+HEUR keys | has(gem), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1027795 valid=true
+PRE keys | has(gem), at(study), lying(key, study) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | has(gem), at(study), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=195520 valid=true
+HEUR keys | has(gem), at(study), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=205817 valid=true
+HEUR keys | has(gem), at(study), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1095250 valid=true
+HEUR keys | has(gem), at(study), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1011259 valid=true
+PRE keys | has(gem), at(study), unlocked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(study), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=231480 valid=true
+HEUR keys | has(gem), at(study), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=228629 valid=true
+HEUR keys | has(gem), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1044679 valid=true
+HEUR keys | has(gem), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=926918 valid=true
+PRE keys | has(gem), at(vault) | relaxed facts 20 rounds 7 us 107 skipped_adds 0
+HEUR keys | has(gem), at(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=199292 valid=true
+HEUR keys | has(gem), at(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=202754 valid=true
+HEUR keys | has(gem), at(vault) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=281 us=46303 valid=true
+HEUR keys | has(gem), at(vault) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=104 us=13373 valid=true
+PRE keys | has(gem), at(vault), at(study) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(gem), at(vault), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=297049 valid=true
+HEUR keys | has(gem), at(vault), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=328304 valid=true
+HEUR keys | has(gem), at(vault), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=713115 valid=true
+HEUR keys | has(gem), at(vault), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=685598 valid=true
+PRE keys | has(gem), at(vault), locked(vault) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(gem), at(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=244976 valid=true
+HEUR keys | has(gem), at(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=273964 valid=true
+HEUR keys | has(gem), at(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=767378 valid=true
+HEUR keys | has(gem), at(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=838258 valid=true
+PRE keys | has(gem), at(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), at(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=291351 valid=true
+HEUR keys | has(gem), at(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=361548 valid=true
+HEUR keys | has(gem), at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=907157 valid=true
+HEUR keys | has(gem), at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1652955 valid=true
+PRE keys | has(gem), at(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 105 skipped_adds 0
+HEUR keys | has(gem), at(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251065 valid=true
+HEUR keys | has(gem), at(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=292505 valid=true
+HEUR keys | has(gem), at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=1000 us=243499 valid=true
+HEUR keys | has(gem), at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=358 us=74945 valid=true
+PRE keys | has(gem), at(vault), lying(key, study) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(gem), at(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=209289 valid=true
+HEUR keys | has(gem), at(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=221940 valid=true
+HEUR keys | has(gem), at(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=649092 valid=true
+HEUR keys | has(gem), at(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=666603 valid=true
+PRE keys | has(gem), at(vault), unlocked(vault) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | has(gem), at(vault), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=185880 valid=true
+HEUR keys | has(gem), at(vault), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=191963 valid=true
+HEUR keys | has(gem), at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=292 us=45722 valid=true
+HEUR keys | has(gem), at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=104 us=12936 valid=true
+PRE keys | has(gem), has(key) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(gem), has(key) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=150309 valid=true
+HEUR keys | has(gem), has(key) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=165240 valid=true
+HEUR keys | has(gem), has(key) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=159 us=41884 valid=true
+HEUR keys | has(gem), has(key) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=85 us=19953 valid=true
+PRE keys | has(gem), has(key), at(hall) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(gem), has(key), at(hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=191341 valid=true
+HEUR keys | has(gem), has(key), at(hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=194105 valid=true
+HEUR keys | has(gem), has(key), at(hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1362134 valid=true
+HEUR keys | has(gem), has(key), at(hall) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=1556 us=861885 valid=true
+PRE keys | has(gem), has(key), at(study) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(gem), has(key), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=192764 valid=true
+HEUR keys | has(gem), has(key), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=201271 valid=true
+HEUR keys | has(gem), has(key), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1042115 valid=true
+HEUR keys | has(gem), has(key), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=906711 valid=true
+PRE keys | has(gem), has(key), at(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), has(key), at(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=199834 valid=true
+HEUR keys | has(gem), has(key), at(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=224098 valid=true
+HEUR keys | has(gem), has(key), at(vault) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=194 us=35511 valid=true
+HEUR keys | has(gem), has(key), at(vault) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=85 us=13798 valid=true
+PRE keys | has(gem), has(key), locked(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(gem), has(key), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=171096 valid=true
+HEUR keys | has(gem), has(key), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=202932 valid=true
+HEUR keys | has(gem), has(key), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1626339 valid=true
+HEUR keys | has(gem), has(key), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1323866 valid=true
+PRE keys | has(gem), has(key), lying(gem, hall) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | has(gem), has(key), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=227735 valid=true
+HEUR keys | has(gem), has(key), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=231985 valid=true
+HEUR keys | has(gem), has(key), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1378554 valid=true
+HEUR keys | has(gem), has(key), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=4446427 valid=true
+PRE keys | has(gem), has(key), lying(key, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), has(key), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=228373 valid=true
+HEUR keys | has(gem), has(key), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=233589 valid=true
+HEUR keys | has(gem), has(key), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1210275 valid=true
+HEUR keys | has(gem), has(key), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1102465 valid=true
+PRE keys | has(gem), has(key), lying(key, study) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), has(key), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=180052 valid=true
+HEUR keys | has(gem), has(key), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=202526 valid=true
+HEUR keys | has(gem), has(key), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=996708 valid=true
+HEUR keys | has(gem), has(key), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=965394 valid=true
+PRE keys | has(gem), has(key), unlocked(vault) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(gem), has(key), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=194234 valid=true
+HEUR keys | has(gem), has(key), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=193116 valid=true
+HEUR keys | has(gem), has(key), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=187 us=47372 valid=true
+HEUR keys | has(gem), has(key), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=85 us=15268 valid=true
+PRE keys | has(gem), locked(vault) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(gem), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=175214 valid=true
+HEUR keys | has(gem), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=190892 valid=true
+HEUR keys | has(gem), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2563523 valid=true
+HEUR keys | has(gem), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1748379 valid=true
+PRE keys | has(gem), locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(gem), locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=226783 valid=true
+HEUR keys | has(gem), locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=235208 valid=true
+HEUR keys | has(gem), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1689804 valid=true
+HEUR keys | has(gem), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=4869236 valid=true
+PRE keys | has(gem), locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 96 skipped_adds 0
+HEUR keys | has(gem), locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=176051 valid=true
+HEUR keys | has(gem), locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=209843 valid=true
+HEUR keys | has(gem), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1965398 valid=true
+HEUR keys | has(gem), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1822306 valid=true
+PRE keys | has(gem), locked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), locked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=171746 valid=true
+HEUR keys | has(gem), locked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=172397 valid=true
+HEUR keys | has(gem), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1602601 valid=true
+HEUR keys | has(gem), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1593916 valid=true
+PRE keys | has(gem), lying(gem, hall) | relaxed facts 20 rounds 7 us 109 skipped_adds 0
+HEUR keys | has(gem), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=238825 valid=true
+HEUR keys | has(gem), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=313171 valid=true
+HEUR keys | has(gem), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1736754 valid=true
+HEUR keys | has(gem), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2255272 valid=true
+PRE keys | has(gem), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 107 skipped_adds 0
+HEUR keys | has(gem), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240937 valid=true
+HEUR keys | has(gem), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=322010 valid=true
+HEUR keys | has(gem), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1249655 valid=true
+HEUR keys | has(gem), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2579447 valid=true
+PRE keys | has(gem), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 96 skipped_adds 0
+HEUR keys | has(gem), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=241477 valid=true
+HEUR keys | has(gem), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=287179 valid=true
+HEUR keys | has(gem), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1392652 valid=true
+HEUR keys | has(gem), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=3337519 valid=true
+PRE keys | has(gem), lying(key, hall) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | has(gem), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=172786 valid=true
+HEUR keys | has(gem), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=207210 valid=true
+HEUR keys | has(gem), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=785 us=261876 valid=true
+HEUR keys | has(gem), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=344 us=107826 valid=true
+PRE keys | has(gem), lying(key, study) | relaxed facts 20 rounds 7 us 103 skipped_adds 0
+HEUR keys | has(gem), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=154665 valid=true
+HEUR keys | has(gem), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=159230 valid=true
+HEUR keys | has(gem), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=890025 valid=true
+HEUR keys | has(gem), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=845699 valid=true
+PRE keys | has(gem), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=197096 valid=true
+HEUR keys | has(gem), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=244115 valid=true
+HEUR keys | has(gem), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1130208 valid=true
+HEUR keys | has(gem), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=986516 valid=true
+PRE keys | has(gem), unlocked(vault) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(gem), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=179242 valid=true
+HEUR keys | has(gem), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=178892 valid=true
+HEUR keys | has(gem), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=248 us=51124 valid=true
+HEUR keys | has(gem), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=104 us=12631 valid=true
+PRE keys | has(gem), unlocked(vault), locked(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(gem), unlocked(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=179226 valid=true
+HEUR keys | has(gem), unlocked(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=181719 valid=true
+HEUR keys | has(gem), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=7807194 valid=true
+HEUR keys | has(gem), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=5583579 valid=true
+PRE keys | has(gem), unlocked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(gem), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=258628 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=298714 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1322692 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2164314 valid=true
+PRE keys | has(gem), unlocked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(gem), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=212413 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=279716 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=986 us=292701 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=353 us=79106 valid=true
+PRE keys | has(gem), unlocked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 96 skipped_adds 0
+HEUR keys | has(gem), unlocked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=193397 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=189973 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=773560 valid=true
+HEUR keys | has(gem), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=761221 valid=true
+PRE keys | has(key) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key) | mode=2 heur=count tie=0 | cost=2 nodes=8 us=120 valid=true
+HEUR keys | has(key) | mode=2 heur=count tie=1 | cost=2 nodes=7 us=90 valid=true
+HEUR keys | has(key) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=7 us=156 valid=true
+HEUR keys | has(key) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=150 valid=true
+PRE keys | has(key), at(hall) | relaxed facts 20 rounds 7 us 89 skipped_adds 0
+HEUR keys | has(key), at(hall) | mode=2 heur=count tie=0 | cost=3 nodes=47 us=1482 valid=true
+HEUR keys | has(key), at(hall) | mode=2 heur=count tie=1 | cost=3 nodes=20 us=465 valid=true
+HEUR keys | has(key), at(hall) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=16 us=661 valid=true
+HEUR keys | has(key), at(hall) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=16 us=632 valid=true
+PRE keys | has(key), at(hall), at(study) | relaxed facts 20 rounds 7 us 90 skipped_adds 0
+HEUR keys | has(key), at(hall), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=222012 valid=true
+HEUR keys | has(key), at(hall), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=221940 valid=true
+HEUR keys | has(key), at(hall), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=598890 valid=true
+HEUR keys | has(key), at(hall), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=676778 valid=true
+PRE keys | has(key), at(hall), at(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), at(hall), at(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=247812 valid=true
+HEUR keys | has(key), at(hall), at(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=251521 valid=true
+HEUR keys | has(key), at(hall), at(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=741815 valid=true
+HEUR keys | has(key), at(hall), at(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=750251 valid=true
+PRE keys | has(key), at(hall), locked(vault) | relaxed facts 20 rounds 7 us 106 skipped_adds 0
+HEUR keys | has(key), at(hall), locked(vault) | mode=2 heur=count tie=0 | cost=3 nodes=72 us=2572 valid=true
+HEUR keys | has(key), at(hall), locked(vault) | mode=2 heur=count tie=1 | cost=3 nodes=26 us=727 valid=true
+HEUR keys | has(key), at(hall), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=21 us=1202 valid=true
+HEUR keys | has(key), at(hall), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=21 us=1185 valid=true
+PRE keys | has(key), at(hall), lying(gem, hall) | relaxed facts 20 rounds 7 us 93 skipped_adds 0
+HEUR keys | has(key), at(hall), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=202993 valid=true
+HEUR keys | has(key), at(hall), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=236009 valid=true
+HEUR keys | has(key), at(hall), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1092831 valid=true
+HEUR keys | has(key), at(hall), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1283003 valid=true
+PRE keys | has(key), at(hall), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(key), at(hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246852 valid=true
+HEUR keys | has(key), at(hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=285299 valid=true
+HEUR keys | has(key), at(hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=698702 valid=true
+HEUR keys | has(key), at(hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=827414 valid=true
+PRE keys | has(key), at(hall), lying(key, study) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | has(key), at(hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=194578 valid=true
+HEUR keys | has(key), at(hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=206399 valid=true
+HEUR keys | has(key), at(hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=748004 valid=true
+HEUR keys | has(key), at(hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=758994 valid=true
+PRE keys | has(key), at(hall), unlocked(vault) | relaxed facts 20 rounds 7 us 104 skipped_adds 0
+HEUR keys | has(key), at(hall), unlocked(vault) | mode=2 heur=count tie=0 | cost=4 nodes=759 us=61625 valid=true
+HEUR keys | has(key), at(hall), unlocked(vault) | mode=2 heur=count tie=1 | cost=4 nodes=716 us=57077 valid=true
+HEUR keys | has(key), at(hall), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=121 us=14048 valid=true
+HEUR keys | has(key), at(hall), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=81 us=9131 valid=true
+PRE keys | has(key), at(study) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(key), at(study) | mode=2 heur=count tie=0 | cost=2 nodes=12 us=239 valid=true
+HEUR keys | has(key), at(study) | mode=2 heur=count tie=1 | cost=2 nodes=12 us=232 valid=true
+HEUR keys | has(key), at(study) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=7 us=142 valid=true
+HEUR keys | has(key), at(study) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=141 valid=true
+PRE keys | has(key), at(study), locked(vault) | relaxed facts 20 rounds 7 us 92 skipped_adds 0
+HEUR keys | has(key), at(study), locked(vault) | mode=2 heur=count tie=0 | cost=2 nodes=15 us=360 valid=true
+HEUR keys | has(key), at(study), locked(vault) | mode=2 heur=count tie=1 | cost=2 nodes=15 us=352 valid=true
+HEUR keys | has(key), at(study), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=229 valid=true
+HEUR keys | has(key), at(study), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=212 valid=true
+PRE keys | has(key), at(study), lying(gem, hall) | relaxed facts 20 rounds 7 us 91 skipped_adds 0
+HEUR keys | has(key), at(study), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=204528 valid=true
+HEUR keys | has(key), at(study), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=230282 valid=true
+HEUR keys | has(key), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1331531 valid=true
+HEUR keys | has(key), at(study), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1275621 valid=true
+PRE keys | has(key), at(study), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(key), at(study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=250108 valid=true
+HEUR keys | has(key), at(study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=257633 valid=true
+HEUR keys | has(key), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=617961 valid=true
+HEUR keys | has(key), at(study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=659866 valid=true
+PRE keys | has(key), at(study), lying(key, study) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), at(study), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=227313 valid=true
+HEUR keys | has(key), at(study), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=250048 valid=true
+HEUR keys | has(key), at(study), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=559898 valid=true
+HEUR keys | has(key), at(study), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=588465 valid=true
+PRE keys | has(key), at(study), unlocked(vault) | relaxed facts 20 rounds 7 us 96 skipped_adds 0
+HEUR keys | has(key), at(study), unlocked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=208319 valid=true
+HEUR keys | has(key), at(study), unlocked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=213215 valid=true
+HEUR keys | has(key), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=869 us=166216 valid=true
+HEUR keys | has(key), at(study), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=561 us=107634 valid=true
+PRE keys | has(key), at(vault) | relaxed facts 20 rounds 7 us 94 skipped_adds 0
+HEUR keys | has(key), at(vault) | mode=2 heur=count tie=0 | cost=5 nodes=1287 us=106382 valid=true
+HEUR keys | has(key), at(vault) | mode=2 heur=count tie=1 | cost=5 nodes=1232 us=102418 valid=true
+HEUR keys | has(key), at(vault) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=138 us=19475 valid=true
+HEUR keys | has(key), at(vault) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=83 us=11192 valid=true
+PRE keys | has(key), at(vault), at(study) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(key), at(vault), at(study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=249016 valid=true
+HEUR keys | has(key), at(vault), at(study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=286188 valid=true
+HEUR keys | has(key), at(vault), at(study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=570263 valid=true
+HEUR keys | has(key), at(vault), at(study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=565163 valid=true
+PRE keys | has(key), at(vault), locked(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), at(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235832 valid=true
+HEUR keys | has(key), at(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=299185 valid=true
+HEUR keys | has(key), at(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=676508 valid=true
+HEUR keys | has(key), at(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=843598 valid=true
+PRE keys | has(key), at(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | has(key), at(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=228780 valid=true
+HEUR keys | has(key), at(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=273285 valid=true
+HEUR keys | has(key), at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=812428 valid=true
+HEUR keys | has(key), at(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=882217 valid=true
+PRE keys | has(key), at(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), at(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=278050 valid=true
+HEUR keys | has(key), at(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=301364 valid=true
+HEUR keys | has(key), at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=744054 valid=true
+HEUR keys | has(key), at(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=768716 valid=true
+PRE keys | has(key), at(vault), lying(key, study) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), at(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=215882 valid=true
+HEUR keys | has(key), at(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=243194 valid=true
+HEUR keys | has(key), at(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=638910 valid=true
+HEUR keys | has(key), at(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=646612 valid=true
+PRE keys | has(key), at(vault), unlocked(vault) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), at(vault), unlocked(vault) | mode=2 heur=count tie=0 | cost=5 nodes=1684 us=141954 valid=true
+HEUR keys | has(key), at(vault), unlocked(vault) | mode=2 heur=count tie=1 | cost=5 nodes=1219 us=105915 valid=true
+HEUR keys | has(key), at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=142 us=19947 valid=true
+HEUR keys | has(key), at(vault), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=83 us=11193 valid=true
+PRE keys | has(key), locked(vault) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(key), locked(vault) | mode=2 heur=count tie=0 | cost=2 nodes=14 us=204 valid=true
+HEUR keys | has(key), locked(vault) | mode=2 heur=count tie=1 | cost=2 nodes=8 us=125 valid=true
+HEUR keys | has(key), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=13 us=388 valid=true
+HEUR keys | has(key), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=260 valid=true
+PRE keys | has(key), locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 92 skipped_adds 0
+HEUR keys | has(key), locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=165012 valid=true
+HEUR keys | has(key), locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=198663 valid=true
+HEUR keys | has(key), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1303401 valid=true
+HEUR keys | has(key), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1381320 valid=true
+PRE keys | has(key), locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(key), locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=206590 valid=true
+HEUR keys | has(key), locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=234945 valid=true
+HEUR keys | has(key), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=566408 valid=true
+HEUR keys | has(key), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=739576 valid=true
+PRE keys | has(key), locked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 102 skipped_adds 0
+HEUR keys | has(key), locked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=194319 valid=true
+HEUR keys | has(key), locked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=210400 valid=true
+HEUR keys | has(key), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=678470 valid=true
+HEUR keys | has(key), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=671897 valid=true
+PRE keys | has(key), lying(gem, hall) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(key), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=167033 valid=true
+HEUR keys | has(key), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=197470 valid=true
+HEUR keys | has(key), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1311736 valid=true
+HEUR keys | has(key), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=1059 us=620372 valid=true
+PRE keys | has(key), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 95 skipped_adds 0
+HEUR keys | has(key), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=231311 valid=true
+HEUR keys | has(key), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=310129 valid=true
+HEUR keys | has(key), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1044596 valid=true
+HEUR keys | has(key), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1323324 valid=true
+PRE keys | has(key), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(key), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=196071 valid=true
+HEUR keys | has(key), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=237280 valid=true
+HEUR keys | has(key), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1282572 valid=true
+HEUR keys | has(key), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1313513 valid=true
+PRE keys | has(key), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(key), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=229978 valid=true
+HEUR keys | has(key), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=290680 valid=true
+HEUR keys | has(key), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=821261 valid=true
+HEUR keys | has(key), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=787245 valid=true
+PRE keys | has(key), lying(key, study) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(key), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=171150 valid=true
+HEUR keys | has(key), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=188139 valid=true
+HEUR keys | has(key), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=582311 valid=true
+HEUR keys | has(key), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=759942 valid=true
+PRE keys | has(key), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | has(key), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=273711 valid=true
+HEUR keys | has(key), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=362233 valid=true
+HEUR keys | has(key), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=882966 valid=true
+HEUR keys | has(key), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=870711 valid=true
+PRE keys | has(key), unlocked(vault) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(key), unlocked(vault) | mode=2 heur=count tie=0 | cost=4 nodes=374 us=19251 valid=true
+HEUR keys | has(key), unlocked(vault) | mode=2 heur=count tie=1 | cost=4 nodes=336 us=17356 valid=true
+HEUR keys | has(key), unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=57 us=5129 valid=true
+HEUR keys | has(key), unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=36 us=3142 valid=true
+PRE keys | has(key), unlocked(vault), locked(vault) | relaxed facts 20 rounds 7 us 93 skipped_adds 0
+HEUR keys | has(key), unlocked(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=171221 valid=true
+HEUR keys | has(key), unlocked(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=174497 valid=true
+HEUR keys | has(key), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1726323 valid=true
+HEUR keys | has(key), unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=563064 valid=true
+PRE keys | has(key), unlocked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | has(key), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=197026 valid=true
+HEUR keys | has(key), unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=247122 valid=true
+HEUR keys | has(key), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=998922 valid=true
+HEUR keys | has(key), unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=1304 us=644458 valid=true
+PRE keys | has(key), unlocked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | has(key), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=225702 valid=true
+HEUR keys | has(key), unlocked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=285294 valid=true
+HEUR keys | has(key), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=566092 valid=true
+HEUR keys | has(key), unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=648784 valid=true
+PRE keys | has(key), unlocked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | has(key), unlocked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=205186 valid=true
+HEUR keys | has(key), unlocked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=208365 valid=true
+HEUR keys | has(key), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=563357 valid=true
+HEUR keys | has(key), unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=623772 valid=true
+PRE keys | locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=155532 valid=true
+HEUR keys | locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=190582 valid=true
+HEUR keys | locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2739667 valid=true
+HEUR keys | locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2645337 valid=true
+PRE keys | locked(vault), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 99 skipped_adds 0
+HEUR keys | locked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=151623 valid=true
+HEUR keys | locked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=187201 valid=true
+HEUR keys | locked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1288016 valid=true
+HEUR keys | locked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1416145 valid=true
+PRE keys | locked(vault), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 95 skipped_adds 0
+HEUR keys | locked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=163415 valid=true
+HEUR keys | locked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=212304 valid=true
+HEUR keys | locked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=2085160 valid=true
+HEUR keys | locked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2305259 valid=true
+PRE keys | locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=4 nodes=114 us=3974 valid=true
+HEUR keys | locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=4 nodes=33 us=811 valid=true
+HEUR keys | locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=36 us=1776 valid=true
+HEUR keys | locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=26 us=1219 valid=true
+PRE keys | locked(vault), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 96 skipped_adds 0
+HEUR keys | locked(vault), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=180248 valid=true
+HEUR keys | locked(vault), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=266919 valid=true
+HEUR keys | locked(vault), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=481756 valid=true
+HEUR keys | locked(vault), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=754149 valid=true
+PRE keys | lying(gem, hall) | relaxed facts 20 rounds 7 us 171 skipped_adds 0
+HEUR keys | lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=287086 valid=true
+HEUR keys | lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=335044 valid=true
+HEUR keys | lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=1829 us=2866634 valid=true
+HEUR keys | lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=1086 us=1773550 valid=true
+PRE keys | lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 171 skipped_adds 0
+HEUR keys | lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=380060 valid=true
+HEUR keys | lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=371211 valid=true
+HEUR keys | lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1774720 valid=true
+HEUR keys | lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1763260 valid=true
+PRE keys | lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 176 skipped_adds 0
+HEUR keys | lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=320179 valid=true
+HEUR keys | lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=225738 valid=true
+HEUR keys | lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1409993 valid=true
+HEUR keys | lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1333386 valid=true
+PRE keys | lying(gem, hall), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 112 skipped_adds 0
+HEUR keys | lying(gem, hall), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=241824 valid=true
+HEUR keys | lying(gem, hall), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=278895 valid=true
+HEUR keys | lying(gem, hall), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1119474 valid=true
+HEUR keys | lying(gem, hall), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1192995 valid=true
+PRE keys | lying(key, hall) | relaxed facts 20 rounds 7 us 110 skipped_adds 0
+HEUR keys | lying(key, hall) | mode=2 heur=count tie=0 | cost=4 nodes=45 us=1555 valid=true
+HEUR keys | lying(key, hall) | mode=2 heur=count tie=1 | cost=4 nodes=20 us=496 valid=true
+HEUR keys | lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=16 us=648 valid=true
+HEUR keys | lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=16 us=627 valid=true
+PRE keys | lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=209142 valid=true
+HEUR keys | lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=223285 valid=true
+HEUR keys | lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=730137 valid=true
+HEUR keys | lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=732389 valid=true
+PRE keys | unlocked(vault) | relaxed facts 20 rounds 7 us 107 skipped_adds 0
+HEUR keys | unlocked(vault) | mode=2 heur=count tie=0 | cost=4 nodes=179 us=8793 valid=true
+HEUR keys | unlocked(vault) | mode=2 heur=count tie=1 | cost=4 nodes=54 us=2038 valid=true
+HEUR keys | unlocked(vault) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=40 us=3271 valid=true
+HEUR keys | unlocked(vault) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=31 us=2639 valid=true
+PRE keys | unlocked(vault), locked(vault) | relaxed facts 20 rounds 7 us 100 skipped_adds 0
+HEUR keys | unlocked(vault), locked(vault) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=2 us=15 valid=true
+HEUR keys | unlocked(vault), locked(vault) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=2 us=12 valid=true
+HEUR keys | unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=2 us=13 valid=true
+HEUR keys | unlocked(vault), locked(vault) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=2 us=12 valid=true
+PRE keys | unlocked(vault), locked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | unlocked(vault), locked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=186837 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=191732 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1403846 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1031543 valid=true
+PRE keys | unlocked(vault), locked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 101 skipped_adds 0
+HEUR keys | unlocked(vault), locked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=179715 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=184374 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=719241 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=663005 valid=true
+PRE keys | unlocked(vault), locked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 106 skipped_adds 0
+HEUR keys | unlocked(vault), locked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=193015 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=188645 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=602629 valid=true
+HEUR keys | unlocked(vault), locked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=518906 valid=true
+PRE keys | unlocked(vault), lying(gem, hall) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=195311 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=205141 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1313189 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=1377 us=759766 valid=true
+PRE keys | unlocked(vault), lying(gem, hall), lying(key, hall) | relaxed facts 20 rounds 7 us 97 skipped_adds 0
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=232074 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=322754 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=798150 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=815852 valid=true
+PRE keys | unlocked(vault), lying(gem, hall), lying(key, study) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=220980 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=238502 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=880909 valid=true
+HEUR keys | unlocked(vault), lying(gem, hall), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=934422 valid=true
+PRE keys | unlocked(vault), lying(key, hall) | relaxed facts 20 rounds 7 us 107 skipped_adds 0
+HEUR keys | unlocked(vault), lying(key, hall) | mode=2 heur=count tie=0 | cost=5 nodes=1021 us=89528 valid=true
+HEUR keys | unlocked(vault), lying(key, hall) | mode=2 heur=count tie=1 | cost=5 nodes=967 us=84055 valid=true
+HEUR keys | unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=137 us=17957 valid=true
+HEUR keys | unlocked(vault), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=69 us=8281 valid=true
+PRE keys | unlocked(vault), lying(key, study) | relaxed facts 20 rounds 7 us 98 skipped_adds 0
+HEUR keys | unlocked(vault), lying(key, study) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=172873 valid=true
+HEUR keys | unlocked(vault), lying(key, study) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=169563 valid=true
+HEUR keys | unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=532680 valid=true
+HEUR keys | unlocked(vault), lying(key, study) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=517351 valid=true
+PRE keys | unlocked(vault), lying(key, study), lying(key, hall) | relaxed facts 20 rounds 7 us 108 skipped_adds 0
+HEUR keys | unlocked(vault), lying(key, study), lying(key, hall) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=218206 valid=true
+HEUR keys | unlocked(vault), lying(key, study), lying(key, hall) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=250202 valid=true
+HEUR keys | unlocked(vault), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=529542 valid=true
+HEUR keys | unlocked(vault), lying(key, study), lying(key, hall) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=567950 valid=true
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 420.39s
+

@@ -1,0 +1,73 @@
+
+running 1 test
+world tactics-l: reachable states 4788
+   forward search: solved 27 proved-impossible 0 limit 0 states_expanded 4730 us 4775628
+== tactics-l: goals=27 solvable=27 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    17      0     0      17        0       413->413        1.0     0    10     0            0        0         0     1384
+complete                 27     10     0      27        0      413->1458       11.5     0     0     0            0        0         0      134
+widenB                   27     10     0      27        0       413->413        1.0     0     0     0            0        0         0      205
+world tactics-m: reachable states 936
+   forward search: solved 20 proved-impossible 0 limit 0 states_expanded 1667 us 561509
+== tactics-m: goals=20 solvable=20 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    15      0     0      15        0       347->347        1.0     0     5     0            0        0         0      651
+complete                 20      5     0      20        0      347->1501       14.5     0     0     0            0        0         0       59
+widenB                   20      5     0      20        0       347->347        1.0     0     0     0            0        0         0       85
+   forward search: solved 47 proved-impossible 0 limit 0 states_expanded 6397 us 5337137
+== ALL WORLDS: goals=47 solvable=47 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    32      0     0      32        0       760->760        1.0     0    15     0            0        0         0     2035
+complete                 47     15     0      47        0      760->2959       14.5     0     0     0            0        0         0      194
+widenB                   47     15     0      47        0       760->760        1.0     0     0     0            0        0         0      291
+ROW tactics-l | down(e1) | best=Some(3000) | today=Some(3000)/38/0 complete=Some(3000)/38/0 widenB=Some(3000)/38/0
+ROW tactics-l | down(e1), down(e2) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/217/0 widenB=Some(4000)/2635/0
+ROW tactics-l | down(e1), down(e3) | best=Some(4000) | today=Some(4000)/44/0 complete=Some(4000)/224/0 widenB=Some(4000)/44/0
+ROW tactics-l | down(e1), down(e4) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/196/0 widenB=Some(4000)/2621/0
+ROW tactics-l | down(e1), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0 widenB=Some(5000)/2686/0
+ROW tactics-l | down(e1), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/84/0 widenB=Some(4000)/2574/0
+ROW tactics-l | down(e1), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0 widenB=Some(3000)/16/0
+ROW tactics-l | down(e2) | best=Some(3000) | today=Some(3000)/41/0 complete=Some(3000)/41/0 widenB=Some(3000)/41/0
+ROW tactics-l | down(e2), down(e3) | best=Some(4000) | today=Some(4000)/44/0 complete=Some(4000)/246/0 widenB=Some(4000)/44/0
+ROW tactics-l | down(e2), down(e4) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/2254/0 widenB=Some(6000)/3748/0
+ROW tactics-l | down(e2), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0 widenB=Some(5000)/2678/0
+ROW tactics-l | down(e2), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/80/0 widenB=Some(4000)/2570/0
+ROW tactics-l | down(e2), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0 widenB=Some(3000)/16/0
+ROW tactics-l | down(e3) | best=Some(1000) | today=Some(1000)/7/0 complete=Some(1000)/7/0 widenB=Some(1000)/7/0
+ROW tactics-l | down(e3), down(e4) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/216/0 widenB=Some(4000)/2635/0
+ROW tactics-l | down(e3), healed(buddy) | best=Some(5000) | today=Some(5000)/38/0 complete=Some(5000)/437/0 widenB=Some(5000)/38/0
+ROW tactics-l | down(e3), inCover | best=Some(4000) | today=Some(4000)/30/0 complete=Some(4000)/107/0 widenB=Some(4000)/30/0
+ROW tactics-l | down(e3), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0 widenB=Some(3000)/16/0
+ROW tactics-l | down(e4) | best=Some(3000) | today=Some(3000)/33/0 complete=Some(3000)/33/0 widenB=Some(3000)/33/0
+ROW tactics-l | down(e4), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0 widenB=Some(5000)/2686/0
+ROW tactics-l | down(e4), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/80/0 widenB=Some(4000)/2570/0
+ROW tactics-l | down(e4), loaded(rifle) | best=Some(3000) | today=Some(3000)/14/0 complete=Some(3000)/27/0 widenB=Some(3000)/14/0
+ROW tactics-l | healed(buddy) | best=Some(4000) | today=Some(4000)/17/0 complete=Some(4000)/33/0 widenB=Some(4000)/17/0
+ROW tactics-l | healed(buddy), loaded(rifle) | best=Some(4000) | today=Some(4000)/19/0 complete=Some(4000)/39/0 widenB=Some(4000)/19/0
+ROW tactics-l | inCover | best=Some(3000) | today=Some(3000)/12/0 complete=Some(3000)/12/0 widenB=Some(3000)/12/0
+ROW tactics-l | inCover, healed(buddy) | best=Some(5000) | today=Some(5000)/14/0 complete=Some(5000)/107/0 widenB=Some(5000)/14/0
+ROW tactics-l | inCover, loaded(rifle) | best=Some(3000) | today=Some(3000)/14/0 complete=Some(3000)/14/0 widenB=Some(3000)/14/0
+ROW tactics-m | down(e1) | best=Some(3000) | today=Some(3000)/34/0 complete=Some(3000)/34/0 widenB=Some(3000)/34/0
+ROW tactics-m | down(e1), down(e2) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/242/0 widenB=Some(4000)/2647/0
+ROW tactics-m | down(e1), down(e3) | best=Some(4000) | today=Some(4000)/68/0 complete=Some(4000)/368/0 widenB=Some(4000)/68/0
+ROW tactics-m | down(e1), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0 widenB=Some(5000)/2682/0
+ROW tactics-m | down(e1), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/109/0 widenB=Some(4000)/2599/0
+ROW tactics-m | down(e1), loaded(rifle) | best=Some(3000) | today=Some(3000)/14/0 complete=Some(3000)/27/0 widenB=Some(3000)/14/0
+ROW tactics-m | down(e2) | best=Some(3000) | today=Some(3000)/36/0 complete=Some(3000)/36/0 widenB=Some(3000)/36/0
+ROW tactics-m | down(e2), down(e3) | best=Some(4000) | today=Some(4000)/72/0 complete=Some(4000)/317/0 widenB=Some(4000)/72/0
+ROW tactics-m | down(e2), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0 widenB=Some(5000)/2682/0
+ROW tactics-m | down(e2), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/109/0 widenB=Some(4000)/2599/0
+ROW tactics-m | down(e2), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0 widenB=Some(3000)/16/0
+ROW tactics-m | down(e3) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW tactics-m | down(e3), healed(buddy) | best=Some(5000) | today=Some(5000)/32/0 complete=Some(5000)/463/0 widenB=Some(5000)/32/0
+ROW tactics-m | down(e3), inCover | best=Some(2000) | today=Some(2000)/9/0 complete=Some(2000)/29/0 widenB=Some(2000)/9/0
+ROW tactics-m | down(e3), loaded(rifle) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/10/0 widenB=Some(1000)/6/0
+ROW tactics-m | healed(buddy) | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/27/0 widenB=Some(4000)/14/0
+ROW tactics-m | healed(buddy), loaded(rifle) | best=Some(4000) | today=Some(4000)/16/0 complete=Some(4000)/33/0 widenB=Some(4000)/16/0
+ROW tactics-m | inCover | best=Some(1000) | today=Some(1000)/4/0 complete=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW tactics-m | inCover, healed(buddy) | best=Some(5000) | today=Some(5000)/15/0 complete=Some(5000)/111/0 widenB=Some(5000)/15/0
+ROW tactics-m | inCover, loaded(rifle) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 10.49s
+
