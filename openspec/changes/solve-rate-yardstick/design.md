@@ -66,7 +66,7 @@ planked ?- planks(?c).
 
 A measured goal is identified by its pool names in pool order, for example `["warm", "wood"]`. Runners load the world once, take each pool goal's condition, and build a measured goal from the chosen conditions through their port's public API.
 
-Two rules make that sound. Each pool goal has exactly one condition. No variable name appears in more than one pool goal, so combining two conditions never makes them share a variable by accident. The language already requires the names to be distinct.
+Two rules make that sound. Each pool goal has exactly one condition. No variable name appears in more than one pool goal, so combining two conditions never makes them share a variable by accident. The language already requires the names to be distinct. A third rule covers what the language allows and the pool cannot use: a world has at least one goal, and every goal is named. The language lets a text with a single goal leave it unnamed; a world that does so, or that has no goal, is malformed.
 
 Alternative: keep the audit's `.goals` side file. Rejected because it is a second small format that every port would need a parser for, and because building a goal by joining text and loading it again puts string handling where values should be. With the pool in the `.plant` file, the conformance-tested loader reads everything, and goal names give stable identities that do not depend on how a fact is rendered.
 
@@ -117,18 +117,22 @@ This forward search is not a departure from ADR-0001. It is a test oracle for ti
 
 ```json
 {
-  "world": "kitchen",
+  "world": "kitchen.plain",
   "reachableStates": 102,
   "goals": [
     { "goal": ["fed"], "answer": "solvable", "leastCost": 4 },
+    { "goal": ["cleanPan"], "answer": "holdsAtStart" },
     { "goal": ["fed", "stoveOff"], "answer": "solvable", "leastCost": 5 },
-    { "goal": ["stoveOff", "stoveOn"], "answer": "impossible" },
-    { "goal": ["cleanPan"], "answer": "holdsAtStart" }
+    { "goal": ["stoveOff", "stoveOn"], "answer": "impossible" }
   ]
 }
 ```
 
-Goals are listed by size, then by pool order. The tool writes one goal per line with a fixed layout, so `check` can compare bytes and a diff reads goal by goal. The figures above are for illustration; the generated file is the record.
+`world` is the world's name, `<problem>.<model>`, and must equal the file's own name; a file whose `world` differs is malformed. The same holds for a baseline file.
+
+**Goal order.** Pool order is the order the goals are written in the `.plant` file. Measured goals are listed by size, and within one size in the order of their pool positions, compared position by position: with pool `a, b, c`, the pairs are `[a, b]`, `[a, c]`, `[b, c]`. A goal's own names are in pool order.
+
+**Layout.** The tool's writer defines the bytes, and `check` compares bytes. The layout is the one shown: UTF-8, LF line endings, two-space indentation, the fields in the order shown, each goal on one line, and one newline at the end of the file. A diff then reads goal by goal. The figures above are for illustration; the generated file is the record.
 
 ### 6. Bounds and the time budget
 
@@ -176,13 +180,15 @@ Alternative: also pin each solved goal's cost and each failure's kind in the bas
 A baseline file lists the solved goals of each configuration, in the order of `configurations.json`, one goal per line, in the reference's order:
 
 ```json
-{ "world": "kitchen", "solved": {
+{ "world": "kitchen.plain", "solved": {
   "default": [
     ["fed"],
     ["fed", "stoveOff"]
   ]
 } }
 ```
+
+The bytes follow the reference file's rules (decision 5): UTF-8, LF, the layout shown, each goal on one line, and one newline at the end. Nothing compares a baseline's bytes, but a regenerated file then differs from the old one only in the goals that moved.
 
 The file holds an entry for every recorded configuration and no other. One file per world keeps a world's three files together; a change that adds a configuration adds one block to each baseline file and touches no existing line.
 
@@ -203,7 +209,8 @@ Each port's run writes one JSON file under its own build output, never under `fi
         { "world": "example.plain", "type": "example-type", "problem": "example", "model": "plain",
           "measured": 100, "solvable": 70, "solved": 40, "solvedAtLeastCost": 31, "solvableExhausted": 5,
           "impossible": 30, "impossibleReportedAsFailure": 30, "impossibleExhausted": 20, "invalidPlans": 0,
-          "failures": { "searchExhausted": 25, "iterationLimitReached": 35 },
+          "failures": { "searchExhausted": 25, "iterationLimitReached": 35, "nodeLimitReached": 0,
+                        "timeoutReached": 0, "ungroundPlanStep": 0 },
           "nodesExpanded": 41200, "nodesCreated": 388000 }
       ],
       "types": [
@@ -230,6 +237,12 @@ Each port's run writes one JSON file under its own build output, never under `fi
 
 The numbers above are invented to show the shape. There is one entry under `configurations` for each recorded configuration, in the recorded order, and everything inside it is counted from that configuration's planning calls only. `failures` counts every failed call, on solvable and impossible goals alike, under the failure-kind names of `corpus/FORMAT.md`. `types` and `totals` carry every count a world does, summed over plain models only (decision 13). `problems` lists only problems with more than one model and counts only their shared goals.
 
+Three rules make the file the same in every port, so that task 6.1 can compare the three as JSON values:
+
+- **Order.** `configurations` is in the recorded order. `worlds` is ordered by type and then by world name, `types` by type, `problems` by type and then by problem, and a problem's `models` with `plain` first and the rest by name. `comparisons` is ordered by type, with the totals entry last, and each entry's `configurations` in the recorded order. Names are compared as strings by code unit.
+- **Every failure kind is present.** `failures` holds every value `corpus/FORMAT.md` allows for an expectation's `failureKind`, with a count of zero where none occurred. That is four kinds today and five once `created-node-limit` adds `nodeLimitReached`. A cancelled call is not among them, because the measurement never cancels.
+- **`measured` counts every measured goal**, the ones that hold at the start included. Those are not planned: the measurement takes their answer from the reference and they add nothing to `solved`, to a failure count, or to a node count. So `measured` is `solvable` plus `impossible` plus the goals that hold at the start. `sharedGoals` counts the same way.
+
 Four of a world's counts are what a way of calling the planner is judged on:
 
 | Figure | Field | Read with |
@@ -249,7 +262,7 @@ The TypeScript test command gains a write grant for one output folder inside `ty
 
 ### 10. Where each runner lives
 
-In each port the runner is a test of the language layer, the only layer that can both load `.plant` text and call the planner. It discovers worlds by listing the type folders under the fixture folder, and takes a world's type from its folder and its problem and model from its file name. Any file there that belongs to no world fails the run, as in the language conformance suite.
+In each port the runner is a test of the language layer, the only layer that can both load `.plant` text and call the planner. It discovers worlds by listing the type folders under the fixture folder, and takes a world's type from its folder and its problem and model from its file name. Any file there that belongs to no world fails the run, as in the language conformance suite. At the top of the fixture folder the only files are `README.md`, `bounds.json`, and `configurations.json`; any other file there fails the run too.
 
 ### 11. Adding a world
 
@@ -333,7 +346,7 @@ A **configuration** is one way of calling the planner: a name and the planner op
 ] }
 ```
 
-`name` is lowercase words joined by `-`. `options` uses the option names of `corpus/FORMAT.md`, as `bounds.json` does. It may not hold `maxIterations`, `maxNodesCreated`, `timeoutMs`, or a candidate ordering: the bounds are shared, and the clock and the ordering are never set (decision 6). `maxPlanLength` is not one of the fixture's bounds, so a configuration may set it. The list always holds `default`, with no options, first. That entry is the planner as a host gets it without asking, and it is the fixed point the others are compared with, as `plain` is for models.
+`name` is lowercase words joined by `-`, and no two entries share a name. `options` uses the option names of `corpus/FORMAT.md`, as `bounds.json` does. It may not hold `maxIterations`, `maxNodesCreated`, `timeoutMs`, or a candidate ordering: the bounds are shared, and the clock and the ordering are never set (decision 6). `maxPlanLength` is not one of the fixture's bounds, so a configuration may set it. The list always holds `default`, with no options, first. That entry is the planner as a host gets it without asking, and it is the fixed point the others are compared with, as `plain` is for models.
 
 A runner reads the list, and for each entry plans every measured goal of every world with the bounds and that entry's options. It fails on an option name its port does not have, naming the configuration and the option, and never skips an entry. So a configuration can be recorded only once all three ports have its options, which is ADR-0004's rule that the ports share one contract.
 
