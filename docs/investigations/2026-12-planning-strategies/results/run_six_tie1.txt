@@ -1,0 +1,1034 @@
+
+running 1 test
+world blocks: reachable states 22
+test worlds has been running for over 60 seconds
+   forward search: solved 73 proved-impossible 99 limit 0 states_expanded 2872 us 22145
+== blocks: goals=172 solvable=73 impossible=99
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    67      0     0      67        0     2561->2561        1.0     6     0     0       546158       47         0    48032
+complete                 72      6     1      72        0    2426->13689       23.7     0     1     0       412743       99         0   112601
+widenB                   73      6     0      73        0     2561->2561        1.0     0     0     0       949492       99         0   134993
+world courier: reachable states 96
+   forward search: solved 80 proved-impossible 92 limit 0 states_expanded 12425 us 125338
+== courier: goals=172 solvable=80 impossible=92
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                     8      0     0       8        0       124->124        1.0     0    72     0       599088       67         0   145159
+complete                 20     12     0      20        0       124->220        3.4     0    60     0       579997       92         0   169759
+widenB                   22     14     0      22        0       124->124        1.0     0    58     0      1203565       92         0   250612
+world keys: reachable states 72
+   forward search: solved 94 proved-impossible 74 limit 0 states_expanded 7262 us 93435
+== keys: goals=168 solvable=94 impossible=74
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                     8      0     0       8        0         59->59        1.0     0    86     0       600645       73         0   166022
+complete                 35     27     0      35        0         59->66        1.4     0    59     0       465044       73         0   154147
+widenB                   39     31     0      39        0         59->59        1.0     0    55     0      1046672       73         0   215283
+world kitchen: reachable states 102
+   forward search: solved 92 proved-impossible 23 limit 0 states_expanded 4474 us 32044
+== kitchen: goals=115 solvable=92 impossible=23
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    36      0     0      36        0       344->344        1.0     6    50     0       157609       10         0    57204
+complete                 83     47     0      83        0      344->1040       11.8     0     9     0       243551       16         0    12443
+widenB                   83     47     0      74        0       344->344        1.0     0     9     0       260892       16         0    12519
+world lumberjack: reachable states 1000
+   forward search: solved 174 proved-impossible 50 limit 0 states_expanded 69810 us 462936
+== lumberjack: goals=224 solvable=174 impossible=50
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                   142      0     0      90        0     1453->1453        1.0    32     0     0          193        0         0       17
+complete                165     29     6     146        0   1344->115633     1272.5     0     9     0        37538        0         0     6962
+widenB                  174     32     0     114        0     1453->1453        1.0     0     0     0        41142        0         0      638
+world smith: reachable states 360
+   forward search: solved 110 proved-impossible 18 limit 0 states_expanded 21989 us 125599
+== smith: goals=128 solvable=110 impossible=18
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    50      0     0      50        0       450->450        1.0    60     0     0          129        0         0        9
+complete                 95     45     0      95        0     450->27734      685.9     0    15     0       200044       10         0    14477
+widenB                  106     56     0     106        0       450->450        1.0     0     4     0       200097       10         0     7508
+   forward search: solved 623 proved-impossible 356 limit 0 states_expanded 118832 us 861497
+== ALL WORLDS: goals=979 solvable=623 impossible=356
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                   311      0     0     259        0     4991->4991        1.0   104   208     0      1903822      197         0   416444
+complete                470    166     7     451        0   4747->158382     1272.5     0   153     0      1938917      290         0   470391
+widenB                  497    186     0     428        0     4991->4991        1.0     0   126     0      3701860      290         0   621555
+ROW blocks | clear(a) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW blocks | clear(a), handEmpty | best=Some(2000) | today=Some(2000)/26/0 complete=Some(2000)/30/0 widenB=Some(2000)/26/0
+ROW blocks | clear(a), handEmpty, ontable(a) | best=Some(2000) | today=Some(2000)/32/0 complete=Some(2000)/44/0 widenB=Some(2000)/32/0
+ROW blocks | clear(a), holding(b) | best=Some(3000) | today=Some(3000)/70/0 complete=Some(3000)/137/0 widenB=Some(3000)/70/0
+ROW blocks | clear(a), holding(b), handEmpty | best=None | today=None/1/1 complete=None/2961/2 widenB=None/3592/2
+ROW blocks | clear(a), holding(b), ontable(a) | best=Some(3000) | today=Some(3000)/79/0 complete=Some(3000)/174/0 widenB=Some(3000)/79/0
+ROW blocks | clear(a), ontable(a) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW blocks | holding(b) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW blocks | holding(b), handEmpty | best=None | today=None/1/1 complete=None/3152/2 widenB=None/3336/2
+ROW blocks | holding(b), handEmpty, ontable(a) | best=None | today=None/1/1 complete=None/3039/2 widenB=None/3364/2
+ROW blocks | holding(b), ontable(a) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW blocks | on(a, b) | best=Some(4000) | today=Some(4000)/71/0 complete=Some(4000)/145/0 widenB=Some(4000)/71/0
+ROW blocks | on(a, b), clear(a) | best=Some(4000) | today=Some(4000)/75/0 complete=Some(4000)/399/0 widenB=Some(4000)/75/0
+ROW blocks | on(a, b), clear(a), handEmpty | best=Some(4000) | today=Some(4000)/77/0 complete=Some(4000)/408/0 widenB=Some(4000)/77/0
+ROW blocks | on(a, b), clear(a), holding(b) | best=None | today=None/4/1 complete=None/4283/2 widenB=None/1614/2
+ROW blocks | on(a, b), clear(a), ontable(a) | best=None | today=None/14231/2 complete=None/2562/2 widenB=None/12565/2
+ROW blocks | on(a, b), handEmpty | best=Some(4000) | today=Some(4000)/72/0 complete=Some(4000)/411/0 widenB=Some(4000)/72/0
+ROW blocks | on(a, b), handEmpty, ontable(a) | best=None | today=None/14263/2 complete=None/3518/2 widenB=None/13519/2
+ROW blocks | on(a, b), holding(b) | best=None | today=None/3/1 complete=None/4357/2 widenB=None/1931/2
+ROW blocks | on(a, b), holding(b), handEmpty | best=None | today=None/1/1 complete=None/3918/2 widenB=None/4556/2
+ROW blocks | on(a, b), holding(b), ontable(a) | best=None | today=None/3/1 complete=None/4282/2 widenB=None/1865/2
+ROW blocks | on(a, b), on(a, c) | best=None | today=None/19984/2 complete=None/4002/2 widenB=None/14021/2
+ROW blocks | on(a, b), on(a, c), clear(a) | best=None | today=None/20000/2 complete=None/4020/2 widenB=None/14092/2
+ROW blocks | on(a, b), on(a, c), handEmpty | best=None | today=None/20000/2 complete=None/4511/2 widenB=None/14530/2
+ROW blocks | on(a, b), on(a, c), holding(b) | best=None | today=None/3/1 complete=None/3752/2 widenB=None/11305/2
+ROW blocks | on(a, b), on(a, c), ontable(a) | best=None | today=None/13460/2 complete=None/4297/2 widenB=None/14275/2
+ROW blocks | on(a, b), on(a, c), ontable(c) | best=None | today=None/20000/2 complete=None/6338/2 widenB=None/16392/2
+ROW blocks | on(a, b), on(b, a) | best=None | today=None/5/1 complete=None/4447/2 widenB=None/11945/2
+ROW blocks | on(a, b), on(b, a), clear(a) | best=None | today=None/7/1 complete=None/3451/2 widenB=None/10719/2
+ROW blocks | on(a, b), on(b, a), handEmpty | best=None | today=None/6/1 complete=None/4074/2 widenB=None/11677/2
+ROW blocks | on(a, b), on(b, a), holding(b) | best=None | today=None/3/1 complete=None/4078/2 widenB=None/9214/2
+ROW blocks | on(a, b), on(b, a), on(a, c) | best=None | today=None/30/1 complete=None/5461/2 widenB=None/12952/2
+ROW blocks | on(a, b), on(b, a), ontable(a) | best=None | today=None/4/1 complete=None/3881/2 widenB=None/11332/2
+ROW blocks | on(a, b), on(b, a), ontable(c) | best=None | today=None/5/1 complete=None/5441/2 widenB=None/12984/2
+ROW blocks | on(a, b), on(b, c) | best=Some(6000) | today=Some(6000)/134/0 complete=Some(6000)/1741/0 widenB=Some(6000)/134/0
+ROW blocks | on(a, b), on(b, c), clear(a) | best=Some(6000) | today=Some(6000)/144/0 complete=Some(6000)/3406/0 widenB=Some(6000)/144/0
+ROW blocks | on(a, b), on(b, c), handEmpty | best=Some(6000) | today=Some(6000)/135/0 complete=None/4242/2 widenB=Some(6000)/135/0
+ROW blocks | on(a, b), on(b, c), holding(b) | best=None | today=None/3/1 complete=None/3817/2 widenB=None/9937/2
+ROW blocks | on(a, b), on(b, c), on(a, c) | best=None | today=None/3672/2 complete=None/5535/2 widenB=None/15525/2
+ROW blocks | on(a, b), on(b, c), on(b, a) | best=None | today=None/5/1 complete=None/5065/2 widenB=None/12608/2
+ROW blocks | on(a, b), on(b, c), on(c, b) | best=None | today=None/29/1 complete=None/4578/2 widenB=None/12513/2
+ROW blocks | on(a, b), on(b, c), ontable(a) | best=None | today=None/12915/2 complete=None/5057/2 widenB=None/15048/2
+ROW blocks | on(a, b), on(b, c), ontable(c) | best=Some(6000) | today=Some(6000)/23/0 complete=Some(6000)/295/0 widenB=Some(6000)/23/0
+ROW blocks | on(a, b), on(c, b) | best=None | today=None/2220/2 complete=None/4306/2 widenB=None/2217/2
+ROW blocks | on(a, b), on(c, b), clear(a) | best=None | today=None/2224/2 complete=None/4277/2 widenB=None/2213/2
+ROW blocks | on(a, b), on(c, b), handEmpty | best=None | today=None/2133/2 complete=None/3297/2 widenB=None/2211/2
+ROW blocks | on(a, b), on(c, b), holding(b) | best=None | today=None/3/1 complete=None/4368/2 widenB=None/2147/2
+ROW blocks | on(a, b), on(c, b), on(a, c) | best=None | today=None/5421/2 complete=None/5198/2 widenB=None/15179/2
+ROW blocks | on(a, b), on(c, b), on(b, a) | best=None | today=None/5/1 complete=None/4965/2 widenB=None/10156/2
+ROW blocks | on(a, b), on(c, b), ontable(a) | best=None | today=None/2147/2 complete=None/4052/2 widenB=None/2152/2
+ROW blocks | on(a, b), on(c, b), ontable(c) | best=None | today=None/2147/2 complete=None/4516/2 widenB=None/2148/2
+ROW blocks | on(a, b), ontable(a) | best=None | today=None/14207/2 complete=None/3524/2 widenB=None/13524/2
+ROW blocks | on(a, b), ontable(c) | best=Some(4000) | today=Some(4000)/12/0 complete=Some(4000)/42/0 widenB=Some(4000)/12/0
+ROW blocks | on(a, b), ontable(c), clear(a) | best=Some(4000) | today=Some(4000)/13/0 complete=Some(4000)/126/0 widenB=Some(4000)/13/0
+ROW blocks | on(a, b), ontable(c), handEmpty | best=Some(4000) | today=Some(4000)/13/0 complete=Some(4000)/121/0 widenB=Some(4000)/13/0
+ROW blocks | on(a, b), ontable(c), holding(b) | best=None | today=None/3/1 complete=None/3876/2 widenB=None/2481/2
+ROW blocks | on(a, b), ontable(c), ontable(a) | best=None | today=None/14081/2 complete=None/4470/2 widenB=None/14468/2
+ROW blocks | on(a, c) | best=Some(4000) | today=Some(4000)/58/0 complete=Some(4000)/86/0 widenB=Some(4000)/58/0
+ROW blocks | on(a, c), clear(a) | best=Some(4000) | today=Some(4000)/62/0 complete=Some(4000)/312/0 widenB=Some(4000)/62/0
+ROW blocks | on(a, c), clear(a), handEmpty | best=Some(4000) | today=Some(4000)/64/0 complete=Some(4000)/342/0 widenB=Some(4000)/64/0
+ROW blocks | on(a, c), clear(a), holding(b) | best=Some(5000) | today=Some(5000)/150/0 complete=Some(5000)/1096/0 widenB=Some(5000)/150/0
+ROW blocks | on(a, c), clear(a), ontable(a) | best=None | today=None/14291/2 complete=None/2620/2 widenB=None/12613/2
+ROW blocks | on(a, c), handEmpty | best=Some(4000) | today=Some(4000)/59/0 complete=Some(4000)/345/0 widenB=Some(4000)/59/0
+ROW blocks | on(a, c), handEmpty, ontable(a) | best=None | today=None/14276/2 complete=None/3613/2 widenB=None/13630/2
+ROW blocks | on(a, c), holding(b) | best=Some(5000) | today=Some(5000)/139/0 complete=Some(5000)/998/0 widenB=Some(5000)/139/0
+ROW blocks | on(a, c), holding(b), handEmpty | best=None | today=None/1/1 complete=None/2981/2 widenB=None/3374/2
+ROW blocks | on(a, c), holding(b), ontable(a) | best=None | today=None/18751/2 complete=None/3390/2 widenB=None/13412/2
+ROW blocks | on(a, c), ontable(a) | best=None | today=None/14294/2 complete=None/3821/2 widenB=None/13821/2
+ROW blocks | on(a, c), ontable(c) | best=Some(4000) | today=Some(4000)/13/0 complete=Some(4000)/34/0 widenB=Some(4000)/13/0
+ROW blocks | on(a, c), ontable(c), clear(a) | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/91/0 widenB=Some(4000)/14/0
+ROW blocks | on(a, c), ontable(c), handEmpty | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/114/0 widenB=Some(4000)/14/0
+ROW blocks | on(a, c), ontable(c), holding(b) | best=Some(5000) | today=Some(5000)/20/0 complete=Some(5000)/189/0 widenB=Some(5000)/20/0
+ROW blocks | on(a, c), ontable(c), ontable(a) | best=None | today=None/14181/2 complete=None/5658/2 widenB=None/15658/2
+ROW blocks | on(b, a) | best=Some(4000) | today=Some(4000)/87/0 complete=Some(4000)/155/0 widenB=Some(4000)/87/0
+ROW blocks | on(b, a), clear(a) | best=None | today=None/1/1 complete=None/3189/2 widenB=None/10688/2
+ROW blocks | on(b, a), clear(a), handEmpty | best=None | today=None/1/1 complete=None/2356/2 widenB=None/9855/2
+ROW blocks | on(b, a), clear(a), holding(b) | best=None | today=None/3/1 complete=None/2790/2 widenB=None/10353/2
+ROW blocks | on(b, a), clear(a), ontable(a) | best=None | today=None/1/1 complete=None/2692/2 widenB=None/10182/2
+ROW blocks | on(b, a), handEmpty | best=Some(4000) | today=Some(4000)/88/0 complete=Some(4000)/176/0 widenB=Some(4000)/88/0
+ROW blocks | on(b, a), handEmpty, ontable(a) | best=Some(4000) | today=Some(4000)/98/0 complete=Some(4000)/225/0 widenB=Some(4000)/98/0
+ROW blocks | on(b, a), holding(b) | best=None | today=None/13762/2 complete=None/4051/2 widenB=None/14088/2
+ROW blocks | on(b, a), holding(b), handEmpty | best=None | today=None/1/1 complete=None/2542/2 widenB=None/2841/2
+ROW blocks | on(b, a), holding(b), ontable(a) | best=None | today=None/13621/2 complete=None/4375/2 widenB=None/14384/2
+ROW blocks | on(b, a), on(a, c) | best=Some(6000) | today=None/5/1 complete=Some(6000)/1416/0 widenB=Some(6000)/257/0
+ROW blocks | on(b, a), on(a, c), clear(a) | best=None | today=None/7/1 complete=None/3455/2 widenB=None/10964/2
+ROW blocks | on(b, a), on(a, c), handEmpty | best=Some(6000) | today=None/6/1 complete=Some(6000)/2838/0 widenB=Some(6000)/311/0
+ROW blocks | on(b, a), on(a, c), holding(b) | best=None | today=None/15/1 complete=None/3665/2 widenB=None/11171/2
+ROW blocks | on(b, a), on(a, c), ontable(a) | best=None | today=None/4/1 complete=None/3995/2 widenB=None/11498/2
+ROW blocks | on(b, a), on(a, c), ontable(c) | best=Some(6000) | today=None/5/1 complete=Some(6000)/289/0 widenB=Some(6000)/73/0
+ROW blocks | on(b, a), ontable(a) | best=Some(4000) | today=Some(4000)/97/0 complete=Some(4000)/200/0 widenB=Some(4000)/97/0
+ROW blocks | on(b, a), ontable(c) | best=Some(4000) | today=Some(4000)/13/0 complete=Some(4000)/21/0 widenB=Some(4000)/13/0
+ROW blocks | on(b, a), ontable(c), clear(a) | best=None | today=None/1/1 complete=None/4607/2 widenB=None/12111/2
+ROW blocks | on(b, a), ontable(c), handEmpty | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/30/0 widenB=Some(4000)/14/0
+ROW blocks | on(b, a), ontable(c), holding(b) | best=None | today=None/13641/2 complete=None/3755/2 widenB=None/13755/2
+ROW blocks | on(b, a), ontable(c), ontable(a) | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/25/0 widenB=Some(4000)/14/0
+ROW blocks | on(b, c) | best=Some(2000) | today=Some(2000)/7/0 complete=Some(2000)/7/0 widenB=Some(2000)/7/0
+ROW blocks | on(b, c), clear(a) | best=Some(4000) | today=Some(4000)/91/0 complete=Some(4000)/358/0 widenB=Some(4000)/91/0
+ROW blocks | on(b, c), clear(a), handEmpty | best=Some(4000) | today=Some(4000)/92/0 complete=Some(4000)/385/0 widenB=Some(4000)/92/0
+ROW blocks | on(b, c), clear(a), holding(b) | best=None | today=None/19300/2 complete=None/3881/2 widenB=None/13919/2
+ROW blocks | on(b, c), clear(a), ontable(a) | best=Some(4000) | today=Some(4000)/103/0 complete=Some(4000)/368/0 widenB=Some(4000)/103/0
+ROW blocks | on(b, c), handEmpty | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/8/0 widenB=Some(2000)/8/0
+ROW blocks | on(b, c), handEmpty, ontable(a) | best=Some(2000) | today=Some(2000)/9/0 complete=Some(2000)/9/0 widenB=Some(2000)/9/0
+ROW blocks | on(b, c), holding(b) | best=None | today=None/14001/2 complete=None/3744/2 widenB=None/13754/2
+ROW blocks | on(b, c), holding(b), handEmpty | best=None | today=None/1/1 complete=None/2771/2 widenB=None/3071/2
+ROW blocks | on(b, c), holding(b), ontable(a) | best=None | today=None/13766/2 complete=None/3383/2 widenB=None/13406/2
+ROW blocks | on(b, c), on(a, c) | best=None | today=None/2251/2 complete=None/4620/2 widenB=None/2251/2
+ROW blocks | on(b, c), on(a, c), clear(a) | best=None | today=None/2012/2 complete=None/4284/2 widenB=None/2221/2
+ROW blocks | on(b, c), on(a, c), handEmpty | best=None | today=None/2151/2 complete=None/3338/2 widenB=None/2163/2
+ROW blocks | on(b, c), on(a, c), holding(b) | best=None | today=None/4734/2 complete=None/3224/2 widenB=None/13056/2
+ROW blocks | on(b, c), on(a, c), ontable(a) | best=None | today=None/2068/2 complete=None/3877/2 widenB=None/2058/2
+ROW blocks | on(b, c), on(a, c), ontable(c) | best=None | today=None/2248/2 complete=None/6559/2 widenB=None/2240/2
+ROW blocks | on(b, c), on(b, a) | best=None | today=None/19471/2 complete=None/4302/2 widenB=None/14308/2
+ROW blocks | on(b, c), on(b, a), clear(a) | best=None | today=None/1/1 complete=None/3181/2 widenB=None/10710/2
+ROW blocks | on(b, c), on(b, a), handEmpty | best=None | today=None/19668/2 complete=None/3445/2 widenB=None/13462/2
+ROW blocks | on(b, c), on(b, a), holding(b) | best=None | today=None/14621/2 complete=None/3454/2 widenB=None/13460/2
+ROW blocks | on(b, c), on(b, a), on(a, c) | best=None | today=None/5/1 complete=None/4698/2 widenB=None/12225/2
+ROW blocks | on(b, c), on(b, a), ontable(a) | best=None | today=None/18833/2 complete=None/4643/2 widenB=None/14643/2
+ROW blocks | on(b, c), on(b, a), ontable(c) | best=None | today=None/18270/2 complete=None/5969/2 widenB=None/16006/2
+ROW blocks | on(b, c), on(c, b) | best=None | today=None/5/1 complete=None/5057/2 widenB=None/1609/2
+ROW blocks | on(b, c), on(c, b), clear(a) | best=None | today=None/6/1 complete=None/3826/2 widenB=None/11333/2
+ROW blocks | on(b, c), on(c, b), handEmpty | best=None | today=None/6/1 complete=None/3090/2 widenB=None/1705/2
+ROW blocks | on(b, c), on(c, b), holding(b) | best=None | today=None/18/1 complete=None/3755/2 widenB=None/11020/2
+ROW blocks | on(b, c), on(c, b), on(a, c) | best=None | today=None/11/1 complete=None/4977/2 widenB=None/10832/2
+ROW blocks | on(b, c), on(c, b), on(b, a) | best=None | today=None/30/1 complete=None/4065/2 widenB=None/11594/2
+ROW blocks | on(b, c), on(c, b), ontable(a) | best=None | today=None/5/1 complete=None/4829/2 widenB=None/2238/2
+ROW blocks | on(b, c), on(c, b), ontable(c) | best=None | today=None/5/1 complete=None/5700/2 widenB=None/1584/2
+ROW blocks | on(b, c), ontable(a) | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/8/0 widenB=Some(2000)/8/0
+ROW blocks | on(b, c), ontable(c) | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/16/0 widenB=Some(4000)/14/0
+ROW blocks | on(b, c), ontable(c), clear(a) | best=Some(4000) | today=Some(4000)/15/0 complete=Some(4000)/44/0 widenB=Some(4000)/15/0
+ROW blocks | on(b, c), ontable(c), handEmpty | best=Some(4000) | today=Some(4000)/15/0 complete=Some(4000)/18/0 widenB=Some(4000)/15/0
+ROW blocks | on(b, c), ontable(c), holding(b) | best=None | today=None/12620/2 complete=None/4335/2 widenB=None/14366/2
+ROW blocks | on(b, c), ontable(c), ontable(a) | best=Some(4000) | today=Some(4000)/15/0 complete=Some(4000)/17/0 widenB=Some(4000)/15/0
+ROW blocks | on(c, b) | best=Some(2000) | today=Some(2000)/7/0 complete=Some(2000)/7/0 widenB=Some(2000)/7/0
+ROW blocks | on(c, b), clear(a) | best=Some(2000) | today=Some(2000)/7/0 complete=Some(2000)/18/0 widenB=Some(2000)/7/0
+ROW blocks | on(c, b), clear(a), handEmpty | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/12/0 widenB=Some(2000)/8/0
+ROW blocks | on(c, b), clear(a), holding(b) | best=None | today=None/4/1 complete=None/4710/2 widenB=None/12217/2
+ROW blocks | on(c, b), clear(a), ontable(a) | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/20/0 widenB=Some(2000)/8/0
+ROW blocks | on(c, b), handEmpty | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/8/0 widenB=Some(2000)/8/0
+ROW blocks | on(c, b), handEmpty, ontable(a) | best=Some(2000) | today=Some(2000)/9/0 complete=Some(2000)/9/0 widenB=Some(2000)/9/0
+ROW blocks | on(c, b), holding(b) | best=None | today=None/3/1 complete=None/4852/2 widenB=None/1931/2
+ROW blocks | on(c, b), holding(b), handEmpty | best=None | today=None/1/1 complete=None/3247/2 widenB=None/3493/2
+ROW blocks | on(c, b), holding(b), ontable(a) | best=None | today=None/3/1 complete=None/4597/2 widenB=None/2462/2
+ROW blocks | on(c, b), on(a, c) | best=Some(4000) | today=Some(4000)/13/0 complete=Some(4000)/40/0 widenB=Some(4000)/13/0
+ROW blocks | on(c, b), on(a, c), clear(a) | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/99/0 widenB=Some(4000)/14/0
+ROW blocks | on(c, b), on(a, c), handEmpty | best=Some(4000) | today=Some(4000)/14/0 complete=Some(4000)/121/0 widenB=Some(4000)/14/0
+ROW blocks | on(c, b), on(a, c), holding(b) | best=None | today=None/2300/2 complete=None/3959/2 widenB=None/2296/2
+ROW blocks | on(c, b), on(a, c), ontable(a) | best=None | today=None/15773/2 complete=None/4898/2 widenB=None/14887/2
+ROW blocks | on(c, b), on(a, c), ontable(c) | best=None | today=None/12488/2 complete=None/6870/2 widenB=None/16904/2
+ROW blocks | on(c, b), on(b, a) | best=Some(6000) | today=None/5/1 complete=Some(6000)/571/0 widenB=Some(6000)/143/0
+ROW blocks | on(c, b), on(b, a), clear(a) | best=None | today=None/1/1 complete=None/3430/2 widenB=None/10915/2
+ROW blocks | on(c, b), on(b, a), handEmpty | best=Some(6000) | today=None/6/1 complete=Some(6000)/1224/0 widenB=Some(6000)/205/0
+ROW blocks | on(c, b), on(b, a), holding(b) | best=None | today=None/18/1 complete=None/4116/2 widenB=None/11606/2
+ROW blocks | on(c, b), on(b, a), on(a, c) | best=None | today=None/5/1 complete=None/4659/2 widenB=None/12170/2
+ROW blocks | on(c, b), on(b, a), ontable(a) | best=Some(6000) | today=None/5/1 complete=Some(6000)/659/0 widenB=Some(6000)/163/0
+ROW blocks | on(c, b), on(b, a), ontable(c) | best=None | today=None/5/1 complete=None/6133/2 widenB=None/13691/2
+ROW blocks | on(c, b), ontable(a) | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/8/0 widenB=Some(2000)/8/0
+ROW blocks | on(c, b), ontable(c) | best=None | today=None/12468/2 complete=None/4977/2 widenB=None/15163/2
+ROW blocks | on(c, b), ontable(c), clear(a) | best=None | today=None/12982/2 complete=None/4857/2 widenB=None/14853/2
+ROW blocks | on(c, b), ontable(c), handEmpty | best=None | today=None/12457/2 complete=None/4774/2 widenB=None/14777/2
+ROW blocks | on(c, b), ontable(c), holding(b) | best=None | today=None/3/1 complete=None/3371/2 widenB=None/1871/2
+ROW blocks | on(c, b), ontable(c), ontable(a) | best=None | today=None/11457/2 complete=None/6086/2 widenB=None/16077/2
+ROW blocks | ontable(c) | best=Some(2000) | today=Some(2000)/6/0 complete=Some(2000)/6/0 widenB=Some(2000)/6/0
+ROW blocks | ontable(c), clear(a) | best=Some(2000) | today=Some(2000)/6/0 complete=Some(2000)/29/0 widenB=Some(2000)/6/0
+ROW blocks | ontable(c), clear(a), handEmpty | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/12/0 widenB=Some(2000)/8/0
+ROW blocks | ontable(c), clear(a), holding(b) | best=Some(3000) | today=Some(3000)/12/0 complete=Some(3000)/17/0 widenB=Some(3000)/12/0
+ROW blocks | ontable(c), clear(a), ontable(a) | best=Some(2000) | today=Some(2000)/7/0 complete=Some(2000)/58/0 widenB=Some(2000)/7/0
+ROW blocks | ontable(c), handEmpty | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/8/0 widenB=Some(2000)/8/0
+ROW blocks | ontable(c), handEmpty, ontable(a) | best=Some(2000) | today=Some(2000)/9/0 complete=Some(2000)/9/0 widenB=Some(2000)/9/0
+ROW blocks | ontable(c), holding(b) | best=Some(3000) | today=Some(3000)/11/0 complete=Some(3000)/11/0 widenB=Some(3000)/11/0
+ROW blocks | ontable(c), holding(b), handEmpty | best=None | today=None/1/1 complete=None/3919/2 widenB=None/4240/2
+ROW blocks | ontable(c), holding(b), ontable(a) | best=Some(3000) | today=Some(3000)/12/0 complete=Some(3000)/12/0 widenB=Some(3000)/12/0
+ROW blocks | ontable(c), ontable(a) | best=Some(2000) | today=Some(2000)/7/0 complete=Some(2000)/7/0 widenB=Some(2000)/7/0
+ROW courier | at(robot, depot), at(robot, office) | best=None | today=None/3546/2 complete=None/17042/2 widenB=None/20000/2
+ROW courier | at(robot, depot), at(robot, office), handEmpty | best=None | today=None/11367/2 complete=None/6534/2 widenB=None/16424/2
+ROW courier | at(robot, depot), at(robot, office), holding(badge) | best=None | today=None/13896/2 complete=None/6249/2 widenB=None/16237/2
+ROW courier | at(robot, depot), at(robot, office), holding(parcel) | best=None | today=None/13849/2 complete=None/6381/2 widenB=None/16407/2
+ROW courier | at(robot, depot), at(robot, office), in(badge, depot) | best=None | today=None/3691/2 complete=None/5854/2 widenB=None/15854/2
+ROW courier | at(robot, depot), at(robot, office), in(badge, lab) | best=None | today=None/3743/2 complete=None/5695/2 widenB=None/15713/2
+ROW courier | at(robot, depot), at(robot, office), in(parcel, lab) | best=None | today=None/3608/2 complete=None/5336/2 widenB=None/15303/2
+ROW courier | at(robot, depot), at(robot, office), in(parcel, office) | best=None | today=None/3657/2 complete=None/6444/2 widenB=None/16346/2
+ROW courier | at(robot, depot), holding(badge) | best=Some(9000) | today=None/4879/2 complete=None/4772/2 widenB=None/15176/2
+ROW courier | at(robot, depot), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/3253/2 widenB=None/3608/2
+ROW courier | at(robot, depot), holding(parcel) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW courier | at(robot, depot), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/2640/2 widenB=None/2804/2
+ROW courier | at(robot, depot), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/4032/2 widenB=None/3807/2
+ROW courier | at(robot, depot), in(badge, depot) | best=Some(10000) | today=None/7910/2 complete=None/6906/2 widenB=None/16947/2
+ROW courier | at(robot, depot), in(badge, depot), handEmpty | best=Some(10000) | today=None/6811/2 complete=None/4551/2 widenB=None/14632/2
+ROW courier | at(robot, depot), in(badge, depot), holding(badge) | best=None | today=None/9653/2 complete=None/2839/2 widenB=None/12835/2
+ROW courier | at(robot, depot), in(badge, depot), holding(parcel) | best=Some(11000) | today=None/7689/2 complete=None/7171/2 widenB=None/15759/2
+ROW courier | at(robot, depot), in(badge, depot), in(badge, lab) | best=None | today=None/4902/2 complete=None/3748/2 widenB=None/13647/2
+ROW courier | at(robot, depot), in(badge, lab) | best=Some(14000) | today=None/10976/2 complete=None/5551/2 widenB=None/15338/2
+ROW courier | at(robot, depot), in(badge, lab), handEmpty | best=Some(14000) | today=None/8417/2 complete=None/3398/2 widenB=None/13744/2
+ROW courier | at(robot, depot), in(badge, lab), holding(badge) | best=None | today=None/4673/2 complete=None/4084/2 widenB=None/14107/2
+ROW courier | at(robot, depot), in(badge, lab), holding(parcel) | best=Some(15000) | today=None/9881/2 complete=None/9658/2 widenB=None/17675/2
+ROW courier | at(robot, depot), in(parcel, lab) | best=Some(10000) | today=None/11825/2 complete=None/6035/2 widenB=None/15808/2
+ROW courier | at(robot, depot), in(parcel, lab), handEmpty | best=Some(10000) | today=None/13880/2 complete=None/5659/2 widenB=None/15646/2
+ROW courier | at(robot, depot), in(parcel, lab), holding(badge) | best=Some(15000) | today=None/10796/2 complete=None/7313/2 widenB=None/17395/2
+ROW courier | at(robot, depot), in(parcel, lab), holding(parcel) | best=None | today=None/9951/2 complete=None/9366/2 widenB=None/19585/2
+ROW courier | at(robot, depot), in(parcel, lab), in(badge, depot) | best=Some(16000) | today=None/4953/2 complete=None/4922/2 widenB=None/14718/2
+ROW courier | at(robot, depot), in(parcel, lab), in(badge, lab) | best=Some(20000) | today=None/14198/2 complete=None/4611/2 widenB=None/15119/2
+ROW courier | at(robot, depot), in(parcel, lab), in(parcel, office) | best=None | today=None/14720/2 complete=None/5495/2 widenB=None/15467/2
+ROW courier | at(robot, depot), in(parcel, office) | best=Some(10000) | today=None/11571/2 complete=None/6157/2 widenB=None/15515/2
+ROW courier | at(robot, depot), in(parcel, office), handEmpty | best=Some(10000) | today=None/13109/2 complete=None/5786/2 widenB=None/15803/2
+ROW courier | at(robot, depot), in(parcel, office), holding(badge) | best=Some(11000) | today=None/10734/2 complete=None/7169/2 widenB=None/17304/2
+ROW courier | at(robot, depot), in(parcel, office), holding(parcel) | best=None | today=None/9838/2 complete=None/9478/2 widenB=None/18486/2
+ROW courier | at(robot, depot), in(parcel, office), in(badge, depot) | best=Some(12000) | today=None/4546/2 complete=None/4390/2 widenB=None/14609/2
+ROW courier | at(robot, depot), in(parcel, office), in(badge, lab) | best=Some(16000) | today=None/14486/2 complete=None/5244/2 widenB=None/15579/2
+ROW courier | at(robot, lab) | best=Some(4000) | today=Some(4000)/7/0 complete=Some(4000)/7/0 widenB=Some(4000)/7/0
+ROW courier | at(robot, lab), at(robot, depot) | best=None | today=None/3827/2 complete=None/19547/2 widenB=None/20000/2
+ROW courier | at(robot, lab), at(robot, depot), at(robot, office) | best=None | today=None/2135/2 complete=None/12991/2 widenB=None/2161/2
+ROW courier | at(robot, lab), at(robot, depot), handEmpty | best=None | today=None/12250/2 complete=None/7248/2 widenB=None/17228/2
+ROW courier | at(robot, lab), at(robot, depot), holding(badge) | best=None | today=None/14194/2 complete=None/6343/2 widenB=None/16329/2
+ROW courier | at(robot, lab), at(robot, depot), holding(parcel) | best=None | today=None/13967/2 complete=None/6548/2 widenB=None/16558/2
+ROW courier | at(robot, lab), at(robot, depot), in(badge, depot) | best=None | today=None/3801/2 complete=None/5105/2 widenB=None/15093/2
+ROW courier | at(robot, lab), at(robot, depot), in(badge, lab) | best=None | today=None/3779/2 complete=None/6139/2 widenB=None/16126/2
+ROW courier | at(robot, lab), at(robot, depot), in(parcel, lab) | best=None | today=None/3787/2 complete=None/6642/2 widenB=None/16645/2
+ROW courier | at(robot, lab), at(robot, depot), in(parcel, office) | best=None | today=None/3792/2 complete=None/5764/2 widenB=None/15754/2
+ROW courier | at(robot, lab), at(robot, office) | best=None | today=None/3698/2 complete=None/19745/2 widenB=None/20000/2
+ROW courier | at(robot, lab), at(robot, office), handEmpty | best=None | today=None/10985/2 complete=None/6623/2 widenB=None/16650/2
+ROW courier | at(robot, lab), at(robot, office), holding(badge) | best=None | today=None/15304/2 complete=None/6562/2 widenB=None/16520/2
+ROW courier | at(robot, lab), at(robot, office), holding(parcel) | best=None | today=None/15796/2 complete=None/6170/2 widenB=None/16203/2
+ROW courier | at(robot, lab), at(robot, office), in(badge, depot) | best=None | today=None/3756/2 complete=None/4378/2 widenB=None/14395/2
+ROW courier | at(robot, lab), at(robot, office), in(badge, lab) | best=None | today=None/3726/2 complete=None/6385/2 widenB=None/16353/2
+ROW courier | at(robot, lab), at(robot, office), in(parcel, lab) | best=None | today=None/3717/2 complete=None/6375/2 widenB=None/16367/2
+ROW courier | at(robot, lab), at(robot, office), in(parcel, office) | best=None | today=None/3702/2 complete=None/6183/2 widenB=None/16453/2
+ROW courier | at(robot, lab), handEmpty | best=Some(4000) | today=Some(4000)/12/0 complete=Some(4000)/15/0 widenB=Some(4000)/12/0
+ROW courier | at(robot, lab), holding(badge) | best=Some(9000) | today=None/11795/2 complete=None/5752/2 widenB=Some(9000)/7458/0
+ROW courier | at(robot, lab), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/5209/2 widenB=None/5233/2
+ROW courier | at(robot, lab), holding(parcel) | best=Some(5000) | today=None/8990/2 complete=Some(5000)/60/0 widenB=Some(5000)/5060/0
+ROW courier | at(robot, lab), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/4209/2 widenB=None/4816/2
+ROW courier | at(robot, lab), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/3683/2 widenB=None/3848/2
+ROW courier | at(robot, lab), in(badge, depot) | best=Some(14000) | today=None/10953/2 complete=None/4565/2 widenB=None/13424/2
+ROW courier | at(robot, lab), in(badge, depot), handEmpty | best=Some(14000) | today=None/9988/2 complete=None/6188/2 widenB=None/16409/2
+ROW courier | at(robot, lab), in(badge, depot), holding(badge) | best=None | today=None/10427/2 complete=None/3984/2 widenB=None/13870/2
+ROW courier | at(robot, lab), in(badge, depot), holding(parcel) | best=Some(15000) | today=None/6958/2 complete=None/4724/2 widenB=None/14816/2
+ROW courier | at(robot, lab), in(badge, depot), in(badge, lab) | best=None | today=None/5787/2 complete=None/3605/2 widenB=None/13951/2
+ROW courier | at(robot, lab), in(badge, lab) | best=Some(10000) | today=None/9366/2 complete=None/4952/2 widenB=None/14936/2
+ROW courier | at(robot, lab), in(badge, lab), handEmpty | best=Some(10000) | today=None/8392/2 complete=None/5358/2 widenB=None/15557/2
+ROW courier | at(robot, lab), in(badge, lab), holding(badge) | best=None | today=None/7591/2 complete=None/2520/2 widenB=None/12683/2
+ROW courier | at(robot, lab), in(badge, lab), holding(parcel) | best=Some(17000) | today=None/7505/2 complete=None/4715/2 widenB=None/14586/2
+ROW courier | at(robot, lab), in(parcel, lab) | best=Some(6000) | today=None/12384/2 complete=Some(6000)/66/0 widenB=Some(6000)/10066/0
+ROW courier | at(robot, lab), in(parcel, lab), handEmpty | best=Some(6000) | today=None/14210/2 complete=Some(6000)/151/0 widenB=Some(6000)/5136/0
+ROW courier | at(robot, lab), in(parcel, lab), holding(badge) | best=Some(15000) | today=None/13283/2 complete=None/7785/2 widenB=None/17756/2
+ROW courier | at(robot, lab), in(parcel, lab), holding(parcel) | best=None | today=None/13520/2 complete=None/5827/2 widenB=None/15766/2
+ROW courier | at(robot, lab), in(parcel, lab), in(badge, depot) | best=Some(16000) | today=None/6790/2 complete=None/6665/2 widenB=None/16753/2
+ROW courier | at(robot, lab), in(parcel, lab), in(badge, lab) | best=Some(16000) | today=None/14253/2 complete=None/9150/2 widenB=None/18945/2
+ROW courier | at(robot, lab), in(parcel, lab), in(parcel, office) | best=None | today=None/14155/2 complete=None/6363/2 widenB=None/16493/2
+ROW courier | at(robot, lab), in(parcel, office) | best=Some(10000) | today=None/12252/2 complete=None/6373/2 widenB=None/16383/2
+ROW courier | at(robot, lab), in(parcel, office), handEmpty | best=Some(10000) | today=None/11984/2 complete=None/7623/2 widenB=None/17861/2
+ROW courier | at(robot, lab), in(parcel, office), holding(badge) | best=Some(11000) | today=None/7758/2 complete=None/5781/2 widenB=None/13677/2
+ROW courier | at(robot, lab), in(parcel, office), holding(parcel) | best=None | today=None/10206/2 complete=None/4196/2 widenB=None/13880/2
+ROW courier | at(robot, lab), in(parcel, office), in(badge, depot) | best=Some(16000) | today=None/6625/2 complete=None/5647/2 widenB=None/15625/2
+ROW courier | at(robot, lab), in(parcel, office), in(badge, lab) | best=Some(12000) | today=None/14139/2 complete=None/7772/2 widenB=None/16633/2
+ROW courier | at(robot, office) | best=Some(4000) | today=Some(4000)/7/0 complete=Some(4000)/7/0 widenB=Some(4000)/7/0
+ROW courier | at(robot, office), handEmpty | best=Some(4000) | today=Some(4000)/15/0 complete=Some(4000)/18/0 widenB=Some(4000)/15/0
+ROW courier | at(robot, office), holding(badge) | best=Some(5000) | today=Some(5000)/14/0 complete=Some(5000)/48/0 widenB=Some(5000)/14/0
+ROW courier | at(robot, office), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/6541/2 widenB=None/6566/2
+ROW courier | at(robot, office), holding(parcel) | best=Some(5000) | today=None/12572/2 complete=Some(5000)/62/0 widenB=Some(5000)/5062/0
+ROW courier | at(robot, office), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/6003/2 widenB=None/5980/2
+ROW courier | at(robot, office), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/6289/2 widenB=None/6453/2
+ROW courier | at(robot, office), in(badge, depot) | best=Some(14000) | today=None/10960/2 complete=None/5174/2 widenB=None/15181/2
+ROW courier | at(robot, office), in(badge, depot), handEmpty | best=Some(14000) | today=None/11618/2 complete=None/6982/2 widenB=None/16753/2
+ROW courier | at(robot, office), in(badge, depot), holding(badge) | best=None | today=None/6432/2 complete=None/4494/2 widenB=None/14446/2
+ROW courier | at(robot, office), in(badge, depot), holding(parcel) | best=Some(15000) | today=None/10957/2 complete=None/5306/2 widenB=None/15375/2
+ROW courier | at(robot, office), in(badge, depot), in(badge, lab) | best=None | today=None/6424/2 complete=None/5003/2 widenB=None/14947/2
+ROW courier | at(robot, office), in(badge, lab) | best=Some(14000) | today=None/12126/2 complete=None/6548/2 widenB=None/15923/2
+ROW courier | at(robot, office), in(badge, lab), handEmpty | best=Some(14000) | today=None/11643/2 complete=None/8371/2 widenB=None/18443/2
+ROW courier | at(robot, office), in(badge, lab), holding(badge) | best=None | today=None/10255/2 complete=None/6112/2 widenB=None/15929/2
+ROW courier | at(robot, office), in(badge, lab), holding(parcel) | best=Some(17000) | today=None/13007/2 complete=None/7519/2 widenB=None/16393/2
+ROW courier | at(robot, office), in(parcel, lab) | best=Some(10000) | today=None/11056/2 complete=None/5253/2 widenB=None/15129/2
+ROW courier | at(robot, office), in(parcel, lab), handEmpty | best=Some(10000) | today=None/12884/2 complete=None/8227/2 widenB=None/18336/2
+ROW courier | at(robot, office), in(parcel, lab), holding(badge) | best=Some(11000) | today=None/11157/2 complete=None/6631/2 widenB=None/17679/2
+ROW courier | at(robot, office), in(parcel, lab), holding(parcel) | best=None | today=None/11453/2 complete=None/5166/2 widenB=None/15228/2
+ROW courier | at(robot, office), in(parcel, lab), in(badge, depot) | best=Some(20000) | today=None/6562/2 complete=None/4838/2 widenB=None/14961/2
+ROW courier | at(robot, office), in(parcel, lab), in(badge, lab) | best=Some(20000) | today=None/12018/2 complete=None/6001/2 widenB=None/15916/2
+ROW courier | at(robot, office), in(parcel, lab), in(parcel, office) | best=None | today=None/13431/2 complete=None/5569/2 widenB=None/15705/2
+ROW courier | at(robot, office), in(parcel, office) | best=Some(6000) | today=None/12128/2 complete=Some(6000)/66/0 widenB=Some(6000)/10066/0
+ROW courier | at(robot, office), in(parcel, office), handEmpty | best=Some(6000) | today=None/14625/2 complete=Some(6000)/154/0 widenB=Some(6000)/5139/0
+ROW courier | at(robot, office), in(parcel, office), holding(badge) | best=Some(7000) | today=None/12535/2 complete=Some(7000)/292/0 widenB=Some(7000)/10292/0
+ROW courier | at(robot, office), in(parcel, office), holding(parcel) | best=None | today=None/12614/2 complete=None/5287/2 widenB=None/15258/2
+ROW courier | at(robot, office), in(parcel, office), in(badge, depot) | best=Some(16000) | today=None/6616/2 complete=None/6703/2 widenB=None/15860/2
+ROW courier | at(robot, office), in(parcel, office), in(badge, lab) | best=Some(16000) | today=None/12279/2 complete=None/6616/2 widenB=None/16714/2
+ROW courier | holding(badge) | best=Some(5000) | today=Some(5000)/58/0 complete=Some(5000)/114/0 widenB=Some(5000)/58/0
+ROW courier | holding(badge), handEmpty | best=None | today=None/1/1 complete=None/5377/2 widenB=None/5400/2
+ROW courier | holding(parcel) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW courier | holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/5381/2 widenB=None/5383/2
+ROW courier | holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/5085/2 widenB=None/4840/2
+ROW courier | holding(parcel), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/4729/2 widenB=None/4802/2
+ROW courier | in(badge, depot) | best=Some(10000) | today=None/5148/2 complete=None/5713/2 widenB=None/15724/2
+ROW courier | in(badge, depot), handEmpty | best=Some(10000) | today=None/13760/2 complete=None/7544/2 widenB=None/17497/2
+ROW courier | in(badge, depot), holding(badge) | best=None | today=None/9564/2 complete=None/6162/2 widenB=None/16163/2
+ROW courier | in(badge, depot), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/2893/2 widenB=None/2920/2
+ROW courier | in(badge, depot), holding(parcel) | best=Some(11000) | today=None/5897/2 complete=None/5395/2 widenB=None/15415/2
+ROW courier | in(badge, depot), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/5697/2 widenB=None/5705/2
+ROW courier | in(badge, depot), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/4588/2 widenB=None/4685/2
+ROW courier | in(badge, depot), in(badge, lab) | best=None | today=None/10529/2 complete=None/6542/2 widenB=None/16518/2
+ROW courier | in(badge, depot), in(badge, lab), handEmpty | best=None | today=None/10367/2 complete=None/7161/2 widenB=None/17162/2
+ROW courier | in(badge, depot), in(badge, lab), holding(badge) | best=None | today=None/8803/2 complete=None/4191/2 widenB=None/14182/2
+ROW courier | in(badge, depot), in(badge, lab), holding(parcel) | best=None | today=None/6261/2 complete=None/5241/2 widenB=None/15245/2
+ROW courier | in(badge, lab) | best=Some(10000) | today=None/12755/2 complete=None/6449/2 widenB=Some(10000)/7654/0
+ROW courier | in(badge, lab), handEmpty | best=Some(10000) | today=None/10575/2 complete=None/8998/2 widenB=None/19235/2
+ROW courier | in(badge, lab), holding(badge) | best=None | today=None/9509/2 complete=None/5719/2 widenB=None/15743/2
+ROW courier | in(badge, lab), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/4397/2 widenB=None/4409/2
+ROW courier | in(badge, lab), holding(parcel) | best=Some(15000) | today=None/11700/2 complete=None/10143/2 widenB=None/20000/2
+ROW courier | in(badge, lab), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/6546/2 widenB=None/6605/2
+ROW courier | in(badge, lab), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/4464/2 widenB=None/4582/2
+ROW courier | in(parcel, lab) | best=Some(6000) | today=None/12344/2 complete=Some(6000)/66/0 widenB=Some(6000)/5066/0
+ROW courier | in(parcel, lab), handEmpty | best=Some(6000) | today=None/10745/2 complete=Some(6000)/244/0 widenB=Some(6000)/5237/0
+ROW courier | in(parcel, lab), holding(badge) | best=Some(11000) | today=None/10011/2 complete=None/6657/2 widenB=None/16637/2
+ROW courier | in(parcel, lab), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/6382/2 widenB=None/6434/2
+ROW courier | in(parcel, lab), holding(parcel) | best=None | today=None/11076/2 complete=None/9100/2 widenB=None/19108/2
+ROW courier | in(parcel, lab), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/4130/2 widenB=None/4176/2
+ROW courier | in(parcel, lab), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/4367/2 widenB=None/4468/2
+ROW courier | in(parcel, lab), in(badge, depot) | best=Some(16000) | today=None/10788/2 complete=None/7301/2 widenB=None/17337/2
+ROW courier | in(parcel, lab), in(badge, depot), handEmpty | best=Some(16000) | today=None/10548/2 complete=None/7131/2 widenB=None/17140/2
+ROW courier | in(parcel, lab), in(badge, depot), holding(badge) | best=None | today=None/9579/2 complete=None/5112/2 widenB=None/15112/2
+ROW courier | in(parcel, lab), in(badge, depot), holding(parcel) | best=None | today=None/4984/2 complete=None/5091/2 widenB=None/15193/2
+ROW courier | in(parcel, lab), in(badge, depot), in(badge, lab) | best=None | today=None/11195/2 complete=None/7009/2 widenB=None/16588/2
+ROW courier | in(parcel, lab), in(badge, lab) | best=Some(16000) | today=None/12739/2 complete=None/8813/2 widenB=None/18817/2
+ROW courier | in(parcel, lab), in(badge, lab), handEmpty | best=Some(16000) | today=None/11572/2 complete=None/8401/2 widenB=None/18469/2
+ROW courier | in(parcel, lab), in(badge, lab), holding(badge) | best=None | today=None/9477/2 complete=None/7123/2 widenB=None/17120/2
+ROW courier | in(parcel, lab), in(badge, lab), holding(parcel) | best=None | today=None/11285/2 complete=None/8906/2 widenB=None/18972/2
+ROW courier | in(parcel, lab), in(parcel, office) | best=None | today=None/12476/2 complete=None/6429/2 widenB=None/16391/2
+ROW courier | in(parcel, lab), in(parcel, office), handEmpty | best=None | today=None/11768/2 complete=None/7212/2 widenB=None/17209/2
+ROW courier | in(parcel, lab), in(parcel, office), holding(badge) | best=None | today=None/10048/2 complete=None/7569/2 widenB=None/17571/2
+ROW courier | in(parcel, lab), in(parcel, office), holding(parcel) | best=None | today=None/10806/2 complete=None/8628/2 widenB=None/18630/2
+ROW courier | in(parcel, lab), in(parcel, office), in(badge, depot) | best=None | today=None/11557/2 complete=None/7087/2 widenB=None/17077/2
+ROW courier | in(parcel, lab), in(parcel, office), in(badge, lab) | best=None | today=None/13375/2 complete=None/7701/2 widenB=None/17715/2
+ROW courier | in(parcel, office) | best=Some(6000) | today=None/12412/2 complete=Some(6000)/68/0 widenB=Some(6000)/5068/0
+ROW courier | in(parcel, office), handEmpty | best=Some(6000) | today=None/10788/2 complete=Some(6000)/269/0 widenB=Some(6000)/5260/0
+ROW courier | in(parcel, office), holding(badge) | best=Some(7000) | today=None/10252/2 complete=Some(7000)/1121/0 widenB=Some(7000)/5866/0
+ROW courier | in(parcel, office), holding(badge), handEmpty | best=None | today=None/1/1 complete=None/6965/2 widenB=None/7006/2
+ROW courier | in(parcel, office), holding(parcel) | best=None | today=None/11389/2 complete=None/9281/2 widenB=None/19282/2
+ROW courier | in(parcel, office), holding(parcel), handEmpty | best=None | today=None/1/1 complete=None/4277/2 widenB=None/4431/2
+ROW courier | in(parcel, office), holding(parcel), holding(badge) | best=None | today=None/2/1 complete=None/4476/2 widenB=None/4573/2
+ROW courier | in(parcel, office), in(badge, depot) | best=Some(12000) | today=None/10829/2 complete=None/7722/2 widenB=None/17802/2
+ROW courier | in(parcel, office), in(badge, depot), handEmpty | best=Some(12000) | today=None/10661/2 complete=None/7856/2 widenB=None/17878/2
+ROW courier | in(parcel, office), in(badge, depot), holding(badge) | best=None | today=None/10147/2 complete=None/5715/2 widenB=None/15672/2
+ROW courier | in(parcel, office), in(badge, depot), holding(parcel) | best=None | today=None/6463/2 complete=None/5365/2 widenB=None/15362/2
+ROW courier | in(parcel, office), in(badge, depot), in(badge, lab) | best=None | today=None/11293/2 complete=None/7018/2 widenB=None/17064/2
+ROW courier | in(parcel, office), in(badge, lab) | best=Some(12000) | today=None/13215/2 complete=None/8293/2 widenB=None/18257/2
+ROW courier | in(parcel, office), in(badge, lab), handEmpty | best=Some(12000) | today=None/11645/2 complete=None/8399/2 widenB=None/18386/2
+ROW courier | in(parcel, office), in(badge, lab), holding(badge) | best=None | today=None/9844/2 complete=None/7549/2 widenB=None/17550/2
+ROW courier | in(parcel, office), in(badge, lab), holding(parcel) | best=None | today=None/11655/2 complete=None/10054/2 widenB=None/20000/2
+ROW keys | at(hall), at(study) | best=None | today=None/3641/2 complete=None/5530/2 widenB=None/15496/2
+ROW keys | at(hall), at(study), locked(vault) | best=None | today=None/10341/2 complete=None/6158/2 widenB=None/16134/2
+ROW keys | at(hall), at(study), lying(gem, hall) | best=None | today=None/3604/2 complete=None/6688/2 widenB=None/16622/2
+ROW keys | at(hall), at(study), lying(key, hall) | best=None | today=None/3631/2 complete=None/6925/2 widenB=None/16836/2
+ROW keys | at(hall), at(study), lying(key, study) | best=None | today=None/3637/2 complete=None/6423/2 widenB=None/16437/2
+ROW keys | at(hall), at(study), unlocked(vault) | best=None | today=None/3649/2 complete=None/7489/2 widenB=None/17480/2
+ROW keys | at(hall), at(vault) | best=None | today=None/3613/2 complete=None/7139/2 widenB=None/17228/2
+ROW keys | at(hall), at(vault), at(study) | best=None | today=None/2207/2 complete=None/5393/2 widenB=None/2174/2
+ROW keys | at(hall), at(vault), locked(vault) | best=None | today=None/5724/2 complete=None/5154/2 widenB=None/15141/2
+ROW keys | at(hall), at(vault), lying(gem, hall) | best=None | today=None/3610/2 complete=None/5059/2 widenB=None/15012/2
+ROW keys | at(hall), at(vault), lying(key, hall) | best=None | today=None/3625/2 complete=None/5478/2 widenB=None/15451/2
+ROW keys | at(hall), at(vault), lying(key, study) | best=None | today=None/3609/2 complete=None/6351/2 widenB=None/16309/2
+ROW keys | at(hall), at(vault), unlocked(vault) | best=None | today=None/3623/2 complete=None/7490/2 widenB=None/17439/2
+ROW keys | at(hall), locked(vault), lying(gem, hall) | best=Some(9000) | today=None/13812/2 complete=None/7886/2 widenB=None/18088/2
+ROW keys | at(hall), locked(vault), lying(key, hall) | best=Some(4000) | today=None/13548/2 complete=Some(4000)/90/0 widenB=Some(4000)/2556/0
+ROW keys | at(hall), lying(gem, hall) | best=Some(8000) | today=None/13391/2 complete=None/8514/2 widenB=None/18601/2
+ROW keys | at(hall), lying(gem, hall), lying(key, hall) | best=Some(9000) | today=None/12150/2 complete=None/7353/2 widenB=None/17781/2
+ROW keys | at(hall), lying(gem, hall), lying(key, study) | best=Some(11000) | today=None/13529/2 complete=None/8622/2 widenB=None/18584/2
+ROW keys | at(hall), lying(key, hall) | best=Some(4000) | today=None/15656/2 complete=Some(4000)/52/0 widenB=Some(4000)/2539/0
+ROW keys | at(hall), lying(key, study), lying(key, hall) | best=None | today=None/12817/2 complete=None/8011/2 widenB=None/18399/2
+ROW keys | at(hall), unlocked(vault) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/112/0 widenB=Some(4000)/2569/0
+ROW keys | at(hall), unlocked(vault), locked(vault) | best=None | today=None/41/2 complete=None/4932/2 widenB=None/41/2
+ROW keys | at(hall), unlocked(vault), lying(gem, hall) | best=Some(8000) | today=None/15166/2 complete=None/7701/2 widenB=None/17688/2
+ROW keys | at(hall), unlocked(vault), lying(key, hall) | best=Some(5000) | today=None/13629/2 complete=Some(5000)/3409/0 widenB=Some(5000)/6191/0
+ROW keys | at(hall), unlocked(vault), lying(key, study) | best=Some(7000) | today=None/19592/2 complete=None/8080/2 widenB=None/18108/2
+ROW keys | at(study) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW keys | at(study), locked(vault) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW keys | at(study), locked(vault), lying(gem, hall) | best=Some(10000) | today=None/13500/2 complete=None/8147/2 widenB=None/18156/2
+ROW keys | at(study), locked(vault), lying(key, hall) | best=Some(5000) | today=None/13460/2 complete=Some(5000)/252/0 widenB=Some(5000)/2578/0
+ROW keys | at(study), locked(vault), lying(key, study) | best=Some(1000) | today=Some(1000)/7/0 complete=Some(1000)/7/0 widenB=Some(1000)/7/0
+ROW keys | at(study), lying(gem, hall) | best=Some(9000) | today=None/13098/2 complete=None/6504/2 widenB=None/16536/2
+ROW keys | at(study), lying(gem, hall), lying(key, hall) | best=Some(10000) | today=None/13999/2 complete=None/6817/2 widenB=None/16816/2
+ROW keys | at(study), lying(gem, hall), lying(key, study) | best=Some(10000) | today=None/13464/2 complete=None/7037/2 widenB=None/17062/2
+ROW keys | at(study), lying(key, hall) | best=Some(5000) | today=None/14188/2 complete=Some(5000)/107/0 widenB=Some(5000)/2554/0
+ROW keys | at(study), lying(key, study) | best=Some(1000) | today=Some(1000)/6/0 complete=Some(1000)/6/0 widenB=Some(1000)/6/0
+ROW keys | at(study), lying(key, study), lying(key, hall) | best=None | today=None/12767/2 complete=None/6590/2 widenB=None/16541/2
+ROW keys | at(study), unlocked(vault) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/443/0 widenB=Some(5000)/2614/0
+ROW keys | at(study), unlocked(vault), locked(vault) | best=None | today=None/40/2 complete=None/4908/2 widenB=None/40/2
+ROW keys | at(study), unlocked(vault), lying(gem, hall) | best=Some(9000) | today=None/12812/2 complete=None/6330/2 widenB=None/16337/2
+ROW keys | at(study), unlocked(vault), lying(key, hall) | best=Some(6000) | today=None/12989/2 complete=None/6535/2 widenB=Some(6000)/6924/0
+ROW keys | at(study), unlocked(vault), lying(key, study) | best=Some(6000) | today=None/20000/2 complete=None/6783/2 widenB=None/16992/2
+ROW keys | at(vault) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/142/0 widenB=Some(5000)/2587/0
+ROW keys | at(vault), at(study) | best=None | today=None/3625/2 complete=None/7163/2 widenB=None/17088/2
+ROW keys | at(vault), at(study), locked(vault) | best=None | today=None/3094/2 complete=None/3239/2 widenB=None/12880/2
+ROW keys | at(vault), at(study), lying(gem, hall) | best=None | today=None/2936/2 complete=None/2721/2 widenB=None/2187/2
+ROW keys | at(vault), at(study), lying(key, hall) | best=None | today=None/2357/2 complete=None/3464/2 widenB=None/2463/2
+ROW keys | at(vault), at(study), lying(key, study) | best=None | today=None/3147/2 complete=None/5373/2 widenB=None/13353/2
+ROW keys | at(vault), at(study), unlocked(vault) | best=None | today=None/3603/2 complete=None/7428/2 widenB=None/16034/2
+ROW keys | at(vault), locked(vault) | best=None | today=None/683/2 complete=None/7118/2 widenB=None/683/2
+ROW keys | at(vault), locked(vault), lying(gem, hall) | best=None | today=None/13385/2 complete=None/5982/2 widenB=None/15984/2
+ROW keys | at(vault), locked(vault), lying(key, hall) | best=None | today=None/12923/2 complete=None/5074/2 widenB=None/15197/2
+ROW keys | at(vault), locked(vault), lying(key, study) | best=None | today=None/1131/2 complete=None/6154/2 widenB=None/1131/2
+ROW keys | at(vault), lying(gem, hall) | best=Some(9000) | today=None/13771/2 complete=None/7128/2 widenB=None/17260/2
+ROW keys | at(vault), lying(gem, hall), lying(key, hall) | best=Some(10000) | today=None/13170/2 complete=None/4898/2 widenB=None/14899/2
+ROW keys | at(vault), lying(gem, hall), lying(key, study) | best=Some(12000) | today=None/13306/2 complete=None/6351/2 widenB=None/16365/2
+ROW keys | at(vault), lying(key, hall) | best=Some(6000) | today=None/12115/2 complete=Some(6000)/4657/0 widenB=Some(6000)/6497/0
+ROW keys | at(vault), lying(key, study) | best=Some(8000) | today=None/20000/2 complete=None/9060/2 widenB=None/18953/2
+ROW keys | at(vault), lying(key, study), lying(key, hall) | best=None | today=None/12646/2 complete=None/6700/2 widenB=None/16557/2
+ROW keys | at(vault), unlocked(vault) | best=Some(5000) | today=None/15654/2 complete=Some(5000)/270/0 widenB=Some(5000)/2649/0
+ROW keys | at(vault), unlocked(vault), locked(vault) | best=None | today=None/38/2 complete=None/4535/2 widenB=None/38/2
+ROW keys | at(vault), unlocked(vault), lying(gem, hall) | best=Some(9000) | today=None/12112/2 complete=None/7122/2 widenB=None/17267/2
+ROW keys | at(vault), unlocked(vault), lying(key, hall) | best=Some(6000) | today=None/12994/2 complete=Some(6000)/5040/0 widenB=Some(6000)/6614/0
+ROW keys | at(vault), unlocked(vault), lying(key, study) | best=Some(8000) | today=None/20000/2 complete=None/9156/2 widenB=None/19088/2
+ROW keys | has(gem) | best=Some(6000) | today=None/19187/2 complete=Some(6000)/957/0 widenB=Some(6000)/2851/0
+ROW keys | has(gem), at(hall) | best=Some(7000) | today=None/13891/2 complete=None/9474/2 widenB=Some(7000)/9759/0
+ROW keys | has(gem), at(hall), at(study) | best=None | today=None/4807/2 complete=None/6244/2 widenB=None/16268/2
+ROW keys | has(gem), at(hall), at(vault) | best=None | today=None/4889/2 complete=None/6583/2 widenB=None/16610/2
+ROW keys | has(gem), at(hall), locked(vault) | best=Some(8000) | today=None/15467/2 complete=None/7177/2 widenB=None/17182/2
+ROW keys | has(gem), at(hall), lying(gem, hall) | best=None | today=None/3682/2 complete=None/5417/2 widenB=None/15386/2
+ROW keys | has(gem), at(hall), lying(key, hall) | best=Some(8000) | today=None/13980/2 complete=None/7529/2 widenB=None/17610/2
+ROW keys | has(gem), at(hall), lying(key, study) | best=Some(10000) | today=None/14217/2 complete=None/8888/2 widenB=None/18901/2
+ROW keys | has(gem), at(hall), unlocked(vault) | best=Some(7000) | today=None/13990/2 complete=None/7538/2 widenB=None/17624/2
+ROW keys | has(gem), at(study) | best=Some(8000) | today=None/5655/2 complete=None/8000/2 widenB=None/17968/2
+ROW keys | has(gem), at(study), locked(vault) | best=Some(9000) | today=None/12824/2 complete=None/7782/2 widenB=None/17755/2
+ROW keys | has(gem), at(study), lying(gem, hall) | best=None | today=None/15735/2 complete=None/5074/2 widenB=None/15019/2
+ROW keys | has(gem), at(study), lying(key, hall) | best=Some(9000) | today=None/14635/2 complete=None/6260/2 widenB=None/16800/2
+ROW keys | has(gem), at(study), lying(key, study) | best=Some(9000) | today=None/5641/2 complete=None/8303/2 widenB=None/17640/2
+ROW keys | has(gem), at(study), unlocked(vault) | best=Some(8000) | today=None/5695/2 complete=None/7876/2 widenB=None/17805/2
+ROW keys | has(gem), at(vault) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/2569/0 widenB=Some(6000)/2718/0
+ROW keys | has(gem), at(vault), at(study) | best=None | today=None/4922/2 complete=None/6693/2 widenB=None/16661/2
+ROW keys | has(gem), at(vault), locked(vault) | best=None | today=None/528/2 complete=None/6214/2 widenB=None/528/2
+ROW keys | has(gem), at(vault), lying(gem, hall) | best=None | today=None/12440/2 complete=None/4716/2 widenB=None/14718/2
+ROW keys | has(gem), at(vault), lying(key, hall) | best=Some(7000) | today=None/12723/2 complete=None/5905/2 widenB=Some(7000)/9027/0
+ROW keys | has(gem), at(vault), lying(key, study) | best=Some(9000) | today=None/20000/2 complete=None/8369/2 widenB=None/18366/2
+ROW keys | has(gem), at(vault), unlocked(vault) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/3584/0 widenB=Some(6000)/2831/0
+ROW keys | has(gem), has(key) | best=Some(6000) | today=None/11109/2 complete=Some(6000)/8191/0 widenB=Some(6000)/18191/0
+ROW keys | has(gem), has(key), at(hall) | best=Some(7000) | today=None/11298/2 complete=None/7977/2 widenB=None/17932/2
+ROW keys | has(gem), has(key), at(study) | best=Some(8000) | today=None/6506/2 complete=None/8086/2 widenB=None/18266/2
+ROW keys | has(gem), has(key), at(vault) | best=Some(6000) | today=None/7069/2 complete=None/7537/2 widenB=None/17415/2
+ROW keys | has(gem), has(key), locked(vault) | best=Some(8000) | today=None/12385/2 complete=None/9271/2 widenB=None/19256/2
+ROW keys | has(gem), has(key), lying(gem, hall) | best=None | today=None/16377/2 complete=None/6116/2 widenB=None/16081/2
+ROW keys | has(gem), has(key), lying(key, hall) | best=None | today=None/16457/2 complete=None/6044/2 widenB=None/15992/2
+ROW keys | has(gem), has(key), lying(key, study) | best=None | today=None/12812/2 complete=None/9125/2 widenB=None/19112/2
+ROW keys | has(gem), has(key), unlocked(vault) | best=Some(6000) | today=None/12701/2 complete=None/9132/2 widenB=None/19041/2
+ROW keys | has(gem), locked(vault) | best=Some(8000) | today=None/14136/2 complete=None/8688/2 widenB=None/18705/2
+ROW keys | has(gem), locked(vault), lying(gem, hall) | best=None | today=None/12379/2 complete=None/5340/2 widenB=None/15329/2
+ROW keys | has(gem), locked(vault), lying(key, hall) | best=Some(9000) | today=None/15421/2 complete=None/8543/2 widenB=None/18596/2
+ROW keys | has(gem), locked(vault), lying(key, study) | best=Some(10000) | today=None/14236/2 complete=None/7800/2 widenB=None/17773/2
+ROW keys | has(gem), lying(gem, hall) | best=None | today=None/12438/2 complete=None/6455/2 widenB=None/16456/2
+ROW keys | has(gem), lying(gem, hall), lying(key, hall) | best=None | today=None/13353/2 complete=None/6018/2 widenB=None/16029/2
+ROW keys | has(gem), lying(gem, hall), lying(key, study) | best=None | today=None/12117/2 complete=None/5887/2 widenB=None/15871/2
+ROW keys | has(gem), lying(key, hall) | best=Some(7000) | today=None/15276/2 complete=None/8451/2 widenB=None/18446/2
+ROW keys | has(gem), lying(key, study) | best=Some(9000) | today=None/19527/2 complete=None/9814/2 widenB=None/19762/2
+ROW keys | has(gem), lying(key, study), lying(key, hall) | best=None | today=None/14329/2 complete=None/7562/2 widenB=None/17557/2
+ROW keys | has(gem), unlocked(vault) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/6047/0 widenB=Some(6000)/2953/0
+ROW keys | has(gem), unlocked(vault), locked(vault) | best=None | today=None/13415/2 complete=None/8114/2 widenB=None/18103/2
+ROW keys | has(gem), unlocked(vault), lying(gem, hall) | best=None | today=None/12666/2 complete=None/6310/2 widenB=None/16206/2
+ROW keys | has(gem), unlocked(vault), lying(key, hall) | best=Some(7000) | today=None/14894/2 complete=None/7093/2 widenB=None/17057/2
+ROW keys | has(gem), unlocked(vault), lying(key, study) | best=Some(9000) | today=None/20000/2 complete=None/8313/2 widenB=None/18289/2
+ROW keys | has(key) | best=Some(2000) | today=Some(2000)/7/0 complete=Some(2000)/7/0 widenB=Some(2000)/7/0
+ROW keys | has(key), at(hall) | best=Some(3000) | today=None/13830/2 complete=Some(3000)/20/0 widenB=Some(3000)/2519/0
+ROW keys | has(key), at(hall), at(study) | best=None | today=None/4883/2 complete=None/6495/2 widenB=None/16549/2
+ROW keys | has(key), at(hall), at(vault) | best=None | today=None/4835/2 complete=None/6498/2 widenB=None/16517/2
+ROW keys | has(key), at(hall), locked(vault) | best=Some(3000) | today=None/14462/2 complete=Some(3000)/26/0 widenB=Some(3000)/2525/0
+ROW keys | has(key), at(hall), lying(gem, hall) | best=Some(8000) | today=None/13705/2 complete=None/7401/2 widenB=None/17392/2
+ROW keys | has(key), at(hall), lying(key, hall) | best=None | today=None/3646/2 complete=None/5472/2 widenB=None/15419/2
+ROW keys | has(key), at(hall), lying(key, study) | best=None | today=None/13577/2 complete=None/7985/2 widenB=None/18075/2
+ROW keys | has(key), at(hall), unlocked(vault) | best=Some(4000) | today=None/13716/2 complete=Some(4000)/716/0 widenB=Some(4000)/5479/0
+ROW keys | has(key), at(study) | best=Some(2000) | today=Some(2000)/9/0 complete=Some(2000)/12/0 widenB=Some(2000)/9/0
+ROW keys | has(key), at(study), locked(vault) | best=Some(2000) | today=Some(2000)/11/0 complete=Some(2000)/15/0 widenB=Some(2000)/11/0
+ROW keys | has(key), at(study), lying(gem, hall) | best=Some(9000) | today=None/12538/2 complete=None/6978/2 widenB=None/16975/2
+ROW keys | has(key), at(study), lying(key, hall) | best=None | today=None/12311/2 complete=None/5758/2 widenB=None/15750/2
+ROW keys | has(key), at(study), lying(key, study) | best=None | today=None/3553/2 complete=None/6852/2 widenB=None/16833/2
+ROW keys | has(key), at(study), unlocked(vault) | best=Some(5000) | today=None/19571/2 complete=Some(5000)/3764/0 widenB=Some(5000)/13764/0
+ROW keys | has(key), at(vault) | best=Some(5000) | today=None/5526/2 complete=Some(5000)/1232/0 widenB=Some(5000)/11232/0
+ROW keys | has(key), at(vault), at(study) | best=None | today=None/4795/2 complete=None/6602/2 widenB=None/16602/2
+ROW keys | has(key), at(vault), locked(vault) | best=None | today=None/5598/2 complete=None/7072/2 widenB=None/17029/2
+ROW keys | has(key), at(vault), lying(gem, hall) | best=Some(9000) | today=None/15690/2 complete=None/5923/2 widenB=None/15963/2
+ROW keys | has(key), at(vault), lying(key, hall) | best=None | today=None/15645/2 complete=None/5196/2 widenB=None/15185/2
+ROW keys | has(key), at(vault), lying(key, study) | best=None | today=None/6757/2 complete=None/7143/2 widenB=None/17187/2
+ROW keys | has(key), at(vault), unlocked(vault) | best=Some(5000) | today=None/5513/2 complete=Some(5000)/1219/0 widenB=Some(5000)/11219/0
+ROW keys | has(key), locked(vault) | best=Some(2000) | today=Some(2000)/8/0 complete=Some(2000)/8/0 widenB=Some(2000)/8/0
+ROW keys | has(key), locked(vault), lying(gem, hall) | best=Some(9000) | today=None/15797/2 complete=None/8957/2 widenB=None/18960/2
+ROW keys | has(key), locked(vault), lying(key, hall) | best=None | today=None/11894/2 complete=None/6803/2 widenB=None/16781/2
+ROW keys | has(key), locked(vault), lying(key, study) | best=None | today=None/12834/2 complete=None/6701/2 widenB=None/16782/2
+ROW keys | has(key), lying(gem, hall) | best=Some(8000) | today=None/15630/2 complete=None/8558/2 widenB=None/18571/2
+ROW keys | has(key), lying(gem, hall), lying(key, hall) | best=None | today=None/12452/2 complete=None/5894/2 widenB=None/15847/2
+ROW keys | has(key), lying(gem, hall), lying(key, study) | best=None | today=None/13338/2 complete=None/7350/2 widenB=None/17355/2
+ROW keys | has(key), lying(key, hall) | best=None | today=None/12211/2 complete=None/6558/2 widenB=None/16475/2
+ROW keys | has(key), lying(key, study) | best=None | today=None/12894/2 complete=None/7761/2 widenB=None/17732/2
+ROW keys | has(key), lying(key, study), lying(key, hall) | best=None | today=None/17138/2 complete=None/4978/2 widenB=None/15047/2
+ROW keys | has(key), unlocked(vault) | best=Some(4000) | today=None/18302/2 complete=Some(4000)/336/0 widenB=Some(4000)/5254/0
+ROW keys | has(key), unlocked(vault), locked(vault) | best=None | today=None/13382/2 complete=None/8103/2 widenB=None/18085/2
+ROW keys | has(key), unlocked(vault), lying(gem, hall) | best=Some(8000) | today=None/15711/2 complete=None/7080/2 widenB=None/17112/2
+ROW keys | has(key), unlocked(vault), lying(key, hall) | best=None | today=None/11959/2 complete=None/6800/2 widenB=None/16799/2
+ROW keys | has(key), unlocked(vault), lying(key, study) | best=None | today=None/12867/2 complete=None/7816/2 widenB=None/17788/2
+ROW keys | locked(vault), lying(gem, hall) | best=Some(9000) | today=None/13775/2 complete=None/8092/2 widenB=None/17912/2
+ROW keys | locked(vault), lying(gem, hall), lying(key, hall) | best=Some(10000) | today=None/11850/2 complete=None/7779/2 widenB=None/17823/2
+ROW keys | locked(vault), lying(gem, hall), lying(key, study) | best=Some(11000) | today=None/11506/2 complete=None/7807/2 widenB=None/17857/2
+ROW keys | locked(vault), lying(key, hall) | best=Some(4000) | today=None/11657/2 complete=Some(4000)/33/0 widenB=Some(4000)/2527/0
+ROW keys | locked(vault), lying(key, study), lying(key, hall) | best=None | today=None/10463/2 complete=None/6879/2 widenB=None/16904/2
+ROW keys | lying(gem, hall) | best=Some(8000) | today=None/12198/2 complete=None/8329/2 widenB=Some(8000)/9569/0
+ROW keys | lying(gem, hall), lying(key, hall) | best=Some(9000) | today=None/11003/2 complete=None/6773/2 widenB=None/16755/2
+ROW keys | lying(gem, hall), lying(key, study) | best=Some(10000) | today=None/11683/2 complete=None/8413/2 widenB=None/18416/2
+ROW keys | lying(gem, hall), lying(key, study), lying(key, hall) | best=None | today=None/10286/2 complete=None/5949/2 widenB=None/15435/2
+ROW keys | lying(key, hall) | best=Some(4000) | today=None/12001/2 complete=Some(4000)/20/0 widenB=Some(4000)/2519/0
+ROW keys | lying(key, study), lying(key, hall) | best=None | today=None/9970/2 complete=None/7346/2 widenB=None/17279/2
+ROW keys | unlocked(vault) | best=Some(4000) | today=None/12534/2 complete=Some(4000)/54/0 widenB=Some(4000)/2549/0
+ROW keys | unlocked(vault), locked(vault) | best=None | today=None/2/1 complete=None/2/1 widenB=None/4/1
+ROW keys | unlocked(vault), locked(vault), lying(gem, hall) | best=None | today=None/13377/2 complete=None/8505/2 widenB=None/18561/2
+ROW keys | unlocked(vault), locked(vault), lying(key, hall) | best=None | today=None/13544/2 complete=None/8588/2 widenB=None/18560/2
+ROW keys | unlocked(vault), locked(vault), lying(key, study) | best=None | today=None/481/2 complete=None/8048/2 widenB=None/481/2
+ROW keys | unlocked(vault), lying(gem, hall) | best=Some(8000) | today=None/13595/2 complete=None/8512/2 widenB=None/18512/2
+ROW keys | unlocked(vault), lying(gem, hall), lying(key, hall) | best=Some(9000) | today=None/13283/2 complete=None/5830/2 widenB=None/15844/2
+ROW keys | unlocked(vault), lying(gem, hall), lying(key, study) | best=Some(10000) | today=None/13683/2 complete=None/7539/2 widenB=None/17576/2
+ROW keys | unlocked(vault), lying(key, hall) | best=Some(5000) | today=None/13596/2 complete=Some(5000)/967/0 widenB=Some(5000)/5524/0
+ROW keys | unlocked(vault), lying(key, study) | best=Some(6000) | today=None/13985/2 complete=None/8235/2 widenB=None/18262/2
+ROW keys | unlocked(vault), lying(key, study), lying(key, hall) | best=None | today=None/12860/2 complete=None/7309/2 widenB=None/17310/2
+ROW kitchen | clean(pan), have(batter) | best=Some(2000) | today=Some(2000)/5/0 complete=Some(2000)/5/0 widenB=Some(2000)/5/0
+ROW kitchen | clean(pan), have(batter), have(butter) | best=Some(2000) | today=Some(2000)/6/0 complete=Some(2000)/6/0 widenB=Some(2000)/6/0
+ROW kitchen | clean(pan), have(egg), have(batter) | best=Some(7000) | today=None/3/1 complete=Some(7000)/9/0 widenB=Some(7000)/12/0
+ROW kitchen | clean(pan), stoveOff, have(batter) | best=Some(2000) | today=Some(2000)/6/0 complete=Some(2000)/6/0 widenB=Some(2000)/6/0
+ROW kitchen | clean(pan), stoveOff, stoveOn | best=None | today=None/1/1 complete=None/6042/2 widenB=None/6027/2
+ROW kitchen | clean(pan), stoveOn | best=Some(1000) | today=Some(1000)/4/0 complete=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW kitchen | clean(pan), stoveOn, have(batter) | best=Some(3000) | today=Some(3000)/7/0 complete=Some(3000)/7/0 widenB=Some(3000)/7/0
+ROW kitchen | clean(pan), stoveOn, have(butter) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW kitchen | clean(pan), stoveOn, have(egg) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW kitchen | fed | best=Some(4000) | today=Some(4000)/9/0 complete=Some(4000)/9/0 widenB=Some(4000)/9/0
+ROW kitchen | fed, clean(pan) | best=Some(6000) | today=Some(6000)/15/0 complete=Some(6000)/20/0 widenB=Some(6000)/15/0
+ROW kitchen | fed, clean(pan), have(batter) | best=Some(13000) | today=None/20000/2 complete=Some(13000)/1041/0 widenB=Some(13000)/2777/0
+ROW kitchen | fed, clean(pan), have(butter) | best=Some(6000) | today=Some(6000)/18/0 complete=Some(6000)/23/0 widenB=Some(6000)/18/0
+ROW kitchen | fed, clean(pan), have(egg) | best=Some(11000) | today=None/20000/2 complete=Some(11000)/146/0 widenB=Some(11000)/2584/0
+ROW kitchen | fed, clean(pan), stoveOff | best=Some(7000) | today=None/19861/2 complete=Some(7000)/425/0 widenB=Some(7000)/2639/0
+ROW kitchen | fed, clean(pan), stoveOn | best=Some(6000) | today=None/19785/2 complete=Some(6000)/239/0 widenB=Some(8000)/2663/0
+ROW kitchen | fed, have(batter) | best=Some(11000) | today=Some(11000)/26/0 complete=Some(11000)/308/0 widenB=Some(11000)/26/0
+ROW kitchen | fed, have(batter), have(butter) | best=Some(11000) | today=Some(11000)/21/0 complete=Some(11000)/206/0 widenB=Some(11000)/21/0
+ROW kitchen | fed, have(butter) | best=Some(4000) | today=Some(4000)/11/0 complete=Some(4000)/11/0 widenB=Some(4000)/11/0
+ROW kitchen | fed, have(egg) | best=Some(9000) | today=Some(9000)/20/0 complete=Some(9000)/59/0 widenB=Some(9000)/20/0
+ROW kitchen | fed, have(egg), have(batter) | best=Some(16000) | today=None/4/1 complete=Some(16000)/633/0 widenB=Some(16000)/73/0
+ROW kitchen | fed, have(egg), have(butter) | best=Some(9000) | today=Some(9000)/15/0 complete=Some(9000)/30/0 widenB=Some(9000)/15/0
+ROW kitchen | fed, stoveOff | best=Some(5000) | today=None/15976/2 complete=Some(5000)/88/0 widenB=Some(5000)/2541/0
+ROW kitchen | fed, stoveOff, have(batter) | best=Some(12000) | today=None/20000/2 complete=Some(12000)/4400/0 widenB=Some(12000)/6400/0
+ROW kitchen | fed, stoveOff, have(butter) | best=Some(5000) | today=None/16802/2 complete=Some(5000)/115/0 widenB=Some(5000)/2553/0
+ROW kitchen | fed, stoveOff, have(egg) | best=Some(10000) | today=None/19602/2 complete=Some(10000)/1158/0 widenB=Some(10000)/5459/0
+ROW kitchen | fed, stoveOff, stoveOn | best=None | today=None/2/1 complete=None/5990/2 widenB=None/5945/2
+ROW kitchen | fed, stoveOn | best=Some(4000) | today=None/15886/2 complete=Some(4000)/64/0 widenB=Some(4000)/2542/0
+ROW kitchen | fed, stoveOn, have(batter) | best=Some(11000) | today=None/20000/2 complete=Some(11000)/2430/0 widenB=Some(11000)/5971/0
+ROW kitchen | fed, stoveOn, have(butter) | best=Some(4000) | today=None/16598/2 complete=Some(4000)/83/0 widenB=Some(4000)/2554/0
+ROW kitchen | fed, stoveOn, have(egg) | best=Some(9000) | today=None/19854/2 complete=Some(9000)/787/0 widenB=Some(9000)/5406/0
+ROW kitchen | have(batter) | best=Some(2000) | today=Some(2000)/4/0 complete=Some(2000)/4/0 widenB=Some(2000)/4/0
+ROW kitchen | have(batter), have(butter) | best=Some(2000) | today=Some(2000)/5/0 complete=Some(2000)/5/0 widenB=Some(2000)/5/0
+ROW kitchen | have(egg), have(batter) | best=Some(7000) | today=None/1/1 complete=Some(7000)/5/0 widenB=Some(7000)/6/0
+ROW kitchen | have(egg), have(batter), have(butter) | best=Some(7000) | today=None/1/1 complete=Some(7000)/6/0 widenB=Some(7000)/7/0
+ROW kitchen | have(friedEgg) | best=Some(3000) | today=Some(3000)/6/0 complete=Some(3000)/6/0 widenB=Some(3000)/6/0
+ROW kitchen | have(friedEgg), clean(pan) | best=Some(5000) | today=Some(5000)/8/0 complete=Some(5000)/8/0 widenB=Some(5000)/8/0
+ROW kitchen | have(friedEgg), clean(pan), have(batter) | best=Some(12000) | today=None/19052/2 complete=Some(12000)/127/0 widenB=Some(12000)/2599/0
+ROW kitchen | have(friedEgg), clean(pan), have(butter) | best=Some(5000) | today=Some(5000)/10/0 complete=Some(5000)/10/0 widenB=Some(5000)/10/0
+ROW kitchen | have(friedEgg), clean(pan), have(egg) | best=Some(10000) | today=None/13615/2 complete=Some(10000)/18/0 widenB=Some(10000)/2518/0
+ROW kitchen | have(friedEgg), clean(pan), stoveOff | best=Some(6000) | today=None/16757/2 complete=Some(6000)/47/0 widenB=Some(6000)/2537/0
+ROW kitchen | have(friedEgg), clean(pan), stoveOn | best=Some(5000) | today=None/16829/2 complete=Some(5000)/25/0 widenB=Some(7000)/2547/0
+ROW kitchen | have(friedEgg), fed | best=Some(13000) | today=None/16981/2 complete=Some(13000)/6588/0 widenB=Some(18000)/8205/0
+ROW kitchen | have(friedEgg), fed, clean(pan) | best=Some(15000) | today=None/20000/2 complete=Some(15000)/15527/0 widenB=None/20000/2
+ROW kitchen | have(friedEgg), fed, have(batter) | best=Some(20000) | today=None/17251/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(friedEgg), fed, have(butter) | best=Some(13000) | today=None/15385/2 complete=Some(13000)/4963/0 widenB=Some(13000)/14963/0
+ROW kitchen | have(friedEgg), fed, have(egg) | best=Some(18000) | today=None/17543/2 complete=Some(18000)/18253/0 widenB=Some(23000)/8856/0
+ROW kitchen | have(friedEgg), fed, stoveOff | best=Some(14000) | today=None/11288/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(friedEgg), fed, stoveOn | best=Some(13000) | today=None/10921/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(friedEgg), have(batter) | best=Some(10000) | today=Some(10000)/11/0 complete=Some(10000)/56/0 widenB=Some(10000)/11/0
+ROW kitchen | have(friedEgg), have(batter), have(butter) | best=Some(10000) | today=Some(10000)/12/0 complete=Some(10000)/61/0 widenB=Some(10000)/12/0
+ROW kitchen | have(friedEgg), have(butter) | best=Some(3000) | today=Some(3000)/7/0 complete=Some(3000)/7/0 widenB=Some(3000)/7/0
+ROW kitchen | have(friedEgg), have(egg) | best=Some(8000) | today=Some(8000)/8/0 complete=Some(8000)/8/0 widenB=Some(8000)/8/0
+ROW kitchen | have(friedEgg), have(egg), have(batter) | best=Some(15000) | today=None/1/1 complete=Some(15000)/57/0 widenB=Some(15000)/13/0
+ROW kitchen | have(friedEgg), have(egg), have(butter) | best=Some(8000) | today=Some(8000)/9/0 complete=Some(8000)/11/0 widenB=Some(8000)/9/0
+ROW kitchen | have(friedEgg), stoveOff | best=Some(4000) | today=None/11566/2 complete=Some(4000)/17/0 widenB=Some(4000)/2517/0
+ROW kitchen | have(friedEgg), stoveOff, have(batter) | best=Some(11000) | today=None/16998/2 complete=Some(11000)/234/0 widenB=Some(11000)/5221/0
+ROW kitchen | have(friedEgg), stoveOff, have(butter) | best=Some(4000) | today=None/12888/2 complete=Some(4000)/23/0 widenB=Some(4000)/2523/0
+ROW kitchen | have(friedEgg), stoveOff, have(egg) | best=Some(9000) | today=None/14096/2 complete=Some(9000)/52/0 widenB=Some(9000)/5052/0
+ROW kitchen | have(friedEgg), stoveOff, stoveOn | best=None | today=None/1/1 complete=None/5900/2 widenB=None/5883/2
+ROW kitchen | have(friedEgg), stoveOn | best=Some(3000) | today=None/11598/2 complete=Some(3000)/13/0 widenB=Some(3000)/2513/0
+ROW kitchen | have(friedEgg), stoveOn, have(batter) | best=Some(10000) | today=None/16570/2 complete=Some(10000)/175/0 widenB=Some(10000)/5166/0
+ROW kitchen | have(friedEgg), stoveOn, have(butter) | best=Some(3000) | today=None/12743/2 complete=Some(3000)/17/0 widenB=Some(3000)/2517/0
+ROW kitchen | have(friedEgg), stoveOn, have(egg) | best=Some(8000) | today=None/13983/2 complete=Some(8000)/38/0 widenB=Some(8000)/5038/0
+ROW kitchen | have(pancake) | best=Some(6000) | today=Some(6000)/9/0 complete=Some(6000)/9/0 widenB=Some(6000)/9/0
+ROW kitchen | have(pancake), clean(pan) | best=Some(8000) | today=Some(8000)/16/0 complete=Some(8000)/16/0 widenB=Some(8000)/16/0
+ROW kitchen | have(pancake), clean(pan), have(batter) | best=None | today=None/13394/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), clean(pan), have(butter) | best=None | today=None/16075/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), clean(pan), have(egg) | best=Some(13000) | today=None/18592/2 complete=Some(13000)/125/0 widenB=Some(13000)/2603/0
+ROW kitchen | have(pancake), clean(pan), stoveOff | best=Some(9000) | today=None/16116/2 complete=Some(9000)/139/0 widenB=Some(9000)/2575/0
+ROW kitchen | have(pancake), clean(pan), stoveOn | best=Some(8000) | today=None/16521/2 complete=Some(8000)/82/0 widenB=Some(10000)/2590/0
+ROW kitchen | have(pancake), fed | best=Some(16000) | today=None/19661/2 complete=None/20000/2 widenB=Some(18000)/9225/0
+ROW kitchen | have(pancake), fed, clean(pan) | best=Some(18000) | today=None/20000/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), fed, have(batter) | best=None | today=None/19496/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), fed, have(butter) | best=None | today=None/4/1 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), fed, have(egg) | best=Some(21000) | today=None/20000/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), fed, stoveOff | best=Some(17000) | today=None/11253/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), fed, stoveOn | best=Some(16000) | today=None/10947/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), have(batter) | best=None | today=None/19929/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), have(batter), have(butter) | best=None | today=None/7/1 complete=None/10/1 widenB=None/27/1
+ROW kitchen | have(pancake), have(butter) | best=None | today=None/2/1 complete=None/2/1 widenB=None/4/1
+ROW kitchen | have(pancake), have(egg) | best=Some(11000) | today=Some(11000)/26/0 complete=Some(11000)/95/0 widenB=Some(11000)/26/0
+ROW kitchen | have(pancake), have(egg), have(batter) | best=None | today=None/1/1 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), have(egg), have(butter) | best=None | today=None/4/1 complete=None/6/1 widenB=None/16/1
+ROW kitchen | have(pancake), have(friedEgg) | best=Some(15000) | today=None/16551/2 complete=Some(15000)/1983/0 widenB=Some(17000)/6402/0
+ROW kitchen | have(pancake), have(friedEgg), clean(pan) | best=Some(17000) | today=None/20000/2 complete=Some(17000)/3705/0 widenB=Some(19000)/9361/0
+ROW kitchen | have(pancake), have(friedEgg), fed | best=Some(25000) | today=None/2/1 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), have(friedEgg), have(batter) | best=None | today=None/16587/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), have(friedEgg), have(butter) | best=None | today=None/14608/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), have(friedEgg), have(egg) | best=Some(20000) | today=None/16381/2 complete=Some(20000)/7604/0 widenB=Some(22000)/7071/0
+ROW kitchen | have(pancake), have(friedEgg), stoveOff | best=Some(16000) | today=None/11069/2 complete=Some(16000)/3352/0 widenB=Some(16000)/13352/0
+ROW kitchen | have(pancake), have(friedEgg), stoveOn | best=Some(15000) | today=None/10937/2 complete=Some(15000)/3290/0 widenB=Some(15000)/13290/0
+ROW kitchen | have(pancake), stoveOff | best=Some(7000) | today=None/10822/2 complete=Some(7000)/25/0 widenB=Some(7000)/2524/0
+ROW kitchen | have(pancake), stoveOff, have(batter) | best=None | today=None/17008/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), stoveOff, have(butter) | best=None | today=None/11413/2 complete=None/11332/2 widenB=None/20000/2
+ROW kitchen | have(pancake), stoveOff, have(egg) | best=Some(12000) | today=None/14699/2 complete=Some(12000)/152/0 widenB=Some(12000)/5140/0
+ROW kitchen | have(pancake), stoveOff, stoveOn | best=None | today=None/1/1 complete=None/2947/2 widenB=None/2972/2
+ROW kitchen | have(pancake), stoveOn | best=Some(6000) | today=None/11440/2 complete=Some(6000)/19/0 widenB=Some(6000)/2519/0
+ROW kitchen | have(pancake), stoveOn, have(batter) | best=None | today=None/17667/2 complete=None/20000/2 widenB=None/20000/2
+ROW kitchen | have(pancake), stoveOn, have(butter) | best=None | today=None/11405/2 complete=None/11315/2 widenB=None/20000/2
+ROW kitchen | have(pancake), stoveOn, have(egg) | best=Some(11000) | today=None/14991/2 complete=Some(11000)/124/0 widenB=Some(11000)/5115/0
+ROW kitchen | stoveOff, have(batter) | best=Some(2000) | today=Some(2000)/5/0 complete=Some(2000)/5/0 widenB=Some(2000)/5/0
+ROW kitchen | stoveOff, have(batter), have(butter) | best=Some(2000) | today=Some(2000)/6/0 complete=Some(2000)/6/0 widenB=Some(2000)/6/0
+ROW kitchen | stoveOff, have(egg), have(batter) | best=Some(7000) | today=None/9565/2 complete=Some(7000)/14/0 widenB=Some(7000)/2514/0
+ROW kitchen | stoveOff, stoveOn | best=None | today=None/1/1 complete=None/1/1 widenB=None/2/1
+ROW kitchen | stoveOff, stoveOn, have(batter) | best=None | today=None/1/1 complete=None/3/1 widenB=None/9/1
+ROW kitchen | stoveOff, stoveOn, have(butter) | best=None | today=None/1/1 complete=None/1/1 widenB=None/2/1
+ROW kitchen | stoveOff, stoveOn, have(egg) | best=None | today=None/1/1 complete=None/2/1 widenB=None/5/1
+ROW kitchen | stoveOn | best=Some(1000) | today=Some(1000)/3/0 complete=Some(1000)/3/0 widenB=Some(1000)/3/0
+ROW kitchen | stoveOn, have(batter) | best=Some(3000) | today=Some(3000)/6/0 complete=Some(3000)/6/0 widenB=Some(3000)/6/0
+ROW kitchen | stoveOn, have(batter), have(butter) | best=Some(3000) | today=Some(3000)/7/0 complete=Some(3000)/7/0 widenB=Some(3000)/7/0
+ROW kitchen | stoveOn, have(butter) | best=Some(1000) | today=Some(1000)/4/0 complete=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW kitchen | stoveOn, have(egg) | best=Some(1000) | today=Some(1000)/4/0 complete=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW kitchen | stoveOn, have(egg), have(batter) | best=Some(8000) | today=None/9621/2 complete=Some(8000)/18/0 widenB=Some(8000)/2518/0
+ROW kitchen | stoveOn, have(egg), have(butter) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW lumberjack | axeInShed, hasAxe | best=None | today=None/2/1 complete=None/2/1 widenB=None/4/1
+ROW lumberjack | axeInShed, hasAxe, bread(?e) | best=None | today=None/3/1 complete=None/3/1 widenB=None/6/1
+ROW lumberjack | axeInShed, hasAxe, tree(?d) | best=None | today=None/2/1 complete=None/2/1 widenB=None/4/1
+ROW lumberjack | cabinRepaired | best=Some(11000) | today=Some(11000)/7/0 complete=Some(11000)/7/0 widenB=Some(11000)/7/0
+ROW lumberjack | cabinRepaired, axeInShed | best=None | today=None/5/1 complete=None/14/1 widenB=None/40/1
+ROW lumberjack | cabinRepaired, axeInShed, bread(?e) | best=None | today=None/6/1 complete=None/34/1 widenB=None/80/1
+ROW lumberjack | cabinRepaired, axeInShed, hasAxe | best=None | today=None/3/1 complete=None/11/1 widenB=None/32/1
+ROW lumberjack | cabinRepaired, axeInShed, tree(?d) | best=None | today=None/5/1 complete=None/14/1 widenB=None/40/1
+ROW lumberjack | cabinRepaired, bread(?e) | best=Some(11000) | today=Some(11000)/8/0 complete=Some(11000)/13/0 widenB=Some(11000)/8/0
+ROW lumberjack | cabinRepaired, firewood(?a) | best=Some(17000) | today=None/10/1 complete=Some(17000)/301/0 widenB=Some(17000)/54/0
+ROW lumberjack | cabinRepaired, firewood(?a), axeInShed | best=None | today=None/5/1 complete=None/68/1 widenB=None/137/1
+ROW lumberjack | cabinRepaired, firewood(?a), bread(?e) | best=Some(17000) | today=None/11/1 complete=Some(17000)/771/0 widenB=Some(17000)/79/0
+ROW lumberjack | cabinRepaired, firewood(?a), hasAxe | best=Some(17000) | today=None/15/1 complete=Some(17000)/645/0 widenB=Some(17000)/315/0
+ROW lumberjack | cabinRepaired, firewood(?a), log(?b) | best=Some(21000) | today=None/16/1 complete=Some(21000)/2934/0 widenB=Some(21000)/584/0
+ROW lumberjack | cabinRepaired, firewood(?a), planks(?c) | best=Some(24000) | today=None/15/1 complete=Some(24000)/10105/0 widenB=Some(24000)/166/0
+ROW lumberjack | cabinRepaired, firewood(?a), sticks | best=Some(26000) | today=None/10/1 complete=Some(26000)/1465/0 widenB=Some(26000)/115/0
+ROW lumberjack | cabinRepaired, firewood(?a), tree(?d) | best=Some(17000) | today=None/10/1 complete=Some(17000)/302/0 widenB=Some(17000)/55/0
+ROW lumberjack | cabinRepaired, hasAxe | best=Some(11000) | today=None/6/1 complete=Some(11000)/35/0 widenB=Some(11000)/25/0
+ROW lumberjack | cabinRepaired, hasAxe, bread(?e) | best=Some(11000) | today=None/7/1 complete=Some(11000)/116/0 widenB=Some(11000)/39/0
+ROW lumberjack | cabinRepaired, hasAxe, tree(?d) | best=Some(11000) | today=None/6/1 complete=Some(11000)/36/0 widenB=Some(11000)/26/0
+ROW lumberjack | cabinRepaired, log(?b) | best=Some(15000) | today=Some(15000)/9/0 complete=Some(15000)/67/0 widenB=Some(15000)/9/0
+ROW lumberjack | cabinRepaired, log(?b), axeInShed | best=None | today=None/6/1 complete=None/38/1 widenB=None/92/1
+ROW lumberjack | cabinRepaired, log(?b), bread(?e) | best=Some(15000) | today=Some(15000)/10/0 complete=Some(15000)/249/0 widenB=Some(15000)/10/0
+ROW lumberjack | cabinRepaired, log(?b), hasAxe | best=Some(15000) | today=None/10/1 complete=Some(15000)/184/0 widenB=Some(15000)/148/0
+ROW lumberjack | cabinRepaired, log(?b), planks(?c) | best=Some(22000) | today=Some(22000)/12/0 complete=Some(22000)/1613/0 widenB=Some(22000)/12/0
+ROW lumberjack | cabinRepaired, log(?b), sticks | best=Some(24000) | today=Some(24000)/12/0 complete=Some(24000)/263/0 widenB=Some(24000)/12/0
+ROW lumberjack | cabinRepaired, log(?b), tree(?d) | best=Some(15000) | today=Some(15000)/10/0 complete=Some(15000)/68/0 widenB=Some(15000)/10/0
+ROW lumberjack | cabinRepaired, planks(?c) | best=Some(18000) | today=Some(18000)/10/0 complete=Some(18000)/129/0 widenB=Some(18000)/10/0
+ROW lumberjack | cabinRepaired, planks(?c), axeInShed | best=None | today=None/6/1 complete=None/64/1 widenB=None/130/1
+ROW lumberjack | cabinRepaired, planks(?c), bread(?e) | best=Some(18000) | today=Some(18000)/11/0 complete=Some(18000)/387/0 widenB=Some(18000)/11/0
+ROW lumberjack | cabinRepaired, planks(?c), hasAxe | best=Some(18000) | today=None/10/1 complete=Some(18000)/417/0 widenB=Some(18000)/70/0
+ROW lumberjack | cabinRepaired, planks(?c), sticks | best=Some(27000) | today=Some(27000)/13/0 complete=Some(27000)/599/0 widenB=Some(27000)/13/0
+ROW lumberjack | cabinRepaired, planks(?c), tree(?d) | best=Some(18000) | today=Some(18000)/11/0 complete=Some(18000)/130/0 widenB=Some(18000)/11/0
+ROW lumberjack | cabinRepaired, sticks | best=Some(20000) | today=Some(20000)/8/0 complete=Some(20000)/14/0 widenB=Some(20000)/8/0
+ROW lumberjack | cabinRepaired, sticks, axeInShed | best=None | today=None/5/1 complete=None/64/1 widenB=None/134/1
+ROW lumberjack | cabinRepaired, sticks, bread(?e) | best=Some(20000) | today=Some(20000)/9/0 complete=Some(20000)/53/0 widenB=Some(20000)/9/0
+ROW lumberjack | cabinRepaired, sticks, hasAxe | best=Some(20000) | today=None/6/1 complete=Some(20000)/111/0 widenB=Some(20000)/43/0
+ROW lumberjack | cabinRepaired, sticks, tree(?d) | best=Some(20000) | today=Some(20000)/9/0 complete=Some(20000)/15/0 widenB=Some(20000)/9/0
+ROW lumberjack | cabinRepaired, tree(?d) | best=Some(11000) | today=Some(11000)/8/0 complete=Some(11000)/8/0 widenB=Some(11000)/8/0
+ROW lumberjack | cabinRepaired, tree(?d), bread(?e) | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/14/0 widenB=Some(11000)/9/0
+ROW lumberjack | fed | best=Some(9000) | today=Some(9000)/10/0 complete=Some(9000)/35/0 widenB=Some(9000)/10/0
+ROW lumberjack | fed, axeInShed | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/44/0 widenB=Some(11000)/9/0
+ROW lumberjack | fed, axeInShed, bread(?e) | best=None | today=None/4/1 complete=None/64/1 widenB=None/111/1
+ROW lumberjack | fed, axeInShed, hasAxe | best=None | today=None/4/1 complete=None/45/1 widenB=None/100/1
+ROW lumberjack | fed, axeInShed, tree(?d) | best=Some(11000) | today=Some(11000)/10/0 complete=Some(11000)/45/0 widenB=Some(11000)/10/0
+ROW lumberjack | fed, bread(?e) | best=None | today=None/3/1 complete=None/77/1 widenB=None/107/1
+ROW lumberjack | fed, cabinRepaired | best=Some(19000) | today=Some(22000)/14/0 complete=Some(19000)/3049/0 widenB=Some(22000)/14/0
+ROW lumberjack | fed, cabinRepaired, axeInShed | best=None | today=None/7/1 complete=None/2671/1 widenB=None/3006/1
+ROW lumberjack | fed, cabinRepaired, bread(?e) | best=None | today=None/4/1 complete=None/7397/1 widenB=None/7544/1
+ROW lumberjack | fed, cabinRepaired, firewood(?a) | best=Some(25000) | today=None/14/1 complete=None/20000/2 widenB=Some(28000)/212/0
+ROW lumberjack | fed, cabinRepaired, hasAxe | best=Some(19000) | today=None/8/1 complete=Some(22000)/9179/0 widenB=Some(22000)/141/0
+ROW lumberjack | fed, cabinRepaired, log(?b) | best=Some(23000) | today=Some(26000)/20/0 complete=None/20000/2 widenB=Some(26000)/20/0
+ROW lumberjack | fed, cabinRepaired, planks(?c) | best=Some(26000) | today=Some(29000)/21/0 complete=None/20000/2 widenB=Some(29000)/21/0
+ROW lumberjack | fed, cabinRepaired, sticks | best=Some(28000) | today=Some(31000)/15/0 complete=Some(28000)/19088/0 widenB=Some(31000)/15/0
+ROW lumberjack | fed, cabinRepaired, tree(?d) | best=Some(19000) | today=Some(22000)/15/0 complete=Some(19000)/3050/0 widenB=Some(22000)/15/0
+ROW lumberjack | fed, fireLit | best=Some(9000) | today=Some(9000)/13/0 complete=Some(9000)/354/0 widenB=Some(9000)/13/0
+ROW lumberjack | fed, fireLit, axeInShed | best=Some(11000) | today=Some(11000)/12/0 complete=Some(11000)/425/0 widenB=Some(11000)/12/0
+ROW lumberjack | fed, fireLit, bread(?e) | best=None | today=None/3/1 complete=None/14994/1 widenB=None/15205/1
+ROW lumberjack | fed, fireLit, cabinRepaired | best=Some(19000) | today=Some(22000)/17/0 complete=None/20000/2 widenB=Some(22000)/17/0
+ROW lumberjack | fed, fireLit, firewood(?a) | best=Some(15000) | today=Some(18000)/18/0 complete=None/20000/2 widenB=Some(18000)/18/0
+ROW lumberjack | fed, fireLit, hasAxe | best=Some(9000) | today=Some(12000)/13/0 complete=Some(9000)/1597/0 widenB=Some(12000)/13/0
+ROW lumberjack | fed, fireLit, log(?b) | best=Some(13000) | today=Some(16000)/15/0 complete=Some(13000)/5549/0 widenB=Some(16000)/15/0
+ROW lumberjack | fed, fireLit, planks(?c) | best=Some(16000) | today=Some(19000)/16/0 complete=None/20000/2 widenB=Some(19000)/16/0
+ROW lumberjack | fed, fireLit, sticks | best=Some(18000) | today=Some(18000)/14/0 complete=Some(18000)/3906/0 widenB=Some(18000)/14/0
+ROW lumberjack | fed, fireLit, tree(?d) | best=Some(9000) | today=Some(9000)/14/0 complete=Some(9000)/355/0 widenB=Some(9000)/14/0
+ROW lumberjack | fed, firewood(?a) | best=Some(15000) | today=Some(18000)/15/0 complete=Some(18000)/1567/0 widenB=Some(18000)/15/0
+ROW lumberjack | fed, firewood(?a), axeInShed | best=None | today=None/6/1 complete=None/361/1 widenB=None/557/1
+ROW lumberjack | fed, firewood(?a), bread(?e) | best=None | today=None/3/1 complete=None/4732/1 widenB=None/5098/1
+ROW lumberjack | fed, firewood(?a), hasAxe | best=Some(15000) | today=Some(18000)/22/0 complete=Some(18000)/2148/0 widenB=Some(18000)/22/0
+ROW lumberjack | fed, firewood(?a), log(?b) | best=Some(19000) | today=Some(22000)/24/0 complete=Some(22000)/10143/0 widenB=Some(22000)/24/0
+ROW lumberjack | fed, firewood(?a), planks(?c) | best=Some(22000) | today=None/13/1 complete=None/20000/2 widenB=Some(25000)/185/0
+ROW lumberjack | fed, firewood(?a), sticks | best=Some(24000) | today=Some(27000)/16/0 complete=Some(24000)/9630/0 widenB=Some(27000)/16/0
+ROW lumberjack | fed, firewood(?a), tree(?d) | best=Some(15000) | today=Some(18000)/16/0 complete=Some(18000)/1568/0 widenB=Some(18000)/16/0
+ROW lumberjack | fed, hasAxe | best=Some(9000) | today=Some(12000)/10/0 complete=Some(9000)/142/0 widenB=Some(12000)/10/0
+ROW lumberjack | fed, hasAxe, bread(?e) | best=None | today=None/3/1 complete=None/310/1 widenB=None/426/1
+ROW lumberjack | fed, hasAxe, tree(?d) | best=Some(9000) | today=Some(12000)/11/0 complete=Some(9000)/143/0 widenB=Some(12000)/11/0
+ROW lumberjack | fed, log(?b) | best=Some(13000) | today=Some(16000)/12/0 complete=Some(13000)/399/0 widenB=Some(16000)/12/0
+ROW lumberjack | fed, log(?b), axeInShed | best=None | today=None/5/1 complete=None/260/1 widenB=None/417/1
+ROW lumberjack | fed, log(?b), bread(?e) | best=None | today=None/3/1 complete=None/1022/1 widenB=None/1187/1
+ROW lumberjack | fed, log(?b), hasAxe | best=Some(13000) | today=Some(16000)/16/0 complete=Some(16000)/648/0 widenB=Some(16000)/16/0
+ROW lumberjack | fed, log(?b), planks(?c) | best=Some(20000) | today=Some(23000)/19/0 complete=Some(23000)/8841/0 widenB=Some(23000)/19/0
+ROW lumberjack | fed, log(?b), sticks | best=Some(22000) | today=Some(25000)/13/0 complete=Some(22000)/2000/0 widenB=Some(25000)/13/0
+ROW lumberjack | fed, log(?b), tree(?d) | best=Some(13000) | today=Some(16000)/13/0 complete=Some(13000)/400/0 widenB=Some(16000)/13/0
+ROW lumberjack | fed, planks(?c) | best=Some(16000) | today=Some(19000)/13/0 complete=Some(16000)/1055/0 widenB=Some(19000)/13/0
+ROW lumberjack | fed, planks(?c), axeInShed | best=None | today=None/6/1 complete=None/920/1 widenB=None/1173/1
+ROW lumberjack | fed, planks(?c), bread(?e) | best=None | today=None/3/1 complete=None/2808/1 widenB=None/2964/1
+ROW lumberjack | fed, planks(?c), hasAxe | best=Some(16000) | today=None/7/1 complete=Some(19000)/2697/0 widenB=Some(19000)/125/0
+ROW lumberjack | fed, planks(?c), sticks | best=Some(25000) | today=Some(28000)/14/0 complete=Some(25000)/5897/0 widenB=Some(28000)/14/0
+ROW lumberjack | fed, planks(?c), tree(?d) | best=Some(16000) | today=Some(19000)/14/0 complete=Some(16000)/1056/0 widenB=Some(19000)/14/0
+ROW lumberjack | fed, sticks | best=Some(18000) | today=Some(18000)/11/0 complete=Some(18000)/136/0 widenB=Some(18000)/11/0
+ROW lumberjack | fed, sticks, axeInShed | best=Some(20000) | today=Some(20000)/10/0 complete=Some(20000)/227/0 widenB=Some(20000)/10/0
+ROW lumberjack | fed, sticks, bread(?e) | best=None | today=None/3/1 complete=None/526/1 widenB=None/574/1
+ROW lumberjack | fed, sticks, hasAxe | best=Some(18000) | today=Some(21000)/11/0 complete=Some(18000)/626/0 widenB=Some(21000)/11/0
+ROW lumberjack | fed, sticks, tree(?d) | best=Some(18000) | today=Some(18000)/12/0 complete=Some(18000)/137/0 widenB=Some(18000)/12/0
+ROW lumberjack | fed, tree(?d) | best=Some(9000) | today=Some(9000)/11/0 complete=Some(9000)/36/0 widenB=Some(9000)/11/0
+ROW lumberjack | fed, tree(?d), bread(?e) | best=None | today=None/3/1 complete=None/77/1 widenB=None/107/1
+ROW lumberjack | fireLit | best=Some(8000) | today=Some(8000)/8/0 complete=Some(8000)/13/0 widenB=Some(8000)/8/0
+ROW lumberjack | fireLit, axeInShed | best=Some(10000) | today=Some(10000)/7/0 complete=Some(10000)/15/0 widenB=Some(10000)/7/0
+ROW lumberjack | fireLit, axeInShed, bread(?e) | best=Some(10000) | today=Some(10000)/8/0 complete=Some(10000)/28/0 widenB=Some(10000)/8/0
+ROW lumberjack | fireLit, axeInShed, hasAxe | best=None | today=None/2/1 complete=None/15/1 widenB=None/43/1
+ROW lumberjack | fireLit, axeInShed, tree(?d) | best=Some(10000) | today=Some(10000)/8/0 complete=Some(10000)/16/0 widenB=Some(10000)/8/0
+ROW lumberjack | fireLit, bread(?e) | best=Some(8000) | today=Some(8000)/9/0 complete=Some(8000)/34/0 widenB=Some(8000)/9/0
+ROW lumberjack | fireLit, cabinRepaired | best=Some(18000) | today=Some(21000)/12/0 complete=Some(18000)/524/0 widenB=Some(21000)/12/0
+ROW lumberjack | fireLit, cabinRepaired, axeInShed | best=None | today=None/5/1 complete=None/399/1 widenB=None/596/1
+ROW lumberjack | fireLit, cabinRepaired, bread(?e) | best=Some(18000) | today=Some(21000)/13/0 complete=Some(18000)/1998/0 widenB=Some(21000)/13/0
+ROW lumberjack | fireLit, cabinRepaired, firewood(?a) | best=Some(24000) | today=None/10/1 complete=None/20000/2 widenB=Some(27000)/229/0
+ROW lumberjack | fireLit, cabinRepaired, hasAxe | best=Some(18000) | today=None/6/1 complete=Some(21000)/1471/0 widenB=Some(21000)/91/0
+ROW lumberjack | fireLit, cabinRepaired, log(?b) | best=Some(22000) | today=Some(25000)/16/0 complete=Some(25000)/6450/0 widenB=Some(25000)/16/0
+ROW lumberjack | fireLit, cabinRepaired, planks(?c) | best=Some(25000) | today=Some(28000)/17/0 complete=None/20000/2 widenB=Some(28000)/17/0
+ROW lumberjack | fireLit, cabinRepaired, sticks | best=Some(27000) | today=Some(30000)/13/0 complete=Some(27000)/2785/0 widenB=Some(30000)/13/0
+ROW lumberjack | fireLit, cabinRepaired, tree(?d) | best=Some(18000) | today=Some(21000)/13/0 complete=Some(18000)/525/0 widenB=Some(21000)/13/0
+ROW lumberjack | fireLit, firewood(?a) | best=Some(14000) | today=Some(17000)/13/0 complete=Some(17000)/377/0 widenB=Some(17000)/13/0
+ROW lumberjack | fireLit, firewood(?a), axeInShed | best=None | today=None/4/1 complete=None/112/1 widenB=None/237/1
+ROW lumberjack | fireLit, firewood(?a), bread(?e) | best=Some(14000) | today=Some(17000)/14/0 complete=Some(17000)/920/0 widenB=Some(17000)/14/0
+ROW lumberjack | fireLit, firewood(?a), hasAxe | best=Some(14000) | today=Some(17000)/16/0 complete=Some(17000)/760/0 widenB=Some(17000)/16/0
+ROW lumberjack | fireLit, firewood(?a), log(?b) | best=Some(18000) | today=Some(21000)/18/0 complete=Some(21000)/3670/0 widenB=Some(21000)/18/0
+ROW lumberjack | fireLit, firewood(?a), planks(?c) | best=Some(21000) | today=None/9/1 complete=Some(24000)/13550/0 widenB=Some(24000)/184/0
+ROW lumberjack | fireLit, firewood(?a), sticks | best=Some(23000) | today=Some(26000)/14/0 complete=Some(23000)/1986/0 widenB=Some(26000)/14/0
+ROW lumberjack | fireLit, firewood(?a), tree(?d) | best=Some(14000) | today=Some(17000)/14/0 complete=Some(17000)/378/0 widenB=Some(17000)/14/0
+ROW lumberjack | fireLit, hasAxe | best=Some(8000) | today=Some(11000)/8/0 complete=Some(8000)/39/0 widenB=Some(11000)/8/0
+ROW lumberjack | fireLit, hasAxe, bread(?e) | best=Some(8000) | today=Some(11000)/9/0 complete=Some(8000)/98/0 widenB=Some(11000)/9/0
+ROW lumberjack | fireLit, hasAxe, tree(?d) | best=Some(8000) | today=Some(11000)/9/0 complete=Some(8000)/40/0 widenB=Some(11000)/9/0
+ROW lumberjack | fireLit, log(?b) | best=Some(12000) | today=Some(15000)/10/0 complete=Some(12000)/90/0 widenB=Some(15000)/10/0
+ROW lumberjack | fireLit, log(?b), axeInShed | best=None | today=None/3/1 complete=None/62/1 widenB=None/140/1
+ROW lumberjack | fireLit, log(?b), bread(?e) | best=Some(12000) | today=Some(15000)/11/0 complete=Some(12000)/260/0 widenB=Some(15000)/11/0
+ROW lumberjack | fireLit, log(?b), hasAxe | best=Some(12000) | today=Some(15000)/12/0 complete=Some(15000)/201/0 widenB=Some(15000)/12/0
+ROW lumberjack | fireLit, log(?b), planks(?c) | best=Some(19000) | today=Some(22000)/15/0 complete=Some(22000)/2297/0 widenB=Some(22000)/15/0
+ROW lumberjack | fireLit, log(?b), sticks | best=Some(21000) | today=Some(24000)/11/0 complete=Some(21000)/352/0 widenB=Some(24000)/11/0
+ROW lumberjack | fireLit, log(?b), tree(?d) | best=Some(12000) | today=Some(15000)/11/0 complete=Some(12000)/91/0 widenB=Some(15000)/11/0
+ROW lumberjack | fireLit, planks(?c) | best=Some(15000) | today=Some(18000)/11/0 complete=Some(15000)/215/0 widenB=Some(18000)/11/0
+ROW lumberjack | fireLit, planks(?c), axeInShed | best=None | today=None/4/1 complete=None/167/1 widenB=None/296/1
+ROW lumberjack | fireLit, planks(?c), bread(?e) | best=Some(15000) | today=Some(18000)/12/0 complete=Some(15000)/661/0 widenB=Some(18000)/12/0
+ROW lumberjack | fireLit, planks(?c), hasAxe | best=Some(15000) | today=None/5/1 complete=Some(18000)/562/0 widenB=Some(18000)/63/0
+ROW lumberjack | fireLit, planks(?c), sticks | best=Some(24000) | today=Some(27000)/12/0 complete=Some(24000)/992/0 widenB=Some(27000)/12/0
+ROW lumberjack | fireLit, planks(?c), tree(?d) | best=Some(15000) | today=Some(18000)/12/0 complete=Some(15000)/216/0 widenB=Some(18000)/12/0
+ROW lumberjack | fireLit, sticks | best=Some(17000) | today=Some(17000)/9/0 complete=Some(17000)/33/0 widenB=Some(17000)/9/0
+ROW lumberjack | fireLit, sticks, axeInShed | best=Some(19000) | today=Some(19000)/8/0 complete=Some(19000)/52/0 widenB=Some(19000)/8/0
+ROW lumberjack | fireLit, sticks, bread(?e) | best=Some(17000) | today=Some(17000)/10/0 complete=Some(17000)/116/0 widenB=Some(17000)/10/0
+ROW lumberjack | fireLit, sticks, hasAxe | best=Some(17000) | today=Some(20000)/9/0 complete=Some(17000)/122/0 widenB=Some(20000)/9/0
+ROW lumberjack | fireLit, sticks, tree(?d) | best=Some(17000) | today=Some(17000)/10/0 complete=Some(17000)/34/0 widenB=Some(17000)/10/0
+ROW lumberjack | fireLit, tree(?d) | best=Some(8000) | today=Some(8000)/9/0 complete=Some(8000)/14/0 widenB=Some(8000)/9/0
+ROW lumberjack | fireLit, tree(?d), bread(?e) | best=Some(8000) | today=Some(8000)/10/0 complete=Some(8000)/35/0 widenB=Some(8000)/10/0
+ROW lumberjack | firewood(?a) | best=Some(7000) | today=Some(7000)/6/0 complete=Some(7000)/11/0 widenB=Some(7000)/6/0
+ROW lumberjack | firewood(?a), axeInShed | best=None | today=None/4/1 complete=None/6/1 widenB=None/16/1
+ROW lumberjack | firewood(?a), axeInShed, bread(?e) | best=None | today=None/5/1 complete=None/9/1 widenB=None/23/1
+ROW lumberjack | firewood(?a), axeInShed, hasAxe | best=None | today=None/3/1 complete=None/3/1 widenB=None/6/1
+ROW lumberjack | firewood(?a), axeInShed, tree(?d) | best=None | today=None/4/1 complete=None/6/1 widenB=None/16/1
+ROW lumberjack | firewood(?a), bread(?e) | best=Some(7000) | today=Some(7000)/7/0 complete=Some(7000)/23/0 widenB=Some(7000)/7/0
+ROW lumberjack | firewood(?a), hasAxe | best=Some(7000) | today=Some(7000)/6/0 complete=Some(7000)/21/0 widenB=Some(7000)/6/0
+ROW lumberjack | firewood(?a), hasAxe, bread(?e) | best=Some(7000) | today=Some(7000)/7/0 complete=Some(7000)/29/0 widenB=Some(7000)/7/0
+ROW lumberjack | firewood(?a), hasAxe, tree(?d) | best=Some(7000) | today=Some(7000)/7/0 complete=Some(7000)/22/0 widenB=Some(7000)/7/0
+ROW lumberjack | firewood(?a), log(?b) | best=Some(11000) | today=Some(11000)/8/0 complete=Some(11000)/49/0 widenB=Some(11000)/8/0
+ROW lumberjack | firewood(?a), log(?b), axeInShed | best=None | today=None/4/1 complete=None/9/1 widenB=None/22/1
+ROW lumberjack | firewood(?a), log(?b), bread(?e) | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/65/0 widenB=Some(11000)/9/0
+ROW lumberjack | firewood(?a), log(?b), hasAxe | best=Some(11000) | today=Some(11000)/8/0 complete=Some(11000)/98/0 widenB=Some(11000)/8/0
+ROW lumberjack | firewood(?a), log(?b), planks(?c) | best=Some(18000) | today=None/13/1 complete=Some(18000)/1103/0 widenB=Some(18000)/95/0
+ROW lumberjack | firewood(?a), log(?b), sticks | best=Some(20000) | today=Some(20000)/14/0 complete=Some(20000)/175/0 widenB=Some(20000)/14/0
+ROW lumberjack | firewood(?a), log(?b), tree(?d) | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/50/0 widenB=Some(11000)/9/0
+ROW lumberjack | firewood(?a), planks(?c) | best=Some(14000) | today=None/9/1 complete=Some(14000)/121/0 widenB=Some(14000)/42/0
+ROW lumberjack | firewood(?a), planks(?c), axeInShed | best=None | today=None/3/1 complete=None/19/1 widenB=None/53/1
+ROW lumberjack | firewood(?a), planks(?c), bread(?e) | best=Some(14000) | today=None/11/1 complete=Some(14000)/168/0 widenB=Some(14000)/54/0
+ROW lumberjack | firewood(?a), planks(?c), hasAxe | best=Some(14000) | today=None/12/1 complete=Some(14000)/256/0 widenB=Some(14000)/63/0
+ROW lumberjack | firewood(?a), planks(?c), sticks | best=Some(23000) | today=None/9/1 complete=Some(23000)/509/0 widenB=Some(23000)/94/0
+ROW lumberjack | firewood(?a), planks(?c), tree(?d) | best=Some(14000) | today=None/9/1 complete=Some(14000)/122/0 widenB=Some(14000)/43/0
+ROW lumberjack | firewood(?a), sticks | best=Some(16000) | today=Some(16000)/9/0 complete=Some(16000)/26/0 widenB=Some(16000)/9/0
+ROW lumberjack | firewood(?a), sticks, axeInShed | best=None | today=None/4/1 complete=None/21/1 widenB=None/62/1
+ROW lumberjack | firewood(?a), sticks, bread(?e) | best=Some(16000) | today=Some(16000)/10/0 complete=Some(16000)/66/0 widenB=Some(16000)/10/0
+ROW lumberjack | firewood(?a), sticks, hasAxe | best=Some(16000) | today=Some(16000)/12/0 complete=Some(16000)/59/0 widenB=Some(16000)/12/0
+ROW lumberjack | firewood(?a), sticks, tree(?d) | best=Some(16000) | today=Some(16000)/10/0 complete=Some(16000)/27/0 widenB=Some(16000)/10/0
+ROW lumberjack | firewood(?a), tree(?d) | best=Some(7000) | today=Some(7000)/7/0 complete=Some(7000)/12/0 widenB=Some(7000)/7/0
+ROW lumberjack | firewood(?a), tree(?d), bread(?e) | best=Some(7000) | today=Some(7000)/8/0 complete=Some(7000)/24/0 widenB=Some(7000)/8/0
+ROW lumberjack | hasAxe | best=Some(1000) | today=Some(1000)/3/0 complete=Some(1000)/3/0 widenB=Some(1000)/3/0
+ROW lumberjack | hasAxe, bread(?e) | best=Some(1000) | today=Some(1000)/4/0 complete=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW lumberjack | hasAxe, tree(?d) | best=Some(1000) | today=Some(1000)/4/0 complete=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW lumberjack | hasAxe, tree(?d), bread(?e) | best=Some(1000) | today=Some(1000)/5/0 complete=Some(1000)/5/0 widenB=Some(1000)/5/0
+ROW lumberjack | log(?b) | best=Some(5000) | today=Some(5000)/5/0 complete=Some(5000)/5/0 widenB=Some(5000)/5/0
+ROW lumberjack | log(?b), axeInShed | best=None | today=None/3/1 complete=None/5/1 widenB=None/13/1
+ROW lumberjack | log(?b), axeInShed, bread(?e) | best=None | today=None/4/1 complete=None/9/1 widenB=None/22/1
+ROW lumberjack | log(?b), axeInShed, hasAxe | best=None | today=None/2/1 complete=None/2/1 widenB=None/4/1
+ROW lumberjack | log(?b), axeInShed, tree(?d) | best=None | today=None/3/1 complete=None/5/1 widenB=None/13/1
+ROW lumberjack | log(?b), bread(?e) | best=Some(5000) | today=Some(5000)/6/0 complete=Some(5000)/6/0 widenB=Some(5000)/6/0
+ROW lumberjack | log(?b), hasAxe | best=Some(5000) | today=Some(5000)/5/0 complete=Some(5000)/10/0 widenB=Some(5000)/5/0
+ROW lumberjack | log(?b), hasAxe, bread(?e) | best=Some(5000) | today=Some(5000)/6/0 complete=Some(5000)/15/0 widenB=Some(5000)/6/0
+ROW lumberjack | log(?b), hasAxe, tree(?d) | best=Some(5000) | today=Some(5000)/6/0 complete=Some(5000)/11/0 widenB=Some(5000)/6/0
+ROW lumberjack | log(?b), planks(?c) | best=Some(12000) | today=Some(12000)/8/0 complete=Some(12000)/35/0 widenB=Some(12000)/8/0
+ROW lumberjack | log(?b), planks(?c), axeInShed | best=None | today=None/4/1 complete=None/12/1 widenB=None/36/1
+ROW lumberjack | log(?b), planks(?c), bread(?e) | best=Some(12000) | today=Some(12000)/9/0 complete=Some(12000)/74/0 widenB=Some(12000)/9/0
+ROW lumberjack | log(?b), planks(?c), hasAxe | best=Some(12000) | today=None/8/1 complete=Some(12000)/76/0 widenB=Some(12000)/37/0
+ROW lumberjack | log(?b), planks(?c), sticks | best=Some(21000) | today=Some(21000)/11/0 complete=Some(21000)/116/0 widenB=Some(21000)/11/0
+ROW lumberjack | log(?b), planks(?c), tree(?d) | best=Some(12000) | today=Some(12000)/9/0 complete=Some(12000)/36/0 widenB=Some(12000)/9/0
+ROW lumberjack | log(?b), sticks | best=Some(14000) | today=Some(14000)/6/0 complete=Some(14000)/7/0 widenB=Some(14000)/6/0
+ROW lumberjack | log(?b), sticks, axeInShed | best=None | today=None/3/1 complete=None/16/1 widenB=None/46/1
+ROW lumberjack | log(?b), sticks, bread(?e) | best=Some(14000) | today=Some(14000)/7/0 complete=Some(14000)/17/0 widenB=Some(14000)/7/0
+ROW lumberjack | log(?b), sticks, hasAxe | best=Some(14000) | today=Some(14000)/8/0 complete=Some(14000)/21/0 widenB=Some(14000)/8/0
+ROW lumberjack | log(?b), sticks, tree(?d) | best=Some(14000) | today=Some(14000)/7/0 complete=Some(14000)/8/0 widenB=Some(14000)/7/0
+ROW lumberjack | log(?b), tree(?d) | best=Some(5000) | today=Some(5000)/6/0 complete=Some(5000)/6/0 widenB=Some(5000)/6/0
+ROW lumberjack | log(?b), tree(?d), bread(?e) | best=Some(5000) | today=Some(5000)/7/0 complete=Some(5000)/7/0 widenB=Some(5000)/7/0
+ROW lumberjack | planks(?c) | best=Some(8000) | today=Some(8000)/6/0 complete=Some(8000)/6/0 widenB=Some(8000)/6/0
+ROW lumberjack | planks(?c), axeInShed | best=None | today=None/4/1 complete=None/9/1 widenB=None/29/1
+ROW lumberjack | planks(?c), axeInShed, bread(?e) | best=None | today=None/5/1 complete=None/19/1 widenB=None/55/1
+ROW lumberjack | planks(?c), axeInShed, hasAxe | best=None | today=None/2/1 complete=None/6/1 widenB=None/14/1
+ROW lumberjack | planks(?c), axeInShed, tree(?d) | best=None | today=None/4/1 complete=None/9/1 widenB=None/29/1
+ROW lumberjack | planks(?c), bread(?e) | best=Some(8000) | today=Some(8000)/7/0 complete=Some(8000)/9/0 widenB=Some(8000)/7/0
+ROW lumberjack | planks(?c), hasAxe | best=Some(8000) | today=None/5/1 complete=Some(8000)/20/0 widenB=Some(8000)/18/0
+ROW lumberjack | planks(?c), hasAxe, bread(?e) | best=Some(8000) | today=None/6/1 complete=Some(8000)/51/0 widenB=Some(8000)/27/0
+ROW lumberjack | planks(?c), hasAxe, tree(?d) | best=Some(8000) | today=None/5/1 complete=Some(8000)/21/0 widenB=Some(8000)/19/0
+ROW lumberjack | planks(?c), sticks | best=Some(17000) | today=Some(17000)/7/0 complete=Some(17000)/10/0 widenB=Some(17000)/7/0
+ROW lumberjack | planks(?c), sticks, axeInShed | best=None | today=None/4/1 complete=None/35/1 widenB=None/84/1
+ROW lumberjack | planks(?c), sticks, bread(?e) | best=Some(17000) | today=Some(17000)/8/0 complete=Some(17000)/31/0 widenB=Some(17000)/8/0
+ROW lumberjack | planks(?c), sticks, hasAxe | best=Some(17000) | today=None/5/1 complete=Some(17000)/51/0 widenB=Some(17000)/31/0
+ROW lumberjack | planks(?c), sticks, tree(?d) | best=Some(17000) | today=Some(17000)/8/0 complete=Some(17000)/11/0 widenB=Some(17000)/8/0
+ROW lumberjack | planks(?c), tree(?d) | best=Some(8000) | today=Some(8000)/7/0 complete=Some(8000)/7/0 widenB=Some(8000)/7/0
+ROW lumberjack | planks(?c), tree(?d), bread(?e) | best=Some(8000) | today=Some(8000)/8/0 complete=Some(8000)/10/0 widenB=Some(8000)/8/0
+ROW lumberjack | sticks | best=Some(9000) | today=Some(9000)/2/0 complete=Some(9000)/2/0 widenB=Some(9000)/2/0
+ROW lumberjack | sticks, axeInShed | best=Some(9000) | today=Some(9000)/3/0 complete=Some(9000)/3/0 widenB=Some(9000)/3/0
+ROW lumberjack | sticks, axeInShed, bread(?e) | best=Some(9000) | today=Some(9000)/4/0 complete=Some(9000)/4/0 widenB=Some(9000)/4/0
+ROW lumberjack | sticks, axeInShed, hasAxe | best=None | today=None/2/1 complete=None/5/1 widenB=None/12/1
+ROW lumberjack | sticks, axeInShed, tree(?d) | best=Some(9000) | today=Some(9000)/4/0 complete=Some(9000)/4/0 widenB=Some(9000)/4/0
+ROW lumberjack | sticks, bread(?e) | best=Some(9000) | today=Some(9000)/3/0 complete=Some(9000)/3/0 widenB=Some(9000)/3/0
+ROW lumberjack | sticks, hasAxe | best=Some(10000) | today=Some(10000)/4/0 complete=Some(10000)/4/0 widenB=Some(10000)/4/0
+ROW lumberjack | sticks, hasAxe, bread(?e) | best=Some(10000) | today=Some(10000)/5/0 complete=Some(10000)/8/0 widenB=Some(10000)/5/0
+ROW lumberjack | sticks, hasAxe, tree(?d) | best=Some(10000) | today=Some(10000)/5/0 complete=Some(10000)/5/0 widenB=Some(10000)/5/0
+ROW lumberjack | sticks, tree(?d) | best=Some(9000) | today=Some(9000)/3/0 complete=Some(9000)/3/0 widenB=Some(9000)/3/0
+ROW lumberjack | sticks, tree(?d), bread(?e) | best=Some(9000) | today=Some(9000)/4/0 complete=Some(9000)/4/0 widenB=Some(9000)/4/0
+ROW smith | blade(?b) | best=Some(8000) | today=Some(8000)/7/0 complete=Some(8000)/7/0 widenB=Some(8000)/7/0
+ROW smith | blade(?b), handle | best=Some(13000) | today=Some(13000)/9/0 complete=Some(13000)/57/0 widenB=Some(13000)/9/0
+ROW smith | blade(?b), nails(?c) | best=Some(13000) | today=Some(13000)/12/0 complete=Some(13000)/120/0 widenB=Some(13000)/12/0
+ROW smith | blade(?b), nails(?c), handle | best=Some(18000) | today=Some(18000)/15/0 complete=Some(18000)/4639/0 widenB=Some(18000)/15/0
+ROW smith | blade(?b), nails(?c), wood | best=Some(16000) | today=Some(16000)/13/0 complete=Some(16000)/913/0 widenB=Some(16000)/13/0
+ROW smith | blade(?b), wood | best=Some(11000) | today=Some(11000)/8/0 complete=Some(11000)/18/0 widenB=Some(11000)/8/0
+ROW smith | blade(?b), wood, handle | best=Some(16000) | today=None/1/1 complete=Some(16000)/188/0 widenB=Some(16000)/12/0
+ROW smith | crate | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/19/0 widenB=Some(11000)/9/0
+ROW smith | crate, blade(?b) | best=Some(18000) | today=Some(18000)/14/0 complete=Some(18000)/1756/0 widenB=Some(18000)/14/0
+ROW smith | crate, blade(?b), handle | best=Some(23000) | today=None/2/1 complete=None/20000/2 widenB=Some(23000)/27/0
+ROW smith | crate, blade(?b), nails(?c) | best=None | today=None/17/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | crate, blade(?b), wood | best=Some(21000) | today=None/1/1 complete=Some(21000)/4042/0 widenB=Some(21000)/17/0
+ROW smith | crate, hammerOnRack | best=Some(12000) | today=None/3/1 complete=Some(12000)/173/0 widenB=Some(12000)/25/0
+ROW smith | crate, hammerOnRack, blade(?b) | best=Some(19000) | today=None/5/1 complete=Some(19000)/6917/0 widenB=Some(19000)/181/0
+ROW smith | crate, hammerOnRack, handle | best=Some(17000) | today=None/2/1 complete=Some(17000)/3333/0 widenB=Some(17000)/72/0
+ROW smith | crate, hammerOnRack, hasHammer | best=None | today=None/3/1 complete=None/10/1 widenB=None/30/1
+ROW smith | crate, hammerOnRack, ingot(?a) | best=Some(15000) | today=None/4/1 complete=Some(15000)/1515/0 widenB=Some(15000)/40/0
+ROW smith | crate, hammerOnRack, nails(?c) | best=Some(17000) | today=None/5/1 complete=Some(17000)/5375/0 widenB=Some(17000)/56/0
+ROW smith | crate, hammerOnRack, wood | best=Some(15000) | today=None/1/1 complete=Some(15000)/403/0 widenB=Some(15000)/37/0
+ROW smith | crate, handle | best=Some(16000) | today=None/2/1 complete=Some(16000)/205/0 widenB=Some(16000)/15/0
+ROW smith | crate, hasHammer | best=Some(11000) | today=Some(11000)/10/0 complete=Some(11000)/104/0 widenB=Some(11000)/10/0
+ROW smith | crate, hasHammer, blade(?b) | best=Some(18000) | today=None/10/1 complete=Some(18000)/4893/0 widenB=Some(18000)/92/0
+ROW smith | crate, hasHammer, handle | best=Some(16000) | today=None/2/1 complete=Some(16000)/1958/0 widenB=Some(16000)/20/0
+ROW smith | crate, hasHammer, ingot(?a) | best=Some(14000) | today=Some(14000)/13/0 complete=Some(14000)/848/0 widenB=Some(14000)/13/0
+ROW smith | crate, hasHammer, nails(?c) | best=Some(16000) | today=Some(16000)/16/0 complete=Some(16000)/3759/0 widenB=Some(16000)/16/0
+ROW smith | crate, hasHammer, wood | best=Some(14000) | today=None/1/1 complete=Some(14000)/233/0 widenB=Some(14000)/13/0
+ROW smith | crate, ingot(?a) | best=Some(14000) | today=Some(14000)/12/0 complete=Some(14000)/111/0 widenB=Some(14000)/12/0
+ROW smith | crate, ingot(?a), blade(?b) | best=None | today=None/14/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | crate, ingot(?a), handle | best=Some(19000) | today=None/2/1 complete=Some(19000)/2014/0 widenB=Some(19000)/21/0
+ROW smith | crate, ingot(?a), nails(?c) | best=None | today=None/14/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | crate, ingot(?a), wood | best=Some(17000) | today=None/1/1 complete=Some(17000)/128/0 widenB=Some(17000)/15/0
+ROW smith | crate, nails(?c) | best=Some(16000) | today=Some(16000)/14/0 complete=Some(16000)/1639/0 widenB=Some(16000)/14/0
+ROW smith | crate, nails(?c), handle | best=Some(21000) | today=None/2/1 complete=None/20000/2 widenB=Some(21000)/27/0
+ROW smith | crate, nails(?c), wood | best=Some(19000) | today=None/1/1 complete=Some(19000)/3925/0 widenB=Some(19000)/17/0
+ROW smith | crate, wood | best=Some(14000) | today=None/1/1 complete=Some(14000)/20/0 widenB=Some(14000)/11/0
+ROW smith | crate, wood, handle | best=Some(19000) | today=None/1/1 complete=Some(19000)/206/0 widenB=Some(19000)/18/0
+ROW smith | hammerOnRack, blade(?b) | best=Some(9000) | today=None/2/1 complete=Some(9000)/18/0 widenB=Some(9000)/13/0
+ROW smith | hammerOnRack, blade(?b), handle | best=Some(14000) | today=None/3/1 complete=Some(14000)/348/0 widenB=Some(14000)/23/0
+ROW smith | hammerOnRack, blade(?b), nails(?c) | best=Some(14000) | today=None/4/1 complete=Some(14000)/218/0 widenB=Some(14000)/28/0
+ROW smith | hammerOnRack, blade(?b), wood | best=Some(12000) | today=None/2/1 complete=Some(12000)/87/0 widenB=Some(12000)/17/0
+ROW smith | hammerOnRack, handle | best=Some(5000) | today=Some(5000)/4/0 complete=Some(5000)/6/0 widenB=Some(5000)/4/0
+ROW smith | hammerOnRack, hasHammer | best=None | today=None/1/1 complete=None/1/1 widenB=None/2/1
+ROW smith | hammerOnRack, hasHammer, blade(?b) | best=None | today=None/2/1 complete=None/3/1 widenB=None/8/1
+ROW smith | hammerOnRack, hasHammer, handle | best=None | today=None/2/1 complete=None/3/1 widenB=None/8/1
+ROW smith | hammerOnRack, hasHammer, ingot(?a) | best=None | today=None/1/1 complete=None/2/1 widenB=None/5/1
+ROW smith | hammerOnRack, hasHammer, nails(?c) | best=None | today=None/2/1 complete=None/3/1 widenB=None/8/1
+ROW smith | hammerOnRack, hasHammer, wood | best=None | today=None/1/1 complete=None/2/1 widenB=None/5/1
+ROW smith | hammerOnRack, ingot(?a) | best=Some(3000) | today=Some(3000)/5/0 complete=Some(3000)/5/0 widenB=Some(3000)/5/0
+ROW smith | hammerOnRack, ingot(?a), blade(?b) | best=Some(12000) | today=None/3/1 complete=Some(12000)/89/0 widenB=Some(12000)/21/0
+ROW smith | hammerOnRack, ingot(?a), handle | best=Some(8000) | today=Some(8000)/7/0 complete=Some(8000)/24/0 widenB=Some(8000)/7/0
+ROW smith | hammerOnRack, ingot(?a), nails(?c) | best=Some(10000) | today=None/3/1 complete=Some(10000)/74/0 widenB=Some(10000)/21/0
+ROW smith | hammerOnRack, ingot(?a), wood | best=Some(6000) | today=Some(6000)/6/0 complete=Some(6000)/9/0 widenB=Some(6000)/6/0
+ROW smith | hammerOnRack, nails(?c) | best=Some(7000) | today=None/2/1 complete=Some(7000)/16/0 widenB=Some(7000)/13/0
+ROW smith | hammerOnRack, nails(?c), handle | best=Some(12000) | today=None/3/1 complete=Some(12000)/280/0 widenB=Some(12000)/28/0
+ROW smith | hammerOnRack, nails(?c), wood | best=Some(10000) | today=None/2/1 complete=Some(10000)/72/0 widenB=Some(10000)/17/0
+ROW smith | hammerOnRack, wood | best=Some(3000) | today=Some(3000)/3/0 complete=Some(3000)/3/0 widenB=Some(3000)/3/0
+ROW smith | hammerOnRack, wood, handle | best=Some(8000) | today=None/1/1 complete=Some(8000)/14/0 widenB=Some(8000)/7/0
+ROW smith | handle | best=Some(5000) | today=Some(5000)/3/0 complete=Some(5000)/3/0 widenB=Some(5000)/3/0
+ROW smith | hasHammer | best=Some(1000) | today=Some(1000)/3/0 complete=Some(1000)/3/0 widenB=Some(1000)/3/0
+ROW smith | hasHammer, blade(?b) | best=Some(8000) | today=Some(8000)/8/0 complete=Some(8000)/15/0 widenB=Some(8000)/8/0
+ROW smith | hasHammer, blade(?b), handle | best=Some(13000) | today=Some(13000)/11/0 complete=Some(13000)/255/0 widenB=Some(13000)/11/0
+ROW smith | hasHammer, blade(?b), nails(?c) | best=Some(13000) | today=Some(13000)/13/0 complete=Some(13000)/205/0 widenB=Some(13000)/13/0
+ROW smith | hasHammer, blade(?b), wood | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/67/0 widenB=Some(11000)/9/0
+ROW smith | hasHammer, handle | best=Some(6000) | today=Some(6000)/5/0 complete=Some(6000)/9/0 widenB=Some(6000)/5/0
+ROW smith | hasHammer, ingot(?a) | best=Some(4000) | today=Some(4000)/6/0 complete=Some(4000)/6/0 widenB=Some(4000)/6/0
+ROW smith | hasHammer, ingot(?a), blade(?b) | best=Some(11000) | today=Some(11000)/11/0 complete=Some(11000)/69/0 widenB=Some(11000)/11/0
+ROW smith | hasHammer, ingot(?a), handle | best=Some(9000) | today=Some(9000)/8/0 complete=Some(9000)/42/0 widenB=Some(9000)/8/0
+ROW smith | hasHammer, ingot(?a), nails(?c) | best=Some(9000) | today=Some(9000)/11/0 complete=Some(9000)/56/0 widenB=Some(9000)/11/0
+ROW smith | hasHammer, ingot(?a), wood | best=Some(7000) | today=Some(7000)/7/0 complete=Some(7000)/14/0 widenB=Some(7000)/7/0
+ROW smith | hasHammer, nails(?c) | best=Some(6000) | today=Some(6000)/8/0 complete=Some(6000)/13/0 widenB=Some(6000)/8/0
+ROW smith | hasHammer, nails(?c), handle | best=Some(11000) | today=Some(11000)/11/0 complete=Some(11000)/202/0 widenB=Some(11000)/11/0
+ROW smith | hasHammer, nails(?c), wood | best=Some(9000) | today=Some(9000)/9/0 complete=Some(9000)/54/0 widenB=Some(9000)/9/0
+ROW smith | hasHammer, wood | best=Some(4000) | today=Some(4000)/4/0 complete=Some(4000)/4/0 widenB=Some(4000)/4/0
+ROW smith | hasHammer, wood, handle | best=Some(9000) | today=None/1/1 complete=Some(9000)/22/0 widenB=Some(9000)/8/0
+ROW smith | ingot(?a) | best=Some(3000) | today=Some(3000)/4/0 complete=Some(3000)/4/0 widenB=Some(3000)/4/0
+ROW smith | ingot(?a), blade(?b) | best=Some(11000) | today=Some(11000)/10/0 complete=Some(11000)/20/0 widenB=Some(11000)/10/0
+ROW smith | ingot(?a), blade(?b), handle | best=Some(16000) | today=Some(16000)/12/0 complete=Some(16000)/420/0 widenB=Some(16000)/12/0
+ROW smith | ingot(?a), blade(?b), nails(?c) | best=None | today=None/12/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | ingot(?a), blade(?b), wood | best=Some(14000) | today=Some(14000)/11/0 complete=Some(14000)/95/0 widenB=Some(14000)/11/0
+ROW smith | ingot(?a), handle | best=Some(8000) | today=Some(8000)/6/0 complete=Some(8000)/9/0 widenB=Some(8000)/6/0
+ROW smith | ingot(?a), nails(?c) | best=Some(9000) | today=Some(9000)/10/0 complete=Some(9000)/20/0 widenB=Some(9000)/10/0
+ROW smith | ingot(?a), nails(?c), handle | best=Some(14000) | today=Some(14000)/12/0 complete=Some(14000)/420/0 widenB=Some(14000)/12/0
+ROW smith | ingot(?a), nails(?c), wood | best=Some(12000) | today=Some(12000)/11/0 complete=Some(12000)/95/0 widenB=Some(12000)/11/0
+ROW smith | ingot(?a), wood | best=Some(6000) | today=Some(6000)/5/0 complete=Some(6000)/6/0 widenB=Some(6000)/5/0
+ROW smith | ingot(?a), wood, handle | best=Some(11000) | today=None/1/1 complete=Some(11000)/13/0 widenB=Some(11000)/9/0
+ROW smith | nails(?c) | best=Some(6000) | today=Some(6000)/7/0 complete=Some(6000)/7/0 widenB=Some(6000)/7/0
+ROW smith | nails(?c), handle | best=Some(11000) | today=Some(11000)/9/0 complete=Some(11000)/57/0 widenB=Some(11000)/9/0
+ROW smith | nails(?c), wood | best=Some(9000) | today=Some(9000)/8/0 complete=Some(9000)/18/0 widenB=Some(9000)/8/0
+ROW smith | nails(?c), wood, handle | best=Some(14000) | today=None/1/1 complete=Some(14000)/188/0 widenB=Some(14000)/12/0
+ROW smith | sword | best=Some(15000) | today=Some(15000)/10/0 complete=Some(15000)/58/0 widenB=Some(15000)/10/0
+ROW smith | sword, blade(?b) | best=Some(22000) | today=Some(22000)/16/0 complete=Some(22000)/10974/0 widenB=Some(22000)/16/0
+ROW smith | sword, blade(?b), handle | best=Some(27000) | today=None/1/1 complete=None/20000/2 widenB=Some(27000)/48/0
+ROW smith | sword, blade(?b), nails(?c) | best=None | today=None/20/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, blade(?b), wood | best=Some(25000) | today=None/2/1 complete=None/20000/2 widenB=Some(25000)/37/0
+ROW smith | sword, crate | best=Some(25000) | today=None/6/1 complete=None/20000/2 widenB=Some(25000)/419/0
+ROW smith | sword, crate, blade(?b) | best=None | today=None/7/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, crate, hammerOnRack | best=Some(26000) | today=None/3/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, crate, handle | best=Some(30000) | today=None/1/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, crate, hasHammer | best=Some(25000) | today=None/7/1 complete=None/20000/2 widenB=Some(25000)/628/0
+ROW smith | sword, crate, ingot(?a) | best=None | today=None/7/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, crate, nails(?c) | best=None | today=None/9/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, crate, wood | best=Some(28000) | today=None/1/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, hammerOnRack | best=Some(16000) | today=None/4/1 complete=Some(16000)/911/0 widenB=Some(16000)/30/0
+ROW smith | sword, hammerOnRack, blade(?b) | best=Some(23000) | today=None/5/1 complete=None/20000/2 widenB=Some(23000)/54/0
+ROW smith | sword, hammerOnRack, handle | best=Some(21000) | today=None/1/1 complete=Some(21000)/12928/0 widenB=Some(21000)/12954/0
+ROW smith | sword, hammerOnRack, hasHammer | best=None | today=None/1/1 complete=None/20/1 widenB=None/31/1
+ROW smith | sword, hammerOnRack, ingot(?a) | best=Some(19000) | today=None/5/1 complete=Some(19000)/9752/0 widenB=Some(19000)/44/0
+ROW smith | sword, hammerOnRack, nails(?c) | best=Some(21000) | today=None/2/1 complete=None/20000/2 widenB=Some(21000)/148/0
+ROW smith | sword, hammerOnRack, wood | best=Some(19000) | today=None/2/1 complete=Some(19000)/5352/0 widenB=Some(19000)/108/0
+ROW smith | sword, handle | best=Some(20000) | today=None/1/1 complete=Some(20000)/244/0 widenB=Some(20000)/23/0
+ROW smith | sword, hasHammer | best=Some(15000) | today=None/5/1 complete=Some(15000)/566/0 widenB=Some(15000)/38/0
+ROW smith | sword, hasHammer, blade(?b) | best=Some(22000) | today=None/8/1 complete=None/20000/2 widenB=Some(22000)/88/0
+ROW smith | sword, hasHammer, handle | best=Some(20000) | today=None/1/1 complete=Some(20000)/7579/0 widenB=Some(20000)/7613/0
+ROW smith | sword, hasHammer, ingot(?a) | best=Some(18000) | today=None/6/1 complete=Some(18000)/5718/0 widenB=Some(18000)/58/0
+ROW smith | sword, hasHammer, nails(?c) | best=Some(20000) | today=None/8/1 complete=None/20000/2 widenB=Some(20000)/85/0
+ROW smith | sword, hasHammer, wood | best=Some(18000) | today=None/3/1 complete=Some(18000)/3225/0 widenB=Some(18000)/163/0
+ROW smith | sword, ingot(?a) | best=Some(18000) | today=Some(18000)/13/0 complete=Some(18000)/475/0 widenB=Some(18000)/13/0
+ROW smith | sword, ingot(?a), blade(?b) | best=None | today=None/8/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, ingot(?a), handle | best=Some(23000) | today=None/1/1 complete=Some(23000)/2640/0 widenB=Some(23000)/40/0
+ROW smith | sword, ingot(?a), nails(?c) | best=None | today=None/8/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, ingot(?a), wood | best=Some(21000) | today=None/3/1 complete=Some(21000)/2399/0 widenB=Some(21000)/33/0
+ROW smith | sword, nails(?c) | best=Some(20000) | today=None/7/1 complete=Some(20000)/10352/0 widenB=Some(20000)/69/0
+ROW smith | sword, nails(?c), handle | best=Some(25000) | today=None/1/1 complete=None/20000/2 widenB=None/20000/2
+ROW smith | sword, nails(?c), wood | best=Some(23000) | today=None/5/1 complete=None/20000/2 widenB=Some(23000)/395/0
+ROW smith | sword, wood | best=Some(18000) | today=None/2/1 complete=Some(18000)/243/0 widenB=Some(18000)/20/0
+ROW smith | sword, wood, handle | best=Some(23000) | today=None/1/1 complete=Some(23000)/245/0 widenB=Some(23000)/252/0
+ROW smith | wood | best=Some(3000) | today=Some(3000)/2/0 complete=Some(3000)/2/0 widenB=Some(3000)/2/0
+ROW smith | wood, handle | best=Some(8000) | today=None/1/1 complete=Some(8000)/4/0 widenB=Some(8000)/5/0
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 1509.52s
+

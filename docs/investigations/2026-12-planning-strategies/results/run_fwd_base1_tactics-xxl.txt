@@ -1,0 +1,27 @@
+FWDS tactics-xxl | down(e1) | h=blind | cost=5 exp=26 evals=0 created=815 us=807 ground_us=138114 relax_us=853 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1) | h=hmax | cost=5 exp=3 evals=14 created=803 us=1939 ground_us=138114 relax_us=853 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1) | h=hadd | cost=5 exp=3 evals=14 created=803 us=1268 ground_us=138114 relax_us=853 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2) | h=blind | cost=8 exp=121 evals=0 created=3802 us=3167 ground_us=120155 relax_us=769 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2) | h=hmax | cost=8 exp=3 evals=23 created=807 us=6035 ground_us=120155 relax_us=769 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2) | h=hadd | cost=8 exp=3 evals=23 created=807 us=6899 ground_us=120155 relax_us=769 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | inCover | h=blind | cost=1 exp=2 evals=0 created=402 us=195 ground_us=122109 relax_us=775 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | inCover | h=hmax | cost=1 exp=2 evals=2 created=402 us=233 ground_us=122109 relax_us=775 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | inCover | h=hadd | cost=1 exp=2 evals=2 created=402 us=226 ground_us=122109 relax_us=775 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), inCover | h=blind | cost=8 exp=143 evals=0 created=4056 us=3395 ground_us=129668 relax_us=818 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), inCover | h=hmax | cost=8 exp=22 evals=81 created=819 us=10855 ground_us=129668 relax_us=818 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), inCover | h=hadd | cost=8 exp=15 evals=72 created=811 us=35116 ground_us=129668 relax_us=818 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2), down(e4) | h=blind | cost=12 exp=1031 evals=0 created=19283 us=28174 ground_us=121445 relax_us=824 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2), down(e4) | h=hmax | cost=12 exp=71 evals=708 created=3228 us=223521 ground_us=121445 relax_us=824 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2), down(e4) | h=hadd | cost=15 exp=9 evals=179 created=1214 us=279788 ground_us=121445 relax_us=824 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), healed(buddy) | h=blind | cost=19 exp=14363 evals=0 created=124878 us=401018 ground_us=117967 relax_us=769 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), healed(buddy) | h=hmax | cost=19 exp=99 evals=4206 created=6469 us=8171624 ground_us=117967 relax_us=769 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), healed(buddy) | h=hadd | cost=22 exp=5 evals=431 created=1211 us=1155931 ground_us=117967 relax_us=769 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), down(e2), down(e3) | h=blind | cost=18 exp=10141 evals=0 created=88817 us=275487 ground_us=117064 relax_us=822 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), down(e2), down(e3) | h=hmax | cost=FAIL:timeout exp=1024 evals=8081 created=25009 us=5553735 ground_us=117064 relax_us=822 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), down(e2), down(e3) | h=hadd | cost=21 exp=26 evals=1147 created=2352 us=2887701 ground_us=117064 relax_us=822 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2), inCover, healed(buddy) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=173668 us=581063 ground_us=123970 relax_us=844 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2), inCover, healed(buddy) | h=hmax | cost=FAIL:timeout exp=256 evals=6695 created=9123 us=12570232 ground_us=123970 relax_us=844 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e2), inCover, healed(buddy) | h=hadd | cost=26 exp=10 evals=730 created=1610 us=1818592 ground_us=123970 relax_us=844 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), down(e3), healed(buddy) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=173216 us=578372 ground_us=122541 relax_us=812 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), down(e3), healed(buddy) | h=hmax | cost=FAIL:timeout exp=256 evals=7061 created=9333 us=14246850 ground_us=122541 relax_us=812 acts=160762 facts=424 alts=1
+FWDS tactics-xxl | down(e1), down(e3), healed(buddy) | h=hadd | cost=31 exp=146 evals=8533 created=9385 us=26553405 ground_us=122541 relax_us=812 acts=160762 facts=424 alts=1

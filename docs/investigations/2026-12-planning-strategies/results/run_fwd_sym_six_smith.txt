@@ -1,0 +1,262 @@
+
+running 1 test
+FWDS smith | blade(?b) | h=blind | cost=8 exp=13 evals=0 created=19 us=27 ground_us=116 relax_us=44 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b) | h=hmax | cost=8 exp=4 evals=9 created=13 us=12 ground_us=116 relax_us=44 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b), handle | h=blind | cost=13 exp=67 evals=0 created=87 us=175 ground_us=66 relax_us=20 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b), handle | h=hmax | cost=13 exp=25 evals=45 created=51 us=66 ground_us=66 relax_us=20 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b), nails(?c) | h=blind | cost=13 exp=39 evals=0 created=43 us=41 ground_us=79 relax_us=28 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | blade(?b), nails(?c) | h=hmax | cost=13 exp=14 evals=23 created=27 us=30 ground_us=79 relax_us=28 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | blade(?b), nails(?c), handle | h=blind | cost=18 exp=157 evals=0 created=172 us=256 ground_us=89 relax_us=27 acts=16 facts=17 alts=4 classes=2/4
+FWDS smith | blade(?b), nails(?c), handle | h=hmax | cost=18 exp=92 evals=133 created=139 us=239 ground_us=89 relax_us=27 acts=16 facts=17 alts=4 classes=2/4
+FWDS smith | blade(?b), nails(?c), wood | h=blind | cost=16 exp=83 evals=0 created=89 us=77 ground_us=78 relax_us=25 acts=15 facts=17 alts=4 classes=2/4
+FWDS smith | blade(?b), nails(?c), wood | h=hmax | cost=16 exp=50 evals=77 created=80 us=81 ground_us=78 relax_us=25 acts=15 facts=17 alts=4 classes=2/4
+FWDS smith | blade(?b), wood | h=blind | cost=11 exp=34 evals=0 created=48 us=45 ground_us=87 relax_us=34 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b), wood | h=hmax | cost=11 exp=13 evals=28 created=32 us=35 ground_us=87 relax_us=34 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b), wood, handle | h=blind | cost=16 exp=84 evals=0 created=100 us=118 ground_us=69 relax_us=20 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | blade(?b), wood, handle | h=hmax | cost=16 exp=55 evals=81 created=85 us=119 ground_us=69 relax_us=20 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | crate | h=blind | cost=11 exp=45 evals=0 created=60 us=66 ground_us=92 relax_us=29 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate | h=hmax | cost=11 exp=14 evals=29 created=35 us=41 ground_us=92 relax_us=29 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, blade(?b) | h=blind | cost=18 exp=115 evals=0 created=127 us=190 ground_us=91 relax_us=29 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, blade(?b) | h=hmax | cost=18 exp=60 evals=90 created=94 us=102 ground_us=91 relax_us=29 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, blade(?b), handle | h=blind | cost=23 exp=245 evals=0 created=259 us=392 ground_us=60 relax_us=19 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | crate, blade(?b), handle | h=hmax | cost=23 exp=162 evals=210 created=214 us=262 ground_us=60 relax_us=19 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | crate, blade(?b), nails(?c) | h=blind | cost=FAIL:exhausted exp=132 evals=0 created=132 us=146 ground_us=78 relax_us=24 acts=17 facts=17 alts=4 classes=2/4
+FWDS smith | crate, blade(?b), nails(?c) | h=hmax | cost=FAIL:exhausted exp=104 evals=118 created=118 us=136 ground_us=78 relax_us=24 acts=17 facts=17 alts=4 classes=2/4
+FWDS smith | crate, blade(?b), wood | h=blind | cost=21 exp=126 evals=0 created=132 us=130 ground_us=58 relax_us=17 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, blade(?b), wood | h=hmax | cost=21 exp=94 evals=115 created=117 us=125 ground_us=58 relax_us=17 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack | h=blind | cost=12 exp=51 evals=0 created=69 us=48 ground_us=61 relax_us=16 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack | h=hmax | cost=12 exp=31 evals=49 created=54 us=44 ground_us=61 relax_us=16 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack, blade(?b) | h=blind | cost=19 exp=118 evals=0 created=128 us=102 ground_us=59 relax_us=19 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack, blade(?b) | h=hmax | cost=19 exp=78 evals=107 created=110 us=104 ground_us=59 relax_us=19 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack, handle | h=blind | cost=17 exp=127 evals=0 created=153 us=133 ground_us=57 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack, handle | h=hmax | cost=17 exp=89 evals=127 created=132 us=141 ground_us=57 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack, hasHammer | h=blind | cost=FAIL:exhausted exp=88 evals=0 created=88 us=70 ground_us=63 relax_us=20 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack, hasHammer | h=hmax | cost=FAIL:exhausted exp=88 evals=88 created=88 us=94 ground_us=63 relax_us=20 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack, ingot(?a) | h=blind | cost=15 exp=67 evals=0 created=78 us=67 ground_us=53 relax_us=15 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack, ingot(?a) | h=hmax | cost=15 exp=50 evals=65 created=69 us=68 ground_us=53 relax_us=15 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack, nails(?c) | h=blind | cost=17 exp=75 evals=0 created=84 us=58 ground_us=51 relax_us=16 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack, nails(?c) | h=hmax | cost=17 exp=58 evals=73 created=76 us=77 ground_us=51 relax_us=16 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hammerOnRack, wood | h=blind | cost=15 exp=66 evals=0 created=78 us=57 ground_us=54 relax_us=17 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hammerOnRack, wood | h=hmax | cost=15 exp=50 evals=65 created=68 us=65 ground_us=54 relax_us=17 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, handle | h=blind | cost=16 exp=117 evals=0 created=140 us=117 ground_us=60 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, handle | h=hmax | cost=16 exp=63 evals=102 created=108 us=115 ground_us=60 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hasHammer | h=blind | cost=11 exp=45 evals=0 created=60 us=44 ground_us=59 relax_us=18 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hasHammer | h=hmax | cost=11 exp=14 evals=29 created=35 us=27 ground_us=59 relax_us=18 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hasHammer, blade(?b) | h=blind | cost=18 exp=115 evals=0 created=127 us=99 ground_us=52 relax_us=15 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hasHammer, blade(?b) | h=hmax | cost=18 exp=60 evals=90 created=94 us=87 ground_us=52 relax_us=15 acts=15 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hasHammer, handle | h=blind | cost=16 exp=117 evals=0 created=140 us=111 ground_us=53 relax_us=17 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hasHammer, handle | h=hmax | cost=16 exp=63 evals=102 created=108 us=775 ground_us=53 relax_us=17 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hasHammer, ingot(?a) | h=blind | cost=14 exp=61 evals=0 created=76 us=56 ground_us=70 relax_us=21 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hasHammer, ingot(?a) | h=hmax | cost=14 exp=40 evals=57 created=62 us=66 ground_us=70 relax_us=21 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hasHammer, nails(?c) | h=blind | cost=16 exp=73 evals=0 created=82 us=50 ground_us=42 relax_us=12 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hasHammer, nails(?c) | h=hmax | cost=16 exp=50 evals=63 created=67 us=58 ground_us=42 relax_us=12 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, hasHammer, wood | h=blind | cost=14 exp=59 evals=0 created=74 us=46 ground_us=39 relax_us=11 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, hasHammer, wood | h=hmax | cost=14 exp=42 evals=60 created=63 us=55 ground_us=39 relax_us=11 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, ingot(?a) | h=blind | cost=14 exp=61 evals=0 created=75 us=53 ground_us=54 relax_us=16 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, ingot(?a) | h=hmax | cost=14 exp=40 evals=57 created=62 us=59 ground_us=54 relax_us=16 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, ingot(?a), blade(?b) | h=blind | cost=FAIL:exhausted exp=132 evals=0 created=132 us=127 ground_us=61 relax_us=17 acts=17 facts=17 alts=4 classes=2/4
+FWDS smith | crate, ingot(?a), blade(?b) | h=hmax | cost=FAIL:exhausted exp=96 evals=112 created=112 us=113 ground_us=61 relax_us=17 acts=17 facts=17 alts=4 classes=2/4
+FWDS smith | crate, ingot(?a), handle | h=blind | cost=19 exp=142 evals=0 created=160 us=118 ground_us=55 relax_us=18 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | crate, ingot(?a), handle | h=hmax | cost=19 exp=104 evals=131 created=136 us=143 ground_us=55 relax_us=18 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | crate, ingot(?a), nails(?c) | h=blind | cost=FAIL:exhausted exp=88 evals=0 created=88 us=67 ground_us=64 relax_us=19 acts=15 facts=17 alts=4 classes=2/4
+FWDS smith | crate, ingot(?a), nails(?c) | h=hmax | cost=FAIL:exhausted exp=72 evals=78 created=78 us=85 ground_us=64 relax_us=19 acts=15 facts=17 alts=4 classes=2/4
+FWDS smith | crate, ingot(?a), wood | h=blind | cost=17 exp=77 evals=0 created=85 us=59 ground_us=54 relax_us=14 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, ingot(?a), wood | h=hmax | cost=17 exp=58 evals=71 created=74 us=69 ground_us=54 relax_us=14 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, nails(?c) | h=blind | cost=16 exp=73 evals=0 created=82 us=57 ground_us=49 relax_us=15 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, nails(?c) | h=hmax | cost=16 exp=50 evals=63 created=67 us=66 ground_us=49 relax_us=15 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, nails(?c), handle | h=blind | cost=21 exp=157 evals=0 created=168 us=132 ground_us=55 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | crate, nails(?c), handle | h=hmax | cost=21 exp=124 evals=145 created=150 us=157 ground_us=55 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | crate, nails(?c), wood | h=blind | cost=19 exp=81 evals=0 created=86 us=64 ground_us=58 relax_us=17 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, nails(?c), wood | h=hmax | cost=19 exp=66 evals=80 created=83 us=79 ground_us=58 relax_us=17 acts=13 facts=17 alts=2 classes=2/4
+FWDS smith | crate, wood | h=blind | cost=14 exp=59 evals=0 created=74 us=50 ground_us=54 relax_us=16 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, wood | h=hmax | cost=14 exp=42 evals=60 created=63 us=58 ground_us=54 relax_us=16 acts=12 facts=17 alts=1 classes=2/4
+FWDS smith | crate, wood, handle | h=blind | cost=19 exp=139 evals=0 created=158 us=119 ground_us=49 relax_us=14 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | crate, wood, handle | h=hmax | cost=19 exp=112 evals=142 created=145 us=149 ground_us=49 relax_us=14 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, blade(?b) | h=blind | cost=9 exp=17 evals=0 created=24 us=15 ground_us=56 relax_us=18 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, blade(?b) | h=hmax | cost=9 exp=12 evals=17 created=20 us=16 ground_us=56 relax_us=18 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, blade(?b), handle | h=blind | cost=14 exp=71 evals=0 created=90 us=66 ground_us=50 relax_us=13 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, blade(?b), handle | h=hmax | cost=14 exp=42 evals=71 created=76 us=70 ground_us=50 relax_us=13 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, blade(?b), nails(?c) | h=blind | cost=14 exp=41 evals=0 created=44 us=30 ground_us=52 relax_us=15 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | hammerOnRack, blade(?b), nails(?c) | h=hmax | cost=14 exp=26 evals=40 created=42 us=35 ground_us=52 relax_us=15 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | hammerOnRack, blade(?b), wood | h=blind | cost=12 exp=39 evals=0 created=49 us=32 ground_us=49 relax_us=14 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, blade(?b), wood | h=hmax | cost=12 exp=28 evals=39 created=42 us=36 ground_us=49 relax_us=14 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, handle | h=blind | cost=5 exp=5 evals=0 created=8 us=6 ground_us=66 relax_us=28 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, handle | h=hmax | cost=5 exp=3 evals=3 created=8 us=6 ground_us=66 relax_us=28 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, hasHammer | h=blind | cost=FAIL:exhausted exp=2 evals=0 created=2 us=2 ground_us=48 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, hasHammer | h=hmax | cost=FAIL:exhausted exp=2 evals=2 created=2 us=2 ground_us=48 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, blade(?b) | h=blind | cost=FAIL:exhausted exp=26 evals=0 created=26 us=18 ground_us=49 relax_us=14 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, blade(?b) | h=hmax | cost=FAIL:exhausted exp=26 evals=26 created=26 us=24 ground_us=49 relax_us=14 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, handle | h=blind | cost=FAIL:exhausted exp=8 evals=0 created=8 us=6 ground_us=55 relax_us=16 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, handle | h=hmax | cost=FAIL:exhausted exp=8 evals=8 created=8 us=8 ground_us=55 relax_us=16 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, ingot(?a) | h=blind | cost=FAIL:exhausted exp=12 evals=0 created=12 us=9 ground_us=46 relax_us=13 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, ingot(?a) | h=hmax | cost=FAIL:exhausted exp=12 evals=12 created=12 us=12 ground_us=46 relax_us=13 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, nails(?c) | h=blind | cost=FAIL:exhausted exp=26 evals=0 created=26 us=18 ground_us=51 relax_us=17 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, nails(?c) | h=hmax | cost=FAIL:exhausted exp=26 evals=26 created=26 us=22 ground_us=51 relax_us=17 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, wood | h=blind | cost=FAIL:exhausted exp=4 evals=0 created=4 us=4 ground_us=61 relax_us=15 acts=4 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, hasHammer, wood | h=hmax | cost=FAIL:exhausted exp=4 evals=4 created=4 us=4 ground_us=61 relax_us=15 acts=4 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a) | h=blind | cost=3 exp=3 evals=0 created=12 us=6 ground_us=51 relax_us=17 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a) | h=hmax | cost=3 exp=2 evals=2 created=9 us=5 ground_us=51 relax_us=17 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), blade(?b) | h=blind | cost=12 exp=23 evals=0 created=26 us=20 ground_us=54 relax_us=15 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), blade(?b) | h=hmax | cost=12 exp=18 evals=23 created=25 us=21 ground_us=54 relax_us=15 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), handle | h=blind | cost=8 exp=25 evals=0 created=39 us=29 ground_us=51 relax_us=15 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), handle | h=hmax | cost=8 exp=6 evals=23 created=28 us=19 ground_us=51 relax_us=15 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), nails(?c) | h=blind | cost=10 exp=23 evals=0 created=26 us=17 ground_us=54 relax_us=15 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), nails(?c) | h=hmax | cost=10 exp=18 evals=23 created=25 us=20 ground_us=54 relax_us=15 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), wood | h=blind | cost=6 exp=13 evals=0 created=24 us=16 ground_us=51 relax_us=15 acts=9 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, ingot(?a), wood | h=hmax | cost=6 exp=4 evals=14 created=17 us=13 ground_us=51 relax_us=15 acts=9 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, nails(?c) | h=blind | cost=7 exp=16 evals=0 created=24 us=14 ground_us=55 relax_us=17 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, nails(?c) | h=hmax | cost=7 exp=12 evals=17 created=20 us=17 ground_us=55 relax_us=17 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, nails(?c), handle | h=blind | cost=12 exp=68 evals=0 created=92 us=68 ground_us=56 relax_us=18 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, nails(?c), handle | h=hmax | cost=12 exp=41 evals=71 created=76 us=73 ground_us=56 relax_us=18 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, nails(?c), wood | h=blind | cost=10 exp=39 evals=0 created=49 us=34 ground_us=57 relax_us=15 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, nails(?c), wood | h=hmax | cost=10 exp=27 evals=39 created=42 us=39 ground_us=57 relax_us=15 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hammerOnRack, wood | h=blind | cost=3 exp=3 evals=0 created=5 us=3 ground_us=53 relax_us=14 acts=4 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, wood | h=hmax | cost=3 exp=2 evals=2 created=5 us=3 ground_us=53 relax_us=14 acts=4 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, wood, handle | h=blind | cost=8 exp=7 evals=0 created=9 us=7 ground_us=46 relax_us=14 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hammerOnRack, wood, handle | h=hmax | cost=8 exp=6 evals=7 created=9 us=7 ground_us=46 relax_us=14 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | handle | h=blind | cost=5 exp=3 evals=0 created=5 us=4 ground_us=50 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | handle | h=hmax | cost=5 exp=3 evals=3 created=5 us=3 ground_us=50 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer | h=blind | cost=1 exp=2 evals=0 created=3 us=2 ground_us=48 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer | h=hmax | cost=1 exp=2 evals=2 created=3 us=2 ground_us=48 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer, blade(?b) | h=blind | cost=8 exp=13 evals=0 created=20 us=13 ground_us=51 relax_us=16 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, blade(?b) | h=hmax | cost=8 exp=4 evals=9 created=13 us=9 ground_us=51 relax_us=16 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, blade(?b), handle | h=blind | cost=13 exp=67 evals=0 created=88 us=68 ground_us=51 relax_us=15 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, blade(?b), handle | h=hmax | cost=13 exp=25 evals=45 created=51 us=44 ground_us=51 relax_us=15 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, blade(?b), nails(?c) | h=blind | cost=13 exp=39 evals=0 created=43 us=31 ground_us=58 relax_us=18 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | hasHammer, blade(?b), nails(?c) | h=hmax | cost=13 exp=14 evals=23 created=27 us=22 ground_us=58 relax_us=18 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | hasHammer, blade(?b), wood | h=blind | cost=11 exp=34 evals=0 created=48 us=30 ground_us=69 relax_us=25 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, blade(?b), wood | h=hmax | cost=11 exp=13 evals=28 created=32 us=27 ground_us=69 relax_us=25 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, handle | h=blind | cost=6 exp=6 evals=0 created=9 us=6 ground_us=51 relax_us=15 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer, handle | h=hmax | cost=6 exp=4 evals=6 created=9 us=6 ground_us=51 relax_us=15 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer, ingot(?a) | h=blind | cost=4 exp=7 evals=0 created=13 us=7 ground_us=46 relax_us=15 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, ingot(?a) | h=hmax | cost=4 exp=3 evals=7 created=10 us=7 ground_us=46 relax_us=15 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, ingot(?a), blade(?b) | h=blind | cost=11 exp=21 evals=0 created=26 us=17 ground_us=52 relax_us=16 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hasHammer, ingot(?a), blade(?b) | h=hmax | cost=11 exp=12 evals=17 created=21 us=18 ground_us=52 relax_us=16 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hasHammer, ingot(?a), handle | h=blind | cost=9 exp=31 evals=0 created=44 us=30 ground_us=48 relax_us=14 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, ingot(?a), handle | h=hmax | cost=9 exp=15 evals=30 created=35 us=30 ground_us=48 relax_us=14 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, ingot(?a), nails(?c) | h=blind | cost=9 exp=21 evals=0 created=26 us=15 ground_us=52 relax_us=17 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hasHammer, ingot(?a), nails(?c) | h=hmax | cost=9 exp=12 evals=17 created=20 us=15 ground_us=52 relax_us=17 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | hasHammer, ingot(?a), wood | h=blind | cost=7 exp=18 evals=0 created=25 us=17 ground_us=52 relax_us=15 acts=9 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, ingot(?a), wood | h=hmax | cost=7 exp=9 evals=18 created=21 us=17 ground_us=52 relax_us=15 acts=9 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, nails(?c) | h=blind | cost=6 exp=11 evals=0 created=19 us=12 ground_us=53 relax_us=16 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, nails(?c) | h=hmax | cost=6 exp=4 evals=9 created=13 us=7 ground_us=53 relax_us=16 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, nails(?c), handle | h=blind | cost=11 exp=57 evals=0 created=82 us=61 ground_us=50 relax_us=16 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, nails(?c), handle | h=hmax | cost=11 exp=23 evals=44 created=50 us=41 ground_us=50 relax_us=16 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, nails(?c), wood | h=blind | cost=9 exp=32 evals=0 created=46 us=30 ground_us=51 relax_us=14 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, nails(?c), wood | h=hmax | cost=9 exp=13 evals=27 created=31 us=26 ground_us=51 relax_us=14 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | hasHammer, wood | h=blind | cost=4 exp=4 evals=0 created=5 us=4 ground_us=54 relax_us=17 acts=4 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer, wood | h=hmax | cost=4 exp=3 evals=4 created=5 us=4 ground_us=54 relax_us=17 acts=4 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer, wood, handle | h=blind | cost=9 exp=8 evals=0 created=9 us=7 ground_us=50 relax_us=15 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | hasHammer, wood, handle | h=hmax | cost=9 exp=7 evals=8 created=9 us=9 ground_us=50 relax_us=15 acts=5 facts=17 alts=1 classes=2/4
+FWDS smith | ingot(?a) | h=blind | cost=3 exp=2 evals=0 created=7 us=3 ground_us=47 relax_us=15 acts=6 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a) | h=hmax | cost=3 exp=2 evals=2 created=7 us=3 ground_us=47 relax_us=15 acts=6 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a), blade(?b) | h=blind | cost=11 exp=21 evals=0 created=26 us=17 ground_us=50 relax_us=15 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), blade(?b) | h=hmax | cost=11 exp=12 evals=17 created=21 us=16 ground_us=50 relax_us=15 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), blade(?b), handle | h=blind | cost=16 exp=83 evals=0 created=100 us=75 ground_us=51 relax_us=14 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), blade(?b), handle | h=hmax | cost=16 exp=53 evals=79 created=84 us=80 ground_us=51 relax_us=14 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), blade(?b), nails(?c) | h=blind | cost=FAIL:exhausted exp=44 evals=0 created=44 us=30 ground_us=61 relax_us=15 acts=18 facts=17 alts=8 classes=2/4
+FWDS smith | ingot(?a), blade(?b), nails(?c) | h=hmax | cost=FAIL:exhausted exp=36 evals=40 created=40 us=40 ground_us=61 relax_us=15 acts=18 facts=17 alts=8 classes=2/4
+FWDS smith | ingot(?a), blade(?b), wood | h=blind | cost=14 exp=45 evals=0 created=51 us=35 ground_us=59 relax_us=17 acts=13 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), blade(?b), wood | h=hmax | cost=14 exp=32 evals=45 created=48 us=44 ground_us=59 relax_us=17 acts=13 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), handle | h=blind | cost=8 exp=13 evals=0 created=21 us=14 ground_us=55 relax_us=17 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a), handle | h=hmax | cost=8 exp=4 evals=12 created=16 us=10 ground_us=55 relax_us=17 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a), nails(?c) | h=blind | cost=9 exp=21 evals=0 created=26 us=16 ground_us=49 relax_us=16 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), nails(?c) | h=hmax | cost=9 exp=12 evals=17 created=20 us=16 ground_us=49 relax_us=16 acts=12 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), nails(?c), handle | h=blind | cost=14 exp=84 evals=0 created=99 us=77 ground_us=52 relax_us=17 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), nails(?c), handle | h=hmax | cost=14 exp=53 evals=79 created=84 us=78 ground_us=52 relax_us=17 acts=14 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), nails(?c), wood | h=blind | cost=12 exp=47 evals=0 created=53 us=35 ground_us=69 relax_us=27 acts=13 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), nails(?c), wood | h=hmax | cost=12 exp=32 evals=45 created=48 us=43 ground_us=69 relax_us=27 acts=13 facts=17 alts=4 classes=2/4
+FWDS smith | ingot(?a), wood | h=blind | cost=6 exp=7 evals=0 created=13 us=9 ground_us=54 relax_us=15 acts=7 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a), wood | h=hmax | cost=6 exp=3 evals=8 created=10 us=7 ground_us=54 relax_us=15 acts=7 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a), wood, handle | h=blind | cost=11 exp=19 evals=0 created=25 us=16 ground_us=50 relax_us=15 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | ingot(?a), wood, handle | h=hmax | cost=11 exp=14 evals=20 created=25 us=19 ground_us=50 relax_us=15 acts=8 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c) | h=blind | cost=6 exp=11 evals=0 created=19 us=12 ground_us=47 relax_us=14 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c) | h=hmax | cost=6 exp=4 evals=9 created=13 us=9 ground_us=47 relax_us=14 acts=10 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c), handle | h=blind | cost=11 exp=57 evals=0 created=82 us=59 ground_us=50 relax_us=17 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c), handle | h=hmax | cost=11 exp=23 evals=44 created=50 us=39 ground_us=50 relax_us=17 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c), wood | h=blind | cost=9 exp=32 evals=0 created=46 us=33 ground_us=72 relax_us=15 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c), wood | h=hmax | cost=9 exp=13 evals=27 created=31 us=27 ground_us=72 relax_us=15 acts=11 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c), wood, handle | h=blind | cost=14 exp=82 evals=0 created=98 us=69 ground_us=58 relax_us=17 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | nails(?c), wood, handle | h=hmax | cost=14 exp=53 evals=79 created=83 us=76 ground_us=58 relax_us=17 acts=12 facts=17 alts=2 classes=2/4
+FWDS smith | sword | h=blind | cost=15 exp=78 evals=0 created=105 us=71 ground_us=54 relax_us=16 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword | h=hmax | cost=15 exp=26 evals=47 created=55 us=44 ground_us=54 relax_us=16 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, blade(?b) | h=blind | cost=22 exp=135 evals=0 created=154 us=122 ground_us=52 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, blade(?b) | h=hmax | cost=22 exp=98 evals=124 created=129 us=152 ground_us=52 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, blade(?b), handle | h=blind | cost=27 exp=161 evals=0 created=168 us=129 ground_us=60 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, blade(?b), handle | h=hmax | cost=27 exp=128 evals=145 created=150 us=154 ground_us=60 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, blade(?b), nails(?c) | h=blind | cost=FAIL:exhausted exp=264 evals=0 created=264 us=325 ground_us=63 relax_us=18 acts=18 facts=17 alts=4 classes=2/4
+FWDS smith | sword, blade(?b), nails(?c) | h=hmax | cost=FAIL:exhausted exp=208 evals=236 created=236 us=386 ground_us=63 relax_us=18 acts=18 facts=17 alts=4 classes=2/4
+FWDS smith | sword, blade(?b), wood | h=blind | cost=25 exp=153 evals=0 created=163 us=170 ground_us=72 relax_us=22 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, blade(?b), wood | h=hmax | cost=25 exp=116 evals=132 created=135 us=162 ground_us=72 relax_us=22 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate | h=blind | cost=25 exp=312 evals=0 created=337 us=340 ground_us=50 relax_us=16 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate | h=hmax | cost=25 exp=192 evals=251 created=255 us=401 ground_us=50 relax_us=16 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, blade(?b) | h=blind | cost=FAIL:exhausted exp=360 evals=0 created=360 us=424 ground_us=70 relax_us=21 acts=18 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate, blade(?b) | h=hmax | cost=FAIL:exhausted exp=272 evals=312 created=312 us=494 ground_us=70 relax_us=21 acts=18 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate, hammerOnRack | h=blind | cost=26 exp=321 evals=0 created=342 us=382 ground_us=70 relax_us=20 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, hammerOnRack | h=hmax | cost=26 exp=220 evals=276 created=279 us=428 ground_us=70 relax_us=20 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, handle | h=blind | cost=30 exp=345 evals=0 created=355 us=391 ground_us=68 relax_us=21 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, handle | h=hmax | cost=30 exp=268 evals=311 created=314 us=463 ground_us=68 relax_us=21 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, hasHammer | h=blind | cost=25 exp=312 evals=0 created=337 us=377 ground_us=67 relax_us=20 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, hasHammer | h=hmax | cost=25 exp=192 evals=251 created=255 us=404 ground_us=67 relax_us=20 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, ingot(?a) | h=blind | cost=FAIL:exhausted exp=360 evals=0 created=360 us=412 ground_us=68 relax_us=20 acts=18 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate, ingot(?a) | h=hmax | cost=FAIL:exhausted exp=240 evals=288 created=288 us=464 ground_us=68 relax_us=20 acts=18 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate, nails(?c) | h=blind | cost=FAIL:exhausted exp=360 evals=0 created=360 us=396 ground_us=70 relax_us=21 acts=18 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate, nails(?c) | h=hmax | cost=FAIL:exhausted exp=272 evals=312 created=312 us=477 ground_us=70 relax_us=21 acts=18 facts=17 alts=2 classes=2/4
+FWDS smith | sword, crate, wood | h=blind | cost=28 exp=337 evals=0 created=352 us=398 ground_us=78 relax_us=23 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, crate, wood | h=hmax | cost=28 exp=246 evals=297 created=300 us=441 ground_us=78 relax_us=23 acts=17 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack | h=blind | cost=16 exp=87 evals=0 created=114 us=140 ground_us=63 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack | h=hmax | cost=16 exp=46 evals=85 created=90 us=84 ground_us=63 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack, blade(?b) | h=blind | cost=23 exp=137 evals=0 created=156 us=121 ground_us=57 relax_us=18 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hammerOnRack, blade(?b) | h=hmax | cost=23 exp=107 evals=130 created=133 us=146 ground_us=57 relax_us=18 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hammerOnRack, handle | h=blind | cost=21 exp=127 evals=0 created=148 us=113 ground_us=57 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack, handle | h=hmax | cost=21 exp=100 evals=126 created=131 us=145 ground_us=57 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack, hasHammer | h=blind | cost=FAIL:exhausted exp=176 evals=0 created=176 us=202 ground_us=95 relax_us=26 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack, hasHammer | h=hmax | cost=FAIL:exhausted exp=176 evals=176 created=176 us=273 ground_us=95 relax_us=26 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack, ingot(?a) | h=blind | cost=19 exp=112 evals=0 created=133 us=111 ground_us=71 relax_us=24 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hammerOnRack, ingot(?a) | h=hmax | cost=19 exp=82 evals=111 created=116 us=168 ground_us=71 relax_us=24 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hammerOnRack, nails(?c) | h=blind | cost=21 exp=201 evals=0 created=231 us=297 ground_us=68 relax_us=20 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hammerOnRack, nails(?c) | h=hmax | cost=21 exp=126 evals=179 created=184 us=229 ground_us=68 relax_us=20 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hammerOnRack, wood | h=blind | cost=19 exp=111 evals=0 created=133 us=120 ground_us=67 relax_us=22 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hammerOnRack, wood | h=hmax | cost=19 exp=84 evals=111 created=116 us=130 ground_us=67 relax_us=22 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, handle | h=blind | cost=20 exp=119 evals=0 created=140 us=110 ground_us=55 relax_us=14 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, handle | h=hmax | cost=20 exp=92 evals=120 created=125 us=133 ground_us=55 relax_us=14 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hasHammer | h=blind | cost=15 exp=78 evals=0 created=105 us=71 ground_us=63 relax_us=20 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hasHammer | h=hmax | cost=15 exp=26 evals=47 created=55 us=48 ground_us=63 relax_us=20 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hasHammer, blade(?b) | h=blind | cost=22 exp=135 evals=0 created=155 us=126 ground_us=60 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hasHammer, blade(?b) | h=hmax | cost=22 exp=98 evals=124 created=129 us=142 ground_us=60 relax_us=17 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hasHammer, handle | h=blind | cost=20 exp=119 evals=0 created=140 us=123 ground_us=66 relax_us=19 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hasHammer, handle | h=hmax | cost=20 exp=92 evals=120 created=125 us=132 ground_us=66 relax_us=19 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hasHammer, ingot(?a) | h=blind | cost=18 exp=104 evals=0 created=125 us=104 ground_us=71 relax_us=19 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hasHammer, ingot(?a) | h=hmax | cost=18 exp=61 evals=99 created=105 us=99 ground_us=71 relax_us=19 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hasHammer, nails(?c) | h=blind | cost=20 exp=187 evals=0 created=217 us=165 ground_us=58 relax_us=16 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hasHammer, nails(?c) | h=hmax | cost=20 exp=104 evals=154 created=159 us=167 ground_us=58 relax_us=16 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, hasHammer, wood | h=blind | cost=18 exp=103 evals=0 created=124 us=116 ground_us=67 relax_us=20 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, hasHammer, wood | h=hmax | cost=18 exp=61 evals=99 created=104 us=98 ground_us=67 relax_us=20 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, ingot(?a) | h=blind | cost=18 exp=104 evals=0 created=125 us=104 ground_us=55 relax_us=18 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, ingot(?a) | h=hmax | cost=18 exp=61 evals=99 created=105 us=93 ground_us=55 relax_us=18 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, ingot(?a), blade(?b) | h=blind | cost=FAIL:exhausted exp=176 evals=0 created=176 us=141 ground_us=58 relax_us=16 acts=16 facts=17 alts=4 classes=2/4
+FWDS smith | sword, ingot(?a), blade(?b) | h=hmax | cost=FAIL:exhausted exp=144 evals=156 created=156 us=194 ground_us=58 relax_us=16 acts=16 facts=17 alts=4 classes=2/4
+FWDS smith | sword, ingot(?a), handle | h=blind | cost=23 exp=140 evals=0 created=159 us=125 ground_us=67 relax_us=19 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, ingot(?a), handle | h=hmax | cost=23 exp=114 evals=133 created=138 us=152 ground_us=67 relax_us=19 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, ingot(?a), nails(?c) | h=blind | cost=FAIL:exhausted exp=264 evals=0 created=264 us=303 ground_us=60 relax_us=18 acts=18 facts=17 alts=4 classes=2/4
+FWDS smith | sword, ingot(?a), nails(?c) | h=hmax | cost=FAIL:exhausted exp=192 evals=224 created=224 us=296 ground_us=60 relax_us=18 acts=18 facts=17 alts=4 classes=2/4
+FWDS smith | sword, ingot(?a), wood | h=blind | cost=21 exp=131 evals=0 created=153 us=141 ground_us=66 relax_us=20 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, ingot(?a), wood | h=hmax | cost=21 exp=100 evals=120 created=125 us=146 ground_us=66 relax_us=20 acts=14 facts=17 alts=2 classes=2/4
+FWDS smith | sword, nails(?c) | h=blind | cost=20 exp=187 evals=0 created=217 us=176 ground_us=61 relax_us=17 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, nails(?c) | h=hmax | cost=20 exp=104 evals=154 created=159 us=166 ground_us=61 relax_us=17 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, nails(?c), handle | h=blind | cost=25 exp=233 evals=0 created=248 us=288 ground_us=61 relax_us=19 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, nails(?c), handle | h=hmax | cost=25 exp=182 evals=215 created=221 us=281 ground_us=61 relax_us=19 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, nails(?c), wood | h=blind | cost=23 exp=216 evals=0 created=239 us=282 ground_us=71 relax_us=21 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, nails(?c), wood | h=hmax | cost=23 exp=156 evals=198 created=201 us=251 ground_us=71 relax_us=21 acts=16 facts=17 alts=2 classes=2/4
+FWDS smith | sword, wood | h=blind | cost=18 exp=103 evals=0 created=124 us=104 ground_us=74 relax_us=21 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, wood | h=hmax | cost=18 exp=61 evals=99 created=104 us=97 ground_us=74 relax_us=21 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, wood, handle | h=blind | cost=23 exp=139 evals=0 created=158 us=130 ground_us=62 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | sword, wood, handle | h=hmax | cost=23 exp=118 evals=137 created=142 us=153 ground_us=62 relax_us=18 acts=13 facts=17 alts=1 classes=2/4
+FWDS smith | wood | h=blind | cost=3 exp=2 evals=0 created=3 us=3 ground_us=56 relax_us=16 acts=2 facts=17 alts=1 classes=2/4
+FWDS smith | wood | h=hmax | cost=3 exp=2 evals=2 created=3 us=2 ground_us=56 relax_us=16 acts=2 facts=17 alts=1 classes=2/4
+FWDS smith | wood, handle | h=blind | cost=8 exp=4 evals=0 created=5 us=3 ground_us=47 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+FWDS smith | wood, handle | h=hmax | cost=8 exp=4 evals=4 created=5 us=4 ground_us=47 relax_us=14 acts=3 facts=17 alts=1 classes=2/4
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+

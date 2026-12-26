@@ -1,0 +1,435 @@
+// Tactics world tactics-xl: 10x10 positions, 4 enemies, seed 1, model plain.
+pos(p0_0).
+pos(p0_1).
+pos(p0_2).
+pos(p0_3).
+pos(p0_4).
+pos(p0_5).
+pos(p0_6).
+pos(p0_7).
+pos(p0_8).
+pos(p0_9).
+pos(p1_0).
+pos(p1_1).
+pos(p1_2).
+pos(p1_3).
+pos(p1_4).
+pos(p1_5).
+pos(p1_6).
+pos(p1_7).
+pos(p1_8).
+pos(p1_9).
+pos(p2_0).
+pos(p2_1).
+pos(p2_2).
+pos(p2_3).
+pos(p2_4).
+pos(p2_5).
+pos(p2_6).
+pos(p2_7).
+pos(p2_8).
+pos(p2_9).
+pos(p3_0).
+pos(p3_1).
+pos(p3_2).
+pos(p3_3).
+pos(p3_4).
+pos(p3_5).
+pos(p3_6).
+pos(p3_7).
+pos(p3_8).
+pos(p3_9).
+pos(p4_0).
+pos(p4_1).
+pos(p4_2).
+pos(p4_3).
+pos(p4_4).
+pos(p4_5).
+pos(p4_6).
+pos(p4_7).
+pos(p4_8).
+pos(p4_9).
+pos(p5_0).
+pos(p5_1).
+pos(p5_2).
+pos(p5_3).
+pos(p5_4).
+pos(p5_5).
+pos(p5_6).
+pos(p5_7).
+pos(p5_8).
+pos(p5_9).
+pos(p6_0).
+pos(p6_1).
+pos(p6_2).
+pos(p6_3).
+pos(p6_4).
+pos(p6_5).
+pos(p6_6).
+pos(p6_7).
+pos(p6_8).
+pos(p6_9).
+pos(p7_0).
+pos(p7_1).
+pos(p7_2).
+pos(p7_3).
+pos(p7_4).
+pos(p7_5).
+pos(p7_6).
+pos(p7_7).
+pos(p7_8).
+pos(p7_9).
+pos(p8_0).
+pos(p8_1).
+pos(p8_2).
+pos(p8_3).
+pos(p8_4).
+pos(p8_5).
+pos(p8_6).
+pos(p8_7).
+pos(p8_8).
+pos(p8_9).
+pos(p9_0).
+pos(p9_1).
+pos(p9_2).
+pos(p9_3).
+pos(p9_4).
+pos(p9_5).
+pos(p9_6).
+pos(p9_7).
+pos(p9_8).
+pos(p9_9).
+at(me, p0_0).
+alive(e1).
+alive(e2).
+alive(e3).
+alive(e4).
+inRange(rifle, p0_5, e2).
+inRange(rifle, p0_6, e2).
+inRange(rifle, p0_7, e2).
+inRange(rifle, p0_8, e2).
+inRange(rifle, p0_9, e2).
+inRange(rifle, p1_5, e2).
+inRange(rifle, p1_6, e2).
+inRange(rifle, p1_7, e2).
+inRange(rifle, p1_8, e2).
+inRange(rifle, p1_9, e2).
+inRange(rifle, p2_0, e4).
+inRange(rifle, p2_2, e1).
+inRange(rifle, p2_2, e4).
+inRange(rifle, p2_3, e1).
+inRange(rifle, p2_3, e4).
+inRange(rifle, p2_4, e1).
+inRange(rifle, p2_4, e4).
+inRange(rifle, p2_6, e1).
+inRange(rifle, p2_6, e2).
+inRange(rifle, p2_7, e1).
+inRange(rifle, p2_7, e2).
+inRange(rifle, p2_8, e2).
+inRange(rifle, p3_0, e4).
+inRange(rifle, p3_1, e1).
+inRange(rifle, p3_1, e4).
+inRange(rifle, p3_2, e1).
+inRange(rifle, p3_2, e4).
+inRange(rifle, p3_3, e1).
+inRange(rifle, p3_3, e3).
+inRange(rifle, p3_3, e4).
+inRange(rifle, p3_5, e1).
+inRange(rifle, p3_5, e2).
+inRange(rifle, p3_5, e3).
+inRange(rifle, p3_5, e4).
+inRange(rifle, p3_6, e1).
+inRange(rifle, p3_6, e2).
+inRange(rifle, p3_6, e3).
+inRange(rifle, p3_7, e1).
+inRange(rifle, p3_7, e2).
+inRange(rifle, p3_7, e3).
+inRange(rifle, p3_8, e3).
+inRange(rifle, p3_9, e2).
+inRange(rifle, p3_9, e3).
+inRange(rifle, p4_0, e4).
+inRange(rifle, p4_1, e1).
+inRange(rifle, p4_1, e4).
+inRange(rifle, p4_2, e1).
+inRange(rifle, p4_2, e4).
+inRange(rifle, p4_3, e1).
+inRange(rifle, p4_3, e3).
+inRange(rifle, p4_3, e4).
+inRange(rifle, p4_6, e1).
+inRange(rifle, p4_6, e2).
+inRange(rifle, p4_6, e3).
+inRange(rifle, p4_7, e1).
+inRange(rifle, p4_7, e2).
+inRange(rifle, p4_7, e3).
+inRange(rifle, p4_8, e2).
+inRange(rifle, p4_8, e3).
+inRange(rifle, p4_9, e2).
+inRange(rifle, p4_9, e3).
+inRange(rifle, p5_0, e4).
+inRange(rifle, p5_2, e1).
+inRange(rifle, p5_3, e1).
+inRange(rifle, p5_3, e3).
+inRange(rifle, p5_3, e4).
+inRange(rifle, p5_4, e3).
+inRange(rifle, p5_4, e4).
+inRange(rifle, p5_5, e1).
+inRange(rifle, p5_5, e2).
+inRange(rifle, p5_5, e3).
+inRange(rifle, p5_5, e4).
+inRange(rifle, p5_6, e1).
+inRange(rifle, p5_6, e2).
+inRange(rifle, p5_6, e3).
+inRange(rifle, p5_7, e1).
+inRange(rifle, p5_7, e2).
+inRange(rifle, p5_7, e3).
+inRange(rifle, p5_9, e2).
+inRange(rifle, p5_9, e3).
+inRange(rifle, p6_0, e4).
+inRange(rifle, p6_1, e1).
+inRange(rifle, p6_1, e4).
+inRange(rifle, p6_2, e1).
+inRange(rifle, p6_2, e4).
+inRange(rifle, p6_3, e1).
+inRange(rifle, p6_3, e3).
+inRange(rifle, p6_3, e4).
+inRange(rifle, p6_6, e1).
+inRange(rifle, p6_6, e2).
+inRange(rifle, p6_7, e1).
+inRange(rifle, p6_7, e2).
+inRange(rifle, p6_7, e3).
+inRange(rifle, p6_8, e2).
+inRange(rifle, p6_8, e3).
+inRange(rifle, p7_1, e1).
+inRange(rifle, p7_1, e4).
+inRange(rifle, p7_2, e1).
+inRange(rifle, p7_2, e4).
+inRange(rifle, p7_4, e1).
+inRange(rifle, p7_4, e3).
+inRange(rifle, p7_4, e4).
+inRange(rifle, p7_5, e1).
+inRange(rifle, p7_5, e3).
+inRange(rifle, p7_5, e4).
+inRange(rifle, p7_6, e1).
+inRange(rifle, p7_6, e3).
+inRange(rifle, p7_7, e1).
+inRange(rifle, p7_7, e3).
+inRange(rifle, p7_8, e3).
+inRange(rifle, p7_9, e3).
+inRange(rifle, p8_0, e4).
+inRange(rifle, p8_1, e1).
+inRange(rifle, p8_1, e4).
+inRange(rifle, p8_2, e1).
+inRange(rifle, p8_2, e4).
+inRange(rifle, p8_3, e1).
+inRange(rifle, p8_3, e3).
+inRange(rifle, p8_3, e4).
+inRange(rifle, p8_5, e1).
+inRange(rifle, p8_5, e3).
+inRange(rifle, p8_5, e4).
+inRange(rifle, p8_6, e1).
+inRange(rifle, p8_6, e3).
+inRange(rifle, p8_7, e1).
+inRange(rifle, p8_7, e3).
+inRange(rifle, p8_8, e3).
+inRange(rifle, p8_9, e3).
+inRange(rifle, p9_3, e3).
+inRange(rifle, p9_4, e3).
+inRange(rifle, p9_5, e3).
+inRange(rifle, p9_6, e3).
+inRange(rifle, p9_7, e3).
+inRange(rifle, p9_9, e3).
+inRange(grenade, p1_6, e2).
+inRange(grenade, p1_7, e2).
+inRange(grenade, p1_8, e2).
+inRange(grenade, p1_9, e2).
+inRange(grenade, p2_6, e2).
+inRange(grenade, p2_7, e2).
+inRange(grenade, p2_8, e2).
+inRange(grenade, p2_9, e2).
+inRange(grenade, p3_0, e4).
+inRange(grenade, p3_1, e4).
+inRange(grenade, p3_2, e1).
+inRange(grenade, p3_2, e4).
+inRange(grenade, p3_3, e1).
+inRange(grenade, p3_3, e4).
+inRange(grenade, p3_4, e1).
+inRange(grenade, p3_4, e4).
+inRange(grenade, p3_5, e1).
+inRange(grenade, p3_6, e1).
+inRange(grenade, p3_6, e2).
+inRange(grenade, p3_7, e2).
+inRange(grenade, p3_9, e2).
+inRange(grenade, p4_0, e4).
+inRange(grenade, p4_1, e4).
+inRange(grenade, p4_2, e1).
+inRange(grenade, p4_2, e4).
+inRange(grenade, p4_3, e1).
+inRange(grenade, p4_3, e4).
+inRange(grenade, p4_4, e1).
+inRange(grenade, p4_4, e3).
+inRange(grenade, p4_4, e4).
+inRange(grenade, p4_5, e1).
+inRange(grenade, p4_5, e3).
+inRange(grenade, p4_6, e1).
+inRange(grenade, p4_6, e2).
+inRange(grenade, p4_6, e3).
+inRange(grenade, p4_7, e2).
+inRange(grenade, p4_7, e3).
+inRange(grenade, p4_8, e2).
+inRange(grenade, p4_8, e3).
+inRange(grenade, p4_9, e2).
+inRange(grenade, p5_0, e4).
+inRange(grenade, p5_1, e4).
+inRange(grenade, p5_2, e1).
+inRange(grenade, p5_3, e1).
+inRange(grenade, p5_3, e4).
+inRange(grenade, p5_4, e3).
+inRange(grenade, p5_4, e4).
+inRange(grenade, p5_5, e1).
+inRange(grenade, p5_5, e3).
+inRange(grenade, p5_6, e1).
+inRange(grenade, p5_6, e2).
+inRange(grenade, p5_6, e3).
+inRange(grenade, p5_7, e2).
+inRange(grenade, p5_7, e3).
+inRange(grenade, p5_8, e2).
+inRange(grenade, p5_8, e3).
+inRange(grenade, p5_9, e2).
+inRange(grenade, p6_0, e4).
+inRange(grenade, p6_1, e4).
+inRange(grenade, p6_2, e1).
+inRange(grenade, p6_2, e4).
+inRange(grenade, p6_3, e1).
+inRange(grenade, p6_3, e4).
+inRange(grenade, p6_4, e1).
+inRange(grenade, p6_4, e3).
+inRange(grenade, p6_4, e4).
+inRange(grenade, p6_5, e1).
+inRange(grenade, p6_5, e3).
+inRange(grenade, p6_6, e1).
+inRange(grenade, p6_7, e3).
+inRange(grenade, p6_8, e3).
+inRange(grenade, p7_0, e4).
+inRange(grenade, p7_1, e4).
+inRange(grenade, p7_2, e1).
+inRange(grenade, p7_2, e4).
+inRange(grenade, p7_3, e1).
+inRange(grenade, p7_3, e4).
+inRange(grenade, p7_4, e1).
+inRange(grenade, p7_4, e3).
+inRange(grenade, p7_4, e4).
+inRange(grenade, p7_5, e1).
+inRange(grenade, p7_5, e3).
+inRange(grenade, p7_6, e1).
+inRange(grenade, p7_6, e3).
+inRange(grenade, p7_7, e3).
+inRange(grenade, p7_8, e3).
+inRange(grenade, p8_4, e3).
+inRange(grenade, p8_5, e3).
+inRange(grenade, p8_6, e3).
+inRange(grenade, p8_7, e3).
+inRange(grenade, p8_8, e3).
+inRange(knife, p2_7, e2).
+inRange(knife, p2_8, e2).
+inRange(knife, p2_9, e2).
+inRange(knife, p3_7, e2).
+inRange(knife, p3_9, e2).
+inRange(knife, p4_1, e4).
+inRange(knife, p4_2, e4).
+inRange(knife, p4_3, e1).
+inRange(knife, p4_3, e4).
+inRange(knife, p4_4, e1).
+inRange(knife, p4_5, e1).
+inRange(knife, p4_7, e2).
+inRange(knife, p4_8, e2).
+inRange(knife, p4_9, e2).
+inRange(knife, p5_1, e4).
+inRange(knife, p5_3, e1).
+inRange(knife, p5_3, e4).
+inRange(knife, p5_5, e1).
+inRange(knife, p5_5, e3).
+inRange(knife, p5_6, e3).
+inRange(knife, p5_7, e3).
+inRange(knife, p6_1, e4).
+inRange(knife, p6_2, e4).
+inRange(knife, p6_3, e1).
+inRange(knife, p6_3, e4).
+inRange(knife, p6_4, e1).
+inRange(knife, p6_5, e1).
+inRange(knife, p6_5, e3).
+inRange(knife, p6_7, e3).
+inRange(knife, p7_5, e3).
+inRange(knife, p7_6, e3).
+inRange(knife, p7_7, e3).
+safe(p0_0).
+safe(p0_1).
+safe(p0_2).
+safe(p0_3).
+inRange(medkit, p0_4, buddy).
+safe(p0_4).
+inRange(medkit, p0_5, buddy).
+inRange(medkit, p0_6, buddy).
+safe(p1_0).
+safe(p1_1).
+safe(p1_2).
+safe(p1_3).
+inRange(medkit, p1_4, buddy).
+safe(p1_4).
+inRange(medkit, p1_5, buddy).
+inRange(medkit, p1_6, buddy).
+safe(p2_1).
+safe(p2_5).
+safe(p2_9).
+safe(p3_4).
+safe(p4_4).
+safe(p4_5).
+safe(p5_1).
+safe(p5_8).
+safe(p6_4).
+safe(p6_5).
+safe(p6_9).
+safe(p7_0).
+safe(p7_3).
+safe(p8_4).
+safe(p9_0).
+safe(p9_1).
+safe(p9_2).
+safe(p9_8).
+loaded(rifle).
+has(grenade).
+ready(medkit).
+hurt(buddy).
+
+operator MoveTo(?from, ?to) cost 2
+    needs at(me, ?from), pos(?to)
+    adds at(me, ?to)
+    drops at(me, ?from), inCover.
+
+operator Shoot(?e, ?p) cost 1
+    needs at(me, ?p), inRange(rifle, ?p, ?e), alive(?e), loaded(rifle)
+    adds down(?e), unloaded(rifle)
+    drops alive(?e), loaded(rifle).
+
+operator Stab(?e, ?p) cost 1
+    needs at(me, ?p), inRange(knife, ?p, ?e), alive(?e)
+    adds down(?e)
+    drops alive(?e).
+
+operator Grenade(?e, ?p) cost 3
+    needs at(me, ?p), inRange(grenade, ?p, ?e), alive(?e), has(grenade)
+    adds down(?e)
+    drops alive(?e), has(grenade).
+
+operator Reload cost 2
+    needs unloaded(rifle)
+    adds loaded(rifle)
+    drops unloaded(rifle).
+
+operator TakeCover(?p) cost 1
+    needs at(me, ?p), safe(?p)
+    adds inCover.
+
+operator Heal(?a, ?p) cost 2
+    needs at(me, ?p), inRange(medkit, ?p, ?a), hurt(?a), ready(medkit)
+    adds healed(?a)
+    drops hurt(?a), ready(medkit).

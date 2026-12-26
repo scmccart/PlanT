@@ -1,0 +1,79 @@
+
+running 1 test
+world tactics-l: reachable states 4788
+   forward search: solved 62 proved-impossible 0 limit 0 states_expanded 33135 us 33730455
+== tactics-l: goals=62 solvable=62 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    24      0     0      21        0     6863->6863        1.0     0    38     0            0        0         0     5059
+complete                 57     33     0      57        0    6863->13035       91.2     0     5     0            0        0         0    11366
+   forward search: solved 62 proved-impossible 0 limit 0 states_expanded 33135 us 33730455
+== ALL WORLDS: goals=62 solvable=62 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    24      0     0      21        0     6863->6863        1.0     0    38     0            0        0         0     5059
+complete                 57     33     0      57        0    6863->13035       91.2     0     5     0            0        0         0    11366
+ROW tactics-l | down(e1) | best=Some(3000) | today=Some(3000)/38/0 complete=Some(3000)/38/0
+ROW tactics-l | down(e1), down(e2) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/217/0
+ROW tactics-l | down(e1), down(e2), down(e3) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/1922/0
+ROW tactics-l | down(e1), down(e2), down(e4) | best=Some(7000) | today=None/20000/2 complete=None/18437/2
+ROW tactics-l | down(e1), down(e2), healed(buddy) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/5059/0
+ROW tactics-l | down(e1), down(e2), inCover | best=Some(5000) | today=None/20000/2 complete=Some(5000)/792/0
+ROW tactics-l | down(e1), down(e2), loaded(rifle) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/163/0
+ROW tactics-l | down(e1), down(e3) | best=Some(4000) | today=Some(4000)/44/0 complete=Some(4000)/224/0
+ROW tactics-l | down(e1), down(e3), down(e4) | best=Some(7000) | today=None/20000/2 complete=None/16805/2
+ROW tactics-l | down(e1), down(e3), healed(buddy) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/5380/0
+ROW tactics-l | down(e1), down(e3), inCover | best=Some(5000) | today=None/20000/2 complete=Some(5000)/922/0
+ROW tactics-l | down(e1), down(e3), loaded(rifle) | best=Some(6000) | today=Some(8000)/2078/0 complete=Some(6000)/1869/0
+ROW tactics-l | down(e1), down(e4) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/196/0
+ROW tactics-l | down(e1), down(e4), healed(buddy) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/5161/0
+ROW tactics-l | down(e1), down(e4), inCover | best=Some(7000) | today=None/20000/2 complete=Some(7000)/7591/0
+ROW tactics-l | down(e1), down(e4), loaded(rifle) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/1775/0
+ROW tactics-l | down(e1), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0
+ROW tactics-l | down(e1), healed(buddy), loaded(rifle) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/218/0
+ROW tactics-l | down(e1), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/84/0
+ROW tactics-l | down(e1), inCover, healed(buddy) | best=Some(8000) | today=None/20000/2 complete=Some(8000)/18586/0
+ROW tactics-l | down(e1), inCover, loaded(rifle) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/61/0
+ROW tactics-l | down(e1), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0
+ROW tactics-l | down(e2) | best=Some(3000) | today=Some(3000)/41/0 complete=Some(3000)/41/0
+ROW tactics-l | down(e2), down(e3) | best=Some(4000) | today=Some(4000)/44/0 complete=Some(4000)/246/0
+ROW tactics-l | down(e2), down(e3), down(e4) | best=Some(7000) | today=None/20000/2 complete=None/16668/2
+ROW tactics-l | down(e2), down(e3), healed(buddy) | best=Some(8000) | today=None/20000/2 complete=None/17957/2
+ROW tactics-l | down(e2), down(e3), inCover | best=Some(5000) | today=None/20000/2 complete=Some(5000)/910/0
+ROW tactics-l | down(e2), down(e3), loaded(rifle) | best=Some(6000) | today=Some(8000)/2087/0 complete=Some(6000)/1882/0
+ROW tactics-l | down(e2), down(e4) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/2254/0
+ROW tactics-l | down(e2), down(e4), healed(buddy) | best=Some(8000) | today=None/20000/2 complete=None/14529/2
+ROW tactics-l | down(e2), down(e4), inCover | best=Some(7000) | today=None/20000/2 complete=Some(7000)/7500/0
+ROW tactics-l | down(e2), down(e4), loaded(rifle) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/1763/0
+ROW tactics-l | down(e2), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0
+ROW tactics-l | down(e2), healed(buddy), loaded(rifle) | best=Some(7000) | today=None/20000/2 complete=Some(7000)/3191/0
+ROW tactics-l | down(e2), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/80/0
+ROW tactics-l | down(e2), inCover, healed(buddy) | best=Some(8000) | today=None/20000/2 complete=Some(8000)/18380/0
+ROW tactics-l | down(e2), inCover, loaded(rifle) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/57/0
+ROW tactics-l | down(e2), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0
+ROW tactics-l | down(e3) | best=Some(1000) | today=Some(1000)/7/0 complete=Some(1000)/7/0
+ROW tactics-l | down(e3), down(e4) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/216/0
+ROW tactics-l | down(e3), down(e4), healed(buddy) | best=Some(6000) | today=None/20000/2 complete=Some(6000)/5380/0
+ROW tactics-l | down(e3), down(e4), inCover | best=Some(5000) | today=None/20000/2 complete=Some(5000)/910/0
+ROW tactics-l | down(e3), down(e4), loaded(rifle) | best=Some(6000) | today=Some(8000)/2077/0 complete=Some(6000)/1771/0
+ROW tactics-l | down(e3), healed(buddy) | best=Some(5000) | today=Some(5000)/38/0 complete=Some(5000)/437/0
+ROW tactics-l | down(e3), healed(buddy), loaded(rifle) | best=Some(7000) | today=Some(7000)/100/0 complete=Some(7000)/3192/0
+ROW tactics-l | down(e3), inCover | best=Some(4000) | today=Some(4000)/30/0 complete=Some(4000)/107/0
+ROW tactics-l | down(e3), inCover, healed(buddy) | best=Some(6000) | today=Some(6000)/25/0 complete=Some(6000)/2281/0
+ROW tactics-l | down(e3), inCover, loaded(rifle) | best=Some(6000) | today=Some(6000)/67/0 complete=Some(6000)/457/0
+ROW tactics-l | down(e3), loaded(rifle) | best=Some(3000) | today=Some(3000)/16/0 complete=Some(3000)/31/0
+ROW tactics-l | down(e4) | best=Some(3000) | today=Some(3000)/33/0 complete=Some(3000)/33/0
+ROW tactics-l | down(e4), healed(buddy) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/395/0
+ROW tactics-l | down(e4), healed(buddy), loaded(rifle) | best=Some(5000) | today=None/20000/2 complete=Some(5000)/218/0
+ROW tactics-l | down(e4), inCover | best=Some(4000) | today=None/20000/2 complete=Some(4000)/80/0
+ROW tactics-l | down(e4), inCover, healed(buddy) | best=Some(8000) | today=None/20000/2 complete=Some(8000)/18326/0
+ROW tactics-l | down(e4), inCover, loaded(rifle) | best=Some(4000) | today=None/20000/2 complete=Some(4000)/57/0
+ROW tactics-l | down(e4), loaded(rifle) | best=Some(3000) | today=Some(3000)/14/0 complete=Some(3000)/27/0
+ROW tactics-l | healed(buddy) | best=Some(4000) | today=Some(4000)/17/0 complete=Some(4000)/33/0
+ROW tactics-l | healed(buddy), loaded(rifle) | best=Some(4000) | today=Some(4000)/19/0 complete=Some(4000)/39/0
+ROW tactics-l | inCover | best=Some(3000) | today=Some(3000)/12/0 complete=Some(3000)/12/0
+ROW tactics-l | inCover, healed(buddy) | best=Some(5000) | today=Some(5000)/14/0 complete=Some(5000)/107/0
+ROW tactics-l | inCover, healed(buddy), loaded(rifle) | best=Some(5000) | today=Some(5000)/16/0 complete=Some(5000)/125/0
+ROW tactics-l | inCover, loaded(rifle) | best=Some(3000) | today=Some(3000)/14/0 complete=Some(3000)/14/0
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 33.01s
+

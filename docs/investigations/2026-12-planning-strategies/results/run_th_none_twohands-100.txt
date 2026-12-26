@@ -1,0 +1,26 @@
+
+running 1 test
+PRE twohands-100 | in(item1, lab) | relaxed facts 818 rounds 6 us 7833 skipped_adds 0 indexed_us 1427 sort_us 65
+HEUR twohands-100 | in(item1, lab) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=197 valid=true h_us=45
+PRE twohands-100 | in(item1, lab), at(robot, depot) | relaxed facts 818 rounds 6 us 7699 skipped_adds 0 indexed_us 1283 sort_us 66
+HEUR twohands-100 | in(item1, lab), at(robot, depot) | mode=2 heur=hfast tie=1 | cost=10 nodes=2656 us=490517 valid=true h_us=77326
+PRE twohands-100 | in(item1, lab), in(item6, lab) | relaxed facts 818 rounds 6 us 7863 skipped_adds 0 indexed_us 1269 sort_us 73
+HEUR twohands-100 | in(item1, lab), in(item6, lab) | mode=2 heur=hfast tie=1 | cost=8 nodes=78 us=4160 valid=true h_us=1097
+PRE twohands-100 | in(item1, lab), in(item2, depot) | relaxed facts 818 rounds 6 us 7691 skipped_adds 0 indexed_us 1256 sort_us 69
+HEUR twohands-100 | in(item1, lab), in(item2, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=2145077 valid=true h_us=430640
+PRE twohands-100 | in(item1, lab), in(item6, lab), in(item12, lab) | relaxed facts 818 rounds 6 us 7868 skipped_adds 0 indexed_us 1306 sort_us 69
+HEUR twohands-100 | in(item1, lab), in(item6, lab), in(item12, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=759712 valid=true h_us=166670
+PRE twohands-100 | holding(item1, ?a), holding(item6, ?b) | relaxed facts 818 rounds 6 us 7965 skipped_adds 0 indexed_us 1273 sort_us 71
+HEUR twohands-100 | holding(item1, ?a), holding(item6, ?b) | mode=2 heur=hfast tie=1 | cost=2 nodes=9 us=285 valid=true h_us=63
+PRE twohands-100 | holding(item1, ?a), holding(item6, ?b), holding(item12, ?c) | relaxed facts 818 rounds 6 us 7950 skipped_adds 0 indexed_us 1274 sort_us 66
+HEUR twohands-100 | holding(item1, ?a), holding(item6, ?b), holding(item12, ?c) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1539221 valid=true h_us=221317
+PRE twohands-100 | holding(item1, h1), holding(item6, h1) | relaxed facts 818 rounds 6 us 8044 skipped_adds 0 indexed_us 1376 sort_us 72
+HEUR twohands-100 | holding(item1, h1), holding(item6, h1) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=5352054 valid=true h_us=843586
+PRE twohands-100 | in(item1, lab), in(item1, office) | relaxed facts 818 rounds 6 us 8097 skipped_adds 0 indexed_us 1299 sort_us 68
+HEUR twohands-100 | in(item1, lab), in(item1, office) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=1264145 valid=true h_us=187245
+PRE twohands-100 | at(robot, lab), at(robot, office) | relaxed facts 818 rounds 6 us 7889 skipped_adds 0 indexed_us 1268 sort_us 67
+HEUR twohands-100 | at(robot, lab), at(robot, office) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=5000 us=369422 valid=true h_us=119029
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 12.08s
+

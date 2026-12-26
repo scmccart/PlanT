@@ -1,0 +1,51 @@
+== trees-10
+FWDS trees-10 | hasFirewood | h=blind | cost=7 exp=13 evals=0 created=77 us=44 ground_us=60 acts=22 facts=33 
+FWDS trees-10 | hasFirewood | h=hmax | cost=7 exp=4 evals=4 created=32 us=13 ground_us=60 acts=22 facts=33 
+FWDS trees-10 | hasFirewood | h=hadd | cost=7 exp=4 evals=4 created=32 us=17 ground_us=60 acts=22 facts=33 
+FWDS trees-10 | hasFirewood, felled(t3) | h=blind | cost=7 exp=13 evals=0 created=77 us=30 ground_us=48 acts=22 facts=33 
+FWDS trees-10 | hasFirewood, felled(t3) | h=hmax | cost=7 exp=4 evals=13 created=32 us=21 ground_us=48 acts=22 facts=33 
+FWDS trees-10 | hasFirewood, felled(t3) | h=hadd | cost=11 exp=5 evals=13 created=42 us=25 ground_us=48 acts=22 facts=33 
+FWDS trees-10 | felled(t1), felled(t2), hasFirewood | h=blind | cost=11 exp=118 evals=0 created=527 us=399 ground_us=57 acts=22 facts=33 
+FWDS trees-10 | felled(t1), felled(t2), hasFirewood | h=hmax | cost=11 exp=14 evals=68 created=87 us=87 ground_us=57 acts=22 facts=33 
+FWDS trees-10 | felled(t1), felled(t2), hasFirewood | h=hadd | cost=15 exp=6 evals=14 created=52 us=27 ground_us=57 acts=22 facts=33 
+FWDS trees-10 | felled(t1), felled(t2), felled(t3), felled(t4) | h=blind | cost=18 exp=1296 evals=0 created=4543 us=2779 ground_us=50 acts=22 facts=33 
+FWDS trees-10 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hmax | cost=18 exp=227 evals=1121 created=1133 us=1050 ground_us=50 acts=22 facts=33 
+FWDS trees-10 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hadd | cost=18 exp=6 evals=20 created=53 us=23 ground_us=50 acts=22 facts=33 
+HEUR trees-10 | hasFirewood | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=33 valid=true h_us=2
+HEUR trees-10 | hasFirewood, felled(t3) | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=36 valid=true h_us=3
+HEUR trees-10 | felled(t1), felled(t2), hasFirewood | mode=2 heur=hfast tie=1 | cost=11 nodes=9 us=78 valid=true h_us=11
+HEUR trees-10 | felled(t1), felled(t2), felled(t3), felled(t4) | mode=2 heur=hfast tie=1 | cost=18 nodes=113 us=1449 valid=true h_us=289
+== trees-100
+FWDS trees-100 | hasFirewood | h=blind | cost=7 exp=103 evals=0 created=5252 us=2349 ground_us=409 acts=202 facts=303 
+FWDS trees-100 | hasFirewood | h=hmax | cost=7 exp=4 evals=4 created=302 us=70 ground_us=409 acts=202 facts=303 
+FWDS trees-100 | hasFirewood | h=hadd | cost=7 exp=4 evals=4 created=302 us=67 ground_us=409 acts=202 facts=303 
+FWDS trees-100 | hasFirewood, felled(t3) | h=blind | cost=7 exp=192 evals=0 created=14063 us=5108 ground_us=238 acts=202 facts=303 
+FWDS trees-100 | hasFirewood, felled(t3) | h=hmax | cost=7 exp=4 evals=14 created=302 us=156 ground_us=238 acts=202 facts=303 
+FWDS trees-100 | hasFirewood, felled(t3) | h=hadd | cost=11 exp=5 evals=14 created=402 us=146 ground_us=238 acts=202 facts=303 
+FWDS trees-100 | felled(t1), felled(t2), hasFirewood | h=blind | cost=11 exp=11959 evals=0 created=515657 us=351641 ground_us=240 acts=202 facts=303 
+FWDS trees-100 | felled(t1), felled(t2), hasFirewood | h=hmax | cost=11 exp=104 evals=5153 created=5352 us=37814 ground_us=240 acts=202 facts=303 
+FWDS trees-100 | felled(t1), felled(t2), hasFirewood | h=hadd | cost=15 exp=6 evals=146 created=502 us=1139 ground_us=240 acts=202 facts=303 
+FWDS trees-100 | felled(t1), felled(t2), felled(t3), felled(t4) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=1151706 us=708231 ground_us=244 acts=202 facts=303 
+FWDS trees-100 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hmax | cost=FAIL:timeout exp=15616 evals=721976 created=721976 us=5056595 ground_us=244 acts=202 facts
+FWDS trees-100 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hadd | cost=18 exp=6 evals=208 created=503 us=1580 ground_us=244 acts=202 facts=303 
+HEUR trees-100 | hasFirewood | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=69 valid=true h_us=4
+HEUR trees-100 | hasFirewood, felled(t3) | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=44 valid=true h_us=4
+HEUR trees-100 | felled(t1), felled(t2), hasFirewood | mode=2 heur=hfast tie=1 | cost=11 nodes=9 us=118 valid=true h_us=17
+HEUR trees-100 | felled(t1), felled(t2), felled(t3), felled(t4) | mode=2 heur=hfast tie=1 | cost=18 nodes=113 us=1372 valid=true h_us=259
+== trees-300
+FWDS trees-300 | hasFirewood | h=blind | cost=7 exp=303 evals=0 created=45752 us=22236 ground_us=991 acts=602 facts=903 
+FWDS trees-300 | hasFirewood | h=hmax | cost=7 exp=4 evals=4 created=902 us=280 ground_us=991 acts=602 facts=903 
+FWDS trees-300 | hasFirewood | h=hadd | cost=7 exp=4 evals=4 created=902 us=228 ground_us=991 acts=602 facts=903 
+FWDS trees-300 | hasFirewood, felled(t3) | h=blind | cost=7 exp=442 evals=0 created=87313 us=47166 ground_us=730 acts=602 facts=903 
+FWDS trees-300 | hasFirewood, felled(t3) | h=hmax | cost=7 exp=4 evals=164 created=902 us=3956 ground_us=730 acts=602 facts=903 
+FWDS trees-300 | hasFirewood, felled(t3) | h=hadd | cost=11 exp=5 evals=164 created=1202 us=4007 ground_us=730 acts=602 facts=903 
+FWDS trees-300 | felled(t1), felled(t2), hasFirewood | h=blind | cost=FAIL:limit exp=20001 evals=0 created=3387944 us=2068373 ground_us=707 acts=602 facts=903 
+FWDS trees-300 | felled(t1), felled(t2), hasFirewood | h=hmax | cost=11 exp=304 evals=45453 created=46052 us=1056802 ground_us=707 acts=602 facts=903 
+FWDS trees-300 | felled(t1), felled(t2), hasFirewood | h=hadd | cost=15 exp=6 evals=214 created=1502 us=5309 ground_us=707 acts=602 facts=903 
+FWDS trees-300 | felled(t1), felled(t2), felled(t3), felled(t4) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=3387944 us=2112111 ground_us=702 acts=602 facts=903 
+FWDS trees-300 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hmax | cost=FAIL:timeout exp=1024 evals=252882 created=252882 us=5914316 ground_us=702 acts=602 facts=
+FWDS trees-300 | felled(t1), felled(t2), felled(t3), felled(t4) | h=hadd | cost=18 exp=6 evals=728 created=1503 us=17756 ground_us=702 acts=602 facts=903 
+HEUR trees-300 | hasFirewood | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=156 valid=true h_us=8
+HEUR trees-300 | hasFirewood, felled(t3) | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=46 valid=true h_us=4
+HEUR trees-300 | felled(t1), felled(t2), hasFirewood | mode=2 heur=hfast tie=1 | cost=11 nodes=9 us=136 valid=true h_us=18
+HEUR trees-300 | felled(t1), felled(t2), felled(t3), felled(t4) | mode=2 heur=hfast tie=1 | cost=18 nodes=113 us=1311 valid=true h_us=262

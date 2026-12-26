@@ -1,0 +1,867 @@
+
+running 1 test
+PRE courier | at(robot, depot), at(robot, office) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=86209 valid=true
+HEUR courier | at(robot, depot), at(robot, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=73637 valid=true
+HEUR courier | at(robot, depot), at(robot, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=198813 valid=true
+HEUR courier | at(robot, depot), at(robot, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=207178 valid=true
+PRE courier | at(robot, depot), at(robot, office), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=280734 valid=true
+HEUR courier | at(robot, depot), at(robot, office), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=269887 valid=true
+HEUR courier | at(robot, depot), at(robot, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=579898 valid=true
+HEUR courier | at(robot, depot), at(robot, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=589525 valid=true
+PRE courier | at(robot, depot), at(robot, office), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=215947 valid=true
+HEUR courier | at(robot, depot), at(robot, office), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=272454 valid=true
+HEUR courier | at(robot, depot), at(robot, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=588859 valid=true
+HEUR courier | at(robot, depot), at(robot, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=772592 valid=true
+PRE courier | at(robot, depot), at(robot, office), holding(parcel) | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=220011 valid=true
+HEUR courier | at(robot, depot), at(robot, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=264993 valid=true
+HEUR courier | at(robot, depot), at(robot, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=444855 valid=true
+HEUR courier | at(robot, depot), at(robot, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=620380 valid=true
+PRE courier | at(robot, depot), at(robot, office), in(badge, depot) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=257157 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=438388 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=523872 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1187940 valid=true
+PRE courier | at(robot, depot), at(robot, office), in(badge, lab) | relaxed facts 21 rounds 5 us 72 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=249253 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=286501 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=509713 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=581153 valid=true
+PRE courier | at(robot, depot), at(robot, office), in(parcel, lab) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=266882 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=302856 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=664511 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=547449 valid=true
+PRE courier | at(robot, depot), at(robot, office), in(parcel, office) | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=186513 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=244226 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=515557 valid=true
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=563505 valid=true
+PRE courier | at(robot, depot), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=175846 valid=true
+HEUR courier | at(robot, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=204883 valid=true
+HEUR courier | at(robot, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=657640 valid=true
+HEUR courier | at(robot, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=955861 valid=true
+PRE courier | at(robot, depot), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=227515 valid=true
+HEUR courier | at(robot, depot), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=362934 valid=true
+HEUR courier | at(robot, depot), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=947077 valid=true
+HEUR courier | at(robot, depot), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1004489 valid=true
+PRE courier | at(robot, depot), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=1 nodes=6 us=96 valid=true
+HEUR courier | at(robot, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=1 nodes=6 us=77 valid=true
+HEUR courier | at(robot, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=6 us=137 valid=true
+HEUR courier | at(robot, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=6 us=133 valid=true
+PRE courier | at(robot, depot), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 62 skipped_adds 0
+HEUR courier | at(robot, depot), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=226202 valid=true
+HEUR courier | at(robot, depot), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=308490 valid=true
+HEUR courier | at(robot, depot), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=895032 valid=true
+HEUR courier | at(robot, depot), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=3495506 valid=true
+PRE courier | at(robot, depot), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 72 skipped_adds 0
+HEUR courier | at(robot, depot), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=192001 valid=true
+HEUR courier | at(robot, depot), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=318502 valid=true
+HEUR courier | at(robot, depot), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=614057 valid=true
+HEUR courier | at(robot, depot), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=806793 valid=true
+PRE courier | at(robot, depot), in(badge, depot) | relaxed facts 21 rounds 5 us 95 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=355197 valid=true
+HEUR courier | at(robot, depot), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=393254 valid=true
+HEUR courier | at(robot, depot), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=476448 valid=true
+HEUR courier | at(robot, depot), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=869171 valid=true
+PRE courier | at(robot, depot), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=160466 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=303241 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=563359 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=570139 valid=true
+PRE courier | at(robot, depot), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 74 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=360445 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=439343 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=706550 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1429287 valid=true
+PRE courier | at(robot, depot), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=221274 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=233949 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=789775 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=888759 valid=true
+PRE courier | at(robot, depot), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=219356 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=351489 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=561221 valid=true
+HEUR courier | at(robot, depot), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1269127 valid=true
+PRE courier | at(robot, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=241858 valid=true
+HEUR courier | at(robot, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=276964 valid=true
+HEUR courier | at(robot, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=537864 valid=true
+HEUR courier | at(robot, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=706512 valid=true
+PRE courier | at(robot, depot), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=169698 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=152834 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=660258 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=672894 valid=true
+PRE courier | at(robot, depot), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=279698 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=284692 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=700996 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1430503 valid=true
+PRE courier | at(robot, depot), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=225501 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=269417 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=453250 valid=true
+HEUR courier | at(robot, depot), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=965157 valid=true
+PRE courier | at(robot, depot), in(parcel, lab) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=214168 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=257877 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=532967 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=1926 us=549909 valid=true
+PRE courier | at(robot, depot), in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=162876 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=149206 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=397087 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=486728 valid=true
+PRE courier | at(robot, depot), in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=223692 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=276667 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=444629 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=954640 valid=true
+PRE courier | at(robot, depot), in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=229955 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=279857 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=578520 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=748178 valid=true
+PRE courier | at(robot, depot), in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=204034 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=313820 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=639102 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=861198 valid=true
+PRE courier | at(robot, depot), in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=193383 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=224578 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=716197 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=763500 valid=true
+PRE courier | at(robot, depot), in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240680 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=285760 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=557987 valid=true
+HEUR courier | at(robot, depot), in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=664787 valid=true
+PRE courier | at(robot, depot), in(parcel, office) | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=211819 valid=true
+HEUR courier | at(robot, depot), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=274996 valid=true
+HEUR courier | at(robot, depot), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=516863 valid=true
+HEUR courier | at(robot, depot), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=536315 valid=true
+PRE courier | at(robot, depot), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, office), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=161223 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=149014 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=353270 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=403456 valid=true
+PRE courier | at(robot, depot), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 74 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, office), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=194642 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=262724 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=442290 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=453840 valid=true
+PRE courier | at(robot, depot), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=228799 valid=true
+test heur has been running for over 60 seconds
+HEUR courier | at(robot, depot), in(parcel, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=276604 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=563075 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=728950 valid=true
+PRE courier | at(robot, depot), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=203877 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=304971 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=383703 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=437974 valid=true
+PRE courier | at(robot, depot), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=202690 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=254138 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=654338 valid=true
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=695146 valid=true
+PRE courier | at(robot, lab) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab) | mode=2 heur=count tie=0 | cost=4 nodes=7 us=58 valid=true
+HEUR courier | at(robot, lab) | mode=2 heur=count tie=1 | cost=4 nodes=7 us=45 valid=true
+HEUR courier | at(robot, lab) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=6 us=58 valid=true
+HEUR courier | at(robot, lab) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=6 us=55 valid=true
+PRE courier | at(robot, lab), at(robot, depot) | relaxed facts 21 rounds 5 us 61 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=79771 valid=true
+HEUR courier | at(robot, lab), at(robot, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=74480 valid=true
+HEUR courier | at(robot, lab), at(robot, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=285576 valid=true
+HEUR courier | at(robot, lab), at(robot, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=283957 valid=true
+PRE courier | at(robot, lab), at(robot, depot), at(robot, office) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), at(robot, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=119844 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), at(robot, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=120994 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), at(robot, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=217717 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), at(robot, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=219504 valid=true
+PRE courier | at(robot, lab), at(robot, depot), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251249 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=295912 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=638111 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=749806 valid=true
+PRE courier | at(robot, lab), at(robot, depot), holding(badge) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251745 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=301893 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=546078 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=696426 valid=true
+PRE courier | at(robot, lab), at(robot, depot), holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=227526 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=270478 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=449899 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=701227 valid=true
+PRE courier | at(robot, lab), at(robot, depot), in(badge, depot) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=258408 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=428614 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=641239 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=694573 valid=true
+PRE courier | at(robot, lab), at(robot, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=215044 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=255048 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=554448 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=610200 valid=true
+PRE courier | at(robot, lab), at(robot, depot), in(parcel, lab) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=191036 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=235703 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=486067 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=530491 valid=true
+PRE courier | at(robot, lab), at(robot, depot), in(parcel, office) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=266111 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=304274 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=705972 valid=true
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=571743 valid=true
+PRE courier | at(robot, lab), at(robot, office) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=79125 valid=true
+HEUR courier | at(robot, lab), at(robot, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=73486 valid=true
+HEUR courier | at(robot, lab), at(robot, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=234939 valid=true
+HEUR courier | at(robot, lab), at(robot, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=237337 valid=true
+PRE courier | at(robot, lab), at(robot, office), handEmpty | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=231929 valid=true
+HEUR courier | at(robot, lab), at(robot, office), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=230672 valid=true
+HEUR courier | at(robot, lab), at(robot, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=598444 valid=true
+HEUR courier | at(robot, lab), at(robot, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=477590 valid=true
+PRE courier | at(robot, lab), at(robot, office), holding(badge) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=249098 valid=true
+HEUR courier | at(robot, lab), at(robot, office), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=288499 valid=true
+HEUR courier | at(robot, lab), at(robot, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=570778 valid=true
+HEUR courier | at(robot, lab), at(robot, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=594268 valid=true
+PRE courier | at(robot, lab), at(robot, office), holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=305239 valid=true
+HEUR courier | at(robot, lab), at(robot, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=313556 valid=true
+HEUR courier | at(robot, lab), at(robot, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=450376 valid=true
+HEUR courier | at(robot, lab), at(robot, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=591958 valid=true
+PRE courier | at(robot, lab), at(robot, office), in(badge, depot) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=312558 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=356082 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=813231 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=767400 valid=true
+PRE courier | at(robot, lab), at(robot, office), in(badge, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=208486 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=225667 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=835074 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=740158 valid=true
+PRE courier | at(robot, lab), at(robot, office), in(parcel, lab) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=221111 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=241158 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=467876 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=722858 valid=true
+PRE courier | at(robot, lab), at(robot, office), in(parcel, office) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=231247 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=250011 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=464020 valid=true
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=704784 valid=true
+PRE courier | at(robot, lab), handEmpty | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | at(robot, lab), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=28 us=429 valid=true
+HEUR courier | at(robot, lab), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=15 us=198 valid=true
+HEUR courier | at(robot, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=16 us=187 valid=true
+HEUR courier | at(robot, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=7 us=103 valid=true
+PRE courier | at(robot, lab), holding(badge) | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | at(robot, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=168932 valid=true
+HEUR courier | at(robot, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=194663 valid=true
+HEUR courier | at(robot, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=293 us=47986 valid=true
+HEUR courier | at(robot, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=231 us=39965 valid=true
+PRE courier | at(robot, lab), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 65 skipped_adds 0
+HEUR courier | at(robot, lab), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251821 valid=true
+HEUR courier | at(robot, lab), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=368268 valid=true
+HEUR courier | at(robot, lab), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=685335 valid=true
+HEUR courier | at(robot, lab), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=785790 valid=true
+PRE courier | at(robot, lab), holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=5 nodes=66 us=2402 valid=true
+HEUR courier | at(robot, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=5 nodes=60 us=2057 valid=true
+HEUR courier | at(robot, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=19 us=803 valid=true
+HEUR courier | at(robot, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=10 us=284 valid=true
+PRE courier | at(robot, lab), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | at(robot, lab), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=257146 valid=true
+HEUR courier | at(robot, lab), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=372628 valid=true
+HEUR courier | at(robot, lab), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=644174 valid=true
+HEUR courier | at(robot, lab), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=682091 valid=true
+PRE courier | at(robot, lab), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | at(robot, lab), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=224454 valid=true
+HEUR courier | at(robot, lab), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=278398 valid=true
+HEUR courier | at(robot, lab), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=827986 valid=true
+HEUR courier | at(robot, lab), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=770819 valid=true
+PRE courier | at(robot, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=248738 valid=true
+HEUR courier | at(robot, lab), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=277136 valid=true
+HEUR courier | at(robot, lab), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=683102 valid=true
+HEUR courier | at(robot, lab), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=743575 valid=true
+PRE courier | at(robot, lab), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=172714 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=244508 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=511658 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=715188 valid=true
+PRE courier | at(robot, lab), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=302932 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=340632 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=935647 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1689128 valid=true
+PRE courier | at(robot, lab), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 72 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=207298 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=266687 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=686412 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=846138 valid=true
+PRE courier | at(robot, lab), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=237889 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=309341 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=867279 valid=true
+HEUR courier | at(robot, lab), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1888535 valid=true
+PRE courier | at(robot, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=167313 valid=true
+HEUR courier | at(robot, lab), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=207375 valid=true
+HEUR courier | at(robot, lab), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=436 us=83596 valid=true
+HEUR courier | at(robot, lab), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=312 us=64153 valid=true
+PRE courier | at(robot, lab), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 65 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=140673 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=136033 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=10 nodes=1505 us=424783 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=10 nodes=1117 us=344894 valid=true
+PRE courier | at(robot, lab), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=247824 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=294980 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1041230 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1891905 valid=true
+PRE courier | at(robot, lab), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=176782 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=201270 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=694227 valid=true
+HEUR courier | at(robot, lab), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=746182 valid=true
+PRE courier | at(robot, lab), in(parcel, lab) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab) | mode=2 heur=count tie=0 | cost=6 nodes=97 us=3699 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab) | mode=2 heur=count tie=1 | cost=6 nodes=66 us=2027 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=20 us=826 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=11 us=298 valid=true
+PRE courier | at(robot, lab), in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 62 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab), handEmpty | mode=2 heur=count tie=0 | cost=6 nodes=299 us=11378 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), handEmpty | mode=2 heur=count tie=1 | cost=6 nodes=151 us=4144 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=6 nodes=53 us=2212 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=6 nodes=18 us=461 valid=true
+PRE courier | at(robot, lab), in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=175128 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=199669 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=769462 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=827181 valid=true
+PRE courier | at(robot, lab), in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=242262 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=296340 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=717872 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=772963 valid=true
+PRE courier | at(robot, lab), in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235749 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=237127 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=529941 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1169714 valid=true
+PRE courier | at(robot, lab), in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=136958 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=166039 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=601421 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1545134 valid=true
+PRE courier | at(robot, lab), in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 75 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=200292 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=233178 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=529117 valid=true
+HEUR courier | at(robot, lab), in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=945210 valid=true
+PRE courier | at(robot, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=209583 valid=true
+HEUR courier | at(robot, lab), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=238181 valid=true
+HEUR courier | at(robot, lab), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=865 us=189353 valid=true
+HEUR courier | at(robot, lab), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=199 us=25885 valid=true
+PRE courier | at(robot, lab), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, office), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=156838 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=162761 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=340344 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=10 nodes=940 us=160663 valid=true
+PRE courier | at(robot, lab), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 65 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, office), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=218455 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=218093 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=632431 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=657080 valid=true
+PRE courier | at(robot, lab), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=222901 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=287336 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=561611 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=712969 valid=true
+PRE courier | at(robot, lab), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=227993 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=287324 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=528569 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1056713 valid=true
+PRE courier | at(robot, lab), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=162064 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=186604 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=532457 valid=true
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1123944 valid=true
+PRE courier | at(robot, office) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, office) | mode=2 heur=count tie=0 | cost=4 nodes=7 us=54 valid=true
+HEUR courier | at(robot, office) | mode=2 heur=count tie=1 | cost=4 nodes=7 us=44 valid=true
+HEUR courier | at(robot, office) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=6 us=61 valid=true
+HEUR courier | at(robot, office) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=6 us=55 valid=true
+PRE courier | at(robot, office), handEmpty | relaxed facts 21 rounds 5 us 59 skipped_adds 0
+HEUR courier | at(robot, office), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=31 us=459 valid=true
+HEUR courier | at(robot, office), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=18 us=254 valid=true
+HEUR courier | at(robot, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=16 us=183 valid=true
+HEUR courier | at(robot, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=7 us=102 valid=true
+PRE courier | at(robot, office), holding(badge) | relaxed facts 21 rounds 5 us 59 skipped_adds 0
+HEUR courier | at(robot, office), holding(badge) | mode=2 heur=count tie=0 | cost=5 nodes=88 us=2895 valid=true
+HEUR courier | at(robot, office), holding(badge) | mode=2 heur=count tie=1 | cost=5 nodes=48 us=1410 valid=true
+HEUR courier | at(robot, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=14 us=302 valid=true
+HEUR courier | at(robot, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=9 us=202 valid=true
+PRE courier | at(robot, office), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 62 skipped_adds 0
+HEUR courier | at(robot, office), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=232430 valid=true
+HEUR courier | at(robot, office), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=358591 valid=true
+HEUR courier | at(robot, office), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=602976 valid=true
+HEUR courier | at(robot, office), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=569549 valid=true
+PRE courier | at(robot, office), holding(parcel) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), holding(parcel) | mode=2 heur=count tie=0 | cost=5 nodes=68 us=2353 valid=true
+HEUR courier | at(robot, office), holding(parcel) | mode=2 heur=count tie=1 | cost=5 nodes=62 us=2007 valid=true
+HEUR courier | at(robot, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=19 us=751 valid=true
+HEUR courier | at(robot, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=10 us=267 valid=true
+PRE courier | at(robot, office), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 61 skipped_adds 0
+HEUR courier | at(robot, office), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=237861 valid=true
+HEUR courier | at(robot, office), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=400537 valid=true
+HEUR courier | at(robot, office), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=593675 valid=true
+HEUR courier | at(robot, office), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=639326 valid=true
+PRE courier | at(robot, office), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, office), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=187122 valid=true
+HEUR courier | at(robot, office), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=233001 valid=true
+HEUR courier | at(robot, office), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=435819 valid=true
+HEUR courier | at(robot, office), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=498117 valid=true
+PRE courier | at(robot, office), in(badge, depot) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=274979 valid=true
+HEUR courier | at(robot, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=297632 valid=true
+HEUR courier | at(robot, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=492862 valid=true
+HEUR courier | at(robot, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=808337 valid=true
+PRE courier | at(robot, office), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=164806 valid=true
+HEUR courier | at(robot, office), in(badge, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=254224 valid=true
+HEUR courier | at(robot, office), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=572934 valid=true
+HEUR courier | at(robot, office), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=688245 valid=true
+PRE courier | at(robot, office), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=239707 valid=true
+HEUR courier | at(robot, office), in(badge, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=261137 valid=true
+HEUR courier | at(robot, office), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=850545 valid=true
+HEUR courier | at(robot, office), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=885976 valid=true
+PRE courier | at(robot, office), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=195585 valid=true
+HEUR courier | at(robot, office), in(badge, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=249209 valid=true
+HEUR courier | at(robot, office), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=625020 valid=true
+HEUR courier | at(robot, office), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=647748 valid=true
+PRE courier | at(robot, office), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=252082 valid=true
+HEUR courier | at(robot, office), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=305400 valid=true
+HEUR courier | at(robot, office), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=747375 valid=true
+HEUR courier | at(robot, office), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1573583 valid=true
+PRE courier | at(robot, office), in(badge, lab) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=206838 valid=true
+HEUR courier | at(robot, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=215766 valid=true
+HEUR courier | at(robot, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=568012 valid=true
+HEUR courier | at(robot, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=598940 valid=true
+PRE courier | at(robot, office), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 72 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=146947 valid=true
+HEUR courier | at(robot, office), in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=158949 valid=true
+HEUR courier | at(robot, office), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=418016 valid=true
+HEUR courier | at(robot, office), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=483000 valid=true
+PRE courier | at(robot, office), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=243166 valid=true
+HEUR courier | at(robot, office), in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=235947 valid=true
+HEUR courier | at(robot, office), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=897205 valid=true
+HEUR courier | at(robot, office), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1282577 valid=true
+PRE courier | at(robot, office), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, office), in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=222884 valid=true
+HEUR courier | at(robot, office), in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=224406 valid=true
+HEUR courier | at(robot, office), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=627306 valid=true
+HEUR courier | at(robot, office), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=696225 valid=true
+PRE courier | at(robot, office), in(parcel, lab) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=208536 valid=true
+HEUR courier | at(robot, office), in(parcel, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=235891 valid=true
+HEUR courier | at(robot, office), in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=863 us=175136 valid=true
+HEUR courier | at(robot, office), in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=199 us=24089 valid=true
+PRE courier | at(robot, office), in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 65 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=154097 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=159835 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=340406 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=10 nodes=931 us=158112 valid=true
+PRE courier | at(robot, office), in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=193716 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=215039 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=652231 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=683825 valid=true
+PRE courier | at(robot, office), in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=223060 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=273913 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=528549 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=692300 valid=true
+PRE courier | at(robot, office), in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=218940 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=289626 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=499187 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=993896 valid=true
+PRE courier | at(robot, office), in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=195423 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=209491 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=505445 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1057897 valid=true
+PRE courier | at(robot, office), in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 72 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=199967 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=235533 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=540783 valid=true
+HEUR courier | at(robot, office), in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=990263 valid=true
+PRE courier | at(robot, office), in(parcel, office) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, office) | mode=2 heur=count tie=0 | cost=6 nodes=99 us=3717 valid=true
+HEUR courier | at(robot, office), in(parcel, office) | mode=2 heur=count tie=1 | cost=6 nodes=66 us=2556 valid=true
+HEUR courier | at(robot, office), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=20 us=841 valid=true
+HEUR courier | at(robot, office), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=11 us=301 valid=true
+PRE courier | at(robot, office), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 61 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, office), handEmpty | mode=2 heur=count tie=0 | cost=6 nodes=318 us=12864 valid=true
+HEUR courier | at(robot, office), in(parcel, office), handEmpty | mode=2 heur=count tie=1 | cost=6 nodes=154 us=4496 valid=true
+HEUR courier | at(robot, office), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=6 nodes=53 us=2170 valid=true
+HEUR courier | at(robot, office), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=6 nodes=18 us=445 valid=true
+PRE courier | at(robot, office), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 63 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, office), holding(badge) | mode=2 heur=count tie=0 | cost=7 nodes=880 us=61383 valid=true
+HEUR courier | at(robot, office), in(parcel, office), holding(badge) | mode=2 heur=count tie=1 | cost=7 nodes=292 us=13902 valid=true
+HEUR courier | at(robot, office), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=45 us=3123 valid=true
+HEUR courier | at(robot, office), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=18 us=818 valid=true
+PRE courier | at(robot, office), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=248905 valid=true
+HEUR courier | at(robot, office), in(parcel, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=297183 valid=true
+HEUR courier | at(robot, office), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=679598 valid=true
+HEUR courier | at(robot, office), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=710567 valid=true
+PRE courier | at(robot, office), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=220789 valid=true
+HEUR courier | at(robot, office), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=229851 valid=true
+HEUR courier | at(robot, office), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=534186 valid=true
+HEUR courier | at(robot, office), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=547074 valid=true
+PRE courier | at(robot, office), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | at(robot, office), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=160732 valid=true
+HEUR courier | at(robot, office), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=179395 valid=true
+HEUR courier | at(robot, office), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=503844 valid=true
+HEUR courier | at(robot, office), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1087550 valid=true
+PRE courier | holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | holding(badge) | mode=2 heur=count tie=0 | cost=5 nodes=318 us=17574 valid=true
+HEUR courier | holding(badge) | mode=2 heur=count tie=1 | cost=5 nodes=114 us=2887 valid=true
+HEUR courier | holding(badge) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=20 us=526 valid=true
+HEUR courier | holding(badge) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=9 us=264 valid=true
+PRE courier | holding(badge), handEmpty | relaxed facts 21 rounds 5 us 63 skipped_adds 0
+HEUR courier | holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=200483 valid=true
+HEUR courier | holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=323410 valid=true
+HEUR courier | holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=711366 valid=true
+HEUR courier | holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=739439 valid=true
+PRE courier | holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | holding(parcel) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=64 valid=true
+HEUR courier | holding(parcel) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=43 valid=true
+HEUR courier | holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=75 valid=true
+HEUR courier | holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=70 valid=true
+PRE courier | holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=200369 valid=true
+HEUR courier | holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=324985 valid=true
+HEUR courier | holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1875187 valid=true
+HEUR courier | holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1907670 valid=true
+PRE courier | holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=167436 valid=true
+HEUR courier | holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=214584 valid=true
+HEUR courier | holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=420478 valid=true
+HEUR courier | holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=584887 valid=true
+PRE courier | holding(parcel), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | holding(parcel), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=263524 valid=true
+HEUR courier | holding(parcel), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=341890 valid=true
+HEUR courier | holding(parcel), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=831897 valid=true
+HEUR courier | holding(parcel), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=742873 valid=true
+PRE courier | in(badge, depot) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=182800 valid=true
+HEUR courier | in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=216280 valid=true
+HEUR courier | in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=709467 valid=true
+HEUR courier | in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=836529 valid=true
+PRE courier | in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 88 skipped_adds 0
+HEUR courier | in(badge, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=282568 valid=true
+HEUR courier | in(badge, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=295712 valid=true
+HEUR courier | in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=391954 valid=true
+HEUR courier | in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=517087 valid=true
+PRE courier | in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(badge, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=276584 valid=true
+HEUR courier | in(badge, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=293578 valid=true
+HEUR courier | in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=775449 valid=true
+HEUR courier | in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=776507 valid=true
+PRE courier | in(badge, depot), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | in(badge, depot), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=426753 valid=true
+HEUR courier | in(badge, depot), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=650474 valid=true
+HEUR courier | in(badge, depot), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=889390 valid=true
+HEUR courier | in(badge, depot), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1664907 valid=true
+PRE courier | in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(badge, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=138600 valid=true
+HEUR courier | in(badge, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=169970 valid=true
+HEUR courier | in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=478331 valid=true
+HEUR courier | in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=481903 valid=true
+PRE courier | in(badge, depot), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(badge, depot), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235178 valid=true
+HEUR courier | in(badge, depot), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=342598 valid=true
+HEUR courier | in(badge, depot), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=809541 valid=true
+HEUR courier | in(badge, depot), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=860360 valid=true
+PRE courier | in(badge, depot), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | in(badge, depot), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=480265 valid=true
+HEUR courier | in(badge, depot), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=526554 valid=true
+HEUR courier | in(badge, depot), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1035393 valid=true
+HEUR courier | in(badge, depot), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1181755 valid=true
+PRE courier | in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(badge, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=237534 valid=true
+HEUR courier | in(badge, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=303135 valid=true
+HEUR courier | in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=617068 valid=true
+HEUR courier | in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1467756 valid=true
+PRE courier | in(badge, depot), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 74 skipped_adds 0
+HEUR courier | in(badge, depot), in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=182218 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=298778 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=383843 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=895984 valid=true
+PRE courier | in(badge, depot), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(badge, depot), in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=367611 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=366380 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=607639 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1298518 valid=true
+PRE courier | in(badge, depot), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(badge, depot), in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=175536 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=202812 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=396715 valid=true
+HEUR courier | in(badge, depot), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1029505 valid=true
+PRE courier | in(badge, lab) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=176998 valid=true
+HEUR courier | in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=213934 valid=true
+HEUR courier | in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=322 us=50988 valid=true
+HEUR courier | in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=248 us=42171 valid=true
+PRE courier | in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=215950 valid=true
+HEUR courier | in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=237380 valid=true
+HEUR courier | in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=10 nodes=1556 us=365479 valid=true
+HEUR courier | in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=10 nodes=1098 us=272094 valid=true
+PRE courier | in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=155313 valid=true
+HEUR courier | in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=199686 valid=true
+HEUR courier | in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=683558 valid=true
+HEUR courier | in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=820574 valid=true
+PRE courier | in(badge, lab), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(badge, lab), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=301107 valid=true
+HEUR courier | in(badge, lab), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=450198 valid=true
+HEUR courier | in(badge, lab), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=905720 valid=true
+HEUR courier | in(badge, lab), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=2033497 valid=true
+PRE courier | in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=140594 valid=true
+HEUR courier | in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=147921 valid=true
+HEUR courier | in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=502143 valid=true
+HEUR courier | in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=565476 valid=true
+PRE courier | in(badge, lab), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(badge, lab), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=256519 valid=true
+HEUR courier | in(badge, lab), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=317377 valid=true
+HEUR courier | in(badge, lab), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=550954 valid=true
+HEUR courier | in(badge, lab), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=788759 valid=true
+PRE courier | in(badge, lab), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 72 skipped_adds 0
+HEUR courier | in(badge, lab), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=199389 valid=true
+HEUR courier | in(badge, lab), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=303495 valid=true
+HEUR courier | in(badge, lab), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=1191424 valid=true
+HEUR courier | in(badge, lab), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1217393 valid=true
+PRE courier | in(parcel, lab) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(parcel, lab) | mode=2 heur=count tie=0 | cost=6 nodes=72 us=2425 valid=true
+HEUR courier | in(parcel, lab) | mode=2 heur=count tie=1 | cost=6 nodes=66 us=2083 valid=true
+HEUR courier | in(parcel, lab) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=20 us=767 valid=true
+HEUR courier | in(parcel, lab) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=11 us=280 valid=true
+PRE courier | in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | in(parcel, lab), handEmpty | mode=2 heur=count tie=0 | cost=6 nodes=286 us=11753 valid=true
+HEUR courier | in(parcel, lab), handEmpty | mode=2 heur=count tie=1 | cost=6 nodes=244 us=9981 valid=true
+HEUR courier | in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=6 nodes=53 us=1937 valid=true
+HEUR courier | in(parcel, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=6 nodes=18 us=389 valid=true
+PRE courier | in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | in(parcel, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=142640 valid=true
+HEUR courier | in(parcel, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=160156 valid=true
+HEUR courier | in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=522123 valid=true
+HEUR courier | in(parcel, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=526327 valid=true
+PRE courier | in(parcel, lab), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 78 skipped_adds 0
+HEUR courier | in(parcel, lab), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=269070 valid=true
+HEUR courier | in(parcel, lab), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=328158 valid=true
+HEUR courier | in(parcel, lab), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=643214 valid=true
+HEUR courier | in(parcel, lab), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=759865 valid=true
+PRE courier | in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(parcel, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=171644 valid=true
+HEUR courier | in(parcel, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=168416 valid=true
+HEUR courier | in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=501181 valid=true
+HEUR courier | in(parcel, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=499217 valid=true
+PRE courier | in(parcel, lab), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(parcel, lab), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=318523 valid=true
+HEUR courier | in(parcel, lab), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=445180 valid=true
+HEUR courier | in(parcel, lab), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=824008 valid=true
+HEUR courier | in(parcel, lab), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=833736 valid=true
+PRE courier | in(parcel, lab), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | in(parcel, lab), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=192202 valid=true
+HEUR courier | in(parcel, lab), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=288600 valid=true
+HEUR courier | in(parcel, lab), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=575064 valid=true
+HEUR courier | in(parcel, lab), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1238355 valid=true
+PRE courier | in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=198104 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=270981 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=441035 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=828625 valid=true
+PRE courier | in(parcel, lab), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=142912 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=244550 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=402395 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=594361 valid=true
+PRE courier | in(parcel, lab), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=221099 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=280552 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=487440 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1086148 valid=true
+PRE courier | in(parcel, lab), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=177799 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=208252 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=453344 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=542118 valid=true
+PRE courier | in(parcel, lab), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 65 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=256154 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=289034 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=512198 valid=true
+HEUR courier | in(parcel, lab), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=833898 valid=true
+PRE courier | in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=154267 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=189390 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=435701 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=809594 valid=true
+PRE courier | in(parcel, lab), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=141644 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=130554 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=601293 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=722732 valid=true
+PRE courier | in(parcel, lab), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=188515 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=196745 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=486564 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=1048130 valid=true
+PRE courier | in(parcel, lab), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(parcel, lab), in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=169771 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=203386 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=446360 valid=true
+HEUR courier | in(parcel, lab), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=510071 valid=true
+PRE courier | in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=181235 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=214096 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=695166 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=682881 valid=true
+PRE courier | in(parcel, lab), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, lab), in(parcel, office), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=156576 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=179346 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=503655 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=548839 valid=true
+PRE courier | in(parcel, lab), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, lab), in(parcel, office), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=166711 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=195766 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=434912 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=563193 valid=true
+PRE courier | in(parcel, lab), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 64 skipped_adds 0
+HEUR courier | in(parcel, lab), in(parcel, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=243505 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=245899 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=448392 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=464146 valid=true
+PRE courier | in(parcel, lab), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=239806 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=288540 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=335984 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=616256 valid=true
+PRE courier | in(parcel, lab), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 71 skipped_adds 0
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=201562 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=199592 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=338789 valid=true
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=727346 valid=true
+PRE courier | in(parcel, office) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(parcel, office) | mode=2 heur=count tie=0 | cost=6 nodes=74 us=2546 valid=true
+HEUR courier | in(parcel, office) | mode=2 heur=count tie=1 | cost=6 nodes=68 us=2176 valid=true
+HEUR courier | in(parcel, office) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=20 us=820 valid=true
+HEUR courier | in(parcel, office) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=11 us=298 valid=true
+PRE courier | in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 61 skipped_adds 0
+HEUR courier | in(parcel, office), handEmpty | mode=2 heur=count tie=0 | cost=6 nodes=311 us=12456 valid=true
+HEUR courier | in(parcel, office), handEmpty | mode=2 heur=count tie=1 | cost=6 nodes=269 us=10728 valid=true
+HEUR courier | in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=0 | cost=6 nodes=53 us=1933 valid=true
+HEUR courier | in(parcel, office), handEmpty | mode=2 heur=hmaxj tie=1 | cost=6 nodes=18 us=385 valid=true
+PRE courier | in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 63 skipped_adds 0
+HEUR courier | in(parcel, office), holding(badge) | mode=2 heur=count tie=0 | cost=7 nodes=1647 us=117848 valid=true
+HEUR courier | in(parcel, office), holding(badge) | mode=2 heur=count tie=1 | cost=7 nodes=1121 us=79881 valid=true
+HEUR courier | in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=72 us=3951 valid=true
+HEUR courier | in(parcel, office), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=23 us=834 valid=true
+PRE courier | in(parcel, office), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(parcel, office), holding(badge), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=245096 valid=true
+HEUR courier | in(parcel, office), holding(badge), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=309094 valid=true
+HEUR courier | in(parcel, office), holding(badge), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=523278 valid=true
+HEUR courier | in(parcel, office), holding(badge), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=414430 valid=true
+PRE courier | in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 65 skipped_adds 0
+HEUR courier | in(parcel, office), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=159626 valid=true
+HEUR courier | in(parcel, office), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=165416 valid=true
+HEUR courier | in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=467055 valid=true
+HEUR courier | in(parcel, office), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=472348 valid=true
+PRE courier | in(parcel, office), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, office), holding(parcel), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=296952 valid=true
+HEUR courier | in(parcel, office), holding(parcel), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=405247 valid=true
+HEUR courier | in(parcel, office), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=754534 valid=true
+HEUR courier | in(parcel, office), holding(parcel), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=767455 valid=true
+PRE courier | in(parcel, office), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, office), holding(parcel), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=190833 valid=true
+HEUR courier | in(parcel, office), holding(parcel), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=282354 valid=true
+HEUR courier | in(parcel, office), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=639252 valid=true
+HEUR courier | in(parcel, office), holding(parcel), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=644550 valid=true
+PRE courier | in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 70 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, depot) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=194176 valid=true
+HEUR courier | in(parcel, office), in(badge, depot) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=256972 valid=true
+HEUR courier | in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=433551 valid=true
+HEUR courier | in(parcel, office), in(badge, depot) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=447485 valid=true
+PRE courier | in(parcel, office), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, depot), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=140933 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=237556 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=280698 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=282611 valid=true
+PRE courier | in(parcel, office), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, depot), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=216581 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=233678 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=457824 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=895325 valid=true
+PRE courier | in(parcel, office), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, depot), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=177501 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=203051 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=414354 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=496351 valid=true
+PRE courier | in(parcel, office), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 68 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=245097 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=315937 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=470228 valid=true
+HEUR courier | in(parcel, office), in(badge, depot), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=770004 valid=true
+PRE courier | in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 67 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, lab) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=170263 valid=true
+HEUR courier | in(parcel, office), in(badge, lab) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=188295 valid=true
+HEUR courier | in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=434781 valid=true
+HEUR courier | in(parcel, office), in(badge, lab) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=724307 valid=true
+PRE courier | in(parcel, office), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, lab), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=138865 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=127474 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=525701 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=599378 valid=true
+PRE courier | in(parcel, office), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 69 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, lab), holding(badge) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=175801 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), holding(badge) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=195852 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=427017 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), holding(badge) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=864586 valid=true
+PRE courier | in(parcel, office), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 66 skipped_adds 0
+HEUR courier | in(parcel, office), in(badge, lab), holding(parcel) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=181538 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), holding(parcel) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=213619 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=433515 valid=true
+HEUR courier | in(parcel, office), in(badge, lab), holding(parcel) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=500321 valid=true
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 277.06s
+

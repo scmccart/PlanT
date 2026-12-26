@@ -1,0 +1,454 @@
+
+running 1 test
+PRE lumberjack | axeInShed, hasAxe | relaxed facts 19 rounds 5 us 52 skipped_adds 0 indexed_us 21 sort_us 1
+HEUR lumberjack | axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=2 us=52 valid=true h_us=0
+PRE lumberjack | axeInShed, hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 43 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | axeInShed, hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=3 us=53 valid=true h_us=1
+PRE lumberjack | axeInShed, hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 41 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR lumberjack | axeInShed, hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=2 us=46 valid=true h_us=0
+PRE lumberjack | cabinRepaired | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired | mode=2 heur=hfast tie=1 | cost=11 nodes=7 us=29 valid=true h_us=1
+PRE lumberjack | cabinRepaired, axeInShed | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=14 us=88 valid=true h_us=3
+PRE lumberjack | cabinRepaired, axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=34 us=204 valid=true h_us=9
+PRE lumberjack | cabinRepaired, axeInShed, hasAxe | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=11 us=109 valid=true h_us=3
+PRE lumberjack | cabinRepaired, axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=14 us=121 valid=true h_us=5
+PRE lumberjack | cabinRepaired, bread(?e) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, bread(?e) | mode=2 heur=hfast tie=1 | cost=11 nodes=8 us=70 valid=true h_us=3
+PRE lumberjack | cabinRepaired, firewood(?a) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, firewood(?a) | mode=2 heur=hfast tie=1 | cost=17 nodes=28 us=311 valid=true h_us=26
+PRE lumberjack | cabinRepaired, firewood(?a), axeInShed | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, firewood(?a), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=68 us=993 valid=true h_us=32
+PRE lumberjack | cabinRepaired, firewood(?a), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | cabinRepaired, firewood(?a), bread(?e) | mode=2 heur=hfast tie=1 | cost=17 nodes=54 us=675 valid=true h_us=62
+PRE lumberjack | cabinRepaired, firewood(?a), hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | cabinRepaired, firewood(?a), hasAxe | mode=2 heur=hfast tie=1 | cost=17 nodes=73 us=994 valid=true h_us=84
+PRE lumberjack | cabinRepaired, firewood(?a), log(?b) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | cabinRepaired, firewood(?a), log(?b) | mode=2 heur=hfast tie=1 | cost=21 nodes=295 us=5793 valid=true h_us=398
+PRE lumberjack | cabinRepaired, firewood(?a), planks(?c) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | cabinRepaired, firewood(?a), planks(?c) | mode=2 heur=hfast tie=1 | cost=24 nodes=1089 us=22863 valid=true h_us=1477
+PRE lumberjack | cabinRepaired, firewood(?a), sticks | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR lumberjack | cabinRepaired, firewood(?a), sticks | mode=2 heur=hfast tie=1 | cost=26 nodes=285 us=3939 valid=true h_us=325
+PRE lumberjack | cabinRepaired, firewood(?a), tree(?d) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | cabinRepaired, firewood(?a), tree(?d) | mode=2 heur=hfast tie=1 | cost=17 nodes=29 us=447 valid=true h_us=34
+PRE lumberjack | cabinRepaired, hasAxe | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | cabinRepaired, hasAxe | mode=2 heur=hfast tie=1 | cost=11 nodes=7 us=71 valid=true h_us=3
+PRE lumberjack | cabinRepaired, hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | cabinRepaired, hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=11 nodes=8 us=90 valid=true h_us=5
+PRE lumberjack | cabinRepaired, hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | cabinRepaired, hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=11 nodes=8 us=90 valid=true h_us=4
+PRE lumberjack | cabinRepaired, log(?b) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, log(?b) | mode=2 heur=hfast tie=1 | cost=15 nodes=9 us=100 valid=true h_us=5
+PRE lumberjack | cabinRepaired, log(?b), axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, log(?b), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=38 us=430 valid=true h_us=16
+PRE lumberjack | cabinRepaired, log(?b), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, log(?b), bread(?e) | mode=2 heur=hfast tie=1 | cost=15 nodes=12 us=141 valid=true h_us=9
+PRE lumberjack | cabinRepaired, log(?b), hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | cabinRepaired, log(?b), hasAxe | mode=2 heur=hfast tie=1 | cost=15 nodes=18 us=221 valid=true h_us=17
+PRE lumberjack | cabinRepaired, log(?b), planks(?c) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, log(?b), planks(?c) | mode=2 heur=hfast tie=1 | cost=22 nodes=145 us=2248 valid=true h_us=166
+PRE lumberjack | cabinRepaired, log(?b), sticks | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | cabinRepaired, log(?b), sticks | mode=2 heur=hfast tie=1 | cost=24 nodes=52 us=646 valid=true h_us=52
+PRE lumberjack | cabinRepaired, log(?b), tree(?d) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | cabinRepaired, log(?b), tree(?d) | mode=2 heur=hfast tie=1 | cost=15 nodes=10 us=135 valid=true h_us=8
+PRE lumberjack | cabinRepaired, planks(?c) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, planks(?c) | mode=2 heur=hfast tie=1 | cost=18 nodes=15 us=158 valid=true h_us=11
+PRE lumberjack | cabinRepaired, planks(?c), axeInShed | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | cabinRepaired, planks(?c), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=64 us=728 valid=true h_us=26
+PRE lumberjack | cabinRepaired, planks(?c), bread(?e) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | cabinRepaired, planks(?c), bread(?e) | mode=2 heur=hfast tie=1 | cost=18 nodes=18 us=207 valid=true h_us=14
+PRE lumberjack | cabinRepaired, planks(?c), hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | cabinRepaired, planks(?c), hasAxe | mode=2 heur=hfast tie=1 | cost=18 nodes=47 us=545 valid=true h_us=43
+PRE lumberjack | cabinRepaired, planks(?c), sticks | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | cabinRepaired, planks(?c), sticks | mode=2 heur=hfast tie=1 | cost=27 nodes=114 us=1413 valid=true h_us=109
+PRE lumberjack | cabinRepaired, planks(?c), tree(?d) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | cabinRepaired, planks(?c), tree(?d) | mode=2 heur=hfast tie=1 | cost=18 nodes=16 us=206 valid=true h_us=13
+PRE lumberjack | cabinRepaired, sticks | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, sticks | mode=2 heur=hfast tie=1 | cost=20 nodes=8 us=74 valid=true h_us=3
+PRE lumberjack | cabinRepaired, sticks, axeInShed | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=64 us=369 valid=true h_us=16
+PRE lumberjack | cabinRepaired, sticks, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=20 nodes=18 us=166 valid=true h_us=10
+PRE lumberjack | cabinRepaired, sticks, hasAxe | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=20 nodes=24 us=235 valid=true h_us=17
+PRE lumberjack | cabinRepaired, sticks, tree(?d) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | cabinRepaired, sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=20 nodes=9 us=96 valid=true h_us=4
+PRE lumberjack | cabinRepaired, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | cabinRepaired, tree(?d) | mode=2 heur=hfast tie=1 | cost=11 nodes=8 us=70 valid=true h_us=2
+PRE lumberjack | cabinRepaired, tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | cabinRepaired, tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=11 nodes=9 us=96 valid=true h_us=5
+PRE lumberjack | fed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | fed | mode=2 heur=hfast tie=1 | cost=9 nodes=9 us=92 valid=true h_us=5
+PRE lumberjack | fed, axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, axeInShed | mode=2 heur=hfast tie=1 | cost=11 nodes=36 us=280 valid=true h_us=12
+PRE lumberjack | fed, axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=64 us=539 valid=true h_us=20
+PRE lumberjack | fed, axeInShed, hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=45 us=397 valid=true h_us=14
+PRE lumberjack | fed, axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | fed, axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=11 nodes=37 us=372 valid=true h_us=15
+PRE lumberjack | fed, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=77 us=691 valid=true h_us=27
+PRE lumberjack | fed, cabinRepaired | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, cabinRepaired | mode=2 heur=hfast tie=1 | cost=19 nodes=206 us=2248 valid=true h_us=197
+PRE lumberjack | fed, cabinRepaired, axeInShed | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=24148 valid=true h_us=848
+PRE lumberjack | fed, cabinRepaired, bread(?e) | relaxed facts 19 rounds 5 us 42 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31641 valid=true h_us=1657
+PRE lumberjack | fed, cabinRepaired, firewood(?a) | relaxed facts 19 rounds 5 us 43 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, firewood(?a) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=53102 valid=true h_us=4318
+PRE lumberjack | fed, cabinRepaired, hasAxe | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, hasAxe | mode=2 heur=hfast tie=1 | cost=19 nodes=1690 us=19049 valid=true h_us=1527
+PRE lumberjack | fed, cabinRepaired, log(?b) | relaxed facts 19 rounds 5 us 41 skipped_adds 0 indexed_us 19 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, log(?b) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=35741 valid=true h_us=2906
+PRE lumberjack | fed, cabinRepaired, planks(?c) | relaxed facts 19 rounds 5 us 41 skipped_adds 0 indexed_us 19 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, planks(?c) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=39693 valid=true h_us=3513
+PRE lumberjack | fed, cabinRepaired, sticks | relaxed facts 19 rounds 5 us 42 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, sticks | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=29262 valid=true h_us=2321
+PRE lumberjack | fed, cabinRepaired, tree(?d) | relaxed facts 19 rounds 5 us 41 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fed, cabinRepaired, tree(?d) | mode=2 heur=hfast tie=1 | cost=19 nodes=207 us=2861 valid=true h_us=237
+PRE lumberjack | fed, fireLit | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, fireLit | mode=2 heur=hfast tie=1 | cost=9 nodes=9 us=99 valid=true h_us=7
+PRE lumberjack | fed, fireLit, axeInShed | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, fireLit, axeInShed | mode=2 heur=hfast tie=1 | cost=11 nodes=101 us=954 valid=true h_us=85
+PRE lumberjack | fed, fireLit, bread(?e) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, fireLit, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=40568 valid=true h_us=3063
+PRE lumberjack | fed, fireLit, cabinRepaired | relaxed facts 19 rounds 5 us 42 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, fireLit, cabinRepaired | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=42377 valid=true h_us=3929
+PRE lumberjack | fed, fireLit, firewood(?a) | relaxed facts 19 rounds 5 us 45 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, fireLit, firewood(?a) | mode=2 heur=hfast tie=1 | cost=15 nodes=1409 us=39238 valid=true h_us=3247
+PRE lumberjack | fed, fireLit, hasAxe | relaxed facts 19 rounds 5 us 45 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, fireLit, hasAxe | mode=2 heur=hfast tie=1 | cost=9 nodes=9 us=133 valid=true h_us=13
+PRE lumberjack | fed, fireLit, log(?b) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR lumberjack | fed, fireLit, log(?b) | mode=2 heur=hfast tie=1 | cost=13 nodes=138 us=2986 valid=true h_us=270
+PRE lumberjack | fed, fireLit, planks(?c) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, fireLit, planks(?c) | mode=2 heur=hfast tie=1 | cost=16 nodes=864 us=20145 valid=true h_us=1749
+PRE lumberjack | fed, fireLit, sticks | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 23 sort_us 1
+HEUR lumberjack | fed, fireLit, sticks | mode=2 heur=hfast tie=1 | cost=18 nodes=328 us=5881 valid=true h_us=541
+PRE lumberjack | fed, fireLit, tree(?d) | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fed, fireLit, tree(?d) | mode=2 heur=hfast tie=1 | cost=9 nodes=10 us=133 valid=true h_us=10
+PRE lumberjack | fed, firewood(?a) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, firewood(?a) | mode=2 heur=hfast tie=1 | cost=15 nodes=154 us=2007 valid=true h_us=184
+PRE lumberjack | fed, firewood(?a), axeInShed | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, firewood(?a), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=361 us=6303 valid=true h_us=186
+PRE lumberjack | fed, firewood(?a), bread(?e) | relaxed facts 19 rounds 5 us 39 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, firewood(?a), bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=36741 valid=true h_us=1380
+PRE lumberjack | fed, firewood(?a), hasAxe | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 19 sort_us 1
+HEUR lumberjack | fed, firewood(?a), hasAxe | mode=2 heur=hfast tie=1 | cost=15 nodes=307 us=4720 valid=true h_us=404
+PRE lumberjack | fed, firewood(?a), log(?b) | relaxed facts 19 rounds 5 us 49 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fed, firewood(?a), log(?b) | mode=2 heur=hfast tie=1 | cost=19 nodes=1284 us=27273 valid=true h_us=2090
+PRE lumberjack | fed, firewood(?a), planks(?c) | relaxed facts 19 rounds 5 us 39 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR lumberjack | fed, firewood(?a), planks(?c) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=50222 valid=true h_us=4051
+PRE lumberjack | fed, firewood(?a), sticks | relaxed facts 19 rounds 5 us 42 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR lumberjack | fed, firewood(?a), sticks | mode=2 heur=hfast tie=1 | cost=24 nodes=1625 us=26848 valid=true h_us=2194
+PRE lumberjack | fed, firewood(?a), tree(?d) | relaxed facts 19 rounds 5 us 41 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fed, firewood(?a), tree(?d) | mode=2 heur=hfast tie=1 | cost=15 nodes=155 us=2512 valid=true h_us=224
+PRE lumberjack | fed, hasAxe | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, hasAxe | mode=2 heur=hfast tie=1 | cost=9 nodes=9 us=120 valid=true h_us=10
+PRE lumberjack | fed, hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=310 us=2836 valid=true h_us=110
+PRE lumberjack | fed, hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=9 nodes=10 us=146 valid=true h_us=12
+PRE lumberjack | fed, log(?b) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, log(?b) | mode=2 heur=hfast tie=1 | cost=13 nodes=18 us=231 valid=true h_us=20
+PRE lumberjack | fed, log(?b), axeInShed | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fed, log(?b), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=260 us=2795 valid=true h_us=104
+PRE lumberjack | fed, log(?b), bread(?e) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, log(?b), bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=1022 us=12867 valid=true h_us=493
+PRE lumberjack | fed, log(?b), hasAxe | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, log(?b), hasAxe | mode=2 heur=hfast tie=1 | cost=13 nodes=61 us=804 valid=true h_us=80
+PRE lumberjack | fed, log(?b), planks(?c) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, log(?b), planks(?c) | mode=2 heur=hfast tie=1 | cost=20 nodes=1088 us=17995 valid=true h_us=1492
+PRE lumberjack | fed, log(?b), sticks | relaxed facts 19 rounds 5 us 42 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fed, log(?b), sticks | mode=2 heur=hfast tie=1 | cost=22 nodes=255 us=3762 valid=true h_us=333
+PRE lumberjack | fed, log(?b), tree(?d) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, log(?b), tree(?d) | mode=2 heur=hfast tie=1 | cost=13 nodes=19 us=298 valid=true h_us=25
+PRE lumberjack | fed, planks(?c) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, planks(?c) | mode=2 heur=hfast tie=1 | cost=16 nodes=62 us=718 valid=true h_us=65
+PRE lumberjack | fed, planks(?c), axeInShed | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, planks(?c), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=920 us=9566 valid=true h_us=352
+PRE lumberjack | fed, planks(?c), bread(?e) | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, planks(?c), bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=29044 valid=true h_us=1097
+PRE lumberjack | fed, planks(?c), hasAxe | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, planks(?c), hasAxe | mode=2 heur=hfast tie=1 | cost=16 nodes=417 us=4822 valid=true h_us=424
+PRE lumberjack | fed, planks(?c), sticks | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, planks(?c), sticks | mode=2 heur=hfast tie=1 | cost=25 nodes=813 us=12179 valid=true h_us=1052
+PRE lumberjack | fed, planks(?c), tree(?d) | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, planks(?c), tree(?d) | mode=2 heur=hfast tie=1 | cost=16 nodes=63 us=928 valid=true h_us=81
+PRE lumberjack | fed, sticks | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, sticks | mode=2 heur=hfast tie=1 | cost=18 nodes=23 us=266 valid=true h_us=22
+PRE lumberjack | fed, sticks, axeInShed | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=20 nodes=202 us=1673 valid=true h_us=65
+PRE lumberjack | fed, sticks, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR lumberjack | fed, sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=526 us=5040 valid=true h_us=195
+PRE lumberjack | fed, sticks, hasAxe | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fed, sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=18 nodes=81 us=942 valid=true h_us=79
+PRE lumberjack | fed, sticks, tree(?d) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=18 nodes=24 us=337 valid=true h_us=28
+PRE lumberjack | fed, tree(?d) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, tree(?d) | mode=2 heur=hfast tie=1 | cost=9 nodes=10 us=118 valid=true h_us=7
+PRE lumberjack | fed, tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fed, tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=77 us=967 valid=true h_us=36
+PRE lumberjack | fireLit | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit | mode=2 heur=hfast tie=1 | cost=8 nodes=7 us=63 valid=true h_us=3
+PRE lumberjack | fireLit, axeInShed | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | fireLit, axeInShed | mode=2 heur=hfast tie=1 | cost=10 nodes=13 us=101 valid=true h_us=3
+PRE lumberjack | fireLit, axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | fireLit, axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=10 nodes=23 us=194 valid=true h_us=8
+PRE lumberjack | fireLit, axeInShed, hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | fireLit, axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=15 us=150 valid=true h_us=4
+PRE lumberjack | fireLit, axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | fireLit, axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=10 nodes=14 us=137 valid=true h_us=5
+PRE lumberjack | fireLit, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, bread(?e) | mode=2 heur=hfast tie=1 | cost=8 nodes=8 us=81 valid=true h_us=5
+PRE lumberjack | fireLit, cabinRepaired | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired | mode=2 heur=hfast tie=1 | cost=18 nodes=49 us=530 valid=true h_us=45
+PRE lumberjack | fireLit, cabinRepaired, axeInShed | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=399 us=4072 valid=true h_us=148
+PRE lumberjack | fireLit, cabinRepaired, bread(?e) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, bread(?e) | mode=2 heur=hfast tie=1 | cost=18 nodes=149 us=1669 valid=true h_us=148
+PRE lumberjack | fireLit, cabinRepaired, firewood(?a) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, firewood(?a) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=47443 valid=true h_us=3921
+PRE lumberjack | fireLit, cabinRepaired, hasAxe | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 20 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, hasAxe | mode=2 heur=hfast tie=1 | cost=18 nodes=264 us=2972 valid=true h_us=248
+PRE lumberjack | fireLit, cabinRepaired, log(?b) | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, log(?b) | mode=2 heur=hfast tie=1 | cost=22 nodes=891 us=14942 valid=true h_us=1108
+PRE lumberjack | fireLit, cabinRepaired, planks(?c) | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 19 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, planks(?c) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=40133 valid=true h_us=2870
+PRE lumberjack | fireLit, cabinRepaired, sticks | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, sticks | mode=2 heur=hfast tie=1 | cost=27 nodes=507 us=6857 valid=true h_us=563
+PRE lumberjack | fireLit, cabinRepaired, tree(?d) | relaxed facts 19 rounds 5 us 42 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR lumberjack | fireLit, cabinRepaired, tree(?d) | mode=2 heur=hfast tie=1 | cost=18 nodes=50 us=710 valid=true h_us=58
+PRE lumberjack | fireLit, firewood(?a) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a) | mode=2 heur=hfast tie=1 | cost=14 nodes=46 us=630 valid=true h_us=57
+PRE lumberjack | fireLit, firewood(?a), axeInShed | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=112 us=1848 valid=true h_us=53
+PRE lumberjack | fireLit, firewood(?a), bread(?e) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a), bread(?e) | mode=2 heur=hfast tie=1 | cost=14 nodes=99 us=1358 valid=true h_us=125
+PRE lumberjack | fireLit, firewood(?a), hasAxe | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a), hasAxe | mode=2 heur=hfast tie=1 | cost=14 nodes=117 us=1777 valid=true h_us=152
+PRE lumberjack | fireLit, firewood(?a), log(?b) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a), log(?b) | mode=2 heur=hfast tie=1 | cost=18 nodes=531 us=10918 valid=true h_us=796
+PRE lumberjack | fireLit, firewood(?a), planks(?c) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a), planks(?c) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=43860 valid=true h_us=3031
+PRE lumberjack | fireLit, firewood(?a), sticks | relaxed facts 19 rounds 5 us 44 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR lumberjack | fireLit, firewood(?a), sticks | mode=2 heur=hfast tie=1 | cost=23 nodes=384 us=6428 valid=true h_us=517
+PRE lumberjack | fireLit, firewood(?a), tree(?d) | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, firewood(?a), tree(?d) | mode=2 heur=hfast tie=1 | cost=14 nodes=47 us=789 valid=true h_us=70
+PRE lumberjack | fireLit, hasAxe | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, hasAxe | mode=2 heur=hfast tie=1 | cost=8 nodes=7 us=85 valid=true h_us=6
+PRE lumberjack | fireLit, hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=8 nodes=8 us=106 valid=true h_us=9
+PRE lumberjack | fireLit, hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | fireLit, hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=8 nodes=8 us=106 valid=true h_us=8
+PRE lumberjack | fireLit, log(?b) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, log(?b) | mode=2 heur=hfast tie=1 | cost=12 nodes=11 us=141 valid=true h_us=11
+PRE lumberjack | fireLit, log(?b), axeInShed | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, log(?b), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=62 us=693 valid=true h_us=24
+PRE lumberjack | fireLit, log(?b), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, log(?b), bread(?e) | mode=2 heur=hfast tie=1 | cost=12 nodes=17 us=226 valid=true h_us=19
+PRE lumberjack | fireLit, log(?b), hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, log(?b), hasAxe | mode=2 heur=hfast tie=1 | cost=12 nodes=26 us=356 valid=true h_us=34
+PRE lumberjack | fireLit, log(?b), planks(?c) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR lumberjack | fireLit, log(?b), planks(?c) | mode=2 heur=hfast tie=1 | cost=19 nodes=301 us=4995 valid=true h_us=403
+PRE lumberjack | fireLit, log(?b), sticks | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, log(?b), sticks | mode=2 heur=hfast tie=1 | cost=21 nodes=65 us=974 valid=true h_us=90
+PRE lumberjack | fireLit, log(?b), tree(?d) | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, log(?b), tree(?d) | mode=2 heur=hfast tie=1 | cost=12 nodes=12 us=193 valid=true h_us=15
+PRE lumberjack | fireLit, planks(?c) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, planks(?c) | mode=2 heur=hfast tie=1 | cost=15 nodes=23 us=268 valid=true h_us=22
+PRE lumberjack | fireLit, planks(?c), axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, planks(?c), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=167 us=1722 valid=true h_us=64
+PRE lumberjack | fireLit, planks(?c), bread(?e) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, planks(?c), bread(?e) | mode=2 heur=hfast tie=1 | cost=15 nodes=49 us=574 valid=true h_us=52
+PRE lumberjack | fireLit, planks(?c), hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, planks(?c), hasAxe | mode=2 heur=hfast tie=1 | cost=15 nodes=92 us=1126 valid=true h_us=99
+PRE lumberjack | fireLit, planks(?c), sticks | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, planks(?c), sticks | mode=2 heur=hfast tie=1 | cost=24 nodes=183 us=2641 valid=true h_us=231
+PRE lumberjack | fireLit, planks(?c), tree(?d) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR lumberjack | fireLit, planks(?c), tree(?d) | mode=2 heur=hfast tie=1 | cost=15 nodes=24 us=356 valid=true h_us=29
+PRE lumberjack | fireLit, sticks | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR lumberjack | fireLit, sticks | mode=2 heur=hfast tie=1 | cost=17 nodes=10 us=106 valid=true h_us=7
+PRE lumberjack | fireLit, sticks, axeInShed | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | fireLit, sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=19 nodes=49 us=392 valid=true h_us=15
+PRE lumberjack | fireLit, sticks, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=17 nodes=22 us=245 valid=true h_us=20
+PRE lumberjack | fireLit, sticks, hasAxe | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=17 nodes=24 us=280 valid=true h_us=22
+PRE lumberjack | fireLit, sticks, tree(?d) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR lumberjack | fireLit, sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=17 nodes=11 us=142 valid=true h_us=10
+PRE lumberjack | fireLit, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, tree(?d) | mode=2 heur=hfast tie=1 | cost=8 nodes=8 us=83 valid=true h_us=4
+PRE lumberjack | fireLit, tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | fireLit, tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=8 nodes=9 us=106 valid=true h_us=7
+PRE lumberjack | firewood(?a) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a) | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=56 valid=true h_us=2
+PRE lumberjack | firewood(?a), axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=6 us=69 valid=true h_us=2
+PRE lumberjack | firewood(?a), axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=9 us=105 valid=true h_us=4
+PRE lumberjack | firewood(?a), axeInShed, hasAxe | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | firewood(?a), axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=3 us=62 valid=true h_us=1
+PRE lumberjack | firewood(?a), axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | firewood(?a), axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=6 us=85 valid=true h_us=3
+PRE lumberjack | firewood(?a), bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | firewood(?a), bread(?e) | mode=2 heur=hfast tie=1 | cost=7 nodes=7 us=76 valid=true h_us=4
+PRE lumberjack | firewood(?a), hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), hasAxe | mode=2 heur=hfast tie=1 | cost=7 nodes=6 us=72 valid=true h_us=5
+PRE lumberjack | firewood(?a), hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=7 nodes=7 us=90 valid=true h_us=7
+PRE lumberjack | firewood(?a), hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=7 nodes=7 us=96 valid=true h_us=7
+PRE lumberjack | firewood(?a), log(?b) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | firewood(?a), log(?b) | mode=2 heur=hfast tie=1 | cost=11 nodes=9 us=126 valid=true h_us=9
+PRE lumberjack | firewood(?a), log(?b), axeInShed | relaxed facts 19 rounds 5 us 39 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), log(?b), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=9 us=170 valid=true h_us=5
+PRE lumberjack | firewood(?a), log(?b), bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), log(?b), bread(?e) | mode=2 heur=hfast tie=1 | cost=11 nodes=10 us=156 valid=true h_us=12
+PRE lumberjack | firewood(?a), log(?b), hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), log(?b), hasAxe | mode=2 heur=hfast tie=1 | cost=11 nodes=13 us=226 valid=true h_us=21
+PRE lumberjack | firewood(?a), log(?b), planks(?c) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), log(?b), planks(?c) | mode=2 heur=hfast tie=1 | cost=18 nodes=113 us=2181 valid=true h_us=169
+PRE lumberjack | firewood(?a), log(?b), sticks | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | firewood(?a), log(?b), sticks | mode=2 heur=hfast tie=1 | cost=20 nodes=39 us=625 valid=true h_us=56
+PRE lumberjack | firewood(?a), log(?b), tree(?d) | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | firewood(?a), log(?b), tree(?d) | mode=2 heur=hfast tie=1 | cost=11 nodes=10 us=169 valid=true h_us=13
+PRE lumberjack | firewood(?a), planks(?c) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), planks(?c) | mode=2 heur=hfast tie=1 | cost=14 nodes=15 us=193 valid=true h_us=15
+PRE lumberjack | firewood(?a), planks(?c), axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), planks(?c), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=19 us=331 valid=true h_us=10
+PRE lumberjack | firewood(?a), planks(?c), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), planks(?c), bread(?e) | mode=2 heur=hfast tie=1 | cost=14 nodes=16 us=240 valid=true h_us=19
+PRE lumberjack | firewood(?a), planks(?c), hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), planks(?c), hasAxe | mode=2 heur=hfast tie=1 | cost=14 nodes=30 us=459 valid=true h_us=40
+PRE lumberjack | firewood(?a), planks(?c), sticks | relaxed facts 19 rounds 5 us 39 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | firewood(?a), planks(?c), sticks | mode=2 heur=hfast tie=1 | cost=23 nodes=105 us=1601 valid=true h_us=134
+PRE lumberjack | firewood(?a), planks(?c), tree(?d) | relaxed facts 19 rounds 5 us 38 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | firewood(?a), planks(?c), tree(?d) | mode=2 heur=hfast tie=1 | cost=14 nodes=16 us=259 valid=true h_us=20
+PRE lumberjack | firewood(?a), sticks | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | firewood(?a), sticks | mode=2 heur=hfast tie=1 | cost=16 nodes=9 us=99 valid=true h_us=7
+PRE lumberjack | firewood(?a), sticks, axeInShed | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=21 us=211 valid=true h_us=7
+PRE lumberjack | firewood(?a), sticks, bread(?e) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=16 nodes=15 us=173 valid=true h_us=14
+PRE lumberjack | firewood(?a), sticks, hasAxe | relaxed facts 19 rounds 5 us 41 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | firewood(?a), sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=16 nodes=15 us=189 valid=true h_us=16
+PRE lumberjack | firewood(?a), sticks, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=16 nodes=10 us=129 valid=true h_us=9
+PRE lumberjack | firewood(?a), tree(?d) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | firewood(?a), tree(?d) | mode=2 heur=hfast tie=1 | cost=7 nodes=7 us=74 valid=true h_us=3
+PRE lumberjack | firewood(?a), tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | firewood(?a), tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=7 nodes=8 us=96 valid=true h_us=5
+PRE lumberjack | hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | hasAxe | mode=2 heur=hfast tie=1 | cost=1 nodes=3 us=8 valid=true h_us=0
+PRE lumberjack | hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=40 valid=true h_us=1
+PRE lumberjack | hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=16 valid=true h_us=1
+PRE lumberjack | hasAxe, tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | hasAxe, tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=1 nodes=5 us=50 valid=true h_us=2
+PRE lumberjack | log(?b) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b) | mode=2 heur=hfast tie=1 | cost=5 nodes=5 us=20 valid=true h_us=1
+PRE lumberjack | log(?b), axeInShed | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=5 us=53 valid=true h_us=1
+PRE lumberjack | log(?b), axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=9 us=85 valid=true h_us=3
+PRE lumberjack | log(?b), axeInShed, hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=2 us=45 valid=true h_us=1
+PRE lumberjack | log(?b), axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=5 us=66 valid=true h_us=2
+PRE lumberjack | log(?b), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), bread(?e) | mode=2 heur=hfast tie=1 | cost=5 nodes=6 us=57 valid=true h_us=2
+PRE lumberjack | log(?b), hasAxe | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), hasAxe | mode=2 heur=hfast tie=1 | cost=5 nodes=5 us=52 valid=true h_us=2
+PRE lumberjack | log(?b), hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=5 nodes=6 us=65 valid=true h_us=3
+PRE lumberjack | log(?b), hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=5 nodes=6 us=67 valid=true h_us=3
+PRE lumberjack | log(?b), planks(?c) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | log(?b), planks(?c) | mode=2 heur=hfast tie=1 | cost=12 nodes=8 us=92 valid=true h_us=5
+PRE lumberjack | log(?b), planks(?c), axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | log(?b), planks(?c), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=12 us=165 valid=true h_us=6
+PRE lumberjack | log(?b), planks(?c), bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), planks(?c), bread(?e) | mode=2 heur=hfast tie=1 | cost=12 nodes=9 us=113 valid=true h_us=6
+PRE lumberjack | log(?b), planks(?c), hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | log(?b), planks(?c), hasAxe | mode=2 heur=hfast tie=1 | cost=12 nodes=11 us=150 valid=true h_us=11
+PRE lumberjack | log(?b), planks(?c), sticks | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | log(?b), planks(?c), sticks | mode=2 heur=hfast tie=1 | cost=21 nodes=28 us=367 valid=true h_us=29
+PRE lumberjack | log(?b), planks(?c), tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | log(?b), planks(?c), tree(?d) | mode=2 heur=hfast tie=1 | cost=12 nodes=9 us=123 valid=true h_us=6
+PRE lumberjack | log(?b), sticks | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | log(?b), sticks | mode=2 heur=hfast tie=1 | cost=14 nodes=6 us=56 valid=true h_us=2
+PRE lumberjack | log(?b), sticks, axeInShed | relaxed facts 19 rounds 5 us 40 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=16 us=131 valid=true h_us=5
+PRE lumberjack | log(?b), sticks, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | log(?b), sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=14 nodes=9 us=90 valid=true h_us=5
+PRE lumberjack | log(?b), sticks, hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | log(?b), sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=14 nodes=8 us=87 valid=true h_us=5
+PRE lumberjack | log(?b), sticks, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | log(?b), sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=14 nodes=7 us=75 valid=true h_us=3
+PRE lumberjack | log(?b), tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | log(?b), tree(?d) | mode=2 heur=hfast tie=1 | cost=5 nodes=6 us=58 valid=true h_us=2
+PRE lumberjack | log(?b), tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 37 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | log(?b), tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=5 nodes=7 us=77 valid=true h_us=3
+PRE lumberjack | planks(?c) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | planks(?c) | mode=2 heur=hfast tie=1 | cost=8 nodes=6 us=25 valid=true h_us=1
+PRE lumberjack | planks(?c), axeInShed | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | planks(?c), axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=9 us=69 valid=true h_us=2
+PRE lumberjack | planks(?c), axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | planks(?c), axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=19 us=137 valid=true h_us=5
+PRE lumberjack | planks(?c), axeInShed, hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | planks(?c), axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=6 us=75 valid=true h_us=2
+PRE lumberjack | planks(?c), axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 14 sort_us 0
+HEUR lumberjack | planks(?c), axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=9 us=97 valid=true h_us=3
+PRE lumberjack | planks(?c), bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | planks(?c), bread(?e) | mode=2 heur=hfast tie=1 | cost=8 nodes=7 us=64 valid=true h_us=3
+PRE lumberjack | planks(?c), hasAxe | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | planks(?c), hasAxe | mode=2 heur=hfast tie=1 | cost=8 nodes=6 us=60 valid=true h_us=3
+PRE lumberjack | planks(?c), hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | planks(?c), hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=8 nodes=7 us=76 valid=true h_us=4
+PRE lumberjack | planks(?c), hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | planks(?c), hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=8 nodes=7 us=78 valid=true h_us=4
+PRE lumberjack | planks(?c), sticks | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | planks(?c), sticks | mode=2 heur=hfast tie=1 | cost=17 nodes=7 us=69 valid=true h_us=2
+PRE lumberjack | planks(?c), sticks, axeInShed | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 1
+HEUR lumberjack | planks(?c), sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=35 us=231 valid=true h_us=9
+PRE lumberjack | planks(?c), sticks, bread(?e) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | planks(?c), sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=17 nodes=13 us=130 valid=true h_us=8
+PRE lumberjack | planks(?c), sticks, hasAxe | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | planks(?c), sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=17 nodes=14 us=142 valid=true h_us=10
+PRE lumberjack | planks(?c), sticks, tree(?d) | relaxed facts 19 rounds 5 us 36 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | planks(?c), sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=17 nodes=8 us=90 valid=true h_us=4
+PRE lumberjack | planks(?c), tree(?d) | relaxed facts 19 rounds 5 us 35 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | planks(?c), tree(?d) | mode=2 heur=hfast tie=1 | cost=8 nodes=7 us=65 valid=true h_us=2
+PRE lumberjack | planks(?c), tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | planks(?c), tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=8 nodes=8 us=86 valid=true h_us=4
+PRE lumberjack | sticks | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 13 sort_us 0
+HEUR lumberjack | sticks | mode=2 heur=hfast tie=1 | cost=9 nodes=2 us=5 valid=true h_us=0
+PRE lumberjack | sticks, axeInShed | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, axeInShed | mode=2 heur=hfast tie=1 | cost=9 nodes=3 us=34 valid=true h_us=0
+PRE lumberjack | sticks, axeInShed, bread(?e) | relaxed facts 19 rounds 5 us 34 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, axeInShed, bread(?e) | mode=2 heur=hfast tie=1 | cost=9 nodes=4 us=40 valid=true h_us=1
+PRE lumberjack | sticks, axeInShed, hasAxe | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 14 sort_us 1
+HEUR lumberjack | sticks, axeInShed, hasAxe | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=5 us=50 valid=true h_us=1
+PRE lumberjack | sticks, axeInShed, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | sticks, axeInShed, tree(?d) | mode=2 heur=hfast tie=1 | cost=9 nodes=4 us=41 valid=true h_us=1
+PRE lumberjack | sticks, bread(?e) | relaxed facts 19 rounds 5 us 31 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, bread(?e) | mode=2 heur=hfast tie=1 | cost=9 nodes=3 us=32 valid=true h_us=0
+PRE lumberjack | sticks, hasAxe | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, hasAxe | mode=2 heur=hfast tie=1 | cost=10 nodes=4 us=37 valid=true h_us=1
+PRE lumberjack | sticks, hasAxe, bread(?e) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 1
+HEUR lumberjack | sticks, hasAxe, bread(?e) | mode=2 heur=hfast tie=1 | cost=10 nodes=5 us=47 valid=true h_us=2
+PRE lumberjack | sticks, hasAxe, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, hasAxe, tree(?d) | mode=2 heur=hfast tie=1 | cost=10 nodes=5 us=48 valid=true h_us=1
+PRE lumberjack | sticks, tree(?d) | relaxed facts 19 rounds 5 us 33 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, tree(?d) | mode=2 heur=hfast tie=1 | cost=9 nodes=3 us=11 valid=true h_us=0
+PRE lumberjack | sticks, tree(?d), bread(?e) | relaxed facts 19 rounds 5 us 32 skipped_adds 0 indexed_us 12 sort_us 0
+HEUR lumberjack | sticks, tree(?d), bread(?e) | mode=2 heur=hfast tie=1 | cost=9 nodes=4 us=42 valid=true h_us=1
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+

@@ -1,0 +1,867 @@
+
+running 1 test
+PRE blocks | clear(a) | relaxed facts 19 rounds 4 us 80 skipped_adds 0
+HEUR blocks | clear(a) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=99 valid=true
+HEUR blocks | clear(a) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=86 valid=true
+HEUR blocks | clear(a) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=137 valid=true
+HEUR blocks | clear(a) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=129 valid=true
+PRE blocks | clear(a), handEmpty | relaxed facts 19 rounds 4 us 72 skipped_adds 0
+HEUR blocks | clear(a), handEmpty | mode=2 heur=count tie=0 | cost=2 nodes=15 us=234 valid=true
+HEUR blocks | clear(a), handEmpty | mode=2 heur=count tie=1 | cost=2 nodes=30 us=843 valid=true
+HEUR blocks | clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=2 nodes=11 us=411 valid=true
+HEUR blocks | clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=322 valid=true
+PRE blocks | clear(a), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | clear(a), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=28 us=322 valid=true
+HEUR blocks | clear(a), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=44 us=782 valid=true
+HEUR blocks | clear(a), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=14 us=614 valid=true
+HEUR blocks | clear(a), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=10 us=465 valid=true
+PRE blocks | clear(a), holding(b) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | clear(a), holding(b) | mode=2 heur=count tie=0 | cost=3 nodes=33 us=974 valid=true
+HEUR blocks | clear(a), holding(b) | mode=2 heur=count tie=1 | cost=3 nodes=137 us=8348 valid=true
+HEUR blocks | clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=64 us=3609 valid=true
+HEUR blocks | clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=38 us=1833 valid=true
+PRE blocks | clear(a), holding(b), handEmpty | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | clear(a), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=350537 valid=true
+HEUR blocks | clear(a), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=412971 valid=true
+HEUR blocks | clear(a), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=547425 valid=true
+HEUR blocks | clear(a), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=597025 valid=true
+PRE blocks | clear(a), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | clear(a), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=3 nodes=51 us=1543 valid=true
+HEUR blocks | clear(a), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=3 nodes=174 us=9658 valid=true
+HEUR blocks | clear(a), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=76 us=4324 valid=true
+HEUR blocks | clear(a), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=49 us=2768 valid=true
+PRE blocks | clear(a), ontable(a) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=1 nodes=10 us=175 valid=true
+HEUR blocks | clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=1 nodes=6 us=115 valid=true
+HEUR blocks | clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=10 us=261 valid=true
+HEUR blocks | clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=6 us=168 valid=true
+PRE blocks | holding(b) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | holding(b) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=76 valid=true
+HEUR blocks | holding(b) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=68 valid=true
+HEUR blocks | holding(b) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=82 valid=true
+HEUR blocks | holding(b) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=82 valid=true
+PRE blocks | holding(b), handEmpty | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251300 valid=true
+HEUR blocks | holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=621665 valid=true
+HEUR blocks | holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=384354 valid=true
+HEUR blocks | holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=571875 valid=true
+PRE blocks | holding(b), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | holding(b), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251700 valid=true
+HEUR blocks | holding(b), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=700893 valid=true
+HEUR blocks | holding(b), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=394172 valid=true
+HEUR blocks | holding(b), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=530764 valid=true
+PRE blocks | holding(b), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=1 nodes=6 us=135 valid=true
+HEUR blocks | holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=1 nodes=6 us=104 valid=true
+HEUR blocks | holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=6 us=129 valid=true
+HEUR blocks | holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=6 us=124 valid=true
+PRE blocks | on(a, b) | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | on(a, b) | mode=2 heur=count tie=0 | cost=4 nodes=43 us=1099 valid=true
+HEUR blocks | on(a, b) | mode=2 heur=count tie=1 | cost=4 nodes=145 us=7854 valid=true
+HEUR blocks | on(a, b) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=35 us=1989 valid=true
+HEUR blocks | on(a, b) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=30 us=1765 valid=true
+PRE blocks | on(a, b), clear(a) | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(a, b), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=97 us=4524 valid=true
+HEUR blocks | on(a, b), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=399 us=40580 valid=true
+HEUR blocks | on(a, b), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=50 us=2983 valid=true
+HEUR blocks | on(a, b), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=31 us=1827 valid=true
+PRE blocks | on(a, b), clear(a), handEmpty | relaxed facts 19 rounds 4 us 53 skipped_adds 0
+HEUR blocks | on(a, b), clear(a), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=128 us=6307 valid=true
+HEUR blocks | on(a, b), clear(a), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=408 us=42131 valid=true
+HEUR blocks | on(a, b), clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=70 us=4067 valid=true
+HEUR blocks | on(a, b), clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=33 us=1923 valid=true
+PRE blocks | on(a, b), clear(a), holding(b) | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(a, b), clear(a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=275672 valid=true
+HEUR blocks | on(a, b), clear(a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=401152 valid=true
+HEUR blocks | on(a, b), clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=372605 valid=true
+HEUR blocks | on(a, b), clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=448359 valid=true
+PRE blocks | on(a, b), clear(a), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=464646 valid=true
+HEUR blocks | on(a, b), clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=524237 valid=true
+HEUR blocks | on(a, b), clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=329951 valid=true
+HEUR blocks | on(a, b), clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=347400 valid=true
+PRE blocks | on(a, b), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=95 us=4447 valid=true
+HEUR blocks | on(a, b), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=411 us=41733 valid=true
+HEUR blocks | on(a, b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=54 us=3227 valid=true
+HEUR blocks | on(a, b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=31 us=1841 valid=true
+PRE blocks | on(a, b), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, b), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=358720 valid=true
+HEUR blocks | on(a, b), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=478900 valid=true
+HEUR blocks | on(a, b), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=317223 valid=true
+HEUR blocks | on(a, b), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=352490 valid=true
+PRE blocks | on(a, b), holding(b) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=286618 valid=true
+HEUR blocks | on(a, b), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=356061 valid=true
+HEUR blocks | on(a, b), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=326787 valid=true
+HEUR blocks | on(a, b), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=673871 valid=true
+PRE blocks | on(a, b), holding(b), handEmpty | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(a, b), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=314580 valid=true
+HEUR blocks | on(a, b), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=421353 valid=true
+HEUR blocks | on(a, b), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=448855 valid=true
+HEUR blocks | on(a, b), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=504417 valid=true
+PRE blocks | on(a, b), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=325505 valid=true
+HEUR blocks | on(a, b), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=389063 valid=true
+HEUR blocks | on(a, b), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=276875 valid=true
+HEUR blocks | on(a, b), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=452798 valid=true
+PRE blocks | on(a, b), on(a, c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=229753 valid=true
+HEUR blocks | on(a, b), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=320025 valid=true
+HEUR blocks | on(a, b), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=275882 valid=true
+HEUR blocks | on(a, b), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=314348 valid=true
+PRE blocks | on(a, b), on(a, c), clear(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(a, c), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246321 valid=true
+HEUR blocks | on(a, b), on(a, c), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=438281 valid=true
+HEUR blocks | on(a, b), on(a, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=277375 valid=true
+HEUR blocks | on(a, b), on(a, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=315887 valid=true
+PRE blocks | on(a, b), on(a, c), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(a, c), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=249769 valid=true
+HEUR blocks | on(a, b), on(a, c), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=492350 valid=true
+HEUR blocks | on(a, b), on(a, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=278948 valid=true
+HEUR blocks | on(a, b), on(a, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=363890 valid=true
+PRE blocks | on(a, b), on(a, c), holding(b) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(a, c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=302683 valid=true
+HEUR blocks | on(a, b), on(a, c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=388508 valid=true
+HEUR blocks | on(a, b), on(a, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=289757 valid=true
+HEUR blocks | on(a, b), on(a, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=342399 valid=true
+PRE blocks | on(a, b), on(a, c), ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(a, c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=258358 valid=true
+HEUR blocks | on(a, b), on(a, c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=452945 valid=true
+HEUR blocks | on(a, b), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=274428 valid=true
+HEUR blocks | on(a, b), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=324376 valid=true
+PRE blocks | on(a, b), on(a, c), ontable(c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(a, c), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=180588 valid=true
+HEUR blocks | on(a, b), on(a, c), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=247781 valid=true
+HEUR blocks | on(a, b), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=243682 valid=true
+HEUR blocks | on(a, b), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=317961 valid=true
+PRE blocks | on(a, b), on(b, a) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=299535 valid=true
+HEUR blocks | on(a, b), on(b, a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=336906 valid=true
+HEUR blocks | on(a, b), on(b, a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=250282 valid=true
+HEUR blocks | on(a, b), on(b, a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=416695 valid=true
+PRE blocks | on(a, b), on(b, a), clear(a) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=369201 valid=true
+HEUR blocks | on(a, b), on(b, a), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=698445 valid=true
+HEUR blocks | on(a, b), on(b, a), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=361457 valid=true
+HEUR blocks | on(a, b), on(b, a), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=378546 valid=true
+PRE blocks | on(a, b), on(b, a), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240735 valid=true
+HEUR blocks | on(a, b), on(b, a), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=482371 valid=true
+HEUR blocks | on(a, b), on(b, a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=286078 valid=true
+HEUR blocks | on(a, b), on(b, a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=332281 valid=true
+PRE blocks | on(a, b), on(b, a), holding(b) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=318748 valid=true
+HEUR blocks | on(a, b), on(b, a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=465622 valid=true
+HEUR blocks | on(a, b), on(b, a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=311489 valid=true
+HEUR blocks | on(a, b), on(b, a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=497167 valid=true
+PRE blocks | on(a, b), on(b, a), on(a, c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=215309 valid=true
+HEUR blocks | on(a, b), on(b, a), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=453167 valid=true
+HEUR blocks | on(a, b), on(b, a), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=271651 valid=true
+HEUR blocks | on(a, b), on(b, a), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=347590 valid=true
+PRE blocks | on(a, b), on(b, a), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=273357 valid=true
+HEUR blocks | on(a, b), on(b, a), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=384514 valid=true
+HEUR blocks | on(a, b), on(b, a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240593 valid=true
+HEUR blocks | on(a, b), on(b, a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=367919 valid=true
+PRE blocks | on(a, b), on(b, a), ontable(c) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, b), on(b, a), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=193679 valid=true
+HEUR blocks | on(a, b), on(b, a), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=304745 valid=true
+HEUR blocks | on(a, b), on(b, a), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=220295 valid=true
+HEUR blocks | on(a, b), on(b, a), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=265007 valid=true
+PRE blocks | on(a, b), on(b, c) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c) | mode=2 heur=count tie=0 | cost=6 nodes=1142 us=105509 valid=true
+HEUR blocks | on(a, b), on(b, c) | mode=2 heur=count tie=1 | cost=6 nodes=1741 us=335876 valid=true
+HEUR blocks | on(a, b), on(b, c) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=1733 us=246800 valid=true
+HEUR blocks | on(a, b), on(b, c) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=395 us=71705 valid=true
+PRE blocks | on(a, b), on(b, c), clear(a) | relaxed facts 19 rounds 4 us 54 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=261050 valid=true
+HEUR blocks | on(a, b), on(b, c), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=410383 valid=true
+HEUR blocks | on(a, b), on(b, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=290263 valid=true
+HEUR blocks | on(a, b), on(b, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=709 us=132766 valid=true
+PRE blocks | on(a, b), on(b, c), handEmpty | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=222862 valid=true
+HEUR blocks | on(a, b), on(b, c), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=394662 valid=true
+HEUR blocks | on(a, b), on(b, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=273592 valid=true
+HEUR blocks | on(a, b), on(b, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=6 nodes=1056 us=228881 valid=true
+PRE blocks | on(a, b), on(b, c), holding(b) | relaxed facts 19 rounds 4 us 54 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=314027 valid=true
+HEUR blocks | on(a, b), on(b, c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=531397 valid=true
+HEUR blocks | on(a, b), on(b, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=311681 valid=true
+HEUR blocks | on(a, b), on(b, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=492748 valid=true
+PRE blocks | on(a, b), on(b, c), on(a, c) | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=223135 valid=true
+HEUR blocks | on(a, b), on(b, c), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=370977 valid=true
+HEUR blocks | on(a, b), on(b, c), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=281275 valid=true
+HEUR blocks | on(a, b), on(b, c), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=351393 valid=true
+PRE blocks | on(a, b), on(b, c), on(b, a) | relaxed facts 19 rounds 4 us 74 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), on(b, a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=222415 valid=true
+HEUR blocks | on(a, b), on(b, c), on(b, a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=396354 valid=true
+HEUR blocks | on(a, b), on(b, c), on(b, a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240278 valid=true
+HEUR blocks | on(a, b), on(b, c), on(b, a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=259490 valid=true
+PRE blocks | on(a, b), on(b, c), on(c, b) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), on(c, b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=219415 valid=true
+HEUR blocks | on(a, b), on(b, c), on(c, b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=305066 valid=true
+HEUR blocks | on(a, b), on(b, c), on(c, b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=263820 valid=true
+HEUR blocks | on(a, b), on(b, c), on(c, b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=327951 valid=true
+PRE blocks | on(a, b), on(b, c), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=210555 valid=true
+HEUR blocks | on(a, b), on(b, c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=353764 valid=true
+HEUR blocks | on(a, b), on(b, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=249679 valid=true
+HEUR blocks | on(a, b), on(b, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=311557 valid=true
+PRE blocks | on(a, b), on(b, c), ontable(c) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(a, b), on(b, c), ontable(c) | mode=2 heur=count tie=0 | cost=6 nodes=1097 us=75531 valid=true
+HEUR blocks | on(a, b), on(b, c), ontable(c) | mode=2 heur=count tie=1 | cost=6 nodes=295 us=26572 valid=true
+HEUR blocks | on(a, b), on(b, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=239071 valid=true
+HEUR blocks | on(a, b), on(b, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=1177 us=150699 valid=true
+PRE blocks | on(a, b), on(c, b) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=269121 valid=true
+HEUR blocks | on(a, b), on(c, b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=414258 valid=true
+HEUR blocks | on(a, b), on(c, b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=274024 valid=true
+HEUR blocks | on(a, b), on(c, b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=477408 valid=true
+PRE blocks | on(a, b), on(c, b), clear(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=307992 valid=true
+HEUR blocks | on(a, b), on(c, b), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=451594 valid=true
+HEUR blocks | on(a, b), on(c, b), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=338504 valid=true
+HEUR blocks | on(a, b), on(c, b), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=373830 valid=true
+PRE blocks | on(a, b), on(c, b), handEmpty | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=251757 valid=true
+HEUR blocks | on(a, b), on(c, b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=614449 valid=true
+HEUR blocks | on(a, b), on(c, b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=312328 valid=true
+HEUR blocks | on(a, b), on(c, b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=357421 valid=true
+PRE blocks | on(a, b), on(c, b), holding(b) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=299154 valid=true
+HEUR blocks | on(a, b), on(c, b), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=393011 valid=true
+HEUR blocks | on(a, b), on(c, b), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=316582 valid=true
+HEUR blocks | on(a, b), on(c, b), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=488703 valid=true
+PRE blocks | on(a, b), on(c, b), on(a, c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235283 valid=true
+HEUR blocks | on(a, b), on(c, b), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=381093 valid=true
+HEUR blocks | on(a, b), on(c, b), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=283520 valid=true
+HEUR blocks | on(a, b), on(c, b), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=356617 valid=true
+PRE blocks | on(a, b), on(c, b), on(b, a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), on(b, a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=244481 valid=true
+HEUR blocks | on(a, b), on(c, b), on(b, a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=354265 valid=true
+HEUR blocks | on(a, b), on(c, b), on(b, a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=269559 valid=true
+HEUR blocks | on(a, b), on(c, b), on(b, a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=307907 valid=true
+PRE blocks | on(a, b), on(c, b), ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=279153 valid=true
+HEUR blocks | on(a, b), on(c, b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=421316 valid=true
+HEUR blocks | on(a, b), on(c, b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=268479 valid=true
+HEUR blocks | on(a, b), on(c, b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=364505 valid=true
+PRE blocks | on(a, b), on(c, b), ontable(c) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, b), on(c, b), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246973 valid=true
+HEUR blocks | on(a, b), on(c, b), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=341233 valid=true
+HEUR blocks | on(a, b), on(c, b), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=268359 valid=true
+HEUR blocks | on(a, b), on(c, b), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=299648 valid=true
+PRE blocks | on(a, b), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=294781 valid=true
+HEUR blocks | on(a, b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=367446 valid=true
+HEUR blocks | on(a, b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=365703 valid=true
+HEUR blocks | on(a, b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=402681 valid=true
+PRE blocks | on(a, b), ontable(c) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, b), ontable(c) | mode=2 heur=count tie=0 | cost=4 nodes=37 us=1221 valid=true
+HEUR blocks | on(a, b), ontable(c) | mode=2 heur=count tie=1 | cost=4 nodes=42 us=1357 valid=true
+HEUR blocks | on(a, b), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=27 us=1108 valid=true
+HEUR blocks | on(a, b), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=16 us=679 valid=true
+PRE blocks | on(a, b), ontable(c), clear(a) | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | on(a, b), ontable(c), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=72 us=2666 valid=true
+HEUR blocks | on(a, b), ontable(c), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=126 us=8315 valid=true
+HEUR blocks | on(a, b), ontable(c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=39 us=1991 valid=true
+HEUR blocks | on(a, b), ontable(c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=17 us=736 valid=true
+PRE blocks | on(a, b), ontable(c), handEmpty | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | on(a, b), ontable(c), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=67 us=2326 valid=true
+HEUR blocks | on(a, b), ontable(c), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=121 us=7034 valid=true
+HEUR blocks | on(a, b), ontable(c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=46 us=2087 valid=true
+HEUR blocks | on(a, b), ontable(c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=17 us=745 valid=true
+PRE blocks | on(a, b), ontable(c), holding(b) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(a, b), ontable(c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=250578 valid=true
+HEUR blocks | on(a, b), ontable(c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=250597 valid=true
+HEUR blocks | on(a, b), ontable(c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=252770 valid=true
+HEUR blocks | on(a, b), ontable(c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=284162 valid=true
+PRE blocks | on(a, b), ontable(c), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, b), ontable(c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=207891 valid=true
+HEUR blocks | on(a, b), ontable(c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=320721 valid=true
+HEUR blocks | on(a, b), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=220581 valid=true
+HEUR blocks | on(a, b), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=301217 valid=true
+PRE blocks | on(a, c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, c) | mode=2 heur=count tie=0 | cost=4 nodes=41 us=1039 valid=true
+HEUR blocks | on(a, c) | mode=2 heur=count tie=1 | cost=4 nodes=86 us=3218 valid=true
+HEUR blocks | on(a, c) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=49 us=2571 valid=true
+HEUR blocks | on(a, c) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=12 us=509 valid=true
+PRE blocks | on(a, c), clear(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, c), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=93 us=4477 valid=true
+HEUR blocks | on(a, c), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=312 us=36110 valid=true
+HEUR blocks | on(a, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=60 us=3373 valid=true
+HEUR blocks | on(a, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=13 us=560 valid=true
+PRE blocks | on(a, c), clear(a), handEmpty | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, c), clear(a), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=131 us=6466 valid=true
+HEUR blocks | on(a, c), clear(a), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=342 us=36917 valid=true
+HEUR blocks | on(a, c), clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=84 us=4643 valid=true
+HEUR blocks | on(a, c), clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=15 us=640 valid=true
+PRE blocks | on(a, c), clear(a), holding(b) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, c), clear(a), holding(b) | mode=2 heur=count tie=0 | cost=5 nodes=527 us=40322 valid=true
+HEUR blocks | on(a, c), clear(a), holding(b) | mode=2 heur=count tie=1 | cost=5 nodes=1096 us=183821 valid=true
+HEUR blocks | on(a, c), clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=777 us=84635 valid=true
+HEUR blocks | on(a, c), clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=62 us=4167 valid=true
+PRE blocks | on(a, c), clear(a), ontable(a) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, c), clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=465684 valid=true
+HEUR blocks | on(a, c), clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=478773 valid=true
+HEUR blocks | on(a, c), clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=331235 valid=true
+HEUR blocks | on(a, c), clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=402998 valid=true
+PRE blocks | on(a, c), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(a, c), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=94 us=4271 valid=true
+HEUR blocks | on(a, c), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=345 us=37060 valid=true
+HEUR blocks | on(a, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=68 us=3785 valid=true
+HEUR blocks | on(a, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=13 us=544 valid=true
+PRE blocks | on(a, c), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(a, c), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=349622 valid=true
+HEUR blocks | on(a, c), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=468945 valid=true
+HEUR blocks | on(a, c), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=306657 valid=true
+test heur has been running for over 60 seconds
+HEUR blocks | on(a, c), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=344152 valid=true
+PRE blocks | on(a, c), holding(b) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, c), holding(b) | mode=2 heur=count tie=0 | cost=5 nodes=374 us=26736 valid=true
+HEUR blocks | on(a, c), holding(b) | mode=2 heur=count tie=1 | cost=5 nodes=998 us=152370 valid=true
+HEUR blocks | on(a, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=413 us=40730 valid=true
+HEUR blocks | on(a, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=40 us=2450 valid=true
+PRE blocks | on(a, c), holding(b), handEmpty | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, c), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=282791 valid=true
+HEUR blocks | on(a, c), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=645762 valid=true
+HEUR blocks | on(a, c), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=321394 valid=true
+HEUR blocks | on(a, c), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=607946 valid=true
+PRE blocks | on(a, c), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 64 skipped_adds 0
+HEUR blocks | on(a, c), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=275348 valid=true
+HEUR blocks | on(a, c), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=520135 valid=true
+HEUR blocks | on(a, c), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=281136 valid=true
+HEUR blocks | on(a, c), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=294883 valid=true
+PRE blocks | on(a, c), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(a, c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=282210 valid=true
+HEUR blocks | on(a, c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=372347 valid=true
+HEUR blocks | on(a, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=365514 valid=true
+HEUR blocks | on(a, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=400429 valid=true
+PRE blocks | on(a, c), ontable(c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(a, c), ontable(c) | mode=2 heur=count tie=0 | cost=4 nodes=34 us=969 valid=true
+HEUR blocks | on(a, c), ontable(c) | mode=2 heur=count tie=1 | cost=4 nodes=34 us=881 valid=true
+HEUR blocks | on(a, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=31 us=1017 valid=true
+HEUR blocks | on(a, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=19 us=660 valid=true
+PRE blocks | on(a, c), ontable(c), clear(a) | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | on(a, c), ontable(c), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=67 us=2327 valid=true
+HEUR blocks | on(a, c), ontable(c), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=91 us=4981 valid=true
+HEUR blocks | on(a, c), ontable(c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=44 us=1880 valid=true
+HEUR blocks | on(a, c), ontable(c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=20 us=708 valid=true
+PRE blocks | on(a, c), ontable(c), handEmpty | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(a, c), ontable(c), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=65 us=2014 valid=true
+HEUR blocks | on(a, c), ontable(c), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=114 us=6452 valid=true
+HEUR blocks | on(a, c), ontable(c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=53 us=1948 valid=true
+HEUR blocks | on(a, c), ontable(c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=20 us=717 valid=true
+PRE blocks | on(a, c), ontable(c), holding(b) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, c), ontable(c), holding(b) | mode=2 heur=count tie=0 | cost=5 nodes=330 us=16557 valid=true
+HEUR blocks | on(a, c), ontable(c), holding(b) | mode=2 heur=count tie=1 | cost=5 nodes=189 us=16800 valid=true
+HEUR blocks | on(a, c), ontable(c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=328 us=26343 valid=true
+HEUR blocks | on(a, c), ontable(c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=66 us=5275 valid=true
+PRE blocks | on(a, c), ontable(c), ontable(a) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(a, c), ontable(c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=290338 valid=true
+HEUR blocks | on(a, c), ontable(c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=295118 valid=true
+HEUR blocks | on(a, c), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246809 valid=true
+HEUR blocks | on(a, c), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=335343 valid=true
+PRE blocks | on(b, a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, a) | mode=2 heur=count tie=0 | cost=4 nodes=39 us=1118 valid=true
+HEUR blocks | on(b, a) | mode=2 heur=count tie=1 | cost=4 nodes=155 us=8303 valid=true
+HEUR blocks | on(b, a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=66 us=3323 valid=true
+HEUR blocks | on(b, a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=40 us=1987 valid=true
+PRE blocks | on(b, a), clear(a) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(b, a), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=486181 valid=true
+HEUR blocks | on(b, a), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=671718 valid=true
+HEUR blocks | on(b, a), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=380477 valid=true
+HEUR blocks | on(b, a), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=596429 valid=true
+PRE blocks | on(b, a), clear(a), handEmpty | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, a), clear(a), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=302626 valid=true
+HEUR blocks | on(b, a), clear(a), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=611010 valid=true
+HEUR blocks | on(b, a), clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=309503 valid=true
+HEUR blocks | on(b, a), clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=783786 valid=true
+PRE blocks | on(b, a), clear(a), holding(b) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, a), clear(a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=371140 valid=true
+HEUR blocks | on(b, a), clear(a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=577098 valid=true
+HEUR blocks | on(b, a), clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=366630 valid=true
+HEUR blocks | on(b, a), clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=453011 valid=true
+PRE blocks | on(b, a), clear(a), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, a), clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=561343 valid=true
+HEUR blocks | on(b, a), clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=626165 valid=true
+HEUR blocks | on(b, a), clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=382589 valid=true
+HEUR blocks | on(b, a), clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=699375 valid=true
+PRE blocks | on(b, a), handEmpty | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(b, a), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=66 us=2218 valid=true
+HEUR blocks | on(b, a), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=176 us=9679 valid=true
+HEUR blocks | on(b, a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=144 us=12108 valid=true
+HEUR blocks | on(b, a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=81 us=6891 valid=true
+PRE blocks | on(b, a), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, a), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=4 nodes=103 us=3569 valid=true
+HEUR blocks | on(b, a), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=4 nodes=225 us=12377 valid=true
+HEUR blocks | on(b, a), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=170 us=15860 valid=true
+HEUR blocks | on(b, a), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=94 us=9057 valid=true
+PRE blocks | on(b, a), holding(b) | relaxed facts 19 rounds 4 us 53 skipped_adds 0
+HEUR blocks | on(b, a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=345048 valid=true
+HEUR blocks | on(b, a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=439441 valid=true
+HEUR blocks | on(b, a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=339257 valid=true
+HEUR blocks | on(b, a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=454396 valid=true
+PRE blocks | on(b, a), holding(b), handEmpty | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, a), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=360631 valid=true
+HEUR blocks | on(b, a), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=839345 valid=true
+HEUR blocks | on(b, a), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=474753 valid=true
+HEUR blocks | on(b, a), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=561234 valid=true
+PRE blocks | on(b, a), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, a), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=311278 valid=true
+HEUR blocks | on(b, a), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=455165 valid=true
+HEUR blocks | on(b, a), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=290853 valid=true
+HEUR blocks | on(b, a), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=495396 valid=true
+PRE blocks | on(b, a), on(a, c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, a), on(a, c) | mode=2 heur=count tie=0 | cost=6 nodes=702 us=60535 valid=true
+HEUR blocks | on(b, a), on(a, c) | mode=2 heur=count tie=1 | cost=6 nodes=1416 us=276888 valid=true
+HEUR blocks | on(b, a), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=1479 us=186811 valid=true
+HEUR blocks | on(b, a), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=128 us=9272 valid=true
+PRE blocks | on(b, a), on(a, c), clear(a) | relaxed facts 19 rounds 4 us 54 skipped_adds 0
+HEUR blocks | on(b, a), on(a, c), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=348568 valid=true
+HEUR blocks | on(b, a), on(a, c), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=571609 valid=true
+HEUR blocks | on(b, a), on(a, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=357822 valid=true
+HEUR blocks | on(b, a), on(a, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=386187 valid=true
+PRE blocks | on(b, a), on(a, c), handEmpty | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, a), on(a, c), handEmpty | mode=2 heur=count tie=0 | cost=6 nodes=1729 us=214204 valid=true
+HEUR blocks | on(b, a), on(a, c), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=453725 valid=true
+HEUR blocks | on(b, a), on(a, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=287463 valid=true
+HEUR blocks | on(b, a), on(a, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=6 nodes=364 us=42026 valid=true
+PRE blocks | on(b, a), on(a, c), holding(b) | relaxed facts 19 rounds 4 us 53 skipped_adds 0
+HEUR blocks | on(b, a), on(a, c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=358879 valid=true
+HEUR blocks | on(b, a), on(a, c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=364584 valid=true
+HEUR blocks | on(b, a), on(a, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=317492 valid=true
+HEUR blocks | on(b, a), on(a, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=333479 valid=true
+PRE blocks | on(b, a), on(a, c), ontable(a) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(b, a), on(a, c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=254517 valid=true
+HEUR blocks | on(b, a), on(a, c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=352065 valid=true
+HEUR blocks | on(b, a), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=254676 valid=true
+HEUR blocks | on(b, a), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=334353 valid=true
+PRE blocks | on(b, a), on(a, c), ontable(c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, a), on(a, c), ontable(c) | mode=2 heur=count tie=0 | cost=6 nodes=611 us=38267 valid=true
+HEUR blocks | on(b, a), on(a, c), ontable(c) | mode=2 heur=count tie=1 | cost=6 nodes=289 us=23174 valid=true
+HEUR blocks | on(b, a), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=1910 us=223109 valid=true
+HEUR blocks | on(b, a), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=287 us=26708 valid=true
+PRE blocks | on(b, a), ontable(a) | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | on(b, a), ontable(a) | mode=2 heur=count tie=0 | cost=4 nodes=63 us=1812 valid=true
+HEUR blocks | on(b, a), ontable(a) | mode=2 heur=count tie=1 | cost=4 nodes=200 us=11287 valid=true
+HEUR blocks | on(b, a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=81 us=4883 valid=true
+HEUR blocks | on(b, a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=52 us=3043 valid=true
+PRE blocks | on(b, a), ontable(c) | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | on(b, a), ontable(c) | mode=2 heur=count tie=0 | cost=4 nodes=40 us=1228 valid=true
+HEUR blocks | on(b, a), ontable(c) | mode=2 heur=count tie=1 | cost=4 nodes=21 us=699 valid=true
+HEUR blocks | on(b, a), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=43 us=2137 valid=true
+HEUR blocks | on(b, a), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=31 us=1563 valid=true
+PRE blocks | on(b, a), ontable(c), clear(a) | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(b, a), ontable(c), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=274853 valid=true
+HEUR blocks | on(b, a), ontable(c), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=430064 valid=true
+HEUR blocks | on(b, a), ontable(c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=288380 valid=true
+HEUR blocks | on(b, a), ontable(c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=464007 valid=true
+PRE blocks | on(b, a), ontable(c), handEmpty | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, a), ontable(c), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=65 us=2139 valid=true
+HEUR blocks | on(b, a), ontable(c), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=30 us=1123 valid=true
+HEUR blocks | on(b, a), ontable(c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=99 us=6431 valid=true
+HEUR blocks | on(b, a), ontable(c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=51 us=2770 valid=true
+PRE blocks | on(b, a), ontable(c), holding(b) | relaxed facts 19 rounds 4 us 53 skipped_adds 0
+HEUR blocks | on(b, a), ontable(c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=299715 valid=true
+HEUR blocks | on(b, a), ontable(c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=317447 valid=true
+HEUR blocks | on(b, a), ontable(c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=281500 valid=true
+HEUR blocks | on(b, a), ontable(c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=348140 valid=true
+PRE blocks | on(b, a), ontable(c), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, a), ontable(c), ontable(a) | mode=2 heur=count tie=0 | cost=4 nodes=50 us=1783 valid=true
+HEUR blocks | on(b, a), ontable(c), ontable(a) | mode=2 heur=count tie=1 | cost=4 nodes=25 us=878 valid=true
+HEUR blocks | on(b, a), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=60 us=3265 valid=true
+HEUR blocks | on(b, a), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=35 us=2043 valid=true
+PRE blocks | on(b, c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c) | mode=2 heur=count tie=0 | cost=2 nodes=7 us=136 valid=true
+HEUR blocks | on(b, c) | mode=2 heur=count tie=1 | cost=2 nodes=7 us=129 valid=true
+HEUR blocks | on(b, c) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=7 us=168 valid=true
+HEUR blocks | on(b, c) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=163 valid=true
+PRE blocks | on(b, c), clear(a) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(b, c), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=104 us=6589 valid=true
+HEUR blocks | on(b, c), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=358 us=52196 valid=true
+HEUR blocks | on(b, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=198 us=18032 valid=true
+HEUR blocks | on(b, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=48 us=4326 valid=true
+PRE blocks | on(b, c), clear(a), handEmpty | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | on(b, c), clear(a), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=111 us=6141 valid=true
+HEUR blocks | on(b, c), clear(a), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=385 us=47512 valid=true
+HEUR blocks | on(b, c), clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=298 us=34948 valid=true
+HEUR blocks | on(b, c), clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=101 us=13303 valid=true
+PRE blocks | on(b, c), clear(a), holding(b) | relaxed facts 19 rounds 4 us 54 skipped_adds 0
+HEUR blocks | on(b, c), clear(a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=288218 valid=true
+HEUR blocks | on(b, c), clear(a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=476482 valid=true
+HEUR blocks | on(b, c), clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=304753 valid=true
+HEUR blocks | on(b, c), clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=472216 valid=true
+PRE blocks | on(b, c), clear(a), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=4 nodes=133 us=9304 valid=true
+HEUR blocks | on(b, c), clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=4 nodes=368 us=58914 valid=true
+HEUR blocks | on(b, c), clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=222 us=22387 valid=true
+HEUR blocks | on(b, c), clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=51 us=5043 valid=true
+PRE blocks | on(b, c), handEmpty | relaxed facts 19 rounds 4 us 54 skipped_adds 0
+HEUR blocks | on(b, c), handEmpty | mode=2 heur=count tie=0 | cost=2 nodes=8 us=162 valid=true
+HEUR blocks | on(b, c), handEmpty | mode=2 heur=count tie=1 | cost=2 nodes=8 us=155 valid=true
+HEUR blocks | on(b, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=202 valid=true
+HEUR blocks | on(b, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=196 valid=true
+PRE blocks | on(b, c), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(b, c), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=9 us=217 valid=true
+HEUR blocks | on(b, c), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=9 us=213 valid=true
+HEUR blocks | on(b, c), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=9 us=279 valid=true
+HEUR blocks | on(b, c), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=9 us=281 valid=true
+PRE blocks | on(b, c), holding(b) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(b, c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=312673 valid=true
+HEUR blocks | on(b, c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=497015 valid=true
+HEUR blocks | on(b, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=336679 valid=true
+HEUR blocks | on(b, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=437573 valid=true
+PRE blocks | on(b, c), holding(b), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=560249 valid=true
+HEUR blocks | on(b, c), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=755670 valid=true
+HEUR blocks | on(b, c), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=483088 valid=true
+HEUR blocks | on(b, c), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=577081 valid=true
+PRE blocks | on(b, c), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=304768 valid=true
+HEUR blocks | on(b, c), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=542629 valid=true
+HEUR blocks | on(b, c), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=286649 valid=true
+HEUR blocks | on(b, c), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=465460 valid=true
+PRE blocks | on(b, c), on(a, c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=256784 valid=true
+HEUR blocks | on(b, c), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=380516 valid=true
+HEUR blocks | on(b, c), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=276949 valid=true
+HEUR blocks | on(b, c), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=526025 valid=true
+PRE blocks | on(b, c), on(a, c), clear(a) | relaxed facts 19 rounds 4 us 64 skipped_adds 0
+HEUR blocks | on(b, c), on(a, c), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=284137 valid=true
+HEUR blocks | on(b, c), on(a, c), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=461978 valid=true
+HEUR blocks | on(b, c), on(a, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=347281 valid=true
+HEUR blocks | on(b, c), on(a, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=382104 valid=true
+PRE blocks | on(b, c), on(a, c), handEmpty | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), on(a, c), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=265193 valid=true
+HEUR blocks | on(b, c), on(a, c), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=569548 valid=true
+HEUR blocks | on(b, c), on(a, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=321231 valid=true
+HEUR blocks | on(b, c), on(a, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=373353 valid=true
+PRE blocks | on(b, c), on(a, c), holding(b) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c), on(a, c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=353874 valid=true
+HEUR blocks | on(b, c), on(a, c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=405338 valid=true
+HEUR blocks | on(b, c), on(a, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=324117 valid=true
+HEUR blocks | on(b, c), on(a, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=339464 valid=true
+PRE blocks | on(b, c), on(a, c), ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, c), on(a, c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=283656 valid=true
+HEUR blocks | on(b, c), on(a, c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=400707 valid=true
+HEUR blocks | on(b, c), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=279443 valid=true
+HEUR blocks | on(b, c), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=379870 valid=true
+PRE blocks | on(b, c), on(a, c), ontable(c) | relaxed facts 19 rounds 4 us 61 skipped_adds 0
+HEUR blocks | on(b, c), on(a, c), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=199530 valid=true
+HEUR blocks | on(b, c), on(a, c), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=291878 valid=true
+HEUR blocks | on(b, c), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=252933 valid=true
+HEUR blocks | on(b, c), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=334001 valid=true
+PRE blocks | on(b, c), on(b, a) | relaxed facts 19 rounds 4 us 60 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=242853 valid=true
+HEUR blocks | on(b, c), on(b, a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=475904 valid=true
+HEUR blocks | on(b, c), on(b, a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=309648 valid=true
+HEUR blocks | on(b, c), on(b, a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=331535 valid=true
+PRE blocks | on(b, c), on(b, a), clear(a) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=444918 valid=true
+HEUR blocks | on(b, c), on(b, a), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=564694 valid=true
+HEUR blocks | on(b, c), on(b, a), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=347907 valid=true
+HEUR blocks | on(b, c), on(b, a), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=352581 valid=true
+PRE blocks | on(b, c), on(b, a), handEmpty | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=268979 valid=true
+HEUR blocks | on(b, c), on(b, a), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=573835 valid=true
+HEUR blocks | on(b, c), on(b, a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=302267 valid=true
+HEUR blocks | on(b, c), on(b, a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=359087 valid=true
+PRE blocks | on(b, c), on(b, a), holding(b) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=373054 valid=true
+HEUR blocks | on(b, c), on(b, a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=611664 valid=true
+HEUR blocks | on(b, c), on(b, a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=347229 valid=true
+HEUR blocks | on(b, c), on(b, a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=437592 valid=true
+PRE blocks | on(b, c), on(b, a), on(a, c) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=254771 valid=true
+HEUR blocks | on(b, c), on(b, a), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=448137 valid=true
+HEUR blocks | on(b, c), on(b, a), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=291219 valid=true
+HEUR blocks | on(b, c), on(b, a), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=345391 valid=true
+PRE blocks | on(b, c), on(b, a), ontable(a) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=233905 valid=true
+HEUR blocks | on(b, c), on(b, a), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=523489 valid=true
+HEUR blocks | on(b, c), on(b, a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=261286 valid=true
+HEUR blocks | on(b, c), on(b, a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=332124 valid=true
+PRE blocks | on(b, c), on(b, a), ontable(c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c), on(b, a), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=196267 valid=true
+HEUR blocks | on(b, c), on(b, a), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=254769 valid=true
+HEUR blocks | on(b, c), on(b, a), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=262620 valid=true
+HEUR blocks | on(b, c), on(b, a), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=287435 valid=true
+PRE blocks | on(b, c), on(c, b) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=289098 valid=true
+HEUR blocks | on(b, c), on(c, b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=601979 valid=true
+HEUR blocks | on(b, c), on(c, b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=271969 valid=true
+HEUR blocks | on(b, c), on(c, b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=299734 valid=true
+PRE blocks | on(b, c), on(c, b), clear(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=345807 valid=true
+HEUR blocks | on(b, c), on(c, b), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=511035 valid=true
+HEUR blocks | on(b, c), on(c, b), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=327670 valid=true
+HEUR blocks | on(b, c), on(c, b), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=352942 valid=true
+PRE blocks | on(b, c), on(c, b), handEmpty | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=238576 valid=true
+HEUR blocks | on(b, c), on(c, b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=425335 valid=true
+HEUR blocks | on(b, c), on(c, b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=264634 valid=true
+HEUR blocks | on(b, c), on(c, b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=344741 valid=true
+PRE blocks | on(b, c), on(c, b), holding(b) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=346829 valid=true
+HEUR blocks | on(b, c), on(c, b), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=480733 valid=true
+HEUR blocks | on(b, c), on(c, b), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=333361 valid=true
+HEUR blocks | on(b, c), on(c, b), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=410863 valid=true
+PRE blocks | on(b, c), on(c, b), on(a, c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=228714 valid=true
+HEUR blocks | on(b, c), on(c, b), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=333191 valid=true
+HEUR blocks | on(b, c), on(c, b), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=272392 valid=true
+HEUR blocks | on(b, c), on(c, b), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=343781 valid=true
+PRE blocks | on(b, c), on(c, b), on(b, a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), on(b, a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=218123 valid=true
+HEUR blocks | on(b, c), on(c, b), on(b, a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=387804 valid=true
+HEUR blocks | on(b, c), on(c, b), on(b, a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=283407 valid=true
+HEUR blocks | on(b, c), on(c, b), on(b, a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=297318 valid=true
+PRE blocks | on(b, c), on(c, b), ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=248589 valid=true
+HEUR blocks | on(b, c), on(c, b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=470941 valid=true
+HEUR blocks | on(b, c), on(c, b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=238712 valid=true
+HEUR blocks | on(b, c), on(c, b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=300023 valid=true
+PRE blocks | on(b, c), on(c, b), ontable(c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, c), on(c, b), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=210554 valid=true
+HEUR blocks | on(b, c), on(c, b), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=228432 valid=true
+HEUR blocks | on(b, c), on(c, b), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240693 valid=true
+HEUR blocks | on(b, c), on(c, b), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=244724 valid=true
+PRE blocks | on(b, c), ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(b, c), ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=8 us=208 valid=true
+HEUR blocks | on(b, c), ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=8 us=179 valid=true
+HEUR blocks | on(b, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=234 valid=true
+HEUR blocks | on(b, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=227 valid=true
+PRE blocks | on(b, c), ontable(c) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | on(b, c), ontable(c) | mode=2 heur=count tie=0 | cost=4 nodes=35 us=993 valid=true
+HEUR blocks | on(b, c), ontable(c) | mode=2 heur=count tie=1 | cost=4 nodes=16 us=437 valid=true
+HEUR blocks | on(b, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=38 us=1490 valid=true
+HEUR blocks | on(b, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=26 us=1043 valid=true
+PRE blocks | on(b, c), ontable(c), clear(a) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(b, c), ontable(c), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=84 us=3962 valid=true
+HEUR blocks | on(b, c), ontable(c), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=44 us=2525 valid=true
+HEUR blocks | on(b, c), ontable(c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=100 us=6520 valid=true
+HEUR blocks | on(b, c), ontable(c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=41 us=2667 valid=true
+PRE blocks | on(b, c), ontable(c), handEmpty | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(b, c), ontable(c), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=54 us=1667 valid=true
+HEUR blocks | on(b, c), ontable(c), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=18 us=496 valid=true
+HEUR blocks | on(b, c), ontable(c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=97 us=5335 valid=true
+HEUR blocks | on(b, c), ontable(c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=46 us=1980 valid=true
+PRE blocks | on(b, c), ontable(c), holding(b) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(b, c), ontable(c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=199896 valid=true
+HEUR blocks | on(b, c), ontable(c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=238083 valid=true
+HEUR blocks | on(b, c), ontable(c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=273306 valid=true
+HEUR blocks | on(b, c), ontable(c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=310809 valid=true
+PRE blocks | on(b, c), ontable(c), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(b, c), ontable(c), ontable(a) | mode=2 heur=count tie=0 | cost=4 nodes=48 us=1640 valid=true
+HEUR blocks | on(b, c), ontable(c), ontable(a) | mode=2 heur=count tie=1 | cost=4 nodes=17 us=546 valid=true
+HEUR blocks | on(b, c), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=56 us=2517 valid=true
+HEUR blocks | on(b, c), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=29 us=1374 valid=true
+PRE blocks | on(c, b) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(c, b) | mode=2 heur=count tie=0 | cost=2 nodes=7 us=140 valid=true
+HEUR blocks | on(c, b) | mode=2 heur=count tie=1 | cost=2 nodes=7 us=135 valid=true
+HEUR blocks | on(c, b) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=7 us=184 valid=true
+HEUR blocks | on(c, b) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=179 valid=true
+PRE blocks | on(c, b), clear(a) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | on(c, b), clear(a) | mode=2 heur=count tie=0 | cost=2 nodes=8 us=188 valid=true
+HEUR blocks | on(c, b), clear(a) | mode=2 heur=count tie=1 | cost=2 nodes=18 us=730 valid=true
+HEUR blocks | on(c, b), clear(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=7 us=206 valid=true
+HEUR blocks | on(c, b), clear(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=200 valid=true
+PRE blocks | on(c, b), clear(a), handEmpty | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | on(c, b), clear(a), handEmpty | mode=2 heur=count tie=0 | cost=2 nodes=7 us=158 valid=true
+HEUR blocks | on(c, b), clear(a), handEmpty | mode=2 heur=count tie=1 | cost=2 nodes=12 us=266 valid=true
+HEUR blocks | on(c, b), clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=253 valid=true
+HEUR blocks | on(c, b), clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=244 valid=true
+PRE blocks | on(c, b), clear(a), holding(b) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | on(c, b), clear(a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=306505 valid=true
+HEUR blocks | on(c, b), clear(a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=418418 valid=true
+HEUR blocks | on(c, b), clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=342137 valid=true
+HEUR blocks | on(c, b), clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=387760 valid=true
+PRE blocks | on(c, b), clear(a), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=9 us=305 valid=true
+HEUR blocks | on(c, b), clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=20 us=917 valid=true
+HEUR blocks | on(c, b), clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=294 valid=true
+HEUR blocks | on(c, b), clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=277 valid=true
+PRE blocks | on(c, b), handEmpty | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | on(c, b), handEmpty | mode=2 heur=count tie=0 | cost=2 nodes=8 us=160 valid=true
+HEUR blocks | on(c, b), handEmpty | mode=2 heur=count tie=1 | cost=2 nodes=8 us=155 valid=true
+HEUR blocks | on(c, b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=221 valid=true
+HEUR blocks | on(c, b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=211 valid=true
+PRE blocks | on(c, b), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | on(c, b), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=9 us=220 valid=true
+HEUR blocks | on(c, b), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=9 us=218 valid=true
+HEUR blocks | on(c, b), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=9 us=301 valid=true
+HEUR blocks | on(c, b), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=9 us=295 valid=true
+PRE blocks | on(c, b), holding(b) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | on(c, b), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=286533 valid=true
+HEUR blocks | on(c, b), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=400816 valid=true
+HEUR blocks | on(c, b), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=315898 valid=true
+HEUR blocks | on(c, b), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=418794 valid=true
+PRE blocks | on(c, b), holding(b), handEmpty | relaxed facts 19 rounds 4 us 65 skipped_adds 0
+HEUR blocks | on(c, b), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=313551 valid=true
+HEUR blocks | on(c, b), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=610013 valid=true
+HEUR blocks | on(c, b), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=353984 valid=true
+HEUR blocks | on(c, b), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=437960 valid=true
+PRE blocks | on(c, b), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=286749 valid=true
+HEUR blocks | on(c, b), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=406149 valid=true
+HEUR blocks | on(c, b), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=274451 valid=true
+HEUR blocks | on(c, b), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=472316 valid=true
+PRE blocks | on(c, b), on(a, c) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), on(a, c) | mode=2 heur=count tie=0 | cost=4 nodes=40 us=1704 valid=true
+HEUR blocks | on(c, b), on(a, c) | mode=2 heur=count tie=1 | cost=4 nodes=40 us=1493 valid=true
+HEUR blocks | on(c, b), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=23 us=1108 valid=true
+HEUR blocks | on(c, b), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=20 us=951 valid=true
+PRE blocks | on(c, b), on(a, c), clear(a) | relaxed facts 19 rounds 4 us 50 skipped_adds 0
+HEUR blocks | on(c, b), on(a, c), clear(a) | mode=2 heur=count tie=0 | cost=4 nodes=70 us=3339 valid=true
+HEUR blocks | on(c, b), on(a, c), clear(a) | mode=2 heur=count tie=1 | cost=4 nodes=99 us=8075 valid=true
+HEUR blocks | on(c, b), on(a, c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=36 us=2095 valid=true
+HEUR blocks | on(c, b), on(a, c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=21 us=1024 valid=true
+PRE blocks | on(c, b), on(a, c), handEmpty | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | on(c, b), on(a, c), handEmpty | mode=2 heur=count tie=0 | cost=4 nodes=75 us=3199 valid=true
+HEUR blocks | on(c, b), on(a, c), handEmpty | mode=2 heur=count tie=1 | cost=4 nodes=121 us=9802 valid=true
+HEUR blocks | on(c, b), on(a, c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=4 nodes=45 us=2343 valid=true
+HEUR blocks | on(c, b), on(a, c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=4 nodes=21 us=1041 valid=true
+PRE blocks | on(c, b), on(a, c), holding(b) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | on(c, b), on(a, c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=292946 valid=true
+HEUR blocks | on(c, b), on(a, c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=293660 valid=true
+HEUR blocks | on(c, b), on(a, c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=287425 valid=true
+HEUR blocks | on(c, b), on(a, c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=333581 valid=true
+PRE blocks | on(c, b), on(a, c), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), on(a, c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=218031 valid=true
+HEUR blocks | on(c, b), on(a, c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=417346 valid=true
+HEUR blocks | on(c, b), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=253577 valid=true
+HEUR blocks | on(c, b), on(a, c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=313946 valid=true
+PRE blocks | on(c, b), on(a, c), ontable(c) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(c, b), on(a, c), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=211876 valid=true
+HEUR blocks | on(c, b), on(a, c), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=261839 valid=true
+HEUR blocks | on(c, b), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=230021 valid=true
+HEUR blocks | on(c, b), on(a, c), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=242307 valid=true
+PRE blocks | on(c, b), on(b, a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=219197 valid=true
+HEUR blocks | on(c, b), on(b, a) | mode=2 heur=count tie=1 | cost=6 nodes=571 us=56240 valid=true
+HEUR blocks | on(c, b), on(b, a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=247434 valid=true
+HEUR blocks | on(c, b), on(b, a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=391044 valid=true
+PRE blocks | on(c, b), on(b, a), clear(a) | relaxed facts 19 rounds 4 us 64 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=367753 valid=true
+HEUR blocks | on(c, b), on(b, a), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=567366 valid=true
+HEUR blocks | on(c, b), on(b, a), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=317729 valid=true
+HEUR blocks | on(c, b), on(b, a), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=586874 valid=true
+PRE blocks | on(c, b), on(b, a), handEmpty | relaxed facts 19 rounds 4 us 64 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=234080 valid=true
+HEUR blocks | on(c, b), on(b, a), handEmpty | mode=2 heur=count tie=1 | cost=6 nodes=1224 us=157310 valid=true
+HEUR blocks | on(c, b), on(b, a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=275163 valid=true
+HEUR blocks | on(c, b), on(b, a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=297480 valid=true
+PRE blocks | on(c, b), on(b, a), holding(b) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=336502 valid=true
+HEUR blocks | on(c, b), on(b, a), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=430546 valid=true
+HEUR blocks | on(c, b), on(b, a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=318873 valid=true
+HEUR blocks | on(c, b), on(b, a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=391335 valid=true
+PRE blocks | on(c, b), on(b, a), on(a, c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a), on(a, c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=208517 valid=true
+HEUR blocks | on(c, b), on(b, a), on(a, c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=354261 valid=true
+HEUR blocks | on(c, b), on(b, a), on(a, c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=256718 valid=true
+HEUR blocks | on(c, b), on(b, a), on(a, c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=267830 valid=true
+PRE blocks | on(c, b), on(b, a), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=240362 valid=true
+HEUR blocks | on(c, b), on(b, a), ontable(a) | mode=2 heur=count tie=1 | cost=6 nodes=659 us=67990 valid=true
+HEUR blocks | on(c, b), on(b, a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=237406 valid=true
+HEUR blocks | on(c, b), on(b, a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=442950 valid=true
+PRE blocks | on(c, b), on(b, a), ontable(c) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(c, b), on(b, a), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=226721 valid=true
+HEUR blocks | on(c, b), on(b, a), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=272233 valid=true
+HEUR blocks | on(c, b), on(b, a), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=245954 valid=true
+HEUR blocks | on(c, b), on(b, a), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=262796 valid=true
+PRE blocks | on(c, b), ontable(a) | relaxed facts 19 rounds 4 us 56 skipped_adds 0
+HEUR blocks | on(c, b), ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=8 us=222 valid=true
+HEUR blocks | on(c, b), ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=8 us=194 valid=true
+HEUR blocks | on(c, b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=269 valid=true
+HEUR blocks | on(c, b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=253 valid=true
+PRE blocks | on(c, b), ontable(c) | relaxed facts 19 rounds 4 us 48 skipped_adds 0
+HEUR blocks | on(c, b), ontable(c) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=206019 valid=true
+HEUR blocks | on(c, b), ontable(c) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=269108 valid=true
+HEUR blocks | on(c, b), ontable(c) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=260069 valid=true
+HEUR blocks | on(c, b), ontable(c) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=288402 valid=true
+PRE blocks | on(c, b), ontable(c), clear(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), ontable(c), clear(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=191237 valid=true
+HEUR blocks | on(c, b), ontable(c), clear(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=294069 valid=true
+HEUR blocks | on(c, b), ontable(c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=255992 valid=true
+HEUR blocks | on(c, b), ontable(c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=315255 valid=true
+PRE blocks | on(c, b), ontable(c), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | on(c, b), ontable(c), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=233666 valid=true
+HEUR blocks | on(c, b), ontable(c), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=277484 valid=true
+HEUR blocks | on(c, b), ontable(c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=270265 valid=true
+HEUR blocks | on(c, b), ontable(c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=303104 valid=true
+PRE blocks | on(c, b), ontable(c), holding(b) | relaxed facts 19 rounds 4 us 69 skipped_adds 0
+HEUR blocks | on(c, b), ontable(c), holding(b) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=285848 valid=true
+HEUR blocks | on(c, b), ontable(c), holding(b) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=301066 valid=true
+HEUR blocks | on(c, b), ontable(c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=292263 valid=true
+HEUR blocks | on(c, b), ontable(c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=352387 valid=true
+PRE blocks | on(c, b), ontable(c), ontable(a) | relaxed facts 19 rounds 4 us 58 skipped_adds 0
+HEUR blocks | on(c, b), ontable(c), ontable(a) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246998 valid=true
+HEUR blocks | on(c, b), ontable(c), ontable(a) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=247319 valid=true
+HEUR blocks | on(c, b), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=246170 valid=true
+HEUR blocks | on(c, b), ontable(c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=334879 valid=true
+PRE blocks | ontable(c) | relaxed facts 19 rounds 4 us 59 skipped_adds 0
+HEUR blocks | ontable(c) | mode=2 heur=count tie=0 | cost=2 nodes=6 us=81 valid=true
+HEUR blocks | ontable(c) | mode=2 heur=count tie=1 | cost=2 nodes=6 us=61 valid=true
+HEUR blocks | ontable(c) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=6 us=89 valid=true
+HEUR blocks | ontable(c) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=6 us=84 valid=true
+PRE blocks | ontable(c), clear(a) | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | ontable(c), clear(a) | mode=2 heur=count tie=0 | cost=2 nodes=9 us=181 valid=true
+HEUR blocks | ontable(c), clear(a) | mode=2 heur=count tie=1 | cost=2 nodes=29 us=662 valid=true
+HEUR blocks | ontable(c), clear(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=6 us=109 valid=true
+HEUR blocks | ontable(c), clear(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=6 us=105 valid=true
+PRE blocks | ontable(c), clear(a), handEmpty | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | ontable(c), clear(a), handEmpty | mode=2 heur=count tie=0 | cost=2 nodes=8 us=120 valid=true
+HEUR blocks | ontable(c), clear(a), handEmpty | mode=2 heur=count tie=1 | cost=2 nodes=12 us=172 valid=true
+HEUR blocks | ontable(c), clear(a), handEmpty | mode=2 heur=hmaxj tie=0 | cost=2 nodes=13 us=260 valid=true
+HEUR blocks | ontable(c), clear(a), handEmpty | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=154 valid=true
+PRE blocks | ontable(c), clear(a), holding(b) | relaxed facts 19 rounds 4 us 54 skipped_adds 0
+HEUR blocks | ontable(c), clear(a), holding(b) | mode=2 heur=count tie=0 | cost=3 nodes=18 us=547 valid=true
+HEUR blocks | ontable(c), clear(a), holding(b) | mode=2 heur=count tie=1 | cost=3 nodes=17 us=575 valid=true
+HEUR blocks | ontable(c), clear(a), holding(b) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=32 us=1522 valid=true
+HEUR blocks | ontable(c), clear(a), holding(b) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=24 us=1213 valid=true
+PRE blocks | ontable(c), clear(a), ontable(a) | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | ontable(c), clear(a), ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=18 us=418 valid=true
+HEUR blocks | ontable(c), clear(a), ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=58 us=1676 valid=true
+HEUR blocks | ontable(c), clear(a), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=12 us=314 valid=true
+HEUR blocks | ontable(c), clear(a), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=187 valid=true
+PRE blocks | ontable(c), handEmpty | relaxed facts 19 rounds 4 us 55 skipped_adds 0
+HEUR blocks | ontable(c), handEmpty | mode=2 heur=count tie=0 | cost=2 nodes=13 us=166 valid=true
+HEUR blocks | ontable(c), handEmpty | mode=2 heur=count tie=1 | cost=2 nodes=8 us=96 valid=true
+HEUR blocks | ontable(c), handEmpty | mode=2 heur=hmaxj tie=0 | cost=2 nodes=13 us=216 valid=true
+HEUR blocks | ontable(c), handEmpty | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=126 valid=true
+PRE blocks | ontable(c), handEmpty, ontable(a) | relaxed facts 19 rounds 4 us 49 skipped_adds 0
+HEUR blocks | ontable(c), handEmpty, ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=21 us=315 valid=true
+HEUR blocks | ontable(c), handEmpty, ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=9 us=123 valid=true
+HEUR blocks | ontable(c), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=21 us=427 valid=true
+HEUR blocks | ontable(c), handEmpty, ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=8 us=195 valid=true
+PRE blocks | ontable(c), holding(b) | relaxed facts 19 rounds 4 us 52 skipped_adds 0
+HEUR blocks | ontable(c), holding(b) | mode=2 heur=count tie=0 | cost=3 nodes=22 us=616 valid=true
+HEUR blocks | ontable(c), holding(b) | mode=2 heur=count tie=1 | cost=3 nodes=11 us=308 valid=true
+HEUR blocks | ontable(c), holding(b) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=22 us=926 valid=true
+HEUR blocks | ontable(c), holding(b) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=14 us=599 valid=true
+PRE blocks | ontable(c), holding(b), handEmpty | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | ontable(c), holding(b), handEmpty | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=235820 valid=true
+HEUR blocks | ontable(c), holding(b), handEmpty | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=570202 valid=true
+HEUR blocks | ontable(c), holding(b), handEmpty | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=295233 valid=true
+HEUR blocks | ontable(c), holding(b), handEmpty | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=322588 valid=true
+PRE blocks | ontable(c), holding(b), ontable(a) | relaxed facts 19 rounds 4 us 57 skipped_adds 0
+HEUR blocks | ontable(c), holding(b), ontable(a) | mode=2 heur=count tie=0 | cost=3 nodes=32 us=1027 valid=true
+HEUR blocks | ontable(c), holding(b), ontable(a) | mode=2 heur=count tie=1 | cost=3 nodes=12 us=350 valid=true
+HEUR blocks | ontable(c), holding(b), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=33 us=1416 valid=true
+HEUR blocks | ontable(c), holding(b), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=16 us=709 valid=true
+PRE blocks | ontable(c), ontable(a) | relaxed facts 19 rounds 4 us 51 skipped_adds 0
+HEUR blocks | ontable(c), ontable(a) | mode=2 heur=count tie=0 | cost=2 nodes=12 us=191 valid=true
+HEUR blocks | ontable(c), ontable(a) | mode=2 heur=count tie=1 | cost=2 nodes=7 us=97 valid=true
+HEUR blocks | ontable(c), ontable(a) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=12 us=254 valid=true
+HEUR blocks | ontable(c), ontable(a) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=7 us=169 valid=true
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 150.44s
+

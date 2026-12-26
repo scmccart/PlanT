@@ -1,0 +1,581 @@
+
+running 1 test
+PRE kitchen | clean(pan), have(batter) | relaxed facts 13 rounds 4 us 40 skipped_adds 0
+HEUR kitchen | clean(pan), have(batter) | mode=2 heur=count tie=0 | cost=2 nodes=8 us=100 valid=true
+HEUR kitchen | clean(pan), have(batter) | mode=2 heur=count tie=1 | cost=2 nodes=5 us=55 valid=true
+HEUR kitchen | clean(pan), have(batter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=80 valid=true
+HEUR kitchen | clean(pan), have(batter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=5 us=63 valid=true
+PRE kitchen | clean(pan), have(batter), have(butter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0
+HEUR kitchen | clean(pan), have(batter), have(butter) | mode=2 heur=count tie=0 | cost=2 nodes=10 us=117 valid=true
+HEUR kitchen | clean(pan), have(batter), have(butter) | mode=2 heur=count tie=1 | cost=2 nodes=6 us=72 valid=true
+HEUR kitchen | clean(pan), have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=10 us=79 valid=true
+HEUR kitchen | clean(pan), have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=6 us=96 valid=true
+PRE kitchen | clean(pan), have(egg), have(batter) | relaxed facts 13 rounds 4 us 37 skipped_adds 0
+HEUR kitchen | clean(pan), have(egg), have(batter) | mode=2 heur=count tie=0 | cost=7 nodes=14 us=138 valid=true
+HEUR kitchen | clean(pan), have(egg), have(batter) | mode=2 heur=count tie=1 | cost=7 nodes=9 us=90 valid=true
+HEUR kitchen | clean(pan), have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=14 us=128 valid=true
+HEUR kitchen | clean(pan), have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=7 us=77 valid=true
+PRE kitchen | clean(pan), stoveOff, have(batter) | relaxed facts 13 rounds 4 us 32 skipped_adds 0
+HEUR kitchen | clean(pan), stoveOff, have(batter) | mode=2 heur=count tie=0 | cost=2 nodes=12 us=130 valid=true
+HEUR kitchen | clean(pan), stoveOff, have(batter) | mode=2 heur=count tie=1 | cost=2 nodes=6 us=98 valid=true
+HEUR kitchen | clean(pan), stoveOff, have(batter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=13 us=146 valid=true
+HEUR kitchen | clean(pan), stoveOff, have(batter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=6 us=95 valid=true
+PRE kitchen | clean(pan), stoveOff, stoveOn | relaxed facts 13 rounds 4 us 36 skipped_adds 0
+HEUR kitchen | clean(pan), stoveOff, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=152365 valid=true
+HEUR kitchen | clean(pan), stoveOff, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=149261 valid=true
+HEUR kitchen | clean(pan), stoveOff, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=153647 valid=true
+HEUR kitchen | clean(pan), stoveOff, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=154348 valid=true
+PRE kitchen | clean(pan), stoveOn | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | clean(pan), stoveOn | mode=2 heur=count tie=0 | cost=1 nodes=4 us=45 valid=true
+HEUR kitchen | clean(pan), stoveOn | mode=2 heur=count tie=1 | cost=1 nodes=4 us=36 valid=true
+HEUR kitchen | clean(pan), stoveOn | mode=2 heur=hmaxj tie=0 | cost=1 nodes=4 us=36 valid=true
+HEUR kitchen | clean(pan), stoveOn | mode=2 heur=hmaxj tie=1 | cost=1 nodes=4 us=35 valid=true
+PRE kitchen | clean(pan), stoveOn, have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | clean(pan), stoveOn, have(batter) | mode=2 heur=count tie=0 | cost=3 nodes=16 us=126 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(batter) | mode=2 heur=count tie=1 | cost=3 nodes=7 us=54 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(batter) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=19 us=148 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(batter) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=7 us=76 valid=true
+PRE kitchen | clean(pan), stoveOn, have(butter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | clean(pan), stoveOn, have(butter) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=44 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(butter) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=42 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(butter) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=45 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(butter) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=44 valid=true
+PRE kitchen | clean(pan), stoveOn, have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | clean(pan), stoveOn, have(egg) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=44 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(egg) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=43 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(egg) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=46 valid=true
+HEUR kitchen | clean(pan), stoveOn, have(egg) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=45 valid=true
+PRE kitchen | fed | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | fed | mode=2 heur=count tie=0 | cost=4 nodes=15 us=108 valid=true
+HEUR kitchen | fed | mode=2 heur=count tie=1 | cost=4 nodes=9 us=61 valid=true
+HEUR kitchen | fed | mode=2 heur=hmaxj tie=0 | cost=4 nodes=13 us=111 valid=true
+HEUR kitchen | fed | mode=2 heur=hmaxj tie=1 | cost=4 nodes=8 us=83 valid=true
+PRE kitchen | fed, clean(pan) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, clean(pan) | mode=2 heur=count tie=0 | cost=6 nodes=35 us=375 valid=true
+HEUR kitchen | fed, clean(pan) | mode=2 heur=count tie=1 | cost=6 nodes=20 us=194 valid=true
+HEUR kitchen | fed, clean(pan) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=19 us=206 valid=true
+HEUR kitchen | fed, clean(pan) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=11 us=127 valid=true
+PRE kitchen | fed, clean(pan), have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, clean(pan), have(batter) | mode=2 heur=count tie=0 | cost=13 nodes=1754 us=25374 valid=true
+HEUR kitchen | fed, clean(pan), have(batter) | mode=2 heur=count tie=1 | cost=13 nodes=1041 us=14410 valid=true
+HEUR kitchen | fed, clean(pan), have(batter) | mode=2 heur=hmaxj tie=0 | cost=13 nodes=976 us=16453 valid=true
+HEUR kitchen | fed, clean(pan), have(batter) | mode=2 heur=hmaxj tie=1 | cost=13 nodes=503 us=8594 valid=true
+PRE kitchen | fed, clean(pan), have(butter) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | fed, clean(pan), have(butter) | mode=2 heur=count tie=0 | cost=6 nodes=39 us=504 valid=true
+HEUR kitchen | fed, clean(pan), have(butter) | mode=2 heur=count tie=1 | cost=6 nodes=23 us=261 valid=true
+HEUR kitchen | fed, clean(pan), have(butter) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=23 us=265 valid=true
+HEUR kitchen | fed, clean(pan), have(butter) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=13 us=155 valid=true
+PRE kitchen | fed, clean(pan), have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, clean(pan), have(egg) | mode=2 heur=count tie=0 | cost=11 nodes=315 us=4501 valid=true
+HEUR kitchen | fed, clean(pan), have(egg) | mode=2 heur=count tie=1 | cost=11 nodes=146 us=2109 valid=true
+HEUR kitchen | fed, clean(pan), have(egg) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=150 us=2444 valid=true
+HEUR kitchen | fed, clean(pan), have(egg) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=106 us=1819 valid=true
+PRE kitchen | fed, clean(pan), stoveOff | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, clean(pan), stoveOff | mode=2 heur=count tie=0 | cost=7 nodes=316 us=3221 valid=true
+HEUR kitchen | fed, clean(pan), stoveOff | mode=2 heur=count tie=1 | cost=7 nodes=425 us=3980 valid=true
+HEUR kitchen | fed, clean(pan), stoveOff | mode=2 heur=hmaxj tie=0 | cost=7 nodes=92 us=1210 valid=true
+HEUR kitchen | fed, clean(pan), stoveOff | mode=2 heur=hmaxj tie=1 | cost=7 nodes=46 us=601 valid=true
+PRE kitchen | fed, clean(pan), stoveOn | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, clean(pan), stoveOn | mode=2 heur=count tie=0 | cost=6 nodes=159 us=1611 valid=true
+HEUR kitchen | fed, clean(pan), stoveOn | mode=2 heur=count tie=1 | cost=6 nodes=239 us=2197 valid=true
+HEUR kitchen | fed, clean(pan), stoveOn | mode=2 heur=hmaxj tie=0 | cost=6 nodes=33 us=452 valid=true
+HEUR kitchen | fed, clean(pan), stoveOn | mode=2 heur=hmaxj tie=1 | cost=6 nodes=24 us=310 valid=true
+PRE kitchen | fed, have(batter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, have(batter) | mode=2 heur=count tie=0 | cost=11 nodes=505 us=4721 valid=true
+HEUR kitchen | fed, have(batter) | mode=2 heur=count tie=1 | cost=11 nodes=308 us=2893 valid=true
+HEUR kitchen | fed, have(batter) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=388 us=4209 valid=true
+HEUR kitchen | fed, have(batter) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=179 us=2013 valid=true
+PRE kitchen | fed, have(batter), have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, have(batter), have(butter) | mode=2 heur=count tie=0 | cost=11 nodes=440 us=4104 valid=true
+HEUR kitchen | fed, have(batter), have(butter) | mode=2 heur=count tie=1 | cost=11 nodes=206 us=1932 valid=true
+HEUR kitchen | fed, have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=331 us=3719 valid=true
+HEUR kitchen | fed, have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=116 us=1422 valid=true
+PRE kitchen | fed, have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, have(butter) | mode=2 heur=count tie=0 | cost=4 nodes=22 us=186 valid=true
+HEUR kitchen | fed, have(butter) | mode=2 heur=count tie=1 | cost=4 nodes=11 us=81 valid=true
+HEUR kitchen | fed, have(butter) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=20 us=191 valid=true
+HEUR kitchen | fed, have(butter) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=9 us=103 valid=true
+PRE kitchen | fed, have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, have(egg) | mode=2 heur=count tie=0 | cost=9 nodes=94 us=854 valid=true
+HEUR kitchen | fed, have(egg) | mode=2 heur=count tie=1 | cost=9 nodes=59 us=531 valid=true
+HEUR kitchen | fed, have(egg) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=75 us=779 valid=true
+HEUR kitchen | fed, have(egg) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=54 us=611 valid=true
+PRE kitchen | fed, have(egg), have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, have(egg), have(batter) | mode=2 heur=count tie=0 | cost=16 nodes=1041 us=9541 valid=true
+HEUR kitchen | fed, have(egg), have(batter) | mode=2 heur=count tie=1 | cost=16 nodes=633 us=5831 valid=true
+HEUR kitchen | fed, have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=16 nodes=813 us=8489 valid=true
+HEUR kitchen | fed, have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=16 nodes=377 us=4084 valid=true
+PRE kitchen | fed, have(egg), have(butter) | relaxed facts 13 rounds 4 us 22 skipped_adds 0
+HEUR kitchen | fed, have(egg), have(butter) | mode=2 heur=count tie=0 | cost=9 nodes=67 us=493 valid=true
+HEUR kitchen | fed, have(egg), have(butter) | mode=2 heur=count tie=1 | cost=9 nodes=30 us=181 valid=true
+HEUR kitchen | fed, have(egg), have(butter) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=53 us=506 valid=true
+HEUR kitchen | fed, have(egg), have(butter) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=14 us=117 valid=true
+PRE kitchen | fed, stoveOff | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, stoveOff | mode=2 heur=count tie=0 | cost=5 nodes=56 us=452 valid=true
+HEUR kitchen | fed, stoveOff | mode=2 heur=count tie=1 | cost=5 nodes=91 us=648 valid=true
+HEUR kitchen | fed, stoveOff | mode=2 heur=hmaxj tie=0 | cost=5 nodes=25 us=285 valid=true
+HEUR kitchen | fed, stoveOff | mode=2 heur=hmaxj tie=1 | cost=5 nodes=13 us=129 valid=true
+PRE kitchen | fed, stoveOff, have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, stoveOff, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=20440 valid=true
+HEUR kitchen | fed, stoveOff, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=17226 valid=true
+HEUR kitchen | fed, stoveOff, have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=25648 valid=true
+HEUR kitchen | fed, stoveOff, have(batter) | mode=2 heur=hmaxj tie=1 | cost=12 nodes=1742 us=21572 valid=true
+PRE kitchen | fed, stoveOff, have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | fed, stoveOff, have(butter) | mode=2 heur=count tie=0 | cost=5 nodes=65 us=582 valid=true
+HEUR kitchen | fed, stoveOff, have(butter) | mode=2 heur=count tie=1 | cost=5 nodes=115 us=933 valid=true
+HEUR kitchen | fed, stoveOff, have(butter) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=30 us=375 valid=true
+HEUR kitchen | fed, stoveOff, have(butter) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=16 us=181 valid=true
+PRE kitchen | fed, stoveOff, have(egg) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, stoveOff, have(egg) | mode=2 heur=count tie=0 | cost=10 nodes=877 us=7208 valid=true
+HEUR kitchen | fed, stoveOff, have(egg) | mode=2 heur=count tie=1 | cost=10 nodes=1158 us=9312 valid=true
+HEUR kitchen | fed, stoveOff, have(egg) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=419 us=4929 valid=true
+HEUR kitchen | fed, stoveOff, have(egg) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=259 us=3307 valid=true
+PRE kitchen | fed, stoveOff, stoveOn | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, stoveOff, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=156336 valid=true
+HEUR kitchen | fed, stoveOff, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=157837 valid=true
+HEUR kitchen | fed, stoveOff, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=160816 valid=true
+HEUR kitchen | fed, stoveOff, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=161696 valid=true
+PRE kitchen | fed, stoveOn | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | fed, stoveOn | mode=2 heur=count tie=0 | cost=4 nodes=29 us=267 valid=true
+HEUR kitchen | fed, stoveOn | mode=2 heur=count tie=1 | cost=4 nodes=64 us=450 valid=true
+HEUR kitchen | fed, stoveOn | mode=2 heur=hmaxj tie=0 | cost=4 nodes=8 us=102 valid=true
+HEUR kitchen | fed, stoveOn | mode=2 heur=hmaxj tie=1 | cost=4 nodes=8 us=97 valid=true
+PRE kitchen | fed, stoveOn, have(batter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | fed, stoveOn, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=17779 valid=true
+HEUR kitchen | fed, stoveOn, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=17899 valid=true
+HEUR kitchen | fed, stoveOn, have(batter) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=1820 us=23379 valid=true
+HEUR kitchen | fed, stoveOn, have(batter) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=868 us=10947 valid=true
+PRE kitchen | fed, stoveOn, have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | fed, stoveOn, have(butter) | mode=2 heur=count tie=0 | cost=4 nodes=34 us=334 valid=true
+HEUR kitchen | fed, stoveOn, have(butter) | mode=2 heur=count tie=1 | cost=4 nodes=83 us=674 valid=true
+HEUR kitchen | fed, stoveOn, have(butter) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=9 us=124 valid=true
+HEUR kitchen | fed, stoveOn, have(butter) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=9 us=119 valid=true
+PRE kitchen | fed, stoveOn, have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | fed, stoveOn, have(egg) | mode=2 heur=count tie=0 | cost=9 nodes=529 us=4280 valid=true
+HEUR kitchen | fed, stoveOn, have(egg) | mode=2 heur=count tie=1 | cost=9 nodes=787 us=6255 valid=true
+HEUR kitchen | fed, stoveOn, have(egg) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=218 us=2600 valid=true
+HEUR kitchen | fed, stoveOn, have(egg) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=170 us=2109 valid=true
+PRE kitchen | have(batter) | relaxed facts 13 rounds 4 us 22 skipped_adds 0
+HEUR kitchen | have(batter) | mode=2 heur=count tie=0 | cost=2 nodes=4 us=35 valid=true
+HEUR kitchen | have(batter) | mode=2 heur=count tie=1 | cost=2 nodes=4 us=31 valid=true
+HEUR kitchen | have(batter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=4 us=30 valid=true
+HEUR kitchen | have(batter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=4 us=30 valid=true
+PRE kitchen | have(batter), have(butter) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | have(batter), have(butter) | mode=2 heur=count tie=0 | cost=2 nodes=5 us=45 valid=true
+HEUR kitchen | have(batter), have(butter) | mode=2 heur=count tie=1 | cost=2 nodes=5 us=41 valid=true
+HEUR kitchen | have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=5 us=44 valid=true
+HEUR kitchen | have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=5 us=42 valid=true
+PRE kitchen | have(egg), have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(egg), have(batter) | mode=2 heur=count tie=0 | cost=7 nodes=5 us=37 valid=true
+HEUR kitchen | have(egg), have(batter) | mode=2 heur=count tie=1 | cost=7 nodes=5 us=36 valid=true
+HEUR kitchen | have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=5 us=37 valid=true
+HEUR kitchen | have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=5 us=40 valid=true
+PRE kitchen | have(egg), have(batter), have(butter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(egg), have(batter), have(butter) | mode=2 heur=count tie=0 | cost=7 nodes=6 us=54 valid=true
+HEUR kitchen | have(egg), have(batter), have(butter) | mode=2 heur=count tie=1 | cost=7 nodes=6 us=49 valid=true
+HEUR kitchen | have(egg), have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=6 us=51 valid=true
+HEUR kitchen | have(egg), have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=6 us=50 valid=true
+PRE kitchen | have(friedEgg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg) | mode=2 heur=count tie=0 | cost=3 nodes=6 us=49 valid=true
+HEUR kitchen | have(friedEgg) | mode=2 heur=count tie=1 | cost=3 nodes=6 us=45 valid=true
+HEUR kitchen | have(friedEgg) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=6 us=49 valid=true
+HEUR kitchen | have(friedEgg) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=6 us=49 valid=true
+PRE kitchen | have(friedEgg), clean(pan) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | have(friedEgg), clean(pan) | mode=2 heur=count tie=0 | cost=5 nodes=8 us=61 valid=true
+HEUR kitchen | have(friedEgg), clean(pan) | mode=2 heur=count tie=1 | cost=5 nodes=8 us=58 valid=true
+HEUR kitchen | have(friedEgg), clean(pan) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=8 us=63 valid=true
+HEUR kitchen | have(friedEgg), clean(pan) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=8 us=63 valid=true
+PRE kitchen | have(friedEgg), clean(pan), have(batter) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | have(friedEgg), clean(pan), have(batter) | mode=2 heur=count tie=0 | cost=12 nodes=209 us=1994 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(batter) | mode=2 heur=count tie=1 | cost=12 nodes=127 us=1214 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(batter) | mode=2 heur=hmaxj tie=0 | cost=12 nodes=175 us=1904 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(batter) | mode=2 heur=hmaxj tie=1 | cost=12 nodes=99 us=1106 valid=true
+PRE kitchen | have(friedEgg), clean(pan), have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(friedEgg), clean(pan), have(butter) | mode=2 heur=count tie=0 | cost=5 nodes=10 us=86 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(butter) | mode=2 heur=count tie=1 | cost=5 nodes=10 us=80 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(butter) | mode=2 heur=hmaxj tie=0 | cost=5 nodes=10 us=88 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(butter) | mode=2 heur=hmaxj tie=1 | cost=5 nodes=10 us=87 valid=true
+PRE kitchen | have(friedEgg), clean(pan), have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), clean(pan), have(egg) | mode=2 heur=count tie=0 | cost=10 nodes=29 us=281 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(egg) | mode=2 heur=count tie=1 | cost=10 nodes=18 us=152 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(egg) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=25 us=253 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), have(egg) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=19 us=191 valid=true
+PRE kitchen | have(friedEgg), clean(pan), stoveOff | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), clean(pan), stoveOff | mode=2 heur=count tie=0 | cost=6 nodes=45 us=328 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), stoveOff | mode=2 heur=count tie=1 | cost=6 nodes=47 us=348 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), stoveOff | mode=2 heur=hmaxj tie=0 | cost=6 nodes=28 us=238 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), stoveOff | mode=2 heur=hmaxj tie=1 | cost=6 nodes=20 us=163 valid=true
+PRE kitchen | have(friedEgg), clean(pan), stoveOn | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), clean(pan), stoveOn | mode=2 heur=count tie=0 | cost=5 nodes=24 us=172 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), stoveOn | mode=2 heur=count tie=1 | cost=5 nodes=25 us=184 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), stoveOn | mode=2 heur=hmaxj tie=0 | cost=5 nodes=12 us=105 valid=true
+HEUR kitchen | have(friedEgg), clean(pan), stoveOn | mode=2 heur=hmaxj tie=1 | cost=5 nodes=12 us=102 valid=true
+PRE kitchen | have(friedEgg), fed | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=22686 valid=true
+HEUR kitchen | have(friedEgg), fed | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20163 valid=true
+HEUR kitchen | have(friedEgg), fed | mode=2 heur=hmaxj tie=0 | cost=13 nodes=1994 us=35038 valid=true
+HEUR kitchen | have(friedEgg), fed | mode=2 heur=hmaxj tie=1 | cost=13 nodes=1715 us=28612 valid=true
+PRE kitchen | have(friedEgg), fed, clean(pan) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed, clean(pan) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=28321 valid=true
+HEUR kitchen | have(friedEgg), fed, clean(pan) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=27882 valid=true
+HEUR kitchen | have(friedEgg), fed, clean(pan) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=52682 valid=true
+HEUR kitchen | have(friedEgg), fed, clean(pan) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=48354 valid=true
+PRE kitchen | have(friedEgg), fed, have(batter) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=24068 valid=true
+HEUR kitchen | have(friedEgg), fed, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=25068 valid=true
+HEUR kitchen | have(friedEgg), fed, have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=34637 valid=true
+HEUR kitchen | have(friedEgg), fed, have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=34550 valid=true
+PRE kitchen | have(friedEgg), fed, have(butter) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed, have(butter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=20546 valid=true
+HEUR kitchen | have(friedEgg), fed, have(butter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=19544 valid=true
+HEUR kitchen | have(friedEgg), fed, have(butter) | mode=2 heur=hmaxj tie=0 | cost=13 nodes=1095 us=16017 valid=true
+HEUR kitchen | have(friedEgg), fed, have(butter) | mode=2 heur=hmaxj tie=1 | cost=13 nodes=858 us=13066 valid=true
+PRE kitchen | have(friedEgg), fed, have(egg) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed, have(egg) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=23021 valid=true
+HEUR kitchen | have(friedEgg), fed, have(egg) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20206 valid=true
+HEUR kitchen | have(friedEgg), fed, have(egg) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=32081 valid=true
+HEUR kitchen | have(friedEgg), fed, have(egg) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=31847 valid=true
+PRE kitchen | have(friedEgg), fed, stoveOff | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed, stoveOff | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=24102 valid=true
+HEUR kitchen | have(friedEgg), fed, stoveOff | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=22960 valid=true
+HEUR kitchen | have(friedEgg), fed, stoveOff | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=40581 valid=true
+HEUR kitchen | have(friedEgg), fed, stoveOff | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=38782 valid=true
+PRE kitchen | have(friedEgg), fed, stoveOn | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(friedEgg), fed, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=23647 valid=true
+HEUR kitchen | have(friedEgg), fed, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20998 valid=true
+HEUR kitchen | have(friedEgg), fed, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=39125 valid=true
+HEUR kitchen | have(friedEgg), fed, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=38433 valid=true
+PRE kitchen | have(friedEgg), have(batter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(friedEgg), have(batter) | mode=2 heur=count tie=0 | cost=10 nodes=95 us=716 valid=true
+HEUR kitchen | have(friedEgg), have(batter) | mode=2 heur=count tie=1 | cost=10 nodes=56 us=425 valid=true
+HEUR kitchen | have(friedEgg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=82 us=696 valid=true
+HEUR kitchen | have(friedEgg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=40 us=368 valid=true
+PRE kitchen | have(friedEgg), have(batter), have(butter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), have(batter), have(butter) | mode=2 heur=count tie=0 | cost=10 nodes=124 us=1117 valid=true
+HEUR kitchen | have(friedEgg), have(batter), have(butter) | mode=2 heur=count tie=1 | cost=10 nodes=61 us=595 valid=true
+HEUR kitchen | have(friedEgg), have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=107 us=1132 valid=true
+HEUR kitchen | have(friedEgg), have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=42 us=492 valid=true
+PRE kitchen | have(friedEgg), have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(friedEgg), have(butter) | mode=2 heur=count tie=0 | cost=3 nodes=12 us=97 valid=true
+HEUR kitchen | have(friedEgg), have(butter) | mode=2 heur=count tie=1 | cost=3 nodes=7 us=54 valid=true
+HEUR kitchen | have(friedEgg), have(butter) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=12 us=99 valid=true
+HEUR kitchen | have(friedEgg), have(butter) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=7 us=73 valid=true
+PRE kitchen | have(friedEgg), have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), have(egg) | mode=2 heur=count tie=0 | cost=8 nodes=8 us=57 valid=true
+HEUR kitchen | have(friedEgg), have(egg) | mode=2 heur=count tie=1 | cost=8 nodes=8 us=55 valid=true
+HEUR kitchen | have(friedEgg), have(egg) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=8 us=58 valid=true
+HEUR kitchen | have(friedEgg), have(egg) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=8 us=57 valid=true
+PRE kitchen | have(friedEgg), have(egg), have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), have(egg), have(batter) | mode=2 heur=count tie=0 | cost=15 nodes=96 us=733 valid=true
+HEUR kitchen | have(friedEgg), have(egg), have(batter) | mode=2 heur=count tie=1 | cost=15 nodes=57 us=438 valid=true
+HEUR kitchen | have(friedEgg), have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=15 nodes=83 us=728 valid=true
+HEUR kitchen | have(friedEgg), have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=15 nodes=41 us=381 valid=true
+PRE kitchen | have(friedEgg), have(egg), have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(friedEgg), have(egg), have(butter) | mode=2 heur=count tie=0 | cost=8 nodes=20 us=144 valid=true
+HEUR kitchen | have(friedEgg), have(egg), have(butter) | mode=2 heur=count tie=1 | cost=8 nodes=11 us=74 valid=true
+HEUR kitchen | have(friedEgg), have(egg), have(butter) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=20 us=153 valid=true
+HEUR kitchen | have(friedEgg), have(egg), have(butter) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=9 us=69 valid=true
+PRE kitchen | have(friedEgg), stoveOff | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOff | mode=2 heur=count tie=0 | cost=4 nodes=12 us=88 valid=true
+HEUR kitchen | have(friedEgg), stoveOff | mode=2 heur=count tie=1 | cost=4 nodes=17 us=114 valid=true
+HEUR kitchen | have(friedEgg), stoveOff | mode=2 heur=hmaxj tie=0 | cost=4 nodes=10 us=86 valid=true
+HEUR kitchen | have(friedEgg), stoveOff | mode=2 heur=hmaxj tie=1 | cost=4 nodes=10 us=84 valid=true
+PRE kitchen | have(friedEgg), stoveOff, have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOff, have(batter) | mode=2 heur=count tie=0 | cost=11 nodes=323 us=2487 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(batter) | mode=2 heur=count tie=1 | cost=11 nodes=234 us=1785 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(batter) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=255 us=2352 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(batter) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=161 us=1502 valid=true
+PRE kitchen | have(friedEgg), stoveOff, have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOff, have(butter) | mode=2 heur=count tie=0 | cost=4 nodes=16 us=135 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(butter) | mode=2 heur=count tie=1 | cost=4 nodes=23 us=185 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(butter) | mode=2 heur=hmaxj tie=0 | cost=4 nodes=13 us=130 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(butter) | mode=2 heur=hmaxj tie=1 | cost=4 nodes=13 us=125 valid=true
+PRE kitchen | have(friedEgg), stoveOff, have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOff, have(egg) | mode=2 heur=count tie=0 | cost=9 nodes=42 us=243 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(egg) | mode=2 heur=count tie=1 | cost=9 nodes=52 us=306 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(egg) | mode=2 heur=hmaxj tie=0 | cost=9 nodes=32 us=230 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, have(egg) | mode=2 heur=hmaxj tie=1 | cost=9 nodes=24 us=169 valid=true
+PRE kitchen | have(friedEgg), stoveOff, stoveOn | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOff, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=155388 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=156357 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=174881 valid=true
+HEUR kitchen | have(friedEgg), stoveOff, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=173019 valid=true
+PRE kitchen | have(friedEgg), stoveOn | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOn | mode=2 heur=count tie=0 | cost=3 nodes=8 us=76 valid=true
+HEUR kitchen | have(friedEgg), stoveOn | mode=2 heur=count tie=1 | cost=3 nodes=13 us=94 valid=true
+HEUR kitchen | have(friedEgg), stoveOn | mode=2 heur=hmaxj tie=0 | cost=3 nodes=6 us=67 valid=true
+HEUR kitchen | have(friedEgg), stoveOn | mode=2 heur=hmaxj tie=1 | cost=3 nodes=6 us=60 valid=true
+PRE kitchen | have(friedEgg), stoveOn, have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOn, have(batter) | mode=2 heur=count tie=0 | cost=10 nodes=261 us=2045 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(batter) | mode=2 heur=count tie=1 | cost=10 nodes=175 us=1363 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(batter) | mode=2 heur=hmaxj tie=0 | cost=10 nodes=203 us=1913 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(batter) | mode=2 heur=hmaxj tie=1 | cost=10 nodes=119 us=1149 valid=true
+PRE kitchen | have(friedEgg), stoveOn, have(butter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOn, have(butter) | mode=2 heur=count tie=0 | cost=3 nodes=10 us=89 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(butter) | mode=2 heur=count tie=1 | cost=3 nodes=17 us=144 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(butter) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=7 us=79 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(butter) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=7 us=77 valid=true
+PRE kitchen | have(friedEgg), stoveOn, have(egg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(friedEgg), stoveOn, have(egg) | mode=2 heur=count tie=0 | cost=8 nodes=30 us=178 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(egg) | mode=2 heur=count tie=1 | cost=8 nodes=38 us=231 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(egg) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=18 us=137 valid=true
+HEUR kitchen | have(friedEgg), stoveOn, have(egg) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=18 us=135 valid=true
+PRE kitchen | have(pancake) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake) | mode=2 heur=count tie=0 | cost=6 nodes=21 us=191 valid=true
+HEUR kitchen | have(pancake) | mode=2 heur=count tie=1 | cost=6 nodes=9 us=75 valid=true
+HEUR kitchen | have(pancake) | mode=2 heur=hmaxj tie=0 | cost=6 nodes=24 us=218 valid=true
+HEUR kitchen | have(pancake) | mode=2 heur=hmaxj tie=1 | cost=6 nodes=9 us=95 valid=true
+PRE kitchen | have(pancake), clean(pan) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | have(pancake), clean(pan) | mode=2 heur=count tie=0 | cost=8 nodes=44 us=402 valid=true
+HEUR kitchen | have(pancake), clean(pan) | mode=2 heur=count tie=1 | cost=8 nodes=16 us=127 valid=true
+HEUR kitchen | have(pancake), clean(pan) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=27 us=253 valid=true
+HEUR kitchen | have(pancake), clean(pan) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=11 us=112 valid=true
+PRE kitchen | have(pancake), clean(pan), have(batter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(pancake), clean(pan), have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=21280 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21244 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27333 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=27497 valid=true
+PRE kitchen | have(pancake), clean(pan), have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), clean(pan), have(butter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=18842 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(butter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=18599 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=22299 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21599 valid=true
+PRE kitchen | have(pancake), clean(pan), have(egg) | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | have(pancake), clean(pan), have(egg) | mode=2 heur=count tie=0 | cost=13 nodes=255 us=2676 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(egg) | mode=2 heur=count tie=1 | cost=13 nodes=125 us=1381 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(egg) | mode=2 heur=hmaxj tie=0 | cost=13 nodes=158 us=1893 valid=true
+HEUR kitchen | have(pancake), clean(pan), have(egg) | mode=2 heur=hmaxj tie=1 | cost=13 nodes=69 us=869 valid=true
+PRE kitchen | have(pancake), clean(pan), stoveOff | relaxed facts 13 rounds 4 us 22 skipped_adds 0
+HEUR kitchen | have(pancake), clean(pan), stoveOff | mode=2 heur=count tie=0 | cost=9 nodes=164 us=1392 valid=true
+HEUR kitchen | have(pancake), clean(pan), stoveOff | mode=2 heur=count tie=1 | cost=9 nodes=139 us=1142 valid=true
+HEUR kitchen | have(pancake), clean(pan), stoveOff | mode=2 heur=hmaxj tie=0 | cost=9 nodes=95 us=966 valid=true
+HEUR kitchen | have(pancake), clean(pan), stoveOff | mode=2 heur=hmaxj tie=1 | cost=9 nodes=32 us=342 valid=true
+PRE kitchen | have(pancake), clean(pan), stoveOn | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake), clean(pan), stoveOn | mode=2 heur=count tie=0 | cost=8 nodes=91 us=723 valid=true
+HEUR kitchen | have(pancake), clean(pan), stoveOn | mode=2 heur=count tie=1 | cost=8 nodes=82 us=643 valid=true
+HEUR kitchen | have(pancake), clean(pan), stoveOn | mode=2 heur=hmaxj tie=0 | cost=8 nodes=46 us=476 valid=true
+HEUR kitchen | have(pancake), clean(pan), stoveOn | mode=2 heur=hmaxj tie=1 | cost=8 nodes=15 us=166 valid=true
+PRE kitchen | have(pancake), fed | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake), fed | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=26133 valid=true
+HEUR kitchen | have(pancake), fed | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=25618 valid=true
+HEUR kitchen | have(pancake), fed | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=37455 valid=true
+HEUR kitchen | have(pancake), fed | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=35068 valid=true
+PRE kitchen | have(pancake), fed, clean(pan) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(pancake), fed, clean(pan) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=33532 valid=true
+HEUR kitchen | have(pancake), fed, clean(pan) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=27618 valid=true
+HEUR kitchen | have(pancake), fed, clean(pan) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=49230 valid=true
+HEUR kitchen | have(pancake), fed, clean(pan) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=42081 valid=true
+PRE kitchen | have(pancake), fed, have(batter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), fed, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27476 valid=true
+HEUR kitchen | have(pancake), fed, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=24719 valid=true
+HEUR kitchen | have(pancake), fed, have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=38837 valid=true
+HEUR kitchen | have(pancake), fed, have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=39659 valid=true
+PRE kitchen | have(pancake), fed, have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), fed, have(butter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=16646 valid=true
+HEUR kitchen | have(pancake), fed, have(butter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=15734 valid=true
+HEUR kitchen | have(pancake), fed, have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=19482 valid=true
+HEUR kitchen | have(pancake), fed, have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=19398 valid=true
+PRE kitchen | have(pancake), fed, have(egg) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(pancake), fed, have(egg) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27358 valid=true
+HEUR kitchen | have(pancake), fed, have(egg) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=26545 valid=true
+HEUR kitchen | have(pancake), fed, have(egg) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=40403 valid=true
+HEUR kitchen | have(pancake), fed, have(egg) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=36710 valid=true
+PRE kitchen | have(pancake), fed, stoveOff | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), fed, stoveOff | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=28142 valid=true
+HEUR kitchen | have(pancake), fed, stoveOff | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=23283 valid=true
+HEUR kitchen | have(pancake), fed, stoveOff | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=45654 valid=true
+HEUR kitchen | have(pancake), fed, stoveOff | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=41700 valid=true
+PRE kitchen | have(pancake), fed, stoveOn | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), fed, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=26182 valid=true
+HEUR kitchen | have(pancake), fed, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=23422 valid=true
+HEUR kitchen | have(pancake), fed, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=45262 valid=true
+HEUR kitchen | have(pancake), fed, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=39483 valid=true
+PRE kitchen | have(pancake), have(batter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=23355 valid=true
+HEUR kitchen | have(pancake), have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=23125 valid=true
+HEUR kitchen | have(pancake), have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27491 valid=true
+HEUR kitchen | have(pancake), have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=26276 valid=true
+PRE kitchen | have(pancake), have(batter), have(butter) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(pancake), have(batter), have(butter) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=10 us=86 valid=true
+HEUR kitchen | have(pancake), have(batter), have(butter) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=10 us=82 valid=true
+HEUR kitchen | have(pancake), have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=10 us=84 valid=true
+HEUR kitchen | have(pancake), have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=10 us=81 valid=true
+PRE kitchen | have(pancake), have(butter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(pancake), have(butter) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=2 us=29 valid=true
+HEUR kitchen | have(pancake), have(butter) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=2 us=27 valid=true
+HEUR kitchen | have(pancake), have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=2 us=27 valid=true
+HEUR kitchen | have(pancake), have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=2 us=26 valid=true
+PRE kitchen | have(pancake), have(egg) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | have(pancake), have(egg) | mode=2 heur=count tie=0 | cost=11 nodes=163 us=1441 valid=true
+HEUR kitchen | have(pancake), have(egg) | mode=2 heur=count tie=1 | cost=11 nodes=95 us=866 valid=true
+HEUR kitchen | have(pancake), have(egg) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=139 us=1411 valid=true
+HEUR kitchen | have(pancake), have(egg) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=70 us=720 valid=true
+PRE kitchen | have(pancake), have(egg), have(batter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake), have(egg), have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=23570 valid=true
+HEUR kitchen | have(pancake), have(egg), have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=23319 valid=true
+HEUR kitchen | have(pancake), have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27955 valid=true
+HEUR kitchen | have(pancake), have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=26672 valid=true
+PRE kitchen | have(pancake), have(egg), have(butter) | relaxed facts 13 rounds 4 us 30 skipped_adds 0
+HEUR kitchen | have(pancake), have(egg), have(butter) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=6 us=55 valid=true
+HEUR kitchen | have(pancake), have(egg), have(butter) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=6 us=48 valid=true
+HEUR kitchen | have(pancake), have(egg), have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=6 us=48 valid=true
+HEUR kitchen | have(pancake), have(egg), have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=6 us=48 valid=true
+PRE kitchen | have(pancake), have(friedEgg) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=21490 valid=true
+HEUR kitchen | have(pancake), have(friedEgg) | mode=2 heur=count tie=1 | cost=15 nodes=1983 us=21239 valid=true
+HEUR kitchen | have(pancake), have(friedEgg) | mode=2 heur=hmaxj tie=0 | cost=15 nodes=1966 us=27329 valid=true
+HEUR kitchen | have(pancake), have(friedEgg) | mode=2 heur=hmaxj tie=1 | cost=15 nodes=1075 us=14760 valid=true
+PRE kitchen | have(pancake), have(friedEgg), clean(pan) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), clean(pan) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=28059 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), clean(pan) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=23059 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), clean(pan) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=30676 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), clean(pan) | mode=2 heur=hmaxj tie=1 | cost=17 nodes=1803 us=27170 valid=true
+PRE kitchen | have(pancake), have(friedEgg), fed | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), fed | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=40268 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), fed | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=38128 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), fed | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=65417 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), fed | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=66550 valid=true
+PRE kitchen | have(pancake), have(friedEgg), have(batter) | relaxed facts 13 rounds 4 us 28 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=20760 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=19920 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=30217 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=29365 valid=true
+PRE kitchen | have(pancake), have(friedEgg), have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), have(butter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=16555 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(butter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=16063 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=19788 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=18643 valid=true
+PRE kitchen | have(pancake), have(friedEgg), have(egg) | relaxed facts 13 rounds 4 us 28 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), have(egg) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=20771 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(egg) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=20247 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(egg) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=29057 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), have(egg) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=27601 valid=true
+PRE kitchen | have(pancake), have(friedEgg), stoveOff | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), stoveOff | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=23573 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), stoveOff | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21685 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), stoveOff | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=29974 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), stoveOff | mode=2 heur=hmaxj tie=1 | cost=16 nodes=1945 us=29344 valid=true
+PRE kitchen | have(pancake), have(friedEgg), stoveOn | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), have(friedEgg), stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=22890 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21461 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=29520 valid=true
+HEUR kitchen | have(pancake), have(friedEgg), stoveOn | mode=2 heur=hmaxj tie=1 | cost=15 nodes=1863 us=27489 valid=true
+PRE kitchen | have(pancake), stoveOff | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOff | mode=2 heur=count tie=0 | cost=7 nodes=35 us=299 valid=true
+HEUR kitchen | have(pancake), stoveOff | mode=2 heur=count tie=1 | cost=7 nodes=25 us=201 valid=true
+HEUR kitchen | have(pancake), stoveOff | mode=2 heur=hmaxj tie=0 | cost=7 nodes=36 us=353 valid=true
+HEUR kitchen | have(pancake), stoveOff | mode=2 heur=hmaxj tie=1 | cost=7 nodes=15 us=178 valid=true
+PRE kitchen | have(pancake), stoveOff, have(batter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOff, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=21698 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=21684 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=27245 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=27225 valid=true
+PRE kitchen | have(pancake), stoveOff, have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOff, have(butter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=37466 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(butter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=36831 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=37233 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=37962 valid=true
+PRE kitchen | have(pancake), stoveOff, have(egg) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOff, have(egg) | mode=2 heur=count tie=0 | cost=12 nodes=285 us=2619 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(egg) | mode=2 heur=count tie=1 | cost=12 nodes=152 us=1427 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(egg) | mode=2 heur=hmaxj tie=0 | cost=12 nodes=225 us=2558 valid=true
+HEUR kitchen | have(pancake), stoveOff, have(egg) | mode=2 heur=hmaxj tie=1 | cost=12 nodes=113 us=1377 valid=true
+PRE kitchen | have(pancake), stoveOff, stoveOn | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOff, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=380858 valid=true
+HEUR kitchen | have(pancake), stoveOff, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=383148 valid=true
+HEUR kitchen | have(pancake), stoveOff, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=382805 valid=true
+HEUR kitchen | have(pancake), stoveOff, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=452882 valid=true
+PRE kitchen | have(pancake), stoveOn | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOn | mode=2 heur=count tie=0 | cost=6 nodes=29 us=257 valid=true
+HEUR kitchen | have(pancake), stoveOn | mode=2 heur=count tie=1 | cost=6 nodes=19 us=146 valid=true
+HEUR kitchen | have(pancake), stoveOn | mode=2 heur=hmaxj tie=0 | cost=6 nodes=30 us=302 valid=true
+HEUR kitchen | have(pancake), stoveOn | mode=2 heur=hmaxj tie=1 | cost=6 nodes=9 us=117 valid=true
+PRE kitchen | have(pancake), stoveOn, have(batter) | relaxed facts 13 rounds 4 us 21 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOn, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=22455 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=22113 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=28025 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=27460 valid=true
+PRE kitchen | have(pancake), stoveOn, have(butter) | relaxed facts 13 rounds 4 us 24 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOn, have(butter) | mode=2 heur=count tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=38172 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(butter) | mode=2 heur=count tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=37700 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:IterationLimitReached nodes=2000 us=37852 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=37478 valid=true
+PRE kitchen | have(pancake), stoveOn, have(egg) | relaxed facts 13 rounds 4 us 25 skipped_adds 0
+HEUR kitchen | have(pancake), stoveOn, have(egg) | mode=2 heur=count tie=0 | cost=11 nodes=237 us=2168 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(egg) | mode=2 heur=count tie=1 | cost=11 nodes=124 us=1173 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(egg) | mode=2 heur=hmaxj tie=0 | cost=11 nodes=182 us=2147 valid=true
+HEUR kitchen | have(pancake), stoveOn, have(egg) | mode=2 heur=hmaxj tie=1 | cost=11 nodes=89 us=1173 valid=true
+PRE kitchen | stoveOff, have(batter) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | stoveOff, have(batter) | mode=2 heur=count tie=0 | cost=2 nodes=8 us=55 valid=true
+HEUR kitchen | stoveOff, have(batter) | mode=2 heur=count tie=1 | cost=2 nodes=5 us=36 valid=true
+HEUR kitchen | stoveOff, have(batter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=8 us=55 valid=true
+HEUR kitchen | stoveOff, have(batter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=5 us=42 valid=true
+PRE kitchen | stoveOff, have(batter), have(butter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | stoveOff, have(batter), have(butter) | mode=2 heur=count tie=0 | cost=2 nodes=10 us=78 valid=true
+HEUR kitchen | stoveOff, have(batter), have(butter) | mode=2 heur=count tie=1 | cost=2 nodes=6 us=50 valid=true
+HEUR kitchen | stoveOff, have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=2 nodes=10 us=79 valid=true
+HEUR kitchen | stoveOff, have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=2 nodes=6 us=56 valid=true
+PRE kitchen | stoveOff, have(egg), have(batter) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | stoveOff, have(egg), have(batter) | mode=2 heur=count tie=0 | cost=7 nodes=22 us=192 valid=true
+HEUR kitchen | stoveOff, have(egg), have(batter) | mode=2 heur=count tie=1 | cost=7 nodes=14 us=91 valid=true
+HEUR kitchen | stoveOff, have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=7 nodes=20 us=131 valid=true
+HEUR kitchen | stoveOff, have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=7 nodes=13 us=91 valid=true
+PRE kitchen | stoveOff, stoveOn | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | stoveOff, stoveOn | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=1 us=6 valid=true
+HEUR kitchen | stoveOff, stoveOn | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=1 us=5 valid=true
+HEUR kitchen | stoveOff, stoveOn | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=1 us=5 valid=true
+HEUR kitchen | stoveOff, stoveOn | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=1 us=5 valid=true
+PRE kitchen | stoveOff, stoveOn, have(batter) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | stoveOff, stoveOn, have(batter) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=3 us=21 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(batter) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=3 us=20 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(batter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=3 us=21 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(batter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=3 us=20 valid=true
+PRE kitchen | stoveOff, stoveOn, have(butter) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | stoveOff, stoveOn, have(butter) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=1 us=7 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(butter) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=1 us=7 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(butter) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=1 us=7 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(butter) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=1 us=7 valid=true
+PRE kitchen | stoveOff, stoveOn, have(egg) | relaxed facts 13 rounds 4 us 18 skipped_adds 0
+HEUR kitchen | stoveOff, stoveOn, have(egg) | mode=2 heur=count tie=0 | cost=FAIL:SearchExhausted nodes=2 us=11 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(egg) | mode=2 heur=count tie=1 | cost=FAIL:SearchExhausted nodes=2 us=10 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(egg) | mode=2 heur=hmaxj tie=0 | cost=FAIL:SearchExhausted nodes=2 us=11 valid=true
+HEUR kitchen | stoveOff, stoveOn, have(egg) | mode=2 heur=hmaxj tie=1 | cost=FAIL:SearchExhausted nodes=2 us=12 valid=true
+PRE kitchen | stoveOn | relaxed facts 13 rounds 4 us 18 skipped_adds 0
+HEUR kitchen | stoveOn | mode=2 heur=count tie=0 | cost=1 nodes=3 us=6 valid=true
+HEUR kitchen | stoveOn | mode=2 heur=count tie=1 | cost=1 nodes=3 us=5 valid=true
+HEUR kitchen | stoveOn | mode=2 heur=hmaxj tie=0 | cost=1 nodes=3 us=6 valid=true
+HEUR kitchen | stoveOn | mode=2 heur=hmaxj tie=1 | cost=1 nodes=3 us=5 valid=true
+PRE kitchen | stoveOn, have(batter) | relaxed facts 13 rounds 4 us 18 skipped_adds 0
+HEUR kitchen | stoveOn, have(batter) | mode=2 heur=count tie=0 | cost=3 nodes=12 us=78 valid=true
+HEUR kitchen | stoveOn, have(batter) | mode=2 heur=count tie=1 | cost=3 nodes=6 us=40 valid=true
+HEUR kitchen | stoveOn, have(batter) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=13 us=80 valid=true
+HEUR kitchen | stoveOn, have(batter) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=6 us=48 valid=true
+PRE kitchen | stoveOn, have(batter), have(butter) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | stoveOn, have(batter), have(butter) | mode=2 heur=count tie=0 | cost=3 nodes=15 us=114 valid=true
+HEUR kitchen | stoveOn, have(batter), have(butter) | mode=2 heur=count tie=1 | cost=3 nodes=7 us=55 valid=true
+HEUR kitchen | stoveOn, have(batter), have(butter) | mode=2 heur=hmaxj tie=0 | cost=3 nodes=16 us=122 valid=true
+HEUR kitchen | stoveOn, have(batter), have(butter) | mode=2 heur=hmaxj tie=1 | cost=3 nodes=7 us=65 valid=true
+PRE kitchen | stoveOn, have(butter) | relaxed facts 13 rounds 4 us 23 skipped_adds 0
+HEUR kitchen | stoveOn, have(butter) | mode=2 heur=count tie=0 | cost=1 nodes=4 us=12 valid=true
+HEUR kitchen | stoveOn, have(butter) | mode=2 heur=count tie=1 | cost=1 nodes=4 us=11 valid=true
+HEUR kitchen | stoveOn, have(butter) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=4 us=12 valid=true
+HEUR kitchen | stoveOn, have(butter) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=4 us=12 valid=true
+PRE kitchen | stoveOn, have(egg) | relaxed facts 13 rounds 4 us 19 skipped_adds 0
+HEUR kitchen | stoveOn, have(egg) | mode=2 heur=count tie=0 | cost=1 nodes=4 us=13 valid=true
+HEUR kitchen | stoveOn, have(egg) | mode=2 heur=count tie=1 | cost=1 nodes=4 us=12 valid=true
+HEUR kitchen | stoveOn, have(egg) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=4 us=13 valid=true
+HEUR kitchen | stoveOn, have(egg) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=4 us=13 valid=true
+PRE kitchen | stoveOn, have(egg), have(batter) | relaxed facts 13 rounds 4 us 18 skipped_adds 0
+HEUR kitchen | stoveOn, have(egg), have(batter) | mode=2 heur=count tie=0 | cost=8 nodes=33 us=192 valid=true
+HEUR kitchen | stoveOn, have(egg), have(batter) | mode=2 heur=count tie=1 | cost=8 nodes=18 us=109 valid=true
+HEUR kitchen | stoveOn, have(egg), have(batter) | mode=2 heur=hmaxj tie=0 | cost=8 nodes=30 us=192 valid=true
+HEUR kitchen | stoveOn, have(egg), have(batter) | mode=2 heur=hmaxj tie=1 | cost=8 nodes=15 us=110 valid=true
+PRE kitchen | stoveOn, have(egg), have(butter) | relaxed facts 13 rounds 4 us 20 skipped_adds 0
+HEUR kitchen | stoveOn, have(egg), have(butter) | mode=2 heur=count tie=0 | cost=1 nodes=5 us=45 valid=true
+HEUR kitchen | stoveOn, have(egg), have(butter) | mode=2 heur=count tie=1 | cost=1 nodes=5 us=40 valid=true
+HEUR kitchen | stoveOn, have(egg), have(butter) | mode=2 heur=hmaxj tie=0 | cost=1 nodes=5 us=43 valid=true
+HEUR kitchen | stoveOn, have(egg), have(butter) | mode=2 heur=hmaxj tie=1 | cost=1 nodes=5 us=42 valid=true
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.45s
+

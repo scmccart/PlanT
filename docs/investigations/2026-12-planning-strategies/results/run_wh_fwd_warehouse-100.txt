@@ -1,0 +1,28 @@
+
+running 1 test
+FWDS warehouse-100 | in(item1, lab) | h=blind | cost=6 exp=583 evals=0 created=3213 us=4366 ground_us=2844 relax_us=859 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab) | h=hmax | cost=6 exp=19 evals=56 created=75 us=1126 ground_us=2844 relax_us=859 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item3) | h=blind | cost=7 exp=1817 evals=0 created=6521 us=10418 ground_us=2220 relax_us=677 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item3) | h=hmax | cost=7 exp=5 evals=6 created=75 us=181 ground_us=2220 relax_us=677 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), at(robot, depot) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56554 us=119825 ground_us=2422 relax_us=777 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), at(robot, depot) | h=hmax | cost=10 exp=345 evals=1620 created=1669 us=38879 ground_us=2422 relax_us=777 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), in(item2, depot) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56547 us=106547 ground_us=2050 relax_us=769 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), in(item2, depot) | h=hmax | cost=FAIL:limit exp=20001 evals=145785 created=145785 us=3817854 ground_us=2050 relax_us=769 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item2), in(item1, office) | h=blind | cost=7 exp=2386 evals=0 created=7277 us=14268 ground_us=2038 relax_us=734 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item2), in(item1, office) | h=hmax | cost=7 exp=23 evals=64 created=80 us=1283 ground_us=2038 relax_us=734 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, dock), in(item2, dock), in(item3, depot) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56547 us=92409 ground_us=1937 relax_us=718 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, dock), in(item2, dock), in(item3, depot) | h=hmax | cost=FAIL:limit exp=20001 evals=133891 created=133891 us=4207179 ground_us=1937 relax_us=718 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), in(item1, office) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56554 us=96154 ground_us=1965 relax_us=710 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), in(item1, office) | h=hmax | cost=FAIL:limit exp=20001 evals=112906 created=112906 us=2674547 ground_us=1965 relax_us=710 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | at(robot, lab), at(robot, office) | h=blind | cost=FAIL:exhausted exp=6 evals=0 created=6 us=9 ground_us=1955 relax_us=712 acts=11 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | at(robot, lab), at(robot, office) | h=hmax | cost=FAIL:exhausted exp=6 evals=6 created=6 us=33 ground_us=1955 relax_us=712 acts=11 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item1), holding(item2) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56547 us=90093 ground_us=2412 relax_us=776 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item1), holding(item2) | h=hmax | cost=FAIL:limit exp=20001 evals=147009 created=147009 us=2670208 ground_us=2412 relax_us=776 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item1), handEmpty | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56564 us=98137 ground_us=2098 relax_us=774 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | holding(item1), handEmpty | h=hmax | cost=FAIL:limit exp=20001 evals=81215 created=83587 us=948232 ground_us=2098 relax_us=774 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), holding(item1) | h=blind | cost=FAIL:limit exp=20001 evals=0 created=56547 us=89255 ground_us=2314 relax_us=715 acts=1211 facts=708 alts=1 classes=0/0
+FWDS warehouse-100 | in(item1, lab), holding(item1) | h=hmax | cost=FAIL:limit exp=20001 evals=115201 created=115201 us=2641082 ground_us=2314 relax_us=715 acts=1211 facts=708 alts=1 classes=0/0
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 17.75s
+

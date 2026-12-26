@@ -1,0 +1,350 @@
+
+running 1 test
+FWDS courier | at(robot, depot), at(robot, office) | h=blind | cost=FAIL:exhausted exp=4 evals=0 created=4 us=3 ground_us=103 relax_us=39 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office) | h=hmax | cost=FAIL:exhausted exp=4 evals=4 created=4 us=4 ground_us=103 relax_us=39 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=98 ground_us=70 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=91 ground_us=70 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=67 ground_us=74 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=74 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=56 ground_us=95 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=105 ground_us=95 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(badge, depot) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=55 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(badge, depot) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=96 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=53 ground_us=81 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=97 ground_us=81 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(parcel, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=74 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(parcel, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=76 ground_us=117 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), at(robot, office), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=105 ground_us=117 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(badge) | h=blind | cost=9 exp=22 evals=0 created=34 us=20 ground_us=91 relax_us=30 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(badge) | h=hmax | cost=9 exp=9 evals=15 created=19 us=16 ground_us=91 relax_us=30 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=73 ground_us=82 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=100 ground_us=82 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(parcel) | h=blind | cost=1 exp=2 evals=0 created=5 us=3 ground_us=88 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(parcel) | h=hmax | cost=1 exp=2 evals=2 created=5 us=2 ground_us=88 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=71 ground_us=80 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=97 created=99 us=111 ground_us=80 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=57 ground_us=93 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=93 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot) | h=blind | cost=10 exp=29 evals=0 created=51 us=25 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot) | h=hmax | cost=10 exp=10 evals=16 created=21 us=17 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), handEmpty | h=blind | cost=10 exp=28 evals=0 created=50 us=24 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), handEmpty | h=hmax | cost=10 exp=10 evals=17 created=21 us=16 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=83 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=98 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), holding(parcel) | h=blind | cost=11 exp=39 evals=0 created=55 us=28 ground_us=86 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), holding(parcel) | h=hmax | cost=11 exp=13 evals=20 created=23 us=19 ground_us=86 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=54 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=105 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab) | h=blind | cost=14 exp=66 evals=0 created=78 us=46 ground_us=83 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab) | h=hmax | cost=14 exp=30 evals=52 created=54 us=50 ground_us=83 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab), handEmpty | h=blind | cost=14 exp=63 evals=0 created=78 us=46 ground_us=81 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab), handEmpty | h=hmax | cost=14 exp=30 evals=51 created=54 us=53 ground_us=81 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=65 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab), holding(parcel) | h=blind | cost=15 exp=72 evals=0 created=89 us=51 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(badge, lab), holding(parcel) | h=hmax | cost=15 exp=34 evals=57 created=59 us=57 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab) | h=blind | cost=10 exp=32 evals=0 created=51 us=27 ground_us=85 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab) | h=hmax | cost=10 exp=9 evals=15 created=17 us=14 ground_us=85 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), handEmpty | h=blind | cost=10 exp=33 evals=0 created=52 us=28 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), handEmpty | h=hmax | cost=10 exp=9 evals=16 created=17 us=15 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), holding(badge) | h=blind | cost=15 exp=73 evals=0 created=90 us=74 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), holding(badge) | h=hmax | cost=15 exp=31 evals=52 created=56 us=50 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=56 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=113 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), in(badge, depot) | h=blind | cost=16 exp=78 evals=0 created=93 us=53 ground_us=85 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), in(badge, depot) | h=hmax | cost=16 exp=37 evals=60 created=63 us=60 ground_us=85 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), in(badge, lab) | h=blind | cost=20 exp=95 evals=0 created=97 us=70 ground_us=84 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), in(badge, lab) | h=hmax | cost=20 exp=72 evals=94 created=96 us=99 ground_us=84 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=62 ground_us=88 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, lab), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=114 ground_us=88 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office) | h=blind | cost=10 exp=31 evals=0 created=51 us=25 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office) | h=hmax | cost=10 exp=9 evals=16 created=18 us=17 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), handEmpty | h=blind | cost=10 exp=31 evals=0 created=51 us=25 ground_us=76 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), handEmpty | h=hmax | cost=10 exp=9 evals=16 created=18 us=15 ground_us=76 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), holding(badge) | h=blind | cost=11 exp=43 evals=0 created=60 us=38 ground_us=79 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), holding(badge) | h=hmax | cost=11 exp=16 evals=23 created=27 us=25 ground_us=79 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=71 ground_us=74 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=112 ground_us=74 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), in(badge, depot) | h=blind | cost=12 exp=45 evals=0 created=62 us=54 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), in(badge, depot) | h=hmax | cost=12 exp=21 evals=35 created=38 us=34 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), in(badge, lab) | h=blind | cost=16 exp=83 evals=0 created=94 us=54 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, depot), in(parcel, office), in(badge, lab) | h=hmax | cost=16 exp=35 evals=59 created=60 us=60 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab) | h=blind | cost=4 exp=3 evals=0 created=5 us=3 ground_us=79 relax_us=23 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab) | h=hmax | cost=4 exp=3 evals=3 created=5 us=3 ground_us=79 relax_us=23 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot) | h=blind | cost=FAIL:exhausted exp=4 evals=0 created=4 us=3 ground_us=77 relax_us=25 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot) | h=hmax | cost=FAIL:exhausted exp=4 evals=4 created=4 us=3 ground_us=77 relax_us=25 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), at(robot, office) | h=blind | cost=FAIL:exhausted exp=4 evals=0 created=4 us=3 ground_us=89 relax_us=37 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), at(robot, office) | h=hmax | cost=FAIL:exhausted exp=4 evals=4 created=4 us=3 ground_us=89 relax_us=37 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=63 ground_us=77 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=77 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=55 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=97 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=55 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=109 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(badge, depot) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=58 ground_us=84 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(badge, depot) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=84 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=103 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(parcel, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=56 ground_us=76 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(parcel, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=105 ground_us=76 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=90 ground_us=87 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, depot), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=100 ground_us=87 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office) | h=blind | cost=FAIL:exhausted exp=4 evals=0 created=4 us=3 ground_us=84 relax_us=26 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office) | h=hmax | cost=FAIL:exhausted exp=4 evals=4 created=4 us=4 ground_us=84 relax_us=26 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=56 ground_us=77 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=93 ground_us=77 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=56 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=101 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(badge, depot) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=56 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(badge, depot) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=104 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=55 ground_us=84 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=84 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(parcel, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(parcel, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), at(robot, office), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=110 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), handEmpty | h=blind | cost=4 exp=6 evals=0 created=13 us=8 ground_us=87 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), handEmpty | h=hmax | cost=4 exp=3 evals=3 created=6 us=6 ground_us=87 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(badge) | h=blind | cost=9 exp=22 evals=0 created=34 us=20 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(badge) | h=hmax | cost=9 exp=9 evals=15 created=19 us=17 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=72 ground_us=77 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=100 ground_us=77 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(parcel) | h=blind | cost=5 exp=10 evals=0 created=17 us=10 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(parcel) | h=hmax | cost=5 exp=5 evals=8 created=11 us=8 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=94 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=108 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=64 ground_us=96 relax_us=34 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=98 created=98 us=105 ground_us=96 relax_us=34 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot) | h=blind | cost=14 exp=66 evals=0 created=78 us=46 ground_us=87 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot) | h=hmax | cost=14 exp=30 evals=52 created=54 us=46 ground_us=87 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), handEmpty | h=blind | cost=14 exp=66 evals=0 created=78 us=48 ground_us=82 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), handEmpty | h=hmax | cost=14 exp=30 evals=52 created=54 us=53 ground_us=82 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=65 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=101 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), holding(parcel) | h=blind | cost=15 exp=76 evals=0 created=92 us=58 ground_us=81 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), holding(parcel) | h=hmax | cost=15 exp=35 evals=58 created=61 us=56 ground_us=81 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=61 ground_us=93 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=107 ground_us=93 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab) | h=blind | cost=10 exp=28 evals=0 created=49 us=25 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab) | h=hmax | cost=10 exp=10 evals=17 created=20 us=17 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab), handEmpty | h=blind | cost=10 exp=28 evals=0 created=49 us=25 ground_us=78 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab), handEmpty | h=hmax | cost=10 exp=10 evals=17 created=20 us=16 ground_us=78 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=59 ground_us=83 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=104 ground_us=83 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab), holding(parcel) | h=blind | cost=17 exp=91 evals=0 created=94 us=57 ground_us=85 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(badge, lab), holding(parcel) | h=hmax | cost=17 exp=53 evals=74 created=76 us=74 ground_us=85 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab) | h=blind | cost=6 exp=12 evals=0 created=20 us=11 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab) | h=hmax | cost=6 exp=6 evals=8 created=12 us=9 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), handEmpty | h=blind | cost=6 exp=11 evals=0 created=18 us=11 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), handEmpty | h=hmax | cost=6 exp=6 evals=9 created=12 us=10 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), holding(badge) | h=blind | cost=15 exp=74 evals=0 created=91 us=53 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), holding(badge) | h=hmax | cost=15 exp=31 evals=53 created=56 us=51 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=59 ground_us=86 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=107 ground_us=86 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), in(badge, depot) | h=blind | cost=16 exp=77 evals=0 created=93 us=55 ground_us=88 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), in(badge, depot) | h=hmax | cost=16 exp=39 evals=64 created=67 us=63 ground_us=88 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), in(badge, lab) | h=blind | cost=16 exp=79 evals=0 created=94 us=55 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), in(badge, lab) | h=hmax | cost=16 exp=40 evals=61 created=66 us=62 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=70 ground_us=77 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, lab), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=101 ground_us=77 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office) | h=blind | cost=10 exp=30 evals=0 created=51 us=27 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office) | h=hmax | cost=10 exp=9 evals=15 created=18 us=16 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), handEmpty | h=blind | cost=10 exp=31 evals=0 created=51 us=27 ground_us=76 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), handEmpty | h=hmax | cost=10 exp=9 evals=16 created=18 us=16 ground_us=76 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), holding(badge) | h=blind | cost=11 exp=43 evals=0 created=60 us=49 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), holding(badge) | h=hmax | cost=11 exp=16 evals=23 created=27 us=25 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=76 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=106 ground_us=76 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), in(badge, depot) | h=blind | cost=16 exp=81 evals=0 created=94 us=64 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), in(badge, depot) | h=hmax | cost=16 exp=35 evals=59 created=60 us=57 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), in(badge, lab) | h=blind | cost=12 exp=46 evals=0 created=63 us=39 ground_us=81 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, lab), in(parcel, office), in(badge, lab) | h=hmax | cost=12 exp=21 evals=34 created=38 us=35 ground_us=81 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office) | h=blind | cost=4 exp=4 evals=0 created=5 us=11 ground_us=69 relax_us=20 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office) | h=hmax | cost=4 exp=3 evals=4 created=5 us=3 ground_us=69 relax_us=20 acts=7 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), handEmpty | h=blind | cost=4 exp=7 evals=0 created=14 us=7 ground_us=79 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), handEmpty | h=hmax | cost=4 exp=3 evals=4 created=7 us=5 ground_us=79 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(badge) | h=blind | cost=5 exp=8 evals=0 created=15 us=10 ground_us=76 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(badge) | h=hmax | cost=5 exp=4 evals=5 created=8 us=6 ground_us=76 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=64 ground_us=74 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=107 ground_us=74 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(parcel) | h=blind | cost=5 exp=10 evals=0 created=17 us=11 ground_us=86 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(parcel) | h=hmax | cost=5 exp=5 evals=8 created=11 us=9 ground_us=86 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=92 ground_us=90 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=100 us=99 ground_us=90 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=88 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=88 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot) | h=blind | cost=14 exp=64 evals=0 created=77 us=68 ground_us=81 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot) | h=hmax | cost=14 exp=30 evals=52 created=54 us=52 ground_us=81 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), handEmpty | h=blind | cost=14 exp=64 evals=0 created=77 us=56 ground_us=95 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), handEmpty | h=hmax | cost=14 exp=30 evals=52 created=54 us=49 ground_us=95 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=68 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=108 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), holding(parcel) | h=blind | cost=15 exp=75 evals=0 created=91 us=53 ground_us=87 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), holding(parcel) | h=hmax | cost=15 exp=35 evals=57 created=61 us=58 ground_us=87 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=59 ground_us=92 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=106 ground_us=92 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab) | h=blind | cost=14 exp=64 evals=0 created=78 us=49 ground_us=81 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab) | h=hmax | cost=14 exp=30 evals=52 created=53 us=47 ground_us=81 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab), handEmpty | h=blind | cost=14 exp=65 evals=0 created=77 us=61 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab), handEmpty | h=hmax | cost=14 exp=30 evals=51 created=53 us=46 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=110 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab), holding(parcel) | h=blind | cost=17 exp=90 evals=0 created=94 us=69 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(badge, lab), holding(parcel) | h=hmax | cost=17 exp=52 evals=73 created=77 us=75 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab) | h=blind | cost=10 exp=33 evals=0 created=52 us=29 ground_us=81 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab) | h=hmax | cost=10 exp=9 evals=16 created=18 us=17 ground_us=81 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), handEmpty | h=blind | cost=10 exp=30 evals=0 created=52 us=27 ground_us=78 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), handEmpty | h=hmax | cost=10 exp=9 evals=15 created=18 us=15 ground_us=78 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), holding(badge) | h=blind | cost=11 exp=38 evals=0 created=54 us=29 ground_us=84 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), holding(badge) | h=hmax | cost=11 exp=14 evals=20 created=23 us=22 ground_us=84 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=74 ground_us=81 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=108 ground_us=81 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), in(badge, depot) | h=blind | cost=20 exp=94 evals=0 created=97 us=66 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), in(badge, depot) | h=hmax | cost=20 exp=72 evals=94 created=95 us=90 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), in(badge, lab) | h=blind | cost=20 exp=95 evals=0 created=97 us=54 ground_us=80 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), in(badge, lab) | h=hmax | cost=20 exp=72 evals=94 created=96 us=101 ground_us=80 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=57 ground_us=81 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, lab), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=110 ground_us=81 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office) | h=blind | cost=6 exp=12 evals=0 created=20 us=13 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office) | h=hmax | cost=6 exp=6 evals=8 created=13 us=9 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), handEmpty | h=blind | cost=6 exp=11 evals=0 created=19 us=11 ground_us=81 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), handEmpty | h=hmax | cost=6 exp=6 evals=9 created=13 us=10 ground_us=81 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), holding(badge) | h=blind | cost=7 exp=17 evals=0 created=23 us=23 ground_us=76 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), holding(badge) | h=hmax | cost=7 exp=7 evals=11 created=14 us=12 ground_us=76 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=62 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=100 us=107 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), in(badge, depot) | h=blind | cost=16 exp=81 evals=0 created=94 us=63 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), in(badge, depot) | h=hmax | cost=16 exp=35 evals=59 created=61 us=59 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), in(badge, lab) | h=blind | cost=16 exp=82 evals=0 created=94 us=72 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | at(robot, office), in(parcel, office), in(badge, lab) | h=hmax | cost=16 exp=35 evals=58 created=61 us=57 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(badge) | h=blind | cost=5 exp=8 evals=0 created=15 us=12 ground_us=120 relax_us=39 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(badge) | h=hmax | cost=5 exp=4 evals=5 created=8 us=9 ground_us=120 relax_us=39 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=101 ground_us=103 relax_us=32 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=122 ground_us=103 relax_us=32 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel) | h=blind | cost=1 exp=2 evals=0 created=5 us=4 ground_us=108 relax_us=34 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel) | h=hmax | cost=1 exp=2 evals=2 created=5 us=4 ground_us=108 relax_us=34 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=74 ground_us=82 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=97 created=98 us=96 ground_us=82 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=70 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=98 created=98 us=100 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | holding(parcel), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=98 created=98 us=111 ground_us=84 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot) | h=blind | cost=10 exp=29 evals=0 created=51 us=25 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot) | h=hmax | cost=10 exp=10 evals=16 created=21 us=19 ground_us=86 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), handEmpty | h=blind | cost=10 exp=28 evals=0 created=50 us=26 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), handEmpty | h=hmax | cost=10 exp=10 evals=17 created=21 us=18 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=61 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=92 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=101 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(parcel) | h=blind | cost=11 exp=39 evals=0 created=55 us=30 ground_us=90 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(parcel) | h=hmax | cost=11 exp=13 evals=20 created=23 us=24 ground_us=90 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=63 ground_us=75 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=100 us=95 ground_us=75 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=100 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=100 ground_us=80 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=68 ground_us=84 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=105 ground_us=84 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=64 ground_us=91 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=103 ground_us=91 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=64 ground_us=99 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=106 ground_us=99 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=63 ground_us=90 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, depot), in(badge, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=106 ground_us=90 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab) | h=blind | cost=10 exp=29 evals=0 created=51 us=26 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab) | h=hmax | cost=10 exp=10 evals=16 created=20 us=19 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), handEmpty | h=blind | cost=10 exp=29 evals=0 created=51 us=38 ground_us=78 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), handEmpty | h=hmax | cost=10 exp=10 evals=16 created=20 us=19 ground_us=78 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=65 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=98 ground_us=79 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=62 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=96 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(parcel) | h=blind | cost=15 exp=71 evals=0 created=89 us=51 ground_us=87 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(parcel) | h=hmax | cost=15 exp=32 evals=53 created=59 us=65 ground_us=87 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=57 ground_us=100 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=98 created=98 us=127 ground_us=100 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=68 ground_us=89 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(badge, lab), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=89 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab) | h=blind | cost=6 exp=11 evals=0 created=18 us=12 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab) | h=hmax | cost=6 exp=6 evals=9 created=12 us=10 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), handEmpty | h=blind | cost=6 exp=11 evals=0 created=18 us=12 ground_us=85 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), handEmpty | h=hmax | cost=6 exp=6 evals=9 created=12 us=10 ground_us=85 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(badge) | h=blind | cost=11 exp=38 evals=0 created=54 us=31 ground_us=78 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(badge) | h=hmax | cost=11 exp=14 evals=21 created=23 us=21 ground_us=78 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=69 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=110 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=70 ground_us=95 relax_us=31 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=131 ground_us=95 relax_us=31 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=52 ground_us=95 relax_us=30 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=94 ground_us=95 relax_us=30 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=51 ground_us=67 relax_us=20 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=98 created=98 us=98 ground_us=67 relax_us=20 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot) | h=blind | cost=16 exp=77 evals=0 created=93 us=55 ground_us=78 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot) | h=hmax | cost=16 exp=37 evals=59 created=63 us=67 ground_us=78 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), handEmpty | h=blind | cost=16 exp=77 evals=0 created=93 us=65 ground_us=89 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), handEmpty | h=hmax | cost=16 exp=37 evals=60 created=63 us=57 ground_us=89 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=54 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=100 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=61 ground_us=74 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=103 ground_us=74 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=94 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=115 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab) | h=blind | cost=16 exp=78 evals=0 created=94 us=52 ground_us=89 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab) | h=hmax | cost=16 exp=40 evals=62 created=66 us=61 ground_us=89 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab), handEmpty | h=blind | cost=16 exp=79 evals=0 created=94 us=49 ground_us=78 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab), handEmpty | h=hmax | cost=16 exp=40 evals=61 created=66 us=59 ground_us=78 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=60 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=63 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(badge, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=104 ground_us=83 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=59 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=82 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=62 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=100 ground_us=80 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=65 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=104 ground_us=82 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=62 ground_us=82 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=111 ground_us=82 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), in(badge, depot) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=61 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), in(badge, depot) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=99 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=64 ground_us=89 relax_us=30 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, lab), in(parcel, office), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=108 ground_us=89 relax_us=30 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office) | h=blind | cost=6 exp=12 evals=0 created=20 us=13 ground_us=99 relax_us=32 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office) | h=hmax | cost=6 exp=6 evals=8 created=13 us=11 ground_us=99 relax_us=32 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), handEmpty | h=blind | cost=6 exp=12 evals=0 created=20 us=10 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), handEmpty | h=hmax | cost=6 exp=6 evals=8 created=13 us=12 ground_us=78 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(badge) | h=blind | cost=7 exp=17 evals=0 created=23 us=15 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(badge) | h=hmax | cost=7 exp=7 evals=11 created=14 us=11 ground_us=79 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(badge), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=102 ground_us=76 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(badge), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=113 ground_us=76 relax_us=22 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=111 ground_us=95 relax_us=32 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=100 us=129 ground_us=95 relax_us=32 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(parcel), handEmpty | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=72 ground_us=89 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(parcel), handEmpty | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=100 us=117 ground_us=89 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(parcel), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=75 ground_us=90 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), holding(parcel), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=112 ground_us=90 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot) | h=blind | cost=12 exp=46 evals=0 created=63 us=37 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot) | h=hmax | cost=12 exp=21 evals=34 created=38 us=35 ground_us=86 relax_us=27 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), handEmpty | h=blind | cost=12 exp=46 evals=0 created=63 us=41 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), handEmpty | h=hmax | cost=12 exp=21 evals=34 created=38 us=35 ground_us=84 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=59 ground_us=83 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=107 ground_us=83 relax_us=24 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=104 ground_us=85 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=100 us=109 ground_us=85 relax_us=25 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), in(badge, lab) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=58 ground_us=91 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, depot), in(badge, lab) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=104 ground_us=91 relax_us=29 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab) | h=blind | cost=12 exp=45 evals=0 created=62 us=38 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab) | h=hmax | cost=12 exp=21 evals=35 created=38 us=32 ground_us=83 relax_us=26 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab), handEmpty | h=blind | cost=12 exp=46 evals=0 created=63 us=61 ground_us=74 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab), handEmpty | h=hmax | cost=12 exp=21 evals=34 created=38 us=35 ground_us=74 relax_us=21 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab), holding(badge) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=61 ground_us=81 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab), holding(badge) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=102 ground_us=81 relax_us=23 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab), holding(parcel) | h=blind | cost=FAIL:exhausted exp=96 evals=0 created=96 us=73 ground_us=87 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+FWDS courier | in(parcel, office), in(badge, lab), holding(parcel) | h=hmax | cost=FAIL:exhausted exp=96 evals=99 created=99 us=103 ground_us=87 relax_us=28 acts=23 facts=16 alts=1 classes=0/0
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+

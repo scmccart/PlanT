@@ -1,0 +1,37 @@
+
+running 1 test
+world tactics-m-hp: reachable states 4284
+   forward search: solved 20 proved-impossible 0 limit 0 states_expanded 6141 us 2289203
+== tactics-m-hp: goals=20 solvable=20 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    15      0     0       9        0     1893->1893        1.0     0     5     0            0        0         0     1304
+widenB                   19      4     0       9        0     1893->1893        1.0     0     1     0            0        0         0     1578
+   forward search: solved 20 proved-impossible 0 limit 0 states_expanded 6141 us 2289203
+== ALL WORLDS: goals=20 solvable=20 impossible=0
+config               solved gained  lost optimal  INVALID   nodes_common    worst_x   exh   cap  ungr    imp_nodes  imp_cap imp_solved       ms
+today                    15      0     0       9        0     1893->1893        1.0     0     5     0            0        0         0     1304
+widenB                   19      4     0       9        0     1893->1893        1.0     0     1     0            0        0         0     1578
+ROW tactics-m-hp | healed(buddy) | best=Some(4000) | today=Some(4000)/14/0 widenB=Some(4000)/14/0
+ROW tactics-m-hp | healed(buddy), loaded(rifle) | best=Some(4000) | today=Some(4000)/16/0 widenB=Some(4000)/16/0
+ROW tactics-m-hp | hp(e1, 0) | best=Some(4000) | today=Some(5000)/90/0 widenB=Some(5000)/90/0
+ROW tactics-m-hp | hp(e1, 0), healed(buddy) | best=Some(6000) | today=None/20000/2 widenB=Some(7000)/3110/0
+ROW tactics-m-hp | hp(e1, 0), hp(e2, 0) | best=Some(6000) | today=None/20000/2 widenB=None/15242/2
+ROW tactics-m-hp | hp(e1, 0), hp(e3, 0) | best=Some(7000) | today=Some(8000)/641/0 widenB=Some(8000)/641/0
+ROW tactics-m-hp | hp(e1, 0), inCover | best=Some(5000) | today=None/20000/2 widenB=Some(6000)/3079/0
+ROW tactics-m-hp | hp(e1, 0), loaded(rifle) | best=Some(4000) | today=Some(5000)/56/0 widenB=Some(5000)/56/0
+ROW tactics-m-hp | hp(e2, 0) | best=Some(4000) | today=Some(5000)/95/0 widenB=Some(5000)/95/0
+ROW tactics-m-hp | hp(e2, 0), healed(buddy) | best=Some(6000) | today=None/20000/2 widenB=Some(7000)/3110/0
+ROW tactics-m-hp | hp(e2, 0), hp(e3, 0) | best=Some(7000) | today=Some(8000)/677/0 widenB=Some(8000)/677/0
+ROW tactics-m-hp | hp(e2, 0), inCover | best=Some(5000) | today=None/20000/2 widenB=Some(6000)/3079/0
+ROW tactics-m-hp | hp(e2, 0), loaded(rifle) | best=Some(4000) | today=Some(5000)/61/0 widenB=Some(5000)/61/0
+ROW tactics-m-hp | hp(e3, 0) | best=Some(3000) | today=Some(3000)/30/0 widenB=Some(3000)/30/0
+ROW tactics-m-hp | hp(e3, 0), healed(buddy) | best=Some(7000) | today=Some(7000)/129/0 widenB=Some(7000)/129/0
+ROW tactics-m-hp | hp(e3, 0), inCover | best=Some(4000) | today=Some(4000)/42/0 widenB=Some(4000)/42/0
+ROW tactics-m-hp | hp(e3, 0), loaded(rifle) | best=Some(3000) | today=Some(3000)/18/0 widenB=Some(3000)/18/0
+ROW tactics-m-hp | inCover | best=Some(1000) | today=Some(1000)/4/0 widenB=Some(1000)/4/0
+ROW tactics-m-hp | inCover, healed(buddy) | best=Some(5000) | today=Some(5000)/15/0 widenB=Some(5000)/15/0
+ROW tactics-m-hp | inCover, loaded(rifle) | best=Some(1000) | today=Some(1000)/5/0 widenB=Some(1000)/5/0
+test worlds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 5.64s
+

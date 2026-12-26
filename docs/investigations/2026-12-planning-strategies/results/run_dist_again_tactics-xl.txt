@@ -1,0 +1,37 @@
+
+running 1 test
+PRE tactics-xl | down(e1) | relaxed facts 506 rounds 3 us 12105 skipped_adds 0 indexed_us 343 sort_us 47
+HEUR tactics-xl | down(e1) | mode=2 heur=hfast tie=1 | cost=3 nodes=12 us=372 valid=true h_us=89
+PRE tactics-xl | down(e2) | relaxed facts 506 rounds 3 us 11472 skipped_adds 0 indexed_us 297 sort_us 47
+HEUR tactics-xl | down(e2) | mode=2 heur=hfast tie=1 | cost=6 nodes=11381 us=2681159 valid=true h_us=377898
+PRE tactics-xl | down(e3) | relaxed facts 506 rounds 3 us 11278 skipped_adds 0 indexed_us 299 sort_us 48
+HEUR tactics-xl | down(e3) | mode=2 heur=hfast tie=1 | cost=4 nodes=148 us=14743 valid=true h_us=3607
+PRE tactics-xl | down(e4) | relaxed facts 506 rounds 3 us 11580 skipped_adds 0 indexed_us 295 sort_us 47
+HEUR tactics-xl | down(e4) | mode=2 heur=hfast tie=1 | cost=3 nodes=12 us=333 valid=true h_us=79
+PRE tactics-xl | inCover | relaxed facts 506 rounds 3 us 11408 skipped_adds 0 indexed_us 286 sort_us 51
+HEUR tactics-xl | inCover | mode=2 heur=hfast tie=1 | cost=1 nodes=4 us=42 valid=true h_us=3
+PRE tactics-xl | healed(buddy) | relaxed facts 506 rounds 3 us 11463 skipped_adds 0 indexed_us 287 sort_us 46
+HEUR tactics-xl | healed(buddy) | mode=2 heur=hfast tie=1 | cost=6 nodes=613 us=72484 valid=true h_us=15733
+PRE tactics-xl | loaded(rifle) | relaxed facts 506 rounds 3 us 11451 skipped_adds 0 indexed_us 302 sort_us 46
+HEUR tactics-xl | loaded(rifle) | mode=2 heur=hfast tie=1 | cost=0 nodes=0 us=0 valid=true h_us=0
+PRE tactics-xl | down(e1), down(e2) | relaxed facts 506 rounds 3 us 11606 skipped_adds 0 indexed_us 289 sort_us 46
+HEUR tactics-xl | down(e1), down(e2) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=2988532 valid=true h_us=919349
+PRE tactics-xl | down(e1), down(e3) | relaxed facts 506 rounds 3 us 11386 skipped_adds 0 indexed_us 296 sort_us 46
+HEUR tactics-xl | down(e1), down(e3) | mode=2 heur=hfast tie=1 | cost=6 nodes=8164 us=1233816 valid=true h_us=362376
+PRE tactics-xl | down(e1), down(e4) | relaxed facts 506 rounds 3 us 11337 skipped_adds 0 indexed_us 296 sort_us 48
+HEUR tactics-xl | down(e1), down(e4) | mode=2 heur=hfast tie=1 | cost=6 nodes=2606 us=304265 valid=true h_us=97928
+PRE tactics-xl | down(e1), inCover | relaxed facts 506 rounds 3 us 11349 skipped_adds 0 indexed_us 296 sort_us 47
+HEUR tactics-xl | down(e1), inCover | mode=2 heur=hfast tie=1 | cost=5 nodes=239 us=9962 valid=true h_us=2276
+PRE tactics-xl | down(e1), healed(buddy) | relaxed facts 506 rounds 3 us 11576 skipped_adds 0 indexed_us 303 sort_us 47
+HEUR tactics-xl | down(e1), healed(buddy) | mode=2 heur=hfast tie=1 | cost=7 nodes=11798 us=1422136 valid=true h_us=468202
+PRE tactics-xl | down(e1), loaded(rifle) | relaxed facts 506 rounds 3 us 11474 skipped_adds 0 indexed_us 298 sort_us 48
+HEUR tactics-xl | down(e1), loaded(rifle) | mode=2 heur=hfast tie=1 | cost=5 nodes=229 us=23679 valid=true h_us=5528
+PRE tactics-xl | down(e2), down(e3) | relaxed facts 506 rounds 3 us 11334 skipped_adds 0 indexed_us 299 sort_us 49
+HEUR tactics-xl | down(e2), down(e3) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=3018672 valid=true h_us=911849
+PRE tactics-xl | down(e2), down(e4) | relaxed facts 506 rounds 3 us 11558 skipped_adds 0 indexed_us 294 sort_us 48
+HEUR tactics-xl | down(e2), down(e4) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=2877598 valid=true h_us=926443
+PRE tactics-xl | down(e2), inCover | relaxed facts 506 rounds 3 us 11418 skipped_adds 0 indexed_us 294 sort_us 48
+HEUR tactics-xl | down(e2), inCover | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=2671556 valid=true h_us=556679
+PRE tactics-xl | down(e2), healed(buddy) | relaxed facts 506 rounds 3 us 11327 skipped_adds 0 indexed_us 295 sort_us 53
+HEUR tactics-xl | down(e2), healed(buddy) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=20000 us=2889368 valid=true h_us=838867
+PRE tactics-xl | down(e2), loaded(rifle) | relaxed facts 506 rounds 3 us 11314 skipped_adds 0 indexed_us 293 sort_us 47

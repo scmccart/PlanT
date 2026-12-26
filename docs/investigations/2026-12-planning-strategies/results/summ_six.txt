@@ -1,0 +1,35 @@
+world       heur   tie  solvable solved optimal  wrong  impossible proved  nodes(common)  ms(common)  ms(all)
+blocks      count  0          73     68      68      0          99      0           6330       393.8    30321
+blocks      count  1          73     70      70      0          99      0          11693      1517.3    46464
+blocks      hmaxj  0          73     66      66      0          99      0           9574      1007.6    32910
+blocks      hmaxj  1          73     70      70      0          99      0           2369       205.5    40677
+   goals 172, solved by every configuration 66
+courier     count  0          80     20      20      0          92      0           4707       266.5    32807
+courier     count  1          80     20      20      0          92      0           2839       141.0    39899
+courier     hmaxj  0          80     27      27      0          92      0            536        21.7    86343
+courier     hmaxj  1          80     30      30      0          92      0            232         6.0   117883
+   goals 172, solved by every configuration 20
+keys        count  0          94     25      25      0          74      1          10532       782.4    32702
+keys        count  1          94     27      27      0          74      1           5714       424.3    36145
+keys        hmaxj  0          94     41      41      0          74      1           1853       203.6   170132
+keys        hmaxj  1          94     47      47      0          74      1           1102       111.2   181302
+   goals 168, solved by every configuration 25
+kitchen     count  0          92     72      72      0          23      7           9314        93.8     1730
+kitchen     count  1          92     73      73      0          23      7           7383        69.2     1661
+kitchen     hmaxj  0          92     76      76      0          23      7           5988        70.2     2015
+kitchen     hmaxj  1          92     80      80      0          23      7           3179        38.8     1974
+   goals 115, solved by every configuration 72
+lumberjack  count  0         174    144     143      0          50     45          31686       369.3     1523
+lumberjack  count  1         174    146     136      0          50     45          34058       411.9     1542
+lumberjack  hmaxj  0         174    157     157      0          50     45          14429       219.8     1770
+lumberjack  hmaxj  1         174    165     165      0          50     45           4437        73.8     1209
+   goals 224, solved by every configuration 144
+smith       count  0         110     67      67      0          18      8          21003       210.9     2016
+smith       count  1         110     76      76      0          18      8           7099        80.9     1718
+smith       hmaxj  0         110     73      73      0          18      8          12787       150.4     2951
+smith       hmaxj  1         110     86      86      0          18      8           3222        51.2     2616
+   goals 128, solved by every configuration 67
+ALL         count  0         623    396     395      0         356     61          83572      2116.7   101100   exhausted-but-solvable 0
+ALL         count  1         623    412     402      0         356     61          68786      2644.5   127429   exhausted-but-solvable 0
+ALL         hmaxj  0         623    440     440      0         356     61          45167      1673.3   296121   exhausted-but-solvable 0
+ALL         hmaxj  1         623    478     478      0         356     61          14541       486.5   345661   exhausted-but-solvable 0

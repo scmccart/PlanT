@@ -1,0 +1,350 @@
+
+running 1 test
+PRE courier | at(robot, depot), at(robot, office) | relaxed facts 21 rounds 5 us 101 skipped_adds 0 indexed_us 36 sort_us 3
+HEUR courier | at(robot, depot), at(robot, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=12 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), handEmpty | relaxed facts 21 rounds 5 us 87 skipped_adds 0 indexed_us 28 sort_us 3
+HEUR courier | at(robot, depot), at(robot, office), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=3 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), holding(badge) | relaxed facts 21 rounds 5 us 84 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), at(robot, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), holding(parcel) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), at(robot, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), in(badge, depot) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), at(robot, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), in(badge, lab) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), at(robot, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), in(parcel, lab) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, depot), at(robot, office), in(parcel, office) | relaxed facts 21 rounds 5 us 62 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), at(robot, office), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, depot), holding(badge) | relaxed facts 21 rounds 5 us 53 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR courier | at(robot, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=413168 valid=true h_us=55625
+PRE courier | at(robot, depot), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | at(robot, depot), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | at(robot, depot), holding(parcel) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=1 nodes=6 us=102 valid=true h_us=16
+PRE courier | at(robot, depot), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR courier | at(robot, depot), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | at(robot, depot), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, depot), in(badge, depot) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, depot), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=449533 valid=true h_us=59906
+PRE courier | at(robot, depot), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, depot), in(badge, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=266465 valid=true h_us=40327
+PRE courier | at(robot, depot), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(badge, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=551619 valid=true h_us=65408
+PRE courier | at(robot, depot), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(badge, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=409141 valid=true h_us=60071
+PRE courier | at(robot, depot), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(badge, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=6 valid=true h_us=0
+PRE courier | at(robot, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | at(robot, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=504588 valid=true h_us=72366
+PRE courier | at(robot, depot), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, depot), in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=285558 valid=true h_us=46953
+PRE courier | at(robot, depot), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=452057 valid=true h_us=63267
+PRE courier | at(robot, depot), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 77 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=319047 valid=true h_us=55138
+PRE courier | at(robot, depot), in(parcel, lab) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=10 nodes=37 us=1332 valid=true h_us=271
+PRE courier | at(robot, depot), in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 62 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=10 nodes=238 us=12858 valid=true h_us=2336
+PRE courier | at(robot, depot), in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 67 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=548349 valid=true h_us=93205
+PRE courier | at(robot, depot), in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=490697 valid=true h_us=64377
+PRE courier | at(robot, depot), in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=514902 valid=true h_us=85985
+PRE courier | at(robot, depot), in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=924957 valid=true h_us=143258
+PRE courier | at(robot, depot), in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, lab), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=6 valid=true h_us=0
+PRE courier | at(robot, depot), in(parcel, office) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR courier | at(robot, depot), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=10 nodes=37 us=1324 valid=true h_us=272
+PRE courier | at(robot, depot), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, office), handEmpty | mode=2 heur=hfast tie=1 | cost=10 nodes=247 us=12992 valid=true h_us=2443
+PRE courier | at(robot, depot), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 63 skipped_adds 0 indexed_us 21 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=11 nodes=827 us=111371 valid=true h_us=20358
+PRE courier | at(robot, depot), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=498614 valid=true h_us=65151
+PRE courier | at(robot, depot), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 80 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=509784 valid=true h_us=87112
+PRE courier | at(robot, depot), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, depot), in(parcel, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=487693 valid=true h_us=73001
+PRE courier | at(robot, lab) | relaxed facts 21 rounds 5 us 80 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab) | mode=2 heur=hfast tie=1 | cost=4 nodes=6 us=68 valid=true h_us=6
+PRE courier | at(robot, lab), at(robot, depot) | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 20 sort_us 2
+HEUR courier | at(robot, lab), at(robot, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), at(robot, office) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), at(robot, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), handEmpty | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), holding(badge) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), holding(parcel) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), in(badge, depot) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 62 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), in(parcel, lab) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, depot), in(parcel, office) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, depot), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), handEmpty | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), holding(badge) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), holding(parcel) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), in(badge, depot) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), in(badge, lab) | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), in(parcel, lab) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), at(robot, office), in(parcel, office) | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 15 sort_us 1
+HEUR courier | at(robot, lab), at(robot, office), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), handEmpty | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=4 nodes=7 us=73 valid=true h_us=11
+PRE courier | at(robot, lab), holding(badge) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=9 nodes=220 us=13259 valid=true h_us=2550
+PRE courier | at(robot, lab), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 70 skipped_adds 0 indexed_us 22 sort_us 2
+HEUR courier | at(robot, lab), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | at(robot, lab), holding(parcel) | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | at(robot, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=5 nodes=10 us=159 valid=true h_us=30
+PRE courier | at(robot, lab), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, lab), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | at(robot, lab), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, lab), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=512046 valid=true h_us=73468
+PRE courier | at(robot, lab), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 79 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(badge, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=393164 valid=true h_us=59177
+PRE courier | at(robot, lab), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(badge, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=580911 valid=true h_us=72755
+PRE courier | at(robot, lab), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, lab), in(badge, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=441645 valid=true h_us=67413
+PRE courier | at(robot, lab), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(badge, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | at(robot, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, lab), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=10 nodes=296 us=24476 valid=true h_us=4498
+PRE courier | at(robot, lab), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 68 skipped_adds 0 indexed_us 23 sort_us 2
+HEUR courier | at(robot, lab), in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=10 nodes=673 us=64084 valid=true h_us=11467
+PRE courier | at(robot, lab), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0 indexed_us 24 sort_us 2
+HEUR courier | at(robot, lab), in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=805498 valid=true h_us=98846
+PRE courier | at(robot, lab), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, lab), in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=581245 valid=true h_us=94814
+PRE courier | at(robot, lab), in(parcel, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=204 valid=true h_us=36
+PRE courier | at(robot, lab), in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=6 nodes=14 us=203 valid=true h_us=39
+PRE courier | at(robot, lab), in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=405552 valid=true h_us=64091
+PRE courier | at(robot, lab), in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=579794 valid=true h_us=59509
+PRE courier | at(robot, lab), in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=458284 valid=true h_us=67634
+PRE courier | at(robot, lab), in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 34 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=514383 valid=true h_us=85371
+PRE courier | at(robot, lab), in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, lab), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | at(robot, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, lab), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=10 nodes=36 us=1323 valid=true h_us=276
+PRE courier | at(robot, lab), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, office), handEmpty | mode=2 heur=hfast tie=1 | cost=10 nodes=143 us=6279 valid=true h_us=1242
+PRE courier | at(robot, lab), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 64 skipped_adds 0 indexed_us 21 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=11 nodes=264 us=21829 valid=true h_us=4233
+PRE courier | at(robot, lab), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 63 skipped_adds 0 indexed_us 21 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=491083 valid=true h_us=56117
+PRE courier | at(robot, lab), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 79 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=460601 valid=true h_us=73062
+PRE courier | at(robot, lab), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, lab), in(parcel, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=12 nodes=433 us=46938 valid=true h_us=8456
+PRE courier | at(robot, office) | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 24 sort_us 2
+HEUR courier | at(robot, office) | mode=2 heur=hfast tie=1 | cost=4 nodes=6 us=52 valid=true h_us=5
+PRE courier | at(robot, office), handEmpty | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, office), handEmpty | mode=2 heur=hfast tie=1 | cost=4 nodes=7 us=70 valid=true h_us=10
+PRE courier | at(robot, office), holding(badge) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=5 nodes=9 us=126 valid=true h_us=22
+PRE courier | at(robot, office), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, office), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | at(robot, office), holding(parcel) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=5 nodes=10 us=162 valid=true h_us=31
+PRE courier | at(robot, office), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, office), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, office), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, office), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | at(robot, office), in(badge, depot) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | at(robot, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=526789 valid=true h_us=75520
+PRE courier | at(robot, office), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(badge, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=406707 valid=true h_us=59453
+PRE courier | at(robot, office), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(badge, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=578107 valid=true h_us=71552
+PRE courier | at(robot, office), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 76 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, office), in(badge, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=447571 valid=true h_us=68221
+PRE courier | at(robot, office), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | at(robot, office), in(badge, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | at(robot, office), in(badge, lab) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | at(robot, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=505171 valid=true h_us=72775
+PRE courier | at(robot, office), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=323578 valid=true h_us=51503
+PRE courier | at(robot, office), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 33 sort_us 2
+HEUR courier | at(robot, office), in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=636301 valid=true h_us=78047
+PRE courier | at(robot, office), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=606139 valid=true h_us=94920
+PRE courier | at(robot, office), in(parcel, lab) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=10 nodes=36 us=1354 valid=true h_us=276
+PRE courier | at(robot, office), in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 62 skipped_adds 0 indexed_us 20 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=10 nodes=142 us=6203 valid=true h_us=1207
+PRE courier | at(robot, office), in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 63 skipped_adds 0 indexed_us 21 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=11 nodes=289 us=22828 valid=true h_us=4448
+PRE courier | at(robot, office), in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 64 skipped_adds 0 indexed_us 22 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=483615 valid=true h_us=54996
+PRE courier | at(robot, office), in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 75 skipped_adds 0 indexed_us 28 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=488245 valid=true h_us=80660
+PRE courier | at(robot, office), in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=921186 valid=true h_us=141738
+PRE courier | at(robot, office), in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | at(robot, office), in(parcel, lab), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | at(robot, office), in(parcel, office) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, office), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=201 valid=true h_us=35
+PRE courier | at(robot, office), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | at(robot, office), in(parcel, office), handEmpty | mode=2 heur=hfast tie=1 | cost=6 nodes=14 us=204 valid=true h_us=39
+PRE courier | at(robot, office), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, office), in(parcel, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=7 nodes=13 us=278 valid=true h_us=55
+PRE courier | at(robot, office), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | at(robot, office), in(parcel, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=472065 valid=true h_us=49147
+PRE courier | at(robot, office), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(parcel, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=462093 valid=true h_us=67790
+PRE courier | at(robot, office), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | at(robot, office), in(parcel, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=372282 valid=true h_us=62541
+PRE courier | holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | holding(badge) | mode=2 heur=hfast tie=1 | cost=5 nodes=9 us=137 valid=true h_us=23
+PRE courier | holding(badge), handEmpty | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | holding(parcel) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | holding(parcel) | mode=2 heur=hfast tie=1 | cost=1 nodes=5 us=50 valid=true h_us=7
+PRE courier | holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR courier | holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | holding(parcel), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 54 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | holding(parcel), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(badge, depot) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=364171 valid=true h_us=50105
+PRE courier | in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | in(badge, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=323014 valid=true h_us=44866
+PRE courier | in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(badge, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=394331 valid=true h_us=50861
+PRE courier | in(badge, depot), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 76 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(badge, depot), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(badge, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=285111 valid=true h_us=40037
+PRE courier | in(badge, depot), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 76 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | in(badge, depot), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(badge, depot), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 66 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR courier | in(badge, depot), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | in(badge, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(badge, depot), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | in(badge, depot), in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(badge, depot), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | in(badge, depot), in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(badge, depot), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(badge, depot), in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(badge, lab) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(badge, lab) | mode=2 heur=hfast tie=1 | cost=10 nodes=221 us=13928 valid=true h_us=2561
+PRE courier | in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 64 skipped_adds 0 indexed_us 22 sort_us 2
+HEUR courier | in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=10 nodes=487 us=34892 valid=true h_us=6151
+PRE courier | in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 68 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=544877 valid=true h_us=75661
+PRE courier | in(badge, lab), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 81 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | in(badge, lab), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=302673 valid=true h_us=52711
+PRE courier | in(badge, lab), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | in(badge, lab), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(badge, lab), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(badge, lab), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | in(parcel, lab) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 17 sort_us 1
+HEUR courier | in(parcel, lab) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=187 valid=true h_us=33
+PRE courier | in(parcel, lab), handEmpty | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(parcel, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=6 nodes=14 us=182 valid=true h_us=34
+PRE courier | in(parcel, lab), holding(badge) | relaxed facts 21 rounds 5 us 61 skipped_adds 0 indexed_us 19 sort_us 2
+HEUR courier | in(parcel, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=11 nodes=777 us=74137 valid=true h_us=14201
+PRE courier | in(parcel, lab), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 70 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | in(parcel, lab), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=4 valid=true h_us=0
+PRE courier | in(parcel, lab), holding(parcel) | relaxed facts 21 rounds 5 us 59 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(parcel, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=328646 valid=true h_us=37211
+PRE courier | in(parcel, lab), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, lab), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(parcel, lab), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 1
+HEUR courier | in(parcel, lab), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | in(parcel, lab), in(badge, depot) | relaxed facts 21 rounds 5 us 55 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, lab), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=570802 valid=true h_us=94481
+PRE courier | in(parcel, lab), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, lab), in(badge, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=409400 valid=true h_us=66068
+PRE courier | in(parcel, lab), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, lab), in(badge, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=397303 valid=true h_us=54979
+PRE courier | in(parcel, lab), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, lab), in(badge, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=574845 valid=true h_us=76767
+PRE courier | in(parcel, lab), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 83 skipped_adds 0 indexed_us 28 sort_us 2
+HEUR courier | in(parcel, lab), in(badge, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(parcel, lab), in(badge, lab) | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 19 sort_us 1
+HEUR courier | in(parcel, lab), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=515002 valid=true h_us=83037
+PRE courier | in(parcel, lab), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | in(parcel, lab), in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=317767 valid=true h_us=55845
+PRE courier | in(parcel, lab), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 76 skipped_adds 0 indexed_us 26 sort_us 3
+HEUR courier | in(parcel, lab), in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=756512 valid=true h_us=101435
+PRE courier | in(parcel, lab), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, lab), in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=629413 valid=true h_us=84414
+PRE courier | in(parcel, lab), in(parcel, office) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, lab), in(parcel, office) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(parcel, lab), in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 63 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(parcel, lab), in(parcel, office), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(parcel, lab), in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | in(parcel, lab), in(parcel, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(parcel, lab), in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, lab), in(parcel, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(parcel, lab), in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(parcel, lab), in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, lab), in(parcel, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(parcel, office) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, office) | mode=2 heur=hfast tie=1 | cost=6 nodes=11 us=181 valid=true h_us=32
+PRE courier | in(parcel, office), handEmpty | relaxed facts 21 rounds 5 us 63 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(parcel, office), handEmpty | mode=2 heur=hfast tie=1 | cost=6 nodes=14 us=181 valid=true h_us=34
+PRE courier | in(parcel, office), holding(badge) | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(parcel, office), holding(badge) | mode=2 heur=hfast tie=1 | cost=7 nodes=16 us=292 valid=true h_us=55
+PRE courier | in(parcel, office), holding(badge), handEmpty | relaxed facts 21 rounds 5 us 57 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | in(parcel, office), holding(badge), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=1 valid=true h_us=0
+PRE courier | in(parcel, office), holding(parcel) | relaxed facts 21 rounds 5 us 56 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, office), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=321709 valid=true h_us=36535
+PRE courier | in(parcel, office), holding(parcel), handEmpty | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, office), holding(parcel), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=5 valid=true h_us=0
+PRE courier | in(parcel, office), holding(parcel), holding(badge) | relaxed facts 21 rounds 5 us 65 skipped_adds 0 indexed_us 17 sort_us 2
+HEUR courier | in(parcel, office), holding(parcel), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=2 valid=true h_us=0
+PRE courier | in(parcel, office), in(badge, depot) | relaxed facts 21 rounds 5 us 60 skipped_adds 0 indexed_us 16 sort_us 1
+HEUR courier | in(parcel, office), in(badge, depot) | mode=2 heur=hfast tie=1 | cost=12 nodes=865 us=120924 valid=true h_us=21267
+PRE courier | in(parcel, office), in(badge, depot), handEmpty | relaxed facts 21 rounds 5 us 71 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, office), in(badge, depot), handEmpty | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=405654 valid=true h_us=66334
+PRE courier | in(parcel, office), in(badge, depot), holding(badge) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 28 sort_us 2
+HEUR courier | in(parcel, office), in(badge, depot), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=402437 valid=true h_us=56424
+PRE courier | in(parcel, office), in(badge, depot), holding(parcel) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, office), in(badge, depot), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=466785 valid=true h_us=61977
+PRE courier | in(parcel, office), in(badge, depot), in(badge, lab) | relaxed facts 21 rounds 5 us 73 skipped_adds 0 indexed_us 27 sort_us 2
+HEUR courier | in(parcel, office), in(badge, depot), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=FAIL:SearchExhausted nodes=0 us=6 valid=true h_us=0
+PRE courier | in(parcel, office), in(badge, lab) | relaxed facts 21 rounds 5 us 58 skipped_adds 0 indexed_us 18 sort_us 2
+HEUR courier | in(parcel, office), in(badge, lab) | mode=2 heur=hfast tie=1 | cost=12 nodes=326 us=27999 valid=true h_us=5269
+PRE courier | in(parcel, office), in(badge, lab), handEmpty | relaxed facts 21 rounds 5 us 68 skipped_adds 0 indexed_us 25 sort_us 2
+HEUR courier | in(parcel, office), in(badge, lab), handEmpty | mode=2 heur=hfast tie=1 | cost=12 nodes=1050 us=103179 valid=true h_us=17545
+PRE courier | in(parcel, office), in(badge, lab), holding(badge) | relaxed facts 21 rounds 5 us 72 skipped_adds 0 indexed_us 30 sort_us 2
+HEUR courier | in(parcel, office), in(badge, lab), holding(badge) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=427723 valid=true h_us=59996
+PRE courier | in(parcel, office), in(badge, lab), holding(parcel) | relaxed facts 21 rounds 5 us 74 skipped_adds 0 indexed_us 26 sort_us 2
+HEUR courier | in(parcel, office), in(badge, lab), holding(parcel) | mode=2 heur=hfast tie=1 | cost=FAIL:IterationLimitReached nodes=2000 us=391251 valid=true h_us=56581
+test heur ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.98s
+

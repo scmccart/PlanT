@@ -1,0 +1,236 @@
+
+running 1 test
+FWDS kitchen | clean(pan), have(batter) | h=blind | cost=2 exp=3 evals=0 created=7 us=5 ground_us=73 relax_us=35 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), have(batter) | h=hmax | cost=2 exp=2 evals=2 created=6 us=3 ground_us=73 relax_us=35 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), have(batter), have(butter) | h=blind | cost=2 exp=3 evals=0 created=7 us=3 ground_us=40 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), have(batter), have(butter) | h=hmax | cost=2 exp=2 evals=2 created=6 us=3 ground_us=40 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), have(egg), have(batter) | h=blind | cost=7 exp=11 evals=0 created=21 us=9 ground_us=38 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), have(egg), have(batter) | h=hmax | cost=7 exp=4 evals=6 created=8 us=6 ground_us=38 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOff, have(batter) | h=blind | cost=2 exp=3 evals=0 created=7 us=3 ground_us=44 relax_us=13 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOff, have(batter) | h=hmax | cost=2 exp=2 evals=2 created=6 us=3 ground_us=44 relax_us=13 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOff, stoveOn | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=50 ground_us=40 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOff, stoveOn | h=hmax | cost=FAIL:exhausted exp=38 evals=38 created=38 us=43 ground_us=40 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn | h=blind | cost=1 exp=2 evals=0 created=6 us=4 ground_us=49 relax_us=19 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn | h=hmax | cost=1 exp=2 evals=2 created=6 us=3 ground_us=49 relax_us=19 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn, have(batter) | h=blind | cost=3 exp=5 evals=0 created=12 us=6 ground_us=47 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn, have(batter) | h=hmax | cost=3 exp=3 evals=4 created=8 us=5 ground_us=47 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn, have(butter) | h=blind | cost=1 exp=2 evals=0 created=6 us=3 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn, have(butter) | h=hmax | cost=1 exp=2 evals=2 created=6 us=3 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn, have(egg) | h=blind | cost=1 exp=2 evals=0 created=6 us=2 ground_us=38 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | clean(pan), stoveOn, have(egg) | h=hmax | cost=1 exp=2 evals=2 created=6 us=2 ground_us=38 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed | h=blind | cost=4 exp=7 evals=0 created=18 us=8 ground_us=36 relax_us=13 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed | h=hmax | cost=4 exp=4 evals=6 created=13 us=8 ground_us=36 relax_us=13 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan) | h=blind | cost=6 exp=10 evals=0 created=22 us=9 ground_us=37 relax_us=14 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan) | h=hmax | cost=6 exp=5 evals=10 created=15 us=9 ground_us=37 relax_us=14 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), have(batter) | h=blind | cost=13 exp=40 evals=0 created=59 us=72 ground_us=41 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), have(batter) | h=hmax | cost=13 exp=19 evals=31 created=38 us=31 ground_us=41 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), have(butter) | h=blind | cost=6 exp=10 evals=0 created=22 us=10 ground_us=47 relax_us=20 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), have(butter) | h=hmax | cost=6 exp=5 evals=10 created=15 us=10 ground_us=47 relax_us=20 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), have(egg) | h=blind | cost=11 exp=33 evals=0 created=50 us=25 ground_us=44 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), have(egg) | h=hmax | cost=11 exp=12 evals=23 created=28 us=19 ground_us=44 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), stoveOff | h=blind | cost=7 exp=15 evals=0 created=33 us=15 ground_us=40 relax_us=14 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), stoveOff | h=hmax | cost=7 exp=8 evals=12 created=19 us=12 ground_us=40 relax_us=14 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), stoveOn | h=blind | cost=6 exp=10 evals=0 created=22 us=9 ground_us=39 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, clean(pan), stoveOn | h=hmax | cost=6 exp=5 evals=10 created=15 us=9 ground_us=39 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(batter) | h=blind | cost=11 exp=30 evals=0 created=49 us=25 ground_us=40 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(batter) | h=hmax | cost=11 exp=8 evals=18 created=24 us=16 ground_us=40 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(batter), have(butter) | h=blind | cost=11 exp=30 evals=0 created=49 us=25 ground_us=42 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(batter), have(butter) | h=hmax | cost=11 exp=8 evals=18 created=24 us=16 ground_us=42 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(butter) | h=blind | cost=4 exp=7 evals=0 created=18 us=9 ground_us=43 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(butter) | h=hmax | cost=4 exp=4 evals=6 created=13 us=7 ground_us=43 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(egg) | h=blind | cost=9 exp=23 evals=0 created=40 us=21 ground_us=47 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(egg) | h=hmax | cost=9 exp=7 evals=14 created=20 us=12 ground_us=47 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(egg), have(batter) | h=blind | cost=16 exp=56 evals=0 created=77 us=92 ground_us=44 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(egg), have(batter) | h=hmax | cost=16 exp=25 evals=36 created=40 us=37 ground_us=44 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(egg), have(butter) | h=blind | cost=9 exp=23 evals=0 created=40 us=22 ground_us=46 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, have(egg), have(butter) | h=hmax | cost=9 exp=7 evals=14 created=20 us=14 ground_us=46 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff | h=blind | cost=5 exp=8 evals=0 created=20 us=9 ground_us=39 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff | h=hmax | cost=5 exp=5 evals=9 created=15 us=10 ground_us=39 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, have(batter) | h=blind | cost=12 exp=34 evals=0 created=52 us=28 ground_us=42 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, have(batter) | h=hmax | cost=12 exp=15 evals=27 created=33 us=28 ground_us=42 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, have(butter) | h=blind | cost=5 exp=8 evals=0 created=20 us=9 ground_us=44 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, have(butter) | h=hmax | cost=5 exp=5 evals=9 created=15 us=9 ground_us=44 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, have(egg) | h=blind | cost=10 exp=28 evals=0 created=45 us=24 ground_us=41 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, have(egg) | h=hmax | cost=10 exp=10 evals=20 created=25 us=16 ground_us=41 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, stoveOn | h=blind | cost=FAIL:exhausted exp=102 evals=0 created=102 us=106 ground_us=40 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOff, stoveOn | h=hmax | cost=FAIL:exhausted exp=102 evals=102 created=102 us=101 ground_us=40 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn | h=blind | cost=4 exp=7 evals=0 created=18 us=9 ground_us=50 relax_us=20 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn | h=hmax | cost=4 exp=4 evals=6 created=13 us=6 ground_us=50 relax_us=20 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn, have(batter) | h=blind | cost=11 exp=30 evals=0 created=49 us=25 ground_us=43 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn, have(batter) | h=hmax | cost=11 exp=8 evals=18 created=24 us=17 ground_us=43 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn, have(butter) | h=blind | cost=4 exp=7 evals=0 created=18 us=9 ground_us=40 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn, have(butter) | h=hmax | cost=4 exp=4 evals=6 created=13 us=7 ground_us=40 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn, have(egg) | h=blind | cost=9 exp=23 evals=0 created=40 us=20 ground_us=38 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | fed, stoveOn, have(egg) | h=hmax | cost=9 exp=7 evals=14 created=20 us=14 ground_us=38 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(batter) | h=blind | cost=2 exp=2 evals=0 created=4 us=2 ground_us=40 relax_us=17 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(batter) | h=hmax | cost=2 exp=2 evals=2 created=4 us=2 ground_us=40 relax_us=17 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(batter), have(butter) | h=blind | cost=2 exp=2 evals=0 created=4 us=3 ground_us=38 relax_us=14 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(batter), have(butter) | h=hmax | cost=2 exp=2 evals=2 created=4 us=2 ground_us=38 relax_us=14 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(egg), have(batter) | h=blind | cost=7 exp=3 evals=0 created=4 us=2 ground_us=35 relax_us=14 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(egg), have(batter) | h=hmax | cost=7 exp=3 evals=3 created=4 us=2 ground_us=35 relax_us=14 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(egg), have(batter), have(butter) | h=blind | cost=7 exp=3 evals=0 created=4 us=2 ground_us=39 relax_us=13 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(egg), have(batter), have(butter) | h=hmax | cost=7 exp=3 evals=3 created=4 us=3 ground_us=39 relax_us=13 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg) | h=blind | cost=3 exp=4 evals=0 created=10 us=6 ground_us=40 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg) | h=hmax | cost=3 exp=3 evals=4 created=9 us=6 ground_us=40 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan) | h=blind | cost=5 exp=7 evals=0 created=15 us=8 ground_us=40 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan) | h=hmax | cost=5 exp=4 evals=6 created=11 us=7 ground_us=40 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), have(batter) | h=blind | cost=12 exp=22 evals=0 created=31 us=21 ground_us=43 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), have(batter) | h=hmax | cost=12 exp=12 evals=19 created=23 us=21 ground_us=43 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), have(butter) | h=blind | cost=5 exp=7 evals=0 created=15 us=8 ground_us=41 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), have(butter) | h=hmax | cost=5 exp=4 evals=6 created=11 us=7 ground_us=41 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), have(egg) | h=blind | cost=10 exp=18 evals=0 created=27 us=20 ground_us=92 relax_us=39 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), have(egg) | h=hmax | cost=10 exp=7 evals=13 created=16 us=19 ground_us=92 relax_us=39 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), stoveOff | h=blind | cost=6 exp=8 evals=0 created=16 us=12 ground_us=62 relax_us=23 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), stoveOff | h=hmax | cost=6 exp=5 evals=8 created=12 us=11 ground_us=62 relax_us=23 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), stoveOn | h=blind | cost=5 exp=7 evals=0 created=15 us=11 ground_us=56 relax_us=22 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), clean(pan), stoveOn | h=hmax | cost=5 exp=4 evals=6 created=11 us=7 ground_us=56 relax_us=22 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed | h=blind | cost=13 exp=39 evals=0 created=57 us=46 ground_us=51 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed | h=hmax | cost=13 exp=21 evals=32 created=40 us=40 ground_us=51 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, clean(pan) | h=blind | cost=15 exp=48 evals=0 created=65 us=70 ground_us=57 relax_us=22 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, clean(pan) | h=hmax | cost=15 exp=30 evals=44 created=52 us=51 ground_us=57 relax_us=22 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, have(batter) | h=blind | cost=20 exp=73 evals=0 created=91 us=53 ground_us=53 relax_us=20 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, have(batter) | h=hmax | cost=20 exp=34 evals=44 created=49 us=41 ground_us=53 relax_us=20 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, have(butter) | h=blind | cost=13 exp=39 evals=0 created=57 us=36 ground_us=48 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, have(butter) | h=hmax | cost=13 exp=21 evals=32 created=40 us=32 ground_us=48 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, have(egg) | h=blind | cost=18 exp=68 evals=0 created=86 us=79 ground_us=46 relax_us=19 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, have(egg) | h=hmax | cost=18 exp=46 evals=57 created=64 us=60 ground_us=46 relax_us=19 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, stoveOff | h=blind | cost=14 exp=44 evals=0 created=62 us=37 ground_us=50 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, stoveOff | h=hmax | cost=14 exp=25 evals=36 created=45 us=33 ground_us=50 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, stoveOn | h=blind | cost=13 exp=39 evals=0 created=57 us=33 ground_us=46 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), fed, stoveOn | h=hmax | cost=13 exp=21 evals=32 created=40 us=29 ground_us=46 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(batter) | h=blind | cost=10 exp=17 evals=0 created=27 us=13 ground_us=43 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(batter) | h=hmax | cost=10 exp=6 evals=8 created=13 us=8 ground_us=43 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(batter), have(butter) | h=blind | cost=10 exp=17 evals=0 created=27 us=13 ground_us=41 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(batter), have(butter) | h=hmax | cost=10 exp=6 evals=8 created=13 us=7 ground_us=41 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(butter) | h=blind | cost=3 exp=4 evals=0 created=10 us=5 ground_us=36 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(butter) | h=hmax | cost=3 exp=3 evals=4 created=9 us=14 ground_us=36 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(egg) | h=blind | cost=8 exp=14 evals=0 created=23 us=13 ground_us=41 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(egg) | h=hmax | cost=8 exp=4 evals=6 created=12 us=6 ground_us=41 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(egg), have(batter) | h=blind | cost=15 exp=28 evals=0 created=35 us=21 ground_us=40 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(egg), have(batter) | h=hmax | cost=15 exp=16 evals=21 created=24 us=21 ground_us=40 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(egg), have(butter) | h=blind | cost=8 exp=14 evals=0 created=23 us=12 ground_us=46 relax_us=19 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), have(egg), have(butter) | h=hmax | cost=8 exp=4 evals=6 created=12 us=6 ground_us=46 relax_us=19 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff | h=blind | cost=4 exp=6 evals=0 created=14 us=11 ground_us=79 relax_us=31 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff | h=hmax | cost=4 exp=4 evals=6 created=11 us=10 ground_us=79 relax_us=31 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, have(batter) | h=blind | cost=11 exp=19 evals=0 created=29 us=23 ground_us=67 relax_us=28 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, have(batter) | h=hmax | cost=11 exp=10 evals=16 created=21 us=21 ground_us=67 relax_us=28 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, have(butter) | h=blind | cost=4 exp=6 evals=0 created=14 us=8 ground_us=61 relax_us=21 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, have(butter) | h=hmax | cost=4 exp=4 evals=6 created=11 us=9 ground_us=61 relax_us=21 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, have(egg) | h=blind | cost=9 exp=16 evals=0 created=25 us=18 ground_us=55 relax_us=22 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, have(egg) | h=hmax | cost=9 exp=5 evals=9 created=14 us=14 ground_us=55 relax_us=22 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, stoveOn | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=35 ground_us=79 relax_us=31 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOff, stoveOn | h=hmax | cost=FAIL:exhausted exp=38 evals=38 created=38 us=49 ground_us=79 relax_us=31 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn | h=blind | cost=3 exp=4 evals=0 created=10 us=6 ground_us=53 relax_us=20 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn | h=hmax | cost=3 exp=3 evals=4 created=9 us=6 ground_us=53 relax_us=20 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn, have(batter) | h=blind | cost=10 exp=17 evals=0 created=27 us=13 ground_us=45 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn, have(batter) | h=hmax | cost=10 exp=6 evals=8 created=13 us=9 ground_us=45 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn, have(butter) | h=blind | cost=3 exp=4 evals=0 created=10 us=6 ground_us=41 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn, have(butter) | h=hmax | cost=3 exp=3 evals=4 created=9 us=5 ground_us=41 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn, have(egg) | h=blind | cost=8 exp=14 evals=0 created=23 us=11 ground_us=39 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(friedEgg), stoveOn, have(egg) | h=hmax | cost=8 exp=4 evals=6 created=12 us=6 ground_us=39 relax_us=14 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake) | h=blind | cost=6 exp=9 evals=0 created=19 us=11 ground_us=44 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake) | h=hmax | cost=6 exp=4 evals=5 created=11 us=6 ground_us=44 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan) | h=blind | cost=8 exp=12 evals=0 created=22 us=11 ground_us=44 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan) | h=hmax | cost=8 exp=6 evals=9 created=14 us=8 ground_us=44 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), have(batter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=46 relax_us=18 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), have(batter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=23 ground_us=46 relax_us=18 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=23 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), have(egg) | h=blind | cost=13 exp=25 evals=0 created=32 us=19 ground_us=45 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), have(egg) | h=hmax | cost=13 exp=10 evals=15 created=18 us=15 ground_us=45 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), stoveOff | h=blind | cost=9 exp=15 evals=0 created=24 us=11 ground_us=43 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), stoveOff | h=hmax | cost=9 exp=7 evals=11 created=15 us=10 ground_us=43 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), stoveOn | h=blind | cost=8 exp=12 evals=0 created=22 us=11 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), clean(pan), stoveOn | h=hmax | cost=8 exp=6 evals=9 created=14 us=8 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed | h=blind | cost=16 exp=55 evals=0 created=77 us=71 ground_us=41 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed | h=hmax | cost=16 exp=28 evals=49 created=57 us=48 ground_us=41 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, clean(pan) | h=blind | cost=18 exp=63 evals=0 created=83 us=48 ground_us=62 relax_us=30 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, clean(pan) | h=hmax | cost=18 exp=40 evals=61 created=67 us=59 ground_us=62 relax_us=30 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, have(batter) | h=blind | cost=FAIL:exhausted exp=102 evals=0 created=102 us=81 ground_us=47 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, have(batter) | h=hmax | cost=FAIL:exhausted exp=54 evals=62 created=62 us=61 ground_us=47 relax_us=18 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, have(butter) | h=blind | cost=FAIL:exhausted exp=102 evals=0 created=102 us=76 ground_us=49 relax_us=19 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, have(butter) | h=hmax | cost=FAIL:exhausted exp=54 evals=62 created=62 us=62 ground_us=49 relax_us=19 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, have(egg) | h=blind | cost=21 exp=77 evals=0 created=93 us=66 ground_us=47 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, have(egg) | h=hmax | cost=21 exp=43 evals=63 created=68 us=72 ground_us=47 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, stoveOff | h=blind | cost=17 exp=58 evals=0 created=79 us=50 ground_us=46 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, stoveOff | h=hmax | cost=17 exp=36 evals=57 created=65 us=57 ground_us=46 relax_us=17 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, stoveOn | h=blind | cost=16 exp=55 evals=0 created=77 us=52 ground_us=44 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), fed, stoveOn | h=hmax | cost=16 exp=28 evals=49 created=57 us=45 ground_us=44 relax_us=15 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(batter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=44 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(batter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=23 ground_us=44 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(batter), have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=44 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(batter), have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=44 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=45 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=26 ground_us=45 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(egg) | h=blind | cost=11 exp=20 evals=0 created=29 us=18 ground_us=44 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(egg) | h=hmax | cost=11 exp=6 evals=9 created=13 us=8 ground_us=44 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(egg), have(batter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=24 ground_us=42 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(egg), have(batter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=42 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(egg), have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=24 ground_us=43 relax_us=18 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(egg), have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=22 ground_us=43 relax_us=18 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg) | h=blind | cost=15 exp=27 evals=0 created=35 us=23 ground_us=53 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg) | h=hmax | cost=15 exp=15 evals=24 created=29 us=23 ground_us=53 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), clean(pan) | h=blind | cost=17 exp=31 evals=0 created=38 us=23 ground_us=56 relax_us=18 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), clean(pan) | h=hmax | cost=17 exp=26 evals=31 created=36 us=29 ground_us=56 relax_us=18 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), fed | h=blind | cost=25 exp=91 evals=0 created=99 us=82 ground_us=42 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), fed | h=hmax | cost=25 exp=62 evals=89 created=93 us=80 ground_us=42 relax_us=16 acts=10 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), have(batter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=24 ground_us=50 relax_us=19 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), have(batter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=50 relax_us=19 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=23 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), have(egg) | h=blind | cost=20 exp=35 evals=0 created=39 us=26 ground_us=45 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), have(egg) | h=hmax | cost=20 exp=28 evals=32 created=35 us=32 ground_us=45 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), stoveOff | h=blind | cost=16 exp=29 evals=0 created=37 us=21 ground_us=42 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), stoveOff | h=hmax | cost=16 exp=21 evals=29 created=35 us=28 ground_us=42 relax_us=15 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), stoveOn | h=blind | cost=15 exp=27 evals=0 created=35 us=20 ground_us=42 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), have(friedEgg), stoveOn | h=hmax | cost=15 exp=15 evals=24 created=29 us=22 ground_us=42 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff | h=blind | cost=7 exp=10 evals=0 created=21 us=10 ground_us=44 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff | h=hmax | cost=7 exp=6 evals=8 created=14 us=9 ground_us=44 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, have(batter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=45 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, have(batter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=45 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=45 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=20 ground_us=45 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, have(egg) | h=blind | cost=12 exp=23 evals=0 created=31 us=19 ground_us=73 relax_us=45 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, have(egg) | h=hmax | cost=12 exp=9 evals=13 created=16 us=13 ground_us=73 relax_us=45 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, stoveOn | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=24 ground_us=48 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOff, stoveOn | h=hmax | cost=FAIL:exhausted exp=38 evals=38 created=38 us=33 ground_us=48 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn | h=blind | cost=6 exp=9 evals=0 created=19 us=10 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn | h=hmax | cost=6 exp=4 evals=5 created=11 us=6 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn, have(batter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=25 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn, have(batter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn, have(butter) | h=blind | cost=FAIL:exhausted exp=38 evals=0 created=38 us=24 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn, have(butter) | h=hmax | cost=FAIL:exhausted exp=22 evals=26 created=26 us=21 ground_us=46 relax_us=17 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn, have(egg) | h=blind | cost=11 exp=20 evals=0 created=29 us=16 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | have(pancake), stoveOn, have(egg) | h=hmax | cost=11 exp=6 evals=9 created=13 us=21 ground_us=43 relax_us=16 acts=8 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, have(batter) | h=blind | cost=2 exp=3 evals=0 created=6 us=4 ground_us=45 relax_us=16 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, have(batter) | h=hmax | cost=2 exp=2 evals=2 created=6 us=3 ground_us=45 relax_us=16 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, have(batter), have(butter) | h=blind | cost=2 exp=3 evals=0 created=6 us=3 ground_us=42 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, have(batter), have(butter) | h=hmax | cost=2 exp=2 evals=2 created=6 us=2 ground_us=42 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, have(egg), have(batter) | h=blind | cost=7 exp=5 evals=0 created=7 us=4 ground_us=41 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, have(egg), have(batter) | h=hmax | cost=7 exp=4 evals=5 created=7 us=4 ground_us=41 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn | h=blind | cost=FAIL:exhausted exp=2 evals=0 created=2 us=1 ground_us=43 relax_us=16 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn | h=hmax | cost=FAIL:exhausted exp=2 evals=2 created=2 us=1 ground_us=43 relax_us=16 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn, have(batter) | h=blind | cost=FAIL:exhausted exp=6 evals=0 created=6 us=3 ground_us=41 relax_us=17 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn, have(batter) | h=hmax | cost=FAIL:exhausted exp=6 evals=6 created=6 us=5 ground_us=41 relax_us=17 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn, have(butter) | h=blind | cost=FAIL:exhausted exp=2 evals=0 created=2 us=2 ground_us=39 relax_us=14 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn, have(butter) | h=hmax | cost=FAIL:exhausted exp=2 evals=2 created=2 us=2 ground_us=39 relax_us=14 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn, have(egg) | h=blind | cost=FAIL:exhausted exp=2 evals=0 created=2 us=1 ground_us=38 relax_us=14 acts=4 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOff, stoveOn, have(egg) | h=hmax | cost=FAIL:exhausted exp=2 evals=2 created=2 us=2 ground_us=38 relax_us=14 acts=4 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn | h=blind | cost=1 exp=2 evals=0 created=3 us=2 ground_us=39 relax_us=15 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn | h=hmax | cost=1 exp=2 evals=2 created=3 us=1 ground_us=39 relax_us=15 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(batter) | h=blind | cost=3 exp=4 evals=0 created=7 us=4 ground_us=42 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(batter) | h=hmax | cost=3 exp=3 evals=4 created=7 us=4 ground_us=42 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(batter), have(butter) | h=blind | cost=3 exp=4 evals=0 created=7 us=4 ground_us=42 relax_us=16 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(batter), have(butter) | h=hmax | cost=3 exp=3 evals=4 created=7 us=3 ground_us=42 relax_us=16 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(butter) | h=blind | cost=1 exp=2 evals=0 created=3 us=2 ground_us=41 relax_us=15 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(butter) | h=hmax | cost=1 exp=2 evals=2 created=3 us=2 ground_us=41 relax_us=15 acts=3 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(egg) | h=blind | cost=1 exp=2 evals=0 created=3 us=1 ground_us=45 relax_us=15 acts=4 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(egg) | h=hmax | cost=1 exp=2 evals=2 created=3 us=1 ground_us=45 relax_us=15 acts=4 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(egg), have(batter) | h=blind | cost=8 exp=6 evals=0 created=7 us=4 ground_us=39 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(egg), have(batter) | h=hmax | cost=8 exp=5 evals=6 created=7 us=5 ground_us=39 relax_us=15 acts=5 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(egg), have(butter) | h=blind | cost=1 exp=2 evals=0 created=3 us=2 ground_us=40 relax_us=15 acts=4 facts=12 alts=1 classes=0/0
+FWDS kitchen | stoveOn, have(egg), have(butter) | h=hmax | cost=1 exp=2 evals=2 created=3 us=2 ground_us=40 relax_us=15 acts=4 facts=12 alts=1 classes=0/0
+test fwd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+
