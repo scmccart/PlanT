@@ -942,10 +942,11 @@ fn resolve_move(
 // `DischargeWalk` walks the remaining open conditions and then the protected ones, each in
 // canonical order, and produces one branch per reachable (substitution, discharged-set) pair, one
 // at a time: each branch is a candidate, checked against the bounds before it is examined, and a
-// branch the walk has not reached is never built. The clobber check (decision 2) is therefore run per branch, against
-// `(open − selected − discharged) ∪ (protected − discharged)` under that branch's post-discharge
-// substitution —
-// it varies by schema, add effect, AND discharge branch now, so it can no longer be hoisted out of
+// branch the walk has not reached is never built. A partial branch that no completion can save is
+// abandoned by the walk and is one candidate, rejected once. Each complete branch is probed
+// (decision 2) against `(open − selected − discharged) ∪ (protected − discharged)` under its
+// post-discharge substitution —
+// which varies by schema, add effect, AND discharge branch now, so it can no longer be hoisted out of
 // the inner loops the way the pre-Epic-14 version hoisted it.
 #[allow(clippy::too_many_arguments)]
 // each parameter is a genuinely independent piece of
@@ -1001,14 +1002,22 @@ fn regress_move(
                 continue;
             };
 
-            for branch in DischargeWalk::new(
+            for outcome in DischargeWalk::new(
                 &canonical_order,
                 &standardized,
                 theta_prime,
                 open_without_condition,
                 protected,
+                existing_nogoods,
             ) {
                 check_candidate(options, start)?;
+                let branch = match outcome {
+                    WalkOutcome::Complete(branch) => branch,
+                    WalkOutcome::Abandoned(abandoned) => {
+                        reject(schema, &|| abandoned.reason());
+                        continue;
+                    }
+                };
                 // `branch.discharged` is at most a handful of indices (one per remaining open or
                 // protected condition this instance's add list achieves) — a linear `contains` scan over
                 // the `Vec` the walk already built is cheaper here than hashing
@@ -1048,47 +1057,41 @@ fn regress_move(
                 // Clobber check, step 3.1 (rule 1, recording): probe unifications are discarded,
                 // never merged into θ. The conditions the plan still depends on are
                 // `kept ∪ kept_protected`, passed as two slices rather than built into one `Vec` first
-                // (see `probe_clobbers`'s doc comment). A must-equal hit prunes the branch
-                // outright; anything merely unifiable is collected as a new `Nogood` instead of
-                // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
-                // constrained).
-                let new_nogoods = match probe_clobbers(
+                // (see `probe_clobbers`'s doc comment). Anything merely unifiable is collected as a
+                // new `Nogood` (ADR-0009: the branch survives, constrained).
+                //
+                // Step 3.2 (rule 2, checking): the parent's nogoods, then this move's newly
+                // recorded ones, in that order, under the branch's post-discharge θ″, to drop the
+                // settled and the duplicates. Short-circuits without calling `check_nogoods` when
+                // both are empty, the common case for a problem that never records a constraint.
+                //
+                // The walk has abandoned every branch with an identical delete or a violated parent
+                // nogood, and a nogood recorded under θ″ is not identical under it, so neither step
+                // rules out a complete branch.
+                let pending = probe_clobbers(
                     standardized.delete_list(),
                     &kept,
                     &kept_protected,
                     &branch.theta,
-                ) {
-                    ClobberOutcome::Prune { needed } => {
-                        reject(schema, &|| RejectionReason::DeletesNeeded {
-                            fact: branch.theta.apply_fact(needed),
-                        });
-                        continue;
+                )
+                .and_then(|new_nogoods| {
+                    if existing_nogoods.is_empty() && new_nogoods.is_empty() {
+                        Some(Vec::new())
+                    } else {
+                        check_nogoods(
+                            existing_nogoods.iter().cloned().chain(new_nogoods),
+                            &branch.theta,
+                        )
+                        .ok()
                     }
-                    ClobberOutcome::Nogoods(new_nogoods) => new_nogoods,
-                };
-
-                // Step 3.2 (rule 2, checking): the parent's nogoods, then this move's newly
-                // recorded ones, in that order, under the branch's post-discharge θ″ — before the
-                // plan-length check, so `plan_length_bound_pruned` is set only for a branch that
-                // was otherwise valid, never for one a constraint already rules out. A violated
-                // child is not pushed and consumes no sequence number. Short-circuits without
-                // calling `check_nogoods` when both the parent and this move's own recording are
-                // empty — again the common case for any problem that never records a constraint.
-                let pending = if existing_nogoods.is_empty() && new_nogoods.is_empty() {
-                    Vec::new()
-                } else {
-                    match check_nogoods(
-                        existing_nogoods.iter().cloned().chain(new_nogoods),
-                        &branch.theta,
-                    ) {
-                        Err(violated) => {
-                            reject(schema, &|| RejectionReason::ViolatesConstraint {
-                                fact: branch.theta.apply_fact(&violated.needed),
-                            });
-                            continue;
-                        }
-                        Ok(pending) => pending,
-                    }
+                });
+                debug_assert!(
+                    pending.is_some(),
+                    "planner bug: a complete discharge branch of '{}' was ruled out late",
+                    schema.name()
+                );
+                let Some(pending) = pending else {
+                    continue;
                 };
 
                 // MaxPlanLength prunes the branch rather than aborting the call: a plan of exactly
@@ -1210,17 +1213,22 @@ struct DischargeBranch {
 // Two add effects that yield the same substitution for one condition collapse to one discharging
 // branch.
 //
-// The walk is depth-first and yields one finished branch at a time (design "Push order" step 3;
+// A partial branch is checked when the walk reaches it, and yielded as abandoned when no completion
+// of it can become a node (design "Abandoning a branch early"; `find_conflict`). `nogoods` are the
+// parent's pending constraints.
+//
+// The walk is depth-first and yields one finished or abandoned branch at a time (design "Push order" step 3;
 // ADR-0019). A regress with `k` remaining conditions, each matched by `m` add effects, has up to
 // `(m + 1)^k` branches, and a bound has to be able to stop the regress between any two of them, so
 // the walk never holds that product: `pending` holds the unfinished alternatives along one path,
-// at most `m + 1` for each condition. The work to produce the next branch is at most one
-// unification for each remaining condition and add effect, whatever the number of branches.
+// at most `m + 1` for each condition. The work to produce the next branch is at most one step of
+// the walk for each remaining condition, whatever the number of branches.
 struct DischargeWalk<'a> {
     canonical_order: &'a [usize],
     standardized: &'a OperatorSchema,
     open: &'a [Fact],
     protected: &'a [Fact],
+    nogoods: &'a [Nogood],
     // A stack: the last entry is the next partial branch to extend.
     pending: Vec<PartialBranch>,
 }
@@ -1230,6 +1238,52 @@ struct PartialBranch {
     walked: usize,
     theta: Substitution,
     discharged: Vec<usize>,
+    unchecked: Unchecked,
+}
+
+// What the last choice of a partial branch may have settled.
+#[derive(Clone, Copy)]
+enum Unchecked {
+    // The start of the walk and a binding discharge: θ changed.
+    Everything,
+    // The condition just kept, which an add effect could have supplied.
+    LastKept,
+    // A free discharge, or a kept condition that no add effect can supply.
+    Nothing,
+}
+
+// What the walk yields.
+enum WalkOutcome<'a> {
+    Complete(DischargeBranch),
+    Abandoned(Abandoned<'a>),
+}
+
+// A partial branch the walk gave up, standing for every completion of it: under `theta` the choices
+// made so far already rule all of them out.
+struct Abandoned<'a> {
+    theta: Substitution,
+    conflict: Conflict<'a>,
+}
+
+// The needed fact, which the deleted one is identical to under the branch's substitution.
+#[derive(Clone, Copy)]
+enum Conflict<'a> {
+    DeletesNeeded(&'a Fact),
+    ViolatesConstraint(&'a Fact),
+}
+
+impl Abandoned<'_> {
+    // Built only when there is an observer to tell.
+    fn reason(&self) -> RejectionReason {
+        match self.conflict {
+            Conflict::DeletesNeeded(needed) => RejectionReason::DeletesNeeded {
+                fact: self.theta.apply_fact(needed),
+            },
+            Conflict::ViolatesConstraint(needed) => RejectionReason::ViolatesConstraint {
+                fact: self.theta.apply_fact(needed),
+            },
+        }
+    }
 }
 
 impl<'a> DischargeWalk<'a> {
@@ -1239,38 +1293,98 @@ impl<'a> DischargeWalk<'a> {
         theta_prime: Substitution,
         open: &'a [Fact],
         protected: &'a [Fact],
+        nogoods: &'a [Nogood],
     ) -> Self {
         Self {
             canonical_order,
             standardized,
             open,
             protected,
+            nogoods,
             pending: vec![PartialBranch {
                 walked: 0,
                 theta: theta_prime,
                 discharged: Vec::new(),
+                unchecked: Unchecked::Everything,
             }],
         }
     }
+
+    // The condition at `index` of the open-then-protected index space.
+    fn condition(&self, index: usize) -> &'a Fact {
+        if index < self.open.len() {
+            &self.open[index]
+        } else {
+            &self.protected[index - self.open.len()]
+        }
+    }
+
+    // The first reason no completion of `partial` can become a node, if there is one. A delete
+    // effect is identical to a condition the branch keeps, or to one still to visit that no add
+    // effect can supply; or a nogood of the parent is violated. Each is permanent, because θ only
+    // grows. The order is the clobber probe's (delete effects, then the node's own order of open
+    // and then protected conditions), then the nogoods'.
+    fn find_conflict(&self, partial: &PartialBranch) -> Option<Conflict<'a>> {
+        let theta = &partial.theta;
+        let delete_list = self.standardized.delete_list();
+        match partial.unchecked {
+            Unchecked::Nothing => return None,
+            Unchecked::LastKept => {
+                let fact = self.condition(self.canonical_order[partial.walked - 1]);
+                return delete_list
+                    .iter()
+                    .any(|deleted| is_identical(deleted, fact, theta))
+                    .then_some(Conflict::DeletesNeeded(fact));
+            }
+            Unchecked::Everything => {}
+        }
+
+        let visited = &self.canonical_order[..partial.walked];
+        for deleted in delete_list {
+            for (index, fact) in self.open.iter().chain(self.protected).enumerate() {
+                if !is_identical(deleted, fact, theta) {
+                    continue;
+                }
+                let needed = if visited.contains(&index) {
+                    !partial.discharged.contains(&index)
+                } else {
+                    !self
+                        .standardized
+                        .add_list()
+                        .iter()
+                        .any(|effect| unify_facts(fact, effect, theta).is_some())
+                };
+                if needed {
+                    return Some(Conflict::DeletesNeeded(fact));
+                }
+            }
+        }
+        self.nogoods
+            .iter()
+            .find(|nogood| is_identical(&nogood.deleted, &nogood.needed, theta))
+            .map(|nogood| Conflict::ViolatesConstraint(&nogood.needed))
+    }
 }
 
-impl Iterator for DischargeWalk<'_> {
-    type Item = DischargeBranch;
+impl<'a> Iterator for DischargeWalk<'a> {
+    type Item = WalkOutcome<'a>;
 
-    fn next(&mut self) -> Option<DischargeBranch> {
+    fn next(&mut self) -> Option<WalkOutcome<'a>> {
         loop {
             let partial = self.pending.pop()?;
+            if let Some(conflict) = self.find_conflict(&partial) {
+                return Some(WalkOutcome::Abandoned(Abandoned {
+                    theta: partial.theta,
+                    conflict,
+                }));
+            }
             let Some(&index) = self.canonical_order.get(partial.walked) else {
-                return Some(DischargeBranch {
+                return Some(WalkOutcome::Complete(DischargeBranch {
                     theta: partial.theta,
                     discharged: partial.discharged,
-                });
+                }));
             };
-            let remaining_condition = if index < self.open.len() {
-                &self.open[index]
-            } else {
-                &self.protected[index - self.open.len()]
-            };
+            let remaining_condition = self.condition(index);
 
             // Evaluate EVERY add effect that unifies with `remaining_condition` — no early exit.
             let mut free_match: Option<Substitution> = None;
@@ -1306,23 +1420,35 @@ impl Iterator for DischargeWalk<'_> {
             // a stack, so the alternatives go on in reverse: the not-discharged branch first, to
             // come off last.
             let walked = partial.walked + 1;
-            let discharging: Vec<PartialBranch> = free_match
+            let free = free_match.map(|theta| (theta, Unchecked::Nothing));
+            let binding = binding_matches
                 .into_iter()
-                .chain(binding_matches)
-                .map(|theta| {
+                .map(|theta| (theta, Unchecked::Everything));
+            let discharging: Vec<PartialBranch> = free
+                .into_iter()
+                .chain(binding)
+                .map(|(theta, unchecked)| {
                     let mut discharged = partial.discharged.clone();
                     discharged.push(index);
                     PartialBranch {
                         walked,
                         theta,
                         discharged,
+                        unchecked,
                     }
                 })
                 .collect();
+            // Keeping a condition that no add effect can supply settles nothing new: a delete
+            // identical to it was already a conflict when this substitution was checked.
             self.pending.push(PartialBranch {
                 walked,
                 theta: partial.theta,
                 discharged: partial.discharged,
+                unchecked: if discharging.is_empty() {
+                    Unchecked::Nothing
+                } else {
+                    Unchecked::LastKept
+                },
             });
             self.pending.extend(discharging.into_iter().rev());
         }
@@ -1578,11 +1704,27 @@ fn tie_break_score(
 // Narrows `pool` to the subset scoring highest under `score_of`, breaking a score tie by nothing
 // (the caller narrows further, or falls through to `compare_conditions`) — this is the "still
 // tied on that score" set the design's next rule operates on, not a single winner.
-fn narrow_to_best_scoring(pool: &[usize], score_of: impl Fn(usize) -> usize) -> Vec<usize> {
+//
+// A score depends only on the condition's functor and arity: two members that share them each still
+// see the other, so both score against the same union. Each is scored once, which matters when
+// hundreds tie.
+fn narrow_to_best_scoring(
+    open: &[Fact],
+    pool: &[usize],
+    score_of: impl Fn(usize) -> usize,
+) -> Vec<usize> {
     // Scored once per pool element (not twice — once to find the max, again to filter):
     // `score_of` is `tie_break_score`, which itself rebuilds a union-of-others set per call, so
     // evaluating it twice per element would double the tie-break work for no benefit.
-    let scores: Vec<usize> = pool.iter().copied().map(&score_of).collect();
+    let mut score_by_key: HashMap<(String, usize), usize> = HashMap::new();
+    let scores: Vec<usize> = pool
+        .iter()
+        .map(|&index| {
+            *score_by_key
+                .entry(condition_key(&open[index]))
+                .or_insert_with(|| score_of(index))
+        })
+        .collect();
     let best = scores.iter().copied().max().unwrap_or(0);
     pool.iter()
         .copied()
@@ -1646,7 +1788,7 @@ fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> V
     // needs/supplies/destroys build actually happens — lazily, and only because there IS a tie
     // here to break.
     let relations = tables.relations();
-    let consumer_tied = narrow_to_best_scoring(&tied, |index| {
+    let consumer_tied = narrow_to_best_scoring(open, &tied, |index| {
         tie_break_score(open, &tied, index, &relations.needs, &relations.supplies)
     });
 
@@ -1665,7 +1807,7 @@ fn select_conditions(open: &[Fact], tables: &SelectionTables, branch: bool) -> V
     // condition still needed later in backward search — without this, a deterministic tie-break
     // can pick the destroyed side for every goal order and lose a plan the old positional rule
     // found for SOME orders (the `{s, m}` / `MakeZed` / `MakeAlpha` counterexample).
-    let destroyer_tied = narrow_to_best_scoring(&consumer_tied, |index| {
+    let destroyer_tied = narrow_to_best_scoring(open, &consumer_tied, |index| {
         tie_break_score(
             open,
             &consumer_tied,
@@ -1748,41 +1890,43 @@ fn probe_clobber(deleted: &Fact, needed: &Fact, theta: &Substitution) -> Clobber
     }
 }
 
+// Whether two facts denote the same fact under `theta`: every pair of arguments walks to the same
+// term. It is `probe_clobber`'s `Prune` outcome, tested without building the binding that a merely
+// unifiable pair would add.
+fn is_identical(a: &Fact, b: &Fact, theta: &Substitution) -> bool {
+    a.functor() == b.functor()
+        && a.arity() == b.arity()
+        && a.args()
+            .iter()
+            .zip(b.args())
+            .all(|(x, y)| theta.walk(x) == theta.walk(y))
+}
+
 // Rule 1 (recording): each delete effect of the candidate operator instance is probed against
 // every condition the plan still depends on — `kept ∪ protected`, taken as two slices rather than
 // one pre-joined `Vec`, since the caller has both halves already and chaining them here avoids
 // cloning `kept` into a fresh `Vec` on every branch just to hand this function one contiguous
-// slice. Any single `Prune` hit prunes the whole branch outright (a genuine clobber still prunes:
-// design Spec Deltas, "A genuine clobber still prunes"). Otherwise every `Constrain` hit is
-// collected, in delete-list order × (kept, then protected) order, as the design's "Expanding a
-// node" step 3.1 specifies — that order is the push order and therefore load-bearing for
-// `nodesExpanded`.
-//
-// `Prune` borrows the needed condition of the first identical pair in probe order. Under the
-// probed substitution it is the deleted fact too, so it alone describes the collision to a search
-// observer.
-enum ClobberOutcome<'a> {
-    Prune { needed: &'a Fact },
-    Nogoods(Vec<Nogood>),
-}
-
-fn probe_clobbers<'a>(
+// slice. Every `Constrain` hit is collected, in delete-list order × (kept, then protected) order,
+// as the design's "Expanding a node" step 3.1 specifies — that order is the push order and
+// therefore load-bearing for `nodesExpanded`. Any single `Prune` hit rules the whole branch out
+// (`None`); the discharge walk abandons such a branch first, so for a complete one that is a defect.
+fn probe_clobbers(
     delete_list: &[Fact],
-    kept: &'a [Fact],
-    protected: &'a [Fact],
+    kept: &[Fact],
+    protected: &[Fact],
     theta: &Substitution,
-) -> ClobberOutcome<'a> {
+) -> Option<Vec<Nogood>> {
     let mut nogoods = Vec::new();
     for delete in delete_list {
         for needed in kept.iter().chain(protected.iter()) {
             match probe_clobber(delete, needed, theta) {
                 ClobberProbe::NoClobber => {}
-                ClobberProbe::Prune => return ClobberOutcome::Prune { needed },
+                ClobberProbe::Prune => return None,
                 ClobberProbe::Constrain(nogood) => nogoods.push(nogood),
             }
         }
     }
-    ClobberOutcome::Nogoods(nogoods)
+    Some(nogoods)
 }
 
 // Rule 2 (checking): walks `nogoods` in order under `theta` — the parent's nogoods followed by any
@@ -4880,6 +5024,351 @@ mod tests {
         }];
 
         let _ = extract_solution(&node, &goal, &state, &nogoods);
+    }
+
+    // --- abandoning a discharge branch early (design "Abandoning a branch early") ---
+
+    fn nullary(functor: &str) -> Fact {
+        fact(functor, vec![])
+    }
+
+    fn unary(functor: &str, argument: Term) -> Fact {
+        fact(functor, vec![argument])
+    }
+
+    fn operator(add: &[Fact], delete: &[Fact]) -> OperatorSchema {
+        OperatorSchema::new("Op", [], [], add.to_vec(), delete.to_vec()).unwrap()
+    }
+
+    // Every outcome of the walk from an empty substitution, in order: the positions a complete
+    // branch discharges, or the reason a partial one was abandoned.
+    fn walk(
+        schema: &OperatorSchema,
+        open: &[Fact],
+        protected: &[Fact],
+        nogoods: &[Nogood],
+    ) -> Vec<Result<Vec<usize>, RejectionReason>> {
+        let mut order = canonical_indices(open, 0);
+        order.extend(canonical_indices(protected, open.len()));
+        DischargeWalk::new(
+            &order,
+            schema,
+            Substitution::EMPTY,
+            open,
+            protected,
+            nogoods,
+        )
+        .map(|outcome| match outcome {
+            WalkOutcome::Complete(branch) => Ok(branch.discharged),
+            WalkOutcome::Abandoned(abandoned) => Err(abandoned.reason()),
+        })
+        .collect()
+    }
+
+    fn deletes_needed(fact: Fact) -> RejectionReason {
+        RejectionReason::DeletesNeeded { fact }
+    }
+
+    #[test]
+    fn a_binding_that_makes_a_delete_identical_to_a_kept_condition_abandons_the_branch() {
+        // `p(?x)` is visited first and can only be kept. Supplying `q(?x)` then binds `?x` to `a`.
+        let p_a = unary("p", cterm("a"));
+        let schema = operator(&[unary("q", cterm("a"))], std::slice::from_ref(&p_a));
+        let open = [unary("p", vterm("x")), unary("q", vterm("x"))];
+
+        assert_eq!(
+            walk(&schema, &open, &[], &[]),
+            [Err(deletes_needed(p_a)), Ok(vec![])]
+        );
+    }
+
+    #[test]
+    fn a_delete_of_a_condition_nothing_can_supply_abandons_the_walk_at_its_start() {
+        let schema = operator(&[nullary("m"), nullary("n")], &[nullary("site")]);
+        let open = [nullary("m"), nullary("n")];
+
+        assert_eq!(
+            walk(&schema, &open, &[nullary("site")], &[]),
+            [Err(deletes_needed(nullary("site")))]
+        );
+    }
+
+    #[test]
+    fn a_violated_constraint_of_the_parent_abandons_the_branch() {
+        let d_a = unary("d", cterm("a"));
+        let schema = operator(&[unary("m", cterm("a"))], &[]);
+        let nogoods = [Nogood {
+            deleted: unary("d", vterm("x")),
+            needed: d_a.clone(),
+        }];
+
+        assert_eq!(
+            walk(&schema, &[unary("m", vterm("x"))], &[], &nogoods),
+            [
+                Err(RejectionReason::ViolatesConstraint { fact: d_a }),
+                Ok(vec![])
+            ]
+        );
+    }
+
+    #[test]
+    fn a_delete_of_a_condition_that_can_still_be_supplied_abandons_only_the_keeping_choice() {
+        let schema = operator(&[nullary("m"), nullary("p")], &[nullary("p")]);
+        let open = [nullary("m"), nullary("p")];
+
+        assert_eq!(
+            walk(&schema, &open, &[], &[]),
+            [
+                Ok(vec![0, 1]),
+                Err(deletes_needed(nullary("p"))),
+                Ok(vec![1]),
+                Err(deletes_needed(nullary("p"))),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_identical_delete_is_reported_before_a_violated_constraint() {
+        let schema = operator(&[], &[nullary("p")]);
+        let nogoods = [Nogood {
+            deleted: nullary("d"),
+            needed: nullary("d"),
+        }];
+
+        assert_eq!(
+            walk(&schema, &[nullary("p")], &[], &nogoods),
+            [Err(deletes_needed(nullary("p")))]
+        );
+    }
+
+    #[test]
+    fn the_reported_delete_follows_the_delete_list_before_the_conditions() {
+        // The first delete names the later open condition, then the protected one.
+        let open = [nullary("a"), nullary("b")];
+        for (delete, expected) in [(["b", "a"], "b"), (["z", "a"], "z"), (["a", "z"], "a")] {
+            let schema = operator(&[], &delete.map(nullary));
+
+            assert_eq!(
+                walk(&schema, &open, &[nullary("z")], &[]),
+                [Err(deletes_needed(nullary(expected)))],
+                "{delete:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_rejection_of_an_abandoned_branch_comes_between_two_created_nodes_in_walk_order() {
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let recorder = Arc::clone(&seen);
+        let options =
+            PlannerOptions::default().with_observer(Some(Arc::new(move |event: &SearchEvent| {
+                recorder.lock().unwrap().push(match event {
+                    SearchEvent::NodeCreated { open, .. } => format!("created {}", open.len()),
+                    SearchEvent::CandidateRejected {
+                        reason: RejectionReason::DeletesNeeded { fact },
+                        ..
+                    } => format!("rejected {fact}"),
+                    other => format!("{other:?}"),
+                });
+            })));
+        let schema = operator(&[nullary("g"), nullary("m"), nullary("n")], &[nullary("n")]);
+        let node = SearchNode {
+            open: ["g", "m", "n"].map(nullary).to_vec(),
+            protected: Vec::new(),
+            theta: Substitution::EMPTY,
+            plan: Vec::new(),
+            g: 0.0,
+            sequence: 0,
+        };
+
+        run_regress_move(
+            &node,
+            &nullary("g"),
+            &["m", "n"].map(nullary),
+            &State::empty(),
+            &SchemaSet::create([schema]).unwrap(),
+            &options,
+        );
+
+        assert_eq!(
+            *seen.lock().unwrap(),
+            ["created 0", "rejected n", "created 1", "rejected n"]
+        );
+    }
+
+    // --- the walk against a plain one that completes every branch and then checks it ---
+
+    #[derive(Clone, Debug)]
+    struct WalkCase {
+        open: Vec<Fact>,
+        protected: Vec<Fact>,
+        add: Vec<Fact>,
+        delete: Vec<Fact>,
+        nogoods: Vec<Nogood>,
+    }
+
+    fn walk_case() -> impl proptest::strategy::Strategy<Value = WalkCase> {
+        use proptest::prelude::*;
+
+        // Conditions and effects take their variables from different pools, as standardizing
+        // apart would give.
+        fn facts(
+            variables: [&'static str; 2],
+            count: std::ops::RangeInclusive<usize>,
+        ) -> impl Strategy<Value = Vec<Fact>> {
+            let term = prop_oneof![
+                prop::sample::select(variables.to_vec()).prop_map(vterm),
+                prop::sample::select(vec!["a", "b"]).prop_map(cterm),
+            ];
+            let one = (prop::sample::select(vec!["p", "q"]), term)
+                .prop_map(|(functor, argument)| unary(functor, argument));
+            prop::collection::vec(one, count)
+        }
+
+        let nogoods =
+            (facts(["x", "y"], 0..=2), facts(["x", "y"], 2..=2)).prop_map(|(deleted, needed)| {
+                deleted
+                    .into_iter()
+                    .zip(needed)
+                    .map(|(deleted, needed)| Nogood { deleted, needed })
+                    .collect()
+            });
+        (
+            facts(["x", "y"], 0..=4),
+            facts(["x", "y"], 0..=2),
+            facts(["s", "t"], 0..=3),
+            facts(["s", "t"], 0..=2),
+            nogoods,
+        )
+            .prop_map(|(open, protected, add, delete, nogoods)| WalkCase {
+                open,
+                protected,
+                add,
+                delete,
+                nogoods,
+            })
+    }
+
+    // Every complete branch, with no check of any kind, in push order.
+    fn plain_walk(
+        add: &[Fact],
+        conditions: &[Fact],
+        order: &[usize],
+        theta: Substitution,
+        discharged: &mut Vec<usize>,
+        matches: &mut (bool, bool),
+        out: &mut Vec<(Substitution, Vec<usize>)>,
+    ) {
+        let Some((&index, rest)) = order.split_first() else {
+            out.push((theta, discharged.clone()));
+            return;
+        };
+        let mut free = None;
+        let mut binding: Vec<Substitution> = Vec::new();
+        for effect in add {
+            match unify_facts(&conditions[index], effect, &theta) {
+                Some(unified) if unified == theta => free = Some(unified),
+                Some(unified) if !binding.contains(&unified) => binding.push(unified),
+                _ => {}
+            }
+        }
+        matches.0 |= free.is_some();
+        matches.1 |= !binding.is_empty();
+        for unified in free.into_iter().chain(binding) {
+            discharged.push(index);
+            plain_walk(add, conditions, rest, unified, discharged, matches, out);
+            discharged.pop();
+        }
+        plain_walk(add, conditions, rest, theta, discharged, matches, out);
+    }
+
+    #[test]
+    fn the_walk_completes_exactly_the_branches_that_pass_the_checks_made_at_the_end() {
+        use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
+
+        // Cases with a free match, a binding match, a doomed branch, and each reason to abandon.
+        let seen: [std::cell::Cell<u32>; 5] = Default::default();
+        let config = Config {
+            cases: 4_000,
+            failure_persistence: None,
+            ..Config::default()
+        };
+        let rng = TestRng::deterministic_rng(RngAlgorithm::ChaCha);
+
+        TestRunner::new_with_rng(config, rng)
+            .run(&walk_case(), |case| {
+                let schema = operator(&case.add, &case.delete);
+                let conditions = [case.open.clone(), case.protected.clone()].concat();
+                let mut order = canonical_indices(&case.open, 0);
+                order.extend(canonical_indices(&case.protected, case.open.len()));
+
+                let mut every = Vec::new();
+                let mut matches = (false, false);
+                plain_walk(
+                    &case.add,
+                    &conditions,
+                    &order,
+                    Substitution::EMPTY,
+                    &mut Vec::new(),
+                    &mut matches,
+                    &mut every,
+                );
+                let total = every.len();
+                every.retain(|(theta, discharged)| {
+                    let doomed = |a: &Fact, b: &Fact| {
+                        matches!(probe_clobber(a, b, theta), ClobberProbe::Prune)
+                    };
+                    let clobbers = case.delete.iter().any(|delete| {
+                        conditions.iter().enumerate().any(|(index, needed)| {
+                            !discharged.contains(&index) && doomed(delete, needed)
+                        })
+                    });
+                    let violates = case
+                        .nogoods
+                        .iter()
+                        .any(|nogood| doomed(&nogood.deleted, &nogood.needed));
+                    !clobbers && !violates
+                });
+
+                let mut complete = Vec::new();
+                let mut reasons = (false, false);
+                for outcome in DischargeWalk::new(
+                    &order,
+                    &schema,
+                    Substitution::EMPTY,
+                    &case.open,
+                    &case.protected,
+                    &case.nogoods,
+                ) {
+                    match outcome {
+                        WalkOutcome::Complete(branch) => {
+                            complete.push((branch.theta, branch.discharged));
+                        }
+                        WalkOutcome::Abandoned(abandoned) => match abandoned.conflict {
+                            Conflict::DeletesNeeded(_) => reasons.0 = true,
+                            Conflict::ViolatesConstraint(_) => reasons.1 = true,
+                        },
+                    }
+                }
+
+                proptest::prop_assert_eq!(&complete, &every);
+                let occurred = [
+                    matches.0,
+                    matches.1,
+                    every.len() < total,
+                    reasons.0,
+                    reasons.1,
+                ];
+                for (count, occurred) in seen.iter().zip(occurred) {
+                    count.set(count.get() + u32::from(occurred));
+                }
+                Ok(())
+            })
+            .unwrap();
+
+        let seen = seen.map(std::cell::Cell::into_inner);
+        println!("free, binding, doomed, deletesNeeded, violatesConstraint: {seen:?}");
+        assert!(seen.iter().all(|&count| count >= 400), "{seen:?}");
     }
 
     // --- send + sync ---

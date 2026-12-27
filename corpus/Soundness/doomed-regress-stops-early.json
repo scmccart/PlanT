@@ -1,0 +1,28 @@
+{
+  "name": "doomed-regress-stops-early",
+  "description": "A regress that one deleted fact rules out is given up at once, not branch by branch. site is resolved first and becomes protected. Build then supplies part(p01) and deletes site, which it cannot supply, so no choice among the other 29 parts can save it. Each of those parts could be supplied or left open, so the regress has 536,870,912 branches: an implementation that completes each branch before it checks it does not finish this scenario.",
+  "facts": ["site"],
+  "schemas": [
+    {
+      "name": "Build",
+      "add": [
+        "part(p01)", "part(p02)", "part(p03)", "part(p04)", "part(p05)", "part(p06)",
+        "part(p07)", "part(p08)", "part(p09)", "part(p10)", "part(p11)", "part(p12)",
+        "part(p13)", "part(p14)", "part(p15)", "part(p16)", "part(p17)", "part(p18)",
+        "part(p19)", "part(p20)", "part(p21)", "part(p22)", "part(p23)", "part(p24)",
+        "part(p25)", "part(p26)", "part(p27)", "part(p28)", "part(p29)", "part(p30)"
+      ],
+      "delete": ["site"],
+      "cost": 1
+    }
+  ],
+  "goal": [
+    "site", "part(p01)", "part(p02)", "part(p03)", "part(p04)", "part(p05)",
+    "part(p06)", "part(p07)", "part(p08)", "part(p09)", "part(p10)", "part(p11)",
+    "part(p12)", "part(p13)", "part(p14)", "part(p15)", "part(p16)", "part(p17)",
+    "part(p18)", "part(p19)", "part(p20)", "part(p21)", "part(p22)", "part(p23)",
+    "part(p24)", "part(p25)", "part(p26)", "part(p27)", "part(p28)", "part(p29)",
+    "part(p30)"
+  ],
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 2 }
+}

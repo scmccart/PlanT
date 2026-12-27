@@ -25,7 +25,7 @@ export type SearchMove =
       readonly supplied: ReadonlyArray<Fact>;
     };
 
-/** What was rejected: a stored fact, or one way of applying an operator. */
+/** What was rejected: a stored fact, or one or more ways of applying an operator. */
 export type SearchCandidate =
   | {
       /** A fact of the initial state. */
@@ -34,7 +34,7 @@ export type SearchCandidate =
       readonly fact: GroundFact;
     }
   | {
-      /** An operator, applied in one particular way. */
+      /** An operator, applied in one particular way, or in several ways ruled out together. */
       readonly kind: "operator";
       /** The operator's name. */
       readonly operatorName: string;

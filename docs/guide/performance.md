@@ -230,7 +230,8 @@ December 2026 audit found two small generated worlds that exhausted 2 GiB under 
 `NodeLimitReached` at a peak of 204 MiB and 247 MiB. It bounds a count, not bytes: a node grows
 with its open conditions and its plan, so a domain with large nodes uses more memory at the same
 count. Neither cap bounds time, because a search can reject candidates for a long while without
-creating a node. Set a `Timeout` for that. Cancellation and the timeout are checked before each
+creating a node. The planner gives up a way of applying an operator as soon as a deleted fact rules
+it out, which removes the worst known case, but that is not a bound. Set a `Timeout` for that. Cancellation and the timeout are checked before each
 candidate child, so they end a call promptly even inside one very wide expansion
 ([ADR-0019](../adr/0019-a-created-node-limit-bounds-a-planning-call.md)).
 

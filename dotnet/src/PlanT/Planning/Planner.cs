@@ -27,7 +27,8 @@ namespace PlanT.Planning;
 /// Condition selection is fewest-candidates-first with consumer-first and destroyers-first
 /// tie-breaks, widened by <see cref="PlannerOptions.BranchOverTiedConditions"/>. The complete
 /// clobber check prunes a branch only when a delete must equal a needed condition, and otherwise
-/// records a nogood constraint. Solutions are extracted under the two-phase cost scheme, and every
+/// records a nogood constraint. A partial discharge branch that no completion can save is abandoned,
+/// and rejected once. Solutions are extracted under the two-phase cost scheme, and every
 /// bound — <see cref="PlannerOptions.MaxIterations"/>, <see cref="PlannerOptions.MaxNodesCreated"/>,
 /// <see cref="PlannerOptions.Timeout"/>, <see cref="PlannerOptions.MaxPlanLength"/> (as branch
 /// pruning), and cooperative cancellation — exits as a distinct <see cref="PlanningFailureKind"/>
@@ -548,7 +549,8 @@ public static class Planner
     //
     // EnumerateDischarges yields one branch at a time, and each is a candidate: it is checked
     // against the bounds before it is examined, and a branch the walk has not reached is never
-    // built. Returns the bound that tripped, or null, as <see cref="ResolveMove"/> does.
+    // built. A partial branch that no completion can save is abandoned by the walk and is one
+    // candidate, rejected once. Returns the bound that tripped, or null, as <see cref="ResolveMove"/> does.
     internal static PlanningFailureKind? RegressMove(
         SearchNode node,
         Fact condition,
@@ -584,12 +586,33 @@ public static class Planner
                     continue;
                 }
 
-                foreach (var branch in EnumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithoutCondition, protectedConditions))
+                foreach (var walkedBranch in EnumerateDischarges(
+                    canonicalOrder, standardized, thetaPrime, openWithoutCondition, protectedConditions, node.Nogoods))
                 {
                     if (bounds?.CheckCandidate() is PlanningFailureKind candidateStop)
                     {
                         return candidateStop;
                     }
+
+                    if (walkedBranch is AbandonedBranch abandoned)
+                    {
+                        if (options.Observer is not null)
+                        {
+                            var fact = abandoned.Theta.Apply(abandoned.Needed);
+                            ReportRejected(
+                                options.Observer,
+                                node,
+                                condition,
+                                new OperatorCandidate(schema.Name),
+                                abandoned is DeletesNeededBranch
+                                    ? new DeletesNeeded(fact)
+                                    : new ViolatesConstraint(fact));
+                        }
+
+                        continue;
+                    }
+
+                    var branch = (DischargeBranch)walkedBranch;
 
                     // The open conditions this instance did NOT discharge — open − selected −
                     // discharged — by original position, so a duplicate fact in `open` is
@@ -614,49 +637,25 @@ public static class Planner
                     // Clobber check, step 3.1 (rule 1, recording): probe unifications are
                     // discarded, never merged into θ. The conditions the plan still depends on are
                     // kept ∪ keptProtected, probed in that order (design "Expanding a node" step 3.1)
-                    // — load-bearing for nodesExpanded. A must-equal hit prunes the branch
-                    // outright; anything merely unifiable is collected as a new Nogood instead of
-                    // pruning (ADR-0009 — this is the epic's whole point: the branch survives,
-                    // constrained).
+                    // — load-bearing for nodesExpanded. Anything merely unifiable is collected as a
+                    // new Nogood, so the branch survives under a constraint (ADR-0009). The walk
+                    // abandons a branch with an identical pair before it is complete, so none is
+                    // left to prune here.
                     var (clobbered, newNogoods) = ProbeClobbers(standardized.DeleteList, kept, keptProtected, branch.Theta);
-                    if (clobbered is not null)
-                    {
-                        if (options.Observer is not null)
-                        {
-                            ReportRejected(
-                                options.Observer,
-                                node,
-                                condition,
-                                new OperatorCandidate(schema.Name),
-                                new DeletesNeeded(branch.Theta.Apply(clobbered)));
-                        }
 
-                        continue;
-                    }
-
-                    // Step 3.2 (rule 2, checking): the parent's nogoods, then this move's newly
-                    // recorded ones, in that order, under the branch's post-discharge θ″ — before
-                    // the plan-length check, so PlanLengthBoundPruned is set only for a branch that
-                    // was otherwise valid, never for one a constraint already rules out. A violated
-                    // child is not pushed and consumes no sequence number. `AddRange` is skipped
-                    // entirely when this regress recorded nothing new (the common case on a
-                    // problem with few or no delete effects): `node.Nogoods` already IS the correct
-                    // combined list in that case, so concatenating would only clone it for no
-                    // reason.
+                    // Step 3.2 (rule 2): the parent's nogoods, then this move's newly recorded
+                    // ones, in that order, under the branch's post-discharge θ″, dropping the
+                    // settled and the duplicates. The walk has abandoned every branch that violates
+                    // one of the parent's, and a nogood recorded under θ″ is not identical under
+                    // it, so none is violated. `AddRange` is skipped entirely when this regress
+                    // recorded nothing new (the common case on a problem with few or no delete
+                    // effects): `node.Nogoods` already IS the correct combined list in that case,
+                    // so concatenating would only clone it for no reason.
                     var combinedNogoods = newNogoods.IsEmpty ? node.Nogoods : node.Nogoods.AddRange(newNogoods);
-                    var pending = CheckNogoods(combinedNogoods, branch.Theta, out var violated);
-                    if (pending is null)
+                    var pending = CheckNogoods(combinedNogoods, branch.Theta);
+                    if (clobbered is not null || pending is null)
                     {
-                        if (options.Observer is not null)
-                        {
-                            ReportRejected(
-                                options.Observer,
-                                node,
-                                condition,
-                                new OperatorCandidate(schema.Name),
-                                new ViolatesConstraint(branch.Theta.Apply(violated!.Needed)));
-                        }
-
+                        Debug.Assert(false, $"planner bug: a complete discharge branch of '{schema.Name}' was ruled out late");
                         continue;
                     }
 
@@ -834,12 +833,25 @@ public static class Planner
     // Narrows `pool` to the subset scoring highest under `scoreOf`, breaking a score tie by
     // nothing (the caller narrows further, or falls through to canonical order) — this is the
     // "still tied on that score" set the design's next rule operates on, not a single winner.
-    private static List<int> NarrowToBestScoring(List<int> pool, Func<int, int> scoreOf)
+    private static List<int> NarrowToBestScoring(
+        ImmutableList<Fact> open, List<int> pool, Func<int, int> scoreOf)
     {
-        // Scored once per pool element (not twice — once to find the max, again to filter):
-        // scoreOf is TieBreakScore, which itself rebuilds a union-of-others set per call, so
-        // evaluating it twice per element would double the tie-break work for no benefit.
-        var scores = pool.Select(scoreOf).ToArray();
+        // A score depends only on a condition's functor and arity: two pool members that share
+        // them each still see the other, so both score against the same union. Each is computed
+        // once, which matters when hundreds tie; the look-back allocates nothing.
+        var scores = new int[pool.Count];
+        for (var i = 0; i < pool.Count; i++)
+        {
+            var key = ConditionKey(open[pool[i]]);
+            var earlier = 0;
+            while (earlier < i && ConditionKey(open[pool[earlier]]) != key)
+            {
+                earlier++;
+            }
+
+            scores[i] = earlier < i ? scores[earlier] : scoreOf(pool[i]);
+        }
+
         var best = scores.Length == 0 ? 0 : scores.Max();
         return pool.Where((_, i) => scores[i] == best).ToList();
     }
@@ -913,7 +925,7 @@ public static class Planner
         // the fewest-candidates-tied set. Highest score wins; conditions still tied on this score
         // are narrowed further below rather than settled immediately.
         var relations = tables.Relations;
-        var consumerTied = NarrowToBestScoring(tied, index => TieBreakScore(open, tied, index, relations.Needs, relations.Supplies));
+        var consumerTied = NarrowToBestScoring(open, tied, index => TieBreakScore(open, tied, index, relations.Needs, relations.Supplies));
 
         if (consumerTied.Count == 1)
         {
@@ -933,7 +945,7 @@ public static class Planner
         // order and lose a plan the old positional rule found for SOME orders (the {s, m} /
         // MakeZed / MakeAlpha counterexample).
         var destroyerTied = NarrowToBestScoring(
-            consumerTied, index => TieBreakScore(open, consumerTied, index, relations.Destroys, relations.Needs));
+            open, consumerTied, index => TieBreakScore(open, consumerTied, index, relations.Destroys, relations.Needs));
 
         return [CanonicalWinner(open, destroyerTied)];
     }
@@ -1102,11 +1114,23 @@ public static class Planner
     internal static ImmutableList<Nogood>? CheckNogoods(ImmutableList<Nogood> nogoods, Substitution theta) =>
         CheckNogoods(nogoods, theta, out _);
 
+    // What the discharge walk yields: a complete branch, or a partial one it gave up.
+    internal abstract record WalkedBranch(Substitution Theta);
+
     // One discharge outcome: the substitution after every discharge folded into this branch, and
     // the original openWithoutCondition positions it discharges — positions, not fact values, so
     // a duplicate fact elsewhere in `open` is never over-removed (design "Expanding a node" step
     // 4.1; ADR-0008 decision 1).
-    internal sealed record DischargeBranch(Substitution Theta, ImmutableList<int> Discharged);
+    internal sealed record DischargeBranch(Substitution Theta, ImmutableList<int> Discharged) : WalkedBranch(Theta);
+
+    // A partial branch the walk gave up, standing for every completion of it: under Theta the
+    // choices made so far already rule all of them out (design "Step Reuse"). Needed is the fact
+    // a delete effect, or the other side of a parent's nogood, is identical to.
+    internal abstract record AbandonedBranch(Substitution Theta, Fact Needed) : WalkedBranch(Theta);
+
+    internal sealed record DeletesNeededBranch(Substitution Theta, Fact Needed) : AbandonedBranch(Theta, Needed);
+
+    internal sealed record ViolatesConstraintBranch(Substitution Theta, Fact Needed) : AbandonedBranch(Theta, Needed);
 
     // Design D1/D2/D3 (ADR-0008 decision 1, amended): walk the remaining open conditions and then
     // the protected conditions, each in canonical order, carrying a substitution. `standardized`'s
@@ -1116,7 +1140,7 @@ public static class Planner
     //
     // EVERY match forks: for each condition and each add effect that unifies with it there is a
     // branch that discharges the condition, and the branch that leaves it in place is always
-    // emitted, free match or not. A free discharge is a relaxation of the kept branch (same
+    // walked, free match or not. A free discharge is a relaxation of the kept branch (same
     // substitution and plan, fewer open conditions), but relaxation does not preserve
     // groundability: the kept condition is also a binding site that a later instance can use to
     // bind a parameter that would otherwise stay free, and ADR-0005 skips an unground solution.
@@ -1131,28 +1155,41 @@ public static class Planner
     // RegressMove computes it once per selected condition instead of once per (schema, add
     // effect) pair.
     //
-    // The walk is depth-first and yields one finished branch at a time (design "Push order" step
+    // A partial branch is checked when the walk reaches it (FindConflict), and yielded as
+    // abandoned when no completion of it can become a node. `nogoods` are the parent's pending
+    // constraints. Checking on reach, not when the alternatives are listed, keeps rejections and
+    // nodes in walk order.
+    //
+    // The walk is depth-first and yields one branch at a time (design "Push order" step
     // 3; ADR-0019). A regress with k remaining conditions, each matched by m add effects, has up
     // to (m + 1)^k branches, and a bound has to be able to stop the regress between any two of
     // them, so the walk never holds that product: `pending` holds the unfinished alternatives
     // along one path, at most m + 1 for each condition. The work to produce the next branch is at
-    // most one unification for each remaining condition and add effect, whatever the number of
-    // branches. The stack is explicit, so the depth the walk can reach does not use the call
-    // stack.
-    internal static IEnumerable<DischargeBranch> EnumerateDischarges(
+    // most one step of the walk for each remaining condition, whatever the number of branches. The
+    // stack is explicit, so the depth the walk can reach does not use the call stack.
+    internal static IEnumerable<WalkedBranch> EnumerateDischarges(
         List<int> canonicalOrder,
         OperatorSchema standardized,
         Substitution thetaPrime,
         ImmutableList<Fact> openWithoutCondition,
-        ImmutableList<Fact> protectedConditions)
+        ImmutableList<Fact> protectedConditions,
+        ImmutableList<Nogood> nogoods)
     {
         // A stack: the top is the next partial branch to extend.
         var pending = new Stack<PartialBranch>();
-        pending.Push(new PartialBranch(0, thetaPrime, ImmutableList<int>.Empty));
+        pending.Push(new PartialBranch(0, thetaPrime, ImmutableList<int>.Empty, Unchecked.Everything));
 
         while (pending.Count > 0)
         {
             var partial = pending.Pop();
+            var conflict = FindConflict(
+                partial, canonicalOrder, standardized, openWithoutCondition, protectedConditions, nogoods);
+            if (conflict is not null)
+            {
+                yield return conflict;
+                continue;
+            }
+
             if (partial.Walked == canonicalOrder.Count)
             {
                 yield return new DischargeBranch(partial.Theta, partial.Discharged);
@@ -1160,9 +1197,7 @@ public static class Planner
             }
 
             var index = canonicalOrder[partial.Walked];
-            var remainingCondition = index < openWithoutCondition.Count
-                ? openWithoutCondition[index]
-                : protectedConditions[index - openWithoutCondition.Count];
+            var remainingCondition = ConditionAt(index, openWithoutCondition, protectedConditions);
 
             // Evaluate EVERY add effect that unifies with `remainingCondition` — no early exit.
             Substitution? freeMatch = null;
@@ -1200,19 +1235,24 @@ public static class Planner
             // is a stack, so the alternatives go on in reverse: the not-discharged branch first,
             // to come off last.
             var walked = partial.Walked + 1;
-            pending.Push(new PartialBranch(walked, partial.Theta, partial.Discharged));
+            var supplied = bindingMatches.Count > 0 || freeMatch is not null;
 
-            if (bindingMatches.Count > 0 || freeMatch is not null)
+            // Keeping a condition that no add effect can supply settles nothing new: a delete
+            // identical to it was already a conflict when this substitution was checked.
+            pending.Push(new PartialBranch(
+                walked, partial.Theta, partial.Discharged, supplied ? Unchecked.LastKept : Unchecked.Nothing));
+
+            if (supplied)
             {
                 var discharged = partial.Discharged.Add(index);
                 for (var i = bindingMatches.Count - 1; i >= 0; i--)
                 {
-                    pending.Push(new PartialBranch(walked, bindingMatches[i], discharged));
+                    pending.Push(new PartialBranch(walked, bindingMatches[i], discharged, Unchecked.Everything));
                 }
 
                 if (freeMatch is not null)
                 {
-                    pending.Push(new PartialBranch(walked, freeMatch, discharged));
+                    pending.Push(new PartialBranch(walked, freeMatch, discharged, Unchecked.Nothing));
                 }
             }
         }
@@ -1220,7 +1260,134 @@ public static class Planner
 
     // A branch the walk has taken past the first `Walked` conditions of the canonical order. A
     // struct, so that a step of the walk allocates nothing for it: the stack holds the values.
-    private readonly record struct PartialBranch(int Walked, Substitution Theta, ImmutableList<int> Discharged);
+    private readonly record struct PartialBranch(
+        int Walked, Substitution Theta, ImmutableList<int> Discharged, Unchecked Unchecked);
+
+    // What a partial branch's last choice may have settled: everything when it bound a variable
+    // (or at the start of the walk), the condition just kept when it kept one an add effect could
+    // supply, and otherwise nothing.
+    private enum Unchecked
+    {
+        Nothing,
+        LastKept,
+        Everything,
+    }
+
+    // The first reason no completion of `partial` can become a node, or null. A delete effect is
+    // identical to a condition the branch keeps, or to one still to visit that no add effect can
+    // supply; or a nogood of the parent is violated. Each is permanent, because θ only grows. The
+    // order is the clobber probe's (delete effects, then the node's own order of open and then
+    // protected), then the nogoods'. It allocates nothing unless there is a conflict or a delete
+    // effect is identical to a condition still to visit. No LINQ: it runs at every step.
+    private static AbandonedBranch? FindConflict(
+        PartialBranch partial,
+        List<int> canonicalOrder,
+        OperatorSchema standardized,
+        ImmutableList<Fact> openWithoutCondition,
+        ImmutableList<Fact> protectedConditions,
+        ImmutableList<Nogood> nogoods)
+    {
+        var theta = partial.Theta;
+        var deletes = standardized.DeleteList;
+
+        if (partial.Unchecked == Unchecked.Nothing)
+        {
+            return null;
+        }
+
+        if (partial.Unchecked == Unchecked.LastKept)
+        {
+            if (deletes.IsEmpty)
+            {
+                return null;
+            }
+
+            var kept = ConditionAt(canonicalOrder[partial.Walked - 1], openWithoutCondition, protectedConditions);
+            foreach (var deleted in deletes)
+            {
+                if (IsIdentical(deleted, kept, theta))
+                {
+                    return new DeletesNeededBranch(theta, kept);
+                }
+            }
+
+            return null;
+        }
+
+        var count = openWithoutCondition.Count + protectedConditions.Count;
+        foreach (var deleted in deletes)
+        {
+            for (var index = 0; index < count; index++)
+            {
+                var condition = ConditionAt(index, openWithoutCondition, protectedConditions);
+                if (!IsIdentical(deleted, condition, theta))
+                {
+                    continue;
+                }
+
+                var needed = canonicalOrder.IndexOf(index) < partial.Walked
+                    ? !partial.Discharged.Contains(index)
+                    : !CanSupply(standardized.AddList, condition, theta);
+                if (needed)
+                {
+                    return new DeletesNeededBranch(theta, condition);
+                }
+            }
+        }
+
+        if (!nogoods.IsEmpty)
+        {
+            foreach (var nogood in nogoods)
+            {
+                if (IsIdentical(nogood.Deleted, nogood.Needed, theta))
+                {
+                    return new ViolatesConstraintBranch(theta, nogood.Needed);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // The walk's index space: open positions first, then protected ones (see RegressMove).
+    private static Fact ConditionAt(
+        int index, ImmutableList<Fact> openWithoutCondition, ImmutableList<Fact> protectedConditions) =>
+        index < openWithoutCondition.Count
+            ? openWithoutCondition[index]
+            : protectedConditions[index - openWithoutCondition.Count];
+
+    private static bool CanSupply(ImmutableArray<Fact> addList, Fact condition, Substitution theta)
+    {
+        foreach (var effect in addList)
+        {
+            if (Unifier.Unify(condition, effect, theta) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether two facts denote the same fact under `theta`: every pair of arguments walks to the
+    // same term. It is ProbeClobber's Prune outcome, tested without building a substitution.
+    private static bool IsIdentical(Fact a, Fact b, Substitution theta)
+    {
+        if (a.Functor != b.Functor || a.Arguments.Length != b.Arguments.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < a.Arguments.Length; i++)
+        {
+            if (!theta.Walk(a.Arguments[i]).Equals(theta.Walk(b.Arguments[i])))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     // The positions of `conditions` in canonical order, each shifted by `offset` so that open and
     // protected positions can share one index space (see RegressMove).

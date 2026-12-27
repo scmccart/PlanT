@@ -135,7 +135,8 @@ public sealed record ConditionSelected(long Node, Fact Condition) : SearchEvent;
 
 /// <summary>
 /// A fact or operator matched the selected condition but was discarded before it became a node, so
-/// it has no node identifier of its own. An operator can be applied in several ways, each created or
+/// it has no node identifier of its own. An operator can be applied in several ways, and one
+/// rejection may stand for several of them that were ruled out together. The others are created or
 /// rejected separately, so one operator may be reported more than once for a condition.
 /// </summary>
 /// <param name="Node">The node being expanded.</param>

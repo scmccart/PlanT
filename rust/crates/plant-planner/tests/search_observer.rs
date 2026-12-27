@@ -16,11 +16,13 @@ use corpus::files::{collect_scenario_files, corpus_root};
 use corpus::model::{Expectation, Scenario};
 use corpus::ordering::compare_canonical;
 use corpus::validate::load_scenario_file;
-use plant_fact_store::CandidateOrdering;
+use plant_fact_store::{CandidateOrdering, State};
 use plant_planner::{
-    CancellationToken, Clock, PlannerOptions, PlanningDiagnostics, PlanningFailure,
-    PlanningFailureKind, PlanningSuccess, SchemaSet, SearchEvent, plan,
+    CancellationToken, Clock, Goal, OperatorSchema, PlannerOptions, PlanningDiagnostics,
+    PlanningFailure, PlanningFailureKind, PlanningSuccess, RejectionReason, SchemaSet,
+    SearchCandidate, SearchEvent, plan,
 };
+use plant_unification::{Constant, Fact, GroundFact, Term};
 use trace::{Numbering, encode_trace, load_scenario, recording};
 
 type Outcome = Result<PlanningSuccess, PlanningFailure>;
@@ -298,4 +300,97 @@ fn an_observers_time_counts_toward_the_timeout() {
     assert_eq!(failure.diagnostics().nodes_created(), 1);
     assert_eq!(failure.diagnostics().nodes_expanded(), 1);
     assert_eq!(expanded.load(Ordering::Relaxed), 1);
+}
+
+fn part(name: &str) -> Fact {
+    Fact::new("part", [Term::Constant(Constant::str(name).unwrap())]).unwrap()
+}
+
+fn site() -> Fact {
+    Fact::new("site", []).unwrap()
+}
+
+fn builder(name: &str, add: &[Fact], delete: &[Fact]) -> OperatorSchema {
+    OperatorSchema::new(name, [], [], add.to_vec(), delete.to_vec()).unwrap()
+}
+
+/// Plans for `site` and two parts from `{site}`, where `Build` supplies both parts and deletes
+/// `site`, and gives the events as they arrive.
+fn build_two_parts(
+    schemas: Vec<OperatorSchema>,
+    cancel_on_rejection: bool,
+) -> (Vec<SearchEvent>, Outcome) {
+    let token = CancellationToken::new();
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let (cancel, recorder) = (token.clone(), Arc::clone(&events));
+    let options = PlannerOptions::default()
+        .with_cancellation(token)
+        .with_observer(Some(Arc::new(move |event: &SearchEvent| {
+            recorder.lock().unwrap().push(event.clone());
+            if cancel_on_rejection && matches!(event, SearchEvent::CandidateRejected { .. }) {
+                cancel.cancel();
+            }
+        })));
+    let state = State::from_facts([GroundFact::new("site", []).unwrap()]);
+    let goal = Goal::of([site(), part("p01"), part("p02")]);
+    let outcome = plan(
+        &state,
+        &SchemaSet::create(schemas).unwrap(),
+        &goal,
+        &options,
+    );
+    let events = events.lock().unwrap().clone();
+    (events, outcome)
+}
+
+#[test]
+fn ways_of_applying_an_operator_that_are_ruled_out_together_give_one_rejection() {
+    let build = builder("Build", &[part("p01"), part("p02")], &[site()]);
+
+    let (events, outcome) = build_two_parts(vec![build], false);
+
+    let rejections: Vec<&SearchEvent> = events
+        .iter()
+        .filter(|event| matches!(event, SearchEvent::CandidateRejected { .. }))
+        .collect();
+    assert_eq!(
+        rejections,
+        [&SearchEvent::CandidateRejected {
+            node: 1,
+            condition: part("p01"),
+            candidate: SearchCandidate::Operator {
+                operator_name: "Build".to_string()
+            },
+            reason: RejectionReason::DeletesNeeded { fact: site() },
+        }]
+    );
+    let failure = outcome.unwrap_err();
+    assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
+    assert_eq!(failure.diagnostics().nodes_created(), 2);
+}
+
+#[test]
+fn cancelling_on_the_rejection_of_an_abandoned_branch_stops_at_once() {
+    // `Make` would create a node after `Build` is rejected.
+    let schemas = || {
+        vec![
+            builder("Build", &[part("p01"), part("p02")], &[site()]),
+            builder("Make", &[part("p01")], &[]),
+        ]
+    };
+    let (uncancelled, _) = build_two_parts(schemas(), false);
+
+    let (events, outcome) = build_two_parts(schemas(), true);
+
+    assert!(matches!(
+        events.last(),
+        Some(SearchEvent::CandidateRejected { .. })
+    ));
+    assert!(matches!(
+        uncancelled[events.len()],
+        SearchEvent::NodeCreated { .. }
+    ));
+    let failure = outcome.unwrap_err();
+    assert_eq!(failure.kind(), PlanningFailureKind::Cancelled);
+    assert_eq!(failure.diagnostics().nodes_created(), 2);
 }
