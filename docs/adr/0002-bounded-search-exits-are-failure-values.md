@@ -44,6 +44,14 @@ where .NET's OCE convention carries real interop weight (composition with `Task`
    `IStateStore.ApplyAsync` throws `OperationCanceledException`. Exceptions remain reserved for
    bugs and argument violations, per the existing convention.
 
+*Amended 2026-12-26 by [ADR-0019](0019-a-created-node-limit-bounds-a-planning-call.md).* Decision 1's
+list gains `NodeLimitReached`, for a cap on the nodes a call creates that is on by default. In
+decision 2, the token is no longer polled once for each expansion only: cancellation and the
+timeout are also checked inside an expansion, before each condition is selected and before each
+candidate is examined. "Cancellation is exactly as prompt as the bounds are (checked per node
+expansion)" under Consequences now reads "checked per candidate". (`UngroundPlanStep` joined the
+list earlier, by [ADR-0005](0005-bindable-parameters-and-ungrounded-plan-steps.md).)
+
 ## Consequences
 
 **Positive:**

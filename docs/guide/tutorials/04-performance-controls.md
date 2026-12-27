@@ -14,6 +14,7 @@ as a **value**, never an exception.
 public sealed record PlannerOptions
 {
     public int? MaxIterations { get; init; } = 20_000;
+    public int? MaxNodesCreated { get; init; } = 200_000;
     public TimeSpan? Timeout { get; init; }
     public int? MaxPlanLength { get; init; }
     public bool BranchOverTiedConditions { get; init; }
@@ -22,10 +23,19 @@ public sealed record PlannerOptions
 ```
 
 - **`MaxIterations`** — a cap on search-node expansions. Defaults to **20,000**, a safety backstop
-  so a call with no options at all still terminates. `null` means unbounded.
+  so a call with no options at all still terminates. `null` means unbounded. An expansion takes one
+  node off the open list and may put thousands of new ones on it, so this cap alone bounds neither
+  memory nor time.
+- **`MaxNodesCreated`** — a cap on the nodes the search creates: every node put on the open list,
+  the first one included. Defaults to **200,000**. This is the bound on how much a call holds in
+  memory. It bounds a count, not bytes, because a node grows with its open conditions and its
+  plan. The limit is exact: the search never creates more nodes than this. To raise it, set a
+  larger number (`new PlannerOptions { MaxNodesCreated = 2_000_000 }`); to remove it, set `null`.
 - **`Timeout`** — a wall-clock budget, measured through `PlannerOptions.TimeProvider` (defaults to
   `TimeProvider.System`; tests substitute a fake so timeout behavior doesn't require waiting in
-  real time). `null` (the default) means unbounded.
+  real time). `null` (the default) means unbounded. Neither cap above bounds time, because a search
+  can spend a long while rejecting candidates without creating a node. A host that needs a time
+  bound sets this.
 - **`MaxPlanLength`** — caps how many operators a candidate plan may reach before that branch is
   pruned, guarding against runaway regressions in a domain with cycles. `null` (the default) means
   unbounded.
@@ -42,9 +52,13 @@ public sealed record PlannerOptions
 
 Exceeding any bound is graceful: the planner returns a failure carrying `PlanningDiagnostics`
 rather than throwing. Cooperative cancellation (a host-supplied `CancellationToken`) exits the
-same way — checked at the same per-expansion checkpoint as the other bounds, and reported as a
-distinct failure kind, never an `OperationCanceledException`
+same way, and is reported as a distinct failure kind, never an `OperationCanceledException`
 ([ADR-0002](../../adr/0002-bounded-search-exits-are-failure-values.md)).
+
+Cancellation and the timeout are checked before each node is expanded and again inside the
+expansion, before each candidate child. The node limit is checked before each node is created. So
+a tripped bound ends the call within the work of one candidate, however many children the node
+being expanded has ([ADR-0019](../../adr/0019-a-created-node-limit-bounds-a-planning-call.md)).
 
 ## Reading a failure
 
@@ -55,12 +69,16 @@ Every failed `Planner.Plan` call returns a `PlanningFailure` with a `Kind` and `
 | `SearchExhausted` | The open list emptied with no solution found. No plan was found by this search; a solvable goal can still exhaust (see [Concepts](../concepts.md#two-practical-gotchas)). |
 | `UngroundPlanStep` | The only plans the search found leave a parameter unbound, and the planner does not pick a constant for it. Pass a ground goal, or give the schema a precondition that binds the parameter against a state fact. |
 | `IterationLimitReached` | `MaxIterations` was hit before a solution was found. The goal may still be reachable with more budget. |
+| `NodeLimitReached` | The search needed one more node than `MaxNodesCreated` allows. `NodesCreated` equals the limit. The goal may still be reachable: raise the limit or remove it, or shrink the search. |
 | `TimeoutReached` | `Timeout` elapsed before a solution was found. |
 | `Cancelled` | The caller's `CancellationToken` was signaled. Per ADR-0002, this is an expected outcome, not a defect. |
 
 `PlanningDiagnostics` (attached to both successes and failures) carries:
 
 - `NodesExpanded` — how many search nodes were popped and expanded.
+- `NodesCreated` — how many search nodes were put on the open list, the first one included. It is
+  never less than `NodesExpanded`. A count far above `NodesExpanded` means wide expansions: few
+  nodes examined, each with many children.
 - `Elapsed` — wall-clock time spent in the search loop.
 - `ClosestGoalSet` — the open (unaccounted-for) conditions of the best node the search reached; the
   first thing to inspect when a goal that "should" be reachable comes back `SearchExhausted`.
@@ -87,8 +105,8 @@ succeeds immediately.
 
 The takeaway: `SearchExhausted` means "no plan found by this search" and, for a goal that looks
 reachable, points at the completeness boundary in [Concepts](../concepts.md#two-practical-gotchas).
-`IterationLimitReached` / `TimeoutReached` mean "raise the budget or simplify the domain, then try
-again". Neither means "this goal is impossible." Confusing them is the most common debugging
+`IterationLimitReached` / `NodeLimitReached` / `TimeoutReached` mean "raise the budget or simplify
+the domain, then try again". Neither means "this goal is impossible." Confusing them is the most common debugging
 mistake with a new domain.
 
 ## Schema rejection: a different kind of failure entirely

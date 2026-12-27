@@ -21,8 +21,11 @@ search. A trace states how the search got there.
    order, ascending ([`planner.md`, "Push order"](../../docs/designs/planner.md#push-order)), so
    both runs give the same events.
 4. Encode each run's events as below, and compare each list with `events` exactly.
+5. For each run, count the node-created events and compare the count with the outcome's
+   nodes-created diagnostic. They must be equal, however the call ended.
 
-A mismatch must name the case, which of the two runs it was, and the first event that differs.
+A mismatch must name the case, which of the two runs it was, and the first event that differs. A
+count that differs must name the case, the run, and both numbers.
 
 ## File shape
 

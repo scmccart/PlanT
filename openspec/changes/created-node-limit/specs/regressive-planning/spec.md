@@ -87,7 +87,7 @@ A call that creates no more nodes than the created-node limit SHALL return the s
 - **THEN** each returns its pinned outcome and its pinned nodes expanded, with no expectation edited
 
 ### Requirement: Bounds are checked inside an expansion
-While it expands a node, the planner SHALL check cancellation and then the timeout before it examines each candidate: each matching fact of a resolve and each discharge branch of a regress. Once either has tripped, the planner SHALL examine no further candidate, create no further node, and return that bound's failure.
+While it expands a node, the planner SHALL check cancellation and then the timeout before it selects each condition and before it examines each candidate: each matching fact of a resolve and each discharge branch of a regress. Once either has tripped, the planner SHALL examine no further candidate, create no further node, and return that bound's failure.
 
 #### Scenario: Cancelled while children are being created
 - **WHEN** the host's cancellation signal is triggered while the third child of an expansion with hundreds of children is being created

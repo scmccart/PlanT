@@ -66,10 +66,12 @@ The default is a fixed number, not ten times whatever `maxIterations` the host s
 | Checkpoint | When | Checks, in order |
 |---|---|---|
 | Expansion | before each pop (as today) | cancellation, iteration cap, timeout |
-| Candidate | before each candidate is examined | cancellation, timeout |
+| Candidate | inside an expansion: before each condition is selected, and before each candidate is examined | cancellation, timeout |
 | Push | before each push, the root's included | created-node limit |
 
 A candidate is what "Search Observation" already calls one: a matching fact in a resolve, or one discharge branch in a regress. Each gives exactly one `NodeCreated` or `CandidateRejected`.
+
+*Added while applying, 2026-12-26.* The candidate checkpoint also runs before each condition is selected. Without it, a signal set during the last candidate of one selected condition would still be followed by the `ConditionSelected` event of the next one under `branchOverTiedConditions`, which contradicts "delivers no further event" below and the `search-observation` scenario "Cancelled from inside an event". The pseudocode below shows the checks at the candidates only.
 
 This is what "cannot overrun by much" means:
 
