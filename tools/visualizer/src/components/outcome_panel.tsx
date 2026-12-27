@@ -112,10 +112,10 @@ function Problem({
   );
 }
 
-function effort({ nodesExpanded, elapsedMs }: DiagnosticsView): string {
+function effort({ nodesExpanded, nodesCreated, elapsedMs }: DiagnosticsView): string {
   const time = elapsedMs < 1 ? "under 1 ms" : `${Math.round(elapsedMs).toLocaleString("en")} ms`;
   const nodes = nodesExpanded === 1 ? "node" : "nodes";
-  return `The search expanded ${nodesExpanded.toLocaleString("en")} ${nodes} in ${time}.`;
+  return `The search expanded ${nodesExpanded.toLocaleString("en")} ${nodes} and created ${nodesCreated.toLocaleString("en")} in ${time}.`;
 }
 
 function reason(failure: NoPlanFound): string {
@@ -124,6 +124,8 @@ function reason(failure: NoPlanFound): string {
       return "It ran out of possibilities it could try.";
     case "iterationLimitReached":
       return "It reached the iteration limit. A higher limit gives it longer.";
+    case "nodeLimitReached":
+      return "It reached the limit on the nodes a search may create, so it stopped before it had tried everything.";
     case "ungroundPlanStep":
       return failure.ungrounded === null
         ? "Every plan it found left a value open."

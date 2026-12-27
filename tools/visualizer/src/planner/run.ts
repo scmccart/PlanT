@@ -72,6 +72,7 @@ function stepView(step: planner.PlanStep): StepView {
 function diagnosticsView(diagnostics: planner.PlanningDiagnostics): DiagnosticsView {
   return {
     nodesExpanded: diagnostics.nodesExpanded,
+    nodesCreated: diagnostics.nodesCreated,
     elapsedMs: diagnostics.elapsedMs,
     closestGoalSet: diagnostics.closestGoalSet.map(factView),
     closestPartialPlanLength: diagnostics.closestPartialPlanLength,

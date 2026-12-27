@@ -26,6 +26,12 @@ import type {
  * - `searchExhausted`: the open list emptied with no solution node (not even an unground one).
  *   Not proof that no plan exists; see the planner design's "Completeness Boundary".
  * - `iterationLimitReached`: `maxIterations` expansions happened before a solution was found.
+ * - `nodeLimitReached`: the search needed to create one more node than `maxNodesCreated` allows.
+ *   The iteration limit caps the nodes popped and this caps the nodes pushed: a node that had
+ *   passed every other check could not be pushed, so `PlanningDiagnostics.nodesCreated` equals the
+ *   limit. The search stops there, inside the expansion, and does not look through the nodes
+ *   already created for a solution. Remedy: raise `maxNodesCreated`, pass `null` to remove it for
+ *   the call, or shrink the search.
  * - `timeoutReached`: `timeoutMs` elapsed before a solution was found.
  * - `cancelled`: the host's `AbortSignal` was aborted before a solution was found.
  * - `ungroundPlanStep`: the search exhausted having reached only solution nodes whose steps could
@@ -35,6 +41,7 @@ import type {
 export type PlanningFailureKind =
   | "searchExhausted"
   | "iterationLimitReached"
+  | "nodeLimitReached"
   | "timeoutReached"
   | "cancelled"
   | "ungroundPlanStep";
@@ -74,6 +81,12 @@ export class UngroundedStep {
 export class PlanningDiagnostics {
   /** How many search nodes were popped from the open list and expanded. */
   readonly nodesExpanded: number;
+  /**
+   * How many search nodes were pushed onto the open list, the root included. It is at least
+   * `nodesExpanded`, it equals the number of `nodeCreated` events an observer receives, and it
+   * never exceeds `maxNodesCreated`. Zero when the goal already held, because no search ran.
+   */
+  readonly nodesCreated: number;
   /** Time spent in the search, in milliseconds on the call's configured clock. */
   readonly elapsedMs: number;
   /**
@@ -89,12 +102,14 @@ export class PlanningDiagnostics {
   /** Builds diagnostics; copies and freezes `closestGoalSet`. */
   constructor(
     nodesExpanded: number,
+    nodesCreated: number,
     elapsedMs: number,
     closestGoalSet: Iterable<Fact>,
     closestPartialPlanLength: number,
     planLengthBoundPruned: boolean,
   ) {
     this.nodesExpanded = nodesExpanded;
+    this.nodesCreated = nodesCreated;
     this.elapsedMs = elapsedMs;
     this.closestGoalSet = Object.freeze([...closestGoalSet]);
     this.closestPartialPlanLength = closestPartialPlanLength;
@@ -310,6 +325,7 @@ function diagnosticsOf(
 ): PlanningDiagnostics {
   return new PlanningDiagnostics(
     search.nodesExpanded,
+    search.sequence,
     elapsedSince(options, start),
     [...search.bestOpen].sort(compareCanonical),
     search.bestPlanLength,
@@ -334,12 +350,18 @@ export function plan(
   if (goal.isSatisfiedBy(initial) !== undefined) {
     return new PlanningSuccess(
       Plan.create([], goal, Cost.ZERO),
-      new PlanningDiagnostics(0, elapsedSince(options, start), [], 0, false),
+      new PlanningDiagnostics(0, 0, elapsedSince(options, start), [], 0, false),
     );
   }
 
   const tables = buildSelectionTables(initial, schemas);
   const search = newSearch(goal);
+  // The push checkpoint covers the root too: a limit of zero fails here, before any event and
+  // before the first bound check, so it is reported even when the call is already cancelled.
+  const rootBlocked = checkNodeLimit(search, options);
+  if (rootBlocked !== undefined) {
+    return new PlanningFailure(rootBlocked, diagnosticsOf(search, options, start));
+  }
   pushNode(search, options, initial, {
     open: goal.conditions,
     protected: [],
@@ -376,6 +398,7 @@ export function plan(
         "ungroundPlanStep",
         new PlanningDiagnostics(
           base.nodesExpanded,
+          base.nodesCreated,
           base.elapsedMs,
           [],
           firstUngrounded.planLength,
@@ -397,6 +420,7 @@ export function plan(
           solution.value,
           new PlanningDiagnostics(
             search.nodesExpanded,
+            search.sequence,
             elapsedSince(options, start),
             [],
             planLength(node.plan),
@@ -417,12 +441,43 @@ export function plan(
       continue;
     }
 
-    expandNode(node, initial, schemas, options, tables, search);
+    // A bound that trips inside the expansion ends the call there. The node being expanded is
+    // already counted, the nodes created so far stay counted, and the open list is not searched
+    // for a solution node.
+    const tripped = expandNode(node, initial, schemas, options, tables, search, start);
+    if (tripped !== undefined) {
+      return new PlanningFailure(tripped, diagnosticsOf(search, options, start));
+    }
   }
+}
+
+// The push checkpoint (planner design "Performance Controls"): run before every push, the root's
+// included, and only once the node has passed every other check. `search.sequence` is the number
+// of nodes created so far, so the count never exceeds the limit and a rejected candidate never
+// trips it.
+function checkNodeLimit(search: Search, options: PlannerOptions): PlanningFailureKind | undefined {
+  return options.maxNodesCreated !== undefined && search.sequence >= options.maxNodesCreated
+    ? "nodeLimitReached"
+    : undefined;
+}
+
+// The checkpoint inside an expansion: cancellation, then the timeout, with the clock read only
+// when a timeout is set. It runs before each condition is selected and before each candidate is
+// examined, so a tripped bound ends the call within the work of one candidate and no event follows
+// it. The iteration cap is not rechecked here, because the count of pops cannot change inside an
+// expansion.
+function checkCandidate(options: PlannerOptions, start: number): PlanningFailureKind | undefined {
+  if (options.signal?.aborted) return "cancelled";
+  if (options.timeoutMs !== undefined && elapsedSince(options, start) >= options.timeoutMs) {
+    return "timeoutReached";
+  }
+  return undefined;
 }
 
 // One node's expansion: select the tied-best open condition(s), then branch each on RESOLVE
 // (against the initial state) and REGRESS (through every schema), pushing every legal child.
+// Returns the bound that tripped inside the expansion, if one did: cancellation or the timeout at
+// the checkpoint before a condition or a candidate, or the created-node limit at a push.
 /** @internal Exported for tests only. */
 export function expandNode(
   node: SearchNode,
@@ -431,8 +486,11 @@ export function expandNode(
   options: PlannerOptions,
   tables: SelectionTables,
   search: Search,
-): void {
+  start: number,
+): PlanningFailureKind | undefined {
   for (const index of selectConditions(node.open, tables, options.branchOverTiedConditions)) {
+    const tripped = checkCandidate(options, start);
+    if (tripped !== undefined) return tripped;
     const condition = node.open[index];
     const openWithout = node.open.filter((_, i) => i !== index);
     options.observer?.(
@@ -442,12 +500,25 @@ export function expandNode(
         condition: node.theta.applyFact(condition),
       }),
     );
-    resolveMove(node, condition, openWithout, initial, options, search);
-    regressMove(node, condition, openWithout, initial, schemas, options, search);
+    const resolved = resolveMove(node, condition, openWithout, initial, options, search, start);
+    if (resolved !== undefined) return resolved;
+    const regressed = regressMove(
+      node,
+      condition,
+      openWithout,
+      initial,
+      schemas,
+      options,
+      search,
+      start,
+    );
+    if (regressed !== undefined) return regressed;
   }
+  return undefined;
 }
 
-// Move 1: RESOLVE against the initial state; the condition moves open to protected.
+// Move 1: RESOLVE against the initial state; the condition moves open to protected. Returns the
+// bound that tripped, if one did.
 /** @internal Exported for tests only. */
 export function resolveMove(
   node: SearchNode,
@@ -456,7 +527,8 @@ export function resolveMove(
   initial: State,
   options: PlannerOptions,
   search: Search,
-): void {
+  start: number,
+): PlanningFailureKind | undefined {
   const { observer } = options;
   // The host's ordering is the call's, or else the state's default. It decides first; the
   // canonical condition order places the facts it ranks equal, and is the whole order when the
@@ -473,6 +545,8 @@ export function resolveMove(
     );
   }
   for (const match of matches) {
+    const tripped = checkCandidate(options, start);
+    if (tripped !== undefined) return tripped;
     // Rule 2: a resolve records no nogood of its own, so only the parent's are walked under the
     // new substitution. A violated child is rejected before `pushNode` so it consumes no
     // sequence number.
@@ -492,6 +566,8 @@ export function resolveMove(
         ? node.nogoods
         : checkNogoods(node.nogoods, match.bindings, onViolated);
     if (pending === undefined) continue;
+    const full = checkNodeLimit(search, options);
+    if (full !== undefined) return full;
     pushNode(
       search,
       options,
@@ -516,14 +592,17 @@ export function resolveMove(
           },
     );
   }
+  return undefined;
 }
 
 // Move 2: REGRESS through a schema whose add list achieves the condition. Per ADR-0008 a regress
 // may discharge every other open condition the same instance achieves, and (design D2) every
 // protected condition it re-adds. `enumerateDischarges` walks the remaining open conditions and
-// then the protected ones, each in canonical order; each branch is then clobber-checked against
+// then the protected ones, each in canonical order, and yields one branch at a time; each branch
+// is a candidate, checked against the bounds before it is examined, and a branch the walk has not
+// reached is never built. Each branch is clobber-checked against
 // `(open - selected - discharged) ∪ (protected - discharged)` under its post-discharge
-// substitution.
+// substitution. Returns the bound that tripped, if one did.
 /** @internal Exported for tests only. */
 export function regressMove(
   node: SearchNode,
@@ -533,7 +612,8 @@ export function regressMove(
   schemas: SchemaSet,
   options: PlannerOptions,
   search: Search,
-): void {
+  start: number,
+): PlanningFailureKind | undefined {
   // The walk covers `openWithout` in canonical order, then `protected` in canonical order
   // (design D2/D3). Indices address the two arrays taken as one sequence: an index at or past
   // `openWithout.length` names the protected condition at `index - openWithout.length`. The
@@ -576,6 +656,8 @@ export function regressMove(
         openWithout,
         protectedConditions,
       )) {
+        const tripped = checkCandidate(options, start);
+        if (tripped !== undefined) return tripped;
         const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
         // A discharged protected condition leaves `protected`: the instance supplies it, so it
         // is neither moved to `open` nor probed (design D2). In the common case nothing protected
@@ -617,6 +699,10 @@ export function regressMove(
           continue;
         }
 
+        // The push checkpoint: the branch has passed every other check.
+        const full = checkNodeLimit(search, options);
+        if (full !== undefined) return full;
+
         pushNode(
           search,
           options,
@@ -652,6 +738,7 @@ export function regressMove(
       }
     }
   }
+  return undefined;
 }
 
 /**
@@ -772,45 +859,71 @@ export interface DischargeBranch {
  * discharging branch. Push order is load-bearing, because it assigns the tie-break sequence
  * numbers: the free discharge, then binding discharges in add-list order, then not-discharged.
  *
+ * The walk is depth-first and yields one finished branch at a time (planner design "Push order"
+ * step 3). A regress with `k` remaining conditions, each matched by `m` add effects, has up to
+ * `(m + 1)^k` branches, and a bound has to be able to stop the regress between any two of them, so
+ * the walk never holds that product: it holds the unfinished alternatives along one path, at most
+ * `m + 1` for each condition, on an explicit stack. The work to produce the next branch is at most
+ * one unification for each remaining condition and add effect, whatever the number of branches.
+ *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
-export function enumerateDischarges(
+export function* enumerateDischarges(
   canonicalOrder: ReadonlyArray<number>,
   standardized: OperatorSchema,
   thetaPrime: Substitution,
   openWithout: ReadonlyArray<Fact>,
   protectedConditions: ReadonlyArray<Fact>,
-): ReadonlyArray<DischargeBranch> {
-  let branches: DischargeBranch[] = [{ theta: thetaPrime, discharged: [] }];
+): Generator<DischargeBranch, void, undefined> {
+  // A stack: the last entry is the next partial branch to extend. `walked` is how many of the
+  // conditions in `canonicalOrder` the branch has been past.
+  const pending: PartialBranch[] = [{ walked: 0, theta: thetaPrime, discharged: [] }];
 
-  for (const index of canonicalOrder) {
+  for (let partial = pending.pop(); partial !== undefined; partial = pending.pop()) {
+    if (partial.walked === canonicalOrder.length) {
+      yield { theta: partial.theta, discharged: partial.discharged };
+      continue;
+    }
+    const index = canonicalOrder[partial.walked];
     const remaining =
       index < openWithout.length
         ? openWithout[index]
         : protectedConditions[index - openWithout.length];
-    const next: DischargeBranch[] = [];
 
-    for (const branch of branches) {
-      let free: Substitution | undefined;
-      const binding: Substitution[] = [];
-      for (const effect of standardized.addList) {
-        const thetaDoublePrime = unifyFacts(remaining, effect, branch.theta);
-        if (thetaDoublePrime === undefined) continue;
-        if (thetaDoublePrime.equals(branch.theta)) {
-          free ??= thetaDoublePrime;
-        } else if (!binding.some((seen) => seen.equals(thetaDoublePrime))) {
-          binding.push(thetaDoublePrime);
-        }
+    // Evaluate EVERY add effect that unifies with `remaining`; no early exit.
+    let free: Substitution | undefined;
+    const binding: Substitution[] = [];
+    for (const effect of standardized.addList) {
+      const thetaDoublePrime = unifyFacts(remaining, effect, partial.theta);
+      if (thetaDoublePrime === undefined) continue;
+      if (thetaDoublePrime.equals(partial.theta)) {
+        free ??= thetaDoublePrime;
+      } else if (!binding.some((seen) => seen.equals(thetaDoublePrime))) {
+        binding.push(thetaDoublePrime);
       }
-
-      for (const theta of free === undefined ? binding : [free, ...binding]) {
-        next.push({ theta, discharged: [...branch.discharged, index] });
-      }
-      next.push(branch);
     }
-    branches = next;
+
+    // The order for one condition is the free discharge, the binding discharges in add-list
+    // order, then not-discharged; the choice at an earlier condition is the more significant one,
+    // which depth-first gives. The stack pops last-in first, so the alternatives go on in reverse.
+    const walked = partial.walked + 1;
+    pending.push({ walked, theta: partial.theta, discharged: partial.discharged });
+    const discharging = free === undefined ? binding : [free, ...binding];
+    // Most conditions are matched by no add effect, and then there is nothing to copy.
+    if (discharging.length > 0) {
+      const discharged = [...partial.discharged, index];
+      for (let i = discharging.length - 1; i >= 0; i--) {
+        pending.push({ walked, theta: discharging[i], discharged });
+      }
+    }
   }
-  return branches;
+}
+
+// A branch of the discharge walk that has been past the first `walked` conditions of the order.
+interface PartialBranch {
+  readonly walked: number;
+  readonly theta: Substitution;
+  readonly discharged: ReadonlyArray<number>;
 }
 
 /**

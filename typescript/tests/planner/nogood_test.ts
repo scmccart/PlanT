@@ -219,7 +219,7 @@ test("nogood chain: pending lists stay linear, not quadratic, in depth", () => {
     const popped = search.heap.pop();
     maxPending = Math.max(maxPending, popped.nogoods.length);
     if (popped.open.length === 0) continue;
-    expandNode(popped, state, schemas, opts, tables, search);
+    expandNode(popped, state, schemas, opts, tables, search, 0);
   }
   assert.ok(maxPending <= POP_BOUND, `largest pending list ${maxPending} is not linear`);
   assert.ok(maxPending * 4 < (POP_BOUND * (POP_BOUND - 1)) / 2, `${maxPending} looks quadratic`);
@@ -239,6 +239,7 @@ test("a violated resolve child consumes no sequence number", () => {
     state,
     options(),
     search,
+    0,
   );
   const children = drain(search);
   assert.equal(children.length, 2, "binding ?x to a is violated and not pushed");
@@ -262,6 +263,7 @@ test("a violated regress child also consumes no sequence number", () => {
     schemas,
     options(),
     search,
+    0,
   );
   assert.equal(search.heap.size, 0);
   assert.equal(search.sequence, 0);
@@ -286,6 +288,7 @@ test("free and binding discharges both survive; only the free one carries a nogo
     schemaSet(act),
     options(),
     search,
+    0,
   );
   const children = drain(search);
   // Push order (design D1/D3): free discharge, binding discharge, then the kept branch.
@@ -324,6 +327,7 @@ test("a discharged protected condition is not probed, but a kept one is", () => 
     schemaSet(refresh),
     options(),
     search,
+    0,
   );
   const children = drain(search);
   assert.equal(children.length, 1, "only the discharging branch survives");
