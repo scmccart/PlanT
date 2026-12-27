@@ -133,7 +133,7 @@ A regress move SHALL remove from the child's open set every open condition that 
 - **THEN** it returns that plan
 
 ### Requirement: A discharge that introduces bindings is a branch, not a commitment
-Every discharge SHALL be a branch, not a commitment: for each remaining condition and each add effect of the chosen instance that unifies with it, the planner SHALL produce a branch that discharges the condition under the resulting substitution and SHALL retain a branch in which the condition is not discharged, whether or not the discharge adds bindings; two add effects yielding the same substitution for one condition SHALL collapse to one discharging branch.
+For each remaining condition and each add effect of the chosen instance that unifies with it, the planner SHALL produce a branch that discharges the condition under the resulting substitution and SHALL retain one in which it is not discharged, whether or not the discharge adds bindings. Two add effects yielding the same substitution for one condition SHALL collapse to one discharging branch. Only a branch that cannot be completed into a valid node SHALL be left out.
 
 #### Scenario: A forced binding does not destroy the only plan
 - **WHEN** the state holds `ready(b)` and `q(a)`, the schema `Make(?y)` has precondition `ready(?y)` and adds `p(?y)` and `q(?y)`, and the goal is `[p(?x), q(a)]`
@@ -145,7 +145,7 @@ Every discharge SHALL be a branch, not a commitment: for each remaining conditio
 
 #### Scenario: Pre-step-reuse plans remain reachable
 - **WHEN** any problem the planner solved before step reuse is planned under the discharge rule
-- **THEN** a plan is still returned, because the branch in which nothing beyond the selected condition is discharged is always present
+- **THEN** a plan is still returned, because the branch in which nothing beyond the selected condition is discharged is present whenever it is valid
 
 ### Requirement: A delete effect does not clobber a condition the same instance adds
 The clobber check SHALL probe an instance's delete list only against `(open − selected − discharged) ∪ (protected − discharged)`, under the substitution that results from every discharge, so that an instance which re-adds what it deletes is not pruned whether the re-added condition was open or protected.
@@ -414,7 +414,7 @@ A call that creates no more nodes than the created-node limit SHALL return the s
 - **THEN** each returns its pinned outcome and its pinned nodes expanded, with no expectation edited
 
 ### Requirement: Bounds are checked inside an expansion
-While it expands a node, the planner SHALL check cancellation and then the timeout before it selects each condition and before it examines each candidate: each matching fact of a resolve and each discharge branch of a regress. Once either has tripped, the planner SHALL examine no further candidate, create no further node, and return that bound's failure.
+While it expands a node, the planner SHALL check cancellation and then the timeout before it selects each condition and before it examines each candidate: each matching fact of a resolve, and each discharge branch of a regress, whether complete or abandoned early. Once either has tripped, the planner SHALL examine no further candidate, create no further node, and return that bound's failure.
 
 #### Scenario: Cancelled while children are being created
 - **WHEN** the host's cancellation signal is triggered while the third child of an expansion with hundreds of children is being created
@@ -433,7 +433,7 @@ While it expands a node, the planner SHALL check cancellation and then the timeo
 - **THEN** the planner returns the cancelled failure
 
 ### Requirement: A regress examines its discharge branches one at a time
-The planner SHALL examine the discharge branches of a regress one at a time, in push order, and SHALL NOT build branches it has not reached. The work it does between two bound checks SHALL NOT grow with the number of branches the regress has.
+The planner SHALL examine the discharge branches of a regress one at a time, in push order, and SHALL NOT build branches it has not reached. A partial branch that is abandoned early SHALL take the place in that order of the branches it would have led to. The work the planner does between two bound checks SHALL NOT grow with the number of branches the regress has.
 
 #### Scenario: A regress far wider than the limit
 - **WHEN** a goal whose first expansion has 1,594,323 discharge branches is planned with a created-node limit of 10
@@ -457,3 +457,25 @@ When a bound trips inside an expansion, the failure's diagnostics SHALL count th
 #### Scenario: An unground solution was skipped earlier
 - **WHEN** the search skipped an unground solution node and the created-node limit then trips
 - **THEN** the failure names the created-node limit and carries no ungrounded step
+
+### Requirement: A discharge branch that cannot be completed is abandoned early
+While it chooses which remaining conditions an operator instance supplies, the planner SHALL abandon a partial branch, without examining any completion of it, as soon as the choices made so far settle one of these:
+
+- a delete effect denotes the same fact as a condition the branch keeps;
+- a delete effect denotes the same fact as a condition not yet chosen for, and no add effect of the instance can supply that condition;
+- a constraint recorded earlier on the branch is violated.
+
+#### Scenario: A deleted fact the instance cannot supply
+- **WHEN** the state is `{site}`, the sole schema `Build` has no preconditions, adds `part(p01)` to `part(p30)` and deletes `site`, and the goal is `site` and all thirty parts
+- **THEN** the planner returns `SearchExhausted` with two nodes expanded and two nodes created, having examined one candidate of the regress and not one for each of its 536,870,912 branches
+
+#### Scenario: A condition that can still be supplied is not a reason to stop
+- **WHEN** a delete effect denotes the same fact as a condition not yet chosen for, and an add effect of the instance can supply that condition
+- **THEN** the branch continues, and only the choice that keeps the condition is abandoned
+
+### Requirement: Abandoning a branch early changes no result
+Abandoning a partial branch SHALL NOT change which nodes are created, their order, their sequence numbers, or the outcome of a call that is not decided by a timeout or by cancellation.
+
+#### Scenario: Existing pins hold
+- **WHEN** every scenario that was in the shared corpus before this rule existed is run
+- **THEN** each returns its pinned outcome and its pinned nodes expanded, with no expectation edited
