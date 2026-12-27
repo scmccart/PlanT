@@ -11,8 +11,10 @@ import { collectScenarioFiles } from "../corpus/check.ts";
 import type { Scenario } from "../corpus/model.ts";
 import { loadScenarioFile } from "../corpus/validate.ts";
 import {
+  countMismatch,
   parseTraceCase,
   runMismatch,
+  runTrace,
   TRACE_RUNS,
   type TraceCase,
   traceMismatch,
@@ -121,4 +123,56 @@ test("search-trace/a mismatch names the case and the first differing event", () 
 test("search-trace/a malformed fixture is rejected", () => {
   assert.throws(() => parseTraceCase("x", '{"scenario":"a","description":"b","events":[],"z":1}'));
   assert.throws(() => parseTraceCase("x", '{"scenario":"a","events":[]}'));
+});
+
+// README, "Running a case", step 5: the node-creation events are counted and compared with the
+// outcome's nodes created, for each run.
+
+test("search-trace/every run of every case creates as many nodes as it has creation events", () => {
+  for (const trace of cases) {
+    const scenario = scenarioOf(trace);
+    for (const run of TRACE_RUNS) {
+      const result = runTrace(scenario, trace.options, run.candidateOrdering);
+      assert.equal(result.creationEvents, result.nodesCreated, `${trace.name} (${run.label})`);
+      assert.ok(result.creationEvents > 0 || trace.events.length === 0, trace.name);
+    }
+  }
+});
+
+test("search-trace/a count that differs names the case, the run, and both numbers", () => {
+  assert.equal(countMismatch("case.json (canonical order, ascending)", 12, 12), undefined);
+  assert.equal(
+    countMismatch("case.json (canonical order, ascending)", 12, 11),
+    "case.json (canonical order, ascending): 12 node-creation events but nodesCreated is 11",
+  );
+  assert.equal(
+    countMismatch("case.json (no candidate ordering)", 0, 1),
+    "case.json (no candidate ordering): 0 node-creation events but nodesCreated is 1",
+  );
+});
+
+test("search-trace/a case can override maxNodesCreated, and the count still agrees", () => {
+  // `firewood-basic` with a limit of 4 stops inside the first expansions: four nodes created, four
+  // creation events, whatever the ordering.
+  const trace = caseNamed("firewood-basic.json");
+  const scenario = scenarioOf(trace);
+  const parsed = parseTraceCase(
+    "x",
+    '{"scenario":"firewood-basic","description":"d","options":{"maxNodesCreated":4},"events":[]}',
+  );
+  assert.equal(parsed.options.maxNodesCreated, 4);
+  for (const run of TRACE_RUNS) {
+    const result = runTrace(scenario, parsed.options, run.candidateOrdering);
+    assert.equal(result.nodesCreated, 4, run.label);
+    assert.equal(result.creationEvents, 4, run.label);
+    assert.equal(countMismatch(run.label, result.creationEvents, result.nodesCreated), undefined);
+  }
+});
+
+test("search-trace/a negative maxNodesCreated override fails the run and names the option", () => {
+  const trace = caseNamed("firewood-basic.json");
+  assert.throws(
+    () => runTrace(scenarioOf(trace), { maxNodesCreated: -4 }, compareCanonical),
+    /maxNodesCreated/,
+  );
 });

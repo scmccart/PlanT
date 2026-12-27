@@ -137,6 +137,7 @@ it stays a stable identity a cost function can close over meaningfully across bo
 | Field | Type | Default | Maps to |
 |---|---|---|---|
 | `maxIterations` | integer | `20000` | `PlannerOptions.MaxIterations` |
+| `maxNodesCreated` | integer, 0 or more | `200000` | `PlannerOptions.MaxNodesCreated` (`max_nodes_created` in Rust, `maxNodesCreated` in TypeScript) — the cap on nodes pushed onto the open list, the root included; see ADR-0019. |
 | `timeoutMs` | integer | unbounded | `PlannerOptions.Timeout` (milliseconds) |
 | `maxPlanLength` | integer | unbounded | `PlannerOptions.MaxPlanLength` |
 | `branchOverTiedConditions` | boolean | `false` | `PlannerOptions.BranchOverTiedConditions` (`branch_over_tied_conditions` in Rust) — expands every open condition tied for the fewest candidates instead of one; see ADR-0008 decision 5. |
@@ -153,7 +154,7 @@ Omitting `options` entirely, or omitting any one of its fields, uses that field'
 |---|---|---|
 | `plan` | `steps` (exact, ordered, ground plan-step strings, e.g. `"ChopLog(oak3)"`) and/or `length`, `totalCost`, `maxTotalCost` | The planner must return a plan. When `steps` is present it is matched exactly. Independently, any of `length` / `totalCost` / `maxTotalCost` present are checked as properties — several plans may be equally acceptable, so property assertions avoid brittle exact matches where the domain has more than one best plan. At least one of the four fields must be present. **Every `plan` expectation is also checked for soundness**: the runner simulates the returned plan from the scenario's facts (`Plan.Simulate`) and asserts the goal holds, regardless of which fields you specified — a property-based expectation cannot pass with an unsound plan. |
 | `alreadySatisfied` | — | The goal already holds in the initial state; the planner must return the empty plan (zero steps, cost 0) and must report zero nodes expanded. |
-| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"`; optionally `ungroundedSchema`, `ungroundedSymbol` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) |
+| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"nodeLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"`; optionally `ungroundedSchema`, `ungroundedSymbol` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) When the kind is `"nodeLimitReached"`, the runner also requires the nodes-created diagnostic to equal the created-node limit the scenario ran under: its own `maxNodesCreated`, or `200000` when it sets none. |
 | `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` \| `"unbindableParameter"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
 
 A plan step string (e.g. `"ChopLog(oak3)"`) parses exactly like a ground fact: the functor is the
@@ -285,6 +286,8 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   finite and non-negative.
 - A `cost.variable` that does not occur in any `goal` condition. A typo such as `?gg` would
   otherwise stay unbound at both evaluation phases and silently pin nothing.
+- A `maxNodesCreated` that isn't a non-negative integer (a fraction, e.g. `243.5`, or a negative
+  value).
 - A `nodesExpanded` that isn't a non-negative integer (a fraction, e.g. `4.5`, or a negative value).
 - A `nodesExpanded` present alongside `expect.kind` `"alreadySatisfied"` or `"schemaRejection"` —
   see "Optional node-count pin," above.

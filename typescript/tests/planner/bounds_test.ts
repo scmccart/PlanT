@@ -73,9 +73,12 @@ test("timeoutReached is driven by a test clock with no sleeping", () => {
   assert.equal(f.failureKind, "timeoutReached");
 });
 
-test("timeout trips after exactly the predicted number of expansions", () => {
-  // One read establishes `start`; each iteration's timeout check reads one more, so iteration k
-  // sees k ms and a 3 ms budget trips at k = 3, after exactly 2 expansions.
+test("timeout trips at exactly the predicted check", () => {
+  // One read establishes `start`; each timeout check reads one more, so the k-th check sees k ms.
+  // Checks run before each pop, before each condition is selected, and before each candidate: the
+  // root's pop reads 1 ms, the selection of the first condition 2 ms, and its first candidate
+  // 3 ms, so a 3 ms budget trips there, inside the first expansion, with the root the only node
+  // created.
   const clock = steppingClock();
   const f = failure(
     plan(
@@ -86,7 +89,8 @@ test("timeout trips after exactly the predicted number of expansions", () => {
     ),
   );
   assert.equal(f.failureKind, "timeoutReached");
-  assert.equal(f.diagnostics.nodesExpanded, 2);
+  assert.equal(f.diagnostics.nodesExpanded, 1);
+  assert.equal(f.diagnostics.nodesCreated, 1);
 });
 
 test("the clock is read only at start and for diagnostics when no timeout is set", () => {
@@ -158,6 +162,8 @@ test("the iteration bound outranks the timeout at the same checkpoint", () => {
 });
 
 test("an abort during the search is observed at the next checkpoint; the reason is never read", () => {
+  // Polls now run before each pop, each selected condition and each candidate, so the fourth poll
+  // falls inside the first expansion and the call ends there with one node expanded.
   const controller = new AbortController();
   controller.abort();
   const signal = new AbortController().signal;
@@ -170,7 +176,7 @@ test("an abort during the search is observed at the next checkpoint; the reason 
   Object.defineProperty(signal, "aborted", { get: () => ++polls > 3 });
   const f = failure(plan(State.empty(), firewoodSchemas(), goal(), options({ signal })));
   assert.equal(f.failureKind, "cancelled");
-  assert.equal(f.diagnostics.nodesExpanded, 3);
+  assert.equal(f.diagnostics.nodesExpanded, 1);
 });
 
 // --- maxPlanLength ---

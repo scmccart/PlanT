@@ -16,7 +16,7 @@ public class PlanningSuccessTests
     public void Constructor_RoundTripsPlanAndDiagnostics()
     {
         var plan = EmptyPlan();
-        var diagnostics = new PlanningDiagnostics(0, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(0, 0, TimeSpan.Zero, [], 0, false);
 
         var success = new PlanningSuccess(plan, diagnostics);
 
@@ -28,7 +28,7 @@ public class PlanningSuccessTests
     public void EqualValues_BuiltSeparately_AreEqual()
     {
         var plan = EmptyPlan();
-        var diagnostics = new PlanningDiagnostics(0, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(0, 0, TimeSpan.Zero, [], 0, false);
 
         var a = new PlanningSuccess(plan, diagnostics);
         var b = new PlanningSuccess(plan, diagnostics);

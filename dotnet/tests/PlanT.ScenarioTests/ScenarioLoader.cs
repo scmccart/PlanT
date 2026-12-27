@@ -97,7 +97,7 @@ internal static class ScenarioLoader
         var schemas = ParseSchemas(path, dto.Schemas);
         var goal = ParseGoal(path, dto.Goal);
         RequireCostVariablesInGoal(path, dto.Schemas, goal);
-        var options = ApplyOptions(new PlannerOptions(), dto.Options);
+        var options = ApplyOptions(path, new PlannerOptions(), dto.Options);
         var expectation = BuildExpectation(path, dto.Expect);
 
         return new Scenario(dto.Name, dto.Description, State.From(facts), schemas, goal, options, expectation);
@@ -371,8 +371,10 @@ internal static class ScenarioLoader
     /// <summary>
     /// Applies the fields <paramref name="dto"/> sets over <paramref name="options"/>. Shared with
     /// the search-trace runner in PlanT.Tests, whose fixtures override a scenario's own options.
+    /// <paramref name="path"/> is carried only for error messages.
     /// </summary>
-    internal static PlannerOptions ApplyOptions(PlannerOptions options, OptionsDto? dto)
+    /// <exception cref="ScenarioLoadException"><c>maxNodesCreated</c> is negative.</exception>
+    internal static PlannerOptions ApplyOptions(string path, PlannerOptions options, OptionsDto? dto)
     {
         if (dto is null)
         {
@@ -382,6 +384,20 @@ internal static class ScenarioLoader
         if (dto.MaxIterations is int maxIterations)
         {
             options = options with { MaxIterations = maxIterations };
+        }
+
+        // corpus/FORMAT.md, "Malformed files always fail": a negative limit is rejected, and a
+        // fraction never reaches here because it does not deserialize into an int. Zero is a limit
+        // (the search fails before the root), not "unbounded".
+        if (dto.MaxNodesCreated is int maxNodesCreated)
+        {
+            if (maxNodesCreated < 0)
+            {
+                throw new ScenarioLoadException(
+                    path, $"options.maxNodesCreated: {maxNodesCreated} must be non-negative");
+            }
+
+            options = options with { MaxNodesCreated = maxNodesCreated };
         }
 
         if (dto.TimeoutMs is int timeoutMs)
@@ -481,6 +497,7 @@ internal static class ScenarioLoader
         {
             "searchExhausted" => PlanningFailureKind.SearchExhausted,
             "iterationLimitReached" => PlanningFailureKind.IterationLimitReached,
+            "nodeLimitReached" => PlanningFailureKind.NodeLimitReached,
             "timeoutReached" => PlanningFailureKind.TimeoutReached,
             "ungroundPlanStep" => PlanningFailureKind.UngroundPlanStep,
             _ => throw new ScenarioLoadException(path, $"unknown failureKind '{dto.FailureKind}'"),
@@ -699,6 +716,12 @@ internal static class ScenarioLoader
     internal sealed class OptionsDto
     {
         public int? MaxIterations { get; set; }
+
+        /// <summary>
+        /// The created-node limit: a whole number of zero or more. A fraction fails to deserialize
+        /// into this <c>int?</c>; a negative value is rejected by <see cref="ApplyOptions"/>.
+        /// </summary>
+        public int? MaxNodesCreated { get; set; }
 
         public int? TimeoutMs { get; set; }
 

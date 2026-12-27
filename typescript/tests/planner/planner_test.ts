@@ -460,7 +460,9 @@ function discharges(
     .map((e) => unifyOrUndefined(selected, e, theta))
     .find((t) => t !== undefined);
   assert.ok(thetaPrime !== undefined);
-  return enumerateDischarges(order, standardized, thetaPrime, openWithout, protectedConditions);
+  return [
+    ...enumerateDischarges(order, standardized, thetaPrime, openWithout, protectedConditions),
+  ];
 }
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";

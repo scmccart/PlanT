@@ -38,6 +38,7 @@ fn main() {
     let mut trials = Vec::with_capacity(files.len() + 2);
     trials.push(corpus_not_empty_trial(files.clone()));
     trials.push(required_areas_populated_trial(&corpus_root, files.clone()));
+    trials.extend(node_limit_check_trials());
 
     for (relative, path) in files {
         trials.push(scenario_trial(relative, path));
@@ -108,6 +109,125 @@ fn required_areas_populated_trial(corpus_root: &Path, files: Vec<(String, PathBu
 }
 
 // ============================================================================
+// The runner's own `nodeLimitReached` check (specs/scenario-corpus, "The format expresses the
+// created-node limit"). The corpus binary has no `#[test]` functions, so these are trials; they
+// feed `check_scenario` synthetic scenarios and assert on whether the runner accepts them.
+// ============================================================================
+
+/// The `Fill` world (`corpus/FORMAT.md` and the created-node-limit design): no facts, one schema
+/// adding `done`, `p(a)` and `p(b)`, goal `done` plus `n` conditions `p(?v1)` to `p(?vn)`, so one
+/// expansion has `3^n` children.
+fn fill_scenario_json(n: usize, options: &str, expect: &str) -> String {
+    let mut goal = vec!["\"done\"".to_string()];
+    goal.extend((1..=n).map(|index| format!("\"p(?v{index})\"")));
+    format!(
+        r#"{{
+          "name": "fill",
+          "facts": [],
+          "schemas": [ {{ "name": "Fill", "add": ["done", "p(a)", "p(b)"], "cost": 1 }} ],
+          "goal": [{}],
+          "options": {{ {options} }},
+          "expect": {expect}
+        }}"#,
+        goal.join(", ")
+    )
+}
+
+fn check_json(json: &str) -> Result<(), String> {
+    let scenario = corpus::validate::load_scenario_str("fill.json", "fill", json)
+        .map_err(|error| format!("the scenario did not load: {error}"))?;
+    check_scenario("fill", &scenario)
+}
+
+fn node_limit_check_trials() -> Vec<Trial> {
+    const NODE_LIMIT: &str = r#"{ "kind": "failure", "failureKind": "nodeLimitReached" }"#;
+    const ITERATION_LIMIT: &str =
+        r#"{ "kind": "failure", "failureKind": "iterationLimitReached" }"#;
+
+    vec![
+        Trial::test(
+            "meta::node-limit-check-accepts-the-limit-the-scenario-set",
+            || {
+                // 243 children and a limit of 5: the planner stops at 5 created, which is the limit.
+                check_json(&fill_scenario_json(
+                    5,
+                    r#""maxNodesCreated": 243"#,
+                    NODE_LIMIT,
+                ))
+                .map_err(Failed::from)
+            },
+        ),
+        Trial::test(
+            "meta::node-limit-check-accepts-the-library-default-when-none-is-set",
+            || {
+                // No `maxNodesCreated`: the runner must require 200,000 created, which is what the
+                // planner creates (3^12 = 531,441 children).
+                check_json(&fill_scenario_json(12, "", NODE_LIMIT)).map_err(Failed::from)
+            },
+        ),
+        Trial::test(
+            "meta::node-limit-check-rejects-a-scenario-when-the-planner-returns-the-iteration-cap",
+            || {
+                // `maxIterations` 0 trips the iteration cap before the root is expanded.
+                let json = fill_scenario_json(2, r#""maxIterations": 0"#, NODE_LIMIT);
+                match check_json(&json) {
+                    Err(message)
+                        if message.contains("NodeLimitReached")
+                            && message.contains("IterationLimitReached") =>
+                    {
+                        Ok(())
+                    }
+                    other => Err(Failed::from(format!(
+                        "expected the runner to name both kinds in a rejection, got {other:?}"
+                    ))),
+                }
+            },
+        ),
+        Trial::test(
+            "meta::node-limit-check-rejects-a-scenario-that-expects-the-iteration-cap-when-the-limit-trips",
+            || {
+                let json = fill_scenario_json(2, r#""maxNodesCreated": 5"#, ITERATION_LIMIT);
+                match check_json(&json) {
+                    Err(message)
+                        if message.contains("IterationLimitReached")
+                            && message.contains("NodeLimitReached") =>
+                    {
+                        Ok(())
+                    }
+                    other => Err(Failed::from(format!(
+                        "expected the runner to name both kinds in a rejection, got {other:?}"
+                    ))),
+                }
+            },
+        ),
+        Trial::test(
+            "meta::node-limit-check-rejects-a-scenario-when-the-planner-returns-a-plan",
+            || {
+                // 244 nodes are exactly enough, so the planner returns the plan.
+                let json = fill_scenario_json(5, r#""maxNodesCreated": 244"#, NODE_LIMIT);
+                match check_json(&json) {
+                    Err(message) if message.contains("returned a plan") => Ok(()),
+                    other => Err(Failed::from(format!(
+                        "expected the runner to reject a plan, got {other:?}"
+                    ))),
+                }
+            },
+        ),
+        Trial::test(
+            "meta::node-limit-check-accepts-the-plan-with-exactly-enough-nodes",
+            || {
+                let expect =
+                    r#"{ "kind": "plan", "steps": ["Fill"], "totalCost": 1, "nodesExpanded": 2 }"#;
+                // The pin is checked under eleven candidate orderings; the world has no facts, so
+                // all eleven agree.
+                check_json(&fill_scenario_json(5, r#""maxNodesCreated": 244"#, expect))
+                    .map_err(Failed::from)
+            },
+        ),
+    ]
+}
+
+// ============================================================================
 // Expectation checking — mirrors ExpectationChecker.cs
 // ============================================================================
 
@@ -159,6 +279,7 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
                 *failure_kind,
                 ungrounded_schema.as_deref(),
                 ungrounded_symbol.as_deref(),
+                scenario.options.max_nodes_created(),
                 plan_result,
             )?;
             check_optional_nodes_expanded_invariant(
@@ -340,6 +461,7 @@ fn check_planning_failure(
     expected: PlanningFailureKind,
     expected_ungrounded_schema: Option<&str>,
     expected_ungrounded_symbol: Option<&str>,
+    node_limit_in_force: Option<u64>,
     plan_result: Result<PlanningSuccess, PlanningFailure>,
 ) -> Result<(), String> {
     let failure = match plan_result {
@@ -358,6 +480,18 @@ fn check_planning_failure(
             "scenario '{label}': expected planning failure '{expected:?}' but got '{:?}'.",
             failure.kind()
         ));
+    }
+
+    // `corpus/FORMAT.md`, "Expectation kinds": a `nodeLimitReached` failure must have created
+    // exactly as many nodes as the limit the scenario ran under, its own or the library default.
+    if expected == PlanningFailureKind::NodeLimitReached {
+        let created = failure.diagnostics().nodes_created();
+        if Some(created) != node_limit_in_force {
+            return Err(format!(
+                "scenario '{label}': expected nodesCreated to equal the created-node limit in \
+                 force ({node_limit_in_force:?}) but got {created}."
+            ));
+        }
     }
 
     if let Some(expected_schema) = expected_ungrounded_schema {

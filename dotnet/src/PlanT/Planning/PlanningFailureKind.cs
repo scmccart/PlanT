@@ -66,8 +66,24 @@ public enum PlanningFailureKind
     /// case exits through this failure value on the same footing as
     /// <see cref="SearchExhausted"/> or a tripped bound, exactly as ADR-0002 requires for every
     /// other bounded-search exit. A tripped bound (<see cref="IterationLimitReached"/>,
-    /// <see cref="TimeoutReached"/>, <see cref="Cancelled"/>) reports its own kind even if an
+    /// <see cref="TimeoutReached"/>, <see cref="Cancelled"/>, <see cref="NodeLimitReached"/>)
+    /// reports its own kind even if an
     /// unground solution had already been skipped.
     /// </remarks>
     UngroundPlanStep,
+
+    /// <summary>
+    /// The search needed to create one more node than <see cref="PlannerOptions.MaxNodesCreated"/>
+    /// allows. <see cref="PlannerOptions.MaxIterations"/> caps the nodes popped and this caps the
+    /// nodes pushed: a node that had passed every other check could not be pushed, so
+    /// <see cref="PlanningDiagnostics.NodesCreated"/> equals the limit. The search stops there,
+    /// inside the expansion, and does not look through the nodes already created for a solution.
+    /// <b>Remedy:</b> raise the limit or set it to <see langword="null"/> for the call, or shrink
+    /// the search (ADR-0019).
+    /// </summary>
+    /// <remarks>
+    /// This member comes last so the numeric values of the kinds before it do not change. A host
+    /// that matches on the kind needs a case for it.
+    /// </remarks>
+    NodeLimitReached,
 }

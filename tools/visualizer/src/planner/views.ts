@@ -38,6 +38,8 @@ export interface StepView {
 /** The planner's diagnostics, attached to both outcomes. */
 export interface DiagnosticsView {
   readonly nodesExpanded: number;
+  /** The nodes the search created, the root included; zero when the goal already held. */
+  readonly nodesCreated: number;
   readonly elapsedMs: number;
   /** The open conditions of the closest node seen; empty on success. */
   readonly closestGoalSet: readonly FactView[];

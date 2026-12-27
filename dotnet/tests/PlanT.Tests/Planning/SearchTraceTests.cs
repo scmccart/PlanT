@@ -127,6 +127,83 @@ public class SearchTraceTests
         Assert.Contains("mature(oak3)", sides[1], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Scenario "Counts agree on a plan": <c>fixtures/search-trace/README.md</c> step 5 compares the
+    /// node-creation events of each run with the outcome's nodes created. Every case passes
+    /// <see cref="Case_MatchesTheSearch"/> only if they agree, and this names the numbers.
+    /// </summary>
+    [Fact]
+    public void EveryCase_CountsAsManyNodeCreationEventsAsItsOutcomeReportsNodesCreated()
+    {
+        foreach (var name in SearchTraceRunner.Discover(SearchTraceRunner.Root))
+        {
+            foreach (var run in SearchTraceRun.All)
+            {
+                var (events, nodesCreated) = SearchTraceRunner.ObserveWithCount(
+                    SearchTraceRunner.Parse(name, ReadCase(name)), run);
+
+                Assert.True(
+                    events.OfType<NodeCreated>().Count() == nodesCreated,
+                    $"{name} ({run.Label}): {events.OfType<NodeCreated>().Count()} node-creation events, nodesCreated {nodesCreated}");
+            }
+        }
+    }
+
+    [Fact]
+    public void CountMismatch_NamesTheCaseTheRunAndBothNumbers()
+    {
+        Assert.Null(SearchTraceRunner.CountMismatch("case.json (a run)", 7, 7));
+        Assert.Equal(
+            "case.json (no candidate ordering): 7 node-creation events but nodesCreated is 8",
+            SearchTraceRunner.CountMismatch("case.json (no candidate ordering)", 7, 8));
+        Assert.Equal(
+            "case.json (a run): 8 node-creation events but nodesCreated is 7",
+            SearchTraceRunner.CountMismatch("case.json (a run)", 8, 7));
+        Assert.Equal(
+            "case.json (a run): 0 node-creation events but nodesCreated is 1",
+            SearchTraceRunner.CountMismatch("case.json (a run)", 0, 1));
+    }
+
+    /// <summary>
+    /// A case's own <c>maxNodesCreated</c> reaches the planner (the events stop after twelve), and
+    /// the counts still agree at the limit, so the only difference the check finds is in the events.
+    /// </summary>
+    [Theory]
+    [InlineData("canonical order, ascending")]
+    [InlineData("no candidate ordering")]
+    public void Options_MaxNodesCreated_OverridesTheScenariosLimit_AndTheCountsAgreeAtTheLimit(string run)
+    {
+        const string Scenario = "\"scenario\": \"firewood-basic\",";
+        var traceRun = SearchTraceRun.All.Single(candidate => candidate.Label == run);
+        var original = ReadCase("firewood-basic.json");
+        var altered = original.Replace(Scenario, Scenario + "\"options\":{\"maxNodesCreated\":4},", StringComparison.Ordinal);
+        Assert.NotEqual(original, altered);
+        var traceCase = SearchTraceRunner.Parse("altered.json", altered);
+
+        var (events, nodesCreated) = SearchTraceRunner.ObserveWithCount(traceCase, traceRun);
+        var mismatch = SearchTraceRunner.Check(traceCase, traceRun);
+
+        Assert.Equal(4, nodesCreated);
+        Assert.Equal(4, events.OfType<NodeCreated>().Count());
+        Assert.Equal(12, events.Count);
+        Assert.StartsWith($"altered.json ({run}): event 12 differs: expected {{", mismatch, StringComparison.Ordinal);
+        Assert.EndsWith("got no event", mismatch, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Options_NegativeMaxNodesCreated_FailsLoudly()
+    {
+        const string Scenario = "\"scenario\": \"firewood-basic\",";
+        var altered = ReadCase("firewood-basic.json")
+            .Replace(Scenario, Scenario + "\"options\":{\"maxNodesCreated\":-4},", StringComparison.Ordinal);
+
+        var error = Assert.Throws<ScenarioLoadException>(
+            () => SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered)));
+
+        Assert.Contains("options.maxNodesCreated", error.Message, StringComparison.Ordinal);
+        Assert.Contains("non-negative", error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("[0,1,1]", "[0,2,2]", """{"expanded":1}""", """{"expanded":2}""")]
     [InlineData("[0,1]", "[0]", """{"expanded":1}""", "no event")]

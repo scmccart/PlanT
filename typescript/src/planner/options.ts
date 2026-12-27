@@ -24,7 +24,7 @@ export interface CancellationSignal {
 declare const performance: { now(): number };
 
 /** Which bound option {@link PlannerOptionsError} is about. */
-export type BoundOption = "maxIterations" | "timeoutMs" | "maxPlanLength";
+export type BoundOption = "maxIterations" | "maxNodesCreated" | "timeoutMs" | "maxPlanLength";
 
 /**
  * A construction-contract violation for {@link PlannerOptions}, returned as the `error` of a
@@ -63,7 +63,23 @@ export class PlannerOptionsError {
 export interface PlannerOptionsInit {
   /** Node-expansion cap. Defaults to 20 000; `null` means unbounded. */
   readonly maxIterations?: number | null;
-  /** Wall-clock budget in whole milliseconds. Defaults to unbounded. */
+  /**
+   * Cap on the nodes the search may create, which is the nodes it pushes onto the open list, the
+   * root included. Defaults to 200 000; `null` removes the limit for the call.
+   *
+   * `maxIterations` caps the nodes popped, and one popped node can push any number of children,
+   * so this is the bound on how much a call holds in memory. It bounds a count, not bytes: a node
+   * grows with its open conditions and its plan. The limit is exact: the search never creates
+   * more nodes than this, and fails with `"nodeLimitReached"` only when a node that passed every
+   * other check could not be pushed. A limit of `0` fails any call whose goal does not already
+   * hold, before the root is pushed. Raise it, or pass `null`, for a search known to be large.
+   */
+  readonly maxNodesCreated?: number | null;
+  /**
+   * Wall-clock budget in whole milliseconds. Defaults to unbounded. It is checked before each node
+   * is expanded and, inside an expansion, before each condition is selected and before each
+   * candidate is examined.
+   */
   readonly timeoutMs?: number;
   /** Cap on operators per plan; longer branches are pruned. Defaults to unbounded. */
   readonly maxPlanLength?: number;
@@ -89,13 +105,17 @@ export interface PlannerOptionsInit {
   readonly candidateOrdering?: CandidateOrdering;
   /** The time source. Defaults to `performance.now`. */
   readonly clock?: Clock;
-  /** Cooperative cancellation: an `AbortSignal`, polled at the bound checkpoint. */
+  /**
+   * Cooperative cancellation: an `AbortSignal`, polled wherever `timeoutMs` is checked and before
+   * it.
+   */
   readonly signal?: CancellationSignal;
   /** Watches the search as it runs, without changing it. Defaults to none. */
   readonly observer?: SearchObserver;
 }
 
 const DEFAULT_MAX_ITERATIONS = 20_000;
+const DEFAULT_MAX_NODES_CREATED = 200_000;
 const systemClock: Clock = () => performance.now();
 
 function checkBound(
@@ -119,7 +139,15 @@ export class PlannerOptions {
 
   /** Cap on nodes expanded before the search gives up; `undefined` is unbounded. */
   readonly maxIterations: number | undefined;
-  /** Wall-clock budget in milliseconds, measured on {@link PlannerOptions.clock}. */
+  /**
+   * Cap on nodes created (pushed onto the open list, the root included); `undefined` is
+   * unbounded. The iteration cap bounds pops and this bounds pushes; it bounds a count, not bytes.
+   */
+  readonly maxNodesCreated: number | undefined;
+  /**
+   * Wall-clock budget in milliseconds, measured on {@link PlannerOptions.clock}. Checked before
+   * each node is expanded, before each condition is selected, and before each candidate.
+   */
   readonly timeoutMs: number | undefined;
   /** Maximum steps a candidate plan may reach before its branch is pruned. */
   readonly maxPlanLength: number | undefined;
@@ -135,7 +163,7 @@ export class PlannerOptions {
   readonly candidateOrdering: CandidateOrdering | undefined;
   /** The time source. */
   readonly clock: Clock;
-  /** The cancellation signal polled at the bound checkpoint, if any. */
+  /** The cancellation signal, polled wherever {@link PlannerOptions.timeoutMs} is checked, if any. */
   readonly signal: CancellationSignal | undefined;
   /** The observer told what the search does, if any. */
   readonly observer: SearchObserver | undefined;
@@ -143,6 +171,10 @@ export class PlannerOptions {
   private constructor(init: PlannerOptionsInit) {
     this.maxIterations =
       init.maxIterations === null ? undefined : (init.maxIterations ?? DEFAULT_MAX_ITERATIONS);
+    this.maxNodesCreated =
+      init.maxNodesCreated === null
+        ? undefined
+        : (init.maxNodesCreated ?? DEFAULT_MAX_NODES_CREATED);
     this.timeoutMs = init.timeoutMs;
     this.maxPlanLength = init.maxPlanLength;
     this.branchOverTiedConditions = init.branchOverTiedConditions ?? false;
@@ -158,6 +190,7 @@ export class PlannerOptions {
   static create(init: PlannerOptionsInit = {}): Result<PlannerOptions, PlannerOptionsError> {
     const error =
       checkBound("maxIterations", init.maxIterations ?? undefined) ??
+      checkBound("maxNodesCreated", init.maxNodesCreated ?? undefined) ??
       checkBound("timeoutMs", init.timeoutMs) ??
       checkBound("maxPlanLength", init.maxPlanLength);
     return error === undefined ? ok(new PlannerOptions(init)) : err(error);

@@ -21,8 +21,11 @@ search. A trace states how the search got there.
    order, ascending ([`planner.md`, "Push order"](../../docs/designs/planner.md#push-order)), so
    both runs give the same events.
 4. Encode each run's events as below, and compare each list with `events` exactly.
+5. For each run, count the node-created events and compare the count with the outcome's
+   nodes-created diagnostic. They must be equal, however the call ended.
 
-A mismatch must name the case, which of the two runs it was, and the first event that differs.
+A mismatch must name the case, which of the two runs it was, and the first event that differs. A
+count that differs must name the case, the run, and both numbers.
 
 ## File shape
 
@@ -83,6 +86,7 @@ left to right. For each variable name, the first distinct variable met is writte
 | `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |
 | `unsolvable-goal` | `selected` with nothing after it |
 | `resolve-many-candidates` | eight facts matching one condition, listed out of canonical order and `created` in it |
+| `node-limit-ends-the-events` | the created-node limit trips: `selected` is the last event although a fact could supply the condition; uses `options` |
 
 ## Worked example
 

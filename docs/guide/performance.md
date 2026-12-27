@@ -222,6 +222,18 @@ go on regressing where a more conservative check would have stopped it sooner. S
 `MaxPlanLength` for domains that may regress indefinitely, rather than relying on `MaxIterations`
 alone.
 
+**What each cap bounds.** `MaxIterations` counts nodes taken off the open list. One expansion can
+put thousands of nodes on it, so the iteration cap alone bounds neither memory nor time: the
+December 2026 audit found two small generated worlds that exhausted 2 GiB under the default cap.
+`MaxNodesCreated` counts nodes put on the open list, the first one included, and defaults to
+200,000. It bounds how many nodes a call holds. On those two worlds the Rust port now returns
+`NodeLimitReached` at a peak of 204 MiB and 247 MiB. It bounds a count, not bytes: a node grows
+with its open conditions and its plan, so a domain with large nodes uses more memory at the same
+count. Neither cap bounds time, because a search can reject candidates for a long while without
+creating a node. Set a `Timeout` for that. Cancellation and the timeout are checked before each
+candidate child, so they end a call promptly even inside one very wide expansion
+([ADR-0019](../adr/0019-a-created-node-limit-bounds-a-planning-call.md)).
+
 ### Lever 4: multi-condition goals (discharge enumeration and the selection scan)
 
 Every benchmark above — and every benchmark that predates Epic 14 — plans toward a single-condition

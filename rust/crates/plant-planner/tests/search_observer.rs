@@ -148,6 +148,18 @@ fn every_corpus_scenario_has_the_same_outcome_observed_and_unobserved() {
         if matches!(scenario.expectation, Expectation::SchemaRejection { .. }) {
             continue; // such a scenario never plans
         }
+        // A scenario stopped by the created-node limit delivers up to 200,000 node-creation
+        // events. Recording them all here costs seconds and tells nothing more than
+        // `node_limit.rs`, which observes searches that the limit stops.
+        if matches!(
+            scenario.expectation,
+            Expectation::Failure {
+                failure_kind: PlanningFailureKind::NodeLimitReached,
+                ..
+            }
+        ) {
+            continue;
+        }
 
         let plain = run(&scenario, &options_for(&scenario));
         let (events, observed) = observe(&scenario, options_for(&scenario));
@@ -279,8 +291,11 @@ fn an_observers_time_counts_toward_the_timeout() {
     let failure = run(&scenario, &options).unwrap_err();
 
     assert_eq!(failure.kind(), PlanningFailureKind::TimeoutReached);
-    // Four events of 4 ms: the root's creation, its expansion, a selection, and a second node.
-    assert_eq!(failure.diagnostics().elapsed(), Duration::from_millis(16));
+    // Three events of 4 ms: the root's creation, its expansion, and a selection. The check before
+    // the first candidate then finds 12 ms gone, so no second node is created. Before bounds were
+    // checked inside an expansion, the second node's event ran too and this read 16 ms.
+    assert_eq!(failure.diagnostics().elapsed(), Duration::from_millis(12));
+    assert_eq!(failure.diagnostics().nodes_created(), 1);
     assert_eq!(failure.diagnostics().nodes_expanded(), 1);
     assert_eq!(expanded.load(Ordering::Relaxed), 1);
 }

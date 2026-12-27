@@ -62,7 +62,7 @@ internal static class ExpectationChecker
                 CheckAlreadySatisfied(scenarioLabel, planResult);
                 break;
             case ExpectPlanningFailure expectFailure:
-                CheckPlanningFailure(scenarioLabel, expectFailure, planResult);
+                CheckPlanningFailure(scenarioLabel, expectFailure, scenario.Options.MaxNodesCreated, planResult);
                 CheckOptionalNodesExpandedInvariant(
                     scenarioLabel, scenario, schemaResult.Value, expectFailure.NodesExpanded, defaultNodesExpanded);
                 break;
@@ -192,8 +192,28 @@ internal static class ExpectationChecker
         }
     }
 
+    /// <summary>
+    /// corpus/FORMAT.md, "Expectation kinds": a <c>nodeLimitReached</c> failure must have created
+    /// exactly as many nodes as the limit the scenario ran under, its own or the library default.
+    /// Any other kind of failure is not checked here.
+    /// </summary>
+    internal static void CheckNodesCreatedAtTheLimit(
+        string scenarioLabel, PlanningFailureKind kind, int? nodeLimitInForce, int nodesCreated)
+    {
+        if (kind == PlanningFailureKind.NodeLimitReached && nodeLimitInForce != nodesCreated)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected nodesCreated to equal the created-node limit in force "
+                + $"({(nodeLimitInForce is int limit ? limit.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}) "
+                + $"but got {nodesCreated}.");
+        }
+    }
+
     private static void CheckPlanningFailure(
-        string scenarioLabel, ExpectPlanningFailure expected, Result<PlanningSuccess, PlanningFailure> planResult)
+        string scenarioLabel,
+        ExpectPlanningFailure expected,
+        int? nodeLimitInForce,
+        Result<PlanningSuccess, PlanningFailure> planResult)
     {
         if (planResult.IsSuccess)
         {
@@ -209,6 +229,8 @@ internal static class ExpectationChecker
                 $"Scenario '{scenarioLabel}': expected planning failure '{expected.FailureKind}' but got "
                 + $"'{actualKind}'.");
         }
+
+        CheckNodesCreatedAtTheLimit(scenarioLabel, actualKind, nodeLimitInForce, planResult.Error.Diagnostics.NodesCreated);
 
         if (expected.UngroundedSchema is { } expectedSchema)
         {

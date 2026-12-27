@@ -104,7 +104,7 @@ const schemas = must(SchemaSet.create([
   })),
 ]));
 
-// The default iteration cap counts nodes, not time, so set a timeout as well.
+// The default caps count nodes, not time, so set a timeout as well.
 const options = must(PlannerOptions.create({ timeoutMs: 1000 }));
 const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]), options);
 
@@ -121,6 +121,7 @@ switch (outcome.kind) {
         console.log("No plan found by this search (see docs/guide/concepts.md, Selection commitment).");
         break;
       case "iterationLimitReached":
+      case "nodeLimitReached":
       case "timeoutReached":
       case "cancelled":
         console.log(`Search stopped early: ${outcome.failureKind}`);
@@ -146,8 +147,26 @@ Nodes expanded: 6
 ```
 
 Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.create({ maxIterations,
-timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
+maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
+
+Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
+expands. `maxNodesCreated` (default 200 000) caps the nodes it creates, which is the nodes it
+pushes onto the open list, the root included. One expansion can create any number of nodes, so the
+second is the bound on how much a call holds in memory. It bounds a count, not bytes: a node grows
+with its open conditions and its plan. When a node that passed every other check cannot be pushed
+because the limit is reached, the call fails with `"nodeLimitReached"`, and
+`diagnostics.nodesCreated` equals the limit. The search stops there, inside the expansion, and does
+not look through the nodes already created for a plan. To allow a larger search, pass a bigger
+number, or `maxNodesCreated: null` to remove the limit for the call, as `maxIterations: null` does
+for the iteration cap. A limit of `0` fails any call whose goal does not already hold.
+
+`diagnostics.nodesCreated` is reported in every outcome, plan or failure. It is at least
+`nodesExpanded`, it equals the number of `nodeCreated` events an observer receives, and it is `0`
+when the goal already held, because no search ran. Neither node count bounds time: set `timeoutMs`
+for that. The timeout and `signal` are checked before each node is expanded and, inside an
+expansion, before each condition is selected and before each candidate is examined, so a call stops
+within the work of one candidate.
 
 ### Watching the search
 

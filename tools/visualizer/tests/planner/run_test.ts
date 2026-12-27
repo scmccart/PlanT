@@ -117,6 +117,38 @@ test("run/each reachable failure kind is reported as the planner gave it", () =>
   });
 });
 
+/** `Fill` adds `done`, `p(a)` and `p(b)`: a goal of `done` and `n` open `p` conditions has 3^n children. */
+const FILL_WORLD = "operator Fill adds done, p(a), p(b).";
+const fillGoal = (n: number): string =>
+  ["done", ...Array.from({ length: n }, (_, i) => `p(?v${i + 1})`)].join(", ");
+
+test("run/every outcome reports the nodes the search created", () => {
+  expect(planGoal("tree(?t)").diagnostics.nodesCreated).toBe(0);
+  const plan = planGoal("firewood(?t)");
+  expect(plan.diagnostics.nodesCreated).toBeGreaterThanOrEqual(plan.diagnostics.nodesExpanded);
+  expect(plan.diagnostics.nodesCreated).toBeGreaterThan(0);
+  const exhausted = failGoal("fish(jack)");
+  expect(exhausted.diagnostics.nodesCreated).toBe(1);
+  const capped = failGoal("firewood(?t)", WORLD, { ...OPTIONS, maxIterations: 2 });
+  expect(capped.diagnostics.nodesCreated).toBeGreaterThanOrEqual(2);
+});
+
+test("run/the created-node limit is reported as the planner gave it", () => {
+  // 3^5 = 243 children and 244 nodes in all: the library default stops nothing here.
+  const small = planGoal(fillGoal(5), FILL_WORLD);
+  expect(small.steps.map((step) => step.text)).toEqual(["Fill"]);
+  expect(small.diagnostics).toMatchObject({ nodesExpanded: 2, nodesCreated: 244 });
+
+  // 3^12 = 531,441 children: the default limit of 200,000 stops the one expansion.
+  const limited = failGoal(fillGoal(12), FILL_WORLD);
+  expect(limited).toMatchObject({
+    failureKind: "nodeLimitReached",
+    ungrounded: null,
+    diagnostics: { nodesExpanded: 1, nodesCreated: 200_000 },
+  });
+  expect(structuredClone(limited)).toEqual(limited);
+}, 60_000);
+
 test("run/the plan length limit and rejected options reach the planner", () => {
   const short = failGoal("firewood(?t)", WORLD, { ...OPTIONS, maxPlanLength: 2 });
   expect(short.diagnostics.planLengthBoundPruned).toBe(true);

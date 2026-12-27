@@ -15,6 +15,7 @@ function rejected(r: ReturnType<typeof PlannerOptions.create>): PlannerOptionsEr
 test("defaults", () => {
   const d = PlannerOptions.DEFAULT;
   assert.equal(d.maxIterations, 20_000);
+  assert.equal(d.maxNodesCreated, 200_000);
   assert.equal(d.timeoutMs, undefined);
   assert.equal(d.maxPlanLength, undefined);
   assert.equal(d.branchOverTiedConditions, false);
@@ -27,6 +28,7 @@ test("defaults", () => {
 test("create with no options equals the defaults", () => {
   const o = unwrap(PlannerOptions.create());
   assert.equal(o.maxIterations, 20_000);
+  assert.equal(o.maxNodesCreated, 200_000);
   assert.equal(o.timeoutMs, undefined);
   assert.equal(o.maxPlanLength, undefined);
   assert.equal(o.branchOverTiedConditions, false);
@@ -40,6 +42,7 @@ test("create applies supplied values", () => {
   const o = unwrap(
     PlannerOptions.create({
       maxIterations: 5,
+      maxNodesCreated: 243,
       timeoutMs: 10,
       maxPlanLength: 3,
       branchOverTiedConditions: true,
@@ -50,6 +53,7 @@ test("create applies supplied values", () => {
     }),
   );
   assert.equal(o.maxIterations, 5);
+  assert.equal(o.maxNodesCreated, 243);
   assert.equal(o.timeoutMs, 10);
   assert.equal(o.maxPlanLength, 3);
   assert.equal(o.branchOverTiedConditions, true);
@@ -60,8 +64,12 @@ test("create applies supplied values", () => {
 });
 
 test("zero is a valid bound", () => {
-  const o = unwrap(PlannerOptions.create({ maxIterations: 0, timeoutMs: 0, maxPlanLength: 0 }));
+  const o = unwrap(
+    PlannerOptions.create({ maxIterations: 0, maxNodesCreated: 0, timeoutMs: 0, maxPlanLength: 0 }),
+  );
   assert.equal(o.maxIterations, 0);
+  // A limit of zero is a limit, not "unbounded".
+  assert.equal(o.maxNodesCreated, 0);
   assert.equal(o.timeoutMs, 0);
   assert.equal(o.maxPlanLength, 0);
 });
@@ -70,8 +78,29 @@ test("null maxIterations means unbounded", () => {
   assert.equal(unwrap(PlannerOptions.create({ maxIterations: null })).maxIterations, undefined);
 });
 
+test("null maxNodesCreated removes the limit, and the other bounds are untouched", () => {
+  const o = unwrap(PlannerOptions.create({ maxNodesCreated: null }));
+  assert.equal(o.maxNodesCreated, undefined);
+  assert.equal(o.maxIterations, 20_000);
+  assert.equal(o.timeoutMs, undefined);
+  assert.equal(o.maxPlanLength, undefined);
+});
+
+test("setting maxNodesCreated leaves the other bounds alone", () => {
+  const o = unwrap(PlannerOptions.create({ maxNodesCreated: 7 }));
+  assert.equal(o.maxNodesCreated, 7);
+  assert.equal(o.maxIterations, 20_000);
+  assert.equal(o.timeoutMs, undefined);
+  assert.equal(o.maxPlanLength, undefined);
+});
+
 test("negative bounds are rejected as values", () => {
-  for (const option of ["maxIterations", "timeoutMs", "maxPlanLength"] as const) {
+  for (const option of [
+    "maxIterations",
+    "maxNodesCreated",
+    "timeoutMs",
+    "maxPlanLength",
+  ] as const) {
     for (const value of [-1, Number.NEGATIVE_INFINITY]) {
       const e = rejected(PlannerOptions.create({ [option]: value }));
       assert.equal(e.kind, "negativeBound");
@@ -82,7 +111,12 @@ test("negative bounds are rejected as values", () => {
 });
 
 test("fractional and non-finite bounds are rejected as values", () => {
-  for (const option of ["maxIterations", "timeoutMs", "maxPlanLength"] as const) {
+  for (const option of [
+    "maxIterations",
+    "maxNodesCreated",
+    "timeoutMs",
+    "maxPlanLength",
+  ] as const) {
     for (const value of [1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       const e = rejected(PlannerOptions.create({ [option]: value }));
       assert.equal(e.kind, "nonIntegerBound");

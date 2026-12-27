@@ -1194,6 +1194,171 @@ fn scenario_zero_valued_option_and_length_fields_are_accepted() {
     }
 }
 
+// ============================================================================
+// `maxNodesCreated` and `nodeLimitReached` (specs/scenario-corpus, "The format expresses the
+// created-node limit")
+// ============================================================================
+
+fn scenario_with_options(options: &str) -> String {
+    format!(
+        r#"{{
+          "name": "t",
+          "facts": [],
+          "schemas": [],
+          "goal": [],
+          "options": {{ {options} }},
+          "expect": {{ "kind": "alreadySatisfied" }}
+        }}"#
+    )
+}
+
+#[test]
+fn scenario_option_honoured_max_nodes_created_243() {
+    let json = scenario_with_options(r#""maxNodesCreated": 243"#);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+
+    assert_eq!(scenario.options.max_nodes_created(), Some(243));
+    // Only that option moved.
+    let defaults = plant_planner::PlannerOptions::default();
+    assert_eq!(scenario.options.max_iterations(), defaults.max_iterations());
+    assert_eq!(scenario.options.timeout(), defaults.timeout());
+}
+
+#[test]
+fn scenario_option_omitted_max_nodes_created_uses_the_library_default() {
+    let json = minimal_scenario("alreadySatisfied", "t");
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    assert_eq!(
+        scenario.options.max_nodes_created(),
+        plant_planner::PlannerOptions::default().max_nodes_created()
+    );
+    assert_eq!(scenario.options.max_nodes_created(), Some(200_000));
+
+    // An options object that sets something else leaves the limit at its default too.
+    let json = scenario_with_options(r#""maxIterations": 5"#);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    assert_eq!(scenario.options.max_nodes_created(), Some(200_000));
+}
+
+#[test]
+fn scenario_zero_max_nodes_created_is_accepted_as_a_limit_of_zero() {
+    let json = scenario_with_options(r#""maxNodesCreated": 0"#);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    assert_eq!(scenario.options.max_nodes_created(), Some(0));
+}
+
+#[test]
+fn scenario_malformed_limit_rejected_loudly_negative_max_nodes_created() {
+    let json = scenario_with_options(r#""maxNodesCreated": -1"#);
+
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("options.maxNodesCreated"));
+    assert!(err.detail.contains("-1"));
+    assert!(err.detail.to_lowercase().contains("non-negative"));
+}
+
+#[test]
+fn scenario_malformed_limit_rejected_loudly_fractional_max_nodes_created() {
+    let json = scenario_with_options(r#""maxNodesCreated": 243.5"#);
+
+    let result = load_scenario_str("t.json", "t", &json);
+    assert!(
+        result.is_err(),
+        "expected a fractional maxNodesCreated to fail loading, got {result:?}"
+    );
+}
+
+#[test]
+fn scenario_malformed_limit_rejected_loudly_non_numeric_max_nodes_created() {
+    for raw in [r#""many""#, "true"] {
+        let json = scenario_with_options(&format!(r#""maxNodesCreated": {raw}"#));
+        assert!(load_scenario_str("t.json", "t", &json).is_err(), "{raw}");
+    }
+}
+
+#[test]
+fn scenario_failure_kind_expected_node_limit_reached_loads() {
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "options": { "maxNodesCreated": 243 },
+      "expect": { "kind": "failure", "failureKind": "nodeLimitReached", "nodesExpanded": 1 }
+    }
+    "#;
+
+    let scenario = load_scenario_str("t.json", "t", json).unwrap();
+    match scenario.expectation {
+        Expectation::Failure {
+            failure_kind,
+            nodes_expanded,
+            ..
+        } => {
+            assert_eq!(failure_kind, PlanningFailureKind::NodeLimitReached);
+            assert_eq!(nodes_expanded, Some(1));
+        }
+        other => panic!("expected Expectation::Failure, got {other:?}"),
+    }
+}
+
+#[test]
+fn scenario_node_limit_reached_with_a_ungrounded_field_is_rejected_like_any_other_kind() {
+    // `ungroundedSymbol` is only meaningful with `ungroundPlanStep`.
+    let json = r#"
+    {
+      "name": "t",
+      "facts": [],
+      "schemas": [],
+      "goal": [],
+      "expect": { "kind": "failure", "failureKind": "nodeLimitReached", "ungroundedSymbol": "?to" }
+    }
+    "#;
+
+    let err = load_scenario_str("t.json", "t", json).unwrap_err();
+    assert!(err.detail.contains("ungroundedSymbol"));
+}
+
+#[test]
+fn scenario_failure_kind_node_limit_spelled_differently_is_rejected() {
+    for raw in ["NodeLimitReached", "nodeLimit", "nodesCreatedLimitReached"] {
+        let json = format!(
+            r#"{{
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": {{ "kind": "failure", "failureKind": "{raw}" }}
+            }}"#
+        );
+        let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+        assert!(
+            err.detail.to_lowercase().contains("unknown failurekind"),
+            "{raw}: {err}"
+        );
+    }
+}
+
+#[test]
+fn a_trace_case_can_override_max_nodes_created() {
+    // The search-trace fixtures take their options through the same function, with the scenario's
+    // own options under them.
+    let json = scenario_with_options(r#""maxNodesCreated": 243"#);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    let dto: corpus::model::OptionsDto =
+        serde_json::from_str(r#"{ "maxNodesCreated": 4 }"#).unwrap();
+
+    let options =
+        corpus::validate::apply_options("t", scenario.options.clone(), Some(dto)).unwrap();
+    assert_eq!(options.max_nodes_created(), Some(4));
+
+    let dto: corpus::model::OptionsDto =
+        serde_json::from_str(r#"{ "maxNodesCreated": -4 }"#).unwrap();
+    let err = corpus::validate::apply_options("t", scenario.options, Some(dto)).unwrap_err();
+    assert!(err.to_string().contains("options.maxNodesCreated"), "{err}");
+}
+
 #[test]
 fn scenario_schema_rejection_expectation_multiple_kinds_returns_all_kinds_in_order() {
     let json = r#"

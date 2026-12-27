@@ -144,7 +144,11 @@ fact, and otherwise lets the branch survive under a constraint (see
 [`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)) — which
 also means a branch can be searched deeper than the old conservative check would have let it go. On
 a domain where operators can regress without bound, set a `Timeout` or `MaxPlanLength` rather than
-relying on `MaxIterations` alone. If a
+relying on `MaxIterations` alone. `MaxIterations` counts the nodes the search takes up, and one
+node can have thousands of children, so that cap alone bounds neither memory nor time.
+`MaxNodesCreated` (200,000 by default) bounds the number of nodes a call holds, which is what
+bounds its memory; it reports `NodeLimitReached`. Neither bounds time, so set a `Timeout` when you
+need one. If a
 goal still comes back `SearchExhausted` (or, for the first cause below, `UngroundPlanStep`) with no
 length-bound pruning, there are three remaining causes, all explained in full in
 [`docs/designs/planner.md` § Completeness Boundary](../designs/planner.md#completeness-boundary):
@@ -212,8 +216,8 @@ conditions were never tied on candidate count. Three workarounds, in the order t
 3. **Add a second achiever** of the condition that is being forced last. It changes the candidate
    counts, and with them the selection order.
 
-For `SearchExhausted` and `IterationLimitReached` alike, the result means "this search found no
-plan", never "the goal is unreachable".
+For `SearchExhausted`, `IterationLimitReached` and `NodeLimitReached` alike, the result means "this
+search found no plan", never "the goal is unreachable".
 
 **The second gotcha: the default candidate order.** When more than one fact can satisfy a precondition (two mature
 trees, for instance), the planner tries them in your candidate ordering: supply

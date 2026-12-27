@@ -978,4 +978,176 @@ public class ScenarioLoaderTests
         var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
         Assert.Contains("not meaningful alongside expect.kind 'schemaRejection'", exception.Message, StringComparison.Ordinal);
     }
+
+    // ========================================================================
+    // maxNodesCreated and nodeLimitReached (openspec change created-node-limit,
+    // specs/scenario-corpus, "The format expresses the created-node limit")
+    // ========================================================================
+
+    private static string ScenarioWithOptions(string options) =>
+        $$"""
+        {
+          "name": "t",
+          "facts": [],
+          "schemas": [],
+          "goal": [],
+          "options": { {{options}} },
+          "expect": { "kind": "alreadySatisfied" }
+        }
+        """;
+
+    /// <summary>Scenario "Option honoured".</summary>
+    [Fact]
+    public void Parse_OptionHonoured_MaxNodesCreated243()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": 243"));
+
+        Assert.Equal(243, scenario.Options.MaxNodesCreated);
+
+        // Only that option moved.
+        var defaults = new PlannerOptions();
+        Assert.Equal(defaults.MaxIterations, scenario.Options.MaxIterations);
+        Assert.Equal(defaults.Timeout, scenario.Options.Timeout);
+        Assert.Equal(defaults.MaxPlanLength, scenario.Options.MaxPlanLength);
+    }
+
+    [Fact]
+    public void Parse_OptionOmitted_MaxNodesCreatedUsesTheLibraryDefault()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", MinimalScenario("alreadySatisfied"));
+
+        Assert.Equal(new PlannerOptions().MaxNodesCreated, scenario.Options.MaxNodesCreated);
+        Assert.Equal(200_000, scenario.Options.MaxNodesCreated);
+
+        // An options object that sets something else leaves the limit at its default too.
+        var other = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxIterations\": 5"));
+        Assert.Equal(200_000, other.Options.MaxNodesCreated);
+    }
+
+    [Fact]
+    public void Parse_ZeroMaxNodesCreated_IsAcceptedAsALimitOfZero()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": 0"));
+
+        Assert.Equal(0, scenario.Options.MaxNodesCreated);
+    }
+
+    /// <summary>Scenario "Malformed limit rejected loudly", negative.</summary>
+    [Fact]
+    public void Parse_MalformedLimit_NegativeMaxNodesCreated_Throws()
+    {
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": -1")));
+
+        Assert.Contains("options.maxNodesCreated", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("-1", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("non-negative", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Scenario "Malformed limit rejected loudly", fraction.</summary>
+    [Fact]
+    public void Parse_MalformedLimit_FractionalMaxNodesCreated_Throws()
+    {
+        Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": 243.5")));
+    }
+
+    [Theory]
+    [InlineData("\"many\"")]
+    [InlineData("true")]
+    [InlineData("[1]")]
+    public void Parse_MalformedLimit_NonNumericMaxNodesCreated_Throws(string raw)
+    {
+        Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions($"\"maxNodesCreated\": {raw}")));
+    }
+
+    [Fact]
+    public void Parse_MaxNodesCreatedBeyondAnInt_Throws()
+    {
+        Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": 3000000000")));
+    }
+
+    /// <summary>Scenario "Failure kind expected".</summary>
+    [Fact]
+    public void Parse_FailureKindNodeLimitReached_Loads()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "options": { "maxNodesCreated": 243 },
+              "expect": { "kind": "failure", "failureKind": "nodeLimitReached", "nodesExpanded": 1 }
+            }
+            """;
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var expectation = Assert.IsType<ExpectPlanningFailure>(scenario.Expectation);
+        Assert.Equal(PlanningFailureKind.NodeLimitReached, expectation.FailureKind);
+        Assert.Equal(1, expectation.NodesExpanded);
+    }
+
+    /// <summary><c>ungroundedSymbol</c> is only meaningful with <c>ungroundPlanStep</c>.</summary>
+    [Fact]
+    public void Parse_NodeLimitReachedWithAnUngroundedField_IsRejectedLikeAnyOtherKind()
+    {
+        const string json = """
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "failure", "failureKind": "nodeLimitReached", "ungroundedSymbol": "?to" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("ungroundedSymbol", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("NodeLimitReached")]
+    [InlineData("nodeLimit")]
+    [InlineData("nodesCreatedLimitReached")]
+    public void Parse_FailureKindNodeLimitSpelledDifferently_IsRejected(string raw)
+    {
+        var json = $$"""
+            {
+              "name": "t",
+              "facts": [],
+              "schemas": [],
+              "goal": [],
+              "expect": { "kind": "failure", "failureKind": "{{raw}}" }
+            }
+            """;
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("unknown failureKind", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The search-trace fixtures take their options through <see cref="ScenarioLoader.ApplyOptions"/>,
+    /// with the scenario's own options under them.
+    /// </summary>
+    [Fact]
+    public void ApplyOptions_ACaseCanOverrideMaxNodesCreated_AndANegativeOneFailsLoudly()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": 243"));
+
+        var overridden = ScenarioLoader.ApplyOptions("case.json", scenario.Options, new ScenarioLoader.OptionsDto { MaxNodesCreated = 4 });
+        Assert.Equal(4, overridden.MaxNodesCreated);
+
+        var untouched = ScenarioLoader.ApplyOptions("case.json", scenario.Options, new ScenarioLoader.OptionsDto { MaxIterations = 9 });
+        Assert.Equal(243, untouched.MaxNodesCreated);
+        Assert.Equal(9, untouched.MaxIterations);
+
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.ApplyOptions("case.json", scenario.Options, new ScenarioLoader.OptionsDto { MaxNodesCreated = -4 }));
+        Assert.Contains("case.json", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("options.maxNodesCreated", exception.Message, StringComparison.Ordinal);
+    }
 }

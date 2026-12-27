@@ -243,6 +243,7 @@ export interface CostFunctionDto {
 /** The `options` object (`corpus/FORMAT.md`, "Options"). Integers may still be negative here. */
 export interface OptionsDto {
   readonly maxIterations: number | undefined;
+  readonly maxNodesCreated: number | undefined;
   readonly timeoutMs: number | undefined;
   readonly maxPlanLength: number | undefined;
   readonly branchOverTiedConditions: boolean | undefined;
@@ -380,12 +381,14 @@ function decodeSchema(v: Json, where: string): SchemaDto {
 function decodeOptions(v: Json): OptionsDto {
   const f = fields(v, "options", [
     "maxIterations",
+    "maxNodesCreated",
     "timeoutMs",
     "maxPlanLength",
     "branchOverTiedConditions",
   ]);
   return {
     maxIterations: integer(f, "maxIterations", "options"),
+    maxNodesCreated: integer(f, "maxNodesCreated", "options"),
     timeoutMs: integer(f, "timeoutMs", "options"),
     maxPlanLength: integer(f, "maxPlanLength", "options"),
     branchOverTiedConditions: bool(f, "branchOverTiedConditions", "options"),
@@ -470,6 +473,7 @@ export function decodeScenario(text: string): Result<ScenarioDto, string> {
 export type ExpectedFailureKind =
   | "searchExhausted"
   | "iterationLimitReached"
+  | "nodeLimitReached"
   | "timeoutReached"
   | "ungroundPlanStep";
 
@@ -482,10 +486,12 @@ export type ExpectedSchemaErrorKind =
 
 /**
  * The scenario's planner options as plain data; `undefined` means "use the library default".
- * `timeoutMs`, `maxIterations` and `maxPlanLength` are non-negative safe integers.
+ * `timeoutMs`, `maxIterations`, `maxNodesCreated` and `maxPlanLength` are non-negative safe
+ * integers.
  */
 export interface ScenarioOptions {
   readonly maxIterations: number | undefined;
+  readonly maxNodesCreated: number | undefined;
   readonly timeoutMs: number | undefined;
   readonly maxPlanLength: number | undefined;
   readonly branchOverTiedConditions: boolean | undefined;

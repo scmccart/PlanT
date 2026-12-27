@@ -51,6 +51,13 @@ pub enum PlanningFailureKind {
     SearchExhausted,
     /// [`PlannerOptions::max_iterations`] was reached before a solution node was found.
     IterationLimitReached,
+    /// The search needed to create one more node than [`PlannerOptions::max_nodes_created`]
+    /// allows. The iteration limit caps the nodes popped and this caps the nodes pushed: a node
+    /// that had passed every other check could not be pushed, so
+    /// [`PlanningDiagnostics::nodes_created`] equals the limit. The search stops there, inside the
+    /// expansion, and does not look through the nodes already created for a solution. Remedy:
+    /// raise the limit or remove it for the call, or shrink the search (ADR-0019).
+    NodeLimitReached,
     /// [`PlannerOptions::timeout`] elapsed before a solution node was found.
     TimeoutReached,
     /// The caller's [`crate::options::CancellationToken`] was signaled before a solution node was
@@ -86,6 +93,7 @@ impl fmt::Display for PlanningFailureKind {
         let text = match self {
             Self::SearchExhausted => "search exhausted: no plan found within the given bounds",
             Self::IterationLimitReached => "iteration limit reached before a plan was found",
+            Self::NodeLimitReached => "created-node limit reached before a plan was found",
             Self::TimeoutReached => "timeout reached before a plan was found",
             Self::Cancelled => "cancelled before a plan was found",
             Self::UngroundPlanStep => {
@@ -134,6 +142,7 @@ impl UngroundedStep {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlanningDiagnostics {
     nodes_expanded: u64,
+    nodes_created: u64,
     elapsed: Duration,
     closest_goal_set: Vec<Fact>,
     closest_partial_plan_length: usize,
@@ -145,6 +154,16 @@ impl PlanningDiagnostics {
     #[must_use]
     pub fn nodes_expanded(&self) -> u64 {
         self.nodes_expanded
+    }
+
+    /// How many search nodes were pushed onto the open list, the root included. It is at least
+    /// [`Self::nodes_expanded`], it equals the number of
+    /// [`SearchEvent::NodeCreated`] events an observer receives, and it never exceeds
+    /// [`PlannerOptions::max_nodes_created`]. Zero when the goal already held, because no search
+    /// ran.
+    #[must_use]
+    pub fn nodes_created(&self) -> u64 {
+        self.nodes_created
     }
 
     /// Wall-clock time spent in the search loop, measured via the call's configured
@@ -190,7 +209,9 @@ pub struct PlanningFailure {
     kind: PlanningFailureKind,
     diagnostics: PlanningDiagnostics,
     // Populated only for `PlanningFailureKind::UngroundPlanStep`; `None` for every other kind.
-    ungrounded: Option<UngroundedStep>,
+    // Boxed because it is present for one failure kind only, and unboxed it would make every
+    // `Result` that `plan` returns as large as its largest failure.
+    ungrounded: Option<Box<UngroundedStep>>,
 }
 
 impl PlanningFailure {
@@ -210,7 +231,7 @@ impl PlanningFailure {
     /// [`PlanningFailureKind::UngroundPlanStep`]. `None` for every other kind.
     #[must_use]
     pub fn ungrounded(&self) -> Option<&UngroundedStep> {
-        self.ungrounded.as_ref()
+        self.ungrounded.as_deref()
     }
 }
 
@@ -397,6 +418,17 @@ impl Search {
         sequence
     }
 
+    // The push checkpoint (design "Performance Controls"): run before every push, the root's
+    // included, and only once the node has passed every other check. `sequence` is the number of
+    // nodes created so far, so the count never exceeds the limit and a rejected candidate never
+    // trips it.
+    fn check_node_limit(&self, options: &PlannerOptions) -> Result<(), PlanningFailureKind> {
+        match options.max_nodes_created() {
+            Some(limit) if self.sequence >= limit => Err(PlanningFailureKind::NodeLimitReached),
+            _ => Ok(()),
+        }
+    }
+
     // Records `sequence`'s pending nogoods, if any — a no-op for the empty case, so a problem that
     // never records a constraint never inserts into the map at all (rule 6).
     fn record_nogoods(&mut self, sequence: u64, nogoods: Vec<Nogood>) {
@@ -477,6 +509,7 @@ impl Search {
 
         PlanningDiagnostics {
             nodes_expanded: self.nodes_expanded,
+            nodes_created: self.sequence,
             elapsed,
             closest_goal_set,
             closest_partial_plan_length: self.best_plan_length,
@@ -533,6 +566,7 @@ pub fn plan(
     if goal.is_satisfied_by(initial_state).is_some() {
         let diagnostics = PlanningDiagnostics {
             nodes_expanded: 0,
+            nodes_created: 0,
             elapsed: options.clock().now().duration_since(start),
             closest_goal_set: Vec::new(),
             closest_partial_plan_length: 0,
@@ -564,6 +598,11 @@ pub fn plan(
         nogood_ledger: HashMap::new(),
     };
 
+    // The push checkpoint covers the root too: a limit of zero fails here, before any event and
+    // before the first bound check, so it is reported even when the call is already cancelled.
+    if let Err(kind) = search.check_node_limit(options) {
+        return Err(make_failure(kind, &search, options, start));
+    }
     let root = SearchNode {
         open: goal.conditions().to_vec(),
         protected: Vec::new(),
@@ -598,7 +637,7 @@ pub fn plan(
                     );
                     failure.diagnostics.closest_goal_set = Vec::new();
                     failure.diagnostics.closest_partial_plan_length = plan_length;
-                    failure.ungrounded = Some(ungrounded);
+                    failure.ungrounded = Some(Box::new(ungrounded));
                     failure
                 }
                 None => make_failure(
@@ -626,6 +665,7 @@ pub fn plan(
                     // count.
                     let diagnostics = PlanningDiagnostics {
                         nodes_expanded: search.nodes_expanded,
+                        nodes_created: search.sequence,
                         elapsed: options.clock().now().duration_since(start),
                         closest_goal_set: Vec::new(),
                         closest_partial_plan_length: node.plan.len(),
@@ -650,7 +690,10 @@ pub fn plan(
             }
         }
 
-        expand_node(
+        // A bound that trips inside the expansion ends the call there. The node being expanded
+        // is already counted, the nodes created so far stay counted, and the open list is not
+        // searched for a solution node.
+        if let Err(kind) = expand_node(
             &node,
             initial_state,
             schemas,
@@ -658,8 +701,28 @@ pub fn plan(
             &tables,
             &mut search,
             &node_nogoods,
-        );
+            start,
+        ) {
+            return Err(make_failure(kind, &search, options, start));
+        }
     }
+}
+
+// The checkpoint inside an expansion (design "Performance Controls"): cancellation, then the
+// timeout, with the clock read only when a timeout is set. It runs before each condition is
+// selected and before each candidate is examined, so a tripped bound ends the call within the work
+// of one candidate and no event follows it. The iteration cap is not rechecked here, because the
+// count of pops cannot change inside an expansion.
+fn check_candidate(options: &PlannerOptions, start: Instant) -> Result<(), PlanningFailureKind> {
+    if options.cancellation().is_cancelled() {
+        return Err(PlanningFailureKind::Cancelled);
+    }
+    if let Some(timeout) = options.timeout() {
+        if options.clock().now().duration_since(start) >= timeout {
+            return Err(PlanningFailureKind::TimeoutReached);
+        }
+    }
+    Ok(())
 }
 
 // Bound checkpoints, pinned order: cancellation → iterations → timeout (clock consulted only when
@@ -721,6 +784,9 @@ fn make_failure(
 // set — then branch each selected condition on both the RESOLVE move (against the initial state)
 // and the REGRESS move (through every schema), pushing every legal child onto `search`'s open
 // list.
+//
+// Returns the bound that tripped inside the expansion, if one did: cancellation or the timeout at
+// the checkpoint before a condition or a candidate, or the created-node limit at a push.
 #[allow(clippy::too_many_arguments)] // see `regress_move`'s identical justification: each
 // parameter is a genuinely independent piece of call-local search state.
 fn expand_node(
@@ -731,10 +797,12 @@ fn expand_node(
     tables: &SelectionTables,
     search: &mut Search,
     existing_nogoods: &[Nogood],
-) {
+    start: Instant,
+) -> Result<(), PlanningFailureKind> {
     for condition_index in
         select_conditions(&node.open, tables, options.branch_over_tied_conditions())
     {
+        check_candidate(options, start)?;
         let condition = node.open[condition_index].clone();
         let mut open_without_condition = node.open.clone();
         open_without_condition.remove(condition_index);
@@ -752,7 +820,8 @@ fn expand_node(
             options,
             search,
             existing_nogoods,
-        );
+            start,
+        )?;
         regress_move(
             node,
             &condition,
@@ -762,8 +831,10 @@ fn expand_node(
             options,
             search,
             existing_nogoods,
-        );
+            start,
+        )?;
     }
+    Ok(())
 }
 
 // Move 1: RESOLVE against the initial state — the condition moves open → protected. A resolve
@@ -780,6 +851,8 @@ fn expand_node(
 // equal, and is the whole order when the host has no ordering. `State::matches` promises no order
 // for facts its ordering ranks equal (they come out in hash order, seeded per bucket), so the sort
 // here is what makes the result a function of the fact set and not of how the state was built.
+#[allow(clippy::too_many_arguments)] // see `regress_move`'s identical justification: each
+// parameter is a genuinely independent piece of call-local search state.
 fn resolve_move(
     node: &SearchNode,
     condition: &Fact,
@@ -788,7 +861,8 @@ fn resolve_move(
     options: &PlannerOptions,
     search: &mut Search,
     existing_nogoods: &[Nogood],
-) {
+    start: Instant,
+) -> Result<(), PlanningFailureKind> {
     let host_ordering = options
         .candidate_ordering()
         .or_else(|| initial_state.default_ordering());
@@ -809,6 +883,7 @@ fn resolve_move(
     }
 
     for query_match in matches {
+        check_candidate(options, start)?;
         let theta_prime = query_match.bindings;
         // Rule 2 (checking): resolve introduces no new nogoods of its own (rule 1 only fires on a
         // regress move's delete list), so this is just the parent's nogoods walked under the
@@ -836,6 +911,7 @@ fn resolve_move(
                 Ok(pending) => pending,
             }
         };
+        search.check_node_limit(options)?;
         let mut protected = node.protected.clone();
         protected.push(condition.clone());
         let origin = options.observer().map(|_| Origin {
@@ -857,14 +933,16 @@ fn resolve_move(
         };
         search.consider(child, options, initial_state, origin);
     }
+    Ok(())
 }
 
 // Move 2: REGRESS through an operator whose add list achieves the condition. Per ADR-0008 decision
 // 1, a regress may discharge every open condition the chosen instance's add list achieves, not
 // only the selected one — and, per design D2, every protected condition it re-adds.
-// `enumerate_discharges` walks the remaining open conditions and then the protected ones, each in
-// canonical order, and produces one branch per reachable (substitution, discharged-set) pair. The
-// clobber check (decision 2) is therefore run per branch, against
+// `DischargeWalk` walks the remaining open conditions and then the protected ones, each in
+// canonical order, and produces one branch per reachable (substitution, discharged-set) pair, one
+// at a time: each branch is a candidate, checked against the bounds before it is examined, and a
+// branch the walk has not reached is never built. The clobber check (decision 2) is therefore run per branch, against
 // `(open − selected − discharged) ∪ (protected − discharged)` under that branch's post-discharge
 // substitution —
 // it varies by schema, add effect, AND discharge branch now, so it can no longer be hoisted out of
@@ -885,8 +963,9 @@ fn regress_move(
     options: &PlannerOptions,
     search: &mut Search,
     existing_nogoods: &[Nogood],
-) {
-    // The canonical-order walk `enumerate_discharges` needs is a function of
+    start: Instant,
+) -> Result<(), PlanningFailureKind> {
+    // The canonical-order walk `DischargeWalk` needs is a function of
     // `open_without_condition` alone (design "Expanding a node" step 4.1) — invariant across
     // every (schema, add effect) pair below, so it is computed once per selected condition here
     // rather than re-sorted inside the innermost loop.
@@ -922,16 +1001,17 @@ fn regress_move(
                 continue;
             };
 
-            for branch in enumerate_discharges(
+            for branch in DischargeWalk::new(
                 &canonical_order,
                 &standardized,
-                &theta_prime,
+                theta_prime,
                 open_without_condition,
                 protected,
             ) {
+                check_candidate(options, start)?;
                 // `branch.discharged` is at most a handful of indices (one per remaining open or
                 // protected condition this instance's add list achieves) — a linear `contains` scan over
-                // the `Vec` `enumerate_discharges` already built is cheaper here than hashing
+                // the `Vec` the walk already built is cheaper here than hashing
                 // into a fresh `HashSet` for a set this small, and containment doesn't care about
                 // order, so this is behavior-identical to the `HashSet` it replaces.
                 //
@@ -1022,6 +1102,9 @@ fn regress_move(
                     }
                 }
 
+                // The push checkpoint: the branch has passed every other check.
+                search.check_node_limit(options)?;
+
                 let mut open = kept;
                 open.extend(standardized.preconditions().iter().cloned());
 
@@ -1059,6 +1142,7 @@ fn regress_move(
             }
         }
     }
+    Ok(())
 }
 
 // What the observer is told about a surviving regress branch. Called only when there is one.
@@ -1125,38 +1209,80 @@ struct DischargeBranch {
 //
 // Two add effects that yield the same substitution for one condition collapse to one discharging
 // branch.
-fn enumerate_discharges(
-    canonical_order: &[usize],
-    standardized: &OperatorSchema,
-    theta_prime: &Substitution,
-    open: &[Fact],
-    protected: &[Fact],
-) -> Vec<DischargeBranch> {
-    let mut branches = vec![DischargeBranch {
-        theta: theta_prime.clone(),
-        discharged: Vec::new(),
-    }];
+//
+// The walk is depth-first and yields one finished branch at a time (design "Push order" step 3;
+// ADR-0019). A regress with `k` remaining conditions, each matched by `m` add effects, has up to
+// `(m + 1)^k` branches, and a bound has to be able to stop the regress between any two of them, so
+// the walk never holds that product: `pending` holds the unfinished alternatives along one path,
+// at most `m + 1` for each condition. The work to produce the next branch is at most one
+// unification for each remaining condition and add effect, whatever the number of branches.
+struct DischargeWalk<'a> {
+    canonical_order: &'a [usize],
+    standardized: &'a OperatorSchema,
+    open: &'a [Fact],
+    protected: &'a [Fact],
+    // A stack: the last entry is the next partial branch to extend.
+    pending: Vec<PartialBranch>,
+}
 
-    for &index in canonical_order {
-        let remaining_condition = if index < open.len() {
-            &open[index]
-        } else {
-            &protected[index - open.len()]
-        };
-        let mut next_branches = Vec::with_capacity(branches.len());
+// A branch the walk has taken past the first `walked` conditions of the canonical order.
+struct PartialBranch {
+    walked: usize,
+    theta: Substitution,
+    discharged: Vec<usize>,
+}
 
-        for branch in branches {
+impl<'a> DischargeWalk<'a> {
+    fn new(
+        canonical_order: &'a [usize],
+        standardized: &'a OperatorSchema,
+        theta_prime: Substitution,
+        open: &'a [Fact],
+        protected: &'a [Fact],
+    ) -> Self {
+        Self {
+            canonical_order,
+            standardized,
+            open,
+            protected,
+            pending: vec![PartialBranch {
+                walked: 0,
+                theta: theta_prime,
+                discharged: Vec::new(),
+            }],
+        }
+    }
+}
+
+impl Iterator for DischargeWalk<'_> {
+    type Item = DischargeBranch;
+
+    fn next(&mut self) -> Option<DischargeBranch> {
+        loop {
+            let partial = self.pending.pop()?;
+            let Some(&index) = self.canonical_order.get(partial.walked) else {
+                return Some(DischargeBranch {
+                    theta: partial.theta,
+                    discharged: partial.discharged,
+                });
+            };
+            let remaining_condition = if index < self.open.len() {
+                &self.open[index]
+            } else {
+                &self.protected[index - self.open.len()]
+            };
+
             // Evaluate EVERY add effect that unifies with `remaining_condition` — no early exit.
             let mut free_match: Option<Substitution> = None;
             let mut binding_matches: Vec<Substitution> = Vec::new();
 
-            for effect in standardized.add_list() {
+            for effect in self.standardized.add_list() {
                 let Some(theta_double_prime) =
-                    unify_facts(remaining_condition, effect, &branch.theta)
+                    unify_facts(remaining_condition, effect, &partial.theta)
                 else {
                     continue;
                 };
-                if theta_double_prime == branch.theta {
+                if theta_double_prime == partial.theta {
                     free_match.get_or_insert(theta_double_prime);
                 } else if !binding_matches.contains(&theta_double_prime) {
                     // Two different add effects can still produce the SAME resulting
@@ -1171,23 +1297,36 @@ fn enumerate_discharges(
                 }
             }
 
-            // NOTE: push order is load-bearing, not cosmetic (design D3): `search.next_sequence()`
+            // NOTE: the order is load-bearing, not cosmetic (design D3): `search.next_sequence()`
             // assigns each branch's tie-break sequence number in the order `consider` sees it, so
-            // reordering these pushes changes which node wins an `f`-tie and can change
-            // `nodes_expanded`. Order: the free discharge, then the binding discharges in add-list
-            // order, then the not-discharged branch.
-            for theta in free_match.into_iter().chain(binding_matches) {
-                let mut discharged = branch.discharged.clone();
-                discharged.push(index);
-                next_branches.push(DischargeBranch { theta, discharged });
-            }
-            next_branches.push(branch);
+            // reordering the branches changes which node wins an `f`-tie and can change
+            // `nodes_expanded`. Order for one condition: the free discharge, then the binding
+            // discharges in add-list order, then the not-discharged branch. The choice at an
+            // earlier condition is the more significant one, which depth-first gives. `pending` is
+            // a stack, so the alternatives go on in reverse: the not-discharged branch first, to
+            // come off last.
+            let walked = partial.walked + 1;
+            let discharging: Vec<PartialBranch> = free_match
+                .into_iter()
+                .chain(binding_matches)
+                .map(|theta| {
+                    let mut discharged = partial.discharged.clone();
+                    discharged.push(index);
+                    PartialBranch {
+                        walked,
+                        theta,
+                        discharged,
+                    }
+                })
+                .collect();
+            self.pending.push(PartialBranch {
+                walked,
+                theta: partial.theta,
+                discharged: partial.discharged,
+            });
+            self.pending.extend(discharging.into_iter().rev());
         }
-
-        branches = next_branches;
     }
-
-    branches
 }
 
 // --- The canonical condition order (ADR-0008 decision 4; design "The canonical condition order")
@@ -2526,10 +2665,10 @@ mod tests {
     }
 
     // A `Clock` test double with no real waiting: `now()` returns `start + 0ms, start + 1ms,
-    // start + 2ms, ...` on successive calls, one call per loop iteration's timeout check (`start`
-    // itself is established by one extra call before the loop begins), so a caller can predict
-    // exactly how many iterations it takes to cross a given timeout — mirrors C#'s
-    // `SteppingTimeProvider` and `Plan_TimeoutElapses_ReturnsTimeoutReachedWithNoRealWaiting`.
+    // start + 2ms, ...` on successive calls, one call per timeout check (`start` itself is
+    // established by one extra call before the loop begins), so a caller can predict exactly
+    // which check crosses a given timeout — mirrors C#'s `SteppingTimeProvider` and
+    // `Plan_TimeoutElapses_ReturnsTimeoutReachedWithNoRealWaiting`.
     struct SteppingClock(std::sync::atomic::AtomicU64, std::time::Instant);
     impl Clock for SteppingClock {
         fn now(&self) -> std::time::Instant {
@@ -2538,11 +2677,15 @@ mod tests {
     }
 
     #[test]
-    fn timeout_trips_after_exactly_the_predicted_number_of_expansions_with_no_real_waiting() {
+    fn timeout_trips_at_exactly_the_predicted_check_with_no_real_waiting() {
         // One `now()` call establishes `start`; from then on, exactly one more call happens per
-        // loop iteration's timeout check (`max_iterations` is disabled so it never
-        // short-circuits first). Iteration k's check reads `start + k` ms, so a 3ms budget trips
-        // at k = 3 — i.e. after exactly 2 nodes have already been popped and expanded.
+        // timeout check (`max_iterations` is disabled so it never short-circuits first), and the
+        // k-th check reads `start + k` ms. The checks run before each pop, before each condition
+        // is selected, and before each candidate. So the root's pop reads 1 ms, the selection of
+        // `hasFirewood` reads 2 ms, and its first candidate (the `MakeFirewood` regress) reads
+        // 3 ms: a 3 ms budget trips there, inside the first expansion, with the root the only
+        // node created. Before the checks inside an expansion existed, the third check was the
+        // third pop, and this test expected 2 nodes expanded.
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
@@ -2555,7 +2698,8 @@ mod tests {
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
         assert_eq!(failure.kind(), PlanningFailureKind::TimeoutReached);
-        assert_eq!(failure.diagnostics().nodes_expanded(), 2);
+        assert_eq!(failure.diagnostics().nodes_expanded(), 1);
+        assert_eq!(failure.diagnostics().nodes_created(), 1);
     }
 
     // --- cancellation ---
@@ -3160,7 +3304,9 @@ mod tests {
             options,
             &mut search,
             node_nogoods,
-        );
+            options.clock().now(),
+        )
+        .expect("no bound trips in these probes");
         let mut nodes = Vec::new();
         while let Some(Reverse(entry)) = search.heap.pop() {
             nodes.push(entry.node);
@@ -4520,7 +4666,9 @@ mod tests {
                 &tables,
                 &mut search,
                 &node_nogoods,
-            );
+                options.clock().now(),
+            )
+            .expect("no bound trips in this probe");
         }
 
         // Measured on this domain at POP_BOUND = 60 (re-run to confirm before writing this bound,
@@ -4576,7 +4724,9 @@ mod tests {
             options,
             &mut search,
             node_nogoods,
-        );
+            options.clock().now(),
+        )
+        .expect("no bound trips in these probes");
         let mut nodes = Vec::new();
         while let Some(Reverse(entry)) = search.heap.pop() {
             nodes.push(entry.node);

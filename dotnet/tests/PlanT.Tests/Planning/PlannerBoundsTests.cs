@@ -33,9 +33,13 @@ public class PlannerBoundsTests
     public void Plan_TimeoutElapses_ReturnsTimeoutReachedWithNoRealWaiting()
     {
         // One GetTimestamp() call establishes startTimestamp; from then on, exactly one more call
-        // happens per loop iteration's Timeout check (MaxIterations is disabled here so it never
-        // short-circuits first). Iteration k's check reads timestamp k, so a 3-second budget trips
-        // at k = 3 — i.e. after exactly 2 nodes have already been popped and expanded.
+        // happens per Timeout check (MaxIterations is disabled here so it never short-circuits
+        // first), and the k-th check reads timestamp k. The checks run before each pop, before each
+        // condition is selected, and before each candidate. So the root's pop reads 1, the selection
+        // of hasFirewood reads 2, and its first candidate (the MakeFirewood regress) reads 3: a
+        // 3-second budget trips there, inside the first expansion, with the root the only node
+        // created. Before the checks inside an expansion existed, the third check was the third
+        // pop, and this test expected 2 nodes expanded.
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var result = Planner.Plan(
@@ -52,7 +56,8 @@ public class PlannerBoundsTests
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.TimeoutReached, result.Error.Kind);
-        Assert.Equal(2, result.Error.Diagnostics.NodesExpanded);
+        Assert.Equal(1, result.Error.Diagnostics.NodesExpanded);
+        Assert.Equal(1, result.Error.Diagnostics.NodesCreated);
     }
 
     [Fact]

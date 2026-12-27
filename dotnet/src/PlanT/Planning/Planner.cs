@@ -28,9 +28,14 @@ namespace PlanT.Planning;
 /// tie-breaks, widened by <see cref="PlannerOptions.BranchOverTiedConditions"/>. The complete
 /// clobber check prunes a branch only when a delete must equal a needed condition, and otherwise
 /// records a nogood constraint. Solutions are extracted under the two-phase cost scheme, and every
-/// bound — <see cref="PlannerOptions.MaxIterations"/>, <see cref="PlannerOptions.Timeout"/>,
-/// <see cref="PlannerOptions.MaxPlanLength"/> (as branch pruning), and cooperative cancellation —
-/// exits as a distinct <see cref="PlanningFailureKind"/> carrying full diagnostics. The search is
+/// bound — <see cref="PlannerOptions.MaxIterations"/>, <see cref="PlannerOptions.MaxNodesCreated"/>,
+/// <see cref="PlannerOptions.Timeout"/>, <see cref="PlannerOptions.MaxPlanLength"/> (as branch
+/// pruning), and cooperative cancellation — exits as a distinct <see cref="PlanningFailureKind"/>
+/// carrying full diagnostics. The iteration cap and the node limit are checked at different
+/// points: the iteration cap before each node is expanded (it bounds pops), the node limit before
+/// each push (it bounds pushes). Cancellation and the timeout are checked before each node is
+/// expanded and again inside an expansion, before each condition is selected and before each
+/// candidate is examined, so a stop never waits for a whole expansion to finish. The search is
 /// not complete; see the "Completeness Boundary" in docs/designs/planner.md.
 /// </remarks>
 public static class Planner
@@ -51,7 +56,8 @@ public static class Planner
     /// <see cref="PlannerOptions"/>'s defaults.
     /// </param>
     /// <param name="cancellationToken">
-    /// Polled at the same per-expansion checkpoint as every other bound. Per ADR-0002, a
+    /// Polled before each node is expanded, and inside an expansion before each condition is
+    /// selected and before each candidate is examined, ahead of the timeout at each. Per ADR-0002, a
     /// cancelled token is an expected, bounded-search outcome, not a defect: it exits through
     /// <see cref="PlanningFailureKind.Cancelled"/> with full diagnostics, deliberately never
     /// throwing <see cref="OperationCanceledException"/> — a deviation from the usual .NET
@@ -76,6 +82,7 @@ public static class Planner
         {
             var fastPathDiagnostics = new PlanningDiagnostics(
                 nodesExpanded: 0,
+                nodesCreated: 0,
                 elapsed: options.TimeProvider.GetElapsedTime(startTimestamp),
                 closestGoalSet: [],
                 closestPartialPlanLength: 0,
@@ -85,43 +92,23 @@ public static class Planner
                 new PlanningSuccess(new Plans.Plan([], goal, new Cost(0)), fastPathDiagnostics));
         }
 
-        // One O(n) pass each, computed once for the whole search: fewest-candidates-first
-        // condition selection is an upper-bound estimate, not an exact unification count.
-        // SelectionTables additionally carries the needs/supplies relation the consumer-first
-        // tie-break reads and the destroys relation the destroyers-first tie-break reads — also
-        // one pass, never rebuilt per node (design "The default selection rule").
-        var tables = BuildSelectionTables(initialState, schemas);
-
-        var sequence = 0L;
-        var root = new SearchNode(
-            Open: ImmutableList.CreateRange(goal.Conditions),
-            Protected: ImmutableList<Fact>.Empty,
-            Theta: Substitution.Empty,
-            Plan: ImmutableList<OperatorSchema>.Empty,
-            Nogoods: ImmutableList<Nogood>.Empty,
-            G: 0,
-            Sequence: sequence++);
-
-        var queue = new PriorityQueue<SearchNode, (double F, long Sequence)>();
-        var rootH = options.Heuristic(root.Open, root.Theta, initialState);
-        queue.Enqueue(root, (root.G + rootH, root.Sequence));
-        if (options.Observer is not null)
-        {
-            ReportCreated(options.Observer, root, parent: null, move: null, rootH);
-        }
-
         // Diagnostics track the best node seen so far — lowest heuristic estimate, ties broken
         // by lowest f — across every node ever pushed, root included, so a bound trip still
-        // reports how close the search got.
-        var bestOpen = root.Open;
-        var bestPlanLength = root.Plan.Count;
-        var bestH = rootH;
-        var bestF = root.G + rootH;
+        // reports how close the search got. Before the root is pushed the best node is the goal
+        // itself, so a limit that stops the call before the root reports the goal's own
+        // conditions.
+        var bestOpen = ImmutableList.CreateRange(goal.Conditions);
+        var bestPlanLength = 0;
+        var bestH = double.PositiveInfinity;
+        var bestF = double.PositiveInfinity;
 
         // Set by the MaxPlanLength regress-time prune below; flows into every diagnostics
         // snapshot from that point on (design decision 3), so a SearchExhausted alongside this
         // flag means "no plan within the cap", not "provably no plan at all".
         var planLengthBoundPruned = false;
+
+        // The nodes created so far (the next sequence number) and the checks the moves run.
+        var bounds = new SearchBounds(options, startTimestamp, cancellationToken);
 
         // Design "Diagnostics do not leak goal order": sorted into the canonical order at the one
         // reporting boundary, so two goal orders' ClosestGoalSet compare element-for-element
@@ -129,10 +116,49 @@ public static class Planner
         PlanningDiagnostics BuildDiagnostics(int expanded, IEnumerable<Fact> closestGoalSet, int closestPartialPlanLength) =>
             new(
                 expanded,
+                (int)Math.Min(bounds.NodesCreated, int.MaxValue),
                 options.TimeProvider.GetElapsedTime(startTimestamp),
                 closestGoalSet.OrderBy(static fact => fact, Comparer<Fact>.Create(ConditionOrder.CompareConditions)),
                 closestPartialPlanLength,
                 planLengthBoundPruned);
+
+        // The push checkpoint covers the root too: a limit of zero fails here, before any event
+        // and before the first bound check, so it is reported even when the call is already
+        // cancelled.
+        if (bounds.CheckPush() is PlanningFailureKind rootStop)
+        {
+            return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
+                rootStop,
+                BuildDiagnostics(0, bestOpen, bestPlanLength)));
+        }
+
+        // One O(n) pass each, computed once for the whole search: fewest-candidates-first
+        // condition selection is an upper-bound estimate, not an exact unification count.
+        // SelectionTables additionally carries the needs/supplies relation the consumer-first
+        // tie-break reads and the destroys relation the destroyers-first tie-break reads — also
+        // one pass, never rebuilt per node (design "The default selection rule").
+        var tables = BuildSelectionTables(initialState, schemas);
+
+        var root = new SearchNode(
+            Open: ImmutableList.CreateRange(goal.Conditions),
+            Protected: ImmutableList<Fact>.Empty,
+            Theta: Substitution.Empty,
+            Plan: ImmutableList<OperatorSchema>.Empty,
+            Nogoods: ImmutableList<Nogood>.Empty,
+            G: 0,
+            Sequence: bounds.NodesCreated++);
+
+        var queue = new PriorityQueue<SearchNode, (double F, long Sequence)>();
+        var rootH = options.Heuristic(root.Open, root.Theta, initialState);
+        queue.Enqueue(root, (root.G + rootH, root.Sequence));
+        bestOpen = root.Open;
+        bestPlanLength = root.Plan.Count;
+        bestH = rootH;
+        bestF = root.G + rootH;
+        if (options.Observer is not null)
+        {
+            ReportCreated(options.Observer, root, parent: null, move: null, rootH);
+        }
 
         void Consider(SearchNode candidate) => Push(candidate, move: null);
 
@@ -140,7 +166,7 @@ public static class Planner
         // Sequence below, the candidate still carries its parent's, which is the parent's node id.
         void Push(SearchNode candidate, SearchMove? move)
         {
-            var child = candidate with { Sequence = sequence++ };
+            var child = candidate with { Sequence = bounds.NodesCreated++ };
             var h = options.Heuristic(child.Open, child.Theta, initialState);
             var f = child.G + h;
             queue.Enqueue(child, (f, child.Sequence));
@@ -266,8 +292,18 @@ public static class Planner
             // rule), every tied-best one when PlannerOptions.BranchOverTiedConditions is set. Each
             // selected condition branches on both the RESOLVE move (against the initial state)
             // and the REGRESS move (through every schema).
+            //
+            // A bound that trips inside the expansion ends the call there. The node being expanded
+            // is already counted, the nodes created so far stay counted, and the open list is not
+            // searched for a solution node; no event is delivered after the bound trips. The
+            // checkpoint before each selected condition runs ahead of its ConditionSelected event.
             foreach (var conditionIndex in SelectConditions(node.Open, tables, options.BranchOverTiedConditions))
             {
+                if (bounds.CheckCandidate() is PlanningFailureKind conditionStop)
+                {
+                    return StoppedInsideExpansion(conditionStop);
+                }
+
                 var condition = node.Open[conditionIndex];
                 var openWithoutCondition = node.Open.RemoveAt(conditionIndex);
 
@@ -277,10 +313,14 @@ public static class Planner
                 }
 
                 // Move 1: RESOLVE against the initial state.
-                ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider, considerObserved);
+                if (ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider, considerObserved, bounds)
+                    is PlanningFailureKind resolveStop)
+                {
+                    return StoppedInsideExpansion(resolveStop);
+                }
 
                 // Move 2: REGRESS through an operator whose add list achieves the condition.
-                RegressMove(
+                if (RegressMove(
                     node,
                     condition,
                     openWithoutCondition,
@@ -289,9 +329,58 @@ public static class Planner
                     options,
                     reportPlanLengthBoundPruned: () => planLengthBoundPruned = true,
                     Consider,
-                    considerObserved);
+                    considerObserved,
+                    bounds) is PlanningFailureKind regressStop)
+                {
+                    return StoppedInsideExpansion(regressStop);
+                }
             }
         }
+
+        // The diagnostics are the search as it stands: the node being expanded is counted in
+        // nodesExpanded, every push so far in nodesCreated and in the closest goal set. The kind
+        // is the bound that tripped, and it carries no ungrounded step even if one was skipped.
+        Result<PlanningSuccess, PlanningFailure> StoppedInsideExpansion(PlanningFailureKind kind) =>
+            Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(
+                kind,
+                BuildDiagnostics(nodesExpanded, bestOpen, bestPlanLength)));
+    }
+
+    // The checks the moves run inside an expansion, and the count they read. One per Plan call.
+    // Tests that call a move directly pass none, and then nothing is checked.
+    internal sealed class SearchBounds(PlannerOptions options, long startTimestamp, CancellationToken cancellationToken)
+    {
+        /// <summary>The nodes pushed so far, which is the next sequence number.</summary>
+        public long NodesCreated { get; set; }
+
+        // The checkpoint inside an expansion (design "Performance Controls"): cancellation, then
+        // the timeout, with the clock read only when a timeout is set. It runs before each condition
+        // is selected and before each candidate is examined, so a tripped bound ends the call
+        // within the work of one candidate and no event follows it. The iteration cap is not
+        // rechecked here, because the count of pops cannot change inside an expansion.
+        public PlanningFailureKind? CheckCandidate()
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return PlanningFailureKind.Cancelled;
+            }
+
+            if (options.Timeout is TimeSpan timeout && options.TimeProvider.GetElapsedTime(startTimestamp) >= timeout)
+            {
+                return PlanningFailureKind.TimeoutReached;
+            }
+
+            return null;
+        }
+
+        // The push checkpoint (design "Performance Controls"): run before every push, the root's
+        // included, and only once the node has passed every other check. NodesCreated is the
+        // number of nodes created so far, so the count never exceeds the limit and a rejected
+        // candidate never trips it.
+        public PlanningFailureKind? CheckPush() =>
+            options.MaxNodesCreated is int limit && NodesCreated >= limit
+                ? PlanningFailureKind.NodeLimitReached
+                : null;
     }
 
     // --- Search observation (ADR-0014; docs/designs/planner.md's "Search Observation") ---
@@ -350,14 +439,19 @@ public static class Planner
     // order for facts its ordering ranks equal (they come out in hash order, seeded per process),
     // so the sort here is what makes the result a function of the fact set and not of how the
     // state was built.
-    internal static void ResolveMove(
+    //
+    // Returns the bound that tripped inside the move, or null: cancellation or the timeout at the
+    // checkpoint before each candidate, or the created-node limit at a push. With no
+    // <paramref name="bounds"/> (a test calling the move directly) nothing is checked.
+    internal static PlanningFailureKind? ResolveMove(
         SearchNode node,
         Fact condition,
         ImmutableList<Fact> openWithoutCondition,
         State initialState,
         PlannerOptions options,
         Action<SearchNode> consider,
-        Action<SearchNode, SearchMove>? considerObserved = null)
+        Action<SearchNode, SearchMove>? considerObserved = null,
+        SearchBounds? bounds = null)
     {
         // The matches are read unordered and sorted once, here. Asking the store to order them by
         // the host's ordering first would run the host's comparer over the whole bucket and then
@@ -385,6 +479,11 @@ public static class Planner
 
         foreach (var match in matches)
         {
+            if (bounds?.CheckCandidate() is PlanningFailureKind candidateStop)
+            {
+                return candidateStop;
+            }
+
             var thetaPrime = match.Bindings;
             var pending = CheckNogoods(node.Nogoods, thetaPrime, out var violated);
             if (pending is null)
@@ -400,6 +499,12 @@ public static class Planner
                 }
 
                 continue;
+            }
+
+            // The push checkpoint: the candidate has passed every other check.
+            if (bounds?.CheckPush() is PlanningFailureKind pushStop)
+            {
+                return pushStop;
             }
 
             var child = node with
@@ -419,6 +524,8 @@ public static class Planner
                 considerObserved(child, new Resolved(node.Theta.Apply(condition), match.Fact));
             }
         }
+
+        return null;
     }
 
     // Move 2: REGRESS through an operator whose add list achieves the condition. Per ADR-0008
@@ -438,7 +545,11 @@ public static class Planner
     // once per pruned branch, matching the production flag it flows into.
     // <paramref name="considerObserved"/> replaces <paramref name="consider"/> when given, as in
     // <see cref="ResolveMove"/>.
-    internal static void RegressMove(
+    //
+    // EnumerateDischarges yields one branch at a time, and each is a candidate: it is checked
+    // against the bounds before it is examined, and a branch the walk has not reached is never
+    // built. Returns the bound that tripped, or null, as <see cref="ResolveMove"/> does.
+    internal static PlanningFailureKind? RegressMove(
         SearchNode node,
         Fact condition,
         ImmutableList<Fact> openWithoutCondition,
@@ -447,7 +558,8 @@ public static class Planner
         PlannerOptions options,
         Action reportPlanLengthBoundPruned,
         Action<SearchNode> consider,
-        Action<SearchNode, SearchMove>? considerObserved = null)
+        Action<SearchNode, SearchMove>? considerObserved = null,
+        SearchBounds? bounds = null)
     {
         // The canonical-order walk EnumerateDischarges needs is a function of
         // `openWithoutCondition` alone (design "Expanding a node" step 4.1) — invariant across
@@ -474,6 +586,11 @@ public static class Planner
 
                 foreach (var branch in EnumerateDischarges(canonicalOrder, standardized, thetaPrime, openWithoutCondition, protectedConditions))
                 {
+                    if (bounds?.CheckCandidate() is PlanningFailureKind candidateStop)
+                    {
+                        return candidateStop;
+                    }
+
                     // The open conditions this instance did NOT discharge — open − selected −
                     // discharged — by original position, so a duplicate fact in `open` is
                     // never over-removed just because one occurrence was discharged.
@@ -562,6 +679,12 @@ public static class Planner
                         continue;
                     }
 
+                    // The push checkpoint: the branch has passed every other check.
+                    if (bounds?.CheckPush() is PlanningFailureKind pushStop)
+                    {
+                        return pushStop;
+                    }
+
                     var child = node with
                     {
                         Open = kept.AddRange(standardized.Preconditions),
@@ -584,6 +707,8 @@ public static class Planner
                 }
             }
         }
+
+        return null;
     }
 
     // The per-Plan-call selection tables (ADR-0008 decisions 3 and 4; design "The default
@@ -1005,71 +1130,97 @@ public static class Planner
     // depends only on the open and protected lists, which are fixed for the whole regress move, so
     // RegressMove computes it once per selected condition instead of once per (schema, add
     // effect) pair.
-    internal static List<DischargeBranch> EnumerateDischarges(
+    //
+    // The walk is depth-first and yields one finished branch at a time (design "Push order" step
+    // 3; ADR-0019). A regress with k remaining conditions, each matched by m add effects, has up
+    // to (m + 1)^k branches, and a bound has to be able to stop the regress between any two of
+    // them, so the walk never holds that product: `pending` holds the unfinished alternatives
+    // along one path, at most m + 1 for each condition. The work to produce the next branch is at
+    // most one unification for each remaining condition and add effect, whatever the number of
+    // branches. The stack is explicit, so the depth the walk can reach does not use the call
+    // stack.
+    internal static IEnumerable<DischargeBranch> EnumerateDischarges(
         List<int> canonicalOrder,
         OperatorSchema standardized,
         Substitution thetaPrime,
         ImmutableList<Fact> openWithoutCondition,
         ImmutableList<Fact> protectedConditions)
     {
-        var branches = new List<DischargeBranch> { new(thetaPrime, ImmutableList<int>.Empty) };
+        // A stack: the top is the next partial branch to extend.
+        var pending = new Stack<PartialBranch>();
+        pending.Push(new PartialBranch(0, thetaPrime, ImmutableList<int>.Empty));
 
-        foreach (var index in canonicalOrder)
+        while (pending.Count > 0)
         {
+            var partial = pending.Pop();
+            if (partial.Walked == canonicalOrder.Count)
+            {
+                yield return new DischargeBranch(partial.Theta, partial.Discharged);
+                continue;
+            }
+
+            var index = canonicalOrder[partial.Walked];
             var remainingCondition = index < openWithoutCondition.Count
                 ? openWithoutCondition[index]
                 : protectedConditions[index - openWithoutCondition.Count];
-            var nextBranches = new List<DischargeBranch>(branches.Count);
 
-            foreach (var branch in branches)
+            // Evaluate EVERY add effect that unifies with `remainingCondition` — no early exit.
+            Substitution? freeMatch = null;
+            var bindingMatches = new List<Substitution>();
+
+            foreach (var effect in standardized.AddList)
             {
-                // Evaluate EVERY add effect that unifies with `remainingCondition` — no early
-                // exit.
-                Substitution? freeMatch = null;
-                var bindingMatches = new List<Substitution>();
-
-                foreach (var effect in standardized.AddList)
+                var thetaDoublePrime = Unifier.Unify(remainingCondition, effect, partial.Theta);
+                if (thetaDoublePrime is null)
                 {
-                    var thetaDoublePrime = Unifier.Unify(remainingCondition, effect, branch.Theta);
-                    if (thetaDoublePrime is null)
-                    {
-                        continue;
-                    }
-
-                    if (thetaDoublePrime.Equals(branch.Theta))
-                    {
-                        freeMatch ??= thetaDoublePrime;
-                    }
-                    else if (!bindingMatches.Any(existing => existing.Equals(thetaDoublePrime)))
-                    {
-                        // Two different add effects can still produce the SAME resulting
-                        // substitution (e.g. once an earlier discharge has already bound ?y,
-                        // unifying the remaining condition against p(a) and against p(?y) yields
-                        // an identical θ). Two forks holding the same (theta, discharged) are the
-                        // same branch counted twice, not two alternatives.
-                        bindingMatches.Add(thetaDoublePrime);
-                    }
+                    continue;
                 }
 
-                // NOTE: push order here is load-bearing, not cosmetic (design D3) — the
-                // SearchNode's tie-break Sequence is assigned at the order Consider sees each
-                // branch in, so reordering these pushes changes which node wins an f tie and can
-                // change NodesExpanded. Order: the free discharge, then the binding discharges in
-                // add-list order, then the not-discharged branch.
-                var discharging = freeMatch is null ? bindingMatches : bindingMatches.Prepend(freeMatch);
-                foreach (var theta in discharging)
+                if (thetaDoublePrime.Equals(partial.Theta))
                 {
-                    nextBranches.Add(new DischargeBranch(theta, branch.Discharged.Add(index)));
+                    freeMatch ??= thetaDoublePrime;
                 }
-
-                nextBranches.Add(branch);
+                else if (!bindingMatches.Any(existing => existing.Equals(thetaDoublePrime)))
+                {
+                    // Two different add effects can still produce the SAME resulting
+                    // substitution (e.g. once an earlier discharge has already bound ?y,
+                    // unifying the remaining condition against p(a) and against p(?y) yields
+                    // an identical θ). Two forks holding the same (theta, discharged) are the
+                    // same branch counted twice, not two alternatives.
+                    bindingMatches.Add(thetaDoublePrime);
+                }
             }
 
-            branches = nextBranches;
-        }
+            // NOTE: the order is load-bearing, not cosmetic (design D3) — the SearchNode's
+            // tie-break Sequence is assigned at the order Consider sees each branch in, so
+            // reordering the branches changes which node wins an f tie and can change
+            // NodesExpanded. Order for one condition: the free discharge, then the binding
+            // discharges in add-list order, then the not-discharged branch. The choice at an
+            // earlier condition is the more significant one, which depth-first gives. `pending`
+            // is a stack, so the alternatives go on in reverse: the not-discharged branch first,
+            // to come off last.
+            var walked = partial.Walked + 1;
+            pending.Push(new PartialBranch(walked, partial.Theta, partial.Discharged));
 
-        return branches;
+            if (bindingMatches.Count > 0 || freeMatch is not null)
+            {
+                var discharged = partial.Discharged.Add(index);
+                for (var i = bindingMatches.Count - 1; i >= 0; i--)
+                {
+                    pending.Push(new PartialBranch(walked, bindingMatches[i], discharged));
+                }
+
+                if (freeMatch is not null)
+                {
+                    pending.Push(new PartialBranch(walked, freeMatch, discharged));
+                }
+            }
+        }
     }
+
+    // A branch the walk has taken past the first `Walked` conditions of the canonical order. A
+    // struct, so that a step of the walk allocates nothing for it: the stack holds the values.
+    private readonly record struct PartialBranch(int Walked, Substitution Theta, ImmutableList<int> Discharged);
 
     // The positions of `conditions` in canonical order, each shifted by `offset` so that open and
     // protected positions can share one index space (see RegressMove).

@@ -195,6 +195,8 @@ Every successful unification is one branch; multiple matching facts or operators
 
 **`PlanningDiagnostics.NodesExpanded` counts nodes popped from the open list**, not nodes pushed onto it. A node that is constructed and pushed but never popped — because a cheaper node reaches a solution first, or because the search bound trips before its turn — is never counted. This is why a branch that is *reachable but never explored* (a kept not-discharged branch whose discharged sibling reaches a solution first, or a solution found before a costlier duplicate branch is popped) changes nothing observable in the corpus's node counts, and it is the rule several of the corpus's pinned node counts (and this epic's own performance gate) depend on.
 
+**`PlanningDiagnostics.NodesCreated` counts nodes pushed onto the open list**, the root included. It is the next sequence number, it equals the number of `NodeCreated` events an observer receives, and it is at least `NodesExpanded`. Every outcome reports it, plan or failure. A goal that already holds runs no search and reports zero. The created-node limit caps this count (see Performance Controls below).
+
 A node with an empty `open` set is a solution: `plan` (with `θ` applied) is already in execution order, because regression discovers actions goal-first and prepending reverses them as it goes.
 
 ### Step Reuse: One Instance, Several Conditions
@@ -286,17 +288,17 @@ Storing a nogood as a fact pair rather than per-argument disequalities matters f
 
 A pinned node count depends on the sequence numbers that break `f`-ties, which are assigned at push time. Expanding a node proceeds in this order:
 
-1. Select conditions exactly as described in Heuristic and Ordering below (the default single winner, or the tied set under `branchOverTiedConditions`).
-2. **Resolve**: for each fact in the initial state that matches the selected condition, compute θ′. The facts are tried in the host's candidate ordering; facts the host ranks equal, and all facts when the host supplies no ordering, are tried in the canonical condition order, ascending (see Candidate ordering under Heuristic and Ordering below). Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′. If not violated, push the child with the pending list.
-3. **Regress**: for each schema, in registration order, standardize apart, then for each add effect, in order, that unifies with the selected condition, enumerate discharge branches (see Step Reuse above). The walk visits `open − selected` in canonical order, then `protected` in canonical order. For each condition the walk visits, children are enumerated: the free-match discharge first (if any effect yields `θ″ = θ′`), then the binding-introducing discharges in add-list order (collapsed by walked-resolution equality of `θ″`), then the not-discharged branch. Across the whole regress the enumeration is the depth-first product over conditions, so each (subset, effect assignment) is one branch. For each branch:
+1. Select conditions exactly as described in Heuristic and Ordering below (the default single winner, or the tied set under `branchOverTiedConditions`). Before each selected condition, the candidate checkpoint runs (see Performance Controls below).
+2. **Resolve**: for each fact in the initial state that matches the selected condition, compute θ′. The facts are tried in the host's candidate ordering; facts the host ranks equal, and all facts when the host supplies no ordering, are tried in the canonical condition order, ascending (see Candidate ordering under Heuristic and Ordering below). Each matching fact is one candidate, and the candidate checkpoint runs before it. Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′. If not violated, apply the push checkpoint and push the child with the pending list.
+3. **Regress**: for each schema, in registration order, standardize apart, then for each add effect, in order, that unifies with the selected condition, enumerate discharge branches (see Step Reuse above). The walk visits `open − selected` in canonical order, then `protected` in canonical order. For each condition the walk visits, children are enumerated: the free-match discharge first (if any effect yields `θ″ = θ′`), then the binding-introducing discharges in add-list order (collapsed by walked-resolution equality of `θ″`), then the not-discharged branch. Across the whole regress the enumeration is the depth-first product over conditions, so each (subset, effect assignment) is one branch. The branches are produced one at a time, in that order: the planner holds one path of the walk and never the whole product, which for `k` remaining conditions each matched by `m` add effects has up to `(m + 1)^k` branches. Each branch is one candidate, and the candidate checkpoint runs once the walk has produced it and before it is examined. For each branch:
    1. Probe the delete list against `(open − selected − discharged) ∪ (protected − discharged)` under the branch's θ″ (the recording rule above). Any identical pair prunes the branch; otherwise collect the new nogoods, in delete-list order × (kept open, then kept protected) order.
    2. Apply the checking rule to the parent's nogoods and then the new ones, under θ″. If violated, skip.
    3. Apply the plan-length check as today.
-   4. Push the child with the pending list.
+   4. Apply the push checkpoint, then push the child with the pending list.
 
-The constraint check (step 3.2) comes before the plan-length check (step 3.3), so `planLengthBoundPruned` is set only for a branch that was otherwise valid, never for one a nogood already rules out. A node constructed but never pushed — pruned by a clobber, a violated nogood, or the plan-length bound — consumes no sequence number, and neither does a node pushed but never popped; `PlanningDiagnostics.NodesExpanded` counts only pops (see Search Space above). Every implementation agrees on this order for every corpus scenario carrying `nodesExpanded`. The position of the not-discharged branch was previously unspecified (it came last only when no free match existed, and was absent when one did); it is now always present and always last for its condition, and protected conditions follow the open ones. Extra children consume sequence numbers whether or not they are ever popped, which is why pinned node counts move when a condition is discharged by a free match.
+The constraint check (step 3.2) comes before the plan-length check (step 3.3), so `planLengthBoundPruned` is set only for a branch that was otherwise valid, never for one a nogood already rules out. The push checkpoint comes last, so the created-node limit trips only on a node that every other check has let through. A node constructed but never pushed — pruned by a clobber, a violated nogood, or the plan-length bound — consumes no sequence number, and neither does a node pushed but never popped; `PlanningDiagnostics.NodesExpanded` counts only pops (see Search Space above). Every implementation agrees on this order for every corpus scenario carrying `nodesExpanded`. The position of the not-discharged branch was previously unspecified (it came last only when no free match existed, and was absent when one did); it is now always present and always last for its condition, and protected conditions follow the open ones. Extra children consume sequence numbers whether or not they are ever popped, which is why pinned node counts move when a condition is discharged by a free match.
 
-Because every step above has a specified order, a planning result is a function of the set of initial facts, the schemas in their registration order, the goal, and the options, and not of how the state was built. Every run, every process, and every implementation returns the same plan steps and total cost, or the same failure kind, with the same nodes expanded and the same closest goal set; a result decided by a wall-clock timeout or by cancellation is excepted.
+Because every step above has a specified order, a planning result is a function of the set of initial facts, the schemas in their registration order, the goal, and the options, and not of how the state was built. Every run, every process, and every implementation returns the same plan steps and total cost, or the same failure kind, with the same nodes expanded, the same nodes created and the same closest goal set; a result decided by a wall-clock timeout or by cancellation is excepted. A result decided by the iteration cap or by the created-node limit is not excepted: both count steps of the search, not time.
 
 ### Pseudocode
 
@@ -305,10 +307,14 @@ plan(s0, schemas, goal, options):
   h(n) = count of conditions in n.open not satisfiable in s0     // heuristic
   tables ← precompute needs/supplies/destroys and candidate-count buckets from s0, schemas
   open ← priority queue by f = g + h
+  // push(...) below always means: the push checkpoint, then the push.
+  //   if nodesCreated = options.maxNodesCreated:   return Failure(NodeLimitReached, diagnostics)
+  //   nodesCreated ← nodesCreated + 1
   push(open, Node(open: goal, protected: {}, θ: {}, plan: [], g: 0, nogoods: []))
 
   loop:
-    if options exceeded (iterations, wall-clock):  return Failure(diagnostics)   // closestGoalSet in canonical order
+    // Expansion checkpoint: cancellation, then the iteration cap, then the timeout.
+    if cancelled | iterations exceeded | timed out: return Failure(kind, diagnostics)   // closestGoalSet in canonical order
     if open is empty:                              return Failure(no plan)
     n ← pop lowest f
     if n.open is empty:                            return Plan(apply(n.θ, n.plan), n.g)   // n.nogoods is empty (rule 4)
@@ -318,10 +324,15 @@ plan(s0, schemas, goal, options):
       // with the option set: every tied-best condition, iterated in canonical order
 
     for c in C:
+      // Candidate checkpoint: cancellation, then the timeout. It runs before each selected
+      // condition and before each candidate below.
+      if cancelled | timed out:                    return Failure(kind, diagnostics)
+
       // Move 1: RESOLVE against the initial state. The matching facts are tried in the host's
       // candidate ordering; facts it ranks equal, and all facts when the host supplies no
       // ordering, in the canonical condition order, ascending (Push order, step 2).
       for fact in inCandidateOrder(s0.candidates(c)):   // candidates come via the functor index
+        if cancelled | timed out:                  return Failure(kind, diagnostics)
         θ' ← unify(c, fact, n.θ)
         if θ' ≠ FAILURE:
           pending ← checkNogoods(n.nogoods, θ')       // rule 2: drop settled and duplicates
@@ -341,7 +352,9 @@ plan(s0, schemas, goal, options):
           // each in canonical order; every condition that o's add list also achieves forks into
           // a discharging branch and a kept branch (see Step Reuse above). Per condition the
           // order is: free match, binding forks in add-list order, then not-discharged (Push order).
+          // The branches are produced one at a time, never as a finished list.
           for (θ'', dischargedOpen, dischargedProtected) in dischargeSets((n.open − c) ∪ n.protected, o, θ'):
+            if cancelled | timed out:                                return Failure(kind, diagnostics)
             probe ← clobberProbe(o.delete,
                                  (n.open − c − dischargedOpen) ∪ (n.protected − dischargedProtected),
                                  θ'')                                // rule 1
@@ -428,20 +441,39 @@ Planning is bounded per invocation via options supplied by the host:
 
 ```plaintext
 PlannerOptions:
-  maxIterations           — cap on node expansions
-  timeout                 — wall-clock budget
-  maxPlanLength           — cap on operators per plan (prunes runaway regressions)
+  maxIterations           — cap on node expansions: nodes popped from the open list (default 20,000)
+  maxNodesCreated         — cap on nodes pushed onto the open list, the root included (default 200,000)
+  timeout                 — wall-clock budget (default none)
+  maxPlanLength           — cap on operators per plan (prunes runaway regressions; default none)
   branchOverTiedConditions — expand every tied-best condition instead of one (default false)
   observer                — receives an event for each thing the search does (default none; see Search Observation)
 ```
 
-Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoint and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
+A host can remove `maxIterations` or `maxNodesCreated` for a call.
+
+Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, nodes created, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoints and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). Unsolvable goals are discovered by search exhaustion under these same bounds — the planner has no analytic unreachability detection (accepted in ADR-0001).
+
+**The checkpoints.** Bounds are checked at three places ([ADR-0019](../adr/0019-a-created-node-limit-bounds-a-planning-call.md)):
+
+| Checkpoint | When | Checks, in order | Failure kind |
+|---|---|---|---|
+| Expansion | before each pop | cancellation, iteration cap, timeout | `Cancelled`, `IterationLimitReached`, `TimeoutReached` |
+| Candidate | inside an expansion: before each condition is selected, and before each candidate is examined | cancellation, timeout | `Cancelled`, `TimeoutReached` |
+| Push | before each push, the root's included | created-node limit | `NodeLimitReached` |
+
+A candidate is one matching fact of a resolve or one discharge branch of a regress (see Search Observation below). The clock is read only when a timeout is set. The iteration cap is not rechecked inside an expansion, because the count of pops cannot change there.
+
+- **The created-node limit is exact.** The push checkpoint fails when `nodesCreated` already equals the limit, so the count never exceeds it. It runs only for a node that has passed every other check, so a rejected candidate never trips it, and a search that needs no more nodes than the limit does not fail on it. A limit of zero fails before the root is pushed, with no event, whatever else is set: this is the one case where an already cancelled call does not report `Cancelled`.
+- **Cancellation and the timeout stop within one candidate.** Once the signal is set or the clock has passed the timeout, the planner finishes the candidate in hand and examines no other. It creates no further node and delivers no further event. The work between two checks is one candidate: one step of the discharge walk (at most one unification for each remaining condition and add effect), one clobber probe, one constraint check, one heuristic call and one observer call. None of these grows with the number of children. A resolve gathers and orders its matching facts before its first candidate, which is work bounded by the facts in the state. Time spent inside a host callback is the host's.
+- **A stop inside an expansion reports the search so far.** `nodesExpanded` includes the node being expanded, `nodesCreated` and the closest goal set cover every node pushed, and the kind is the bound that tripped, even if an unground solution was skipped earlier. The planner does not look through the open list for a solution node first, so a stopped search returns a failure even when a node with no open conditions has already been created.
+
+**What the limits bound.** `maxIterations` alone bounds neither memory nor time: it counts pops, and one expansion can push thousands of nodes. `maxNodesCreated` bounds the number of nodes a call holds. It bounds a count, not bytes: a node grows with its open conditions, its plan and its constraints, so a world with large nodes uses more memory at the same count. Neither bounds time under default options, because an expansion can reject candidates without creating a node. A host that needs a time bound sets `timeout`. The default of 200,000 is ten times the default iteration cap, so the iteration cap still trips first on a search that averages fewer than ten children an expansion. It is a fixed number and does not follow the iteration cap a host sets.
 
 A branch that survives under a nogood (see The Clobber Check above) can make the search go deeper
 than the conservative check did, because it is no longer pruned outright. On an unsolvable domain
 whose operators let a regress chain extend indefinitely, search cost grows superlinearly with
 depth even with duplicate nogoods dropped, because the search keeps regressing deeper regardless of
-the per-node bookkeeping's own growth rate. Only `maxIterations`, `timeout`, and `maxPlanLength`
+the per-node bookkeeping's own growth rate. Only `maxIterations`, `maxNodesCreated`, `timeout`, and `maxPlanLength`
 bound such a chain — PlanT has no cycle detection, a limitation that predates this behavior and is
 deferred by decision, not newly introduced by it.
 [`corpus/Soundness/nogood-chain-stays-bounded.json`](../../corpus/Soundness/nogood-chain-stays-bounded.json)
@@ -476,13 +508,14 @@ Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact } | PlanLengthLim
 
 **Order.** Events follow [Push order](#push-order). Expanding a node gives `NodeExpanded`. A node with an empty open set then gives `SolutionAccepted`, after which `plan` returns, or `SolutionSkipped`. Any other node gives, for each selected condition, `ConditionSelected` followed by a `NodeCreated` or a `CandidateRejected` for each candidate in push order. `NodeCreated` is delivered once the node has been pushed.
 
-**What counts as a candidate.** A stored fact or an add effect that unifies with the selected condition. One that does not unify gives no event, so a `ConditionSelected` with nothing after it means that nothing could supply the condition. Each discharge branch of an operator is created or rejected separately, so one operator may appear several times.
+**What counts as a candidate.** A stored fact or an add effect that unifies with the selected condition. One that does not unify gives no event, so a `ConditionSelected` with nothing after it means that nothing could supply the condition. The one exception is the last selection of a call that ended on cancellation, the timeout, or the created-node limit: the bound may have tripped before all of that condition's candidates were examined. Each discharge branch of an operator is created or rejected separately, so one operator may appear several times.
 
 **Which reason.** The first check to discard the candidate gives the reason: an identical delete, taking the first in probe order, then a violated nogood, taking the first in walk order, then the plan-length limit. `DeletesNeeded` comes from step 3.1 of Push order, `ViolatesConstraint` from steps 2 and 3.2, and `PlanLengthLimit` from step 3.3.
 
 **The host contract.**
 - Observing never changes the outcome, the node counts, or the order of the search. Events are immutable, and nothing the observer returns is read.
-- The observer runs inside the call, so its time counts toward `timeout` and the reported elapsed time. It may trigger the host's cancellation signal, which the next bound check honours. No bound check follows the expansion of a solution node, so cancelling then does not withhold the plan.
+- The observer runs inside the call, so its time counts toward `timeout` and the reported elapsed time. It may trigger the host's cancellation signal, which the next bound check honours. Inside an expansion that is the candidate checkpoint, so an observer that cancels during an event of an expansion receives no further event. No bound check follows the expansion of a solution node, so cancelling then does not withhold the plan.
+- A bound that trips inside an expansion ends the events. Those delivered are the first events of the same search run without that bound, in the same order, and nothing follows them. The number of `NodeCreated` events always equals the outcome's `nodesCreated`.
 - An observer that throws or panics is a host fault. It propagates as it would from a heuristic and never becomes a planning failure.
 - Calls that share an observer call it concurrently, and synchronizing it is the host's job.
 - A goal that already holds runs no search and gives no events.

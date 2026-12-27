@@ -40,6 +40,14 @@ public class SearchObserverTests
                 continue; // such a scenario never plans
             }
 
+            // A scenario stopped by the created-node limit delivers up to 200,000 node-creation
+            // events. Recording them all here costs seconds and tells nothing more than
+            // PlannerNodeLimitTests, which observes searches that the limit stops.
+            if (scenario.Expectation is ExpectPlanningFailure { FailureKind: PlanningFailureKind.NodeLimitReached })
+            {
+                continue;
+            }
+
             var plain = RunToEnd(scenario, OptionsFor(scenario));
             var (events, observed) = Observe(scenario);
 
@@ -183,9 +191,12 @@ public class SearchObserverTests
         Assert.False(outcome.IsSuccess);
         Assert.Equal(PlanningFailureKind.TimeoutReached, outcome.Error.Kind);
 
-        // Four events of 4 ms: the root's creation, its expansion, a selection, and a second node.
-        Assert.Equal(TimeSpan.FromMilliseconds(16), outcome.Error.Diagnostics.Elapsed);
-        Assert.Equal(4, events.Count);
+        // Three events of 4 ms: the root's creation, its expansion, and a selection. The timeout
+        // is also checked before each candidate, so the clock is read at 12 ms, before the first
+        // candidate of the first expansion, and that is where the call ends. Before the checks
+        // inside an expansion existed it ended at 16 ms, after a fourth event.
+        Assert.Equal(TimeSpan.FromMilliseconds(12), outcome.Error.Diagnostics.Elapsed);
+        Assert.Equal(3, events.Count);
         Assert.Equal(1, outcome.Error.Diagnostics.NodesExpanded);
         AssertExpansionsAgree(scenario.Name, events, outcome);
     }

@@ -1,0 +1,12 @@
+{
+  "name": "node-limit-audit-seed-8680",
+  "description": "A generated world that exhausted memory before the created-node limit existed: seed 8680 of the December 2026 planner audit (docs/investigations/2026-12-planner-audit/soundness.md, section 6; world text in harness/soundness/findings/memory-seed8680.txt). Two operators and four facts, with branchOverTiedConditions on and maxPlanLength 10, as the audit ran it. Under the default iteration cap alone the call was killed at a 2 GiB memory cap: at 300 expansions it had pushed 125,894 nodes. Under the default created-node limit it returns nodeLimitReached with 200,000 nodes created, after 523 expansions in the default candidate order. The audit gave S0 a computed cost that always returned 1; the static cost 1 here gives the same search. This scenario pins the default candidate order and is expected to change under another ordering, so it carries no nodesExpanded.",
+  "facts": ["p0(b,a,a)", "p0(c,a,c)", "p1(b)", "p1(c)"],
+  "schemas": [
+    {"name": "S0", "parameters": ["?x"], "preconditions": ["p0(?x,a,?x)"], "add": ["p1(c)", "p1(b)", "p0(b,c,c)"], "delete": ["p1(?x)", "p0(?x,c,?x)"], "cost": 1},
+    {"name": "S1", "parameters": ["?u", "?x", "?z"], "preconditions": ["p1(?z)", "p1(?u)", "p1(b)"], "add": ["p1(b)", "p0(c,?x,b)"], "delete": ["p0(c,?x,b)"], "cost": 2.5}
+  ],
+  "goal": ["p0(c,?y,?y)", "p1(c)", "p0(c,a,?y)"],
+  "options": {"branchOverTiedConditions": true, "maxPlanLength": 10},
+  "expect": {"kind": "failure", "failureKind": "nodeLimitReached"}
+}

@@ -76,8 +76,8 @@ The planner SHALL NOT create more nodes than the limit, and SHALL return the cre
 - **THEN** the planner returns the created-node-limit failure with zero nodes created and zero nodes expanded
 
 #### Scenario: A rejected candidate does not trip the limit
-- **WHEN** the goal `[marked(a), ready]` is planned with `Mark(?x)` (adds `marked(?x)`, deletes `ready`), no facts, and a limit of 1
-- **THEN** the planner reports the search as exhausted, because the root is the one node created and its only candidate is rejected
+- **WHEN** the goal `[marked(a), ready]` is planned with `Mark(?x)` (adds `marked(?x)`, deletes `ready`) and `Ready` (adds `ready`, deletes `marked(a)`), no facts, and a limit of 1
+- **THEN** the planner reports the search as exhausted, because the root is the one node created and the one candidate it examines is rejected
 
 ### Requirement: A limit that does not trip changes nothing
 A call that creates no more nodes than the created-node limit SHALL return the same plan or failure, with the same nodes expanded and nodes created, as the same call with the limit removed.
@@ -87,7 +87,7 @@ A call that creates no more nodes than the created-node limit SHALL return the s
 - **THEN** each returns its pinned outcome and its pinned nodes expanded, with no expectation edited
 
 ### Requirement: Bounds are checked inside an expansion
-While it expands a node, the planner SHALL check cancellation and then the timeout before it examines each candidate: each matching fact of a resolve and each discharge branch of a regress. Once either has tripped, the planner SHALL examine no further candidate, create no further node, and return that bound's failure.
+While it expands a node, the planner SHALL check cancellation and then the timeout before it selects each condition and before it examines each candidate: each matching fact of a resolve and each discharge branch of a regress. Once either has tripped, the planner SHALL examine no further candidate, create no further node, and return that bound's failure.
 
 #### Scenario: Cancelled while children are being created
 - **WHEN** the host's cancellation signal is triggered while the third child of an expansion with hundreds of children is being created

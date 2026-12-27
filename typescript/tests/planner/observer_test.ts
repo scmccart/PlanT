@@ -66,6 +66,11 @@ test("observer/every corpus scenario has the same outcome observed and unobserve
     const scenario = loaded.value;
     const schemas = SchemaSet.create(scenario.schemas);
     if (!schemas.ok) continue; // a schemaRejection scenario never plans
+    // A scenario stopped by the created-node limit delivers up to 200,000 node-creation events.
+    // Recording them all here costs seconds and tells nothing more than `node_limit_test.ts`,
+    // which observes searches that the limit stops.
+    const expected = scenario.expectation;
+    if (expected.kind === "failure" && expected.failureKind === "nodeLimitReached") continue;
     const initial = State.fromFacts(scenario.initialFacts);
     const goal = Goal.of(scenario.goal);
     const init = { ...scenario.options, candidateOrdering: compareCanonical };

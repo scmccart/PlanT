@@ -11,9 +11,10 @@ public class PlanningFailureTests
     [InlineData(PlanningFailureKind.IterationLimitReached)]
     [InlineData(PlanningFailureKind.TimeoutReached)]
     [InlineData(PlanningFailureKind.Cancelled)]
+    [InlineData(PlanningFailureKind.NodeLimitReached)]
     public void Of_RoundTripsKindAndDiagnostics(PlanningFailureKind kind)
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         var failure = PlanningFailure.Of(kind, diagnostics);
 
@@ -22,10 +23,35 @@ public class PlanningFailureTests
         Assert.Null(failure.Ungrounded);
     }
 
+    /// <summary>
+    /// The member comes last so the numeric values of the kinds before it do not change, and a
+    /// host that stored or switched on them is not moved by it.
+    /// </summary>
+    [Fact]
+    public void NodeLimitReached_IsTheLastMember_WithValue5()
+    {
+        var members = Enum.GetValues<PlanningFailureKind>();
+
+        Assert.Equal(PlanningFailureKind.NodeLimitReached, members[^1]);
+        Assert.Equal(5, (int)PlanningFailureKind.NodeLimitReached);
+        Assert.Equal(6, members.Length);
+        Assert.Equal(
+            [
+                PlanningFailureKind.SearchExhausted,
+                PlanningFailureKind.IterationLimitReached,
+                PlanningFailureKind.TimeoutReached,
+                PlanningFailureKind.Cancelled,
+                PlanningFailureKind.UngroundPlanStep,
+                PlanningFailureKind.NodeLimitReached,
+            ],
+            members);
+        Assert.Equal([0, 1, 2, 3, 4, 5], members.Select(static kind => (int)kind));
+    }
+
     [Fact]
     public void UngroundPlanStep_RoundTripsUngrounded()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
         var ungrounded = new UngroundedStep("Explore", "?to");
 
         var failure = PlanningFailure.UngroundPlanStep(diagnostics, ungrounded);
@@ -40,7 +66,7 @@ public class PlanningFailureTests
     [Fact]
     public void Of_UngroundPlanStep_ThrowsBecauseThePayloadIsMissing()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         var exception = Assert.Throws<ArgumentException>(
             () => PlanningFailure.Of(PlanningFailureKind.UngroundPlanStep, diagnostics));
@@ -50,7 +76,7 @@ public class PlanningFailureTests
     [Fact]
     public void UngroundPlanStep_NullUngrounded_Throws()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         Assert.Throws<ArgumentNullException>(() => PlanningFailure.UngroundPlanStep(diagnostics, null!));
     }
@@ -66,7 +92,7 @@ public class PlanningFailureTests
     [Fact]
     public void With_CopiesEveryField()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
         var failure = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?to"));
 
         var copy = failure with { };
@@ -78,7 +104,7 @@ public class PlanningFailureTests
     [Fact]
     public void EqualValues_BuiltSeparately_AreEqual()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         var a = PlanningFailure.Of(PlanningFailureKind.SearchExhausted, diagnostics);
         var b = PlanningFailure.Of(PlanningFailureKind.SearchExhausted, diagnostics);
@@ -89,7 +115,7 @@ public class PlanningFailureTests
     [Fact]
     public void DifferentKind_AreNotEqual()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         var a = PlanningFailure.Of(PlanningFailureKind.SearchExhausted, diagnostics);
         var b = PlanningFailure.Of(PlanningFailureKind.IterationLimitReached, diagnostics);
@@ -100,7 +126,7 @@ public class PlanningFailureTests
     [Fact]
     public void DifferentUngrounded_AreNotEqual()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         var a = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?to"));
         var b = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?from"));
@@ -111,7 +137,7 @@ public class PlanningFailureTests
     [Fact]
     public void ToString_NamesKindAndUngrounded()
     {
-        var diagnostics = new PlanningDiagnostics(1, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
 
         var text = PlanningFailure.UngroundPlanStep(diagnostics, new UngroundedStep("Explore", "?to")).ToString();
 

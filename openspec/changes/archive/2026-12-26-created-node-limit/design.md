@@ -33,6 +33,8 @@ See proposal.md for motivation. Facts from the design and the three ports that s
 
 `maxNodesCreated` caps it. Before every push, the root's included, the planner checks `nodesCreated < maxNodesCreated`. If the check fails, the call returns `NodeLimitReached`. So `nodesCreated` never exceeds the limit, and the failure means a node that had passed every other check could not be pushed. A candidate that is rejected is never a reason to fail on the limit.
 
+*Corrected while applying, 2026-12-26.* The spec scenario "A rejected candidate does not trip the limit" first used `Mark(?x)` alone. In that world `ready` has no candidate at all, so it is the condition selected and nothing is rejected. The scenario now has a second schema, `Ready` (adds `ready`, deletes `marked(a)`), so that each condition has one candidate and whichever is selected has it rejected. The outcome is the same.
+
 A limit of zero fails before the root is pushed, with no event, whatever else is set. This is the one place where a cancelled call does not report `Cancelled`. It mirrors `maxIterations` zero and keeps the push rule free of special cases.
 
 Why created and not live nodes: see "Alternatives considered".
@@ -66,10 +68,12 @@ The default is a fixed number, not ten times whatever `maxIterations` the host s
 | Checkpoint | When | Checks, in order |
 |---|---|---|
 | Expansion | before each pop (as today) | cancellation, iteration cap, timeout |
-| Candidate | before each candidate is examined | cancellation, timeout |
+| Candidate | inside an expansion: before each condition is selected, and before each candidate is examined | cancellation, timeout |
 | Push | before each push, the root's included | created-node limit |
 
 A candidate is what "Search Observation" already calls one: a matching fact in a resolve, or one discharge branch in a regress. Each gives exactly one `NodeCreated` or `CandidateRejected`.
+
+*Added while applying, 2026-12-26.* The candidate checkpoint also runs before each condition is selected. Without it, a signal set during the last candidate of one selected condition would still be followed by the `ConditionSelected` event of the next one under `branchOverTiedConditions`, which contradicts "delivers no further event" below and the `search-observation` scenario "Cancelled from inside an event". The pseudocode below shows the checks at the candidates only.
 
 This is what "cannot overrun by much" means:
 
