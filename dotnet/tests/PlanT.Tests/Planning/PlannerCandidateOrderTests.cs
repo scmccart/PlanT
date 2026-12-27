@@ -347,4 +347,43 @@ public class PlannerCandidateOrderTests
         Assert.Equal(3, diagnostics.ClosestPartialPlanLength);
         Assert.False(diagnostics.PlanLengthBoundPruned);
     }
+
+    // The scenario "A failure's diagnostics", which the node-count world cannot show because its
+    // closest goal set is empty in both orders. p0(?x) matches p0(b) and p0(c), and the resolve
+    // child tried first is the one expanded before a cap of two trips. Its r(b) or r(c) is
+    // regressed into Sb or Sc, which leaves ub or wc as the closest goal set. The canonical order
+    // tries p0(b) first, so the set is [ub] from either fact order; left to the store it is [wc] in
+    // the processes where p0(c) happens to come first.
+    [Theory]
+    [InlineData("b", "c")]
+    [InlineData("c", "b")]
+    public void Plan_TrippedCap_ReportsTheSameClosestGoalSetFromEitherFactOrder(string firstP0, string secondP0)
+    {
+        var schemas = PlanAssertions.CreateSchemas(
+            new OperatorSchema(
+                "Sb", parameters: [], preconditions: [new Fact("ub")], addList: [new Fact("r", Constant.Of("b"))], deleteList: []),
+            new OperatorSchema(
+                "Sc", parameters: [], preconditions: [new Fact("wc")], addList: [new Fact("r", Constant.Of("c"))], deleteList: []));
+        var state = State.From(
+        [
+            new GroundFact("p0", Constant.Of(firstP0)),
+            new GroundFact("p0", Constant.Of(secondP0)),
+            new GroundFact("ub"),
+            new GroundFact("wc"),
+        ]);
+
+        var result = Planner.Plan(
+            state,
+            schemas,
+            Goal.Of(new Fact("p0", X), new Fact("r", X)),
+            new PlannerOptions { MaxIterations = 2 },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess, "expected the iteration cap to trip, got a plan");
+        Assert.Equal(PlanningFailureKind.IterationLimitReached, result.Error.Kind);
+        var diagnostics = result.Error.Diagnostics;
+        Assert.Equal(2, diagnostics.NodesExpanded);
+        Assert.Equal([new Fact("ub")], diagnostics.ClosestGoalSet);
+        Assert.Equal(1, diagnostics.ClosestPartialPlanLength);
+    }
 }

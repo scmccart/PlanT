@@ -86,23 +86,44 @@ public class PlannerGuidanceTests
     }
 
     [Fact]
-    public void Plan_CandidateOrdering_PerCall_FlipsTheCommittedBindingToBirch7()
+    public void Plan_CandidateOrdering_PerCall_FlipsTheCommittedBindingToOak3()
     {
+        // With no ordering the planner chops birch7, the first tree in the canonical order, so an
+        // ordering that prefers oak3 is the one that shows the ordering deciding.
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var result = Planner.Plan(
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferBirch7 },
+            new PlannerOptions { CandidateOrdering = PreferOak3 },
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
         var chopLog = Assert.Single(plan.Steps, static step => step.SchemaName == "ChopLog");
         var makeFirewood = Assert.Single(plan.Steps, static step => step.SchemaName == "MakeFirewood");
+        Assert.Equal(Constant.Of("oak3"), Assert.Single(chopLog.Arguments));
+        Assert.Equal(Constant.Of("oak3"), Assert.Single(makeFirewood.Arguments));
+    }
+
+    [Fact]
+    public void Plan_CandidateOrdering_PerCall_ReplacesAStateDefaultThatPrefersTheOtherTree()
+    {
+        // The state's default prefers oak3 and the call's ordering prefers birch7. The call's
+        // ordering takes the default's place; the default is not a second key.
+        var goal = Goal.Of(new Fact("hasFirewood"));
+
+        var result = Planner.Plan(
+            FirewoodDomain.InitialState.WithDefaultOrdering(PreferOak3),
+            FirewoodDomain.Schemas,
+            goal,
+            new PlannerOptions { CandidateOrdering = PreferBirch7 },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        var chopLog = Assert.Single(result.Value.Plan.Steps, static step => step.SchemaName == "ChopLog");
         Assert.Equal(Constant.Of("birch7"), Assert.Single(chopLog.Arguments));
-        Assert.Equal(Constant.Of("birch7"), Assert.Single(makeFirewood.Arguments));
     }
 
     [Fact]
@@ -110,8 +131,10 @@ public class PlannerGuidanceTests
     {
         // No PlannerOptions.CandidateOrdering at all here — the state's own default is the only
         // ordering in play, proving the Match fall-through (Epic 02's seam) observed end to end
-        // through the planner rather than directly against State.Match.
-        var stateWithDefaultOrdering = FirewoodDomain.InitialState.WithDefaultOrdering(PreferBirch7);
+        // through the planner rather than directly against State.Match. The default prefers oak3
+        // because the planner chops birch7 when nothing is ordered, so a default that preferred
+        // birch7 would show nothing.
+        var stateWithDefaultOrdering = FirewoodDomain.InitialState.WithDefaultOrdering(PreferOak3);
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var result = Planner.Plan(
@@ -121,8 +144,8 @@ public class PlannerGuidanceTests
         var plan = result.Value.Plan;
         var chopLog = Assert.Single(plan.Steps, static step => step.SchemaName == "ChopLog");
         var makeFirewood = Assert.Single(plan.Steps, static step => step.SchemaName == "MakeFirewood");
-        Assert.Equal(Constant.Of("birch7"), Assert.Single(chopLog.Arguments));
-        Assert.Equal(Constant.Of("birch7"), Assert.Single(makeFirewood.Arguments));
+        Assert.Equal(Constant.Of("oak3"), Assert.Single(chopLog.Arguments));
+        Assert.Equal(Constant.Of("oak3"), Assert.Single(makeFirewood.Arguments));
     }
 
     [Fact]
