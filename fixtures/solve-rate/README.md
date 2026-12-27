@@ -23,9 +23,13 @@ fixtures/solve-rate/
     <problem>.<model>.baseline.json    the goals each configuration solves under the bounds
 ```
 
-- `<type>`, `<problem>`, and `<model>` are each lowercase words joined by `-`.
+- `<type>`, `<problem>`, and `<model>` are each words of lowercase letters and digits joined by
+  `-`, as in `blocks-3` or `tactics-m`.
 - A world is one `.plant` file. Its name is `<problem>.<model>`, and its type is the folder it is
   in. No other file says what a world's type, problem, or model is.
+- A type folder holds worlds and their references and baselines, and nothing else. A `.plant` file
+  whose name is not of that form is an error. So is any other file that is not a world's reference
+  or baseline, and any folder inside a type folder.
 - A world's three files have different owners. The `.plant` file is written by hand. The reference
   is written by the tool and changes only when the world does. The baseline is written by the tool
   and changes only when the search, the bounds, or the configurations do. Neither generated file is
@@ -63,9 +67,10 @@ that `created-node-limit` adds to `corpus/FORMAT.md`.
 Results are read by type, and not only in total. A world goes under the type that names its main
 difficulty, even when it shows another as well.
 
-The tool's `check` command reads this table. The first column is a type's folder name and the
-second is its sentence. `check` fails on a type folder that has no row here, and on a row whose
-type holds no problem.
+The tool reads this table. The first column is a type's folder name in backticks and the second is
+its sentence. The tool fails on a type folder that has no row here, and on a row whose type holds
+no problem. It also fails when it cannot read the table: when this document is missing, or this
+section does not hold exactly one table whose rows each start with a folder name in backticks.
 
 | Type | What kind of problem it is, and what makes it hard for the search |
 |---|---|
@@ -79,10 +84,50 @@ type holds no problem.
 
 ## Worlds
 
-The list is empty until the worlds are added.
+The fixture holds eleven worlds: nine problems, of which `courier` has four models.
+
+For a `plain` model the second column says what the world models. For any other model it says what
+the model changes from the plain one and what the host must now do itself.
 
 | World (`<type>/<problem>.<model>`) | What it models | What makes it hard for the search |
 |---|---|---|
+| `use-up-chains/lumberjack.plain` | Trees are chopped into logs, and logs become firewood or planks; a fire toasts bread. It is the visualizer's world. | Chains that use things up, a tool that is not used up (the axe), and two ways to light a fire. |
+| `restore-and-toggle/kitchen.plain` | One pan and one stove. Ingredients are used up and the pan gets dirty. | A resource that must be restored between uses (wash the pan) and a toggle (stove on, stove off). |
+| `borrow-and-return/smith.plain` | A forge. Ore and coal are used up; the hammer is borrowed from a rack and may have to go back. | Borrowing and returning, and one ingot that two different products compete for. |
+| `interfering-goals/blocks.plain` | Three blocks and one hand, starting with `c` on `a`. | Goals that undo each other, the classic case of sub-goals that interact. |
+| `movement-and-carrying/courier.plain` | A robot carries one thing at a time between four rooms. `Move` takes it along one path at a time, and `PickUp` and `PutDown` need it to be in the room. | Movement: `at(robot, ?p)` holds for exactly one room, and the search cannot tell. |
+| `movement-and-carrying/courier.go-anywhere` | The path graph is gone: `Go` takes the robot to any place in one step, at the cost of one `Move`. The host must find the real route when it carries a `Go` out. | Every action still needs the robot to be in the room first, as a condition of its own. |
+| `movement-and-carrying/courier.travel-folded-in` | Travel is part of the actions: `Fetch` goes to the thing and picks it up, and `Deliver` goes to the place and puts it down. The robot's place is still tracked. The host must find the route for every step, and a `Fetch` or a `Deliver` costs the same whether or not the robot has to travel. | The robot's place is still tracked, and every step changes it. |
+| `movement-and-carrying/courier.host-moves` | The planner no longer tracks where the robot is: there is no `at` fact and no travel operator. The host must walk the robot to the place of each step, and a plan's cost leaves the walking out. The pool leaves out the three goals about where the robot is, because the model cannot express them. | Only one thing can be held at a time, so the errands still have to be put in order. |
+| `movement-with-locks/keys.plain` | A key in the study opens the vault, which holds a gem. | Movement and a locked door, so a fetch has to finish before the real errand starts. |
+| `position-and-target-choice/tactics-m.plain` | One unit on a map of 16 positions with three enemies chooses where to stand, which skill to use, and on whom. The host works out the geometry before each call and gives it as `inRange` and `safe` facts. One operator moves between any two positions, at a cost of 2. | Every objective can be met from many positions, and the one move operator reaches all of them from anywhere. |
+| `position-and-target-choice/tactics-l.plain` | The same on a map of 36 positions with four enemies. | The same, with more than twice the positions to choose from. |
+
+Where the worlds come from:
+
+- The first six `plain` models are the six worlds of the
+  [planner audit](../../docs/investigations/2026-12-planner-audit/README.md). The three other
+  `courier` models are its
+  [modelling files](../../docs/investigations/2026-12-planner-audit/modelling.md) B, C, and D.
+- The two tactics maps are the 16- and 36-position maps of the
+  [planning strategies investigation](../../docs/investigations/2026-12-planning-strategies/README.md).
+- Each is unchanged but for its goal pool, which moved from a side file into the world as named
+  goals. The investigations keep their own copies.
+
+The two tactics maps are two problems and not two models of one, because they differ in start state
+and in enemies. Three limits apply to the `position-and-target-choice` type as it stands:
+
+- **No impossible goal.** Every measured goal of both maps is solvable or holds at the start. The
+  type says nothing about whether a search can show a goal to be impossible: its
+  `impossibleExhausted` is zero of zero.
+- **Fixed move costs.** A game prices a move by its distance, through the cost callback. A `.plant`
+  file cannot hold that and the exhaustive search cannot call it, so every move here costs 2. The
+  investigation found that pricing by distance changes which search is faster. That stays with the
+  benchmarks.
+- **Small maps.** The investigation's 100- and 400-position maps are left out. The 100-position map
+  fits world rule 3, but it has 10,000 ground moves, and a bounded backward call on it costs far
+  more than on any other world here. A later change can add it once the run time of these two is
+  known.
 
 ## World files
 
@@ -90,15 +135,23 @@ A world file is PlanT language text ([`language.md`](../../docs/designs/language
 start facts, the operators, and the goal pool. Every implementation reads it with its own loader,
 in place.
 
+A world file is written in the language's canonical layout, as the writer produces it, under one or
+two comment lines that say what the world models. This is a convention for reviewers. Nothing
+checks it, because no answer depends on layout.
+
 ### The goal pool
 
 The pool is the world's named goals:
 
 ```text
-warm    ?- fireLit.
-wood    ?- firewood(?a).
+warm ?- fireLit.
+wood ?- firewood(?a).
 planked ?- planks(?c).
 ```
+
+A pool goal's name is an identifier of the language, so it cannot hold a `-`, and the name form of
+types, problems, and models does not apply to it. The worlds here write names in camelCase that say
+what the goal means, such as `cleanPan` or `parcelInLab`.
 
 Three rules make the pool sound. A runner rejects a world that breaks one, naming the world and the
 goal or the variable.
@@ -131,25 +184,36 @@ Rule 1 is the boundary of
 [ADR-0005](../../docs/adr/0005-bindable-parameters-and-ungrounded-plan-steps.md). A parameter bound
 by an add effect alone can leave a plan step with no value, and a ground search cannot judge such a
 goal. Rule 1 also makes the reachable states finite. Rule 2 keeps sums exact: a least cost and a
-plan's total cost are compared for equality and order. Rule 3 keeps generation fast and stops a
-careless world from hanging the check.
+plan's total cost are compared for equality and order. A cost may be zero, and it may be at most
+90,071,091,836, so that no sum the exhaustive search makes is rounded. Rule 3 keeps generation fast
+and stops a careless world from hanging the check.
 
-The tool enforces all three. It writes nothing for a world that breaks one, and names the world and
-the rule. Runners do not repeat these rules. The tool's `check` in continuous integration does.
+The tool enforces all three, and the three pool rules. Its `reference` command writes nothing for a
+world that breaks one or that does not load. It names the world and each broken rule, writes the
+references of the worlds that are sound, deletes no file, and exits with a failure. It exits with a
+failure in the same way when every world is sound but the fixture breaks a rule of the layout, of
+the table of types, or of the models of one problem. Runners do not repeat the three world rules.
+The tool's `check` in continuous integration does.
 
 ### Models of one problem
 
 Models of one problem must ask the same questions, or comparing them means nothing. The tool's
 `check` enforces three rules:
 
-1. A pool goal name carries the identical condition in every model that has it. A model may leave
+1. A pool goal name carries the identical condition in every model that has it: the same predicate
+   and the same arguments in the same order, with variables of the same names. A model may leave
    out a pool goal it cannot express.
-2. A shared goal is a measured goal whose pool names every model of the problem has.
+2. A shared goal is a measured goal whose pool names every model of the problem has. Two models'
+   goals are matched by their set of pool names, because two models may write their pools in
+   different orders.
 3. On every shared goal, the models' reference answers agree on solvable, impossible, or holds at
    the start. Least costs may differ, because a model may fold two steps into one.
 
 Rule 3 stops a modelling strategy from winning by describing an easier problem. `check` also fails
 on a problem that has no `plain` model.
+
+A problem belongs to one type. The same problem name under two type folders is two problems, and
+each needs its own `plain` model.
 
 ## Reference files
 
@@ -190,6 +254,9 @@ The example shows four of a world's goals, and its figures are for illustration.
 
 A state satisfies a goal with variables when some binding makes every condition a fact of that
 state. The condition `log(?b)` holds in a state that has a `log` fact for any constant.
+
+`holdsAtStart` is only for a goal that needs no step. A goal the start state does not satisfy, but
+which steps of cost zero reach, is `solvable` with a `leastCost` of 0.
 
 **Goal order.** Measured goals are listed by size. Within one size they are in the order of their
 pool positions, compared position by position: with the pool `a, b, c`, the pairs are `[a, b]`,
@@ -236,7 +303,7 @@ configurations together.
 | Field | Type | Meaning |
 |---|---|---|
 | `configurations` | object[] | The configurations, in the order they are measured and reported. |
-| `name` | string | The configuration's name: lowercase words joined by `-`. No two entries share a name. |
+| `name` | string | The configuration's name: words of lowercase letters and digits joined by `-`. No two entries share a name. |
 | `options` | object | The planner options the configuration sets, under the option names of `corpus/FORMAT.md`. |
 
 - The list always holds `default`, with no options, first. It is the planner as a host gets it
@@ -483,9 +550,16 @@ A runner never skips what it does not understand. Each of these fails the run, n
 
 The tool's `check` fails on each of these, and changes no file:
 
-- a world that breaks one of the three world rules;
+- a world that does not load as PlanT language text;
+- a world that breaks one of the three pool rules or one of the three world rules;
 - a recorded reference that differs from the regenerated one, a world with no reference, or a
   reference with no world;
+- a `.plant` file whose name is not `<problem>.<model>.plant`;
+- any other file in a type folder that is not a world's reference or baseline, a folder inside a
+  type folder, or a file at the top of the folder other than `README.md`, `bounds.json`, and
+  `configurations.json`;
+- this document missing, or its `## Types` section not holding one table whose rows each start
+  with a folder name in backticks;
 - a type folder this document does not list, or a listed type with no problem;
 - a problem with no `plain` model;
 - one pool goal name with two conditions in two models of a problem;
@@ -498,7 +572,9 @@ measurement runs.
 
 **A world** is added by a reviewed change that ships, together:
 
-1. the `.plant` file, under its type folder;
+1. the `.plant` file, under its type folder, in the language's canonical layout under one or two
+   comment lines that say what the world models, with pool goals named in camelCase for what they
+   mean;
 2. its reference, written by `reference`;
 3. its baseline for every recorded configuration, written by `baseline`;
 4. its row in the list of worlds, saying what it models and what makes it hard for the search.
@@ -534,8 +610,8 @@ lines.
 
 | Command | Does |
 |---|---|
-| `reference` | Regenerates every reference file. |
-| `check` | Regenerates the references in memory and fails if a recorded one differs, is missing, or has no world. Also checks the types, the `plain` models, and the shared goals. Writes nothing. |
+| `reference` | Regenerates the reference file of every world that is sound. Writes nothing for a world that does not load or breaks a pool rule or a world rule, and deletes no file. Fails, naming each broken rule, if any rule of the fixture is broken. |
+| `check` | Regenerates the references in memory and fails if a recorded one differs, is missing, or has no world, or if any rule of the fixture is broken: the layout, the table of types, the pool rules, the world rules, the `plain` models, and the shared goals. Writes nothing. |
 | `baseline` | Plans every measured goal with the TypeScript port under `bounds.json`, once for each configuration, and rewrites every baseline file. |
 
 The tool reads worlds with the TypeScript loader and imports nothing from the port but its entry

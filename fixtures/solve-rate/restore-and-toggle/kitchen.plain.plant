@@ -1,0 +1,57 @@
+// Kitchen: one pan and one stove. Ingredients are used up, and the pan gets dirty.
+
+clean(pan).
+edible(friedEgg).
+edible(pancake).
+have(butter).
+have(egg).
+have(flour).
+stoveOff.
+
+operator TurnOn
+    needs stoveOff
+    adds stoveOn
+    drops stoveOff.
+
+operator TurnOff
+    needs stoveOn
+    adds stoveOff
+    drops stoveOn.
+
+operator MixBatter cost 2
+    needs have(egg), have(flour)
+    adds have(batter)
+    drops have(egg), have(flour).
+
+operator FryPancake cost 3
+    needs have(batter), have(butter), clean(pan), stoveOn
+    adds have(pancake), dirty(pan)
+    drops have(batter), have(butter), clean(pan).
+
+operator FryEgg cost 2
+    needs have(egg), clean(pan), stoveOn
+    adds have(friedEgg), dirty(pan)
+    drops have(egg), clean(pan).
+
+operator Wash(?x) cost 2
+    needs dirty(?x)
+    adds clean(?x)
+    drops dirty(?x).
+
+operator BuyEgg cost 5
+    adds have(egg).
+
+operator Eat(?f)
+    needs have(?f), edible(?f)
+    adds fed
+    drops have(?f).
+
+havePancake ?- have(pancake).
+haveFriedEgg ?- have(friedEgg).
+fed ?- fed.
+cleanPan ?- clean(pan).
+stoveOff ?- stoveOff.
+stoveOn ?- stoveOn.
+haveEgg ?- have(egg).
+haveBatter ?- have(batter).
+haveButter ?- have(butter).

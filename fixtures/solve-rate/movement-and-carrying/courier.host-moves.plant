@@ -1,0 +1,28 @@
+// Courier, host-moves model: the planner does not know where the robot is. The host walks the
+// robot to wherever the next step happens.
+
+handEmpty.
+in(badge, office).
+in(parcel, depot).
+place(depot).
+place(hall).
+place(lab).
+place(office).
+
+operator PickUp(?i, ?p)
+    needs in(?i, ?p), handEmpty
+    adds holding(?i)
+    drops in(?i, ?p), handEmpty.
+
+operator PutDown(?i, ?p)
+    needs holding(?i), place(?p)
+    adds in(?i, ?p), handEmpty
+    drops holding(?i).
+
+parcelInLab ?- in(parcel, lab).
+parcelInOffice ?- in(parcel, office).
+badgeInDepot ?- in(badge, depot).
+badgeInLab ?- in(badge, lab).
+holdingParcel ?- holding(parcel).
+holdingBadge ?- holding(badge).
+handEmpty ?- handEmpty.

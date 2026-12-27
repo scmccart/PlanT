@@ -1,0 +1,38 @@
+// Courier: a robot carries one thing at a time between four rooms, moving along paths.
+
+at(robot, depot).
+handEmpty.
+in(badge, office).
+in(parcel, depot).
+path(depot, hall).
+path(hall, depot).
+path(hall, lab).
+path(hall, office).
+path(lab, hall).
+path(office, hall).
+
+operator Move(?from, ?to) cost 2
+    needs at(robot, ?from), path(?from, ?to)
+    adds at(robot, ?to)
+    drops at(robot, ?from).
+
+operator PickUp(?i, ?p)
+    needs at(robot, ?p), in(?i, ?p), handEmpty
+    adds holding(?i)
+    drops in(?i, ?p), handEmpty.
+
+operator PutDown(?i, ?p)
+    needs at(robot, ?p), holding(?i)
+    adds in(?i, ?p), handEmpty
+    drops holding(?i).
+
+robotAtLab ?- at(robot, lab).
+robotAtDepot ?- at(robot, depot).
+robotAtOffice ?- at(robot, office).
+parcelInLab ?- in(parcel, lab).
+parcelInOffice ?- in(parcel, office).
+badgeInDepot ?- in(badge, depot).
+badgeInLab ?- in(badge, lab).
+holdingParcel ?- holding(parcel).
+holdingBadge ?- holding(badge).
+handEmpty ?- handEmpty.

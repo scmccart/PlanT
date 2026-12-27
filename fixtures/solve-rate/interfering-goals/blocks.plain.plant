@@ -1,0 +1,39 @@
+// Blocks: three blocks and one hand, starting with c on a.
+
+clear(b).
+clear(c).
+handEmpty.
+on(c, a).
+ontable(a).
+ontable(b).
+
+operator PickUp(?x)
+    needs ontable(?x), clear(?x), handEmpty
+    adds holding(?x)
+    drops ontable(?x), clear(?x), handEmpty.
+
+operator PutDown(?x)
+    needs holding(?x)
+    adds ontable(?x), clear(?x), handEmpty
+    drops holding(?x).
+
+operator Stack(?x, ?y)
+    needs holding(?x), clear(?y)
+    adds on(?x, ?y), clear(?x), handEmpty
+    drops holding(?x), clear(?y).
+
+operator Unstack(?x, ?y)
+    needs on(?x, ?y), clear(?x), handEmpty
+    adds holding(?x), clear(?y)
+    drops on(?x, ?y), clear(?x), handEmpty.
+
+aOnB ?- on(a, b).
+bOnC ?- on(b, c).
+cOnB ?- on(c, b).
+bOnA ?- on(b, a).
+aOnC ?- on(a, c).
+cOnTable ?- ontable(c).
+aClear ?- clear(a).
+holdingB ?- holding(b).
+handEmpty ?- handEmpty.
+aOnTable ?- ontable(a).

@@ -1,0 +1,63 @@
+// Lumberjack: three trees, an axe in the shed, and a loaf in the cabin. Trees are chopped into
+// logs, logs become firewood or planks, and a fire toasts the bread.
+
+axeInShed.
+bread(loaf1).
+tree(oak1).
+tree(oak2).
+tree(pine1).
+
+operator TakeAxe
+    needs axeInShed
+    adds hasAxe
+    drops axeInShed.
+
+operator Chop(?t) cost 4
+    needs tree(?t), hasAxe
+    adds log(?t)
+    drops tree(?t).
+
+operator Split(?t) cost 2
+    needs log(?t), hasAxe
+    adds firewood(?t)
+    drops log(?t).
+
+operator SawPlanks(?t) cost 3
+    needs log(?t)
+    adds planks(?t)
+    drops log(?t).
+
+operator RepairCabin(?t) cost 3
+    needs planks(?t)
+    adds cabinRepaired
+    drops planks(?t).
+
+operator GatherSticks cost 9
+    adds sticks.
+
+operator LightFireWithWood(?t)
+    needs firewood(?t)
+    adds fireLit
+    drops firewood(?t).
+
+operator LightFireWithSticks
+    needs sticks
+    adds fireLit
+    drops sticks.
+
+operator Toast(?b)
+    needs bread(?b), fireLit
+    adds fed
+    drops bread(?b).
+
+fed ?- fed.
+warm ?- fireLit.
+cabinRepaired ?- cabinRepaired.
+wood ?- firewood(?a).
+logged ?- log(?b).
+planked ?- planks(?c).
+sticks ?- sticks.
+axeInShed ?- axeInShed.
+hasAxe ?- hasAxe.
+treeStanding ?- tree(?d).
+breadLeft ?- bread(?e).
