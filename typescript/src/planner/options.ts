@@ -79,7 +79,13 @@ export interface PlannerOptionsInit {
   readonly branchOverTiedConditions?: boolean;
   /** The search-ordering heuristic. Defaults to {@link unsatisfiedConditionCount}. */
   readonly heuristic?: PlanningHeuristic;
-  /** Per-call candidate ordering for resolve moves. Defaults to the state's own ordering. */
+  /**
+   * Per-call candidate ordering: the order in which the planner tries the facts that match a
+   * condition. Defaults to the initial state's default ordering (`State.defaultOrdering`).
+   * Facts the ordering ranks equal, and all facts when there is no ordering at all, are tried in
+   * the canonical condition order, ascending, so the result never depends on how the state was
+   * built.
+   */
   readonly candidateOrdering?: CandidateOrdering;
   /** The time source. Defaults to `performance.now`. */
   readonly clock?: Clock;
@@ -121,7 +127,11 @@ export class PlannerOptions {
   readonly branchOverTiedConditions: boolean;
   /** The search-ordering heuristic. */
   readonly heuristic: PlanningHeuristic;
-  /** Per-call candidate ordering, or `undefined` for the state's own. */
+  /**
+   * Per-call candidate ordering, or `undefined` for the initial state's default ordering. Either
+   * way the canonical condition order, ascending, places the facts the ordering ranks equal, and
+   * is the whole order when there is no ordering at all.
+   */
   readonly candidateOrdering: CandidateOrdering | undefined;
   /** The time source. */
   readonly clock: Clock;

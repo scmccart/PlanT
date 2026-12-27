@@ -458,7 +458,21 @@ export function resolveMove(
   search: Search,
 ): void {
   const { observer } = options;
-  for (const match of initial.matches(condition, node.theta, options.candidateOrdering)) {
+  // The host's ordering is the call's, or else the state's default. It decides first; the
+  // canonical condition order places the facts it ranks equal, and is the whole order when the
+  // host gave none. So the order never depends on how the state was built.
+  const hostOrdering = options.candidateOrdering ?? initial.defaultOrdering;
+  const matches = [...initial.matches(condition, node.theta, hostOrdering)];
+  // Most resolves have at most one match, which needs no order. No two matches share a fact and
+  // the canonical order ranks no two distinct ground facts equal, so the combined order is total.
+  if (matches.length > 1) {
+    matches.sort(
+      (a, b) =>
+        (hostOrdering === undefined ? 0 : hostOrdering(a.fact, b.fact)) ||
+        compareCanonical(a.fact, b.fact),
+    );
+  }
+  for (const match of matches) {
     // Rule 2: a resolve records no nogood of its own, so only the parent's are walked under the
     // new substitution. A violated child is rejected before `pushNode` so it consumes no
     // sequence number.

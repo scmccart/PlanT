@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text.Json;
 
 using PlanT.Planning;
+using PlanT.ScenarioTests;
 
 using Xunit;
 
@@ -14,16 +15,66 @@ namespace PlanT.Tests.Planning;
 /// </summary>
 public class SearchTraceTests
 {
-    /// <summary>Every case's file name.</summary>
-    public static TheoryData<string> Cases => [.. SearchTraceRunner.Discover(SearchTraceRunner.Root)];
+    /// <summary>Every case's file name, once for each of the two runs.</summary>
+    public static TheoryData<string, string> Cases
+    {
+        get
+        {
+            var cases = new TheoryData<string, string>();
+            foreach (var name in SearchTraceRunner.Discover(SearchTraceRunner.Root))
+            {
+                foreach (var run in SearchTraceRun.All)
+                {
+                    cases.Add(name, run.Label);
+                }
+            }
 
+            return cases;
+        }
+    }
+
+    /// <summary>
+    /// <c>fixtures/search-trace/README.md</c> step 3: every case is planned under the canonical
+    /// order and with no candidate ordering, and each run must give the recorded events.
+    /// </summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public void Case_MatchesTheSearch(string name)
+    public void Case_MatchesTheSearch(string name, string run)
     {
-        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse(name, ReadCase(name)));
+        var traceRun = SearchTraceRun.All.Single(candidate => candidate.Label == run);
+
+        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse(name, ReadCase(name)), traceRun);
 
         Assert.True(mismatch is null, mismatch);
+    }
+
+    [Fact]
+    public void Runs_AreTheCanonicalOrderAndNoOrdering()
+    {
+        Assert.Equal(["canonical order, ascending", "no candidate ordering"], SearchTraceRun.All.Select(static run => run.Label));
+        Assert.Same(CanonicalFactComparer.Ascending, SearchTraceRun.CanonicalAscending.CandidateOrdering);
+        Assert.Null(SearchTraceRun.NoOrdering.CandidateOrdering);
+    }
+
+    /// <summary>
+    /// The eight facts are listed in descending canonical order and the recorded events create them
+    /// ascending, so the run with no ordering shows the planner's own order, not the fact list's or
+    /// a hash set's.
+    /// </summary>
+    [Fact]
+    public void EightMatchingFacts_AreTriedInCanonicalOrderWithNoOrdering()
+    {
+        const string Name = "resolve-many-candidates.json";
+
+        var events = SearchTraceRunner.Observe(SearchTraceRunner.Parse(Name, ReadCase(Name)), SearchTraceRun.NoOrdering);
+
+        var tried = events.OfType<NodeCreated>()
+            .Select(static created => created.Move)
+            .OfType<Resolved>()
+            .Select(static move => move.Fact.ToString());
+        Assert.Equal(
+            ["has(B)", "has(a)", "has(aa)", "has(-3)", "has(2)", "has(10)", "has(1.5)", "has(true)"],
+            tried);
     }
 
     /// <summary>
@@ -34,7 +85,8 @@ public class SearchTraceTests
     public void Cases_CoverEveryEventKindMoveCandidateAndReason()
     {
         var events = SearchTraceRunner.Discover(SearchTraceRunner.Root)
-            .SelectMany(name => SearchTraceRunner.Observe(SearchTraceRunner.Parse(name, ReadCase(name))))
+            .SelectMany(name => SearchTraceRunner.Observe(
+                SearchTraceRunner.Parse(name, ReadCase(name)), SearchTraceRun.CanonicalAscending))
             .ToArray();
         var moves = events.OfType<NodeCreated>().Select(static created => created.Move).OfType<SearchMove>().ToArray();
         var rejections = events.OfType<CandidateRejected>().ToArray();
@@ -55,17 +107,20 @@ public class SearchTraceTests
         Assert.Contains(moves.OfType<Regressed>(), static move => !move.Supplied.IsEmpty);
     }
 
-    [Fact]
-    public void AlteredCopy_FailsNamingTheCaseAndTheEvent()
+    [Theory]
+    [InlineData("canonical order, ascending")]
+    [InlineData("no candidate ordering")]
+    public void AlteredCopy_FailsNamingTheCaseTheRunAndTheEvent(string run)
     {
+        var traceRun = SearchTraceRun.All.Single(candidate => candidate.Label == run);
         var original = ReadCase("firewood-basic.json");
         var altered = original.Replace("\"fact\":\"mature(oak3)\"", "\"fact\":\"mature(elm1)\"", StringComparison.Ordinal);
         Assert.NotEqual(original, altered);
 
-        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered));
+        var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered), traceRun);
 
         Assert.NotNull(mismatch);
-        Assert.StartsWith("altered.json: event 16 differs: expected {", mismatch, StringComparison.Ordinal);
+        Assert.StartsWith($"altered.json ({run}): event 16 differs: expected {{", mismatch, StringComparison.Ordinal);
         var sides = mismatch.Split(", got ");
         Assert.Equal(2, sides.Length);
         Assert.Contains("mature(elm1)", sides[0], StringComparison.Ordinal);
@@ -120,7 +175,7 @@ public class SearchTraceTests
 
         var mismatch = SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered));
 
-        Assert.StartsWith("altered.json: event 1 differs", mismatch, StringComparison.Ordinal);
+        Assert.StartsWith("altered.json (canonical order, ascending): event 1 differs", mismatch, StringComparison.Ordinal);
     }
 
     [Fact]

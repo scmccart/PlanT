@@ -17,9 +17,9 @@ namespace PlanT.Tests.Plans;
 /// </summary>
 public class PlanSimulateTests
 {
-    // Same construction as the Epic 04 planner tests: the mature/1 bucket's default enumeration
-    // order is not guaranteed stable across process runs, so the firewood plan used here pins an
-    // explicit ordering to deterministically commit to oak3.
+    // Same construction as the Epic 04 planner tests: with no candidate ordering the planner
+    // tries the mature/1 facts in the canonical condition order and chops birch7, so the firewood
+    // plan used here supplies an ordering that commits to oak3, the worked trace's tree.
     private static readonly IComparer<GroundFact> PreferOak3 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 

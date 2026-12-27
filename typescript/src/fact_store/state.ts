@@ -56,6 +56,15 @@ export class State {
     bucketsOf = (state: State): Buckets => state.#buckets;
   }
 
+  /**
+   * The default candidate ordering the state was given, or `undefined` when it was given none.
+   * Every state derived from this one (`add`, `remove`, `apply`) reports the same value. The
+   * planner reads it so that it can order the facts this ordering ranks equal.
+   */
+  get defaultOrdering(): CandidateOrdering | undefined {
+    return this.#ordering;
+  }
+
   /** The state with no facts. */
   static empty(): State {
     return new State(new Map(), 0, undefined);
@@ -149,7 +158,11 @@ export class State {
     return this.#buckets.get(bucketKeyOf(fact))?.has(factKeyOf(fact)) ?? false;
   }
 
-  /** Every fact, bucket by bucket; the order is unspecified. */
+  /**
+   * Every fact, bucket by bucket. The order is unspecified: it can differ between two states that
+   * hold the same facts. A host that needs a repeatable order sorts the facts with an ordering
+   * that ranks no two facts equal.
+   */
   *facts(): IterableIterator<GroundFact> {
     for (const bucket of this.#buckets.values()) yield* bucket.values();
   }
@@ -160,6 +173,12 @@ export class State {
    * probe: it yields `theta` unchanged if the fact is present, nothing otherwise, and never
    * enumerates a bucket or consults an ordering. Otherwise only the pattern's functor/arity
    * bucket is enumerated, sorted by `ordering` (else the state's default ordering) if any.
+   *
+   * The order of the matches is unspecified wherever that ordering does not decide it: between
+   * facts it ranks equal, and between all facts when there is no ordering. It can differ between
+   * two states that hold the same facts. A host that needs a repeatable order supplies an
+   * ordering that ranks no two facts equal. The planner does not rely on this order: it sorts a
+   * condition's matches itself.
    */
   *matches(
     pattern: Fact,

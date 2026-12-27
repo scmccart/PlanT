@@ -72,4 +72,4 @@ simulate/validate output covered in [Tutorial 05](05-execution-loop.md).
 ## Where to go next
 
 - [Tutorial 03: Candidate Ordering](03-candidate-ordering.md) — the Firewood domain has *two*
-  mature trees; this tutorial covers how the example pins the search to chop `oak3` deterministically.
+  mature trees; this tutorial covers how the example steers the search to chop `oak3`.

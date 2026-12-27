@@ -65,10 +65,10 @@ if (!schemaResult.IsSuccess)
 
 var goal = Goal.Of(new Fact("hasFirewood"));
 
-// The store enumerates mature/1 facts in an order it does not promise to keep stable across
-// runs — two mature trees means two candidate branches for ChopLog. PlannerOptions.CandidateOrdering
-// is the lever a host uses to make that choice deterministic (e.g. "nearest tree first"); here it
-// pins oak3, exactly the tree the worked trace commits to.
+// Two mature trees means two candidate branches for ChopLog. With no ordering the planner tries
+// them in the canonical condition order, the same in every run, and would chop birch7.
+// PlannerOptions.CandidateOrdering is the lever a host uses to steer that choice (e.g. "nearest
+// tree first"); here it puts oak3 first, exactly the tree the worked trace commits to.
 var preferOak3 = Comparer<GroundFact>.Create(
     static (a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 

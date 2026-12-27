@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 using PlanT.Planning;
 using PlanT.Terms;
@@ -170,4 +171,96 @@ public class ConditionOrderTests
 
         Assert.Equal(0, ConditionOrder.CompareConditions(a, b));
     }
+
+    // Strings chosen to meet at every kind of first difference: plain characters, a prefix, a
+    // character from U+E000 up against a surrogate pair (where UTF-16 order and code-point order
+    // disagree), two surrogate pairs, lone surrogates, and a lone surrogate against a pair that
+    // starts with it.
+    private static readonly string[] AdversarialStrings =
+    [
+        "",
+        "a",
+        "B",
+        "aa",
+        "ab",
+        "a\uE000",
+        "a\uFFFD",
+        "a\uFFFF",
+        "a\U00010000",
+        "a\U0001F600",
+        "a\U0001F601",
+        "a\uD83D",
+        "a\uD83Dz",
+        "a\uDE00",
+        "a\uD83D\uD83D",
+        "\uD800",
+        "\uDBFF",
+        "\uDC00",
+        "\uE000",
+        "\U00010000",
+    ];
+
+    // The definition, written out with no shortcut: compare rune by rune, the shorter string first
+    // when one runs out, and fall back to the ordinal order only when every rune matched (which
+    // separates two strings that differ only in lone surrogates).
+    private static int ReferenceCompareCodePoint(string a, string b)
+    {
+        var runesA = a.EnumerateRunes().Select(static rune => rune.Value).ToArray();
+        var runesB = b.EnumerateRunes().Select(static rune => rune.Value).ToArray();
+        for (var i = 0; i < Math.Min(runesA.Length, runesB.Length); i++)
+        {
+            if (runesA[i] != runesB[i])
+            {
+                return runesA[i].CompareTo(runesB[i]);
+            }
+        }
+
+        return runesA.Length != runesB.Length
+            ? runesA.Length.CompareTo(runesB.Length)
+            : string.CompareOrdinal(a, b);
+    }
+
+    [Fact]
+    public void CompareCodePoint_EveryPairOfAdversarialStrings_AgreesWithTheRuneByRuneDefinition()
+    {
+        foreach (var a in AdversarialStrings)
+        {
+            foreach (var b in AdversarialStrings)
+            {
+                Assert.True(
+                    Math.Sign(ReferenceCompareCodePoint(a, b)) == Math.Sign(ConditionOrder.CompareCodePoint(a, b)),
+                    $"CompareCodePoint disagrees with the definition on {Escape(a)} and {Escape(b)}");
+            }
+        }
+    }
+
+    [Fact]
+    public void CompareArguments_SameFunctorAndArity_AgreesWithCompareConditions()
+    {
+        Fact[] facts =
+        [
+            new("has", Constant.Of("B"), Constant.Of(1L)),
+            new("has", Constant.Of("a"), Constant.Of(1L)),
+            new("has", Constant.Of("a"), Constant.Of(2L)),
+            new("has", Constant.Of("a"), Constant.Of(1.5)),
+            new("has", Constant.Of("a"), Constant.Of(true)),
+            new("has", Constant.Of("a\U0001F600"), Constant.Of(false)),
+            new("has", Constant.Of("a\uE000"), Constant.Of(false)),
+            new("has", Constant.Of(10L), new Variable("x")),
+            new("has", new Variable("x"), Constant.Of("a")),
+        ];
+
+        foreach (var a in facts)
+        {
+            foreach (var b in facts)
+            {
+                Assert.Equal(
+                    Math.Sign(ConditionOrder.CompareConditions(a, b)),
+                    Math.Sign(ConditionOrder.CompareArguments(a, b)));
+            }
+        }
+    }
+
+    private static string Escape(string value) =>
+        "\"" + string.Concat(value.Select(static unit => unit < 0x7F && unit >= 0x20 ? unit.ToString() : $"\\u{(int)unit:X4}")) + "\"";
 }

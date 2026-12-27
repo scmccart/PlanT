@@ -77,8 +77,9 @@ it's the search strategy this library commits to (see
 
 Concretely: to achieve `hasFirewood`, the planner finds an operator whose add list contains
 `hasFirewood` (`MakeFirewood`), replaces the goal with *that operator's preconditions*
-(`log(?log)`), and repeats — regressing further back through `ChopLog`, then resolving
-`mature(?tree)` and `hasAxe` directly against the initial state. The plan is built goal-first and
+(`log(?log)`), and repeats — regressing further back through `ChopLog`, then through `GetAxe`
+for `hasAxe`, and resolving `axeAvailable` and `mature(?tree)` directly against the initial state.
+The plan is built goal-first and
 prepended as it goes, so by the time the open conditions are all satisfied, the accumulated plan
 is already in execution order. The full worked trace, move-by-move, is in
 [`docs/designs/planner.md` § The Planning Algorithm](../designs/planner.md#the-planning-algorithm).
@@ -214,12 +215,19 @@ conditions were never tied on candidate count. Three workarounds, in the order t
 For `SearchExhausted` and `IterationLimitReached` alike, the result means "this search found no
 plan", never "the goal is unreachable".
 
-**The second gotcha: unordered default enumeration.** When more than one fact can satisfy a precondition (two mature
-trees, for instance), the store's default candidate enumeration does not promise a stable order
-across runs. If your domain has more than one equally-valid branch and you need deterministic
-output — for tests, for reproducible traces, for a UI — supply `PlannerOptions.CandidateOrdering`
-per call, or `State.WithDefaultOrdering` to pin it for every plan built from that state. See
+**The second gotcha: the default candidate order.** When more than one fact can satisfy a precondition (two mature
+trees, for instance), the planner tries them in your candidate ordering: supply
+`PlannerOptions.CandidateOrdering` per call, or `State.WithDefaultOrdering` to set it for every
+plan built from that state. Facts your ordering ranks equal, and all facts when you supply no
+ordering, are tried in the canonical condition order, ascending (see
+[`docs/designs/planner.md` § The Canonical Condition Order](../designs/planner.md#the-canonical-condition-order)).
+So the same facts, schemas, goal, and options give the same result however the state was built,
+unless a timeout or cancellation decides it. The canonical order compares names. It is repeatable,
+but it does not know which tree is nearest, so supply an ordering when the choice matters. See
 [Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) for a worked example.
+
+This holds for planning only. The order of a fact query without an ordering is unspecified, and a
+host that needs a repeatable order supplies an ordering that ranks no two facts equal.
 
 ## Where to go next
 

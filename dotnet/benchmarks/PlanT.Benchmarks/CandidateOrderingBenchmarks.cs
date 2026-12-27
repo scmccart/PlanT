@@ -16,9 +16,10 @@ namespace PlanT.Benchmarks;
 /// one precondition). As the type remarks on <see cref="CandidateFanoutDomain"/> explain, a
 /// RESOLVE-time candidate choice can never change a schema's own reported cost in this planner's
 /// regress-then-resolve, cost-frozen-at-regress-time architecture - so this pair is expected to
-/// tie on <c>NodesExpanded</c> (and on total plan cost). What ordering buys here is predictability
-/// (Tutorial 03's point), not raw search effort; see <c>CostFunctionBenchmarks</c> for a domain
-/// shape where an ordering-adjacent lever (cost) genuinely moves node counts.
+/// tie on <c>NodesExpanded</c> (and on total plan cost). What ordering buys here is the choice of
+/// which candidate the plan uses (Tutorial 03's point; the default order is repeatable but picks
+/// by name), not raw search effort; see <c>CostFunctionBenchmarks</c> for a domain shape where an
+/// ordering-adjacent lever (cost) genuinely moves node counts.
 /// </summary>
 [MemoryDiagnoser]
 public class CandidateOrderingBenchmarks

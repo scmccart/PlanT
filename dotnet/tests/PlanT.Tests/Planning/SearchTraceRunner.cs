@@ -23,6 +23,27 @@ internal sealed record SearchTraceCase(
 /// plans its scenario with an observer, encodes the events, and compares the two lists. The Rust
 /// twin is <c>rust/crates/plant-planner/tests/trace/mod.rs</c>.
 /// </summary>
+/// <summary>
+/// One of the two runs <c>fixtures/search-trace/README.md</c> step 3 requires of every case.
+/// </summary>
+/// <param name="Label">The run's name in a mismatch message.</param>
+/// <param name="CandidateOrdering">The ordering supplied for the call, or none.</param>
+internal sealed record SearchTraceRun(string Label, IComparer<GroundFact>? CandidateOrdering)
+{
+    /// <summary>The canonical order, ascending, supplied as the call's candidate ordering.</summary>
+    public static readonly SearchTraceRun CanonicalAscending = new("canonical order, ascending", CanonicalFactComparer.Ascending);
+
+    /// <summary>
+    /// No candidate ordering for the call, from a state that has no default ordering. The planner
+    /// then tries matching facts in the canonical condition order, ascending, so this run must give
+    /// the same events as the other.
+    /// </summary>
+    public static readonly SearchTraceRun NoOrdering = new("no candidate ordering", CandidateOrdering: null);
+
+    /// <summary>Both runs, in the order the README lists them.</summary>
+    public static readonly ImmutableArray<SearchTraceRun> All = [CanonicalAscending, NoOrdering];
+}
+
 internal static class SearchTraceRunner
 {
     /// <summary>The fixtures, linked into the test output by <c>PlanT.Tests.csproj</c>.</summary>
@@ -84,16 +105,25 @@ internal static class SearchTraceRunner
     }
 
     /// <summary>
-    /// Plans the case's scenario under the canonical ascending ordering, with the case's options
-    /// over the scenario's own, and returns what the observer received.
+    /// Plans the case's scenario under <paramref name="run"/>'s candidate ordering, with the case's
+    /// options over the scenario's own, and returns what the observer received.
     /// </summary>
-    public static List<SearchEvent> Observe(SearchTraceCase traceCase)
+    /// <exception cref="SearchTraceFormatException">
+    /// The scenario's state has a default ordering, which would stand in for the ordering the
+    /// no-ordering run leaves out.
+    /// </exception>
+    public static List<SearchEvent> Observe(SearchTraceCase traceCase, SearchTraceRun run)
     {
         var scenario = LoadScenario(traceCase.Scenario);
+        if (scenario.InitialState.DefaultOrdering is not null)
+        {
+            throw new SearchTraceFormatException($"{traceCase.Name}: the scenario's state has a default ordering");
+        }
+
         var events = new List<SearchEvent>();
         var options = ScenarioLoader.ApplyOptions(scenario.Options, traceCase.Options) with
         {
-            CandidateOrdering = CanonicalFactComparer.Ascending,
+            CandidateOrdering = run.CandidateOrdering,
             Observer = events.Add,
         };
 
@@ -102,9 +132,19 @@ internal static class SearchTraceRunner
         return events;
     }
 
-    /// <summary>Runs one case; <see langword="null"/> when its events match, otherwise <see cref="Mismatch"/>'s message.</summary>
+    /// <summary>
+    /// Runs one case under one run; <see langword="null"/> when its events match, otherwise
+    /// <see cref="Mismatch"/>'s message, which names the case and the run.
+    /// </summary>
+    public static string? Check(SearchTraceCase traceCase, SearchTraceRun run) =>
+        Mismatch($"{traceCase.Name} ({run.Label})", traceCase.Events, Encode(Observe(traceCase, run)));
+
+    /// <summary>
+    /// Runs one case under both runs of <see cref="SearchTraceRun.All"/>; <see langword="null"/>
+    /// when both match, otherwise the message of the first run that does not.
+    /// </summary>
     public static string? Check(SearchTraceCase traceCase) =>
-        Mismatch(traceCase.Name, traceCase.Events, Encode(Observe(traceCase)));
+        SearchTraceRun.All.Select(run => Check(traceCase, run)).FirstOrDefault(static mismatch => mismatch is not null);
 
     /// <summary>
     /// <see langword="null"/> when the traces are equal, or a message naming the case and the first
