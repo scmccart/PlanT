@@ -183,9 +183,12 @@ public class SearchObserverTests
         Assert.False(outcome.IsSuccess);
         Assert.Equal(PlanningFailureKind.TimeoutReached, outcome.Error.Kind);
 
-        // Four events of 4 ms: the root's creation, its expansion, a selection, and a second node.
-        Assert.Equal(TimeSpan.FromMilliseconds(16), outcome.Error.Diagnostics.Elapsed);
-        Assert.Equal(4, events.Count);
+        // Three events of 4 ms: the root's creation, its expansion, and a selection. The timeout
+        // is also checked before each candidate, so the clock is read at 12 ms, before the first
+        // candidate of the first expansion, and that is where the call ends. Before the checks
+        // inside an expansion existed it ended at 16 ms, after a fourth event.
+        Assert.Equal(TimeSpan.FromMilliseconds(12), outcome.Error.Diagnostics.Elapsed);
+        Assert.Equal(3, events.Count);
         Assert.Equal(1, outcome.Error.Diagnostics.NodesExpanded);
         AssertExpansionsAgree(scenario.Name, events, outcome);
     }

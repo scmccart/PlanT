@@ -14,6 +14,7 @@ public class PlanningDiagnosticsTests
     {
         var diagnostics = new PlanningDiagnostics(
             nodesExpanded: 42,
+            nodesCreated: 50,
             elapsed: TimeSpan.FromSeconds(1),
             closestGoalSet: [Mature("oak3")],
             closestPartialPlanLength: 2,
@@ -29,7 +30,7 @@ public class PlanningDiagnosticsTests
     [Fact]
     public void Constructor_EmptyClosestGoalSet_IsLegal()
     {
-        var diagnostics = new PlanningDiagnostics(0, TimeSpan.Zero, [], 0, false);
+        var diagnostics = new PlanningDiagnostics(0, 0, TimeSpan.Zero, [], 0, false);
 
         Assert.Empty(diagnostics.ClosestGoalSet);
     }
@@ -38,35 +39,35 @@ public class PlanningDiagnosticsTests
     public void Constructor_NegativeNodesExpanded_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => new PlanningDiagnostics(-1, TimeSpan.Zero, [], 0, false));
+            () => new PlanningDiagnostics(-1, 0, TimeSpan.Zero, [], 0, false));
     }
 
     [Fact]
     public void Constructor_NegativeElapsed_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => new PlanningDiagnostics(0, TimeSpan.FromSeconds(-1), [], 0, false));
+            () => new PlanningDiagnostics(0, 0, TimeSpan.FromSeconds(-1), [], 0, false));
     }
 
     [Fact]
     public void Constructor_NullClosestGoalSet_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(
-            () => new PlanningDiagnostics(0, TimeSpan.Zero, null!, 0, false));
+            () => new PlanningDiagnostics(0, 0, TimeSpan.Zero, null!, 0, false));
     }
 
     [Fact]
     public void Constructor_NegativeClosestPartialPlanLength_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => new PlanningDiagnostics(0, TimeSpan.Zero, [], -1, false));
+            () => new PlanningDiagnostics(0, 0, TimeSpan.Zero, [], -1, false));
     }
 
     [Fact]
     public void EqualValues_BuiltSeparately_AreEqualWithSameHash()
     {
-        var a = new PlanningDiagnostics(5, TimeSpan.FromSeconds(2), [Mature("oak3")], 1, false);
-        var b = new PlanningDiagnostics(5, TimeSpan.FromSeconds(2), [Mature("oak3")], 1, false);
+        var a = new PlanningDiagnostics(5, 5, TimeSpan.FromSeconds(2), [Mature("oak3")], 1, false);
+        var b = new PlanningDiagnostics(5, 5, TimeSpan.FromSeconds(2), [Mature("oak3")], 1, false);
 
         Assert.Equal(a, b);
         Assert.Equal(a.GetHashCode(), b.GetHashCode());
@@ -75,8 +76,8 @@ public class PlanningDiagnosticsTests
     [Fact]
     public void DifferentClosestGoalSet_AreNotEqual()
     {
-        var a = new PlanningDiagnostics(5, TimeSpan.Zero, [Mature("oak3")], 1, false);
-        var b = new PlanningDiagnostics(5, TimeSpan.Zero, [Mature("birch7")], 1, false);
+        var a = new PlanningDiagnostics(5, 5, TimeSpan.Zero, [Mature("oak3")], 1, false);
+        var b = new PlanningDiagnostics(5, 5, TimeSpan.Zero, [Mature("birch7")], 1, false);
 
         Assert.NotEqual(a, b);
     }
@@ -84,8 +85,8 @@ public class PlanningDiagnosticsTests
     [Fact]
     public void DifferentNodesExpanded_AreNotEqual()
     {
-        var a = new PlanningDiagnostics(5, TimeSpan.Zero, [], 0, false);
-        var b = new PlanningDiagnostics(6, TimeSpan.Zero, [], 0, false);
+        var a = new PlanningDiagnostics(5, 5, TimeSpan.Zero, [], 0, false);
+        var b = new PlanningDiagnostics(6, 5, TimeSpan.Zero, [], 0, false);
 
         Assert.NotEqual(a, b);
     }

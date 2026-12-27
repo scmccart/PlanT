@@ -15,6 +15,14 @@ public sealed record PlanningDiagnostics
     /// <summary>How many search nodes were popped from the open list and expanded.</summary>
     public int NodesExpanded { get; }
 
+    /// <summary>
+    /// How many search nodes were pushed onto the open list, the root included. It is at least
+    /// <see cref="NodesExpanded"/> for a search, it equals the number of <see cref="NodeCreated"/>
+    /// events an observer receives, and it never exceeds <see cref="PlannerOptions.MaxNodesCreated"/>.
+    /// Zero when the goal already held, because no search ran.
+    /// </summary>
+    public int NodesCreated { get; }
+
     /// <summary>Wall-clock time spent in the search loop, measured via the call's configured <see cref="TimeProvider"/>.</summary>
     public TimeSpan Elapsed { get; }
 
@@ -46,15 +54,17 @@ public sealed record PlanningDiagnostics
 
     /// <summary>Constructs a validated diagnostics snapshot.</summary>
     /// <param name="nodesExpanded">How many search nodes were popped from the open list and expanded; must be non-negative.</param>
+    /// <param name="nodesCreated">How many search nodes were pushed onto the open list, the root included; must be non-negative.</param>
     /// <param name="elapsed">Wall-clock time spent in the search loop; must be non-negative.</param>
     /// <param name="closestGoalSet">The open condition set of the best node seen so far.</param>
     /// <param name="closestPartialPlanLength">The step count of the partial plan <paramref name="closestGoalSet"/> was taken from; must be non-negative.</param>
     /// <param name="planLengthBoundPruned">Whether any search branch was cut short by <see cref="PlannerOptions.MaxPlanLength"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="nodesExpanded"/> or <paramref name="closestPartialPlanLength"/> is negative, or <paramref name="elapsed"/> is negative.
+    /// <paramref name="nodesExpanded"/>, <paramref name="nodesCreated"/> or <paramref name="closestPartialPlanLength"/> is negative, or <paramref name="elapsed"/> is negative.
     /// </exception>
     public PlanningDiagnostics(
         int nodesExpanded,
+        int nodesCreated,
         TimeSpan elapsed,
         IEnumerable<Fact> closestGoalSet,
         int closestPartialPlanLength,
@@ -64,6 +74,12 @@ public sealed record PlanningDiagnostics
         {
             throw new ArgumentOutOfRangeException(
                 nameof(nodesExpanded), nodesExpanded, $"Nodes expanded must be non-negative; got '{nodesExpanded}'.");
+        }
+
+        if (nodesCreated < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(nodesCreated), nodesCreated, $"Nodes created must be non-negative; got '{nodesCreated}'.");
         }
 
         if (elapsed < TimeSpan.Zero)
@@ -83,6 +99,7 @@ public sealed record PlanningDiagnostics
         }
 
         NodesExpanded = nodesExpanded;
+        NodesCreated = nodesCreated;
         Elapsed = elapsed;
         ClosestGoalSet = closestGoalSet.ToImmutableArray();
         ClosestPartialPlanLength = closestPartialPlanLength;
@@ -96,6 +113,7 @@ public sealed record PlanningDiagnostics
     public bool Equals(PlanningDiagnostics? other) =>
         other is not null
         && NodesExpanded == other.NodesExpanded
+        && NodesCreated == other.NodesCreated
         && Elapsed == other.Elapsed
         && ClosestGoalSet.SequenceEqual(other.ClosestGoalSet)
         && ClosestPartialPlanLength == other.ClosestPartialPlanLength
@@ -106,6 +124,7 @@ public sealed record PlanningDiagnostics
     {
         var hash = new HashCode();
         hash.Add(NodesExpanded);
+        hash.Add(NodesCreated);
         hash.Add(Elapsed);
         foreach (var fact in ClosestGoalSet)
         {

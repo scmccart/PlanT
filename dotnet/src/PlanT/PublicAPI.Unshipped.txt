@@ -56,8 +56,14 @@ PlanT.Planning.OperatorCandidate.OperatorName.init -> void
 PlanT.Planning.PlanLengthLimit
 PlanT.Planning.PlanLengthLimit.Equals(PlanT.Planning.PlanLengthLimit? other) -> bool
 PlanT.Planning.PlanLengthLimit.PlanLengthLimit() -> void
+PlanT.Planning.PlannerOptions.MaxNodesCreated.get -> int?
+PlanT.Planning.PlannerOptions.MaxNodesCreated.init -> void
 PlanT.Planning.PlannerOptions.Observer.get -> System.Action<PlanT.Planning.SearchEvent!>?
 PlanT.Planning.PlannerOptions.Observer.init -> void
+*REMOVED*PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
+PlanT.Planning.PlanningDiagnostics.NodesCreated.get -> int
+PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, int nodesCreated, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
+PlanT.Planning.PlanningFailureKind.NodeLimitReached = 5 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.Regressed
 PlanT.Planning.Regressed.Condition.get -> PlanT.Terms.Fact!
 PlanT.Planning.Regressed.Equals(PlanT.Planning.Regressed? other) -> bool
