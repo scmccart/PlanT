@@ -297,6 +297,99 @@ test("candidate-order/an ordering that tries p0(c) first plans the node-count wo
   }
 });
 
+// --- the failure rail: the diagnostics of a failure ---
+
+// The spec's "A failure's diagnostics" scenario, which the cap world above does not exercise: its
+// closest goal set is empty from either fact order. Here the goal's `p0(?x)` matches `p0(b)` and
+// `p0(c)`, and each binding leaves a different condition open: `r(b)`, which only `Sb` adds and
+// which needs `ub`, or `r(c)`, which only `Sc` adds and which needs `wc`. A cap of two stops the
+// search after the root and the first of the two resolve children, so the closest goal set names
+// the fact that was tried first.
+const diagnosticsSchemas = (): SchemaSet => {
+  const schema = (name: string, precondition: string, added: string): OperatorSchema =>
+    unwrap(
+      OperatorSchema.create({
+        name,
+        preconditions: [fact(precondition)],
+        addList: [fact("r", c(added))],
+        cost: ActionCost.static(unwrap(Cost.create(1))),
+      }),
+    );
+  return unwrap(SchemaSet.create([schema("Sb", "ub", "b"), schema("Sc", "wc", "c")]));
+};
+const diagnosticsGoal = (): Goal => Goal.of([fact("p0", v("x")), fact("r", v("x"))]);
+
+const flag = (functor: string): GroundFact => unwrap(GroundFact.create(functor, []));
+
+// The same four facts, with the two `p0` facts in either order.
+const DIAGNOSTICS_FACT_ORDERS: ReadonlyArray<readonly [string, ReadonlyArray<GroundFact>]> = [
+  ["p0(b), p0(c), ub, wc", [ground("p0", "b"), p0C, flag("ub"), flag("wc")]],
+  ["p0(c), p0(b), ub, wc", [p0C, ground("p0", "b"), flag("ub"), flag("wc")]],
+];
+
+/** What a failed planning call reported, without the elapsed time. */
+interface FailureReport {
+  readonly failureKind: string;
+  readonly nodesExpanded: number;
+  readonly closestGoalSet: ReadonlyArray<string>;
+  readonly closestPartialPlanLength: number;
+}
+
+function planDiagnostics(
+  facts: ReadonlyArray<GroundFact>,
+  init: PlannerOptionsInit = {},
+): FailureReport {
+  const outcome = plan(
+    State.fromFacts(facts),
+    diagnosticsSchemas(),
+    diagnosticsGoal(),
+    unwrap(PlannerOptions.create({ maxIterations: 2, ...init })),
+  );
+  if (outcome.kind !== "failure") {
+    const steps = outcome.plan.steps.map(String).join(", ");
+    throw new Error(`expected the iteration cap to trip, got the plan [${steps}]`);
+  }
+  return {
+    failureKind: outcome.failureKind,
+    nodesExpanded: outcome.diagnostics.nodesExpanded,
+    closestGoalSet: outcome.diagnostics.closestGoalSet.map(String),
+    closestPartialPlanLength: outcome.diagnostics.closestPartialPlanLength,
+  };
+}
+
+test("candidate-order/a tripped cap reports the same closest goal set from either fact order", async (t) => {
+  // `p0(b)` is tried first, whichever way the state was built. Expanding its child regresses
+  // `r(b)` through `Sb`, which leaves `ub` open after one step; then the cap trips.
+  for (const [label, facts] of DIAGNOSTICS_FACT_ORDERS) {
+    await t.test(`state built ${label}`, () => {
+      assert.deepEqual(planDiagnostics(facts), {
+        failureKind: "iterationLimitReached",
+        nodesExpanded: 2,
+        closestGoalSet: ["ub"],
+        closestPartialPlanLength: 1,
+      });
+    });
+  }
+});
+
+test("candidate-order/an ordering that tries p0(c) first changes the closest goal set of the tripped cap", async (t) => {
+  // The other half of the claim: the closest goal set does follow the order the two facts are
+  // tried in, so the test above cannot pass for a reason other than that order.
+  const preferP0C: CandidateOrdering = (x: GroundFact, y: GroundFact) =>
+    Number(!x.equals(p0C)) - Number(!y.equals(p0C));
+
+  for (const [label, facts] of DIAGNOSTICS_FACT_ORDERS) {
+    await t.test(`state built ${label}`, () => {
+      assert.deepEqual(planDiagnostics(facts, { candidateOrdering: preferP0C }), {
+        failureKind: "iterationLimitReached",
+        nodesExpanded: 2,
+        closestGoalSet: ["wc"],
+        closestPartialPlanLength: 1,
+      });
+    });
+  }
+});
+
 // --- a state's default ordering (design D7) ---
 
 test("candidate-order/a state default ordering that ranks all facts equal falls back to canonical order", () => {

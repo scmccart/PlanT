@@ -1,13 +1,22 @@
-// The shared search-trace fixtures (`fixtures/search-trace/`): one test per case, plus checks that
-// the set covers every event kind and that a mismatch is reported usefully.
+// The shared search-trace fixtures (`fixtures/search-trace/`): one test per case, planned once per
+// run the README requires, plus checks that the set covers every event kind and that a mismatch is
+// reported usefully.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { compareCanonical, type GroundFact } from "../../src/unification/mod.ts";
 import { collectScenarioFiles } from "../corpus/check.ts";
+import type { Scenario } from "../corpus/model.ts";
 import { loadScenarioFile } from "../corpus/validate.ts";
-import { parseTraceCase, runTrace, traceMismatch } from "./search_trace.ts";
+import {
+  parseTraceCase,
+  runMismatch,
+  TRACE_RUNS,
+  type TraceCase,
+  traceMismatch,
+} from "./search_trace.ts";
 
 const dirname: string | undefined = import.meta.dirname;
 if (dirname === undefined) throw new Error("import.meta.dirname is unavailable");
@@ -24,16 +33,61 @@ const cases = readdirSync(directory)
   .sort()
   .map((name) => ({ name, ...parseTraceCase(name, readFileSync(`${directory}/${name}`, "utf8")) }));
 
+function scenarioOf(trace: TraceCase): Scenario {
+  const path = scenarios.get(trace.scenario);
+  assert.ok(path !== undefined, `no corpus scenario named '${trace.scenario}'`);
+  const scenario = loadScenarioFile(path);
+  assert.ok(scenario.ok, `corpus scenario '${trace.scenario}' did not load`);
+  return scenario.value;
+}
+
+function caseNamed(name: string): TraceCase & { readonly name: string } {
+  const found = cases.find((trace) => trace.name === name);
+  assert.ok(found !== undefined, `no fixture named '${name}'`);
+  return found;
+}
+
+// README, "Running a case", step 3: every case is planned under each run, and each run's events
+// are compared with `events`.
 for (const trace of cases) {
-  test(`search-trace/${trace.name}`, () => {
-    const path = scenarios.get(trace.scenario);
-    assert.ok(path !== undefined, `no corpus scenario named '${trace.scenario}'`);
-    const scenario = loadScenarioFile(path);
-    assert.ok(scenario.ok);
-    const actual = runTrace(scenario.value, trace.options);
-    assert.equal(traceMismatch(trace.name, trace.events, actual), undefined);
+  test(`search-trace/${trace.name}`, async (t) => {
+    const scenario = scenarioOf(trace);
+    for (const run of TRACE_RUNS) {
+      await t.test(run.label, () => {
+        assert.equal(runMismatch(trace.name, trace, scenario, run), undefined);
+      });
+    }
   });
 }
+
+test("search-trace/every case is planned under the canonical order and with no ordering", () => {
+  assert.deepEqual(
+    TRACE_RUNS.map((run) => [run.label, run.candidateOrdering]),
+    [
+      ["canonical order, ascending", compareCanonical],
+      ["no candidate ordering", undefined],
+    ],
+  );
+});
+
+test("search-trace/a mismatch names the case, the run, and the first differing event", () => {
+  // `firewood-basic` resolves `mature(?tree)` against two facts. An ordering that tries them the
+  // other way round first differs at the first of those two resolves, event 15 counting from 0.
+  const trace = caseNamed("firewood-basic.json");
+  const descending = {
+    label: "canonical order, descending",
+    candidateOrdering: (x: GroundFact, y: GroundFact): number => compareCanonical(y, x),
+  };
+
+  const message = runMismatch(trace.name, trace, scenarioOf(trace), descending) ?? "";
+
+  assert.equal(
+    message,
+    "firewood-basic.json (canonical order, descending): event 15 differs: " +
+      `expected ${JSON.stringify(trace.events[15])}, ` +
+      `got ${JSON.stringify({ ...trace.events[15], fact: "mature(oak3)" })}`,
+  );
+});
 
 test("search-trace/the cases cover every event kind and reason", () => {
   const seen = new Set<unknown>();

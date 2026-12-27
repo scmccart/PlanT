@@ -2,7 +2,7 @@
 // Shared by the fixture test and the tests of its failure reporting.
 
 import { isDeepStrictEqual } from "node:util";
-import { State } from "../../src/fact_store/mod.ts";
+import { type CandidateOrdering, State } from "../../src/fact_store/mod.ts";
 import { Goal, plan, PlannerOptions, type SearchEvent, SchemaSet } from "../../src/planner/mod.ts";
 import {
   compareCanonical,
@@ -126,15 +126,38 @@ export function encodeTrace(events: ReadonlyArray<SearchEvent>): EncodedEvent[] 
   return events.map(encode);
 }
 
-/** Plans `scenario` under the canonical ordering and returns its encoded trace. */
-export function runTrace(scenario: Scenario, overrides: TraceOptions): EncodedEvent[] {
+/** One way a case is planned. `candidateOrdering` is the call's ordering, or `undefined` for none. */
+export interface TraceRun {
+  readonly label: string;
+  readonly candidateOrdering: CandidateOrdering | undefined;
+}
+
+/**
+ * The runs the README requires of every case (step 3 of "Running a case"). With no ordering the
+ * planner tries matching facts in the canonical condition order, ascending, so both runs must give
+ * the case's `events`.
+ */
+export const TRACE_RUNS: ReadonlyArray<TraceRun> = Object.freeze([
+  Object.freeze({ label: "canonical order, ascending", candidateOrdering: compareCanonical }),
+  Object.freeze({ label: "no candidate ordering", candidateOrdering: undefined }),
+]);
+
+/**
+ * Plans `scenario` and returns its encoded trace. `candidateOrdering` is the ordering for the
+ * call; when it is `undefined` none is supplied, and the state has no default ordering either.
+ */
+export function runTrace(
+  scenario: Scenario,
+  overrides: TraceOptions,
+  candidateOrdering: CandidateOrdering | undefined,
+): EncodedEvent[] {
   const schemas = SchemaSet.create(scenario.schemas);
   if (!schemas.ok) throw new Error(`${scenario.name}: schema registration failed`);
   const events: SearchEvent[] = [];
   const options = PlannerOptions.create({
     ...scenario.options,
     ...overrides,
-    candidateOrdering: compareCanonical,
+    ...(candidateOrdering === undefined ? {} : { candidateOrdering }),
     observer: (event: SearchEvent) => events.push(event),
   });
   if (!options.ok) throw new Error(`${scenario.name}: ${options.error}`);
@@ -160,4 +183,18 @@ export function traceMismatch(
     return `${where}: event ${i} differs: expected ${show(expected[i])}, got ${show(actual[i])}`;
   }
   return undefined;
+}
+
+/**
+ * Plans the case `name` under `run`. `undefined` when the events match the case's, or a message
+ * naming the case, the run, and the first event that differs.
+ */
+export function runMismatch(
+  name: string,
+  trace: TraceCase,
+  scenario: Scenario,
+  run: TraceRun,
+): string | undefined {
+  const actual = runTrace(scenario, trace.options, run.candidateOrdering);
+  return traceMismatch(`${name} (${run.label})`, trace.events, actual);
 }
