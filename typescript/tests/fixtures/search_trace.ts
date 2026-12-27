@@ -18,6 +18,7 @@ export type EncodedEvent = Readonly<Record<string, unknown>>;
 
 export interface TraceOptions {
   readonly maxIterations?: number;
+  readonly maxNodesCreated?: number;
   readonly timeoutMs?: number;
   readonly maxPlanLength?: number;
   readonly branchOverTiedConditions?: boolean;
@@ -31,7 +32,13 @@ export interface TraceCase {
 }
 
 const CASE_KEYS = ["scenario", "description", "options", "events"];
-const OPTION_KEYS = ["maxIterations", "timeoutMs", "maxPlanLength", "branchOverTiedConditions"];
+const OPTION_KEYS = [
+  "maxIterations",
+  "maxNodesCreated",
+  "timeoutMs",
+  "maxPlanLength",
+  "branchOverTiedConditions",
+];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -142,15 +149,26 @@ export const TRACE_RUNS: ReadonlyArray<TraceRun> = Object.freeze([
   Object.freeze({ label: "no candidate ordering", candidateOrdering: undefined }),
 ]);
 
+/** What one planned run of a case produced. */
+export interface TraceResult {
+  /** The encoded events. */
+  readonly events: EncodedEvent[];
+  /** How many of them are node-creation events. */
+  readonly creationEvents: number;
+  /** The outcome's nodes-created diagnostic, however the call ended. */
+  readonly nodesCreated: number;
+}
+
 /**
- * Plans `scenario` and returns its encoded trace. `candidateOrdering` is the ordering for the
- * call; when it is `undefined` none is supplied, and the state has no default ordering either.
+ * Plans `scenario` and returns its encoded trace, with the two numbers the README's step 5
+ * compares. `candidateOrdering` is the ordering for the call; when it is `undefined` none is
+ * supplied, and the state has no default ordering either.
  */
 export function runTrace(
   scenario: Scenario,
   overrides: TraceOptions,
   candidateOrdering: CandidateOrdering | undefined,
-): EncodedEvent[] {
+): TraceResult {
   const schemas = SchemaSet.create(scenario.schemas);
   if (!schemas.ok) throw new Error(`${scenario.name}: schema registration failed`);
   const events: SearchEvent[] = [];
@@ -161,13 +179,31 @@ export function runTrace(
     observer: (event: SearchEvent) => events.push(event),
   });
   if (!options.ok) throw new Error(`${scenario.name}: ${options.error}`);
-  plan(
+  const outcome = plan(
     State.fromFacts(scenario.initialFacts),
     schemas.value,
     Goal.of(scenario.goal),
     options.value,
   );
-  return encodeTrace(events);
+  return {
+    events: encodeTrace(events),
+    creationEvents: events.filter((event) => event.kind === "nodeCreated").length,
+    nodesCreated: outcome.diagnostics.nodesCreated,
+  };
+}
+
+/**
+ * `undefined` when the node-creation events number what the outcome says it created, or a message
+ * naming the case, the run, and both numbers (README, "Running a case", step 5).
+ */
+export function countMismatch(
+  where: string,
+  creationEvents: number,
+  nodesCreated: number,
+): string | undefined {
+  return creationEvents === nodesCreated
+    ? undefined
+    : `${where}: ${creationEvents} node-creation events but nodesCreated is ${nodesCreated}`;
 }
 
 /** `undefined` when the traces match, or a message naming the first event that differs. */
@@ -187,7 +223,8 @@ export function traceMismatch(
 
 /**
  * Plans the case `name` under `run`. `undefined` when the events match the case's, or a message
- * naming the case, the run, and the first event that differs.
+ * naming the case, the run, and the first event that differs; or, when the node-creation events
+ * and the outcome's nodes created disagree, a message naming the case, the run, and both numbers.
  */
 export function runMismatch(
   name: string,
@@ -195,6 +232,10 @@ export function runMismatch(
   scenario: Scenario,
   run: TraceRun,
 ): string | undefined {
+  const where = `${name} (${run.label})`;
   const actual = runTrace(scenario, trace.options, run.candidateOrdering);
-  return traceMismatch(`${name} (${run.label})`, trace.events, actual);
+  return (
+    countMismatch(where, actual.creationEvents, actual.nodesCreated) ??
+    traceMismatch(where, trace.events, actual.events)
+  );
 }

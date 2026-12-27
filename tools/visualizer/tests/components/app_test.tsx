@@ -117,6 +117,30 @@ test("app/an exhausted search is not called impossible and explains the limits",
   expect(screen.getByText(/works backward from the goal/)).toBeVisible();
 });
 
+test("app/a search stopped by the created-node limit names the limit and shows nodes created", async () => {
+  const user = show();
+  await addToWorld(user, "\noperator Fill adds done, p(a), p(b).");
+  // 3^12 = 531,441 children from one expansion: the library default stops it at 200,000 nodes.
+  const goal = ["done", ...Array.from({ length: 12 }, (_, i) => `p(?v${i + 1})`)].join(", ");
+  await typeGoal(user, goal);
+  await user.click(planButton());
+  expect(
+    await screen.findByText("This search found no plan", {}, { timeout: 30_000 }),
+  ).toBeVisible();
+  expect(outcome()).toHaveTextContent("nodeLimitReached");
+  expect(outcome()).toHaveTextContent(/limit on the nodes a search may create/);
+  expect(outcome()).toHaveTextContent(/expanded 1 node and created 200,000 in/);
+  expect(outcome().textContent).not.toMatch(/impossible|unreachable|cannot be reached/i);
+}, 60_000);
+
+test("app/a plan shows how many nodes the search created", async () => {
+  const user = show();
+  await typeGoal(user, "firewood(?t)");
+  await user.click(planButton());
+  expect(await within(outcome()).findByText("3 steps, total cost 7")).toBeVisible();
+  expect(outcome()).toHaveTextContent(/The search expanded \d+ nodes and created \d+ in /);
+});
+
 test("app/changing the world, goal, or options marks the plan out of date", async () => {
   const user = show();
   await typeGoal(user, "fed");

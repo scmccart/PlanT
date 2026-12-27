@@ -29,6 +29,12 @@ export const REQUIRED_AREAS: ReadonlyArray<string> = [
   "Validation",
 ];
 
+/**
+ * The created-node limit a scenario runs under when it sets none: `corpus/FORMAT.md` states it, so
+ * it is written out here rather than read back from the library under test.
+ */
+const DEFAULT_NODE_LIMIT = 200_000;
+
 /** One scenario file: its path relative to the corpus root (`/`-separated) and absolute path. */
 export interface ScenarioFile {
   readonly relative: string;
@@ -147,6 +153,7 @@ function plannerOptions(
   const o = scenario.options;
   const made = PlannerOptions.create({
     maxIterations: o.maxIterations,
+    maxNodesCreated: o.maxNodesCreated,
     timeoutMs: o.timeoutMs,
     maxPlanLength: o.maxPlanLength,
     branchOverTiedConditions: o.branchOverTiedConditions,
@@ -185,7 +192,7 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
       return checkAlreadySatisfied(label, outcome);
     case "failure":
       return (
-        checkFailure(label, expectation, outcome) ??
+        checkFailure(label, expectation, outcome, scenario.options.maxNodesCreated) ??
         checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
       );
     case "plan":
@@ -259,6 +266,7 @@ function checkFailure(
   label: string,
   expected: Extract<Scenario["expectation"], { kind: "failure" }>,
   outcome: PlanningOutcome,
+  scenarioNodeLimit: number | undefined,
 ): string | undefined {
   if (outcome.kind === "success") {
     return `scenario '${label}': expected planning failure '${expected.failureKind}' but planner returned a plan: [${stepList(
@@ -267,6 +275,17 @@ function checkFailure(
   }
   if (outcome.failureKind !== expected.failureKind) {
     return `scenario '${label}': expected planning failure '${expected.failureKind}' but got '${outcome.failureKind}'.`;
+  }
+  // `corpus/FORMAT.md`, "Expectation kinds": a `nodeLimitReached` failure must have created exactly
+  // as many nodes as the limit the scenario ran under, its own or the library default.
+  if (expected.failureKind === "nodeLimitReached") {
+    const limit = scenarioNodeLimit ?? DEFAULT_NODE_LIMIT;
+    const created = outcome.diagnostics.nodesCreated;
+    if (created !== limit) {
+      return `scenario '${label}': expected nodesCreated to equal the created-node limit in force (${String(
+        limit,
+      )}) but got ${created}.`;
+    }
   }
   if (
     expected.ungroundedSchema !== undefined &&

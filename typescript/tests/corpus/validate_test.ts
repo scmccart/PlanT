@@ -483,6 +483,7 @@ test("validate/schemaRejection keeps every kind in order; failure maps every fai
   for (const k of [
     "searchExhausted",
     "iterationLimitReached",
+    "nodeLimitReached",
     "timeoutReached",
     "ungroundPlanStep",
   ]) {
@@ -555,6 +556,7 @@ test("validate/no options uses library defaults (all undefined)", () => {
   const s = load(scenario());
   assert.deepEqual(s.options, {
     maxIterations: undefined,
+    maxNodesCreated: undefined,
     timeoutMs: undefined,
     maxPlanLength: undefined,
     branchOverTiedConditions: undefined,
@@ -605,6 +607,89 @@ test("validate/zero-valued options and length are accepted", () => {
   assert.equal(s.options.timeoutMs, 0);
   assert.equal(s.options.maxPlanLength, 0);
   assert.ok(s.expectation.kind === "plan" && s.expectation.length === 0);
+});
+
+// ---- maxNodesCreated and nodeLimitReached (specs/scenario-corpus, "The format expresses the
+// ---- created-node limit") ---------------------------------------------------------------------
+
+test("validate/scenario: option honoured, maxNodesCreated 243", () => {
+  const s = load(scenario('"options": { "maxNodesCreated": 243 },'));
+  assert.equal(s.options.maxNodesCreated, 243);
+  // Only that option moved.
+  assert.equal(s.options.maxIterations, undefined);
+  assert.equal(s.options.timeoutMs, undefined);
+  assert.equal(s.options.maxPlanLength, undefined);
+  assert.equal(s.options.branchOverTiedConditions, undefined);
+});
+
+test("validate/scenario: option omitted, maxNodesCreated stays unset so the library default applies", () => {
+  assert.equal(load(scenario()).options.maxNodesCreated, undefined);
+  // An options object that sets something else leaves the limit unset too.
+  assert.equal(
+    load(scenario('"options": { "maxIterations": 5 },')).options.maxNodesCreated,
+    undefined,
+  );
+  // An explicit null is treated as omitted, as for every optional field.
+  assert.equal(
+    load(scenario('"options": { "maxNodesCreated": null },')).options.maxNodesCreated,
+    undefined,
+  );
+});
+
+test("validate/scenario: a zero maxNodesCreated is accepted as a limit of zero", () => {
+  assert.equal(load(scenario('"options": { "maxNodesCreated": 0 },')).options.maxNodesCreated, 0);
+});
+
+test("validate/scenario: malformed limit rejected loudly, negative maxNodesCreated", () => {
+  const e = rejected(scenario('"options": { "maxNodesCreated": -1 },'));
+  assert.ok(e.detail.includes("options.maxNodesCreated"), e.detail);
+  assert.ok(e.detail.includes("-1"), e.detail);
+  assert.match(e.detail, /non-negative/);
+});
+
+test("validate/scenario: malformed limit rejected loudly, fractional maxNodesCreated", () => {
+  for (const raw of ["243.5", "1e3", "2.0"]) {
+    const e = rejected(scenario(`"options": { "maxNodesCreated": ${raw} },`));
+    assert.ok(e.detail.includes("options.maxNodesCreated"), `${raw}: ${e.detail}`);
+    assert.match(e.detail, /integer/, raw);
+  }
+});
+
+test("validate/scenario: malformed limit rejected loudly, non-numeric maxNodesCreated", () => {
+  for (const raw of ['"many"', "true", "[]"]) {
+    const e = rejected(scenario(`"options": { "maxNodesCreated": ${raw} },`));
+    assert.ok(e.detail.includes("maxNodesCreated"), `${raw}: ${e.detail}`);
+  }
+});
+
+test("validate/scenario: failure kind expected, nodeLimitReached loads", () => {
+  const s = load(
+    scenario(
+      '"options": { "maxNodesCreated": 243 },',
+      '{ "kind": "failure", "failureKind": "nodeLimitReached", "nodesExpanded": 1 }',
+    ),
+  );
+  assert.ok(s.expectation.kind === "failure");
+  assert.equal(s.expectation.failureKind, "nodeLimitReached");
+  assert.equal(s.expectation.nodesExpanded, 1);
+});
+
+test("validate/scenario: nodeLimitReached with an ungrounded field is rejected like any other kind", () => {
+  // `ungroundedSymbol` is only meaningful with `ungroundPlanStep`.
+  const e = rejected(
+    scenario(
+      "",
+      '{ "kind": "failure", "failureKind": "nodeLimitReached", "ungroundedSymbol": "?to" }',
+    ),
+  );
+  assert.ok(e.detail.includes("ungroundedSymbol"), e.detail);
+});
+
+test("validate/scenario: a node-limit kind spelled differently is rejected", () => {
+  for (const raw of ["NodeLimitReached", "nodeLimit", "nodesCreatedLimitReached"]) {
+    const e = rejected(scenario("", `{ "kind": "failure", "failureKind": "${raw}" }`));
+    assert.match(e.detail.toLowerCase(), /unknown failurekind/, raw);
+  }
 });
 
 // ---- positive: full mapping --------------------------------------------------------------------

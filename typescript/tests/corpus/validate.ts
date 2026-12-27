@@ -40,6 +40,7 @@ const COST_FUNCTION_GOAL_VARIABLE_BOUND = "goalVariableBound";
 const FAILURE_KINDS: ReadonlyArray<ExpectedFailureKind> = [
   "searchExhausted",
   "iterationLimitReached",
+  "nodeLimitReached",
   "timeoutReached",
   "ungroundPlanStep",
 ];
@@ -265,6 +266,8 @@ function nonNegative(field: string, value: number | undefined): Step<number | un
 function buildOptions(dto: OptionsDto | undefined): Step<ScenarioOptions> {
   const maxIterations = nonNegative("options.maxIterations", dto?.maxIterations);
   if (!maxIterations.ok) return maxIterations;
+  const maxNodesCreated = nonNegative("options.maxNodesCreated", dto?.maxNodesCreated);
+  if (!maxNodesCreated.ok) return maxNodesCreated;
   const timeoutMs = nonNegative("options.timeoutMs", dto?.timeoutMs);
   if (!timeoutMs.ok) return timeoutMs;
   const maxPlanLength = nonNegative("options.maxPlanLength", dto?.maxPlanLength);
@@ -272,6 +275,7 @@ function buildOptions(dto: OptionsDto | undefined): Step<ScenarioOptions> {
   return ok(
     Object.freeze({
       maxIterations: maxIterations.value,
+      maxNodesCreated: maxNodesCreated.value,
       timeoutMs: timeoutMs.value,
       maxPlanLength: maxPlanLength.value,
       branchOverTiedConditions: dto?.branchOverTiedConditions,
