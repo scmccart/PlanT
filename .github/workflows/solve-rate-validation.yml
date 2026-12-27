@@ -1,0 +1,65 @@
+name: Solve-Rate Validation
+
+# The solve-rate tool (openspec solve-rate-measurement) and the fixture it checks. The tool runs
+# the TypeScript port from source, so a change to the TypeScript sources runs this workflow too.
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'tools/solve-rate/**'
+      - 'fixtures/solve-rate/**'
+      - 'typescript/src/**'
+      - '.github/workflows/solve-rate-validation.yml'
+  push:
+    branches: [ main ]
+    paths:
+      - 'tools/solve-rate/**'
+      - 'fixtures/solve-rate/**'
+      - 'typescript/src/**'
+      - '.github/workflows/solve-rate-validation.yml'
+
+# Ensure only one workflow runs per ref to prevent resource contention
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Set minimal permissions following principle of least privilege
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Tests & reference check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: typescript/.nvmrc
+
+      # The tool's type-check, format check, and lint reuse the TypeScript project's installed tooling.
+      - name: Install TypeScript tooling
+        working-directory: typescript
+        run: npm ci
+
+      - name: Type-check, format-check, and lint the tool
+        run: |
+          typescript/node_modules/.bin/tsc -p tools/solve-rate/tsconfig.json
+          (cd tools/solve-rate && ../../typescript/node_modules/.bin/biome format && ../../typescript/node_modules/.bin/biome lint)
+
+      - name: Test the tool
+        run: node --test "tools/solve-rate/tests/*_test.ts"
+
+      # Regenerates every reference answer in memory and compares it with the recorded file. It has
+      # no write grant, so it cannot repair a stale file: it names the world and fails.
+      - name: Check the recorded reference answers
+        run: >-
+          node --permission
+          --allow-fs-read=tools/solve-rate/
+          --allow-fs-read=typescript/src/
+          --allow-fs-read=fixtures/solve-rate/
+          tools/solve-rate/main.ts check

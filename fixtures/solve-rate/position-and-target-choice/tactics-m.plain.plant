@@ -1,0 +1,158 @@
+// Tactics, 4 x 4 positions and 3 enemies: one unit chooses where to stand, which skill to use,
+// and on whom. The host gives the geometry as inRange and safe facts.
+
+alive(e1).
+alive(e2).
+alive(e3).
+at(me, p0_0).
+has(grenade).
+hurt(buddy).
+inRange(grenade, p0_0, e3).
+inRange(grenade, p0_1, e2).
+inRange(grenade, p0_2, e2).
+inRange(grenade, p0_2, e3).
+inRange(grenade, p0_3, e2).
+inRange(grenade, p0_3, e3).
+inRange(grenade, p1_0, e3).
+inRange(grenade, p1_1, e1).
+inRange(grenade, p1_1, e2).
+inRange(grenade, p1_1, e3).
+inRange(grenade, p1_2, e1).
+inRange(grenade, p1_2, e2).
+inRange(grenade, p1_2, e3).
+inRange(grenade, p1_3, e1).
+inRange(grenade, p1_3, e2).
+inRange(grenade, p1_3, e3).
+inRange(grenade, p2_0, e3).
+inRange(grenade, p2_1, e1).
+inRange(grenade, p2_1, e2).
+inRange(grenade, p2_1, e3).
+inRange(grenade, p2_2, e1).
+inRange(grenade, p2_2, e2).
+inRange(grenade, p2_2, e3).
+inRange(grenade, p2_3, e1).
+inRange(grenade, p2_3, e3).
+inRange(grenade, p3_1, e1).
+inRange(grenade, p3_1, e2).
+inRange(grenade, p3_2, e1).
+inRange(grenade, p3_2, e2).
+inRange(grenade, p3_3, e2).
+inRange(knife, p0_0, e3).
+inRange(knife, p0_2, e3).
+inRange(knife, p1_0, e3).
+inRange(knife, p1_1, e3).
+inRange(knife, p1_2, e2).
+inRange(knife, p1_2, e3).
+inRange(knife, p1_3, e2).
+inRange(knife, p2_2, e1).
+inRange(knife, p2_2, e2).
+inRange(knife, p2_3, e1).
+inRange(knife, p3_2, e1).
+inRange(knife, p3_2, e2).
+inRange(knife, p3_3, e2).
+inRange(medkit, p2_1, buddy).
+inRange(medkit, p2_2, buddy).
+inRange(medkit, p2_3, buddy).
+inRange(medkit, p3_1, buddy).
+inRange(medkit, p3_2, buddy).
+inRange(medkit, p3_3, buddy).
+inRange(rifle, p0_1, e1).
+inRange(rifle, p0_1, e2).
+inRange(rifle, p0_2, e1).
+inRange(rifle, p0_2, e2).
+inRange(rifle, p0_2, e3).
+inRange(rifle, p0_3, e1).
+inRange(rifle, p0_3, e2).
+inRange(rifle, p0_3, e3).
+inRange(rifle, p1_0, e1).
+inRange(rifle, p1_0, e2).
+inRange(rifle, p1_0, e3).
+inRange(rifle, p1_1, e1).
+inRange(rifle, p1_1, e2).
+inRange(rifle, p1_1, e3).
+inRange(rifle, p1_2, e1).
+inRange(rifle, p1_2, e2).
+inRange(rifle, p1_2, e3).
+inRange(rifle, p1_3, e1).
+inRange(rifle, p1_3, e2).
+inRange(rifle, p1_3, e3).
+inRange(rifle, p2_0, e1).
+inRange(rifle, p2_0, e2).
+inRange(rifle, p2_0, e3).
+inRange(rifle, p2_1, e1).
+inRange(rifle, p2_1, e2).
+inRange(rifle, p2_1, e3).
+inRange(rifle, p2_2, e1).
+inRange(rifle, p2_2, e2).
+inRange(rifle, p2_2, e3).
+inRange(rifle, p2_3, e1).
+inRange(rifle, p2_3, e3).
+inRange(rifle, p3_0, e1).
+inRange(rifle, p3_0, e2).
+inRange(rifle, p3_0, e3).
+inRange(rifle, p3_1, e1).
+inRange(rifle, p3_1, e2).
+inRange(rifle, p3_1, e3).
+inRange(rifle, p3_3, e2).
+inRange(rifle, p3_3, e3).
+loaded(rifle).
+pos(p0_0).
+pos(p0_1).
+pos(p0_2).
+pos(p0_3).
+pos(p1_0).
+pos(p1_1).
+pos(p1_2).
+pos(p1_3).
+pos(p2_0).
+pos(p2_1).
+pos(p2_2).
+pos(p2_3).
+pos(p3_0).
+pos(p3_1).
+pos(p3_2).
+pos(p3_3).
+ready(medkit).
+safe(p0_0).
+safe(p3_2).
+
+operator MoveTo(?from, ?to) cost 2
+    needs at(me, ?from), pos(?to)
+    adds at(me, ?to)
+    drops at(me, ?from), inCover.
+
+operator Shoot(?e, ?p)
+    needs at(me, ?p), inRange(rifle, ?p, ?e), alive(?e), loaded(rifle)
+    adds down(?e), unloaded(rifle)
+    drops alive(?e), loaded(rifle).
+
+operator Stab(?e, ?p)
+    needs at(me, ?p), inRange(knife, ?p, ?e), alive(?e)
+    adds down(?e)
+    drops alive(?e).
+
+operator Grenade(?e, ?p) cost 3
+    needs at(me, ?p), inRange(grenade, ?p, ?e), alive(?e), has(grenade)
+    adds down(?e)
+    drops alive(?e), has(grenade).
+
+operator Reload cost 2
+    needs unloaded(rifle)
+    adds loaded(rifle)
+    drops unloaded(rifle).
+
+operator TakeCover(?p)
+    needs at(me, ?p), safe(?p)
+    adds inCover.
+
+operator Heal(?a, ?p) cost 2
+    needs at(me, ?p), inRange(medkit, ?p, ?a), hurt(?a), ready(medkit)
+    adds healed(?a)
+    drops hurt(?a), ready(medkit).
+
+e1Down ?- down(e1).
+e2Down ?- down(e2).
+e3Down ?- down(e3).
+inCover ?- inCover.
+buddyHealed ?- healed(buddy).
+rifleLoaded ?- loaded(rifle).

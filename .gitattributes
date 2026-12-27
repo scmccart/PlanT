@@ -6,3 +6,6 @@ rust/crates/**/tests/**/*.plant -text
 # the same bytes on every platform.
 plugins/** text eol=lf
 .claude-plugin/** text eol=lf
+# The solve-rate worlds and their generated files stay LF, so the solve-rate tool's `check`
+# compares the same bytes on every platform.
+fixtures/solve-rate/** text eol=lf

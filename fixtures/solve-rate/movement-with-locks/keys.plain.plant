@@ -1,0 +1,49 @@
+// Keys: a key in the study opens the vault, which holds a gem.
+
+at(hall).
+door(hall, study).
+door(hall, vault).
+door(study, hall).
+door(vault, hall).
+locked(vault).
+lying(gem, vault).
+lying(key, study).
+opens(key, vault).
+unlocked(hall).
+unlocked(study).
+
+operator Go(?a, ?b)
+    needs at(?a), door(?a, ?b), unlocked(?b)
+    adds at(?b)
+    drops at(?a).
+
+operator Unlock(?r, ?k, ?a)
+    needs at(?a), door(?a, ?r), locked(?r), has(?k), opens(?k, ?r)
+    adds unlocked(?r)
+    drops locked(?r).
+
+operator Lock(?r, ?k, ?a)
+    needs at(?a), door(?a, ?r), unlocked(?r), has(?k), opens(?k, ?r)
+    adds locked(?r)
+    drops unlocked(?r).
+
+operator Take(?o, ?r)
+    needs at(?r), lying(?o, ?r)
+    adds has(?o)
+    drops lying(?o, ?r).
+
+operator Leave(?o, ?r)
+    needs at(?r), has(?o)
+    adds lying(?o, ?r)
+    drops has(?o).
+
+hasGem ?- has(gem).
+hasKey ?- has(key).
+inHall ?- at(hall).
+inVault ?- at(vault).
+inStudy ?- at(study).
+vaultUnlocked ?- unlocked(vault).
+vaultLocked ?- locked(vault).
+gemInHall ?- lying(gem, hall).
+keyInStudy ?- lying(key, study).
+keyInHall ?- lying(key, hall).
