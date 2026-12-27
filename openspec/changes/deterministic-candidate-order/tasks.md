@@ -45,7 +45,7 @@ Build, test, and format commands for each port are in that folder's `CLAUDE.md`.
 
 ## 8. Integration
 
-- [ ] 8.1 Run the Rust corpus and trace tests in 20 separate processes, and the .NET scenario tests in 20 separate processes. Verify: every run passes.
+- [x] 8.1 Run the Rust corpus and trace tests in 20 separate processes, and the .NET scenario tests in 20 separate processes. Verify: every run passes.
 - [ ] 8.2 Run the benchmark comparison against the pinned reference. Verify: no breach, or the breach is handled as the `benchmarking` spec requires, in this change.
 - [ ] 8.3 Write the release note for all three packages: which fact is now chosen when several match, that cost is unaffected, and how to steer the choice with a candidate ordering. Verify: the note names the TypeScript insertion-order case.
 

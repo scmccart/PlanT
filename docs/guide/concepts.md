@@ -77,8 +77,9 @@ it's the search strategy this library commits to (see
 
 Concretely: to achieve `hasFirewood`, the planner finds an operator whose add list contains
 `hasFirewood` (`MakeFirewood`), replaces the goal with *that operator's preconditions*
-(`log(?log)`), and repeats — regressing further back through `ChopLog`, then resolving
-`mature(?tree)` and `hasAxe` directly against the initial state. The plan is built goal-first and
+(`log(?log)`), and repeats — regressing further back through `ChopLog`, then through `GetAxe`
+for `hasAxe`, and resolving `axeAvailable` and `mature(?tree)` directly against the initial state.
+The plan is built goal-first and
 prepended as it goes, so by the time the open conditions are all satisfied, the accumulated plan
 is already in execution order. The full worked trace, move-by-move, is in
 [`docs/designs/planner.md` § The Planning Algorithm](../designs/planner.md#the-planning-algorithm).
