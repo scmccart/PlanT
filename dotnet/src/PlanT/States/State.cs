@@ -222,6 +222,20 @@ public sealed class State : IEquatable<State>
         return MatchIterator(pattern, substitution, ordering ?? _defaultOrdering, onCandidateEnumerated);
     }
 
+    /// <summary>
+    /// <see cref="Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
+    /// with no ordering applied at all, not even this state's default: the matches come in the
+    /// bucket's own unspecified order. For the planner, which sorts a condition's matches itself by
+    /// the host's ordering and then the canonical order, so a sort here would be done twice.
+    /// </summary>
+    internal IEnumerable<QueryMatch> MatchUnordered(Fact pattern, Substitution substitution)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(substitution);
+
+        return MatchIterator(pattern, substitution, ordering: null, onCandidateEnumerated: null);
+    }
+
     private IEnumerable<QueryMatch> MatchIterator(
         Fact pattern,
         Substitution substitution,

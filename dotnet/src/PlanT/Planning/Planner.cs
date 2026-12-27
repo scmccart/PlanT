@@ -359,23 +359,27 @@ public static class Planner
         Action<SearchNode> consider,
         Action<SearchNode, SearchMove>? considerObserved = null)
     {
-        var hostOrdering = options.CandidateOrdering ?? initialState.DefaultOrdering;
-        var matches = initialState.Match(condition, node.Theta, hostOrdering).ToList();
+        // The matches are read unordered and sorted once, here. Asking the store to order them by
+        // the host's ordering first would run the host's comparer over the whole bucket and then
+        // again in this sort.
+        var matches = initialState.MatchUnordered(condition, node.Theta).ToList();
 
         // Most resolves have at most one match, which needs no order. Two matches never share a
         // fact and the canonical order ranks no two distinct ground facts equal, so the combined
-        // order is total and the sort need not be stable (List<T>.Sort is not).
+        // order is total and the sort need not be stable (List<T>.Sort is not). Several matches
+        // come from one bucket, so they share a functor and arity and only their arguments need
+        // comparing.
         if (matches.Count > 1)
         {
             // Captured from a local of this block, so the closure is allocated only when a sort
-            // runs, not on every resolve.
-            var ordering = hostOrdering;
+            // runs with a host ordering, not on every resolve.
+            var ordering = options.CandidateOrdering ?? initialState.DefaultOrdering;
             matches.Sort(ordering is null
-                ? static (a, b) => ConditionOrder.CompareConditions(a.Fact, b.Fact)
+                ? static (a, b) => ConditionOrder.CompareArguments(a.Fact, b.Fact)
                 : (a, b) =>
                 {
                     var host = ordering.Compare(a.Fact, b.Fact);
-                    return host != 0 ? host : ConditionOrder.CompareConditions(a.Fact, b.Fact);
+                    return host != 0 ? host : ConditionOrder.CompareArguments(a.Fact, b.Fact);
                 });
         }
 

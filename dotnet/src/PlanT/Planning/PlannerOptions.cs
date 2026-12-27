@@ -34,8 +34,8 @@ public sealed record PlannerOptions
     /// ("The Canonical Condition Order" in docs/designs/planner.md). With no ordering here and no
     /// state default, the canonical order is the whole order. So the result is the same in every
     /// run however the state was built, and an ordering changes only which of several matching
-    /// facts is tried first. The ordering is also passed through to
-    /// <see cref="PlanT.States.State.Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>.
+    /// facts is tried first. The planner runs the ordering over the facts that match a condition,
+    /// and only when more than one does.
     /// </remarks>
     public IComparer<GroundFact>? CandidateOrdering { get; init; }
 

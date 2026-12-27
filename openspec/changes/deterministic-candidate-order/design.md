@@ -50,6 +50,14 @@ The ordering compares ground facts from the state, not the bindings a match prod
 
 A resolve with one match skips the sort. Most resolves in the corpus have at most one.
 
+**What the sort costs, measured (task 8.2, 2026-12-26).** The first benchmark comparison against the pinned reference breached the time threshold on four .NET benchmarks, the worst +128% on a condition matching 50 facts. The comparison itself was the cost: it compared the functor rune by rune on every call, though all the matches of one condition share a functor, and with a host ordering the store sorted the bucket and the planner sorted the matches again. Three changes inside the .NET assembly removed the breach, with no change to the order or to any public API:
+
+- the planner compares the arguments only, since the matches come from one bucket;
+- strings are compared by their first differing code unit when neither is a surrogate, which gives the code-point order, and rune by rune otherwise;
+- the planner reads the matches unordered through an internal method on the state and sorts once.
+
+After them the comparison reports no breach in 25 benchmarks. The 50-fact case costs 28% to 32% more time and 7% more memory than before the change, the 10-fact case 9%, and a host ordering costs nothing more. Rust and TypeScript still sort twice when a host ordering is set; they have no benchmark gate, and the same two changes can be made there later.
+
 ### D5. The fact store says its order is unspecified
 
 The three ports' comments already call the order unspecified. The fact-store spec gains a requirement that says the same, so no later test or document treats insertion or hash order as a contract.

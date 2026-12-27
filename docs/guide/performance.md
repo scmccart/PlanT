@@ -126,8 +126,9 @@ CI baseline) — cited from the local reference machine's
 ### Lever 1: candidate ordering
 
 `CandidateOrderingBenchmarks.Plan`, on `DomainGenerator.CandidateFanout`'s 50-candidate fan-out
-domain (the same domain the fact-count curve's candidate axis uses), comparing the store's default
-enumeration against a nearest-first `PlannerOptions.CandidateOrdering` comparer built from the
+domain (the same domain the fact-count curve's candidate axis uses), comparing the default order
+(when the table was measured, the store's own enumeration; now the canonical condition order, see
+the note under the table) against a nearest-first `PlannerOptions.CandidateOrdering` comparer built from the
 generator's declared cost gradient (the pattern
 [Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) walks through by hand):
 
@@ -135,6 +136,21 @@ generator's declared cost gradient (the pattern
 |---|---|---|---|
 | Default order (`UseNearestFirstOrdering=False`) | 18.49 µs | 24.6 KB | 3 |
 | Nearest-first (`UseNearestFirstOrdering=True`) | 47.13 µs | 25.2 KB | 3 |
+
+**Since December 2026 the default order is sorted.** With no ordering the planner now sorts a
+condition's matching facts into the canonical condition order, so that the same facts give the same
+plan in every run (change `deterministic-candidate-order`). The sort runs only when more than one
+fact matches. On this 50-candidate domain it is the dearest case in the suite. Measured on the
+sandbox reference machine against the commit before the change, in one run:
+
+| Variant | Before | After | Allocated before | Allocated after | NodesExpanded |
+|---|---|---|---|---|---|
+| Default order | 11.20 µs | 14.78 µs | 30.3 KB | 32.4 KB | 3 |
+| Nearest-first | 26.33 µs | 25.88 µs | 31.0 KB | 32.5 KB | 3 |
+
+With an ordering supplied the time is unchanged: the planner sorts the matches once, by the host's
+ordering and then the canonical order, where the store used to sort the whole bucket. With 10
+candidates the default order costs 9% more time, and with 2 it costs 2%.
 
 `NodesExpanded` **ties** — as the four-curve section above notes, a RESOLVE-time candidate choice
 never changes a schema's own reported cost in this planner's architecture, so with genuinely
