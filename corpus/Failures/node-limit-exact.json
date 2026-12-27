@@ -1,0 +1,10 @@
+{
+  "name": "node-limit-exact",
+  "description": "The exact edge of the created-node limit, with exactly enough. The world of node-limit-one-short under maxNodesCreated 244: the root and all 243 children of its one regress are pushed, and no further node is needed. The second expansion pops the first child, which has no open conditions, and returns the plan Fill at cost 1. A search that needs no more nodes than the limit does not fail on it.",
+  "schemas": [
+    {"name": "Fill", "add": ["done", "p(a)", "p(b)"]}
+  ],
+  "goal": ["done", "p(?v1)", "p(?v2)", "p(?v3)", "p(?v4)", "p(?v5)"],
+  "options": {"maxNodesCreated": 244},
+  "expect": {"kind": "plan", "steps": ["Fill"], "totalCost": 1, "nodesExpanded": 2}
+}

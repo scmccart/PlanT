@@ -487,6 +487,22 @@ fn scenario_goal_already_satisfied_reports_zero_nodes_created() {
     assert_eq!(*events.lock().unwrap(), []);
 }
 
+/// Whether the tests that sweep the corpus use this scenario. A `schemaRejection` scenario never
+/// plans. A scenario that expects `nodeLimitReached` is decided by the limit: it has no outcome to
+/// compare once the limit is removed, two of them were written because they exhaust memory without
+/// it, and recording every event of the larger ones would cost a test more than it tells. The
+/// corpus runner checks those scenarios, and the `Fill` tests here count their events.
+fn plans_within_the_limit(scenario: &Scenario) -> bool {
+    !matches!(
+        scenario.expectation,
+        Expectation::SchemaRejection { .. }
+            | Expectation::Failure {
+                failure_kind: PlanningFailureKind::NodeLimitReached,
+                ..
+            }
+    )
+}
+
 #[test]
 fn nodes_created_equals_the_node_creation_events_in_every_outcome_of_every_corpus_scenario() {
     // Plans, exhaustion, the iteration cap and the unground failure all occur in the corpus.
@@ -494,7 +510,7 @@ fn nodes_created_equals_the_node_creation_events_in_every_outcome_of_every_corpu
     let mut kinds = std::collections::BTreeSet::new();
     for (label, path) in collect_scenario_files(&corpus_root()) {
         let scenario = load_scenario_file(&path).unwrap();
-        if matches!(scenario.expectation, Expectation::SchemaRejection { .. }) {
+        if !plans_within_the_limit(&scenario) {
             continue;
         }
         let (options, events) = recorded(options_for(&scenario));
@@ -558,7 +574,7 @@ fn scenario_existing_pins_hold_every_corpus_scenario_is_the_same_under_default_n
     let mut compared = 0;
     for (label, path) in collect_scenario_files(&corpus_root()) {
         let scenario = load_scenario_file(&path).unwrap();
-        if matches!(scenario.expectation, Expectation::SchemaRejection { .. }) {
+        if !plans_within_the_limit(&scenario) {
             continue;
         }
         let default = run(&scenario, &options_for(&scenario));

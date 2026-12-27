@@ -1,0 +1,9 @@
+{
+  "name": "node-limit-default",
+  "description": "The default created-node limit, with no options set. The Fill world of node-limit-one-short with twelve conditions p(?v1) to p(?v12) beside done: the root's one regress has 3^12 = 531,441 children. The goal has a one-step plan, Fill, and the first child is a solution node, but pushing every child would take 531,442 nodes. Under the library default of 200,000 the root and 199,999 children are pushed and the next cannot be: nodeLimitReached, after one expansion, with 200,000 nodes created. The default iteration cap of 20,000 never comes into it, because it counts nodes taken off the open list and only one was. A host that wants this plan raises maxNodesCreated or removes it. This scenario carries no nodesExpanded, so that it is planned once and not under eleven orderings.",
+  "schemas": [
+    {"name": "Fill", "add": ["done", "p(a)", "p(b)"]}
+  ],
+  "goal": ["done", "p(?v1)", "p(?v2)", "p(?v3)", "p(?v4)", "p(?v5)", "p(?v6)", "p(?v7)", "p(?v8)", "p(?v9)", "p(?v10)", "p(?v11)", "p(?v12)"],
+  "expect": {"kind": "failure", "failureKind": "nodeLimitReached"}
+}

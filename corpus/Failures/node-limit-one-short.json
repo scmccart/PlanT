@@ -1,0 +1,10 @@
+{
+  "name": "node-limit-one-short",
+  "description": "The exact edge of the created-node limit, one node short. No facts; Fill adds done, p(a) and p(b). done has one candidate and p/1 has two, so done is selected. The one regress walks the five remaining conditions, and each can be discharged by p(a), discharged by p(b), or kept: 3^5 = 243 children, none rejected, and the first has no open conditions. With the root that is 244 nodes. Under maxNodesCreated 243 the root and 242 children are pushed and the 243rd child cannot be: nodeLimitReached, with 243 nodes created and the one expansion counted. The planner does not look through the nodes already created for a solution, so the first child, which is one, is not returned. Twin of node-limit-exact, which allows one node more and returns the plan. The world has no facts, so the pin holds under every candidate ordering.",
+  "schemas": [
+    {"name": "Fill", "add": ["done", "p(a)", "p(b)"]}
+  ],
+  "goal": ["done", "p(?v1)", "p(?v2)", "p(?v3)", "p(?v4)", "p(?v5)"],
+  "options": {"maxNodesCreated": 243},
+  "expect": {"kind": "failure", "failureKind": "nodeLimitReached", "nodesExpanded": 1}
+}

@@ -86,6 +86,7 @@ left to right. For each variable name, the first distinct variable met is writte
 | `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |
 | `unsolvable-goal` | `selected` with nothing after it |
 | `resolve-many-candidates` | eight facts matching one condition, listed out of canonical order and `created` in it |
+| `node-limit-ends-the-events` | the created-node limit trips: `selected` is the last event although a fact could supply the condition; uses `options` |
 
 ## Worked example
 

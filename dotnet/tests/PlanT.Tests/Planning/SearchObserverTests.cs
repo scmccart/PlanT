@@ -40,6 +40,14 @@ public class SearchObserverTests
                 continue; // such a scenario never plans
             }
 
+            // A scenario stopped by the created-node limit delivers up to 200,000 node-creation
+            // events. Recording them all here costs seconds and tells nothing more than
+            // PlannerNodeLimitTests, which observes searches that the limit stops.
+            if (scenario.Expectation is ExpectPlanningFailure { FailureKind: PlanningFailureKind.NodeLimitReached })
+            {
+                continue;
+            }
+
             var plain = RunToEnd(scenario, OptionsFor(scenario));
             var (events, observed) = Observe(scenario);
 

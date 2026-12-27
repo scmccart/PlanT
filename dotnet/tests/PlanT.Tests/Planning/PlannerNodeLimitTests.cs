@@ -429,12 +429,20 @@ public class PlannerNodeLimitTests
             options,
             TestContext.Current.CancellationToken);
 
-    /// <summary>Every corpus scenario that plans.</summary>
+    /// <summary>
+    /// Every corpus scenario that plans and is not decided by the created-node limit. A scenario
+    /// that expects <c>nodeLimitReached</c> has no outcome to compare once the limit is removed,
+    /// two of them were written because they exhaust memory without it, and recording every event
+    /// of the larger ones would cost a test more than it tells. The corpus runner checks those
+    /// scenarios, and the <c>Fill</c> tests here count their events.
+    /// </summary>
     private static IEnumerable<Scenario> CorpusScenarios() =>
         Directory.EnumerateFiles(SearchTraceRunner.CorpusRoot, "*.json", SearchOption.AllDirectories)
             .Order(StringComparer.Ordinal)
             .Select(ScenarioLoader.Load)
-            .Where(static scenario => scenario.Expectation is not ExpectSchemaRejection);
+            .Where(static scenario => scenario.Expectation
+                is not ExpectSchemaRejection
+                and not ExpectPlanningFailure { FailureKind: PlanningFailureKind.NodeLimitReached });
 
     /// <summary>Scenario "Existing pins hold": the outcome is the same under the default limit, no limit, and a limit equal to the nodes the call creates.</summary>
     [Fact]

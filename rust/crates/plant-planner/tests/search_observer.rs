@@ -148,6 +148,18 @@ fn every_corpus_scenario_has_the_same_outcome_observed_and_unobserved() {
         if matches!(scenario.expectation, Expectation::SchemaRejection { .. }) {
             continue; // such a scenario never plans
         }
+        // A scenario stopped by the created-node limit delivers up to 200,000 node-creation
+        // events. Recording them all here costs seconds and tells nothing more than
+        // `node_limit.rs`, which observes searches that the limit stops.
+        if matches!(
+            scenario.expectation,
+            Expectation::Failure {
+                failure_kind: PlanningFailureKind::NodeLimitReached,
+                ..
+            }
+        ) {
+            continue;
+        }
 
         let plain = run(&scenario, &options_for(&scenario));
         let (events, observed) = observe(&scenario, options_for(&scenario));

@@ -242,6 +242,18 @@ function optionsFor(scenario: Scenario, extra: PlannerOptionsInit = {}): Planner
   return { ...scenario.options, candidateOrdering: compareCanonical, clock: () => 0, ...extra };
 }
 
+/**
+ * Whether the tests that sweep the corpus leave this scenario out. A scenario that expects
+ * `nodeLimitReached` is decided by the limit: it has no outcome to compare once the limit is
+ * removed, two of them were written because they exhaust memory without it, and recording every
+ * event of the larger ones would cost a test more than it tells. The corpus runner checks those
+ * scenarios, and the `Fill` tests here count their events.
+ */
+function decidedByTheLimit(scenario: Scenario): boolean {
+  const expected = scenario.expectation;
+  return expected.kind === "failure" && expected.failureKind === "nodeLimitReached";
+}
+
 /** Plans a scenario; `undefined` for a `schemaRejection` scenario, which never plans. */
 function runScenario(scenario: Scenario, init: PlannerOptionsInit): PlanningOutcome | undefined {
   const schemas = SchemaSet.create(scenario.schemas);
@@ -396,6 +408,7 @@ test("node-limit/nodes created equals the node-creation events in every outcome 
   for (const file of corpusFiles) {
     const loaded = loadScenarioFile(file.path);
     assert.ok(loaded.ok, file.relative);
+    if (decidedByTheLimit(loaded.value)) continue;
     const { init, events } = observed(optionsFor(loaded.value));
     const outcome = runScenario(loaded.value, init);
     if (outcome === undefined) continue;
@@ -436,6 +449,7 @@ test("node-limit/scenario: existing pins hold, every corpus scenario is the same
     const loaded = loadScenarioFile(file.path);
     assert.ok(loaded.ok, file.relative);
     const scenario = loaded.value;
+    if (decidedByTheLimit(scenario)) continue;
     const base = runScenario(scenario, optionsFor(scenario));
     if (base === undefined) continue;
     const created = base.diagnostics.nodesCreated;

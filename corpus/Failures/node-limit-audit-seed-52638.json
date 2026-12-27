@@ -1,0 +1,15 @@
+{
+  "name": "node-limit-audit-seed-52638",
+  "description": "A second generated world that exhausted memory before the created-node limit existed, and needs no option to do it: seed 52638 of the December 2026 planner audit (docs/investigations/2026-12-planner-audit/soundness.md, section 6; world text in harness/soundness/logs/p2-memprobe-52638-b0-t0.log). Five operators and nine facts, with maxPlanLength 8 as the audit ran it; the audit's iteration cap of 1,500 is replaced by the default. The call was killed at a 2 GiB memory cap. Under the default created-node limit it returns nodeLimitReached with 200,000 nodes created, after 179 expansions in the default candidate order: one expansion alone has more than 50,000 children. This scenario pins the default candidate order and is expected to change under another ordering, so it carries no nodesExpanded.",
+  "facts": ["p0(a,a)", "p0(d,a)", "p0(d,d)", "p0(e,a)", "p0(e,e)", "p1(a)", "p1(b)", "p1(d)", "p1(e)"],
+  "schemas": [
+    {"name": "S0", "parameters": ["?y", "?x"], "preconditions": ["p1(?y)", "p0(?u,?z)", "p1(?y)"], "add": ["p1(?x)", "p0(e,?z)"], "delete": ["p1(?y)"], "cost": 1},
+    {"name": "S1", "parameters": ["?x"], "preconditions": ["p1(?y)", "p0(?y,?y)", "p1(?x)"], "add": ["p1(?y)"], "delete": ["p1(?y)"], "cost": 1},
+    {"name": "S2", "parameters": ["?z", "?y"], "preconditions": ["p0(c,d)", "p1(a)"], "add": ["p0(?y,?y)", "p0(?y,?z)"], "cost": 1},
+    {"name": "S3", "parameters": ["?x"], "preconditions": ["p1(?y)", "p0(?x,d)", "p0(?y,b)"], "add": ["p1(d)"], "delete": ["p0(a,?y)"], "cost": 2.5},
+    {"name": "S4", "parameters": ["?y", "?x"], "preconditions": ["p1(?y)", "p0(?z,?z)", "p0(?x,d)"], "add": ["p1(?x)"], "delete": ["p1(?x)"], "cost": 0}
+  ],
+  "goal": ["p0(e,d)"],
+  "options": {"maxPlanLength": 8},
+  "expect": {"kind": "failure", "failureKind": "nodeLimitReached"}
+}
