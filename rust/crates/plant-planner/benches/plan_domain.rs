@@ -94,6 +94,19 @@ fn bench_plan_domain(c: &mut Criterion) {
                 .expect("the forest has a plan")
         });
     });
+
+    // The same problem with a timeout too long to trip. A timeout makes the planner read the clock
+    // at every bound check, and the checks run before each candidate, so this measures what those
+    // reads cost.
+    let timed = options
+        .clone()
+        .with_timeout(Some(std::time::Duration::from_secs(3600)));
+    c.bench_function("plan woodcutter forest (20 trees), long timeout", |b| {
+        b.iter(|| {
+            black_box(plan(black_box(&forest), &schemas, &goal, &timed))
+                .expect("the forest has a plan")
+        });
+    });
 }
 
 criterion_group!(benches, bench_plan_domain);
