@@ -156,6 +156,7 @@ test("State, its maps, and its public surface are immutable", () => {
     "apply",
     "constructor",
     "contains",
+    "defaultOrdering",
     "equals",
     "facts",
     "matches",
@@ -287,6 +288,56 @@ test("default ordering applies when no per-call ordering is given, and survives 
   assert.deepEqual(matchedFacts(state.remove(gfact("holds", "agent", "saw1")), holdsAll), [
     "holds(agent, axe1)",
   ]);
+});
+
+// --- reading the default ordering (change `deterministic-candidate-order`, design D7; openspec
+// `fact-store`: "A state's default ordering can be read by the planner") ---
+
+test("defaultOrdering: reads the ordering the state was given", () => {
+  const state = State.fromFacts(
+    [gfact("holds", "agent", "axe1"), gfact("holds", "agent", "saw1")],
+    descending,
+  );
+  assert.equal(state.defaultOrdering, descending);
+  // It is read-only: a write throws in strict mode and changes nothing.
+  assert.throws(() => {
+    (state as unknown as { defaultOrdering: CandidateOrdering }).defaultOrdering = ascending;
+  }, TypeError);
+  assert.equal(state.defaultOrdering, descending);
+});
+
+test("defaultOrdering: is undefined for a state given no ordering", () => {
+  const facts = [gfact("holds", "agent", "axe1")];
+  for (const state of [State.empty(), State.fromFacts(facts), State.fromFacts(facts, undefined)]) {
+    // The member must exist: without this, a state with no such member reads `undefined` too.
+    assert.ok("defaultOrdering" in state, "State has no defaultOrdering member");
+    assert.equal(state.defaultOrdering, undefined);
+  }
+});
+
+test("defaultOrdering: is the same on every derived state", () => {
+  const axe = gfact("holds", "agent", "axe1");
+  const hatchet = gfact("holds", "agent", "hatchet1");
+  const state = State.fromFacts([axe, gfact("holds", "agent", "saw1")], descending);
+
+  // A derivation that changes the fact set, and one that changes nothing.
+  assert.equal(state.apply([axe], [hatchet]).defaultOrdering, descending);
+  assert.equal(state.apply([], []).defaultOrdering, descending);
+  assert.equal(state.add(hatchet).defaultOrdering, descending);
+  assert.equal(state.remove(axe).defaultOrdering, descending);
+  // Through a state that holds nothing: the last bucket is removed, the ordering is not.
+  assert.equal(state.apply([...state.facts()], []).add(hatchet).defaultOrdering, descending);
+
+  // A state given no ordering does not gain one by derivation.
+  const unordered = State.fromFacts([axe]);
+  for (const derived of [
+    unordered.add(hatchet),
+    unordered.remove(axe),
+    unordered.apply([axe], [hatchet]),
+  ]) {
+    assert.ok("defaultOrdering" in derived, "State has no defaultOrdering member");
+    assert.equal(derived.defaultOrdering, undefined);
+  }
 });
 
 test("ordering never affects equality or the result set", () => {

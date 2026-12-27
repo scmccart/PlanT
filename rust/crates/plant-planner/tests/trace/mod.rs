@@ -75,8 +75,8 @@ pub fn load_cases(directory: &Path) -> Result<Vec<(String, TraceCase)>, String> 
     Ok(cases)
 }
 
-/// Runs every case in `directory` against the scenarios under `corpus`, and returns one message
-/// for each case that fails.
+/// Runs every case in `directory` against the scenarios under `corpus`, under both runs of
+/// [`TraceRun::ALL`], and returns one message for each run of a case that fails.
 ///
 /// # Errors
 ///
@@ -85,14 +85,58 @@ pub fn check_directory(directory: &Path, corpus: &Path) -> Result<Vec<String>, S
     let cases = load_cases(directory)?;
     Ok(cases
         .into_iter()
-        .filter_map(|(name, case)| check_case(&name, case, corpus).err())
+        .flat_map(|(name, case)| check_case(&name, &case, corpus))
         .collect())
 }
 
-fn check_case(name: &str, case: TraceCase, corpus: &Path) -> Result<(), String> {
-    let scenario = load_scenario(corpus, &case.scenario).map_err(|e| format!("{name}: {e}"))?;
-    let actual = run_trace(name, &scenario, case.options)?;
-    trace_mismatch(name, &case.events, &actual).map_or(Ok(()), Err)
+/// One of the two runs the README requires of every case (step 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TraceRun {
+    /// The canonical order, ascending, supplied as the call's candidate ordering.
+    CanonicalAscending,
+    /// No candidate ordering for the call, from a state that has no default ordering. The planner
+    /// then tries matching facts in the canonical condition order, ascending, so this run must
+    /// give the same events as the other.
+    NoOrdering,
+}
+
+impl TraceRun {
+    /// Both runs, in the order the README lists them.
+    pub const ALL: [Self; 2] = [Self::CanonicalAscending, Self::NoOrdering];
+
+    /// The run's name in a mismatch message.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::CanonicalAscending => "canonical order, ascending",
+            Self::NoOrdering => "no candidate ordering",
+        }
+    }
+
+    fn candidate_ordering(self) -> Option<CandidateOrdering> {
+        match self {
+            Self::CanonicalAscending => Some(CandidateOrdering::new(compare_canonical)),
+            Self::NoOrdering => None,
+        }
+    }
+}
+
+/// Plans one case under both runs and returns a message for each run that fails.
+fn check_case(name: &str, case: &TraceCase, corpus: &Path) -> Vec<String> {
+    let scenario = match load_scenario(corpus, &case.scenario) {
+        Ok(scenario) => scenario,
+        Err(error) => return vec![format!("{name}: {error}")],
+    };
+    TraceRun::ALL
+        .into_iter()
+        .filter_map(|run| {
+            let name = format!("{name} ({})", run.label());
+            match run_trace(&name, &scenario, case.options.clone(), run) {
+                Ok(actual) => trace_mismatch(&name, &case.events, &actual),
+                Err(error) => Some(error),
+            }
+        })
+        .collect()
 }
 
 /// Loads the corpus scenario called `name`, wherever it is under `corpus`. The loader requires a
@@ -113,22 +157,29 @@ pub fn load_scenario(corpus: &Path, name: &str) -> Result<Scenario, String> {
     }
 }
 
-/// Plans `scenario`, with `overrides` over its own options, under the canonical ordering, and
+/// Plans `scenario`, with `overrides` over its own options, under `run`'s candidate ordering, and
 /// returns the encoded trace.
 ///
 /// # Errors
 ///
-/// Returns a message when the options or the schemas are invalid.
+/// Returns a message when the options or the schemas are invalid, or when the scenario's state
+/// has a default ordering, which would stand in for the ordering the no-ordering run leaves out.
 pub fn run_trace(
     name: &str,
     scenario: &Scenario,
     overrides: Option<OptionsDto>,
+    run: TraceRun,
 ) -> Result<Vec<EncodedEvent>, String> {
+    if scenario.initial_state.default_ordering().is_some() {
+        return Err(format!(
+            "{name}: the scenario's state has a default ordering"
+        ));
+    }
     let schemas = SchemaSet::create(scenario.schemas.clone())
         .map_err(|_| format!("{name}: schema registration failed"))?;
     let options = apply_options(name, scenario.options.clone(), overrides)
         .map_err(|error| error.to_string())?
-        .with_candidate_ordering(Some(CandidateOrdering::new(compare_canonical)));
+        .with_candidate_ordering(run.candidate_ordering());
     let (options, events) = recording(options);
     // Only the trace matters here: the corpus runner checks the outcome.
     let _outcome = plan(&scenario.initial_state, &schemas, &scenario.goal, &options);

@@ -771,6 +771,15 @@ fn expand_node(
 // only ever narrows θ, so rule 2 checks the parent's nogoods alone under the resolve's θ′ (design
 // "Expanding a node" step 2). A violated child is not pushed and — critically — consumes no
 // sequence number, so the check must run before `search.next_sequence()` is called.
+//
+// The matches are tried in a specified order (design "Push order" step 2 and "Candidate
+// ordering"), because each pushed child takes the next sequence number and sequence numbers break
+// `f`-ties: the order decides the plan, the node count, and a failure's closest goal set. The
+// host's candidate ordering decides first. It is the one supplied for the call, or else the
+// state's default. The canonical condition order, ascending, then orders the facts the host ranks
+// equal, and is the whole order when the host has no ordering. `State::matches` promises no order
+// for facts its ordering ranks equal (they come out in hash order, seeded per bucket), so the sort
+// here is what makes the result a function of the fact set and not of how the state was built.
 fn resolve_move(
     node: &SearchNode,
     condition: &Fact,
@@ -780,7 +789,26 @@ fn resolve_move(
     search: &mut Search,
     existing_nogoods: &[Nogood],
 ) {
-    for query_match in initial_state.matches(condition, &node.theta, options.candidate_ordering()) {
+    let host_ordering = options
+        .candidate_ordering()
+        .or_else(|| initial_state.default_ordering());
+    let mut matches: Vec<_> = initial_state
+        .matches(condition, &node.theta, host_ordering)
+        .collect();
+    // Most resolves have at most one match, which needs no order. Two matches never share a fact
+    // and the canonical order ranks no two distinct ground facts equal, so the combined order is
+    // total and the sort need not be stable.
+    if matches.len() > 1 {
+        matches.sort_unstable_by(|a, b| {
+            host_ordering
+                .map_or(std::cmp::Ordering::Equal, |ordering| {
+                    ordering.compare(&a.fact, &b.fact)
+                })
+                .then_with(|| compare_ground_facts(&a.fact, &b.fact))
+        });
+    }
+
+    for query_match in matches {
         let theta_prime = query_match.bindings;
         // Rule 2 (checking): resolve introduces no new nogoods of its own (rule 1 only fires on a
         // regress move's delete list), so this is just the parent's nogoods walked under the
@@ -1183,6 +1211,24 @@ fn compare_conditions(a: &Fact, b: &Fact) -> std::cmp::Ordering {
         .cmp(b.functor())
         .then_with(|| a.arity().cmp(&b.arity()))
         .then_with(|| compare_term_slices(a.args(), b.args()))
+}
+
+// The canonical condition order over ground facts: the resolve move orders a condition's matched
+// facts with it. It agrees with `compare_conditions` on the same facts converted to `Fact`s (a
+// ground fact's arguments are all constants, so the variable rules never apply), and compares in
+// place, where `Fact::from` would allocate a new argument list for every comparison.
+fn compare_ground_facts(a: &GroundFact, b: &GroundFact) -> std::cmp::Ordering {
+    a.functor()
+        .cmp(b.functor())
+        .then_with(|| a.arity().cmp(&b.arity()))
+        .then_with(|| {
+            a.args()
+                .iter()
+                .zip(b.args())
+                .map(|(x, y)| compare_constants(x, y))
+                .find(|ordering| *ordering != std::cmp::Ordering::Equal)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
 }
 
 fn compare_term_slices(a: &[Term], b: &[Term]) -> std::cmp::Ordering {
@@ -1920,11 +1966,11 @@ mod tests {
 
     // --- the worked trace: the acceptance test ---
 
-    // The `mature/1` bucket's default (unordered) enumeration is not pinned across process runs
-    // (the fact store documents the same nondeterminism for `State::matches` directly). The
-    // worked trace names oak3 specifically, so this ordering pins candidate order the same way a
-    // host would (`PlannerOptions::candidate_ordering`) rather than asserting on an unspecified
-    // enumeration — mirrors the C# `PlannerTests.PreferOak3` comparer exactly.
+    // With no candidate ordering the planner tries a condition's matching facts in the canonical
+    // condition order, ascending (design "Push order" step 2), so it tries `mature(birch7)` before
+    // `mature(oak3)`. The worked trace names oak3, so this ordering puts oak3 first the way a host
+    // would (`PlannerOptions::candidate_ordering`): descending by rendering — mirrors the C#
+    // `PlannerTests.PreferOak3` comparer exactly.
     fn prefer_oak3() -> plant_fact_store::CandidateOrdering {
         plant_fact_store::CandidateOrdering::new(|a, b| b.to_string().cmp(&a.to_string()))
     }
@@ -2042,12 +2088,10 @@ mod tests {
             .iter()
             .find(|step| step.schema_name() == "ChopLog")
             .expect("expected a ChopLog step");
-        assert_eq!(chop.arguments().len(), 1);
-        let bound_tree = &chop.arguments()[0];
-        assert!(
-            bound_tree == &Constant::str("oak3").unwrap()
-                || bound_tree == &Constant::str("birch7").unwrap()
-        );
+        // Both trees match `mature(?tree)` at the same `f`. With no candidate ordering the planner
+        // tries them in the canonical condition order, ascending, so `mature(birch7)` is tried
+        // first and is the tree the plan chops.
+        assert_eq!(chop.arguments(), [Constant::str("birch7").unwrap()]);
     }
 
     // --- determinism ---
@@ -2067,6 +2111,320 @@ mod tests {
             first.diagnostics().nodes_expanded(),
             second.diagnostics().nodes_expanded()
         );
+    }
+
+    // --- resolve candidate order (change `deterministic-candidate-order`; regressive-planning
+    // "Resolve candidates are tried in a specified order" and "A planning result does not depend
+    // on how the state was built") ---
+
+    // The spec's world: `Use(?x)` needs `has(?x)` and adds `done`, and the goal is `[done]`. Both
+    // `has(a)` and `has(b)` resolve the one precondition at the same `f`, so the candidate pushed
+    // first is the one the plan uses.
+    fn use_schemas() -> SchemaSet {
+        SchemaSet::create([schema_with(
+            "Use",
+            &["x"],
+            vec![fact("has", vec![vterm("x")])],
+            vec![fact("done", vec![])],
+            vec![],
+        )])
+        .unwrap()
+    }
+
+    fn use_goal() -> Goal {
+        Goal::of([fact("done", vec![])])
+    }
+
+    // Built `has(b)` then `has(a)`, as the spec writes it. Each call builds a new `has/1` bucket,
+    // and a new `HashSet` takes a new hash seed, so every call draws the bucket's enumeration
+    // order again. One build shows only one of the two orders; the tests below plan
+    // `FRESH_BUILDS` of them so that an order the planner leaves to the store shows up in every
+    // run of the suite, not in about half of them.
+    fn has_b_then_has_a() -> State {
+        State::from_facts([gfact("has", &["b"]), gfact("has", &["a"])])
+    }
+
+    const FRESH_BUILDS: usize = 20;
+
+    // What one planning call returned, without the elapsed time: steps, total cost, nodes
+    // expanded.
+    type UseOutcome = (Vec<String>, Cost, u64);
+
+    // Plans the `Use` world from `FRESH_BUILDS` separately built copies of the state.
+    fn use_outcomes_over_fresh_builds(options: &PlannerOptions) -> Vec<UseOutcome> {
+        use_outcomes_over_fresh_builds_of(has_b_then_has_a, options)
+    }
+
+    // As above, with the state each build makes supplied by the caller, for the tests that give
+    // the state a default ordering.
+    fn use_outcomes_over_fresh_builds_of(
+        build_state: impl Fn() -> State,
+        options: &PlannerOptions,
+    ) -> Vec<UseOutcome> {
+        let schemas = use_schemas();
+        let goal = use_goal();
+        (0..FRESH_BUILDS)
+            .map(|_| {
+                let success =
+                    plan(&build_state(), &schemas, &goal, options).expect("expected a plan");
+                (
+                    step_names(&success),
+                    success.plan().total_cost(),
+                    success.diagnostics().nodes_expanded(),
+                )
+            })
+            .collect()
+    }
+
+    fn assert_every_build_plans(outcomes: &[UseOutcome], expected_step: &str) {
+        let others: Vec<&Vec<String>> = outcomes
+            .iter()
+            .map(|(steps, _, _)| steps)
+            .filter(|steps| steps.as_slice() != [expected_step])
+            .collect();
+        assert!(
+            others.is_empty(),
+            "{} of {} builds of the same state did not plan [{expected_step}]; they planned \
+             {others:?}",
+            others.len(),
+            outcomes.len(),
+        );
+    }
+
+    #[test]
+    fn with_no_candidate_ordering_resolve_tries_matches_in_canonical_order() {
+        let outcomes = use_outcomes_over_fresh_builds(&PlannerOptions::default());
+
+        assert_every_build_plans(&outcomes, "Use(a)");
+    }
+
+    #[test]
+    fn a_candidate_ordering_that_ranks_all_facts_equal_falls_back_to_canonical_order() {
+        let all_equal = plant_fact_store::CandidateOrdering::new(|_, _| std::cmp::Ordering::Equal);
+        let options = PlannerOptions::default().with_candidate_ordering(Some(all_equal));
+
+        let outcomes = use_outcomes_over_fresh_builds(&options);
+
+        assert_every_build_plans(&outcomes, "Use(a)");
+    }
+
+    #[test]
+    fn a_candidate_ordering_that_prefers_a_fact_still_decides_first() {
+        // `has(b)` sorts before every other fact; canonical order alone would try `has(a)` first.
+        let has_b = gfact("has", &["b"]);
+        let prefer_has_b =
+            plant_fact_store::CandidateOrdering::new(move |x, y| (*x != has_b).cmp(&(*y != has_b)));
+        let options = PlannerOptions::default().with_candidate_ordering(Some(prefer_has_b));
+
+        let outcomes = use_outcomes_over_fresh_builds(&options);
+
+        assert_every_build_plans(&outcomes, "Use(b)");
+    }
+
+    #[test]
+    fn a_state_built_twenty_times_plans_identically_each_time() {
+        // Asserts agreement only, not which plan: this is the spec's "The same state built twice"
+        // scenario, and it must fail whenever the order is left to the store, whatever order a
+        // fix chooses. Twenty builds of two facts agree by chance about once in 100,000 runs.
+        let outcomes = use_outcomes_over_fresh_builds(&PlannerOptions::default());
+
+        assert_eq!(outcomes.len(), 20);
+        let first = &outcomes[0];
+        let differing = outcomes.iter().filter(|outcome| *outcome != first).count();
+        assert_eq!(
+            differing, 0,
+            "{differing} of 20 builds of the same state returned a result different from the \
+             first build's {first:?}; all twenty were {outcomes:?}",
+        );
+    }
+
+    // --- a state's default ordering (regressive-planning "A state's default ordering is the
+    // host's ordering when the call supplies none"; design D7) ---
+
+    fn rank_all_facts_equal() -> plant_fact_store::CandidateOrdering {
+        plant_fact_store::CandidateOrdering::new(|_, _| std::cmp::Ordering::Equal)
+    }
+
+    // `has(b)` sorts before every other fact; canonical order alone would try `has(a)` first.
+    fn prefer_has_b() -> plant_fact_store::CandidateOrdering {
+        let has_b = gfact("has", &["b"]);
+        plant_fact_store::CandidateOrdering::new(move |x, y| (*x != has_b).cmp(&(*y != has_b)))
+    }
+
+    // The same two facts in the same order as `has_b_then_has_a`, with a default ordering. Each
+    // call builds a new bucket, as there.
+    fn has_b_then_has_a_with_default(ordering: plant_fact_store::CandidateOrdering) -> State {
+        State::from_facts_with_ordering(
+            [gfact("has", &["b"]), gfact("has", &["a"])],
+            Some(ordering),
+        )
+    }
+
+    #[test]
+    fn a_state_default_ordering_that_ranks_all_facts_equal_falls_back_to_canonical_order() {
+        // No ordering for the call, so the state's default is the host's ordering. It ranks the
+        // two facts equal, and the canonical order must break that tie: the store leaves it in
+        // hash order.
+        let outcomes = use_outcomes_over_fresh_builds_of(
+            || has_b_then_has_a_with_default(rank_all_facts_equal()),
+            &PlannerOptions::default(),
+        );
+
+        assert_every_build_plans(&outcomes, "Use(a)");
+    }
+
+    #[test]
+    fn a_state_default_ordering_that_prefers_a_fact_decides_first() {
+        // No ordering for the call. Sorting by the canonical order alone here would override the
+        // state's default and plan `Use(a)`.
+        let outcomes = use_outcomes_over_fresh_builds_of(
+            || has_b_then_has_a_with_default(prefer_has_b()),
+            &PlannerOptions::default(),
+        );
+
+        assert_every_build_plans(&outcomes, "Use(b)");
+    }
+
+    #[test]
+    fn an_ordering_for_the_call_replaces_the_state_default_ordering() {
+        // The call's ordering ranks the two facts equal, so the canonical order decides. The
+        // state's default, which prefers `has(b)`, is not consulted as a second key.
+        let options =
+            PlannerOptions::default().with_candidate_ordering(Some(rank_all_facts_equal()));
+
+        let outcomes = use_outcomes_over_fresh_builds_of(
+            || has_b_then_has_a_with_default(prefer_has_b()),
+            &options,
+        );
+
+        assert_every_build_plans(&outcomes, "Use(a)");
+    }
+
+    // --- results that used to depend on fact order (regressive-planning "A planning result does
+    // not depend on how the state was built"; the worlds of corpus `fact-order-nodes` and
+    // `fact-order-iteration-cap`, whose node count the corpus cannot carry) ---
+
+    // `S1`'s precondition `p0(?x)` matches `p0(b)` and `p0(c)`. With `p0(b)` tried first the
+    // search accepts `S0(c), S2(c), S1(c)` on its sixth expansion; with `p0(c)` first, its fifth.
+    fn node_count_schemas() -> SchemaSet {
+        let x = || vec![vterm("x")];
+        SchemaSet::create([
+            schema_with("S0", &["x"], vec![], vec![fact("p2", x())], vec![]),
+            schema_with(
+                "S1",
+                &["x"],
+                vec![fact("p2", x()), fact("p0", x())],
+                vec![fact("p3", x())],
+                vec![],
+            ),
+            schema_with(
+                "S2",
+                &["x"],
+                vec![fact("p2", x())],
+                vec![fact("p4", x())],
+                vec![],
+            ),
+        ])
+        .unwrap()
+    }
+
+    fn node_count_goal() -> Goal {
+        Goal::of([fact("p4", vec![cterm("c")]), fact("p3", vec![vterm("x")])])
+    }
+
+    // The two orders the corpus twins write the facts in. Each call builds new buckets, so the
+    // tests below build `FRESH_BUILDS` of each, as the `Use` tests do.
+    fn node_count_states() -> [State; 2] {
+        let (b, c, a) = (
+            gfact("p0", &["b"]),
+            gfact("p0", &["c"]),
+            gfact("p2", &["a"]),
+        );
+        [
+            State::from_facts([b.clone(), c.clone(), a.clone()]),
+            State::from_facts([c, b, a]),
+        ]
+    }
+
+    #[test]
+    fn the_node_count_world_plans_in_six_nodes_from_either_fact_order() {
+        let schemas = node_count_schemas();
+        let goal = node_count_goal();
+
+        for _ in 0..FRESH_BUILDS {
+            for state in node_count_states() {
+                let success = plan(&state, &schemas, &goal, &PlannerOptions::default())
+                    .expect("expected a plan");
+
+                assert_eq!(step_names(&success), ["S0(c)", "S2(c)", "S1(c)"]);
+                assert_eq!(success.plan().total_cost(), Cost::new(3.0).unwrap());
+                assert_eq!(success.diagnostics().nodes_expanded(), 6);
+            }
+        }
+    }
+
+    #[test]
+    fn an_iteration_cap_of_five_trips_in_the_node_count_world_from_either_fact_order() {
+        let schemas = node_count_schemas();
+        let goal = node_count_goal();
+        let options = PlannerOptions::default().with_max_iterations(Some(5));
+
+        for _ in 0..FRESH_BUILDS {
+            for state in node_count_states() {
+                let failure =
+                    plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+                assert_eq!(failure.kind(), PlanningFailureKind::IterationLimitReached);
+                assert_eq!(failure.diagnostics().nodes_expanded(), 5);
+            }
+        }
+    }
+
+    // The scenario "A failure's diagnostics". `p0(?x)` matches `p0(b)` and `p0(c)`, and the
+    // resolve child tried first is the one expanded before a cap of two trips. Its `r(b)` or
+    // `r(c)` is regressed into `Sb` or `Sc`, which leaves `ub` or `wc` as the closest goal set.
+    // The canonical order tries `p0(b)` first, so the set is `[ub]` from either fact order; left
+    // to the store it was `[wc]` in about half of the builds.
+    #[test]
+    fn a_tripped_cap_reports_the_same_closest_goal_set_from_either_fact_order() {
+        let schemas = SchemaSet::create([
+            schema_with(
+                "Sb",
+                &[],
+                vec![fact("ub", vec![])],
+                vec![fact("r", vec![cterm("b")])],
+                vec![],
+            ),
+            schema_with(
+                "Sc",
+                &[],
+                vec![fact("wc", vec![])],
+                vec![fact("r", vec![cterm("c")])],
+                vec![],
+            ),
+        ])
+        .unwrap();
+        let goal = Goal::of([fact("p0", vec![vterm("x")]), fact("r", vec![vterm("x")])]);
+        let options = PlannerOptions::default().with_max_iterations(Some(2));
+        let (b, c) = (gfact("p0", &["b"]), gfact("p0", &["c"]));
+        let rest = [gfact("ub", &[]), gfact("wc", &[])];
+
+        for _ in 0..FRESH_BUILDS {
+            for p0 in [[b.clone(), c.clone()], [c.clone(), b.clone()]] {
+                let state = State::from_facts(p0.into_iter().chain(rest.clone()));
+
+                let failure =
+                    plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+                assert_eq!(failure.kind(), PlanningFailureKind::IterationLimitReached);
+                assert_eq!(failure.diagnostics().nodes_expanded(), 2);
+                assert_eq!(
+                    failure.diagnostics().closest_goal_set(),
+                    [fact("ub", vec![])]
+                );
+                assert_eq!(failure.diagnostics().closest_partial_plan_length(), 1);
+            }
+        }
     }
 
     // --- goal-already-satisfied fast path ---
@@ -3256,6 +3614,51 @@ mod tests {
         assert_eq!(compare_conditions(&bmp, &above_bmp), Ordering::Less);
     }
 
+    #[test]
+    fn ground_facts_compare_as_the_same_facts_do_as_conditions() {
+        use std::cmp::Ordering;
+        // The resolve move orders matched facts with `compare_ground_facts`; the design defines
+        // one canonical condition order, so it must agree with `compare_conditions` on every pair,
+        // across functors, arities, constant variants, and values.
+        let ground = |functor: &str, args: Vec<Constant>| GroundFact::new(functor, args).unwrap();
+        let s = |value: &str| Constant::str(value).unwrap();
+        let facts = [
+            ground("f", vec![]),
+            ground("f", vec![s("a")]),
+            ground("f", vec![s("b")]),
+            ground("f", vec![s("\u{FF00}")]),
+            ground("f", vec![s("\u{1F600}")]),
+            ground("f", vec![Constant::from(-1_i64)]),
+            ground("f", vec![Constant::from(2_i64)]),
+            ground("f", vec![Constant::double(-0.5).unwrap()]),
+            ground("f", vec![Constant::double(0.0).unwrap()]),
+            ground("f", vec![Constant::from(false)]),
+            ground("f", vec![Constant::from(true)]),
+            ground("f", vec![s("a"), s("b")]),
+            ground("f", vec![s("a"), s("c")]),
+            ground("f", vec![s("b"), s("a")]),
+            ground("g", vec![s("a")]),
+            ground("\u{FF00}", vec![]),
+            ground("\u{1F600}", vec![]),
+        ];
+
+        for a in &facts {
+            for b in &facts {
+                assert_eq!(
+                    compare_ground_facts(a, b),
+                    compare_conditions(&Fact::from(a.clone()), &Fact::from(b.clone())),
+                    "{a} against {b}",
+                );
+                // No two distinct ground facts rank equal: the resolve sort relies on it.
+                assert_eq!(
+                    compare_ground_facts(a, b) == Ordering::Equal,
+                    a == b,
+                    "{a} against {b}",
+                );
+            }
+        }
+    }
+
     // --- Task 3: consumer-first selection, the opt-in option, canonical diagnostics (ADR-0008
     // decisions 3, 4, 5, 6) ---
 
@@ -4191,7 +4594,7 @@ mod tests {
     #[test]
     fn a_violated_resolve_child_consumes_no_sequence_number() {
         // Node carries a nogood `d(?x) ≠ d(a)`, as a prior regress move would have recorded it.
-        // Resolving `d(?x)` against three candidates in store order —
+        // Resolving `d(?x)` against three candidates in canonical order —
         // `d(a)` (violates: identical to the nogood), `d(b)`, `d(c)` (both settle it) — must push
         // exactly two children, and their sequence numbers must be consecutive from the starting
         // counter with no gap for the skipped, violated candidate.

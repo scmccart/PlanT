@@ -157,8 +157,11 @@ impl PlannerOptions {
         self
     }
 
-    /// Per-call candidate ordering passed through to [`plant_fact_store::State::matches`]; `None`
-    /// (the default) falls back to the state's own default ordering.
+    /// Per-call candidate ordering: the order in which the planner tries the facts that match a
+    /// condition. `None` (the default) falls back to the initial state's own default ordering
+    /// ([`plant_fact_store::State::default_ordering`]). Facts the ordering ranks equal, and all
+    /// facts when there is no ordering at all, are tried in the canonical condition order,
+    /// ascending, so the result never depends on how the state was built.
     #[must_use]
     pub fn candidate_ordering(&self) -> Option<&CandidateOrdering> {
         self.candidate_ordering.as_ref()

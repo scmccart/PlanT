@@ -20,9 +20,9 @@ namespace PlanT.Tests.Planning;
 /// </summary>
 public class PlannerHarnessTests
 {
-    // Pins which tree the firewood goal commits to, the same way PlannerTests/PlannerGuidanceTests
-    // do — the mature/1 bucket's default enumeration order is not guaranteed stable across process
-    // runs, and this test needs every parallel call to agree with a single reference plan.
+    // Commits the firewood goal to oak3, the worked trace's tree, the same way
+    // PlannerTests/PlannerGuidanceTests do. With no ordering the planner would try the mature/1
+    // facts in the canonical condition order and commit to birch7.
     private static readonly IComparer<GroundFact> PreferOak3 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 

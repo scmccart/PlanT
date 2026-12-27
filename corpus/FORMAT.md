@@ -58,7 +58,7 @@ across a schema or a goal's conjunction wherever the same name repeats.
   ],
   "goal": ["hasFirewood"],
   "options": { "maxIterations": 10000 },
-  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(oak3)", "MakeFirewood(oak3)"], "totalCost": 7 }
+  "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(birch7)", "MakeFirewood(birch7)"], "totalCost": 7 }
 }
 ```
 
@@ -187,12 +187,15 @@ on `schemaRejection` (which never calls the planner at all); either is a validat
 "expect": { "kind": "plan", "length": 3, "totalCost": 7, "nodesExpanded": 7 }
 ```
 
-**Ordering invariance, checked by the runner.** Rust's default candidate enumeration is
-hash-ordered, so a node count could depend on candidate order and pass or fail by luck. For every
-scenario carrying `nodesExpanded`, both runners plan the same problem under **eleven candidate
-orderings** and require every one of them to report the pinned count:
+**Ordering invariance, checked by the runner.** A node count can depend on the order in which a
+condition's matching facts are tried, and a host may supply any order, so a count that held under
+one ordering only would pin that ordering rather than the search. For every scenario carrying
+`nodesExpanded`, both runners plan the same problem under **eleven candidate orderings** and
+require every one of them to report the pinned count:
 
-1. the **default** ordering (no comparer supplied — the store's own enumeration order);
+1. the **default** ordering (no comparer supplied — the planner then tries matching facts in the
+   canonical condition order, ascending, so this run returns what ordering 2 returns; it stays in
+   the list as the run the scenario's own expectation is checked under);
 2. the **canonical order**, ascending — the same structural, rendering-independent total order
    `docs/designs/planner.md` defines under "The Canonical Condition Order" (functor by Unicode
    scalar value, then arity, then arguments left to right: constants by kind — string, long,
@@ -292,8 +295,13 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   Scenarios may reference only the fixed named registry above, which exists specifically so the
   two-phase evaluation contract is pinned as data rather than by hand-mirrored unit tests.
 - **Host candidate-ordering strategies.** `IComparer<GroundFact>` is code, not data. Corpus
-  scenarios must hold under the **default** candidate ordering — an ordering-sensitive scenario is
-  a bug in the scenario, not a fixture to special-case.
+  scenarios must hold under the **default** candidate ordering — the canonical condition order,
+  ascending — and an ordering-sensitive scenario is a bug in the scenario, not a fixture to
+  special-case. **The one exception** is a scenario whose `description` says it pins the default
+  candidate order and is expected to change under another ordering. Those scenarios exist to pin
+  the default itself: each appears twice, as two files that list the same facts in different
+  orders and carry identical expectations (the `fact-order-*` scenarios and their `-swapped`
+  twins). They carry no `nodesExpanded`, because that pin must hold under all eleven orderings.
 - **`timeoutMs` scenarios in the corpus.** Wall-clock-based tests are flaky by nature; the
   `timeoutReached` failure kind is instead pinned by Epic 04's unit tests using a fake
   `TimeProvider`. Avoid authoring `failure`/`timeoutReached` scenarios here.

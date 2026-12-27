@@ -17,6 +17,21 @@ When a condition matches several facts in the initial state, the planner SHALL t
 - **WHEN** the same problem is planned with a candidate ordering that prefers `has(b)`
 - **THEN** the planner returns `Use(b)`
 
+### Requirement: A state's default ordering is the host's ordering when the call supplies none
+When no candidate ordering is supplied for a planning call and the initial state has a default ordering, the planner SHALL treat that default as the host's candidate ordering: it decides first, and the canonical condition order SHALL order the facts it ranks equal. An ordering supplied for the call SHALL take the place of the state's default.
+
+#### Scenario: A state default that ranks facts equal
+- **WHEN** the `Use(?x)` problem is planned with no ordering for the call, from a state whose default ordering ranks every pair of facts equal
+- **THEN** the planner returns `Use(a)`
+
+#### Scenario: A state default that decides
+- **WHEN** the same problem is planned with no ordering for the call, from a state whose default ordering prefers `has(b)`
+- **THEN** the planner returns `Use(b)`
+
+#### Scenario: The call's ordering replaces the state's default
+- **WHEN** the same problem is planned with an ordering for the call that ranks every pair of facts equal, from a state whose default ordering prefers `has(b)`
+- **THEN** the planner returns `Use(a)`
+
 ### Requirement: A planning result does not depend on how the state was built
 For the same set of initial facts, the same schemas in the same registration order, the same goal, and the same options, the planner SHALL return the same result in every run, every process, and every implementation: the same plan steps and total cost, or the same failure kind, with the same nodes expanded and the same closest goal set. A result decided by a wall-clock timeout or by cancellation is excepted.
 
@@ -33,8 +48,9 @@ For the same set of initial facts, the same schemas in the same registration ord
 - **THEN** every call returns the same outcome
 
 #### Scenario: A failure's diagnostics
-- **WHEN** a problem that trips the iteration cap is planned from states built in either order
-- **THEN** every call reports the same closest goal set
+- **WHEN** a problem that trips the iteration cap, and whose closest goal set used to depend on fact order, is planned from states built in either order
+- **THEN** every call reports the same closest goal set, and that set is not empty
+- **AND** two sets count as the same when they differ only in the generation numbers of their variables, which differ from one call to the next
 
 #### Scenario: Every implementation agrees
 - **WHEN** the corpus scenarios that pin a result across fact order are run in every implementation

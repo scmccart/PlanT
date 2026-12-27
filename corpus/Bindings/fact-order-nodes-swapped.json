@@ -1,0 +1,13 @@
+{
+  "name": "fact-order-nodes-swapped",
+  "description": "Twin of fact-order-nodes with the two p0 facts written in the other order: p0(c), then p0(b). S1's precondition p0(?x) matches both, and which one the planner tries first decides how many nodes the search expands before it accepts the plan: six with p0(b) first, five with p0(c) first. With no candidate ordering the planner tries matching facts in the canonical condition order, ascending -- p0(b) before p0(c) -- however the fact list is written, so this file plans exactly as its twin does. Default options, so the search runs to the plan; fact-order-iteration-cap-swapped runs this fact list under maxIterations 5, where the count decides the outcome. This scenario pins the default candidate order and is expected to change under another ordering: the steps and cost stay, the node count does not. For that reason it carries no nodesExpanded, a pin that must hold under every candidate ordering; each port's unit tests pin the count of six.",
+  "facts": ["p0(c)", "p0(b)", "p2(a)"],
+  "schemas": [
+    { "name": "S0", "parameters": ["?x"], "add": ["p2(?x)"], "cost": 1 },
+    { "name": "S1", "parameters": ["?x"],
+      "preconditions": ["p2(?x)", "p0(?x)"], "add": ["p3(?x)"], "cost": 1 },
+    { "name": "S2", "parameters": ["?x"], "preconditions": ["p2(?x)"], "add": ["p4(?x)"], "cost": 1 }
+  ],
+  "goal": ["p4(c)", "p3(?x)"],
+  "expect": { "kind": "plan", "steps": ["S0(c)", "S2(c)", "S1(c)"], "totalCost": 3 }
+}

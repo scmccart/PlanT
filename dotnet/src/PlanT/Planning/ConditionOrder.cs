@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Diagnostics;
 
 using PlanT.Terms;
 
@@ -14,8 +15,8 @@ namespace PlanT.Planning;
 /// disagree above the BMP — exactly the class of cross-language divergence ADR-0006 and Epic 13
 /// exist to prevent. This helper lives in the planner layer, not <c>PlanT.Terms</c> or
 /// <c>PlanT.Unification</c>: ordering is a planner concern (the discharge enumeration, condition
-/// selection, and diagnostics reporting all consume it), and the lower layers must not gain a
-/// dependency on how their consumer orders things.
+/// selection, the order of resolve candidates, and diagnostics reporting all consume it), and the
+/// lower layers must not gain a dependency on how their consumer orders things.
 /// </summary>
 internal static class ConditionOrder
 {
@@ -35,6 +36,19 @@ internal static class ConditionOrder
 
         var arity = a.Arguments.Length.CompareTo(b.Arguments.Length);
         return arity != 0 ? arity : CompareTermSlices(a.Arguments, b.Arguments);
+    }
+
+    /// <summary>
+    /// <see cref="CompareConditions"/> for two facts the caller knows to have the same functor and
+    /// arity, as the facts of one state bucket do: it compares the arguments only and gives the
+    /// same answer without comparing the functor again on every call.
+    /// </summary>
+    public static int CompareArguments(Fact a, Fact b)
+    {
+        Debug.Assert(
+            a.Functor == b.Functor && a.Arguments.Length == b.Arguments.Length,
+            "CompareArguments is only for facts of one functor and arity.");
+        return CompareTermSlices(a.Arguments, b.Arguments);
     }
 
     private static int CompareTermSlices(ImmutableArray<Term> a, ImmutableArray<Term> b)
@@ -114,6 +128,25 @@ internal static class ConditionOrder
     /// above the BMP.
     /// </summary>
     internal static int CompareCodePoint(string a, string b)
+    {
+        // Fast path. UTF-16 code-unit order and code-point order disagree only where a surrogate
+        // meets a code unit from U+E000 up, so when the first code units that differ are both
+        // outside the surrogate range they are whole characters and their own order is the
+        // answer. A string that is a prefix of the other sorts first under both orders. Every
+        // other case, a surrogate at the first difference, goes to the rune-by-rune comparison
+        // below, so lone surrogates keep exactly the treatment described there.
+        var common = a.AsSpan().CommonPrefixLength(b.AsSpan());
+        if (common == a.Length || common == b.Length)
+        {
+            return a.Length.CompareTo(b.Length);
+        }
+
+        return char.IsSurrogate(a[common]) || char.IsSurrogate(b[common])
+            ? CompareRunes(a, b)
+            : a[common].CompareTo(b[common]);
+    }
+
+    private static int CompareRunes(string a, string b)
     {
         var enumeratorA = a.EnumerateRunes();
         var enumeratorB = b.EnumerateRunes();

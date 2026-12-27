@@ -1,0 +1,10 @@
+{
+  "name": "fact-order-plan-swapped",
+  "description": "Twin of fact-order-plan with the fact list written in the other order: has(b), then has(a). Two facts match Use's one precondition, has(?x), at the same cost, so the fact the planner tries first is the one the plan uses. With no candidate ordering the planner tries matching facts in the canonical condition order, ascending -- has(a) before has(b) -- however the fact list is written, so the plan is still Use(a); a planner that followed the order the facts were added in would return Use(b) here. This scenario pins the default candidate order and is expected to change under another ordering. It carries no nodesExpanded, because that pin must hold under every candidate ordering.",
+  "facts": ["has(b)", "has(a)"],
+  "schemas": [
+    { "name": "Use", "parameters": ["?x"], "preconditions": ["has(?x)"], "add": ["done"], "cost": 1 }
+  ],
+  "goal": ["done"],
+  "expect": { "kind": "plan", "steps": ["Use(a)"] }
+}

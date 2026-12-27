@@ -1,0 +1,10 @@
+{
+  "name": "resolve-many-candidates",
+  "description": "Use's one precondition, has(?x), matches eight facts, which the fact list gives in descending canonical order. Every one of them resolves the condition at the same cost, so the plan is one Use step at cost 1 whichever fact is tried first, and the search expands three nodes: the root, the node Use is regressed into, and the first resolve child, which is the solution. The expectation is the length, the cost and that count, which hold under every candidate ordering; the step's argument is left open because it is whichever fact the ordering puts first. The order the eight are tried in is pinned by fixtures/search-trace/resolve-many-candidates.json. With no candidate ordering it is the canonical condition order, ascending, however the fact list is written: has(B), has(a), has(aa), has(-3), has(2), has(10), has(1.5), has(true). Strings compare by code point, so B is before a, and a is before aa; longs compare by number, so 2 is before 10; and a constant's kind is compared before its value (string, long, double, boolean), so the long 10 is before the double 1.5. An order taken from the facts' text gets each of these wrong.",
+  "facts": ["has(true)", "has(1.5)", "has(10)", "has(2)", "has(-3)", "has(aa)", "has(a)", "has(B)"],
+  "schemas": [
+    { "name": "Use", "parameters": ["?x"], "preconditions": ["has(?x)"], "add": ["done"], "cost": 1 }
+  ],
+  "goal": ["done"],
+  "expect": { "kind": "plan", "length": 1, "totalCost": 1, "nodesExpanded": 3 }
+}

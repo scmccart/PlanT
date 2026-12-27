@@ -88,7 +88,9 @@ const firewoodSchemas = (): SchemaSet => schemaSet(getAxe, chopLog, makeFirewood
 const firewoodState = (): State =>
   State.fromFacts([gfact("mature", "oak3"), gfact("mature", "birch7"), gfact("axeAvailable")]);
 const firewoodGoal = (): Goal => Goal.of([fact("hasFirewood")]);
-// Descending by rendering puts oak3 before birch7, pinning candidate order the way a host would.
+// With no candidate ordering the planner tries `mature(birch7)` before `mature(oak3)` (canonical
+// condition order, ascending). The worked trace names oak3, so this ordering puts oak3 first the
+// way a host would: descending by rendering.
 const preferOak3 = (a: GroundFact, b: GroundFact): 0 | 1 | -1 =>
   a.toString() < b.toString() ? 1 : a.toString() > b.toString() ? -1 : 0;
 
@@ -172,7 +174,10 @@ test("plan steps carry the ground bindings the search chose", () => {
   );
   const chop = result.plan.steps.find((s) => s.schemaName === "ChopLog");
   assert.ok(chop !== undefined);
-  assert.ok([c("oak3"), c("birch7")].some((t) => t.equals(chop.arguments[0])));
+  // Both trees match `mature(?tree)` at the same `f`. With no candidate ordering the planner
+  // tries them in the canonical condition order, ascending, so `mature(birch7)` is tried first
+  // and is the tree the plan chops, although the state was built with `oak3` first.
+  assert.deepEqual(chop.arguments, [c("birch7")]);
 });
 
 test("a clobbering branch is pruned in favor of the non-clobbering operator", () => {

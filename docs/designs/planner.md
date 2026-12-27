@@ -1,7 +1,7 @@
 # PlanT Hybrid Planner Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-09-23  
+**Last Updated**: 2026-12-26  
 **Decision Record**: [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0008](../adr/0008-step-reuse-in-regression.md), [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md)
 
 ## Overview
@@ -287,7 +287,7 @@ Storing a nogood as a fact pair rather than per-argument disequalities matters f
 A pinned node count depends on the sequence numbers that break `f`-ties, which are assigned at push time. Expanding a node proceeds in this order:
 
 1. Select conditions exactly as described in Heuristic and Ordering below (the default single winner, or the tied set under `branchOverTiedConditions`).
-2. **Resolve**: for each candidate fact from the store, in store order, compute θ′. Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′. If not violated, push the child with the pending list.
+2. **Resolve**: for each fact in the initial state that matches the selected condition, compute θ′. The facts are tried in the host's candidate ordering; facts the host ranks equal, and all facts when the host supplies no ordering, are tried in the canonical condition order, ascending (see Candidate ordering under Heuristic and Ordering below). Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′. If not violated, push the child with the pending list.
 3. **Regress**: for each schema, in registration order, standardize apart, then for each add effect, in order, that unifies with the selected condition, enumerate discharge branches (see Step Reuse above). The walk visits `open − selected` in canonical order, then `protected` in canonical order. For each condition the walk visits, children are enumerated: the free-match discharge first (if any effect yields `θ″ = θ′`), then the binding-introducing discharges in add-list order (collapsed by walked-resolution equality of `θ″`), then the not-discharged branch. Across the whole regress the enumeration is the depth-first product over conditions, so each (subset, effect assignment) is one branch. For each branch:
    1. Probe the delete list against `(open − selected − discharged) ∪ (protected − discharged)` under the branch's θ″ (the recording rule above). Any identical pair prunes the branch; otherwise collect the new nogoods, in delete-list order × (kept open, then kept protected) order.
    2. Apply the checking rule to the parent's nogoods and then the new ones, under θ″. If violated, skip.
@@ -295,6 +295,8 @@ A pinned node count depends on the sequence numbers that break `f`-ties, which a
    4. Push the child with the pending list.
 
 The constraint check (step 3.2) comes before the plan-length check (step 3.3), so `planLengthBoundPruned` is set only for a branch that was otherwise valid, never for one a nogood already rules out. A node constructed but never pushed — pruned by a clobber, a violated nogood, or the plan-length bound — consumes no sequence number, and neither does a node pushed but never popped; `PlanningDiagnostics.NodesExpanded` counts only pops (see Search Space above). Every implementation agrees on this order for every corpus scenario carrying `nodesExpanded`. The position of the not-discharged branch was previously unspecified (it came last only when no free match existed, and was absent when one did); it is now always present and always last for its condition, and protected conditions follow the open ones. Extra children consume sequence numbers whether or not they are ever popped, which is why pinned node counts move when a condition is discharged by a free match.
+
+Because every step above has a specified order, a planning result is a function of the set of initial facts, the schemas in their registration order, the goal, and the options, and not of how the state was built. Every run, every process, and every implementation returns the same plan steps and total cost, or the same failure kind, with the same nodes expanded and the same closest goal set; a result decided by a wall-clock timeout or by cancellation is excepted.
 
 ### Pseudocode
 
@@ -316,8 +318,10 @@ plan(s0, schemas, goal, options):
       // with the option set: every tied-best condition, iterated in canonical order
 
     for c in C:
-      // Move 1: RESOLVE against the initial state
-      for fact in s0.candidates(c):                  // via functor index
+      // Move 1: RESOLVE against the initial state. The matching facts are tried in the host's
+      // candidate ordering; facts it ranks equal, and all facts when the host supplies no
+      // ordering, in the canonical condition order, ascending (Push order, step 2).
+      for fact in inCandidateOrder(s0.candidates(c)):   // candidates come via the functor index
         θ' ← unify(c, fact, n.θ)
         if θ' ≠ FAILURE:
           pending ← checkNogoods(n.nogoods, θ')       // rule 2: drop settled and duplicates
@@ -371,15 +375,19 @@ plan(s0, schemas, goal, options):
   **This is a discriminator, not a completeness guarantee, and not a superset of positional tie-breaking.** Where consumer score and destroy score both end in a tie, the canonical order decides, and it can decide the same way regardless of which of a goal's orderings a host wrote — recovering order-independence, but not always the cheapest plan: on the woodcutter domain's three-condition goal `[hasFirewood, felled(tree7), hasAxe]`, all three conditions tie at one candidate, `hasFirewood` and `felled(tree7)` tie again at consumer score 1 (`ChopLog` genuinely needs `hasAxe`, which the third condition supplies), and both score 0 on destroys — the canonical order settles it, and settles it the same way in all six of the goal's orderings, where positional tie-breaking (the pre-Epic-14 behavior) succeeded on only 3 of the 6. Under default options this now returns a five-step, cost-13 plan (15 nodes) in all six orders — `GetAxe, ChopLog(t), MakeFirewood(t), GetAxe, ChopLog(tree7)` for some tree `t ≠ tree7` — rather than `SearchExhausted`, because the clobber check records a constraint on the second chop instead of pruning it (see The Clobber Check above); `BranchOverTiedConditions` still finds the cheaper three-step, cost-7 plan (25 nodes) that reuses one `ChopLog(tree7)` for all three conditions, because reaching it requires trying every tied condition, not resolving a merely-possible clobber. The blocker for that optimum is the canonical tie-break between the two equally-scored conditions — tied-selection reach, not the clobber check — see Completeness Boundary below. The rule's reach also has a structural limit: where the consumer/supplier relation is more than one regress deep, no tied condition's achiever directly supplies another's precondition, and the default rule cannot see it — the default returns `SearchExhausted` where `BranchOverTiedConditions` finds a plan. The design states this limit rather than claiming completeness; see [ADR-0008](../adr/0008-step-reuse-in-regression.md) for the measurements.
 
   Selection is a pure function of the open condition set, the initial state, and the registered schemas — never of the order a host wrote a goal's conditions in — so permuting a goal's conditions changes neither the returned plan, its cost, nor `PlanningDiagnostics.ClosestGoalSet`, which is reported in the canonical order for the same reason.
-- **Candidate ordering**: the store yields matching facts in host-controllable order (e.g., nearest-first), so the first branch explored is likely the best — turning backtracking from routine into rare.
+- **Candidate ordering**: when a condition matches several facts in the initial state, the planner tries them in the host's candidate ordering (e.g., nearest-first), so the first branch explored is likely the best — turning backtracking from routine into rare. The host's candidate ordering is the one supplied for the call, or else the state's default ordering. Two rules complete it:
+  - **Default**: when the host supplies no ordering, the canonical condition order (below), ascending, is the whole order.
+  - **Ties**: facts the host's ordering ranks equal are tried in the canonical condition order, ascending. A host ordering that ranks no two facts equal is unaffected.
+
+  The ordering compares the matched facts, not the bindings a match produces. Two matches of one condition never share a fact, and two ground facts that compare equal under the canonical condition order are the same fact, so the combined order ranks no two matches equal. The order therefore never depends on how the state was built or on any order the fact store happens to enumerate in. The fact store itself still promises no order for a query without an ordering; the planner applies this order to the matches and does not rely on the store's.
 
 ### The Canonical Condition Order
 
-Selection and diagnostics both need a deterministic order over conditions that depends only on their structure, identical in every implementation, never on how a term happens to render as text — a rendering-based comparison would diverge, because .NET's ordinal string comparison is UTF-16 code-unit order while Rust's is Unicode code-point order, and the two disagree above the Basic Multilingual Plane (the class of divergence [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md) and Epic 13 exist to prevent). The order:
+Four things need a deterministic order over conditions: condition selection, the Step Reuse walk, the order in which resolve candidates are tried, and diagnostics. A resolve candidate is a ground fact, which is a condition with no variables, so the same order covers it. The order depends only on a condition's structure and is identical in every implementation. It never depends on how a term happens to render as text — a rendering-based comparison would diverge, because .NET's ordinal string comparison is UTF-16 code-unit order while Rust's is Unicode code-point order, and the two disagree above the Basic Multilingual Plane (the class of divergence [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md) and Epic 13 exist to prevent). The order:
 
 1. functor, compared by Unicode scalar value (code point), not UTF-16 code unit;
 2. arity, ascending;
-3. arguments, left to right: constants before variables; two constants compare first by kind tag in the term model's own variant order (string, long, double, boolean), then by value — strings by the same code-point rule, longs numerically, doubles by numeric value with `-0.0` comparing equal to `0.0` (never by rendering, which would reimport the negative-zero divergence the double-rendering rules above deliberately settled); two variables compare by name (code-point) then by standardize-apart generation.
+3. arguments, left to right: constants before variables; two constants compare first by kind tag in the term model's own variant order (string, long, double, boolean), then by value — strings by the same code-point rule, longs numerically, doubles by numeric value with `-0.0` comparing equal to `0.0` (never by rendering, which would reimport the negative-zero divergence the double-rendering rules above deliberately settled), booleans with `false` before `true`; two variables compare by name (code-point) then by standardize-apart generation.
 
 Two conditions that compare equal under this order are structurally identical, so their relative order is unobservable — with one .NET-only exception: a C# `string` can hold an unpaired surrogate, which scalar-value enumeration maps to U+FFFD, so two distinct such strings would otherwise compare equal. Rust's `&str` cannot represent such a string, so no input shared across ports can reach the case. .NET therefore adds an ordinal tie-break after the scalar-value comparison — inert for every string Rust can represent, and a total order for the ones it cannot. This is an idiom divergence under [ADR-0004](../adr/0004-multi-language-implementations-in-one-repository.md), not a behavioral one.
 
@@ -391,23 +399,28 @@ Schemas: GetAxe            (pre: axeAvailable        → add: hasAxe)
          ChopLog(?tree)    (pre: mature(?tree), hasAxe → add: log(?tree) …)
          MakeFirewood(?log)(pre: log(?log)           → add: hasFirewood)
 Goal:    hasFirewood
+Candidate ordering: the host's, which puts mature(oak3) before mature(birch7)
 
 open: {hasFirewood}
   regress via MakeFirewood(?log)        plan: [MakeFirewood(?log)]
 open: {log(?log)}
   regress via ChopLog(?tree)            θ: {?log ↦ ?tree}
 open: {mature(?tree), hasAxe}           plan: [ChopLog(?tree), MakeFirewood(?tree)]
+  regress via GetAxe                    plan: [GetAxe, ChopLog(?tree), MakeFirewood(?tree)]
+open: {mature(?tree), axeAvailable}
+  resolve against fact                  protected: {axeAvailable}
+open: {mature(?tree)}
   resolve mature(?tree) ↦ mature(oak3)  θ: {…, ?tree ↦ oak3}   (choice point: birch7)
-open: {hasAxe}                          protected: {mature(oak3)}
-  regress via GetAxe                    plan: [GetAxe, ChopLog(oak3), MakeFirewood(oak3)]
-open: {axeAvailable}
-  resolve against fact                  protected: {mature(oak3), axeAvailable}
-open: {} → SOLUTION
+open: {} → SOLUTION                     protected: {axeAvailable, mature(oak3)}
 
 Plan: GetAxe → ChopLog(oak3) → MakeFirewood(oak3)     cost: 2 + 4 + 1 = 7
 ```
 
 The binding `?tree ↦ oak3`, chosen when a precondition met a fact, is threaded through every step — the plan itself records which tree gets chopped.
+
+`hasAxe` and then `axeAvailable` are worked on before `mature(?tree)` because condition selection takes the condition with the fewest candidates: each has one, and `mature(?tree)` has two.
+
+The trace assumes a host candidate ordering that puts `mature(oak3)` first. With no ordering, the two trees are tried in the canonical condition order, ascending, so `mature(birch7)` is tried first and the plan is `GetAxe → ChopLog(birch7) → MakeFirewood(birch7)`. Either way the cost is 7 and the search expands 6 nodes; the ordering changes only which tree is tried first. [`fixtures/search-trace/firewood-basic.json`](../../fixtures/search-trace/firewood-basic.json) records the events of the search with no ordering.
 
 ## Performance Controls
 

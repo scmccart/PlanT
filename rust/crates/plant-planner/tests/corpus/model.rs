@@ -135,7 +135,7 @@ pub struct CostFunctionDto {
 }
 
 /// The `options` object (`corpus/FORMAT.md`, "Options").
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct OptionsDto {
     pub max_iterations: Option<i64>,

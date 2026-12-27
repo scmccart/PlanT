@@ -65,7 +65,10 @@ export function fisherYatesPermutation(seed: bigint, length: number): number[] {
 export interface OrderingCase {
   /** Names the ordering in failure messages, e.g. `default` or `shuffle 3`. */
   readonly label: string;
-  /** `undefined` for the default ordering (the state's own enumeration order). */
+  /**
+   * `undefined` for the default ordering: no candidate ordering is supplied, so the planner tries
+   * matching facts in the canonical condition order, ascending.
+   */
   readonly ordering: CandidateOrdering | undefined;
   /** The permuted fact list, present only for a shuffle, so a failure can print it. */
   readonly permutation: ReadonlyArray<GroundFact> | undefined;
@@ -76,7 +79,8 @@ function factKey(fact: GroundFact): string {
 }
 
 /**
- * The eleven cases for a pin on a scenario named `scenarioName` over `initialFacts`: the default,
+ * The eleven cases for a pin on a scenario named `scenarioName` over `initialFacts`: the default
+ * (no ordering supplied, so the planner's own canonical order, the same order as the next case),
  * canonical ascending, canonical reversed, and eight seeded shuffles. Each shuffle permutes the
  * canonically ordered fact list once, and its comparer orders two facts by their positions in
  * that permutation (unknown facts sort last, as in the Rust port).

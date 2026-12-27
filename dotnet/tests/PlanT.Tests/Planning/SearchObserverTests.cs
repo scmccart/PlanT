@@ -190,8 +190,9 @@ public class SearchObserverTests
         AssertExpansionsAgree(scenario.Name, events, outcome);
     }
 
-    // The scenario's own options, made deterministic: the canonical candidate order, and a clock
-    // that stands still.
+    // The scenario's own options with a clock that stands still, so elapsed times are repeatable.
+    // The canonical candidate order is supplied as the trace fixtures' first run supplies it; with
+    // no ordering the planner tries matching facts in that order anyway.
     private static PlannerOptions OptionsFor(Scenario scenario) => scenario.Options with
     {
         CandidateOrdering = CanonicalFactComparer.Ascending,

@@ -12,12 +12,17 @@ search. A trace states how the search got there.
 1. Load the scenario named by `scenario` from [`corpus/`](../../corpus/FORMAT.md). Names are unique
    across the corpus.
 2. Apply `options` over the scenario's own options, when present.
-3. Plan with an observer, using the **canonical order, ascending** as the candidate ordering
-   (`corpus/FORMAT.md`, "Optional node-count pin"). Without it the order of stored facts is
-   unspecified, and in Rust it varies between runs.
-4. Encode each event as below, and compare the list with `events` exactly.
+3. Plan with an observer twice. Both runs are required:
+   - once using the **canonical order, ascending** as the candidate ordering (`corpus/FORMAT.md`,
+     "Optional node-count pin");
+   - once with **no candidate ordering**, from a state that has no default ordering.
 
-A mismatch must name the case and the first event that differs.
+   With no ordering the planner tries the facts that match a condition in the canonical condition
+   order, ascending ([`planner.md`, "Push order"](../../docs/designs/planner.md#push-order)), so
+   both runs give the same events.
+4. Encode each run's events as below, and compare each list with `events` exactly.
+
+A mismatch must name the case, which of the two runs it was, and the first event that differs.
 
 ## File shape
 
@@ -77,6 +82,7 @@ left to right. For each variable name, the first distinct variable met is writte
 | `unground-solution-keeps-searching` | `skipped`, then `accepted` |
 | `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |
 | `unsolvable-goal` | `selected` with nothing after it |
+| `resolve-many-candidates` | eight facts matching one condition, listed out of canonical order and `created` in it |
 
 ## Worked example
 
