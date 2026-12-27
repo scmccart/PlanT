@@ -192,6 +192,28 @@ fn tied_world() -> World {
     }
 }
 
+/// Facts `p(a)`, `p(b)`, `p(c)`, the schema `Use(?x)` (needs `p(?x)`, adds `done`) and the goal
+/// `[done]`. Node 0 is the root, node 1 regresses `Use`, and expanding node 1 resolves `p(?x)`
+/// against three facts: nodes 2, 3 and 4.
+fn resolve_world() -> World {
+    let use_schema = schema(
+        "Use",
+        &["x"],
+        vec![fact("p", [var("x")])],
+        vec![fact("done", [])],
+        vec![],
+    );
+    World {
+        state: State::from_facts([
+            ground("p", &["a"]),
+            ground("p", &["b"]),
+            ground("p", &["c"]),
+        ]),
+        schemas: SchemaSet::create([use_schema]).unwrap(),
+        goal: Goal::of([fact("done", [])]),
+    }
+}
+
 // --- observation helpers ----------------------------------------------------------------------
 
 /// Time that moves only when a test moves it.
@@ -830,6 +852,48 @@ fn scenario_cancelled_while_candidates_are_being_rejected() {
         events.last(),
         Some(SearchEvent::CandidateRejected { .. })
     ));
+}
+
+#[test]
+fn cancelled_and_timed_out_while_a_resolve_is_creating_children() {
+    // The `Fill` worlds only regress. The resolve loop has its own candidate checkpoint, and this
+    // is the test that fails without it.
+    let success = resolve_world().plan(&with_limit(None)).unwrap();
+    assert_eq!(
+        success.diagnostics().nodes_created(),
+        5,
+        "the root, `Use`, and three resolves"
+    );
+
+    // Cancelled by the event of the first resolve (node 2): the other two facts are not tried.
+    let token = CancellationToken::new();
+    let cancel = token.clone();
+    let (options, events) = observed(with_limit(None).with_cancellation(token), move |events| {
+        if created_node(events) == Some(2) {
+            cancel.cancel();
+        }
+    });
+    let failure = failure_of(resolve_world().plan(&options));
+    assert_eq!(failure.kind(), PlanningFailureKind::Cancelled);
+    assert_eq!(failure.diagnostics().nodes_created(), 3);
+    assert_eq!(failure.diagnostics().nodes_expanded(), 2);
+    assert_eq!(created_node(&events.lock().unwrap()), Some(2));
+
+    let clock = FakeClock::new();
+    let ticker = Arc::clone(&clock);
+    let options = with_limit(None)
+        .with_clock(clock)
+        .with_timeout(Some(Duration::from_millis(10)));
+    let (options, events) = observed(options, move |events| {
+        if created_node(events) == Some(2) {
+            ticker.advance_ms(10);
+        }
+    });
+    let failure = failure_of(resolve_world().plan(&options));
+    assert_eq!(failure.kind(), PlanningFailureKind::TimeoutReached);
+    assert_eq!(failure.diagnostics().nodes_created(), 3);
+    assert_eq!(failure.diagnostics().nodes_expanded(), 2);
+    assert_eq!(created_node(&events.lock().unwrap()), Some(2));
 }
 
 #[test]
