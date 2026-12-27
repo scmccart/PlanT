@@ -108,9 +108,10 @@ search does. It reports the real search, so a tool never has to imitate it.
 | Solution accepted, solution skipped | A node with no open conditions became the plan, or was passed over because a step was not ground |
 
 There are three reasons for a rejection: the operator would delete a fact the plan still needs, a
-constraint left by an earlier delete is now violated, or the plan would exceed the length limit. A
-selected condition with no node and no rejection after it is one that nothing can supply, often
-because of a misspelled predicate.
+constraint left by an earlier delete is now violated, or the plan would exceed the length limit. One
+rejection can stand for several ways of applying an operator that were ruled out together, so the
+number of rejections is not a count of the ways tried. A selected condition with no node and no
+rejection after it is one that nothing can supply, often because of a misspelled predicate.
 
 The rules for a host:
 

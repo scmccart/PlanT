@@ -461,8 +461,8 @@ function discharges(
     .find((t) => t !== undefined);
   assert.ok(thetaPrime !== undefined);
   return [
-    ...enumerateDischarges(order, standardized, thetaPrime, openWithout, protectedConditions),
-  ];
+    ...enumerateDischarges(order, standardized, thetaPrime, openWithout, protectedConditions, []),
+  ].filter((branch) => branch.kind === "complete");
 }
 import { unifyFacts } from "../../src/unification/unify.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";

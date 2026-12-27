@@ -146,7 +146,8 @@ pub enum SearchCandidate {
         /// The fact.
         fact: GroundFact,
     },
-    /// An operator, applied in one particular way. One operator can be rejected several times for
+    /// An operator, applied in one particular way, or in several ways that were ruled out
+    /// together. One operator can be rejected several times for
     /// the same condition.
     Operator {
         /// The operator's name.

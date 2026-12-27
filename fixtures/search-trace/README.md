@@ -81,6 +81,7 @@ left to right. For each variable name, the first distinct variable met is writte
 | `clobber-multi-argument` | fact `rejected`, `violatesConstraint` |
 | `length-cap-exhaustion` | operator `rejected`, `planLengthLimit` |
 | `deletes-needed-before-length-limit` | `deletesNeeded` is reported ahead of the length limit; uses `options` |
+| `doomed-regress-stops-early` | one `rejected` event for every way of applying an operator that one deleted fact rules out |
 | `constraint-before-length-limit` | `violatesConstraint` is reported ahead of the length limit; uses `options` |
 | `unground-solution-keeps-searching` | `skipped`, then `accepted` |
 | `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |

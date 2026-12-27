@@ -19,8 +19,8 @@ public abstract record SearchCandidate
 public sealed record FactCandidate(GroundFact Fact) : SearchCandidate;
 
 /// <summary>
-/// One way of applying an operator. Only the operator is named: the rejected instance became no
-/// node, so its bindings could mislead.
+/// One way of applying an operator, or several ways that were ruled out together. Only the operator
+/// is named: a rejected instance became no node, so its bindings could mislead.
 /// </summary>
 /// <param name="OperatorName">The operator's name.</param>
 public sealed record OperatorCandidate(string OperatorName) : SearchCandidate;

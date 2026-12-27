@@ -113,3 +113,8 @@ candidate checkpoints above.
 - The corpus pins the limit's exact edge, the default, and the two audit worlds. A trace fixture
   pins that events stop where the bound trips.
 - A later change can build a byte limit, or a count of candidates examined, on top of this count.
+
+*Note added 2026-12-27 by the `early-discharge-pruning` change.* The largest known cause of the third
+consequence is removed: a regress whose branches are all ruled out by one settled fact is now given
+up at once, and counts as one candidate. Time is still not bounded under default options, and the
+decision above stands as written.

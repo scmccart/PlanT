@@ -53,6 +53,11 @@ We will add an optional observer to the planner options in every port.
    event, after variables are renumbered.
 6. **Event kinds can grow** in a minor version. Hosts are told to ignore those they do not know.
 
+*Amended 2026-12-27 by the `early-discharge-pruning` change.* A rejection may stand for several ways
+of applying an operator. The planner now gives up a partial discharge branch as soon as the choices
+made so far rule out every completion of it, and reports that once, with one reason and one fact.
+Before, it completed every branch and reported each, which could be millions for one operator.
+
 ## Consequences
 
 - Tools can show the search without copying it, and the planner's internals stay free to change.

@@ -600,7 +600,8 @@ export function resolveMove(
 // protected condition it re-adds. `enumerateDischarges` walks the remaining open conditions and
 // then the protected ones, each in canonical order, and yields one branch at a time; each branch
 // is a candidate, checked against the bounds before it is examined, and a branch the walk has not
-// reached is never built. Each branch is clobber-checked against
+// reached is never built. A partial branch that no completion can save is abandoned by the walk and
+// is one candidate, rejected once. Each complete branch is probed against
 // `(open - selected - discharged) ∪ (protected - discharged)` under its post-discharge
 // substitution. Returns the bound that tripped, if one did.
 /** @internal Exported for tests only. */
@@ -638,9 +639,6 @@ export function regressMove(
               { kind: "operator", operatorName: schema.name },
               reason,
             );
-    const onPruned = reject && ((fact: Fact): void => reject({ kind: "deletesNeeded", fact }));
-    const onViolated =
-      reject && ((fact: Fact): void => reject({ kind: "violatesConstraint", fact }));
 
     // Standardize apart once per (node, schema); every add effect below shares the copy.
     const standardized = schema.standardizeApart();
@@ -655,9 +653,14 @@ export function regressMove(
         thetaPrime,
         openWithout,
         protectedConditions,
+        node.nogoods,
       )) {
         const tripped = checkCandidate(options, start);
         if (tripped !== undefined) return tripped;
+        if (branch.kind === "abandoned") {
+          reject?.({ kind: branch.reason, fact: branch.theta.applyFact(branch.fact) });
+          continue;
+        }
         const kept = openWithout.filter((_, i) => !branch.discharged.includes(i));
         // A discharged protected condition leaves `protected`: the instance supplies it, so it
         // is neither moved to `open` nor probed (design D2). In the common case nothing protected
@@ -667,25 +670,25 @@ export function regressMove(
           : protectedConditions;
 
         // Rule 1 (the clobber probe): each delete effect against `kept ∪ keptProtected` under
-        // the post-discharge θ″. An identical pair prunes the branch; a merely unifiable one is
-        // recorded as a nogood instead, so the branch survives under a constraint (ADR-0009).
-        const recorded = probeClobbers(
-          standardized.deleteList,
-          kept,
-          keptProtected,
-          branch.theta,
-          onPruned,
-        );
-        if (recorded === undefined) continue;
+        // the post-discharge θ″. A merely unifiable pair is recorded as a nogood, so the branch
+        // survives under a constraint (ADR-0009). The walk abandons a branch with an identical
+        // pair before it is complete, so none is left to prune here.
+        const recorded = probeClobbers(standardized.deleteList, kept, keptProtected, branch.theta);
 
-        // Rule 2 (the check): the parent's nogoods, then the new ones, under θ″ and before the
-        // plan-length check, so `planLengthBoundPruned` is never set for a branch a constraint
-        // already rules out. A violated child is not pushed and consumes no sequence number.
+        // Rule 2 (the check): the parent's nogoods, then the new ones, under θ″, dropping the
+        // settled and the duplicates. The walk has abandoned every branch that violates one of the
+        // parent's, and a nogood recorded under θ″ is not identical under it, so none is violated.
         const pending =
-          node.nogoods.length === 0 && recorded.length === 0
+          recorded === undefined || (node.nogoods.length === 0 && recorded.length === 0)
             ? recorded
-            : checkNogoods([...node.nogoods, ...recorded], branch.theta, onViolated);
-        if (pending === undefined) continue;
+            : checkNogoods([...node.nogoods, ...recorded], branch.theta);
+        if (pending === undefined) {
+          debugAssert(
+            false,
+            () => `Planner bug: a complete discharge branch of '${schema.name}' was ruled out late`,
+          );
+          continue;
+        }
 
         // maxPlanLength prunes the branch rather than aborting the call: a plan of exactly the cap
         // is legal, so the check is on the length the child WOULD have. It follows the nogood
@@ -774,24 +777,20 @@ export function probeClobber(deleted: Fact, needed: Fact, theta: Substitution): 
 
 // Rule 1 (recording): each delete effect against every condition the plan still depends on,
 // `kept` then `protected`, in delete-list order; that order is the push order and so load-bearing
-// for `nodesExpanded`. Any `prune` outcome prunes the whole branch (`undefined`), and `onPruned`
-// receives the fact both sides denote.
+// for `nodesExpanded`. A `prune` outcome rules the whole branch out (`undefined`); the discharge walk
+// abandons such a branch first, so for a complete one that is a defect.
 function probeClobbers(
   deletes: ReadonlyArray<Fact>,
   kept: ReadonlyArray<Fact>,
   protectedConditions: ReadonlyArray<Fact>,
   theta: Substitution,
-  onPruned?: (fact: Fact) => void,
 ): Nogood[] | undefined {
   const nogoods: Nogood[] = [];
   for (const deleted of deletes) {
     for (const group of [kept, protectedConditions]) {
       for (const needed of group) {
         const probe = probeClobber(deleted, needed, theta);
-        if (probe.kind === "prune") {
-          onPruned?.(theta.applyFact(needed));
-          return undefined;
-        }
+        if (probe.kind === "prune") return undefined;
         if (probe.kind === "constrain") nogoods.push(probe.nogood);
       }
     }
@@ -843,6 +842,8 @@ export function checkNogoods(
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
 export interface DischargeBranch {
+  /** The discriminant. */
+  readonly kind: "complete";
   /** The substitution after every discharge in this branch. */
   readonly theta: Substitution;
   /** Positions the instance discharged: open conditions first, then protected ones offset by the open count. */
@@ -850,10 +851,27 @@ export interface DischargeBranch {
 }
 
 /**
+ * A partial branch the walk gave up, standing for every completion of it: under `theta` the choices
+ * made so far already rule all of them out (planner design "Step Reuse").
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export interface AbandonedBranch {
+  /** The discriminant. */
+  readonly kind: "abandoned";
+  /** The substitution of the partial branch. */
+  readonly theta: Substitution;
+  /** Whether a delete hits a needed condition, or a constraint of the parent is violated. */
+  readonly reason: "deletesNeeded" | "violatesConstraint";
+  /** The needed fact, which the deleted one is identical to under `theta`. */
+  readonly fact: Fact;
+}
+
+/**
  * Design D1/D2/D3 (ADR-0008 decision 1, amended): walks `canonicalOrder` over the remaining open
  * conditions and then the protected ones, carrying a substitution. Every match forks: for each
  * condition there is a branch per distinct discharging substitution, and the not-discharged
- * branch is always emitted, free match or not. A free discharge relaxes the kept branch but does
+ * branch is always walked, free match or not. A free discharge relaxes the kept branch but does
  * not preserve groundability, since the kept condition is still a binding site a later instance
  * can use. Two effects yielding the same θ″ (ADR-0006 walked-resolution equality) collapse to one
  * discharging branch. Push order is load-bearing, because it assigns the tie-break sequence
@@ -864,7 +882,10 @@ export interface DischargeBranch {
  * `(m + 1)^k` branches, and a bound has to be able to stop the regress between any two of them, so
  * the walk never holds that product: it holds the unfinished alternatives along one path, at most
  * `m + 1` for each condition, on an explicit stack. The work to produce the next branch is at most
- * one unification for each remaining condition and add effect, whatever the number of branches.
+ * one step of the walk for each remaining condition, whatever the number of branches.
+ *
+ * A partial branch is checked when the walk reaches it, and yielded as abandoned when no completion
+ * of it can become a node. `nogoods` are the parent's pending constraints.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
@@ -874,21 +895,27 @@ export function* enumerateDischarges(
   thetaPrime: Substitution,
   openWithout: ReadonlyArray<Fact>,
   protectedConditions: ReadonlyArray<Fact>,
-): Generator<DischargeBranch, void, undefined> {
+  nogoods: ReadonlyArray<Nogood>,
+): Generator<DischargeBranch | AbandonedBranch, void, undefined> {
   // A stack: the last entry is the next partial branch to extend. `walked` is how many of the
   // conditions in `canonicalOrder` the branch has been past.
-  const pending: PartialBranch[] = [{ walked: 0, theta: thetaPrime, discharged: [] }];
+  const pending: PartialBranch[] = [
+    { walked: 0, theta: thetaPrime, discharged: [], unchecked: "everything" },
+  ];
+  const conditions = [...openWithout, ...protectedConditions];
 
   for (let partial = pending.pop(); partial !== undefined; partial = pending.pop()) {
+    const abandoned = findConflict(partial, canonicalOrder, standardized, conditions, nogoods);
+    if (abandoned !== undefined) {
+      yield abandoned;
+      continue;
+    }
     if (partial.walked === canonicalOrder.length) {
-      yield { theta: partial.theta, discharged: partial.discharged };
+      yield { kind: "complete", theta: partial.theta, discharged: partial.discharged };
       continue;
     }
     const index = canonicalOrder[partial.walked];
-    const remaining =
-      index < openWithout.length
-        ? openWithout[index]
-        : protectedConditions[index - openWithout.length];
+    const remaining = conditions[index];
 
     // Evaluate EVERY add effect that unifies with `remaining`; no early exit.
     let free: Substitution | undefined;
@@ -907,23 +934,80 @@ export function* enumerateDischarges(
     // order, then not-discharged; the choice at an earlier condition is the more significant one,
     // which depth-first gives. The stack pops last-in first, so the alternatives go on in reverse.
     const walked = partial.walked + 1;
-    pending.push({ walked, theta: partial.theta, discharged: partial.discharged });
     const discharging = free === undefined ? binding : [free, ...binding];
+    // Keeping a condition that no add effect can supply settles nothing new: a delete identical to
+    // it was already a conflict when this substitution was checked.
+    pending.push({
+      walked,
+      theta: partial.theta,
+      discharged: partial.discharged,
+      unchecked: discharging.length === 0 ? "nothing" : "lastKept",
+    });
     // Most conditions are matched by no add effect, and then there is nothing to copy.
     if (discharging.length > 0) {
       const discharged = [...partial.discharged, index];
       for (let i = discharging.length - 1; i >= 0; i--) {
-        pending.push({ walked, theta: discharging[i], discharged });
+        const unchecked = discharging[i] === free ? "nothing" : "everything";
+        pending.push({ walked, theta: discharging[i], discharged, unchecked });
       }
     }
   }
 }
 
 // A branch of the discharge walk that has been past the first `walked` conditions of the order.
+// `unchecked` is what its last choice may have settled: everything when it bound a variable, the
+// condition just kept when it kept one an add effect could supply, and otherwise nothing.
 interface PartialBranch {
   readonly walked: number;
   readonly theta: Substitution;
   readonly discharged: ReadonlyArray<number>;
+  readonly unchecked: "everything" | "lastKept" | "nothing";
+}
+
+// The first reason no completion of `partial` can become a node, if there is one. A delete effect is
+// identical to a condition the branch keeps, or to one still to visit that no add effect can supply;
+// or a nogood of the parent is violated. Each is permanent, because θ only grows. The order is the
+// clobber probe's (delete effects, then the node's own order of `conditions`), then the nogoods'.
+function findConflict(
+  partial: PartialBranch,
+  canonicalOrder: ReadonlyArray<number>,
+  standardized: OperatorSchema,
+  conditions: ReadonlyArray<Fact>,
+  nogoods: ReadonlyArray<Nogood>,
+): AbandonedBranch | undefined {
+  const { theta, walked, discharged, unchecked } = partial;
+  if (unchecked === "nothing") return undefined;
+  const { deleteList, addList } = standardized;
+
+  if (unchecked === "lastKept") {
+    const fact = conditions[canonicalOrder[walked - 1]];
+    return deleteList.some((deleted) => isIdentical(deleted, fact, theta))
+      ? { kind: "abandoned", theta, reason: "deletesNeeded", fact }
+      : undefined;
+  }
+
+  for (const deleted of deleteList) {
+    for (const [index, fact] of conditions.entries()) {
+      if (!isIdentical(deleted, fact, theta)) continue;
+      const needed =
+        canonicalOrder.indexOf(index) < walked
+          ? !discharged.includes(index)
+          : !addList.some((effect) => unifyFacts(fact, effect, theta) !== undefined);
+      if (needed) return { kind: "abandoned", theta, reason: "deletesNeeded", fact };
+    }
+  }
+  for (const { deleted, needed } of nogoods) {
+    if (isIdentical(deleted, needed, theta)) {
+      return { kind: "abandoned", theta, reason: "violatesConstraint", fact: needed };
+    }
+  }
+  return undefined;
+}
+
+// Whether two facts denote the same fact under `theta`: they unify and no binding is added, and then
+// `unifyFacts` returns `theta` itself.
+function isIdentical(a: Fact, b: Fact, theta: Substitution): boolean {
+  return unifyFacts(a, b, theta) === theta;
 }
 
 /**
@@ -1024,11 +1108,23 @@ function tieBreakScore(
   return count;
 }
 
+// A score depends only on the key: two members that share one each still see the other, so both
+// score against the same union. Each key is scored once, which matters when hundreds tie.
 function narrowToBestScoring(
+  open: ReadonlyArray<Fact>,
   pool: ReadonlyArray<number>,
   scoreOf: (index: number) => number,
 ): number[] {
-  const scores = pool.map(scoreOf);
+  const scoreByKey = new Map<string, number>();
+  const scores = pool.map((index) => {
+    const key = conditionKey(open[index]);
+    let score = scoreByKey.get(key);
+    if (score === undefined) {
+      score = scoreOf(index);
+      scoreByKey.set(key, score);
+    }
+    return score;
+  });
   let best = Number.NEGATIVE_INFINITY;
   for (const score of scores) if (score > best) best = score;
   return pool.filter((_, i) => scores[i] === best);
@@ -1056,12 +1152,12 @@ export function selectConditions(
   if (branch) return tied.sort((a, b) => compareCanonical(open[a], open[b]));
 
   const { needs, supplies, destroys } = tables.relations();
-  const consumerTied = narrowToBestScoring(tied, (i) =>
+  const consumerTied = narrowToBestScoring(open, tied, (i) =>
     tieBreakScore(open, tied, i, needs, supplies),
   );
   if (consumerTied.length === 1) return consumerTied;
 
-  const destroyerTied = narrowToBestScoring(consumerTied, (i) =>
+  const destroyerTied = narrowToBestScoring(open, consumerTied, (i) =>
     tieBreakScore(open, consumerTied, i, destroys, needs),
   );
   const winner = destroyerTied.reduce((a, b) => (compareCanonical(open[b], open[a]) < 0 ? b : a));
