@@ -279,8 +279,11 @@ fn an_observers_time_counts_toward_the_timeout() {
     let failure = run(&scenario, &options).unwrap_err();
 
     assert_eq!(failure.kind(), PlanningFailureKind::TimeoutReached);
-    // Four events of 4 ms: the root's creation, its expansion, a selection, and a second node.
-    assert_eq!(failure.diagnostics().elapsed(), Duration::from_millis(16));
+    // Three events of 4 ms: the root's creation, its expansion, and a selection. The check before
+    // the first candidate then finds 12 ms gone, so no second node is created. Before bounds were
+    // checked inside an expansion, the second node's event ran too and this read 16 ms.
+    assert_eq!(failure.diagnostics().elapsed(), Duration::from_millis(12));
+    assert_eq!(failure.diagnostics().nodes_created(), 1);
     assert_eq!(failure.diagnostics().nodes_expanded(), 1);
     assert_eq!(expanded.load(Ordering::Relaxed), 1);
 }

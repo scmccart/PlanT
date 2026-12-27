@@ -84,12 +84,13 @@ impl Default for CancellationToken {
 /// `#[non_exhaustive]` and constructed only via [`PlannerOptions::default`] plus consuming
 /// `with_*` setters — a host can call the planner with no options at all
 /// (`PlannerOptions::default()`), and every field has a documented, sensible default: a
-/// safety-backstop [`Self::max_iterations`], with [`Self::timeout`] and [`Self::max_plan_length`]
-/// unbounded until a host opts in.
+/// safety-backstop [`Self::max_iterations`] and [`Self::max_nodes_created`], with
+/// [`Self::timeout`] and [`Self::max_plan_length`] unbounded until a host opts in.
 #[derive(Clone)]
 #[non_exhaustive]
 pub struct PlannerOptions {
     max_iterations: Option<u64>,
+    max_nodes_created: Option<u64>,
     timeout: Option<Duration>,
     max_plan_length: Option<usize>,
     heuristic: PlanningHeuristic,
@@ -115,8 +116,31 @@ impl PlannerOptions {
         self
     }
 
+    /// Cap on the nodes the search may create, which is the nodes it pushes onto the open list, the
+    /// root included; `None` means no limit. Defaults to `Some(200_000)`.
+    ///
+    /// [`Self::max_iterations`] caps the nodes popped, and one popped node can push any number of
+    /// children, so this is the bound on how much a call holds in memory. It bounds a count, not
+    /// bytes: a node grows with its open conditions and its plan. The limit is exact. The search
+    /// never creates more nodes than this, and it fails with
+    /// [`crate::planner::PlanningFailureKind::NodeLimitReached`] only when a node that passed
+    /// every other check could not be pushed. `Some(0)` fails any call whose goal does not
+    /// already hold, before the root is pushed.
+    #[must_use]
+    pub fn max_nodes_created(&self) -> Option<u64> {
+        self.max_nodes_created
+    }
+
+    /// Returns a copy of this options value with [`Self::max_nodes_created`] replaced.
+    #[must_use]
+    pub fn with_max_nodes_created(mut self, max_nodes_created: Option<u64>) -> Self {
+        self.max_nodes_created = max_nodes_created;
+        self
+    }
+
     /// Wall-clock budget for the whole call, measured via [`Self::clock`]; `None` (the default)
-    /// means unbounded.
+    /// means unbounded. It is checked before each node is expanded and, inside an expansion,
+    /// before each condition is selected and before each candidate is examined.
     #[must_use]
     pub fn timeout(&self) -> Option<Duration> {
         self.timeout
@@ -191,8 +215,8 @@ impl PlannerOptions {
         self
     }
 
-    /// The cooperative cancellation token polled at the same per-iteration checkpoint as every
-    /// other bound; defaults to a token that is never cancelled.
+    /// The cooperative cancellation token, polled wherever [`Self::timeout`] is checked and before
+    /// it; defaults to a token that is never cancelled.
     #[must_use]
     pub fn cancellation(&self) -> &CancellationToken {
         &self.cancellation
@@ -246,6 +270,7 @@ impl Default for PlannerOptions {
     fn default() -> Self {
         Self {
             max_iterations: Some(20_000),
+            max_nodes_created: Some(200_000),
             timeout: None,
             max_plan_length: None,
             heuristic: Arc::new(heuristics::unsatisfied_condition_count),
@@ -262,6 +287,7 @@ impl fmt::Debug for PlannerOptions {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PlannerOptions")
             .field("max_iterations", &self.max_iterations)
+            .field("max_nodes_created", &self.max_nodes_created)
             .field("timeout", &self.timeout)
             .field("max_plan_length", &self.max_plan_length)
             .field("heuristic", &"<fn>")
@@ -412,7 +438,8 @@ mod tests {
     fn debug_output_says_whether_there_is_an_observer() {
         let expected = |observer: bool| {
             format!(
-                "PlannerOptions {{ max_iterations: Some(20000), timeout: None, \
+                "PlannerOptions {{ max_iterations: Some(20000), \
+                 max_nodes_created: Some(200000), timeout: None, \
                  max_plan_length: None, heuristic: \"<fn>\", candidate_ordering: false, \
                  clock: \"<dyn Clock>\", cancellation: false, \
                  branch_over_tied_conditions: false, observer: {observer} }}"
