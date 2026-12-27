@@ -21,6 +21,7 @@ public class PlanningDiagnosticsTests
             planLengthBoundPruned: true);
 
         Assert.Equal(42, diagnostics.NodesExpanded);
+        Assert.Equal(50, diagnostics.NodesCreated);
         Assert.Equal(TimeSpan.FromSeconds(1), diagnostics.Elapsed);
         Assert.Equal<Fact>([Mature("oak3")], diagnostics.ClosestGoalSet);
         Assert.Equal(2, diagnostics.ClosestPartialPlanLength);
@@ -40,6 +41,26 @@ public class PlanningDiagnosticsTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(
             () => new PlanningDiagnostics(-1, 0, TimeSpan.Zero, [], 0, false));
+    }
+
+    [Fact]
+    public void Constructor_NegativeNodesCreated_ThrowsArgumentOutOfRangeException()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(
+            () => new PlanningDiagnostics(0, -1, TimeSpan.Zero, [], 0, false));
+        Assert.Equal("nodesCreated", exception.ParamName);
+    }
+
+    [Fact]
+    public void Equality_DistinguishesNodesCreated()
+    {
+        var one = new PlanningDiagnostics(1, 5, TimeSpan.Zero, [], 0, false);
+        var same = new PlanningDiagnostics(1, 5, TimeSpan.Zero, [], 0, false);
+        var other = new PlanningDiagnostics(1, 6, TimeSpan.Zero, [], 0, false);
+
+        Assert.Equal(one, same);
+        Assert.Equal(one.GetHashCode(), same.GetHashCode());
+        Assert.NotEqual(one, other);
     }
 
     [Fact]

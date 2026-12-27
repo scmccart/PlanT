@@ -21,6 +21,56 @@ public class PlannerOptionsTests
     }
 
     [Fact]
+    public void Default_MaxNodesCreated_IsTwoHundredThousand()
+    {
+        Assert.Equal(200_000, new PlannerOptions().MaxNodesCreated);
+    }
+
+    [Fact]
+    public void WithExpression_MaxNodesCreated_ReplacesTheDefaultAndNullRemovesTheLimit()
+    {
+        var options = new PlannerOptions() with { MaxNodesCreated = 243 };
+        Assert.Equal(243, options.MaxNodesCreated);
+
+        // A limit of zero is representable: it is a limit, not "unbounded".
+        options = options with { MaxNodesCreated = 0 };
+        Assert.Equal(0, options.MaxNodesCreated);
+
+        options = options with { MaxNodesCreated = null };
+        Assert.Null(options.MaxNodesCreated);
+    }
+
+    [Fact]
+    public void WithExpression_MaxNodesCreated_LeavesTheOtherBoundsAlone()
+    {
+        var options = new PlannerOptions() with { MaxNodesCreated = 7 };
+
+        Assert.Equal(20_000, options.MaxIterations);
+        Assert.Null(options.Timeout);
+        Assert.Null(options.MaxPlanLength);
+    }
+
+    [Fact]
+    public void WithExpression_ChainsEveryBoundTogether()
+    {
+        var options = new PlannerOptions()
+            with
+        {
+            MaxIterations = 1,
+            MaxNodesCreated = 2,
+            Timeout = TimeSpan.FromSeconds(1),
+            MaxPlanLength = 1,
+            BranchOverTiedConditions = true,
+        };
+
+        Assert.Equal(1, options.MaxIterations);
+        Assert.Equal(2, options.MaxNodesCreated);
+        Assert.Equal(TimeSpan.FromSeconds(1), options.Timeout);
+        Assert.Equal(1, options.MaxPlanLength);
+        Assert.True(options.BranchOverTiedConditions);
+    }
+
+    [Fact]
     public void WithExpression_OverridesOnlyNamedMembers()
     {
         var options = new PlannerOptions { MaxIterations = 50 };

@@ -112,7 +112,18 @@ internal static class SearchTraceRunner
     /// The scenario's state has a default ordering, which would stand in for the ordering the
     /// no-ordering run leaves out.
     /// </exception>
-    public static List<SearchEvent> Observe(SearchTraceCase traceCase, SearchTraceRun run)
+    public static List<SearchEvent> Observe(SearchTraceCase traceCase, SearchTraceRun run) =>
+        ObserveWithCount(traceCase, run).Events;
+
+    /// <summary>
+    /// <see cref="Observe"/>, and the nodes-created diagnostic of the call's outcome, which
+    /// <c>fixtures/search-trace/README.md</c> step 5 compares with the node-creation events.
+    /// </summary>
+    /// <exception cref="SearchTraceFormatException">
+    /// The scenario's state has a default ordering, which would stand in for the ordering the
+    /// no-ordering run leaves out.
+    /// </exception>
+    public static (List<SearchEvent> Events, int NodesCreated) ObserveWithCount(SearchTraceCase traceCase, SearchTraceRun run)
     {
         var scenario = LoadScenario(traceCase.Scenario);
         if (scenario.InitialState.DefaultOrdering is not null)
@@ -121,23 +132,40 @@ internal static class SearchTraceRunner
         }
 
         var events = new List<SearchEvent>();
-        var options = ScenarioLoader.ApplyOptions(scenario.Options, traceCase.Options) with
+        var options = ScenarioLoader.ApplyOptions(traceCase.Name, scenario.Options, traceCase.Options) with
         {
             CandidateOrdering = run.CandidateOrdering,
             Observer = events.Add,
         };
 
-        // Only the trace matters here: CorpusTests checks the outcome.
-        _ = Planner.Plan(scenario.InitialState, SchemaSet.Create(scenario.Schemas).Value, scenario.Goal, options);
-        return events;
+        // CorpusTests checks the outcome. Here it supplies one number: the README requires the
+        // node-creation events to equal the outcome's nodes created, however the call ended.
+        var outcome = Planner.Plan(scenario.InitialState, SchemaSet.Create(scenario.Schemas).Value, scenario.Goal, options);
+        return (events, (outcome.IsSuccess ? outcome.Value.Diagnostics : outcome.Error.Diagnostics).NodesCreated);
     }
 
     /// <summary>
-    /// Runs one case under one run; <see langword="null"/> when its events match, otherwise
-    /// <see cref="Mismatch"/>'s message, which names the case and the run.
+    /// <see langword="null"/> when the number of node-creation events equals the outcome's nodes
+    /// created, otherwise a message naming the case, the run and both numbers.
     /// </summary>
-    public static string? Check(SearchTraceCase traceCase, SearchTraceRun run) =>
-        Mismatch($"{traceCase.Name} ({run.Label})", traceCase.Events, Encode(Observe(traceCase, run)));
+    public static string? CountMismatch(string name, int nodeCreationEvents, int nodesCreated) =>
+        nodeCreationEvents == nodesCreated
+            ? null
+            : $"{name}: {nodeCreationEvents} node-creation events but nodesCreated is {nodesCreated}";
+
+    /// <summary>
+    /// Runs one case under one run; <see langword="null"/> when its events match and the count of
+    /// node-creation events equals the outcome's nodes created, otherwise the message of the first
+    /// check that fails (<see cref="CountMismatch"/> or <see cref="Mismatch"/>), which names the
+    /// case and the run.
+    /// </summary>
+    public static string? Check(SearchTraceCase traceCase, SearchTraceRun run)
+    {
+        var name = $"{traceCase.Name} ({run.Label})";
+        var (events, nodesCreated) = ObserveWithCount(traceCase, run);
+        return CountMismatch(name, events.OfType<NodeCreated>().Count(), nodesCreated)
+            ?? Mismatch(name, traceCase.Events, Encode(events));
+    }
 
     /// <summary>
     /// Runs one case under both runs of <see cref="SearchTraceRun.All"/>; <see langword="null"/>

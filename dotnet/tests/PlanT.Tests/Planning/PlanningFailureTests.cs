@@ -11,6 +11,7 @@ public class PlanningFailureTests
     [InlineData(PlanningFailureKind.IterationLimitReached)]
     [InlineData(PlanningFailureKind.TimeoutReached)]
     [InlineData(PlanningFailureKind.Cancelled)]
+    [InlineData(PlanningFailureKind.NodeLimitReached)]
     public void Of_RoundTripsKindAndDiagnostics(PlanningFailureKind kind)
     {
         var diagnostics = new PlanningDiagnostics(1, 1, TimeSpan.Zero, [], 0, false);
@@ -20,6 +21,31 @@ public class PlanningFailureTests
         Assert.Equal(kind, failure.Kind);
         Assert.Equal(diagnostics, failure.Diagnostics);
         Assert.Null(failure.Ungrounded);
+    }
+
+    /// <summary>
+    /// The member comes last so the numeric values of the kinds before it do not change, and a
+    /// host that stored or switched on them is not moved by it.
+    /// </summary>
+    [Fact]
+    public void NodeLimitReached_IsTheLastMember_WithValue5()
+    {
+        var members = Enum.GetValues<PlanningFailureKind>();
+
+        Assert.Equal(PlanningFailureKind.NodeLimitReached, members[^1]);
+        Assert.Equal(5, (int)PlanningFailureKind.NodeLimitReached);
+        Assert.Equal(6, members.Length);
+        Assert.Equal(
+            [
+                PlanningFailureKind.SearchExhausted,
+                PlanningFailureKind.IterationLimitReached,
+                PlanningFailureKind.TimeoutReached,
+                PlanningFailureKind.Cancelled,
+                PlanningFailureKind.UngroundPlanStep,
+                PlanningFailureKind.NodeLimitReached,
+            ],
+            members);
+        Assert.Equal([0, 1, 2, 3, 4, 5], members.Select(static kind => (int)kind));
     }
 
     [Fact]
