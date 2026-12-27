@@ -104,7 +104,64 @@ export type FixtureFault =
   /** A world with no recorded reference. */
   | { readonly rule: "missingReference"; readonly world: WorldId }
   /** A recorded reference with no world beside it. */
-  | { readonly rule: "orphanReference"; readonly path: string };
+  | { readonly rule: "orphanReference"; readonly path: string }
+  /** `bounds.json` is missing, does not parse, or does not hold exactly the two limits. */
+  | { readonly rule: "boundsUnreadable"; readonly detail: string }
+  /** `configurations.json` is missing, does not parse, or has a shape the format does not define. */
+  | { readonly rule: "configurationsUnreadable"; readonly detail: string }
+  /** The list of configurations holds no configuration named `default`. */
+  | { readonly rule: "noDefaultConfiguration" }
+  /** `default` is in the list at `position` (counting from 1), not first. */
+  | { readonly rule: "defaultNotFirst"; readonly position: number }
+  /** `default` sets `option`, and it may set none. */
+  | { readonly rule: "defaultSetsOption"; readonly option: string }
+  /** Two entries of the list are named `configuration`. */
+  | { readonly rule: "duplicateConfiguration"; readonly configuration: string }
+  /** A configuration's name is not words of lowercase letters and digits joined by `-`. */
+  | { readonly rule: "malformedConfigurationName"; readonly configuration: string }
+  /** A configuration sets a bound, `timeoutMs`, or a candidate ordering, which are never its to set. */
+  | {
+      readonly rule: "configurationSetsFixedOption";
+      readonly configuration: string;
+      readonly option: string;
+    }
+  /** A configuration sets an option the port does not have. */
+  | {
+      readonly rule: "unknownConfigurationOption";
+      readonly configuration: string;
+      readonly option: string;
+    }
+  /** A configuration gives an option a value of the wrong kind or out of range. */
+  | {
+      readonly rule: "invalidConfigurationOption";
+      readonly configuration: string;
+      readonly option: string;
+      readonly detail: string;
+    }
+  /** A plan the planner returned does not validate against the world's start state. */
+  | {
+      readonly rule: "invalidPlanReturned";
+      readonly world: WorldId;
+      readonly configuration: string;
+      readonly goal: readonly string[];
+      readonly detail: string;
+    }
+  /** A valid plan was returned for a goal the reference says is impossible. */
+  | {
+      readonly rule: "planForImpossibleGoal";
+      readonly world: WorldId;
+      readonly configuration: string;
+      readonly goal: readonly string[];
+    }
+  /** A valid plan costs less than the reference's least cost. */
+  | {
+      readonly rule: "planBelowLeastCost";
+      readonly world: WorldId;
+      readonly configuration: string;
+      readonly goal: readonly string[];
+      readonly cost: number;
+      readonly leastCost: number;
+    };
 
 /** One broken rule, with what broke it. */
 export type Violation = (WorldFault & { readonly world: WorldId }) | FixtureFault;
@@ -146,6 +203,23 @@ export const RULE_TEXT: Readonly<Record<Rule, string>> = {
   staleReference: "a recorded reference equals the regenerated one, byte for byte",
   missingReference: "every world has a recorded reference",
   orphanReference: "every recorded reference has a world",
+  boundsUnreadable:
+    "bounds.json is one object holding maxIterations and maxNodesCreated, each a whole number of 0 or more, and nothing else",
+  configurationsUnreadable:
+    "configurations.json is one object holding a list of configurations, each with a name and options, and nothing else",
+  noDefaultConfiguration: "the list of configurations holds a configuration named default",
+  defaultNotFirst: "the configuration named default is first in the list",
+  defaultSetsOption: "the configuration named default sets no option",
+  duplicateConfiguration: "no two configurations share a name",
+  malformedConfigurationName:
+    "a configuration's name is words of lowercase letters and digits joined by -",
+  configurationSetsFixedOption:
+    "a configuration sets no bound, no timeoutMs, and no candidate ordering: the bounds are shared and the clock and the ordering are never set",
+  unknownConfigurationOption: "a configuration sets only options the port has",
+  invalidConfigurationOption: "a configuration gives each option a value of the kind it takes",
+  invalidPlanReturned: "every returned plan validates against the world's start state",
+  planForImpossibleGoal: "no plan is returned for a goal the reference says is impossible",
+  planBelowLeastCost: "no plan costs less than the reference's least cost",
 };
 
 /** What the violation names first: the world, the problem, the type, or the file. */
@@ -153,6 +227,18 @@ function subject(violation: Violation): string {
   switch (violation.rule) {
     case "typesTableUnreadable":
       return "README.md";
+    case "boundsUnreadable":
+      return "bounds.json";
+    case "configurationsUnreadable":
+    case "noDefaultConfiguration":
+    case "defaultNotFirst":
+    case "defaultSetsOption":
+    case "duplicateConfiguration":
+    case "malformedConfigurationName":
+    case "configurationSetsFixedOption":
+    case "unknownConfigurationOption":
+    case "invalidConfigurationOption":
+      return "configurations.json";
     case "unlistedType":
     case "typeWithoutProblem":
       return violation.type;
@@ -220,6 +306,31 @@ function detail(violation: Violation): string {
       return "the world has no recorded reference";
     case "orphanReference":
       return "the recorded reference has no world";
+    case "boundsUnreadable":
+    case "configurationsUnreadable":
+      return violation.detail;
+    case "noDefaultConfiguration":
+      return "the list holds no configuration named 'default'";
+    case "defaultNotFirst":
+      return `configuration 'default' is number ${violation.position} in the list, not first`;
+    case "defaultSetsOption":
+      return `configuration 'default' sets option '${violation.option}'`;
+    case "duplicateConfiguration":
+      return `two configurations are named '${violation.configuration}'`;
+    case "malformedConfigurationName":
+      return `configuration '${violation.configuration}' has a malformed name`;
+    case "configurationSetsFixedOption":
+      return `configuration '${violation.configuration}' sets option '${violation.option}'`;
+    case "unknownConfigurationOption":
+      return `configuration '${violation.configuration}' sets option '${violation.option}', which the port does not have`;
+    case "invalidConfigurationOption":
+      return `configuration '${violation.configuration}' sets option '${violation.option}': ${violation.detail}`;
+    case "invalidPlanReturned":
+      return `configuration '${violation.configuration}' returned an invalid plan for goal ${goalList(violation.goal)}: ${violation.detail}`;
+    case "planForImpossibleGoal":
+      return `configuration '${violation.configuration}' returned a valid plan for goal ${goalList(violation.goal)}, which the reference says is impossible: the reference is contradicted`;
+    case "planBelowLeastCost":
+      return `configuration '${violation.configuration}' returned a plan of cost ${violation.cost} for goal ${goalList(violation.goal)}, below the reference's least cost ${violation.leastCost}: the reference is contradicted`;
   }
 }
 

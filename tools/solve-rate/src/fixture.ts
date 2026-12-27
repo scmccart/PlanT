@@ -95,7 +95,8 @@ const OWN_FILES: ReadonlySet<string> = new Set([README, "bounds.json", "configur
 const WORDS = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const WORLD_FILE = new RegExp(`^(${WORDS})\\.(${WORDS})\\.plant$`);
 const REFERENCE_SUFFIX = ".reference.json";
-const BASELINE_SUFFIX = ".baseline.json";
+/** The suffix of a world's baseline file. */
+export const BASELINE_SUFFIX = ".baseline.json";
 const PLAIN = "plain";
 
 const encoder = new TextEncoder();
@@ -119,7 +120,8 @@ function byName(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+/** Whether two byte strings are equal. */
+export function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((byte, position) => byte === b[position]);
 }
 

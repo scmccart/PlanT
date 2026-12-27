@@ -33,6 +33,14 @@
          sources and canonical texts. Every other file under fixtures/language/ is linked too, so
          the runner sees, and fails on, a stray file in load/ or write/. -->
     <Content Include="..\..\..\fixtures\language\**\*" Exclude="..\..\..\fixtures\language\**\*.json" Link="SharedFixtures\language\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same for the solve-rate fixture (fixtures/solve-rate/README.md): its .plant worlds and
+         its README, and any stray file, which the runner fails on. -->
+    <Content Include="..\..\..\fixtures\solve-rate\**\*" Exclude="..\..\..\fixtures\solve-rate\**\*.json" Link="SharedFixtures\solve-rate\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Where the solve-rate measurement writes its summary (dotnet/CLAUDE.md). -->
+    <AssemblyMetadata Include="SolveRateSummaryPath" Value="$(ArtifactsPath)/solve-rate/summary.json" />
   </ItemGroup>
 
 </Project>

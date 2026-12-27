@@ -47,8 +47,12 @@ jobs:
       - name: Build workspace
         run: cargo build --workspace --locked
 
+      # The solve-rate summary must exist, so a run that did not measure cannot pass as green.
       - name: Run tests
-        run: cargo test --workspace --locked
+        run: |
+          set -euo pipefail
+          cargo test --workspace --locked
+          test -s target/tmp/solve-rate/summary.json || { echo "::error::the test run wrote no solve-rate summary."; exit 1; }
 
       - name: Run clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -71,6 +75,15 @@ jobs:
       # The language server ships as release binaries, never as a crate (ADR-0012).
       - name: Package crates
         run: cargo package --workspace --exclude plant-language-server --locked
+
+      # Written before a failing measurement reports, so it is uploaded then too.
+      - name: Upload the solve-rate summary
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: solve-rate-summary-rust
+          path: rust/target/tmp/solve-rate/summary.json
+          retention-days: 30
 
   # The language server is released for Windows too, so a Windows-only break is caught here
   # rather than at release time. Build only: the Linux job runs the tests.

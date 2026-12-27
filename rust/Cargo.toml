@@ -22,6 +22,18 @@ missing_docs = "warn"
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 
+# The solve-rate measurement (`plant-language`, `tests/solve_rate`) plans about a thousand goals in
+# a normal test run, which takes about four times as long unoptimised. The test profile only, and
+# only the crates the planner runs in; debug assertions and overflow checks stay on.
+[profile.test.package.plant-unification]
+opt-level = 1
+
+[profile.test.package.plant-fact-store]
+opt-level = 1
+
+[profile.test.package.plant-planner]
+opt-level = 1
+
 [workspace.dependencies]
 plant-unification = { path = "crates/plant-unification", version = "=0.3.0" }
 plant-fact-store = { path = "crates/plant-fact-store", version = "=0.3.0" }

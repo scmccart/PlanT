@@ -142,7 +142,7 @@ This forward search is not a departure from ADR-0001. It is a test oracle for ti
 
 `bounds.json` holds the two limits, under the field names `corpus/FORMAT.md` uses for planner options: `maxIterations`, and `maxNodesCreated`, the name `created-node-limit` proposes. Runners set exactly these two and the options of the configuration being measured (decision 14), no timeout, no cancellation, no candidate ordering, and leave every other option at its default. The bounds are the same for every configuration.
 
-**Iteration limit: 1,000.** The reasons, from the audit's per-goal rows:
+**Iteration limit: 500.** It started at 1,000 and stepped down (see the revision below). The reasons for the starting value, from the audit's per-goal rows:
 
 - No goal the unchanged planner solved needed more than 92 iterations, so 1,000 leaves room for a search change to cost ten times as much before a solved goal is lost to the limit.
 - At 1,000 the unchanged planner spends at most about 360,000 iterations over the five worlds with rows, against about 5.8 million at 20,000. About 350 calls were still running at 1,000 iterations, so below that point the limit sets the cost almost linearly.
@@ -150,7 +150,15 @@ This forward search is not a departure from ADR-0001. It is a test oracle for ti
 
 **Created-node limit: 100,000**, as a memory guard. That is half the library default `created-node-limit` proposes. It is not meant to decide outcomes. No measurement stands behind this number yet. The summary counts the calls that end on it, and the runner tasks lower it if a port's run goes over 1 GiB of memory.
 
-**Budget.** The measurement may add at most 60 seconds to each port's normal test command on the CI runner, for all configurations together. This change has one configuration. A change that adds one adds as many planning calls again, measures each port's run, and follows the same step-down rule if the budget is missed. Each port's runner task (3.2, 4.1, 5.1) measures its own run. If a port does not fit at 1,000, its test build settings are looked at first, because they affect that port alone. If that is not enough, the limit steps down to 500 and then 250, never below four times the largest iteration count of any baseline goal, and the baseline is regenerated in the same task. If 250 does not fit, the task stops and the choice comes back to the user. Task 6.1 writes the final values into this section.
+**Budget.** The measurement may add at most 60 seconds to each port's normal test command on the CI runner, for all configurations together. This change has one configuration. A change that adds one adds as many planning calls again, measures each port's run, and follows the same step-down rule if the budget is missed. Each port's runner task (3.2, 4.1, 5.1) measures its own run. The budget is on elapsed time, and a runner may plan several worlds at once: each planning call is independent and nothing in its outcome depends on the clock, so this changes no result. If a port does not fit at 1,000, its test build settings and the number of worlds it plans at once are looked at first, because they affect that port alone. If that is not enough, the limit steps down to 500 and then 250, never below four times the largest iteration count of any baseline goal outside `courier.travel-folded-in`, and the baseline is regenerated in the same task. If 250 does not fit, the task stops and the choice comes back to the user. Task 6.1 writes the final values into this section.
+
+*Revised 2026-12-27, approved by the user, from measurements after `early-discharge-pruning`.* The limit is 500:
+
+- At 1,000, planning up to four worlds at once, the measurement and the runner's tests added 17 seconds to the Rust test step on the CI runner, 46 to the .NET one and 87 to the TypeScript one. More memory for the TypeScript workers did not help, because the time is planning work on CPUs that are already busy. So the limit steps down by the rule above.
+- On a workstation, one world at a time, the TypeScript port takes 84 seconds at 1,000 and 35 at 500.
+- 500 loses 7 solved goals (427 against 434), all in `courier.travel-folded-in`. No solved goal of the other ten worlds needs more than 100 iterations, so 500 keeps the factor of four for them.
+- `courier.travel-folded-in` is exempt from that factor because its solved goals run right up to the limit: up to 365 iterations at 500, and up to 783 at 1,000. A search change that makes this model a little dearer can therefore lose a goal to the limit alone. Read a goal lost there with its iteration count.
+- What it costs: the audit's best revisit-selection variant reached 347 of its 418 goals within 500 iterations, against 364 within 1,000. A gain that needs more than 500 iterations does not show.
 
 Both starting values come from the audit's rows, which were measured on the Rust port before the two prerequisite changes. They are a starting point to be confirmed, not a result.
 
@@ -206,7 +214,7 @@ Each port's run writes one JSON file under its own build output, never under `fi
 
 ```json
 {
-  "bounds": { "maxIterations": 1000, "maxNodesCreated": 100000 },
+  "bounds": { "maxIterations": 500, "maxNodesCreated": 100000 },
   "configurations": [
     { "configuration": "default", "options": {},
       "worlds": [
@@ -387,10 +395,10 @@ An ADR is warranted because this changes how search changes are accepted, which 
 - [The tactics maps cost more per call than the audit's worlds, and the budget was sized on the audit's rows] → A 36-position map has 1,296 ground moves (36 × 36, since the move operator does not rule out a move to the position the unit is on), and a backward call that fails runs to the iteration limit. The runner tasks measure each port's time with these worlds in, and the step-down rule of decision 6 applies. If the tactics maps alone break the budget, `tactics-l` is dropped before the limit is lowered, and the task notes say so.
 - [The worlds become the new "one named example", and search changes get tuned to them] → The ADR and the README say the measurement samples and proves nothing. Adding a world is cheap and reviewed. The audit's generated worlds stay out of the repository, but nothing stops a later change from proposing them.
 - [The oracle is wrong and nobody notices] → Three planners on three fact stores check it from their side (decision 7). The tool's tests use worlds small enough to work out by hand. Task 2.2 compares the generated counts of solvable and impossible goals with the audit's, which came from a separate Rust implementation.
-- [The iteration limit hides gains that need more than 1,000 iterations] → Known and accepted. The audit's rows put this at about 13% of the best variant's solved goals. The summary counts the calls that ended on the limit, so the hidden part is visible as a number.
+- [The iteration limit hides gains that need more than 500 iterations] → Known and accepted. The audit's rows put this at about 17% of the best variant's solved goals. The summary counts the calls that ended on the limit, so the hidden part is visible as a number.
 - [The measurement does not fit the budget in some port] → The step-down rule of decision 6, and a stop that returns the choice to the user.
 - [A baseline update is rubber-stamped] → The spec requires the proposal to name every lost goal. The diff is one line per goal.
-- [Test runs get slower for everyone] → A stated budget, measured per port, recorded in the task notes.
+- [Test runs get slower for everyone] → A stated budget, measured per port, recorded in the task notes, and worlds planned several at a time (decision 6).
 - [A prerequisite change lands in a different shape] → The bounds file uses whatever option name `created-node-limit` settles on; task 3.1 checks it against `corpus/FORMAT.md`. If that change is dropped, this design needs a different memory guard and comes back for review before task group 3.
 - [The pool rules reject a natural world, such as one that wants two pool conditions to share a variable] → Accepted. Such a goal can be measured later by a reviewed change to the format.
 - [The worlds favour a forward search] → World rule 3 admits only worlds an exhaustive search can cover. The investigation found a forward search solves every such world and loses on worlds with hundreds of like objects, large maps, and many things to do that no goal needs, none of which fit. A comparison of strategies on this fixture alone would be read as "forward everywhere". The ADR and the README say the measurement covers small worlds only. Measuring the others needs reference answers from another source, and is named in the proposal as separate work that a strategy comparison should not be accepted without.

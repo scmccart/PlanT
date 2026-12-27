@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { DEFAULT_FIXTURE } from "../main.ts";
+import { ERRANDS_BASELINE, ERRANDS_FILES, measured } from "./baseline_support.ts";
 import {
   ERRANDS_FOLDED_REFERENCE,
   ERRANDS_PLAIN_REFERENCE,
@@ -239,6 +240,75 @@ test("the real command: reference writes the expected bytes to disk, and check t
 
     const checked = main(["check", folder], folder, false);
     assert.equal(checked.status, 0, checked.stderr);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("baseline reports each run and each write, and exits 0", () => {
+  const result = runOver(["baseline"], snapshotOf(measured()));
+  assert.equal(result.code, 0);
+  assert.deepEqual(result.reads, [DEFAULT_FIXTURE]);
+  assert.deepEqual(result.lines, [
+    "errand-type/errands.plain [default]: solved 3 of 6 planned goals",
+    "wrote errand-type/errands.plain.baseline.json",
+    "1 world: wrote 1 baseline file, 0 unchanged, 0 broken rules",
+  ]);
+  assert.deepEqual(
+    result.writes.map(({ path, text }) => [path, text]),
+    [[join(DEFAULT_FIXTURE, "errand-type", "errands.plain.baseline.json"), ERRANDS_BASELINE]],
+  );
+});
+
+test("baseline is named in the usage, and its usage errors read and write nothing", () => {
+  const extra = runOver(["baseline", "one", "two"], snapshotOf(measured()));
+  assert.equal(extra.code, 2);
+  assert.ok(extra.lines[0].includes("baseline"), extra.lines[0]);
+  assert.deepEqual(extra.reads, []);
+  const unreadable = runOver(["baseline", "nowhere"], undefined);
+  assert.equal(unreadable.code, 2);
+  assert.deepEqual(unreadable.writes, []);
+});
+
+test("check over a measured fixture writes nothing, whatever its baselines hold", () => {
+  const stale = measured({
+    "errand-type": { ...ERRANDS_FILES, "errands.plain.baseline.json": "stale\n" },
+  });
+  const result = runOver(["check"], snapshotOf(stale));
+  assert.equal(result.code, 0);
+  assert.deepEqual(result.writes, []);
+});
+
+test("the real command: baseline writes its files and exits 0, and check writes nothing", () => {
+  const folder = onDisk(measured());
+  try {
+    const before = contents(folder);
+    const written = main(["baseline", folder], folder, true);
+    assert.equal(written.status, 0, written.stderr);
+    const after = { ...before, "errand-type/errands.plain.baseline.json": ERRANDS_BASELINE };
+    assert.deepEqual(contents(folder), after);
+
+    const again = main(["baseline", folder], folder, true);
+    assert.equal(again.status, 0, again.stderr);
+    assert.ok(again.stdout.includes("wrote 0 baseline files, 1 unchanged"), again.stdout);
+    assert.deepEqual(contents(folder), after);
+
+    const checked = main(["check", folder], folder, false);
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.deepEqual(contents(folder), after);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("the real command: baseline with a broken rule exits 1 and writes nothing", () => {
+  const folder = onDisk(measured(undefined, undefined, "{}\n"));
+  try {
+    const before = contents(folder);
+    const result = main(["baseline", folder], folder, true);
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stdout.startsWith("bounds.json: "), result.stdout);
+    assert.deepEqual(contents(folder), before);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

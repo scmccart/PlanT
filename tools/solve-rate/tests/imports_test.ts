@@ -238,6 +238,39 @@ test("src/oracle.ts and src/world.ts never reference the planning entry point", 
   }
 });
 
+/** A tool source's name from the tool's folder, with `/` between its parts. */
+function nameOf(file: string): string {
+  return relative(TOOL, file).split(/[\\/]/).join("/");
+}
+
+test("src/baseline.ts is the one module outside the tests that calls the planning entry point", () => {
+  const reaching = sources()
+    .filter(({ file }) => !nameOf(file).startsWith("tests/"))
+    .filter(({ text }) => planningReferences(text).length > 0)
+    .map(({ file }) => nameOf(file));
+  assert.deepEqual(reaching, ["src/baseline.ts"]);
+});
+
+test("the oracle, the reference, and the world never import baseline.ts, even indirectly", () => {
+  const byFile = new Map(sources().map(({ file, text }) => [file, text]));
+  const baseline = join(TOOL, "src", "baseline.ts");
+  assert.ok(byFile.has(baseline));
+  for (const name of ["oracle.ts", "reference.ts", "world.ts"]) {
+    // Every tool file reached by following relative imports, the start among them.
+    const reached = new Set([join(TOOL, "src", name)]);
+    for (const file of reached) {
+      for (const specifier of specifiersOf(byFile.get(file) ?? "")) {
+        const target = resolve(dirname(file), specifier);
+        if (specifier.startsWith(".") && byFile.has(target)) reached.add(target);
+      }
+    }
+    assert.ok(!reached.has(baseline), `${name} reaches baseline.ts`);
+  }
+  // The walk does follow imports: main.ts reaches it.
+  const main = specifiersOf(byFile.get(join(TOOL, "main.ts")) ?? "");
+  assert.ok(main.includes("./src/baseline.ts"), main.join(", "));
+});
+
 test("an import from typescript/ other than the entry point is caught", async (t) => {
   const from = join(ROOT, "tools", "solve-rate", "src", "oracle.ts");
   const inTests = join(ROOT, "tools", "solve-rate", "tests", "any_test.ts");

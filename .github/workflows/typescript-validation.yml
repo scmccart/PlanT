@@ -56,12 +56,14 @@ jobs:
       - name: Type-check
         run: npm run check
 
-      # The summary is teed so a run that discovered no tests cannot pass as green.
+      # The summary is teed so a run that discovered no tests cannot pass as green, and the
+      # solve-rate summary must exist so a run that did not measure cannot either.
       - name: Run tests
         run: |
           set -euo pipefail
           npm run test 2>&1 | tee "$RUNNER_TEMP/ts-test.log"
           grep -Eq '^ℹ tests [1-9]' "$RUNNER_TEMP/ts-test.log" || { echo "::error::the test run reported no tests."; exit 1; }
+          test -s solve-rate-out/summary.json || { echo "::error::the test run wrote no solve-rate summary."; exit 1; }
 
       - name: Check formatting
         run: npm run fmt:check
@@ -75,5 +77,15 @@ jobs:
           expected-version: ${{ steps.version.outputs.version }}
 
       # With dist/ now built, the manifest test's exports check runs instead of skipping.
+      # The solve-rate measurement reads the source, not dist/, so the first run's result stands.
       - name: Run tests against the built package
-        run: npm run test
+        run: NODE_OPTIONS=--test-skip-pattern=^solve-rate/ npm run test
+
+      # Written before a failing measurement reports, so it is uploaded then too.
+      - name: Upload the solve-rate summary
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: solve-rate-summary-typescript
+          path: typescript/solve-rate-out/summary.json
+          retention-days: 30
