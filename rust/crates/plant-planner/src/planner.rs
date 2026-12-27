@@ -209,7 +209,9 @@ pub struct PlanningFailure {
     kind: PlanningFailureKind,
     diagnostics: PlanningDiagnostics,
     // Populated only for `PlanningFailureKind::UngroundPlanStep`; `None` for every other kind.
-    ungrounded: Option<UngroundedStep>,
+    // Boxed because it is present for one failure kind only, and unboxed it would make every
+    // `Result` that `plan` returns as large as its largest failure.
+    ungrounded: Option<Box<UngroundedStep>>,
 }
 
 impl PlanningFailure {
@@ -229,7 +231,7 @@ impl PlanningFailure {
     /// [`PlanningFailureKind::UngroundPlanStep`]. `None` for every other kind.
     #[must_use]
     pub fn ungrounded(&self) -> Option<&UngroundedStep> {
-        self.ungrounded.as_ref()
+        self.ungrounded.as_deref()
     }
 }
 
@@ -635,7 +637,7 @@ pub fn plan(
                     );
                     failure.diagnostics.closest_goal_set = Vec::new();
                     failure.diagnostics.closest_partial_plan_length = plan_length;
-                    failure.ungrounded = Some(ungrounded);
+                    failure.ungrounded = Some(Box::new(ungrounded));
                     failure
                 }
                 None => make_failure(
@@ -849,6 +851,8 @@ fn expand_node(
 // equal, and is the whole order when the host has no ordering. `State::matches` promises no order
 // for facts its ordering ranks equal (they come out in hash order, seeded per bucket), so the sort
 // here is what makes the result a function of the fact set and not of how the state was built.
+#[allow(clippy::too_many_arguments)] // see `regress_move`'s identical justification: each
+// parameter is a genuinely independent piece of call-local search state.
 fn resolve_move(
     node: &SearchNode,
     condition: &Fact,

@@ -139,6 +139,7 @@ pub struct CostFunctionDto {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct OptionsDto {
     pub max_iterations: Option<i64>,
+    pub max_nodes_created: Option<i64>,
     pub timeout_ms: Option<i64>,
     pub max_plan_length: Option<i64>,
     pub branch_over_tied_conditions: Option<bool>,

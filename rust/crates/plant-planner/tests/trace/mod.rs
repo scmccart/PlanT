@@ -181,9 +181,23 @@ pub fn run_trace(
         .map_err(|error| error.to_string())?
         .with_candidate_ordering(run.candidate_ordering());
     let (options, events) = recording(options);
-    // Only the trace matters here: the corpus runner checks the outcome.
-    let _outcome = plan(&scenario.initial_state, &schemas, &scenario.goal, &options);
+    // The corpus runner checks the outcome. Here it supplies one number: the README requires the
+    // node-creation events to equal the outcome's nodes created, however the call ended.
+    let outcome = plan(&scenario.initial_state, &schemas, &scenario.goal, &options);
+    let nodes_created = match &outcome {
+        Ok(success) => success.diagnostics().nodes_created(),
+        Err(failure) => failure.diagnostics().nodes_created(),
+    };
     let events = events.lock().unwrap();
+    let created_events = events
+        .iter()
+        .filter(|event| matches!(event, SearchEvent::NodeCreated { .. }))
+        .count();
+    if u64::try_from(created_events) != Ok(nodes_created) {
+        return Err(format!(
+            "{name}: {created_events} node-creation events but nodesCreated is {nodes_created}"
+        ));
+    }
     Ok(encode_trace(&events))
 }
 

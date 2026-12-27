@@ -325,6 +325,30 @@ mod tests {
     }
 
     #[test]
+    fn default_max_nodes_created_is_two_hundred_thousand() {
+        assert_eq!(PlannerOptions::default().max_nodes_created(), Some(200_000));
+    }
+
+    #[test]
+    fn with_max_nodes_created_replaces_the_default_and_none_removes_the_limit() {
+        let options = PlannerOptions::default().with_max_nodes_created(Some(243));
+        assert_eq!(options.max_nodes_created(), Some(243));
+        // A limit of zero is representable: it is a limit, not "unbounded".
+        let options = options.with_max_nodes_created(Some(0));
+        assert_eq!(options.max_nodes_created(), Some(0));
+        let options = options.with_max_nodes_created(None);
+        assert_eq!(options.max_nodes_created(), None);
+    }
+
+    #[test]
+    fn with_max_nodes_created_leaves_the_other_bounds_alone() {
+        let options = PlannerOptions::default().with_max_nodes_created(Some(7));
+        assert_eq!(options.max_iterations(), Some(20_000));
+        assert_eq!(options.timeout(), None);
+        assert_eq!(options.max_plan_length(), None);
+    }
+
+    #[test]
     fn default_timeout_is_unbounded() {
         assert_eq!(PlannerOptions::default().timeout(), None);
     }
@@ -455,11 +479,13 @@ mod tests {
     fn setters_chain_fluently() {
         let options = PlannerOptions::default()
             .with_max_iterations(Some(1))
+            .with_max_nodes_created(Some(2))
             .with_timeout(Some(Duration::from_secs(1)))
             .with_max_plan_length(Some(1))
             .with_branch_over_tied_conditions(true);
 
         assert_eq!(options.max_iterations(), Some(1));
+        assert_eq!(options.max_nodes_created(), Some(2));
         assert_eq!(options.timeout(), Some(Duration::from_secs(1)));
         assert_eq!(options.max_plan_length(), Some(1));
         assert!(options.branch_over_tied_conditions());

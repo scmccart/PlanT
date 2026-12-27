@@ -423,6 +423,14 @@ pub fn apply_options(
         )?)),
         None => options,
     };
+    let options = match dto.max_nodes_created {
+        Some(value) => options.with_max_nodes_created(Some(non_negative_u64(
+            path,
+            "options.maxNodesCreated",
+            value,
+        )?)),
+        None => options,
+    };
     let options = match dto.timeout_ms {
         Some(value) => options.with_timeout(Some(std::time::Duration::from_millis(
             non_negative_u64(path, "options.timeoutMs", value)?,
@@ -565,6 +573,7 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
     let failure_kind = match failure_kind {
         "searchExhausted" => PlanningFailureKind::SearchExhausted,
         "iterationLimitReached" => PlanningFailureKind::IterationLimitReached,
+        "nodeLimitReached" => PlanningFailureKind::NodeLimitReached,
         "timeoutReached" => PlanningFailureKind::TimeoutReached,
         "ungroundPlanStep" => PlanningFailureKind::UngroundPlanStep,
         other => {
