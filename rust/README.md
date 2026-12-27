@@ -43,8 +43,27 @@ match plan(&state, &schemas, &goal, &options) {
 }
 ```
 
-The default iteration cap (20,000 nodes) counts nodes, not time, so a domain whose expansions are
-slow can run far longer than the cap suggests; set a timeout as above.
+Two of the bounds count nodes, and both are on by default. `max_iterations` (default
+`Some(20_000)`) caps the nodes the search pops and expands. `max_nodes_created` (default
+`Some(200_000)`) caps the nodes it creates, which is the nodes it pushes onto the open list, the
+root included. One expansion can create any number of nodes, so the second is the bound on how
+much a call holds in memory. It bounds a count, not bytes: a node grows with its open conditions
+and its plan. When a node that passed every other check cannot be pushed because the limit is
+reached, the call fails with `PlanningFailureKind::NodeLimitReached`, and
+`diagnostics().nodes_created()` equals the limit. To allow a larger search, call
+`with_max_nodes_created(Some(n))` with a bigger number, or `with_max_nodes_created(None)` to remove
+the limit for the call.
+
+`nodes_created()` is reported in every outcome, plan or failure. It is at least
+`nodes_expanded()`, it equals the number of `SearchEvent::NodeCreated` events an observer receives,
+and it is zero when the goal already held, because no search ran.
+
+Neither node count bounds time, so a domain whose expansions are slow can run far longer than the
+caps suggest; set a timeout as above. The timeout and the cancellation token are checked before
+each node is expanded and, inside an expansion, before each condition is selected and before each
+candidate is examined, so a call stops within the work of one candidate.
+
+`PlanningFailureKind` is a closed enum, so a `match` on it needs an arm for `NodeLimitReached`.
 
 ### Watching the search
 

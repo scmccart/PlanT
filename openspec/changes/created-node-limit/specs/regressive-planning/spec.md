@@ -76,8 +76,8 @@ The planner SHALL NOT create more nodes than the limit, and SHALL return the cre
 - **THEN** the planner returns the created-node-limit failure with zero nodes created and zero nodes expanded
 
 #### Scenario: A rejected candidate does not trip the limit
-- **WHEN** the goal `[marked(a), ready]` is planned with `Mark(?x)` (adds `marked(?x)`, deletes `ready`), no facts, and a limit of 1
-- **THEN** the planner reports the search as exhausted, because the root is the one node created and its only candidate is rejected
+- **WHEN** the goal `[marked(a), ready]` is planned with `Mark(?x)` (adds `marked(?x)`, deletes `ready`) and `Ready` (adds `ready`, deletes `marked(a)`), no facts, and a limit of 1
+- **THEN** the planner reports the search as exhausted, because the root is the one node created and the one candidate it examines is rejected
 
 ### Requirement: A limit that does not trip changes nothing
 A call that creates no more nodes than the created-node limit SHALL return the same plan or failure, with the same nodes expanded and nodes created, as the same call with the limit removed.
