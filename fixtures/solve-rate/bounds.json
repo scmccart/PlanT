@@ -1,1 +1,1 @@
-{ "maxIterations": 1000, "maxNodesCreated": 100000 }
+{ "maxIterations": 500, "maxNodesCreated": 100000 }

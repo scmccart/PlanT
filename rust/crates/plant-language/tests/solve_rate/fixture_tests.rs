@@ -101,7 +101,7 @@ fn malformed_bounds_fail_and_are_named() {
     );
     faulted(
         "a fraction",
-        &replaced("bounds.json", "1000", "1000.0"),
+        &replaced("bounds.json", ", \"max", ".0, \"max"),
         &[file, "'maxIterations' is not a whole number"],
         false,
     );

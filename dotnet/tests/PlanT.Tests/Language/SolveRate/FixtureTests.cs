@@ -52,7 +52,7 @@ public class FixtureTests
         ["bounds with a repeated property"] = new(
             () => Replaced("bounds.json", @"\{", """{ "maxIterations": 5,"""), @"^bounds\.json: malformed JSON: .*[Dd]uplicate"),
         ["bounds with a fraction"] = new(
-            () => Replaced("bounds.json", "1000", "1000.0"), @"^bounds\.json: 'maxIterations' is not a whole number"),
+            () => Replaced("bounds.json", ", \"max", ".0, \"max"), @"^bounds\.json: 'maxIterations' is not a whole number"),
         ["configurations missing"] = new(
             () => Edit(Real(), "configurations.json", null), @"^configurations\.json: is missing"),
         ["configurations without default"] = new(

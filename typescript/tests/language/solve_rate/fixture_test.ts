@@ -60,7 +60,7 @@ const cases: ReadonlyArray<Case> = [
   },
   {
     name: "bounds with a fraction",
-    snapshot: () => replaced("bounds.json", "1000", "1000.0"),
+    snapshot: () => replaced("bounds.json", ', "max', '.0, "max'),
     fault: /^bounds\.json: 'maxIterations' is not a whole number/,
   },
   {

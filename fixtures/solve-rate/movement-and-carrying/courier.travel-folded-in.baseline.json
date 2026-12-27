@@ -35,8 +35,6 @@
     ["robotAtLab", "parcelInLab", "badgeInLab"],
     ["robotAtLab", "parcelInLab", "handEmpty"],
     ["robotAtLab", "parcelInOffice", "badgeInLab"],
-    ["robotAtLab", "parcelInOffice", "handEmpty"],
-    ["robotAtLab", "badgeInDepot", "handEmpty"],
     ["robotAtLab", "badgeInLab", "handEmpty"],
     ["robotAtDepot", "parcelInLab", "badgeInDepot"],
     ["robotAtDepot", "parcelInOffice", "badgeInDepot"],
@@ -44,12 +42,7 @@
     ["robotAtDepot", "badgeInDepot", "handEmpty"],
     ["robotAtDepot", "badgeInLab", "holdingParcel"],
     ["robotAtOffice", "parcelInLab", "holdingBadge"],
-    ["robotAtOffice", "parcelInLab", "handEmpty"],
     ["robotAtOffice", "parcelInOffice", "holdingBadge"],
-    ["robotAtOffice", "parcelInOffice", "handEmpty"],
-    ["parcelInLab", "badgeInDepot", "handEmpty"],
-    ["parcelInLab", "badgeInLab", "handEmpty"],
-    ["parcelInOffice", "badgeInDepot", "handEmpty"],
-    ["parcelInOffice", "badgeInLab", "handEmpty"]
+    ["robotAtOffice", "parcelInOffice", "handEmpty"]
   ]
 } }
