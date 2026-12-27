@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -108,6 +108,12 @@ fn lanes_are_limited_and_results_keep_the_order_of_the_items() {
     let gate = Backwards::new(2);
     let results = in_lanes(&[0, 1, 2, 3, 4], 2, |&item: &usize| {
         most.fetch_max(running.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+        // The second waits for the first to be running, so the lanes overlap on a slow machine too.
+        let started = Instant::now();
+        while item == 1 && running.load(Ordering::SeqCst) < 2 {
+            assert!(started.elapsed() < Duration::from_secs(120), "one lane");
+            std::thread::yield_now();
+        }
         if item < 2 {
             gate.release(item, || {});
         }

@@ -86,11 +86,20 @@ public class RunTests
     {
         var running = 0;
         var most = 0;
+        // The first item waits for a second to start, so two lanes overlap however slow the machine
+        // is. The time limit only turns a runner with one lane into a failure rather than a hang.
+        var together = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var results = await Run.InLanes([30, 10, 20, 0, 5], 2, async turns =>
         {
             var now = Interlocked.Increment(ref running);
             InterlockedMax(ref most, now);
+            if (now == 2)
+            {
+                together.TrySetResult();
+            }
+
+            await together.Task.WaitAsync(TimeSpan.FromSeconds(120));
             for (var turn = 0; turn <= turns; turn++)
             {
                 await Task.Yield();
