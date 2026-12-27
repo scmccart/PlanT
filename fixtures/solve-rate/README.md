@@ -275,7 +275,7 @@ names are the planner option names of [`corpus/FORMAT.md`](../../corpus/FORMAT.m
 | `maxIterations` | integer | The iteration limit for each planning call. |
 | `maxNodesCreated` | integer | The created-node limit for each planning call. It is a memory guard and is not meant to decide outcomes. |
 
-The file is the record. Its starting values are 1,000 iterations and 100,000 created nodes.
+The file is the record. Its values are 1,000 iterations and 100,000 created nodes.
 
 A runner sets exactly these two limits and the options of the configuration being measured. It sets
 no timeout, no cancellation, and no candidate ordering, and leaves every other option at its

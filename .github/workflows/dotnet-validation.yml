@@ -110,6 +110,8 @@ jobs:
               --logger trx \
               --logger "console;verbosity=detailed"
           done
+          # The solve-rate summary must exist, so a run that did not measure cannot pass.
+          test -s artifacts/solve-rate/summary.json || { echo "::error::the test run wrote no solve-rate summary."; exit 1; }
 
       - name: Check formatting
         run: |
@@ -158,6 +160,15 @@ jobs:
             Code coverage has been collected and is available in the build artifacts.
 
             📁 **Detailed Report**: Download the coverage artifacts from this workflow run to view the detailed HTML report.
+
+      # Written before a failing measurement reports, so it is uploaded then too.
+      - name: Upload the solve-rate summary
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: solve-rate-summary-dotnet
+          path: dotnet/artifacts/solve-rate/summary.json
+          retention-days: 30
 
       - name: Upload test results
         uses: actions/upload-artifact@v4

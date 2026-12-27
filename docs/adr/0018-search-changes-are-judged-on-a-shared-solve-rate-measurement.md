@@ -128,9 +128,8 @@ The file shapes and the rules for worlds are in
 - No time is recorded. Work a search does outside its node counts is not measured here. Time and
   memory belong to the benchmarks.
 - Every port's normal test run grows. The budget is 60 seconds for each port, for all
-  configurations together. The starting bounds are 1,000 iterations and 100,000 created nodes for
-  each call. They are a starting point that the change's runner tasks confirm, and the fixture's
-  recorded bounds are the record. Changing them changes the yardstick, so it regenerates every
+  configurations together. The bounds are 1,000 iterations and 100,000 created nodes for each call,
+  which the runner of every port confirmed, and the fixture's recorded bounds are the record. Changing them changes the yardstick, so it regenerates every
   baseline in the same change.
 - `tools/` gains a fourth tool. It runs the TypeScript port from source, as the plugin's example
   check does ([ADR-0013](0013-agent-plugins-are-guidance-checked-against-the-loader.md)), and
