@@ -1,0 +1,12 @@
+{ "world": "keys.plain", "solved": {
+  "default": [
+    ["hasKey"],
+    ["inStudy"],
+    ["hasKey", "inStudy"],
+    ["hasKey", "vaultLocked"],
+    ["inStudy", "vaultLocked"],
+    ["inStudy", "keyInStudy"],
+    ["hasKey", "inStudy", "vaultLocked"],
+    ["inStudy", "vaultLocked", "keyInStudy"]
+  ]
+} }

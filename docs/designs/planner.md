@@ -558,6 +558,8 @@ Step reuse, reuse-aware selection, and the complete clobber check (see "Step Reu
 
 A fix for class 3 would need branching over *every* open condition, or a selection rule that looks at deletes as well as candidate counts — either a search-space decision with the cost profile `branchOverTiedConditions` already shows (about 40× nodes on `survival-agent`). It is recorded here as boundary, not scope; a future epic can take it up.
 
+Which goals of each world type the planner solves, and which it misses, is measured by the shared solve-rate fixture ([ADR-0018](../adr/0018-search-changes-are-judged-on-a-shared-solve-rate-measurement.md), [`fixtures/solve-rate/`](../../fixtures/solve-rate/README.md)).
+
 ## Plan Output and Execution
 
 A plan is a value: an ordered list of **ground operator instances** (name + bindings) with the total cost. PlanT does not execute plans — execution, replanning triggers, and movement belong to the host (see [GOAP § Integration with FSMs](../reference/goap.md#integration-with-finite-state-machines)). Two helpers support the host's execution loop:

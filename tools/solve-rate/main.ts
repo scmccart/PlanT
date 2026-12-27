@@ -1,11 +1,15 @@
 /**
  * The solve-rate tool: generates and checks the reference answers of the worlds under
- * `fixtures/solve-rate/` (openspec change `solve-rate-yardstick`, design decision 4).
+ * `fixtures/solve-rate/`, and generates their baselines (openspec change `solve-rate-yardstick`,
+ * design decisions 4 and 8).
  *
  * - `reference` regenerates every world's `<problem>.<model>.reference.json`. A world that breaks
  *   a pool rule or a world rule gets no file.
  * - `check` regenerates in memory and fails on a recorded reference that differs, is missing, or
  *   has no world, and on any broken rule of the fixture. It writes nothing.
+ * - `baseline` plans every measured goal with the TypeScript port under `bounds.json`, once for
+ *   each configuration in `configurations.json`, and rewrites every world's
+ *   `<problem>.<model>.baseline.json`. It is the one command that plans.
  *
  * Usage, from the repository root on the Node pinned in `typescript/.nvmrc`:
  *
@@ -15,6 +19,9 @@
  * node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
  *   --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
  *   tools/solve-rate/main.ts reference [fixture]
+ * node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
+ *   --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
+ *   tools/solve-rate/main.ts baseline [fixture]
  * ```
  *
  * `fixture` is the fixture folder (default `fixtures/solve-rate`). Exit codes: 0 when no rule is
@@ -28,8 +35,9 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { baselineFixture } from "./src/baseline.ts";
 import { checkFixture, type FixtureSnapshot, regenerate, type TypeFolder } from "./src/fixture.ts";
-import { describe, type Violation } from "./src/violation.ts";
+import { describe, type Violation, worldPath } from "./src/violation.ts";
 
 /** The fixture folder, from the repository root. */
 export const DEFAULT_FIXTURE = "fixtures/solve-rate";
@@ -111,13 +119,30 @@ function reference(root: string, snapshot: FixtureSnapshot, io: Io): number {
   return violations.length === 0 ? 0 : 1;
 }
 
-/**
- * The commands by name. The `baseline` command of design decision 8 joins here when the bounds
- * and the configurations exist; it is the one command that plans.
- */
+function baseline(root: string, snapshot: FixtureSnapshot, io: Io): number {
+  const { worlds, runs, writes, unchanged, violations } = baselineFixture(snapshot);
+  for (const run of runs) {
+    io.out(
+      `${worldPath(run.world)} [${run.configuration}]: solved ${run.solved} of ${run.planned} planned goals`,
+    );
+  }
+  for (const write of writes) {
+    io.writeFile(join(root, ...write.path.split("/")), write.bytes);
+    io.out(`wrote ${write.path}`);
+  }
+  report(violations, io);
+  io.out(
+    `${plural(worlds, "world")}: wrote ${plural(writes.length, "baseline file")}, ` +
+      `${unchanged} unchanged, ${plural(violations.length, "broken rule")}`,
+  );
+  return violations.length === 0 ? 0 : 1;
+}
+
+/** The commands by name. `baseline` is the one command that plans. */
 const COMMANDS: ReadonlyMap<string, Command> = new Map([
   ["reference", reference],
   ["check", check],
+  ["baseline", baseline],
 ]);
 
 const USAGE = `usage: main.ts <${[...COMMANDS.keys()].join("|")}> [fixture]  (default fixture: ${DEFAULT_FIXTURE})`;

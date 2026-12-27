@@ -44,6 +44,7 @@ obj/
 
 # TypeScript Node toolchain
 typescript/dist/
+typescript/solve-rate-out/
 tools/visualizer/dist/
 **/node_modules/
 

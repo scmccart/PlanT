@@ -189,16 +189,23 @@ export class World {
   readonly operators: readonly Operator[];
   /** The goal pool, in the order it is written; never empty. */
   readonly pool: readonly PoolGoal[];
+  /**
+   * The world's operator schemas as the planner takes them. Only the `baseline` command reads
+   * this; the oracle works from {@link World.operators}.
+   */
+  readonly schemas: planner.SchemaSet;
 
   /** Not callable outside this module; use {@link World.fromDocument} or {@link World.load}. */
   private constructor(
     start: factStore.State,
     operators: readonly Operator[],
     pool: readonly PoolGoal[],
+    schemas: planner.SchemaSet,
   ) {
     this.start = start;
     this.operators = operators;
     this.pool = pool;
+    this.schemas = schemas;
     Object.freeze(this);
   }
 
@@ -216,7 +223,12 @@ export class World {
       ]);
     }
     return unification.ok(
-      new World(document.state, Object.freeze(operators.value), Object.freeze(pool.value)),
+      new World(
+        document.state,
+        Object.freeze(operators.value),
+        Object.freeze(pool.value),
+        document.schemas,
+      ),
     );
   }
 

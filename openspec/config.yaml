@@ -23,6 +23,9 @@ rules:
   proposal:
     - List the ADRs the change relies on, extends, or supersedes.
     - State what is out of scope.
+    - A change to the search states its effect on the solve-rate baselines (fixtures/solve-rate/) for each world type, and names every goal lost.
+    - A change that adds a planning strategy, or another way of calling the planner, adds a configuration for it to fixtures/solve-rate/configurations.json and gives its four figures (goals solved, plans at the least cost, impossible goals proved, nodes) per world type beside those of `default`.
+    - A change that adds modelling advice names the models under fixtures/solve-rate/ that measure it.
   design:
     - Use the language-agnostic vocabulary of docs/designs/planner.md; per-language idiom belongs in tasks.
   tasks:

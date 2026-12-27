@@ -39,11 +39,6 @@ fixtures/solve-rate/
 - At the top of the folder the only files are `README.md`, `bounds.json`, and
   `configurations.json`.
 
-Today the folder holds this document, the worlds, and their references. `bounds.json`,
-`configurations.json`, and the baseline files arrive with the runners, after the changes
-`deterministic-candidate-order` and `created-node-limit` land. `maxNodesCreated` is an option name
-that `created-node-limit` adds to `corpus/FORMAT.md`.
-
 ## Terms
 
 | Term | Meaning |

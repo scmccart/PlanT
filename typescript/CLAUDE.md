@@ -15,7 +15,20 @@ grants (the package, `../corpus/`, `../fixtures/`) and `--test-isolation=none`, 
 model needs because it denies spawning the per-file child processes. To run a subset, pass the
 pattern through `NODE_OPTIONS`, for example
 `NODE_OPTIONS=--test-name-pattern=manifest/declares npm run test` (arguments after `npm run test --`
-are appended after the script's file glob and do not filter).
+do not filter, and break the script).
+
+`test` is two `node --test` runs, and both always run; it fails when either does. The first is
+every `tests/**/*_test.ts`. The second is the solve-rate measurement,
+`tests/language/solve_rate/measure.ts` (ADR-0018): it plans every measured goal of
+`../fixtures/solve-rate/` in at most 4 worker threads, compares what was solved with the recorded
+baselines, and writes `solve-rate-out/summary.json` (git-ignored) before it reports a failure. It
+has its own process so that only it gets `--allow-worker` and the one write grant,
+`solve-rate-out/`. Keep both out of the first run. A worker started with an `execArgv` option does
+not inherit the permission flags, so never give it one.
+
+`NODE_OPTIONS=--test-name-pattern=solve-rate/ npm run test` runs the measurement and the runner's
+own tests. A change to the search updates the baselines with the tool (`tools/solve-rate/CLAUDE.md`,
+`baseline`), never by hand.
 
 `tests/manifest_test.ts` checks that every `exports` target exists in `dist/`; that check is skipped
 (with a logged reason) until `npm run build` has produced `dist/`.

@@ -1,0 +1,12 @@
+{ "world": "courier.plain", "solved": {
+  "default": [
+    ["robotAtLab"],
+    ["robotAtOffice"],
+    ["holdingParcel"],
+    ["holdingBadge"],
+    ["robotAtLab", "handEmpty"],
+    ["robotAtDepot", "holdingParcel"],
+    ["robotAtOffice", "holdingBadge"],
+    ["robotAtOffice", "handEmpty"]
+  ]
+} }
