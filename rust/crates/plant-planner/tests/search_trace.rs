@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use corpus::files::corpus_root;
 use serde_json::json;
 use trace::{
-    EncodedEvent, check_directory, load_cases, load_scenario, parse_case, run_trace, trace_mismatch,
+    EncodedEvent, TraceRun, check_directory, load_cases, load_scenario, parse_case, run_trace,
+    trace_mismatch,
 };
 
 fn fixtures_root() -> PathBuf {
@@ -104,15 +105,63 @@ fn an_altered_copy_of_a_fixture_fails_naming_the_case_and_event() {
 
     let failures = check_directory(&directory, &corpus_root()).unwrap();
 
-    assert_eq!(failures.len(), 1, "{failures:?}");
-    let message = &failures[0];
-    assert!(
-        message.starts_with("altered.json: event 16 differs: expected {"),
-        "{message}"
+    // Both runs of the altered case fail, each naming the case, the run, and the event. The
+    // unaltered case passes both.
+    assert_eq!(failures.len(), 2, "{failures:?}");
+    for (message, run) in failures.iter().zip(TraceRun::ALL) {
+        let start = format!(
+            "altered.json ({}): event 16 differs: expected {{",
+            run.label()
+        );
+        assert!(message.starts_with(&start), "{message}");
+        let (expected, actual) = message.split_once(", got ").unwrap();
+        assert!(expected.contains("mature(elm1)"), "{message}");
+        assert!(actual.contains("mature(oak3)"), "{message}");
+    }
+}
+
+/// `fixtures/search-trace/README.md`, step 3: every case is planned under the canonical order and
+/// with no candidate ordering, and both runs must give the recorded events.
+#[test]
+fn the_two_runs_are_the_canonical_order_and_no_ordering() {
+    assert_eq!(
+        TraceRun::ALL.map(TraceRun::label),
+        ["canonical order, ascending", "no candidate ordering"]
     );
-    let (expected, actual) = message.split_once(", got ").unwrap();
-    assert!(expected.contains("mature(elm1)"), "{message}");
-    assert!(actual.contains("mature(oak3)"), "{message}");
+}
+
+/// The eight facts are listed in descending canonical order and the recorded events create them
+/// ascending, so the run with no ordering shows the planner's own order and not the fact list's
+/// or a hash set's.
+#[test]
+fn eight_matching_facts_are_tried_in_canonical_order_with_no_ordering() {
+    let scenario = load_scenario(&corpus_root(), "resolve-many-candidates").unwrap();
+    let events = run_trace(
+        "resolve-many-candidates",
+        &scenario,
+        None,
+        TraceRun::NoOrdering,
+    )
+    .unwrap();
+
+    let tried: Vec<_> = events
+        .iter()
+        .filter(|event| event.contains_key("created"))
+        .filter_map(|event| event.get("fact").and_then(|fact| fact.as_str()))
+        .collect();
+    assert_eq!(
+        tried,
+        [
+            "has(B)",
+            "has(a)",
+            "has(aa)",
+            "has(-3)",
+            "has(2)",
+            "has(10)",
+            "has(1.5)",
+            "has(true)"
+        ]
+    );
 }
 
 #[test]
@@ -204,7 +253,7 @@ fn a_case_for_an_unknown_scenario_fails() {
 fn trace_with(scenario: &str, options: serde_json::Value) -> Vec<EncodedEvent> {
     let loaded = load_scenario(&corpus_root(), scenario).unwrap();
     let options = serde_json::from_value(options).unwrap();
-    run_trace(scenario, &loaded, options).unwrap()
+    run_trace(scenario, &loaded, options, TraceRun::CanonicalAscending).unwrap()
 }
 
 /// Applies the override to a scenario no shared fixture overrides, and checks that it took effect.

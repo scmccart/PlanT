@@ -2300,6 +2300,133 @@ mod tests {
         assert_every_build_plans(&outcomes, "Use(a)");
     }
 
+    // --- results that used to depend on fact order (regressive-planning "A planning result does
+    // not depend on how the state was built"; the worlds of corpus `fact-order-nodes` and
+    // `fact-order-iteration-cap`, whose node count the corpus cannot carry) ---
+
+    // `S1`'s precondition `p0(?x)` matches `p0(b)` and `p0(c)`. With `p0(b)` tried first the
+    // search accepts `S0(c), S2(c), S1(c)` on its sixth expansion; with `p0(c)` first, its fifth.
+    fn node_count_schemas() -> SchemaSet {
+        let x = || vec![vterm("x")];
+        SchemaSet::create([
+            schema_with("S0", &["x"], vec![], vec![fact("p2", x())], vec![]),
+            schema_with(
+                "S1",
+                &["x"],
+                vec![fact("p2", x()), fact("p0", x())],
+                vec![fact("p3", x())],
+                vec![],
+            ),
+            schema_with(
+                "S2",
+                &["x"],
+                vec![fact("p2", x())],
+                vec![fact("p4", x())],
+                vec![],
+            ),
+        ])
+        .unwrap()
+    }
+
+    fn node_count_goal() -> Goal {
+        Goal::of([fact("p4", vec![cterm("c")]), fact("p3", vec![vterm("x")])])
+    }
+
+    // The two orders the corpus twins write the facts in. Each call builds new buckets, so the
+    // tests below build `FRESH_BUILDS` of each, as the `Use` tests do.
+    fn node_count_states() -> [State; 2] {
+        let (b, c, a) = (
+            gfact("p0", &["b"]),
+            gfact("p0", &["c"]),
+            gfact("p2", &["a"]),
+        );
+        [
+            State::from_facts([b.clone(), c.clone(), a.clone()]),
+            State::from_facts([c, b, a]),
+        ]
+    }
+
+    #[test]
+    fn the_node_count_world_plans_in_six_nodes_from_either_fact_order() {
+        let schemas = node_count_schemas();
+        let goal = node_count_goal();
+
+        for _ in 0..FRESH_BUILDS {
+            for state in node_count_states() {
+                let success = plan(&state, &schemas, &goal, &PlannerOptions::default())
+                    .expect("expected a plan");
+
+                assert_eq!(step_names(&success), ["S0(c)", "S2(c)", "S1(c)"]);
+                assert_eq!(success.plan().total_cost(), Cost::new(3.0).unwrap());
+                assert_eq!(success.diagnostics().nodes_expanded(), 6);
+            }
+        }
+    }
+
+    #[test]
+    fn an_iteration_cap_of_five_trips_in_the_node_count_world_from_either_fact_order() {
+        let schemas = node_count_schemas();
+        let goal = node_count_goal();
+        let options = PlannerOptions::default().with_max_iterations(Some(5));
+
+        for _ in 0..FRESH_BUILDS {
+            for state in node_count_states() {
+                let failure =
+                    plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+                assert_eq!(failure.kind(), PlanningFailureKind::IterationLimitReached);
+                assert_eq!(failure.diagnostics().nodes_expanded(), 5);
+            }
+        }
+    }
+
+    // The scenario "A failure's diagnostics". `p0(?x)` matches `p0(b)` and `p0(c)`, and the
+    // resolve child tried first is the one expanded before a cap of two trips. Its `r(b)` or
+    // `r(c)` is regressed into `Sb` or `Sc`, which leaves `ub` or `wc` as the closest goal set.
+    // The canonical order tries `p0(b)` first, so the set is `[ub]` from either fact order; left
+    // to the store it was `[wc]` in about half of the builds.
+    #[test]
+    fn a_tripped_cap_reports_the_same_closest_goal_set_from_either_fact_order() {
+        let schemas = SchemaSet::create([
+            schema_with(
+                "Sb",
+                &[],
+                vec![fact("ub", vec![])],
+                vec![fact("r", vec![cterm("b")])],
+                vec![],
+            ),
+            schema_with(
+                "Sc",
+                &[],
+                vec![fact("wc", vec![])],
+                vec![fact("r", vec![cterm("c")])],
+                vec![],
+            ),
+        ])
+        .unwrap();
+        let goal = Goal::of([fact("p0", vec![vterm("x")]), fact("r", vec![vterm("x")])]);
+        let options = PlannerOptions::default().with_max_iterations(Some(2));
+        let (b, c) = (gfact("p0", &["b"]), gfact("p0", &["c"]));
+        let rest = [gfact("ub", &[]), gfact("wc", &[])];
+
+        for _ in 0..FRESH_BUILDS {
+            for p0 in [[b.clone(), c.clone()], [c.clone(), b.clone()]] {
+                let state = State::from_facts(p0.into_iter().chain(rest.clone()));
+
+                let failure =
+                    plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
+
+                assert_eq!(failure.kind(), PlanningFailureKind::IterationLimitReached);
+                assert_eq!(failure.diagnostics().nodes_expanded(), 2);
+                assert_eq!(
+                    failure.diagnostics().closest_goal_set(),
+                    [fact("ub", vec![])]
+                );
+                assert_eq!(failure.diagnostics().closest_partial_plan_length(), 1);
+            }
+        }
+    }
+
     // --- goal-already-satisfied fast path ---
 
     #[test]
