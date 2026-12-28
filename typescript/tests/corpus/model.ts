@@ -246,6 +246,7 @@ export interface OptionsDto {
   readonly maxNodesCreated: number | undefined;
   readonly timeoutMs: number | undefined;
   readonly maxPlanLength: number | undefined;
+  readonly maxSelectionRevisits: number | undefined;
   readonly branchOverTiedConditions: boolean | undefined;
 }
 
@@ -384,6 +385,7 @@ function decodeOptions(v: Json): OptionsDto {
     "maxNodesCreated",
     "timeoutMs",
     "maxPlanLength",
+    "maxSelectionRevisits",
     "branchOverTiedConditions",
   ]);
   return {
@@ -391,6 +393,7 @@ function decodeOptions(v: Json): OptionsDto {
     maxNodesCreated: integer(f, "maxNodesCreated", "options"),
     timeoutMs: integer(f, "timeoutMs", "options"),
     maxPlanLength: integer(f, "maxPlanLength", "options"),
+    maxSelectionRevisits: integer(f, "maxSelectionRevisits", "options"),
     branchOverTiedConditions: bool(f, "branchOverTiedConditions", "options"),
   };
 }
@@ -486,14 +489,15 @@ export type ExpectedSchemaErrorKind =
 
 /**
  * The scenario's planner options as plain data; `undefined` means "use the library default".
- * `timeoutMs`, `maxIterations`, `maxNodesCreated` and `maxPlanLength` are non-negative safe
- * integers.
+ * `timeoutMs`, `maxIterations`, `maxNodesCreated`, `maxPlanLength` and `maxSelectionRevisits` are
+ * non-negative safe integers.
  */
 export interface ScenarioOptions {
   readonly maxIterations: number | undefined;
   readonly maxNodesCreated: number | undefined;
   readonly timeoutMs: number | undefined;
   readonly maxPlanLength: number | undefined;
+  readonly maxSelectionRevisits: number | undefined;
   readonly branchOverTiedConditions: boolean | undefined;
 }
 

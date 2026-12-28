@@ -7,33 +7,33 @@ import {
   describeNoSupplier,
   describeRejection,
   isDeadEnd,
+  passName,
 } from "../../src/search/explain.ts";
 import { WORLDS } from "../../src/worlds/lumberjack/presets.ts";
-import { failGoal, OPTIONS, planGoal } from "../support/runs.ts";
+import { FIRST_PASS, failGoal, nodesOf, OPTIONS, planGoal } from "../support/runs.ts";
 
 function rejectionsOf(node: SearchNode): string[] {
   return node.chosen.flatMap((each) => each.rejections.map(describeRejection));
 }
 
 test("explain/a condition nothing supplies", () => {
-  const [root] = failGoal("fish(jack)").search.nodes;
+  const [root] = nodesOf(failGoal("fish(jack)"));
   expect(isDeadEnd(root)).toBe(true);
   expect(describeFate(root)).toBe("Dead end. Nothing came of this node.");
   expect(describeNoSupplier(root.chosen[0])).toBe("No fact or operator supplies fish(jack).");
 });
 
 test("explain/an operator that would remove a needed fact", () => {
-  const [root] = failGoal("log(oak1), firewood(oak1)").search.nodes;
+  const [root] = nodesOf(failGoal("log(oak1), firewood(oak1)"));
   expect(isDeadEnd(root)).toBe(true);
   expect(describeNoSupplier(root.chosen[0])).toBeNull();
   expect(rejectionsOf(root)).toEqual(["Split would remove log(oak1), which is still needed."]);
 });
 
 test("explain/a run cut by the plan-length limit, with repeats counted", () => {
-  const { nodes } = failGoal("firewood(?t)", WORLDS.lumberjack.text, {
-    ...OPTIONS,
-    maxPlanLength: 2,
-  }).search;
+  const nodes = nodesOf(
+    failGoal("firewood(?t)", WORLDS.lumberjack.text, { ...FIRST_PASS, maxPlanLength: 2 }),
+  );
   const last = nodes[nodes.length - 1];
   expect(isDeadEnd(last)).toBe(true);
   expect(rejectionsOf(last)).toEqual([
@@ -42,10 +42,9 @@ test("explain/a run cut by the plan-length limit, with repeats counted", () => {
 });
 
 test("explain/a removal accepted earlier that a later value makes harmful", () => {
-  const { nodes } = failGoal("firewood(oak1)", WORLDS.walking.text, {
-    ...OPTIONS,
-    maxIterations: 200,
-  }).search;
+  const nodes = nodesOf(
+    failGoal("firewood(oak1)", WORLDS.walking.text, { ...OPTIONS, maxIterations: 200 }),
+  );
   const texts = nodes.flatMap(rejectionsOf);
   expect(texts).toContainEqual(expect.stringMatching(/^The fact .* already in the plan removes /));
   expect(texts).toContainEqual(expect.stringMatching(/^With Walk, a step in the plan would /));
@@ -53,7 +52,9 @@ test("explain/a removal accepted earlier that a later value makes harmful", () =
 
 // docs/guide/visualizer.md explains the limit with this reason.
 test("explain/the exhausting preset fails for one reason throughout", () => {
-  const { nodes } = failGoal("fed, cabinRepaired, firewood(?t)").search;
+  const nodes = nodesOf(
+    failGoal("fed, cabinRepaired, firewood(?t)", WORLDS.lumberjack.text, FIRST_PASS),
+  );
   const deadEnds = nodes.filter(isDeadEnd);
   expect(deadEnds).toHaveLength(2);
   for (const node of deadEnds) {
@@ -72,15 +73,34 @@ test("explain/an unknown reason is shown by name", () => {
 });
 
 test("explain/nodes that are not dead ends", () => {
-  const { nodes } = planGoal("firewood(?t)").search;
+  const nodes = nodesOf(planGoal("firewood(?t)"));
   expect(nodes.filter(isDeadEnd)).toEqual([]);
   expect(describeFate(nodes[0])).toBe("It led to 1 node.");
   expect(describeFate(nodes[6])).toContain("the plan the planner returned");
   expect(describeFate(nodes[7])).toBe("The search ended before it got to this node.");
 });
 
+test("explain/passes are named by how many alternatives they allow", () => {
+  const names = [0, 1, 2, null].map((maxRevisits) => passName({ maxRevisits, nodes: [] }));
+  expect(names).toEqual([
+    "No alternatives",
+    "1 alternative",
+    "Up to 2 alternatives",
+    "Any number of alternatives",
+  ]);
+});
+
+test("explain/a move made for an alternative says so", () => {
+  const nodes = nodesOf(planGoal("fed, cabinRepaired, firewood(?t)"));
+  const sentence = /The planner prefers another condition here/;
+  for (const node of nodes) {
+    if (node.alternative) expect(describeMove(node)).toMatch(sentence);
+    else expect(describeMove(node)).not.toMatch(sentence);
+  }
+});
+
 test("explain/moves name the condition and what else the step supplies", () => {
-  const { nodes } = planGoal("firewood(?t)").search;
+  const nodes = nodesOf(planGoal("firewood(?t)"));
   expect(describeMove(nodes[3])).toBe(
     "TakeAxe supplies hasAxe, so it goes in front of the steps found so far. The same step also supplies hasAxe.",
   );

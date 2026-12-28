@@ -1,0 +1,14 @@
+{
+  "name": "fetch-and-return-no-length-limit",
+  "description": "PINS THAT A FIRST PASS THAT NEVER ENDS GIVES WAY TO THE NEXT (ADR-0020; docs/designs/planner.md 'Preferred Conditions and Alternatives'). The domain and goal of fetch-and-return-selection-commitment, with no plan-length limit. Without one the first pass never runs out of nodes: it keeps placing one more Walk in front of the ones it has. It stops at its share of the iterations, which is a quarter of maxIterations but at least 1,000, and the second pass then finds the plan. nodesExpanded covers both passes: 1,000 in the first and 14 in the second. An implementation that lets the first pass use the whole cap fails here with iterationLimitReached. maxIterations 4000 only keeps the scenario quick under every candidate ordering: with the default 20,000 the first pass takes 5,000 nodes and the plan is the same.",
+  "facts": ["at(yard)", "path(yard, shop)", "path(shop, home)"],
+  "schemas": [
+    { "name": "Walk", "parameters": ["?x", "?y"],
+      "preconditions": ["at(?x)", "path(?x, ?y)"],
+      "add": ["at(?y)"], "delete": ["at(?x)"], "cost": 1 },
+    { "name": "PickUp", "preconditions": ["at(shop)"], "add": ["has(item)"], "cost": 1 }
+  ],
+  "goal": ["has(item)", "at(home)"],
+  "options": { "maxIterations": 4000 },
+  "expect": { "kind": "plan", "steps": ["Walk(yard, shop)", "PickUp", "Walk(shop, home)"], "totalCost": 3, "nodesExpanded": 1014 }
+}

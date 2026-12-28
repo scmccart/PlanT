@@ -110,19 +110,26 @@ fn expansions(events: &[SearchEvent]) -> u64 {
     u64::try_from(count).unwrap()
 }
 
-/// Checks that the root comes first, that identifiers are unique, and that every node is reported
-/// before anything refers to it.
+/// Checks that each pass starts with its root, that identifiers are unique, and that every node is
+/// reported before anything refers to it.
 fn assert_tree(label: &str, events: &[SearchEvent]) {
     let mut known = BTreeSet::new();
+    let mut root_is_next = true;
     for event in events {
         match event {
+            SearchEvent::PassStarted { .. } => {
+                assert!(!known.is_empty(), "{label}: the first pass is announced");
+                assert!(!root_is_next, "{label}: a pass with no root");
+                root_is_next = true;
+            }
             SearchEvent::NodeCreated {
                 node,
                 parent,
                 r#move,
                 ..
             } => {
-                assert_eq!(parent.is_none(), known.is_empty(), "{label}: {event:?}");
+                assert_eq!(parent.is_none(), root_is_next, "{label}: {event:?}");
+                root_is_next = false;
                 assert_eq!(parent.is_none(), r#move.is_none(), "{label}: {event:?}");
                 assert!(
                     parent.is_none_or(|p| known.contains(&p)),
@@ -324,6 +331,7 @@ fn build_two_parts(
     let events = Arc::new(Mutex::new(Vec::new()));
     let (cancel, recorder) = (token.clone(), Arc::clone(&events));
     let options = PlannerOptions::default()
+        .with_max_selection_revisits(Some(0))
         .with_cancellation(token)
         .with_observer(Some(Arc::new(move |event: &SearchEvent| {
             recorder.lock().unwrap().push(event.clone());

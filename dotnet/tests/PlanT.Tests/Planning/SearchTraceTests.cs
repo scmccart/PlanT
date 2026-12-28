@@ -102,7 +102,7 @@ public class SearchTraceTests
             .Where(type => !type.IsAbstract && unions.Any(union => union.IsAssignableFrom(type)))
             .ToArray();
 
-        Assert.Equal(13, required.Length);
+        Assert.Equal(14, required.Length);
         Assert.Empty(required.Where(type => !seen.Contains(type)).Select(static type => type.Name));
         Assert.Contains(moves.OfType<Regressed>(), static move => !move.Supplied.IsEmpty);
     }
@@ -288,9 +288,9 @@ public class SearchTraceTests
     [Fact]
     public void Options_OverrideOnlyTheFieldsTheyName()
     {
-        const string Scenario = "\"scenario\": \"length-cap-exhaustion\",";
+        const string Options = "\"options\": {";
         var original = ReadCase("length-cap-exhaustion.json");
-        var altered = original.Replace(Scenario, Scenario + "\"options\":{\"maxIterations\":1000},", StringComparison.Ordinal);
+        var altered = original.Replace(Options, Options + "\"maxIterations\":1000,", StringComparison.Ordinal);
         Assert.NotEqual(original, altered);
 
         Assert.Null(SearchTraceRunner.Check(SearchTraceRunner.Parse("altered.json", altered)));

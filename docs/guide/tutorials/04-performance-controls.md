@@ -17,6 +17,7 @@ public sealed record PlannerOptions
     public int? MaxNodesCreated { get; init; } = 200_000;
     public TimeSpan? Timeout { get; init; }
     public int? MaxPlanLength { get; init; }
+    public int? MaxSelectionRevisits { get; init; }
     public bool BranchOverTiedConditions { get; init; }
     // ...
 }
@@ -39,16 +40,20 @@ public sealed record PlannerOptions
 - **`MaxPlanLength`** — caps how many operators a candidate plan may reach before that branch is
   pruned, guarding against runaway regressions in a domain with cycles. `null` (the default) means
   unbounded.
-- **`BranchOverTiedConditions`** — off by default (`false`). The planner normally picks one open
-  condition to regress next among several equally good candidates, using a heuristic (consumer-first,
-  then destroyers-first — see
+- **`MaxSelectionRevisits`** — how often a path of the search may work on a condition other than the
+  one the planner prefers. `null` (the default) means no limit, and then `SearchExhausted` means that
+  no plan exists within `MaxPlanLength`. The price is that a goal with no plan takes longer to
+  report, and can run to a bound instead. Set it to `0` when you poll many goals and want a fast
+  "no" that only means this search found no plan. See
+  [Selection commitment](../concepts.md#selection-commitment) for what such a search can miss.
+- **`BranchOverTiedConditions`** — off by default (`false`). The planner normally prefers one open
+  condition among several equally good candidates, using a heuristic (consumer-first, then
+  destroyers-first — see
   [`docs/designs/planner.md` § Heuristic and Ordering](../../designs/planner.md#heuristic-and-ordering)).
-  That heuristic has a reach limit: when the opportunity to reuse one action for two goal conditions
-  is more than one regression deep, it cannot see it, and the call reports `SearchExhausted` where a
-  plan exists. Setting `BranchOverTiedConditions` to `true` expands *every* tied-best condition
-  instead of one, recovering such plans — at a real, measured cost: on the shared corpus it takes
-  `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. Try it
-  on a specific call whose goal exhausted, not as a blanket default.
+  Setting this to `true` prefers *every* tied-best condition instead of one. It does not decide
+  whether a plan can be found. It can find a cheaper one, at a real, measured cost: on the shared
+  corpus it takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from
+  17 to 730. Try it on a specific call, not as a blanket default.
 
 Exceeding any bound is graceful: the planner returns a failure carrying `PlanningDiagnostics`
 rather than throwing. Cooperative cancellation (a host-supplied `CancellationToken`) exits the
@@ -66,7 +71,7 @@ Every failed `Planner.Plan` call returns a `PlanningFailure` with a `Kind` and `
 
 | `PlanningFailureKind` | Meaning |
 |---|---|
-| `SearchExhausted` | The open list emptied with no solution found. No plan was found by this search; a solvable goal can still exhaust (see [Concepts](../concepts.md#two-practical-gotchas)). |
+| `SearchExhausted` | The search finished with no solution. With `MaxSelectionRevisits` unset, no plan exists within `MaxPlanLength` ([ADR-0020](../../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)). With it set, this search found no plan, and one may exist (see [Concepts](../concepts.md#selection-commitment)). |
 | `UngroundPlanStep` | The only plans the search found leave a parameter unbound, and the planner does not pick a constant for it. Pass a ground goal, or give the schema a precondition that binds the parameter against a state fact. |
 | `IterationLimitReached` | `MaxIterations` was hit before a solution was found. The goal may still be reachable with more budget. |
 | `NodeLimitReached` | The search needed one more node than `MaxNodesCreated` allows. `NodesCreated` equals the limit. The goal may still be reachable: raise the limit or remove it, or shrink the search. |
@@ -94,8 +99,7 @@ mean opposite things:
 **(a) Genuinely unsolvable.** The goal `hasThrone` is never in *any* schema's add list — no
 sequence of operators can ever produce it. Under the default `MaxIterations` of
 20,000 nodes, the search exhausts every branch and reports `SearchExhausted` with
-`PlanLengthBoundPruned = false`. Here that is correct, because no schema can add the goal, but the
-result itself only says that this search found no plan.
+`PlanLengthBoundPruned = false`. Under default options that means no plan exists at any length.
 
 **(b) Solvable, but starved.** A two-step domain (`MakePart` → `Assemble`) is trivially solvable,
 but calling `Planner.Plan` with `MaxIterations = 1` stops the search after the very first
@@ -103,14 +107,14 @@ expansion, before regression even reaches `MakePart`. The result is `IterationLi
 the example proves the contrast by calling the *same* domain again with default options, which
 succeeds immediately.
 
-The takeaway: `SearchExhausted` means "no plan found by this search" and, for a goal that looks
-reachable, points at the completeness boundary in [Concepts](../concepts.md#two-practical-gotchas).
-`IterationLimitReached` / `NodeLimitReached` / `TimeoutReached` mean "raise the budget or simplify
-the domain, then try again". Neither means "this goal is impossible." Confusing them is the most common debugging
-mistake with a new domain.
+The takeaway: under default options `SearchExhausted` means "no plan exists within `MaxPlanLength`",
+so look at the facts and the operators. `IterationLimitReached` / `NodeLimitReached` /
+`TimeoutReached` mean "raise the budget or simplify the domain, then try again". They never mean
+"this goal is impossible". Confusing the two is the most common debugging mistake with a new domain.
+A goal with no plan can also end at a limit, because ruling everything out takes many nodes.
 
-A tripped limit is not always a small budget. A robot that must carry a parcel two rooms away, a
-four-step plan, runs to the default 20,000-iteration limit; see
+A tripped limit is not always a small budget. A robot that must fetch a badge from two rooms away, a
+six-step plan, runs to the default limit of 200,000 created nodes; see
 [Fetch-and-carry goals](../concepts.md#fetch-and-carry-goals) before you raise the limit for a
 domain with movement in it.
 

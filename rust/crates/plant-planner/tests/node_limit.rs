@@ -447,8 +447,9 @@ fn a_limit_of_zero_does_not_fail_a_goal_that_already_holds() {
 #[test]
 fn scenario_a_rejected_candidate_does_not_trip_the_limit() {
     // Limit 1: the root is the one node created and every candidate of its expansion is rejected,
-    // so the limit is never needed again and the search is exhausted rather than limited.
-    let (options, events) = recorded(with_limit(Some(1)));
+    // so the limit is never needed again and the search is exhausted rather than limited. A second
+    // pass would need a root of its own.
+    let (options, events) = recorded(with_limit(Some(1)).with_max_selection_revisits(Some(0)));
     let failure = failure_of(mark_ready_world().plan(&options));
 
     assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);

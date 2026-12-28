@@ -272,12 +272,18 @@ function buildOptions(dto: OptionsDto | undefined): Step<ScenarioOptions> {
   if (!timeoutMs.ok) return timeoutMs;
   const maxPlanLength = nonNegative("options.maxPlanLength", dto?.maxPlanLength);
   if (!maxPlanLength.ok) return maxPlanLength;
+  const maxSelectionRevisits = nonNegative(
+    "options.maxSelectionRevisits",
+    dto?.maxSelectionRevisits,
+  );
+  if (!maxSelectionRevisits.ok) return maxSelectionRevisits;
   return ok(
     Object.freeze({
       maxIterations: maxIterations.value,
       maxNodesCreated: maxNodesCreated.value,
       timeoutMs: timeoutMs.value,
       maxPlanLength: maxPlanLength.value,
+      maxSelectionRevisits: maxSelectionRevisits.value,
       branchOverTiedConditions: dto?.branchOverTiedConditions,
     }),
   );

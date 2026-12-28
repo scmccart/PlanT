@@ -31,23 +31,15 @@ use crate::search_event::{RejectionReason, SearchCandidate, SearchEvent, SearchM
 /// be able to match completely.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlanningFailureKind {
-    /// The open list emptied with no solution node found (not even an unground one — see
-    /// [`Self::UngroundPlanStep`]): the planner's reachable search space holds no plan for this
-    /// goal under these schemas within the given bounds. It is reported separately from a tripped
-    /// bound because the search finished rather than stopped early. It is **not** proof that no
-    /// plan exists: since ADR-0009, the clobber check itself is complete — it prunes a branch only
-    /// when a delete effect and a needed condition *must* denote the same fact, and otherwise
-    /// survives the branch under a constraint (a `Nogood`) — so a solvable goal can still end here
-    /// for one of three remaining reasons (docs/designs/planner.md, "Completeness Boundary"):
-    /// (1) every solution node the search reaches leaves a parameter unbound and the planner does
-    /// not pick a constant (ADR-0005); (2) the default, single-choice condition-selection rule
-    /// commits to a tied condition that does not lead to a plan, where
-    /// [`PlannerOptions::branch_over_tied_conditions`] can recover it; or (3) selection commitment
-    /// — the selected condition's achiever becomes the *last* step of the partial plan, and when
-    /// its achiever's delete must equal another goal condition, the plan that achieves that other
-    /// condition last is never generated, and no tie-break option changes it (Epic 16). A
-    /// [`PlannerOptions::max_plan_length`] cut can also cause it
-    /// ([`PlanningDiagnostics::plan_length_bound_pruned`]).
+    /// The search finished without reaching a solution node, not even an unground one (see
+    /// [`Self::UngroundPlanStep`]).
+    ///
+    /// With [`PlannerOptions::max_selection_revisits`] unbounded, the default, the goal has no
+    /// plan within [`PlannerOptions::max_plan_length`]. ADR-0020 states this claim and proves it.
+    /// [`PlanningDiagnostics::plan_length_bound_pruned`] says whether the length limit cut
+    /// anything. With `max_selection_revisits` set, it means only that this search found no plan:
+    /// one may exist whose last step achieves a condition the search did not try
+    /// (docs/designs/planner.md, "Completeness Boundary").
     SearchExhausted,
     /// [`PlannerOptions::max_iterations`] was reached before a solution node was found.
     IterationLimitReached,
@@ -294,7 +286,7 @@ impl PlanningSuccess {
 // `f = g + h` in the open list, making search order — and therefore the returned plan —
 // deterministic for identical inputs.
 //
-// Deliberately UNCHANGED from before ADR-0009: this struct carries no `Nogood` field. A branch's
+// Deliberately, this struct carries no `Nogood` field. A branch's
 // pending nogoods (ADR-0009; docs/designs/planner.md's "The Clobber Check") live instead in
 // `Search::nogood_ledger`, an O(1) side table keyed by `sequence` — see that field's doc comment
 // for the lookup cost and for why the ledger exists at all. `SearchNode` is moved by value on
@@ -302,9 +294,9 @@ impl PlanningSuccess {
 // size multiplies by however many nodes are live on the heap at once. A plain 24-byte `Vec<Nogood>`
 // field here measurably slowed no-constraint workloads; smaller inline representations gave
 // inconclusive results under this environment's measurement drift (see ADR-0009 for the figures).
-// Keeping `SearchNode` at exactly its pre-epic size removes the question rather than resolving it,
-// which is why no `Nogood`-carrying field lives here at all, regardless of how compactly it could
-// be represented.
+// Keeping the nogoods out of `SearchNode` removes the question rather than resolving it, which is
+// why no `Nogood`-carrying field lives here at all, regardless of how compactly it could be
+// represented.
 #[derive(Clone)]
 struct SearchNode {
     open: Vec<Fact>,
@@ -313,6 +305,8 @@ struct SearchNode {
     plan: Vec<OperatorSchema>,
     g: f64,
     sequence: u64,
+    // How many moves on the path from the root were made for an alternative (ADR-0020).
+    revisits: u64,
 }
 
 // `f` and `sequence` alone, so the heap can order without cloning/inspecting the whole node.
@@ -409,6 +403,62 @@ struct Search {
     // non-removing, read-only lookup) exists only for tests that need to inspect what a move
     // recorded without consuming it.
     nogood_ledger: HashMap<u64, Vec<Nogood>>,
+    // The running pass's limit on `SearchNode::revisits`; `None` means no limit.
+    revisit_limit: Option<u64>,
+    // Whether that limit has kept the running pass from trying an alternative.
+    withheld: bool,
+}
+
+// One pass of the search (design "Preferred Conditions and Alternatives").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Pass {
+    revisit_limit: Option<u64>,
+    // The iterations the pass may use; `None`, for the last pass only, means all that are left.
+    share: Option<u64>,
+}
+
+// How a pass ended.
+enum PassEnd {
+    // With the call's result: a plan, or a bound that spans the call.
+    Returned(Box<Result<PlanningSuccess, PlanningFailure>>),
+    // Its open list is empty.
+    Emptied,
+    // It has used its share, and its open list is not empty.
+    OutOfShare,
+}
+
+// The first pass's least share, unless the whole cap is smaller. It makes certain that a call with
+// a cap of this or less gives the first pass every iteration it would have had alone.
+const FIRST_PASS_MINIMUM: u64 = 1_000;
+
+// The iteration cap that a call without one divides between its early passes. Without it, a first
+// pass that never ends would keep the others from starting.
+const SHARED_CAP_WHEN_UNBOUNDED: u64 = 20_000;
+
+// The passes of a call, in order.
+fn passes(options: &PlannerOptions) -> Vec<Pass> {
+    let cap = options
+        .max_iterations()
+        .unwrap_or(SHARED_CAP_WHEN_UNBOUNDED);
+    let quarter = cap / 4;
+    let last = options.max_selection_revisits();
+    let mut passes: Vec<Pass> = [
+        (0, quarter.max(FIRST_PASS_MINIMUM.min(cap))),
+        (1, quarter),
+        (2, quarter),
+    ]
+    .into_iter()
+    .filter(|&(limit, share)| last.is_none_or(|last| limit < last) && (limit == 0 || share > 0))
+    .map(|(limit, share)| Pass {
+        revisit_limit: Some(limit),
+        share: Some(share),
+    })
+    .collect();
+    passes.push(Pass {
+        revisit_limit: last,
+        share: None,
+    });
+    passes
 }
 
 impl Search {
@@ -551,8 +601,6 @@ fn apply_all<'a>(facts: impl IntoIterator<Item = &'a Fact>, theta: &Substitution
 /// ([`PlanningFailureKind::TimeoutReached`]), or exhausts the open list with no solution found
 /// ([`PlanningFailureKind::SearchExhausted`]) or with only unground solutions found
 /// ([`PlanningFailureKind::UngroundPlanStep`]).
-#[allow(clippy::too_many_lines)] // one loop, read top to bottom: the order of its steps and events
-// is the contract.
 #[must_use = "a planning call's result must be inspected: a failure is a normal, silent-by-default outcome"]
 pub fn plan(
     initial_state: &State,
@@ -596,12 +644,99 @@ pub fn plan(
         best_h: f64::INFINITY,
         best_f: f64::INFINITY,
         nogood_ledger: HashMap::new(),
+        revisit_limit: None,
+        withheld: false,
     };
+    // The first solution node that failed to ground, with its plan length, reported only if the
+    // search exhausts.
+    let mut first_ungrounded: Option<(UngroundedStep, usize)> = None;
+
+    for (index, pass) in passes(options).into_iter().enumerate() {
+        let end = run_pass(
+            pass,
+            index > 0,
+            initial_state,
+            schemas,
+            goal,
+            options,
+            &tables,
+            &mut search,
+            &mut first_ungrounded,
+            start,
+        );
+        match end {
+            PassEnd::Returned(outcome) => return *outcome,
+            // It withheld nothing, so a wider pass would only repeat it.
+            PassEnd::Emptied if !search.withheld => break,
+            PassEnd::Emptied | PassEnd::OutOfShare => {}
+        }
+    }
+
+    // Exhaustion. The last pass has no share to run out of, so the open list is empty.
+    Err(match first_ungrounded {
+        // Exhaustion's counters, but the closest node is the skipped solution itself: an empty
+        // goal set and that solution's own plan length.
+        Some((ungrounded, plan_length)) => {
+            let mut failure = make_failure(
+                PlanningFailureKind::UngroundPlanStep,
+                &search,
+                options,
+                start,
+            );
+            failure.diagnostics.closest_goal_set = Vec::new();
+            failure.diagnostics.closest_partial_plan_length = plan_length;
+            failure.ungrounded = Some(Box::new(ungrounded));
+            failure
+        }
+        None => make_failure(
+            PlanningFailureKind::SearchExhausted,
+            &search,
+            options,
+            start,
+        ),
+    })
+}
+
+// One pass: a search from a new root with an empty open list. The counts, the sequence numbers and
+// the best node in `search`, and `first_ungrounded`, carry on from the pass before.
+#[allow(clippy::too_many_arguments)] // see `regress_move`'s identical justification.
+#[allow(clippy::too_many_lines)] // one loop, read top to bottom: the order of its steps and events
+// is the contract.
+fn run_pass(
+    pass: Pass,
+    announce: bool,
+    initial_state: &State,
+    schemas: &SchemaSet,
+    goal: &Goal,
+    options: &PlannerOptions,
+    tables: &SelectionTables,
+    search: &mut Search,
+    first_ungrounded: &mut Option<(UngroundedStep, usize)>,
+    start: Instant,
+) -> PassEnd {
+    let returned = |outcome| PassEnd::Returned(Box::new(outcome));
+    search.heap.clear();
+    search.nogood_ledger.clear();
+    search.revisit_limit = pass.revisit_limit;
+    search.withheld = false;
+    let started_at = search.nodes_expanded;
 
     // The push checkpoint covers the root too: a limit of zero fails here, before any event and
     // before the first bound check, so it is reported even when the call is already cancelled.
     if let Err(kind) = search.check_node_limit(options) {
-        return Err(make_failure(kind, &search, options, start));
+        return returned(Err(make_failure(kind, search, options, start)));
+    }
+    if announce {
+        observe(options, || {
+            let left = options.max_iterations().map(|cap| cap - started_at);
+            SearchEvent::PassStarted {
+                max_revisits: pass.revisit_limit,
+                iterations: match (pass.share, left) {
+                    (Some(share), Some(left)) => Some(share.min(left)),
+                    (share, left) => share.or(left),
+                },
+            }
+        });
     }
     let root = SearchNode {
         open: goal.conditions().to_vec(),
@@ -610,43 +745,25 @@ pub fn plan(
         plan: Vec::new(),
         g: 0.0,
         sequence: search.next_sequence(),
+        revisits: 0,
     };
     search.consider(root, options, initial_state, None);
 
-    // The first solution node that failed to ground, with its plan length, reported only if the
-    // search exhausts.
-    let mut first_ungrounded: Option<(UngroundedStep, usize)> = None;
-
     loop {
         // Bound checkpoints at the top of every iteration, pinned order: cancellation →
-        // iterations → timeout (clock consulted only when a timeout is set) → exhaustion.
-        if let Some(failure) = check_bounds(&search, options, start) {
-            return Err(failure);
+        // iterations → timeout (clock consulted only when a timeout is set) → an empty open list →
+        // the pass's share.
+        if let Some(failure) = check_bounds(search, options, start) {
+            return returned(Err(failure));
         }
-
+        let share_used = pass
+            .share
+            .is_some_and(|share| search.nodes_expanded - started_at >= share);
+        if share_used && !search.heap.is_empty() {
+            return PassEnd::OutOfShare;
+        }
         let Some(Reverse(entry)) = search.heap.pop() else {
-            return Err(match first_ungrounded {
-                // Exhaustion's counters, but the closest node is the skipped solution itself: an
-                // empty goal set and that solution's own plan length.
-                Some((ungrounded, plan_length)) => {
-                    let mut failure = make_failure(
-                        PlanningFailureKind::UngroundPlanStep,
-                        &search,
-                        options,
-                        start,
-                    );
-                    failure.diagnostics.closest_goal_set = Vec::new();
-                    failure.diagnostics.closest_partial_plan_length = plan_length;
-                    failure.ungrounded = Some(Box::new(ungrounded));
-                    failure
-                }
-                None => make_failure(
-                    PlanningFailureKind::SearchExhausted,
-                    &search,
-                    options,
-                    start,
-                ),
-            });
+            return PassEnd::Emptied;
         };
         let node = entry.node;
         search.nodes_expanded += 1;
@@ -671,10 +788,10 @@ pub fn plan(
                         closest_partial_plan_length: node.plan.len(),
                         plan_length_bound_pruned: search.plan_length_bound_pruned,
                     };
-                    return Ok(PlanningSuccess {
+                    return returned(Ok(PlanningSuccess {
                         plan: solution,
                         diagnostics,
-                    });
+                    }));
                 }
                 // Per ADR-0005's amended Decision 2, an unground solution is skipped like a
                 // pruned branch: a groundable solution may still follow. Only the first is kept
@@ -698,12 +815,12 @@ pub fn plan(
             initial_state,
             schemas,
             options,
-            &tables,
-            &mut search,
+            tables,
+            search,
             &node_nogoods,
             start,
         ) {
-            return Err(make_failure(kind, &search, options, start));
+            return returned(Err(make_failure(kind, search, options, start)));
         }
     }
 }
@@ -779,11 +896,13 @@ fn make_failure(
     }
 }
 
-// One node's expansion: select the tied-best open condition(s) — one by default (the
+// One node's expansion: select the preferred open condition(s) — one by default (the
 // consumer-first rule), every tied-best one when `PlannerOptions::branch_over_tied_conditions` is
-// set — then branch each selected condition on both the RESOLVE move (against the initial state)
-// and the REGRESS move (through every schema), pushing every legal child onto `search`'s open
-// list.
+// set — then branch each on both the RESOLVE move (against the initial state) and the REGRESS move
+// (through every schema), pushing every legal child onto `search`'s open list. Then, unless the
+// pass's revisit limit forbids it, regress every other open condition as an alternative, in
+// canonical order (ADR-0020). An alternative has no RESOLVE move: resolving fixes no step order,
+// so resolving the preferred condition first loses nothing.
 //
 // Returns the bound that tripped inside the expansion, if one did: cancellation or the timeout at
 // the checkpoint before a condition or a candidate, or the created-node limit at a push.
@@ -799,29 +918,67 @@ fn expand_node(
     existing_nogoods: &[Nogood],
     start: Instant,
 ) -> Result<(), PlanningFailureKind> {
-    for condition_index in
-        select_conditions(&node.open, tables, options.branch_over_tied_conditions())
-    {
+    // The conditions to work on, as positions in `node.open`: the preferred ones first.
+    let mut conditions =
+        select_conditions(&node.open, tables, options.branch_over_tied_conditions());
+    let preferred_count = conditions.len();
+    if preferred_count < node.open.len() {
+        if search
+            .revisit_limit
+            .is_some_and(|limit| node.revisits >= limit)
+        {
+            search.withheld = true;
+        } else {
+            let alternatives: Vec<usize> = canonical_indices(&node.open, 0)
+                .into_iter()
+                .filter(|index| !conditions.contains(index))
+                .collect();
+            conditions.extend(alternatives);
+        }
+    }
+
+    for (position, &condition_index) in conditions.iter().enumerate() {
         check_candidate(options, start)?;
+        let alternative = position >= preferred_count;
         let condition = node.open[condition_index].clone();
-        let mut open_without_condition = node.open.clone();
-        open_without_condition.remove(condition_index);
 
         observe(options, || SearchEvent::ConditionSelected {
             node: node.sequence,
             condition: node.theta.apply_fact(&condition),
+            alternative,
         });
+        // No operator adds it, so it has no regress move. Stopping before the copies below keeps a
+        // node with thousands of such conditions linear.
+        if alternative
+            && !tables
+                .add_effect_buckets
+                .contains_key(&condition_key(&condition))
+        {
+            continue;
+        }
+        let mut open_without_condition = node.open.clone();
+        open_without_condition.remove(condition_index);
 
-        resolve_move(
-            node,
-            &condition,
-            &open_without_condition,
-            initial_state,
-            options,
-            search,
-            existing_nogoods,
-            start,
-        )?;
+        // The skip rule: regressing a condition worked on earlier already gives the branches that
+        // would discharge it here. The positions are in `open_without_condition`.
+        let keep_only: Vec<usize> = if alternative {
+            conditions[..position]
+                .iter()
+                .map(|&earlier| earlier - usize::from(earlier > condition_index))
+                .collect()
+        } else {
+            resolve_move(
+                node,
+                &condition,
+                &open_without_condition,
+                initial_state,
+                options,
+                search,
+                existing_nogoods,
+                start,
+            )?;
+            Vec::new()
+        };
         regress_move(
             node,
             &condition,
@@ -832,6 +989,8 @@ fn expand_node(
             search,
             existing_nogoods,
             start,
+            &keep_only,
+            node.revisits + u64::from(alternative),
         )?;
     }
     Ok(())
@@ -932,6 +1091,7 @@ fn resolve_move(
             plan: node.plan.clone(),
             g: node.g,
             sequence,
+            revisits: node.revisits,
         };
         search.consider(child, options, initial_state, origin);
     }
@@ -967,6 +1127,9 @@ fn regress_move(
     search: &mut Search,
     existing_nogoods: &[Nogood],
     start: Instant,
+    // The skip rule: positions in `open_without_condition` that no branch may discharge.
+    keep_only: &[usize],
+    child_revisits: u64,
 ) -> Result<(), PlanningFailureKind> {
     // The canonical-order walk `DischargeWalk` needs is a function of
     // `open_without_condition` alone (design "Expanding a node" step 4.1) — invariant across
@@ -1011,6 +1174,7 @@ fn regress_move(
                 open_without_condition,
                 protected,
                 existing_nogoods,
+                keep_only,
             ) {
                 check_candidate(options, start)?;
                 let branch = match outcome {
@@ -1142,6 +1306,7 @@ fn regress_move(
                     plan: child_plan,
                     g,
                     sequence,
+                    revisits: child_revisits,
                 };
                 search.consider(child, options, initial_state, origin);
             }
@@ -1215,6 +1380,9 @@ struct DischargeBranch {
 // Two add effects that yield the same substitution for one condition collapse to one discharging
 // branch.
 //
+// A condition in `keep_only` is kept without a fork, whatever the add list achieves (the skip rule,
+// design "Preferred Conditions and Alternatives"): only the regress of an alternative has any.
+//
 // A partial branch is checked when the walk reaches it, and yielded as abandoned when no completion
 // of it can become a node (design "Abandoning a branch early"; `find_conflict`). `nogoods` are the
 // parent's pending constraints.
@@ -1231,6 +1399,7 @@ struct DischargeWalk<'a> {
     open: &'a [Fact],
     protected: &'a [Fact],
     nogoods: &'a [Nogood],
+    keep_only: &'a [usize],
     // A stack: the last entry is the next partial branch to extend.
     pending: Vec<PartialBranch>,
 }
@@ -1296,6 +1465,7 @@ impl<'a> DischargeWalk<'a> {
         open: &'a [Fact],
         protected: &'a [Fact],
         nogoods: &'a [Nogood],
+        keep_only: &'a [usize],
     ) -> Self {
         Self {
             canonical_order,
@@ -1303,6 +1473,7 @@ impl<'a> DischargeWalk<'a> {
             open,
             protected,
             nogoods,
+            keep_only,
             pending: vec![PartialBranch {
                 walked: 0,
                 theta: theta_prime,
@@ -1321,9 +1492,18 @@ impl<'a> DischargeWalk<'a> {
         }
     }
 
+    // The add effects that may discharge the condition at `index`: none when it is keep-only.
+    fn suppliers(&self, index: usize) -> &'a [Fact] {
+        if self.keep_only.contains(&index) {
+            &[]
+        } else {
+            self.standardized.add_list()
+        }
+    }
+
     // The first reason no completion of `partial` can become a node, if there is one. A delete
     // effect is identical to a condition the branch keeps, or to one still to visit that no add
-    // effect can supply; or a nogood of the parent is violated. Each is permanent, because θ only
+    // effect may supply; or a nogood of the parent is violated. Each is permanent, because θ only
     // grows. The order is the clobber probe's (delete effects, then the node's own order of open
     // and then protected conditions), then the nogoods'.
     fn find_conflict(&self, partial: &PartialBranch) -> Option<Conflict<'a>> {
@@ -1351,8 +1531,7 @@ impl<'a> DischargeWalk<'a> {
                     !partial.discharged.contains(&index)
                 } else {
                     !self
-                        .standardized
-                        .add_list()
+                        .suppliers(index)
                         .iter()
                         .any(|effect| unify_facts(fact, effect, theta).is_some())
                 };
@@ -1392,7 +1571,7 @@ impl<'a> Iterator for DischargeWalk<'a> {
             let mut free_match: Option<Substitution> = None;
             let mut binding_matches: Vec<Substitution> = Vec::new();
 
-            for effect in self.standardized.add_list() {
+            for effect in self.suppliers(index) {
                 let Some(theta_double_prime) =
                     unify_facts(remaining_condition, effect, &partial.theta)
                 else {
@@ -1440,7 +1619,7 @@ impl<'a> Iterator for DischargeWalk<'a> {
                     }
                 })
                 .collect();
-            // Keeping a condition that no add effect can supply settles nothing new: a delete
+            // Keeping a condition that no add effect may supply settles nothing new: a delete
             // identical to it was already a conflict when this substitution was checked.
             self.pending.push(PartialBranch {
                 walked,
@@ -3378,6 +3557,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let children = nodes_only(run_regress_move(
             &node,
@@ -3414,6 +3594,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let children = nodes_only(run_regress_move(
             &node,
@@ -3476,6 +3657,8 @@ mod tests {
             best_h: f64::INFINITY,
             best_f: f64::INFINITY,
             nogood_ledger: HashMap::new(),
+            revisit_limit: None,
+            withheld: false,
         };
         regress_move(
             node,
@@ -3487,6 +3670,8 @@ mod tests {
             &mut search,
             node_nogoods,
             options.clock().now(),
+            &[],
+            0,
         )
         .expect("no bound trips in these probes");
         let mut nodes = Vec::new();
@@ -3520,6 +3705,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let condition = fact("q", vec![cterm("a")]);
         let open_without_condition = [fact("p", vec![cterm("a")])];
@@ -3564,6 +3750,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let condition = fact("q", vec![cterm("a")]);
         let open_without_condition = [fact("p", vec![vterm("x")])];
@@ -3658,6 +3845,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let condition = fact("selectedFact", vec![]);
         let open_without_condition = [fact("p", vec![cterm("a")]), fact("d", vec![cterm("c")])];
@@ -3726,6 +3914,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let condition = fact("selectedFact", vec![]);
         let open_without_condition = [fact("p", vec![cterm("a")])];
@@ -3807,6 +3996,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let condition = fact("sel", vec![]);
         let open_without_condition = [fact("p", vec![cterm("a")]), fact("p", vec![vterm("x")])];
@@ -4162,7 +4352,8 @@ mod tests {
         let state = two_regressions_deep_state();
         let schemas = two_regressions_deep_schemas();
         let goal = two_regressions_deep_goal();
-        let options = PlannerOptions::default();
+        // The rule orders the first pass. Later passes find the plan whatever it chose (ADR-0020).
+        let options = PlannerOptions::default().with_max_selection_revisits(Some(0));
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -4814,6 +5005,8 @@ mod tests {
             best_h: f64::INFINITY,
             best_f: f64::INFINITY,
             nogood_ledger: HashMap::new(),
+            revisit_limit: Some(0),
+            withheld: false,
         };
         let root = SearchNode {
             open: goal.conditions().to_vec(),
@@ -4822,6 +5015,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: search.next_sequence(),
+            revisits: 0,
         };
         search.consider(root, &options, &state, None);
 
@@ -4897,6 +5091,8 @@ mod tests {
             best_h: f64::INFINITY,
             best_f: f64::INFINITY,
             nogood_ledger: HashMap::new(),
+            revisit_limit: None,
+            withheld: false,
         };
         resolve_move(
             node,
@@ -4945,6 +5141,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let condition = fact("d", vec![vterm("x")]);
         let open_without_condition: [Fact; 0] = [];
@@ -5009,6 +5206,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let schemas = SchemaSet::create([act_ground_schema()]).unwrap();
         let condition = fact("wants", vec![]);
@@ -5053,6 +5251,7 @@ mod tests {
             plan: vec![schema],
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
         let goal = Goal::of([fact("done", vec![])]);
         let state = State::empty();
@@ -5095,6 +5294,7 @@ mod tests {
             open,
             protected,
             nogoods,
+            &[],
         )
         .map(|outcome| match outcome {
             WalkOutcome::Complete(branch) => Ok(branch.discharged),
@@ -5217,6 +5417,7 @@ mod tests {
             plan: Vec::new(),
             g: 0.0,
             sequence: 0,
+            revisits: 0,
         };
 
         run_regress_move(
@@ -5377,6 +5578,7 @@ mod tests {
                     &case.open,
                     &case.protected,
                     &case.nogoods,
+                    &[],
                 ) {
                     match outcome {
                         WalkOutcome::Complete(branch) => {

@@ -32,6 +32,8 @@ async function choose(user: UserEvent, name: string): Promise<void> {
 
 const goalField = (): HTMLInputElement => screen.getByRole("textbox", { name: "Goal" });
 const worldField = (): HTMLTextAreaElement => screen.getByRole("textbox", { name: "World text" });
+const revisitsField = (): HTMLElement =>
+  screen.getByRole("textbox", { name: "Alternative conditions" });
 const planButton = (): HTMLElement => screen.getByRole("button", { name: "Plan" });
 const outcome = (): HTMLElement => screen.getByRole("region", { name: "Outcome" });
 const planSteps = (): string[] =>
@@ -218,9 +220,25 @@ test("app/choosing a preset fills in the goal, plans it, and says what to look f
 
 test("app/the exhausting preset shows a valid plan beside the failure", async () => {
   const user = show();
-  await choose(user, "Toast, a repaired cabin, and firewood");
+  await choose(user, "Toast, a repaired cabin, and firewood: first pass only");
   expect(await screen.findByText("This search found no plan")).toBeVisible();
   expect(screen.getByText("A valid plan costing 25:")).toBeVisible();
+  expect(revisitsField()).toHaveValue("0");
+});
+
+test("app/a preset sets how many alternatives a plan may need, and the next one resets it", async () => {
+  const user = show();
+  await choose(user, "Toast, a repaired cabin, and firewood: first pass only");
+  await choose(user, "Toast, a repaired cabin, and firewood");
+  expect(revisitsField()).toHaveValue("");
+  expect(await screen.findByText("9 steps, total cost 28")).toBeVisible();
+  expect(screen.getByText(/The first pass runs out of nodes without a plan/)).toBeVisible();
+  // With the field at 0 the inputs are the other preset's, and so is the note.
+  await user.type(revisitsField(), "0");
+  expect(screen.getByText(/The search ends without a plan/)).toBeVisible();
+  await user.type(revisitsField(), "x");
+  expect(revisitsField()).toBeInvalid();
+  expect(planButton()).toBeDisabled();
 });
 
 test("app/the walking preset switches world, and edits to the first world survive", async () => {

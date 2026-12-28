@@ -29,13 +29,34 @@ export interface Preset {
   readonly world: WorldId;
   readonly goal: string;
   readonly expected: Expected;
-  /** For a preset that shows one of the planner's limits: what to look for. */
-  readonly limit?: {
+  /** The option Alternative conditions this preset sets; absent for the default, no limit. */
+  readonly maxSelectionRevisits?: number;
+  /** Whether it shows one of the planner's limits. */
+  readonly showsLimit?: boolean;
+  /** What to look for in the outcome. */
+  readonly lookFor?: {
     readonly note: string;
     /** A valid plan the planner did not return. The tests check it by simulation. */
     readonly validPlan?: { readonly cost: number; readonly steps: readonly string[] };
   };
 }
+
+/** A valid plan for toast, a repaired cabin, and firewood. */
+const THREE_JOBS = {
+  cost: 25,
+  steps: [
+    "TakeAxe",
+    "Chop(oak1)",
+    "Split(oak1)",
+    "LightFireWithWood(oak1)",
+    "Toast(loaf1)",
+    "Chop(oak2)",
+    "SawPlanks(oak2)",
+    "RepairCabin(oak2)",
+    "Chop(pine1)",
+    "Split(pine1)",
+  ],
+};
 
 /** The presets, in the order the interface lists them. */
 export const PRESETS: readonly Preset[] = [
@@ -73,7 +94,8 @@ export const PRESETS: readonly Preset[] = [
     world: "lumberjack",
     goal: "fed, cabinRepaired",
     expected: { kind: "success", cost: 22 },
-    limit: {
+    showsLimit: true,
+    lookFor: {
       note:
         "The plan works, but it is not the cheapest. Jack gathers sticks for the fire, which " +
         "costs 9, although he could fell a second tree and burn that instead.",
@@ -94,30 +116,35 @@ export const PRESETS: readonly Preset[] = [
   },
   {
     id: "exhausts",
+    name: "Toast, a repaired cabin, and firewood: first pass only",
+    world: "lumberjack",
+    goal: "fed, cabinRepaired, firewood(?t)",
+    maxSelectionRevisits: 0,
+    expected: { kind: "failure", failureKind: "searchExhausted" },
+    showsLimit: true,
+    lookFor: {
+      note:
+        "The search ends without a plan, although one exists. There are three trees, which is " +
+        "enough for all three jobs. In its first pass the planner works only on the condition it " +
+        "prefers. That fixes one step as the last, and every plan it can still reach from there " +
+        "fails. The option Alternative conditions is 0 here, so there is no other pass.",
+      validPlan: THREE_JOBS,
+    },
+  },
+  {
+    id: "revisits",
     name: "Toast, a repaired cabin, and firewood",
     world: "lumberjack",
     goal: "fed, cabinRepaired, firewood(?t)",
-    expected: { kind: "failure", failureKind: "searchExhausted" },
-    limit: {
+    expected: { kind: "success", cost: 28 },
+    showsLimit: true,
+    lookFor: {
       note:
-        "The search ends without a plan, although one exists. There are three trees, which is " +
-        "enough for all three jobs. The planner fixes one step as the last before it has looked " +
-        "at the other orders, and every plan it can still reach from there fails.",
-      validPlan: {
-        cost: 25,
-        steps: [
-          "TakeAxe",
-          "Chop(oak1)",
-          "Split(oak1)",
-          "LightFireWithWood(oak1)",
-          "Toast(loaf1)",
-          "Chop(oak2)",
-          "SawPlanks(oak2)",
-          "RepairCabin(oak2)",
-          "Chop(pine1)",
-          "Split(pine1)",
-        ],
-      },
+        "The first pass runs out of nodes without a plan. The planner then starts again from the " +
+        "goal and may leave the condition it prefers once on the way, and that pass finds a plan. " +
+        "Under How the planner searched, look for the box marked alternative on the way to the " +
+        "plan. The plan is not the cheapest one.",
+      validPlan: THREE_JOBS,
     },
   },
   {
@@ -126,7 +153,8 @@ export const PRESETS: readonly Preset[] = [
     world: "walking",
     goal: "firewood(oak1)",
     expected: { kind: "failure", failureKind: "iterationLimitReached" },
-    limit: {
+    showsLimit: true,
+    lookFor: {
       note:
         "This world has places, paths, and a Walk operator. Each way of walking somewhere opens " +
         "more ways to have got there, and the search hits its iteration limit. The lumberjack " +

@@ -30,6 +30,8 @@ namespace PlanT.Planning;
 /// "The constraint rules"); it holds only <i>pending</i> nogoods — one settled (no longer able to
 /// unify) is dropped for good and never re-checked. The root starts with an empty list (rule 6: a
 /// problem that never records a constraint expands exactly as it did before Epic 16).
+/// <see cref="Revisits"/> counts the moves on the path from the root that were made for an
+/// alternative (ADR-0020).
 /// </remarks>
 internal sealed record SearchNode(
     ImmutableList<Fact> Open,
@@ -38,4 +40,5 @@ internal sealed record SearchNode(
     ImmutableList<OperatorSchema> Plan,
     ImmutableList<Nogood> Nogoods,
     double G,
-    long Sequence);
+    long Sequence,
+    int Revisits = 0);

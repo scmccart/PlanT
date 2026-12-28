@@ -163,8 +163,13 @@ public class PlannerSelectionTests
         var schemas = TwoRegressionsDeepSchemas();
         var goal = TwoRegressionsDeepGoal();
 
+        // The rule orders the first pass. Later passes find the plan whatever it chose (ADR-0020).
         var result = Planner.Plan(
-            WoodcutterDomain.SingleTreeInitialState, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.SingleTreeInitialState,
+            schemas,
+            goal,
+            new PlannerOptions { MaxSelectionRevisits = 0 },
+            TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);

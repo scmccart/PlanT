@@ -1340,6 +1340,34 @@ fn scenario_failure_kind_node_limit_spelled_differently_is_rejected() {
     }
 }
 
+// `maxSelectionRevisits` (specs/scenario-corpus, "The corpus can pin the selection-revisit bound").
+
+#[test]
+fn max_selection_revisits_is_honoured_and_defaults_to_the_library_default() {
+    let json = scenario_with_options(r#""maxSelectionRevisits": 0"#);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    assert_eq!(scenario.options.max_selection_revisits(), Some(0));
+
+    let json = scenario_with_options(r#""maxIterations": 5"#);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    assert_eq!(
+        scenario.options.max_selection_revisits(),
+        plant_planner::PlannerOptions::default().max_selection_revisits()
+    );
+}
+
+#[test]
+fn a_max_selection_revisits_that_is_not_a_whole_number_of_zero_or_more_is_malformed() {
+    let json = scenario_with_options(r#""maxSelectionRevisits": -1"#);
+    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+    assert!(err.detail.contains("options.maxSelectionRevisits"));
+
+    for raw in ["1.5", r#""1""#] {
+        let json = scenario_with_options(&format!(r#""maxSelectionRevisits": {raw}"#));
+        assert!(load_scenario_str("t.json", "t", &json).is_err(), "{raw}");
+    }
+}
+
 #[test]
 fn a_trace_case_can_override_max_nodes_created() {
     // The search-trace fixtures take their options through the same function, with the scenario's

@@ -50,6 +50,8 @@ const schema = (
 const schemaSet = (...schemas: OperatorSchema[]): SchemaSet => unwrap(SchemaSet.create(schemas));
 const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}): PlannerOptions =>
   unwrap(PlannerOptions.create(init));
+// The counts below are those of one pass; a goal with no plan takes several under default options.
+const FIRST_PASS = options({ maxSelectionRevisits: 0 });
 const unify = (a: Term, b: Term, theta = Substitution.EMPTY): Substitution => {
   const r = unifyTerms(a, b, theta);
   assert.ok(r !== undefined);
@@ -76,6 +78,7 @@ function node(parts: Partial<SearchNode> & Pick<SearchNode, "open">): SearchNode
     plan: undefined,
     g: 0,
     nogoods: [],
+    revisits: 0,
     f: 0,
     sequence: 0,
     ...parts,
@@ -206,6 +209,7 @@ test("nogood chain: pending lists stay linear, not quadratic, in depth", () => {
   const opts = options();
   const tables = buildSelectionTables(state, schemas);
   const search = newSearch(goal);
+  search.revisitLimit = 0;
   pushNode(search, opts, state, {
     open: goal.conditions,
     protected: [],
@@ -213,6 +217,7 @@ test("nogood chain: pending lists stay linear, not quadratic, in depth", () => {
     plan: undefined,
     g: 0,
     nogoods: [],
+    revisits: 0,
   });
   let maxPending = 0;
   for (let pops = 0; pops < POP_BOUND && search.heap.size > 0; pops++) {
@@ -411,7 +416,12 @@ test("clobber-prune-survives-step-reuse: a nogood lets the branch survive (7 nod
 test("clobber-must-equal-still-prunes: the only tree turns the nogood into a violation (6 nodes)", () => {
   const state = State.fromFacts([gfact("mature", "tree0"), gfact("axeAvailable")]);
   expectExhausted(
-    plan(state, woodcutterSchemas(), Goal.of([fact("hasFirewood"), fact("mature", c("tree0"))])),
+    plan(
+      state,
+      woodcutterSchemas(),
+      Goal.of([fact("hasFirewood"), fact("mature", c("tree0"))]),
+      FIRST_PASS,
+    ),
     6,
   );
 });
@@ -449,6 +459,7 @@ test("nogood-violated-by-regress-binding: the regress binding violates the nogoo
       State.fromFacts([gfact("tag", "oak3")]),
       schemas,
       Goal.of([fact("done"), fact("tag", c("oak3"))]),
+      FIRST_PASS,
     ),
     4,
   );
@@ -464,12 +475,13 @@ test("clobber-conservative-prune: the resolve binding violates the nogood (3 nod
     }),
   );
   const state = State.fromFacts([gfact("tag", "oak3"), gfact("taggable", "oak3")]);
-  expectExhausted(plan(state, schemas, Goal.of([fact("done"), fact("tag", c("oak3"))])), 3);
+  const goal = Goal.of([fact("done"), fact("tag", c("oak3"))]);
+  expectExhausted(plan(state, schemas, goal, FIRST_PASS), 3);
 });
 
 // --- default-rule behavior that only the complete check produces ---
 
-test("two-regressions-deep: the default rule exhausts after 10 nodes under nogoods", () => {
+test("two-regressions-deep: the first pass exhausts after 10 nodes under nogoods", () => {
   const schemas = schemaSet(
     schema("GetAxe", { pre: [fact("axeAvailable")], add: [fact("hasAxe")], cost: 2 }),
     schema("ChopLog", {
@@ -491,10 +503,8 @@ test("two-regressions-deep: the default rule exhausts after 10 nodes under nogoo
     }),
   );
   const state = State.fromFacts([gfact("axeAvailable"), gfact("mature", "tree0")]);
-  expectExhausted(
-    plan(state, schemas, Goal.of([fact("hasFirewood"), fact("felled", c("tree0"))])),
-    10,
-  );
+  const goal = Goal.of([fact("hasFirewood"), fact("felled", c("tree0"))]);
+  expectExhausted(plan(state, schemas, goal, FIRST_PASS), 10);
 });
 
 test("woodcutter three-condition goal: default options find the cost-13 plan in 15 nodes in all six orders", () => {

@@ -19,6 +19,11 @@ import { LUMBERJACK_SCENE } from "./worlds/lumberjack/scene.ts";
 
 const NO_GOALS: readonly never[] = [];
 
+/** What a preset puts in the option Alternative conditions. */
+function revisitsOf(preset: Preset): string {
+  return preset.maxSelectionRevisits?.toString() ?? DEFAULT_OPTIONS.maxSelectionRevisits;
+}
+
 /** The whole page. `createClient` lets tests plan without a browser's Web Worker. */
 export function App({
   createClient = createBrowserClient,
@@ -77,12 +82,19 @@ export function App({
     [success, lastInitial],
   );
 
-  // A preset's notes hold for its own world, goal, and the default options, and nothing else.
+  // A preset's notes hold for its own world, goal, and options, and nothing else.
   const preset =
     PRESETS.find(
-      (each) => each.world === worldId && each.goal === goal && WORLDS[each.world].text === text,
+      (each) =>
+        each.world === worldId &&
+        each.goal === goal &&
+        WORLDS[each.world].text === text &&
+        revisitsOf(each) === options.maxSelectionRevisits,
     ) ?? null;
-  const notesApply = JSON.stringify(options) === JSON.stringify(DEFAULT_OPTIONS);
+  const notesApply =
+    preset !== null &&
+    JSON.stringify(options) ===
+      JSON.stringify({ ...DEFAULT_OPTIONS, maxSelectionRevisits: revisitsOf(preset) });
 
   function start(input: RunInput): void {
     const reading = readGoal(input.goal);
@@ -98,9 +110,12 @@ export function App({
     setWorldId(chosen.world);
     setGoal(chosen.goal);
     setGoalErrors([]);
+    const chosenOptions = { ...options, maxSelectionRevisits: revisitsOf(chosen) };
+    setOptions(chosenOptions);
     const chosenText = texts[chosen.world];
-    if (optionsRead.ok && viewWorld(chosenText).ok) {
-      start({ world: chosenText, goal: chosen.goal, options: optionsRead.options });
+    const read = readOptions(chosenOptions);
+    if (read.ok && viewWorld(chosenText).ok) {
+      start({ world: chosenText, goal: chosen.goal, options: read.options });
     }
   }
 

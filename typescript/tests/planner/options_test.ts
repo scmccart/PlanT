@@ -94,12 +94,26 @@ test("setting maxNodesCreated leaves the other bounds alone", () => {
   assert.equal(o.maxPlanLength, undefined);
 });
 
+test("maxSelectionRevisits takes zero, a positive value, or null for no limit", () => {
+  assert.equal(PlannerOptions.DEFAULT.maxSelectionRevisits, undefined);
+  for (const value of [0, 3]) {
+    const o = unwrap(PlannerOptions.create({ maxSelectionRevisits: value }));
+    assert.equal(o.maxSelectionRevisits, value);
+    assert.equal(o.maxIterations, 20_000);
+  }
+  assert.equal(
+    unwrap(PlannerOptions.create({ maxSelectionRevisits: null })).maxSelectionRevisits,
+    undefined,
+  );
+});
+
 test("negative bounds are rejected as values", () => {
   for (const option of [
     "maxIterations",
     "maxNodesCreated",
     "timeoutMs",
     "maxPlanLength",
+    "maxSelectionRevisits",
   ] as const) {
     for (const value of [-1, Number.NEGATIVE_INFINITY]) {
       const e = rejected(PlannerOptions.create({ [option]: value }));
@@ -116,6 +130,7 @@ test("fractional and non-finite bounds are rejected as values", () => {
     "maxNodesCreated",
     "timeoutMs",
     "maxPlanLength",
+    "maxSelectionRevisits",
   ] as const) {
     for (const value of [1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       const e = rejected(PlannerOptions.create({ [option]: value }));

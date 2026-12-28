@@ -21,6 +21,11 @@ export class SearchHeap<T extends HeapKeyed> {
     return this.#items.length;
   }
 
+  /** Removes every item. */
+  clear(): void {
+    this.#items.length = 0;
+  }
+
   /** Adds `item`. */
   push(item: T): void {
     const items = this.#items;

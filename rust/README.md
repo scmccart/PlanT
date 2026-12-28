@@ -8,9 +8,9 @@ same shared scenario corpus ([`corpus/`](../corpus/)), which is the behavioral c
 is judged against.
 
 This workspace covers the shared design's current scope: unification, the fact store, operator
-schemas and goals, the regressive planner (step reuse, reuse-aware condition selection, the
-complete clobber check with disequality constraints, and the optional `branch_over_tied_conditions`
-widening), plan values with simulate and validate, and full corpus conformance. It also implements
+schemas and goals, the regressive planner (step reuse, condition selection that the search revisits,
+the complete clobber check with disequality constraints, and the optional
+`branch_over_tied_conditions`), plan values with simulate and validate, and full corpus conformance. It also implements
 the PlanT language ([`docs/designs/language.md`](../docs/designs/language.md)), which loads a
 domain and problem from text and writes one back, and passes the shared language conformance
 suite ([`fixtures/language/`](../fixtures/language/)).
@@ -65,6 +65,12 @@ candidate is examined, so a call stops within the work of one candidate.
 
 `PlanningFailureKind` is a closed enum, so a `match` on it needs an arm for `NodeLimitReached`.
 
+`SearchExhausted` means that no plan exists within `max_plan_length`, as long as
+`max_selection_revisits` is `None`, the default. Ruling everything out can take many nodes, or trip a
+bound first. For a faster "no", set `with_max_selection_revisits(Some(0))`; `SearchExhausted` then
+means only that this search found no plan. See
+[Selection commitment](../docs/guide/concepts.md#selection-commitment).
+
 ### Watching the search
 
 Give the options an observer to see what the search does as it runs. `SearchEvent` is
@@ -77,7 +83,7 @@ use plant_planner::{PlannerOptions, SearchEvent};
 
 let options = PlannerOptions::default().with_observer(Some(Arc::new(|event: &SearchEvent| {
     match event {
-        SearchEvent::ConditionSelected { node, condition } => {
+        SearchEvent::ConditionSelected { node, condition, .. } => {
             println!("node {node}: working on {condition}");
         }
         SearchEvent::CandidateRejected { node, reason, .. } => {

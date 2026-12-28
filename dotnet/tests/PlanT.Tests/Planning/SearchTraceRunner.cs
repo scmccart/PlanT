@@ -242,9 +242,18 @@ internal static class SearchTraceRunner
             case NodeExpanded expanded:
                 json["expanded"] = expanded.Node;
                 break;
+            case PassStarted started:
+                json["pass"] = started.MaxRevisits;
+                json["iterations"] = started.Iterations;
+                break;
             case ConditionSelected selected:
                 json["selected"] = selected.Node;
                 json["condition"] = numbering.Fact(selected.Condition);
+                if (selected.Alternative)
+                {
+                    json["alternative"] = true;
+                }
+
                 break;
             case CandidateRejected rejected:
                 json["rejected"] = rejected.Node;

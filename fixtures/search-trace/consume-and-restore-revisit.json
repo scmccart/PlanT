@@ -1,0 +1,32 @@
+{
+  "scenario": "consume-and-restore-selection-commitment",
+  "description": "The first pass exhausts, and the second starts again from the goal, works on key as an alternative, and finds the plan. Node numbers run on from one pass to the next.",
+  "events": [
+    {"created":0,"open":["done"],"g":0,"h":1,"planLength":0},
+    {"expanded":0},
+    {"selected":0,"condition":"done"},
+    {"created":1,"parent":0,"condition":"done","operator":"Op2","supplied":[],"open":["item","key"],"g":1,"h":1,"planLength":1},
+    {"expanded":1},
+    {"selected":1,"condition":"item"},
+    {"rejected":1,"condition":"item","operator":"Use","reason":"deletesNeeded","collision":"key"},
+    {"pass":1,"iterations":2500},
+    {"created":2,"open":["done"],"g":0,"h":1,"planLength":0},
+    {"expanded":2},
+    {"selected":2,"condition":"done"},
+    {"created":3,"parent":2,"condition":"done","operator":"Op2","supplied":[],"open":["item","key"],"g":1,"h":1,"planLength":1},
+    {"expanded":3},
+    {"selected":3,"condition":"item"},
+    {"rejected":3,"condition":"item","operator":"Use","reason":"deletesNeeded","collision":"key"},
+    {"selected":3,"condition":"key","alternative":true},
+    {"created":4,"parent":3,"condition":"key","operator":"Return","supplied":[],"open":["item"],"g":2,"h":1,"planLength":2},
+    {"expanded":4},
+    {"selected":4,"condition":"item"},
+    {"created":5,"parent":4,"condition":"item","operator":"Use","supplied":[],"open":["key"],"g":3,"h":0,"planLength":3},
+    {"expanded":5},
+    {"selected":5,"condition":"key"},
+    {"created":6,"parent":5,"condition":"key","fact":"key","open":[],"g":3,"h":0,"planLength":3},
+    {"created":7,"parent":5,"condition":"key","operator":"Return","supplied":[],"open":[],"g":4,"h":0,"planLength":4},
+    {"expanded":6},
+    {"accepted":6}
+  ]
+}

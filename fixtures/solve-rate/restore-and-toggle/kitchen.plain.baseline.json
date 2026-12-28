@@ -21,20 +21,25 @@
     ["stoveOn", "haveEgg"],
     ["stoveOn", "haveBatter"],
     ["stoveOn", "haveButter"],
+    ["haveEgg", "haveBatter"],
     ["haveBatter", "haveButter"],
     ["haveFriedEgg", "cleanPan", "haveButter"],
+    ["haveFriedEgg", "haveEgg", "haveBatter"],
     ["haveFriedEgg", "haveEgg", "haveButter"],
     ["haveFriedEgg", "haveBatter", "haveButter"],
     ["fed", "cleanPan", "haveButter"],
+    ["fed", "haveEgg", "haveBatter"],
     ["fed", "haveEgg", "haveButter"],
     ["fed", "haveBatter", "haveButter"],
     ["cleanPan", "stoveOff", "haveBatter"],
     ["cleanPan", "stoveOn", "haveEgg"],
     ["cleanPan", "stoveOn", "haveBatter"],
     ["cleanPan", "stoveOn", "haveButter"],
+    ["cleanPan", "haveEgg", "haveBatter"],
     ["cleanPan", "haveBatter", "haveButter"],
     ["stoveOff", "haveBatter", "haveButter"],
     ["stoveOn", "haveEgg", "haveButter"],
-    ["stoveOn", "haveBatter", "haveButter"]
+    ["stoveOn", "haveBatter", "haveButter"],
+    ["haveEgg", "haveBatter", "haveButter"]
   ]
 } }

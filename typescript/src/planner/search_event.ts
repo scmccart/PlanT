@@ -64,17 +64,28 @@ export type RejectionReason =
 
 /**
  * One thing the search did, discriminated on `kind`. `node` is an identifier unique within the
- * call; the root is 0. Later versions may add kinds; ignore those you do not know.
+ * call; the first root is 0. Later versions may add kinds; ignore those you do not know.
  */
 export type SearchEvent =
+  | {
+      /**
+       * The search starts again from the goal, in a pass that may revisit more selections. The
+       * pass's root follows. The first pass is not announced.
+       */
+      readonly kind: "passStarted";
+      /** The most alternatives a path may take in this pass; absent for no limit. */
+      readonly maxRevisits: number | undefined;
+      /** The most nodes this pass may expand; absent for no limit. */
+      readonly iterations: number | undefined;
+    }
   | {
       /** A node joined the open list. */
       readonly kind: "nodeCreated";
       /** The new node. */
       readonly node: number;
-      /** The node it was reached from; absent only on the root. */
+      /** The node it was reached from; absent only on a pass's root. */
       readonly parent: number | undefined;
-      /** How it was reached; absent only on the root. */
+      /** How it was reached; absent only on a pass's root. */
       readonly move: SearchMove | undefined;
       /** The conditions still open, under the node's bindings and in its own order. */
       readonly open: ReadonlyArray<Fact>;
@@ -101,6 +112,11 @@ export type SearchEvent =
       readonly node: number;
       /** The chosen condition, under the node's bindings. */
       readonly condition: Fact;
+      /**
+       * Whether this is an alternative to the preferred condition. Only operators can supply an
+       * alternative.
+       */
+      readonly alternative: boolean;
     }
   | {
       /** A fact or operator matched the condition but was discarded. */

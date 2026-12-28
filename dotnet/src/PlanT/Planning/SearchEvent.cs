@@ -7,16 +7,16 @@ namespace PlanT.Planning;
 
 /// <summary>
 /// One thing the search did, delivered to <see cref="PlannerOptions.Observer"/>: exactly
-/// <see cref="NodeCreated"/>, <see cref="NodeExpanded"/>, <see cref="ConditionSelected"/>,
-/// <see cref="CandidateRejected"/>, <see cref="SolutionAccepted"/>, or
-/// <see cref="SolutionSkipped"/>. Closed via a private-protected constructor so the hierarchy
+/// <see cref="PassStarted"/>, <see cref="NodeCreated"/>, <see cref="NodeExpanded"/>,
+/// <see cref="ConditionSelected"/>, <see cref="CandidateRejected"/>,
+/// <see cref="SolutionAccepted"/>, or <see cref="SolutionSkipped"/>. Closed via a private-protected constructor so the hierarchy
 /// cannot be extended outside this assembly.
 /// </summary>
 /// <remarks>
 /// <b>Later minor versions may add kinds.</b> A host must ignore the ones it does not know: give a
 /// <see langword="switch"/> over events a default arm that does nothing, never one that throws.
 /// <para/>
-/// A <c>Node</c> is an identifier unique within one planning call; the root is 0. Facts carry the
+/// A <c>Node</c> is an identifier unique within one planning call; the first root is 0. Facts carry the
 /// bindings of the node the event says they belong to, so an unbound variable shows as a
 /// <see cref="Variable"/>. A renamed variable's <see cref="Variable.Generation"/> differs between
 /// calls. The events and their order are defined by "Search Observation" in
@@ -29,16 +29,24 @@ public abstract record SearchEvent
     }
 }
 
+/// <summary>
+/// The search starts again from the goal, in a pass that may revisit more selections. The pass's
+/// root follows. The first pass is not announced.
+/// </summary>
+/// <param name="MaxRevisits">The most alternatives a path may take in this pass; <see langword="null"/> for no limit.</param>
+/// <param name="Iterations">The most nodes this pass may expand; <see langword="null"/> for no limit.</param>
+public sealed record PassStarted(int? MaxRevisits, int? Iterations) : SearchEvent;
+
 /// <summary>A node joined the open list. The search's first event is this one, for the root.</summary>
 public sealed record NodeCreated : SearchEvent
 {
     /// <summary>The new node.</summary>
     public long Node { get; }
 
-    /// <summary>The node it was reached from, always reported earlier; <see langword="null"/> only on the root.</summary>
+    /// <summary>The node it was reached from, always reported earlier; <see langword="null"/> only on a pass's root.</summary>
     public long? Parent { get; }
 
-    /// <summary>How it was reached from <see cref="Parent"/>; <see langword="null"/> only on the root.</summary>
+    /// <summary>How it was reached from <see cref="Parent"/>; <see langword="null"/> only on a pass's root.</summary>
     public SearchMove? Move { get; }
 
     /// <summary>
@@ -131,7 +139,11 @@ public sealed record NodeExpanded(long Node) : SearchEvent;
 /// </summary>
 /// <param name="Node">The node being expanded.</param>
 /// <param name="Condition">The chosen condition, under the node's bindings.</param>
-public sealed record ConditionSelected(long Node, Fact Condition) : SearchEvent;
+/// <param name="Alternative">
+/// Whether this is an alternative to the preferred condition. Only operators can supply an
+/// alternative.
+/// </param>
+public sealed record ConditionSelected(long Node, Fact Condition, bool Alternative) : SearchEvent;
 
 /// <summary>
 /// A fact or operator matched the selected condition but was discarded before it became a node, so

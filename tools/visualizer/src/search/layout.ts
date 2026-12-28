@@ -19,7 +19,7 @@ export interface PlacedNode {
   readonly omitted: number;
 }
 
-/** A drawn search. */
+/** One pass of a search, drawn. */
 export interface TreeLayout {
   /** By ascending `id`, the root first. */
   readonly placed: readonly PlacedNode[];
@@ -29,7 +29,7 @@ export interface TreeLayout {
 }
 
 /**
- * Places each node one row below its parent and centred over its own descendants, whose columns no
+ * Lays out one pass, whose root is the first of `nodes`. Places each node one row below its parent and centred over its own descendants, whose columns no
  * other branch uses. It goes through the nodes in order of `id` instead of recursing, because a
  * search can be thousands of nodes deep.
  */
@@ -71,10 +71,11 @@ export function layoutTree(nodes: readonly SearchNode[]): TreeLayout {
     byId.set(node.id, placed);
     parent === null || byId.get(parent.node.id)?.children.push(placed);
   }
+  const root = nodes[0]?.id ?? 0;
   return {
     placed: [...byId.values()],
     byId,
-    width: Math.max(0, (columns.get(0) ?? 0) * COLUMN - (COLUMN - NODE_WIDTH)),
+    width: Math.max(0, (columns.get(root) ?? 0) * COLUMN - (COLUMN - NODE_WIDTH)),
     height: nodes.length === 0 ? 0 : deepest * ROW + NODE_HEIGHT,
   };
 }

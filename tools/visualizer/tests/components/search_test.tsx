@@ -103,6 +103,33 @@ test("search/a button goes round the dead ends", async () => {
   expect(visited.size).toBe(dead.length);
 });
 
+test("search/each pass is its own tree, and the plan is in the pass that found it", async () => {
+  const user = await plan("fed, cabinRepaired, firewood(?t)");
+  const pass = (name: RegExp): HTMLElement => screen.getByRole("radio", { name });
+  expect(pass(/^1: No alternatives$/)).toBeChecked();
+  expect(nodes()).toHaveLength(14);
+  expect(nodes().some((each) => each.dataset.onPath === "true")).toBe(false);
+  await user.click(screen.getByRole("button", { name: "Zoom in" }));
+
+  await user.click(pass(/^2: 1 alternative, found the plan$/));
+  expect(selected()).toBe("14");
+  expect(node(14)).toHaveAccessibleName(/^Goal; /);
+  // The zoom asked of the first pass is not repeated for the second.
+  expect(scale()).toBe(1);
+  const path = nodes().filter((each) => each.dataset.onPath === "true");
+  expect(path.length).toBeGreaterThan(9);
+  const alternative = path.filter((each) => each.dataset.alternative === "true");
+  expect(alternative).toHaveLength(1);
+  expect(alternative[0]).toHaveAccessibleName(/; an alternative; /);
+
+  // The order of expansion runs on from one pass to the next.
+  await user.click(screen.getByRole("button", { name: "Previous expanded" }));
+  expect(pass(/^1: /)).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Next expanded" }));
+  expect(pass(/^2: /)).toBeChecked();
+  expect(within(details()).getByRole("list", { name: "Alternative conditions" })).toBeVisible();
+});
+
 test("search/zooming by button and by key, and moving by dragging", async () => {
   const user = await plan("firewood(?t)");
   const start = scale();

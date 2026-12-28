@@ -1,7 +1,7 @@
 {
   "scenario": "nogood-violated-by-regress-binding",
   "description": "Prep breaks two rules. The constraint is checked before the plan-length limit, so it is the reason.",
-  "options": {"maxPlanLength":1},
+  "options": {"maxPlanLength":1,"maxSelectionRevisits":0},
   "events": [
     {"created":0,"open":["done","tag(oak3)"],"g":0,"h":1,"planLength":0},
     {"expanded":0},

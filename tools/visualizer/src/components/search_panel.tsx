@@ -9,9 +9,10 @@ import { type ReactElement, type Ref, useMemo, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { SearchTrace } from "../planner/views.ts";
-import { isDeadEnd } from "../search/explain.ts";
+import { isDeadEnd, passName } from "../search/explain.ts";
 import { layoutTree } from "../search/layout.ts";
 import { SearchTree, type ZoomRequest } from "../search/search_tree.tsx";
 import { SearchDetails } from "./search_details.tsx";
@@ -37,7 +38,7 @@ export function SearchPanel({
         How the planner searched
         {stale ? <Badge variant="outline">Out of date</Badge> : null}
       </h2>
-      {search.nodes.length === 0 ? (
+      {search.passes.length === 0 ? (
         <p>No search was needed. The goal is already true in this world.</p>
       ) : (
         <Search search={search} selected={selected} stale={stale} onSelect={onSelect} />
@@ -57,14 +58,21 @@ function Search({
   readonly stale: boolean;
   readonly onSelect: (id: number) => void;
 }): ReactElement {
-  const layout = useMemo(() => layoutTree(search.nodes), [search]);
+  const nodes = useMemo(() => search.passes.flatMap((pass) => pass.nodes), [search]);
+  // One pass shows at a time: the one the selected node is in.
+  const passIndex = Math.max(
+    0,
+    search.passes.findIndex((pass) => pass.nodes.some((each) => each.id === selected)),
+  );
+  const pass = search.passes[passIndex];
+  const layout = useMemo(() => layoutTree(pass.nodes), [pass]);
   const path = useMemo(() => new Set(search.solutionPath), [search]);
   const order = useMemo(
     () =>
-      search.nodes
+      nodes
         .filter((node) => node.expanded !== null)
         .sort((a, b) => (a.expanded ?? 0) - (b.expanded ?? 0)),
-    [search],
+    [nodes],
   );
   const [zoom, setZoom] = useState<ZoomRequest | null>(null);
   const placed = layout.byId.get(selected) ?? layout.placed[0];
@@ -89,14 +97,43 @@ function Search({
         fact that led to it, then what is still to be supplied. The number in its corner is the
         order in which the planner took it up.
       </p>
-      {search.nodes.length === search.created ? null : (
+      {search.passes.length === 1 ? null : (
+        <div className="space-y-2">
+          <p className="max-w-prose">
+            The planner searched in {search.passes.length} passes, each starting again from the
+            goal. At every box it prefers one condition. A later pass may also work on another one,
+            an alternative, a limited number of times on the way down.
+          </p>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            aria-label="Pass"
+            className="flex-wrap"
+            value={String(passIndex)}
+            onValueChange={(value: string) => {
+              // Choosing the current pass again would clear it.
+              if (value !== "") onSelect(search.passes[Number(value)].nodes[0].id);
+            }}
+          >
+            {search.passes.map((each, index) => (
+              <ToggleGroupItem key={each.nodes[0].id} value={String(index)}>
+                {index + 1}: {passName(each)}
+                {each.nodes.some((one) => path.has(one.id)) ? ", found the plan" : ""}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      )}
+      {nodes.length === search.created ? null : (
         <Alert>
           <AlertTitle>
-            Showing {search.nodes.length.toLocaleString("en")} of{" "}
-            {search.created.toLocaleString("en")} nodes
+            Showing {nodes.length.toLocaleString("en")} of {search.created.toLocaleString("en")}{" "}
+            nodes
           </AlertTitle>
           <AlertDescription>
-            These are the first ones the search created
+            These are the first ones {search.passes.length === 1 ? "the search" : "each pass"}{" "}
+            created
             {search.solutionPath.length === 0 ? "" : ", and all of those on the way to the plan"}.
             The rest are left out of the picture only. The search itself covered them.
           </AlertDescription>
@@ -156,6 +193,7 @@ function Search({
           </div>
           <div className={cn(stale && "opacity-60 saturate-50")}>
             <SearchTree
+              key={passIndex}
               layout={layout}
               path={path}
               selected={placed}

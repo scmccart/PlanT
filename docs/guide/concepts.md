@@ -101,9 +101,10 @@ search does. It reports the real search, so a tool never has to imitate it.
 
 | Event | Says |
 |---|---|
+| Pass started | The search begins again from the goal, free to revisit more of its selections ([Selection commitment](#selection-commitment)). The first pass is not announced |
 | Node created | A new search node: its parent, what led to it (an initial fact, or an operator applied backward), its open conditions, its cost, and its estimate |
 | Node expanded | The planner took this node from the open list |
-| Condition selected | Which open condition it chose to work on |
+| Condition selected | Which open condition it chose to work on, and whether that was an alternative to the preferred one |
 | Candidate rejected | A fact or operator matched the condition but was discarded, and why |
 | Solution accepted, solution skipped | A node with no open conditions became the plan, or was passed over because a step was not ground |
 
@@ -149,9 +150,11 @@ relying on `MaxIterations` alone. `MaxIterations` counts the nodes the search ta
 node can have thousands of children, so that cap alone bounds neither memory nor time.
 `MaxNodesCreated` (200,000 by default) bounds the number of nodes a call holds, which is what
 bounds its memory; it reports `NodeLimitReached`. Neither bounds time, so set a `Timeout` when you
-need one. If a
-goal still comes back `SearchExhausted` (or, for the first cause below, `UngroundPlanStep`) with no
-length-bound pruning, or runs to a bound, these are the known causes. The list may not be complete.
+need one.
+
+Under default options `SearchExhausted` means that your goal has no plan within `MaxPlanLength`. If
+that is a surprise, check the facts and the operators. A goal that does have a plan can still run to
+a bound or come back as `UngroundPlanStep`. These are the known causes. The list may not be complete.
 [`docs/designs/planner.md` § Completeness Boundary](../designs/planner.md#completeness-boundary)
 explains each in full:
 
@@ -170,60 +173,79 @@ explains each in full:
   ([`corpus/Failures/unground-plan-step.json`](../../corpus/Failures/unground-plan-step.json)), or a
   costlier but ground plan if one does
   ([`corpus/Soundness/unground-solution-keeps-searching.json`](../../corpus/Soundness/unground-solution-keeps-searching.json)).
-- **Selection.** The planner commits to one condition at a time. See
-  [Selection commitment](#selection-commitment).
 - **Movement and carrying.** Goals where an agent moves between places and carries things commonly
   fail. See [Fetch-and-carry goals](#fetch-and-carry-goals).
+- **Selection, only if you set `MaxSelectionRevisits`.** See
+  [Selection commitment](#selection-commitment).
 
 ### Selection commitment
 
-Selecting a condition fixes its achiever as the *last* step of the remaining plan, and the search
-never revisits that choice. This one cause has two forms. They differ in whether the conditions tie
-on candidate count, which is counted per predicate and arity as matching facts plus schemas that
-add it.
+The planner works on one *preferred* condition at a time. That fixes the condition's achiever as the
+*last* step of the remaining plan, so a search that never reconsiders the choice misses every plan
+that ends differently. By default the planner does reconsider. It searches in passes that allow 0, 1,
+2, and then any number of such revisits along a path, and that share the iteration limit
+([`docs/designs/planner.md` § Preferred Conditions and Alternatives](../designs/planner.md#preferred-conditions-and-alternatives)).
+The first pass keeps to the preferred conditions, and a goal it can solve costs nothing extra.
+
+`PlannerOptions.MaxSelectionRevisits` (`maxSelectionRevisits` in the corpus) limits the revisits. Set
+it to 0 to run the first pass alone, under the whole iteration limit. Do that when you poll many
+goals and want a fast "no": a goal with no plan takes longer to report by default, and often runs to
+a bound instead of exhausting. The price is that the search can then miss a goal that has a plan.
+The rest of this section describes what it misses. You need it only if you set the option.
+
+The cause has two forms. They differ in whether the conditions tie on candidate count, which is
+counted per predicate and arity as matching facts plus schemas that add it. Each corpus case named
+here returns a plan under default options, and has a `-first-pass` twin that pins the failure.
 
 **The conditions tie (tied-selection reach).** Which condition the planner regresses first among
 several equally good candidates is decided by a heuristic (consumer-first, then destroyers-first,
 then a fixed structural order — see
 [`docs/designs/planner.md` § Heuristic and Ordering](../designs/planner.md#heuristic-and-ordering)).
-It is a heuristic, not a guarantee: where the opportunity to reuse a step is more than one
-regression deep, the default rule cannot see it and reports `SearchExhausted`
+Where the opportunity to reuse a step is more than one regression deep, the heuristic cannot see it,
+and the first pass exhausts
 ([`corpus/Domains/reuse-beyond-selection-default.json`](../../corpus/Domains/reuse-beyond-selection-default.json)).
-Setting `PlannerOptions.BranchOverTiedConditions` (`branchOverTiedConditions` in the corpus)
-widens the search to recover such cases
-([`corpus/Domains/reuse-beyond-selection-branching.json`](../../corpus/Domains/reuse-beyond-selection-branching.json)),
-at a real cost you should know before flipping it on for every call: measured on the shared
-corpus, it takes the `survival-agent` domain from 164 to 6,653 nodes expanded and
-`blocks-world-sussman` from 17 to 730. It can also be the difference between a plan and its
-cheaper twin rather than between a plan and none: the woodcutter three-condition goal returns a
-cost-13 plan by default and a cost-7 plan under branching
-([`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json),
-[`-branching`](../../corpus/Domains/woodcutter-three-condition-branching.json)). Prefer trying it
-per call on a goal that exhausted, not as a default.
+Setting `PlannerOptions.BranchOverTiedConditions` (`branchOverTiedConditions` in the corpus) lets the
+first pass find it, because it then prefers every tied condition
+([`corpus/Domains/reuse-beyond-selection-branching.json`](../../corpus/Domains/reuse-beyond-selection-branching.json)).
+The cost is real: measured on the shared corpus, it takes the `survival-agent` domain from 164 to
+6,653 nodes expanded and `blocks-world-sussman` from 17 to 730.
 
-**The conditions do not tie (selection commitment).** The planner selects the condition with the
+That option has a use under default options too. The planner returns the first plan it finds, and
+`BranchOverTiedConditions` can find a cheaper one: the woodcutter three-condition goal returns a
+cost-13 plan without it and a cost-7 plan with it
+([`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json),
+[`-branching`](../../corpus/Domains/woodcutter-three-condition-branching.json)).
+
+**The conditions do not tie (selection commitment).** The planner prefers the condition with the
 fewest candidates. If its achiever deletes another condition the plan still needs, the clobber
-check correctly prunes the only route through it, and the plan that achieves the other condition
-last, which would have been sound, is never generated. Two of the most common GOAP idioms hit this:
+check correctly prunes the only route through it, and the first pass never generates the plan that
+achieves the other condition last. Two of the most common GOAP idioms are like this:
 
 - **Fetch-and-return.** Walk from the yard to a shop, pick something up, walk home: goal
   `[has(item), at(home)]`, with `PickUp` needing `at(shop)` and `Walk` deleting the place it leaves.
   `has(item)` has one candidate and `at(...)` has two, so `PickUp` is forced last and `at(home)`
-  can then only be achieved by a `Walk` that deletes the `at(shop)` `PickUp` needs. The valid plan
-  `Walk(yard, shop), PickUp, Walk(shop, home)` is never reached. Because the lifted `Walk` chain
-  can regress without bound, the default options run to the 20,000-node iteration cap and report
-  `IterationLimitReached`; with `maxPlanLength: 3` the same domain reports `SearchExhausted`
-  ([`corpus/Domains/fetch-and-return-selection-commitment.json`](../../corpus/Domains/fetch-and-return-selection-commitment.json)).
+  can then only be achieved by a `Walk` that deletes the `at(shop)` `PickUp` needs. The default
+  options find `Walk(yard, shop), PickUp, Walk(shop, home)` in the second pass. The first pass never
+  reaches it, and never ends, because the lifted `Walk` chain can regress without bound. So the
+  default options spend the first pass's share, a quarter of the iteration limit, before they find
+  this plan
+  ([`fetch-and-return-no-length-limit`](../../corpus/Domains/fetch-and-return-no-length-limit.json)).
+  With `maxPlanLength: 3` the first pass exhausts instead
+  ([`fetch-and-return-selection-commitment`](../../corpus/Domains/fetch-and-return-selection-commitment.json)).
+  So a `MaxPlanLength` that fits your plans makes this kind of goal much cheaper. If you set
+  `MaxIterations` to 1,000 or less, the first pass gets all of it, and this goal then needs the
+  length limit to be solved.
 - **Consume-and-restore.** `Use` consumes `key` and adds `item`, `Return` restores `key`, and
   `Op2` needs both `item` and `key`: goal `[done]`. `item` has one candidate and `key` has two, so
   `Use` is placed immediately before `Op2`, and its delete of `key` is identical to the `key` that
-  `Op2` still needs. The valid plan `Use, Return, Op2` is never reached
+  `Op2` still needs. The first pass exhausts, and the default options find `Use, Return, Op2`
   ([`corpus/Soundness/consume-and-restore-selection-commitment.json`](../../corpus/Soundness/consume-and-restore-selection-commitment.json)).
   The smallest case is
   [`corpus/Soundness/selection-commitment-boundary.json`](../../corpus/Soundness/selection-commitment-boundary.json).
 
-`branchOverTiedConditions` does not help with this form, because the conditions were never tied on
-candidate count. Three workarounds, in the order to try them:
+`branchOverTiedConditions` does not help the first pass with this form, because the conditions were
+never tied on candidate count. If you limit revisits and hit it, there are three workarounds, in the
+order to try them:
 
 1. **Plan the sub-goals in sequence and replan from the resulting state**: plan `has(item)`, apply
    the plan, then plan `at(home)`. This is the loop a GOAP host already runs.
@@ -233,15 +255,16 @@ candidate count. Three workarounds, in the order to try them:
    counts, and with them the selection order.
 
 **Names can matter.** The last tie-break compares names, so renaming predicates or constants
-consistently can change which condition is selected, and with it whether a plan is found. This is
-rare: the design's Completeness Boundary has the figures. If a goal that used to plan stops planning
-after a rename, this is a likely reason.
+consistently can change the order of the search. That can change which plan you get, and whether one
+is found before a bound trips. Under default options it never makes a goal that has a plan exhaust.
+The design's Completeness Boundary has figures from before the planner revisited selection.
 
 ### Fetch-and-carry goals
 
-Goals where an agent moves between places and carries things commonly fail today. The December 2026
-audit measured it on the Rust port: the planner solved 8 of 80 solvable goals in a world where a
-robot carries things between four rooms, and 8 of 94 in a world of keys and doors.
+Goals where an agent moves between places and carries things commonly fail today. Measured on the
+Rust port under default options, the planner solves 22 of 80 solvable goals in a world where a robot
+carries things between four rooms, and 35 of 94 in a world of keys and doors. With a limit of 500
+iterations it solves 8 in each.
 
 This is the robot's world:
 
@@ -268,14 +291,16 @@ operator PutDown(?i, ?p) cost 1
     adds in(?i, ?p), handEmpty
     drops holding(?i).
 
-?- in(parcel, lab).
+?- in(badge, depot).
 ```
 
-The goal has a plan of four steps: `PickUp(parcel, depot)`, `Move(depot, hall)`, `Move(hall, lab)`,
-`PutDown(parcel, lab)`. The planner does not find it. The search runs to the 20,000-iteration limit
-and reports `IterationLimitReached`. Two corpus cases pin this world under a smaller limit:
-[`courier-carry-parcel-movement-limit`](../../corpus/Domains/courier-carry-parcel-movement-limit.json)
-and [`courier-fetch-badge-movement-limit`](../../corpus/Domains/courier-fetch-badge-movement-limit.json).
+The goal has a plan of six steps: go to the office through the hall, pick the badge up, come back,
+and put it down. The planner does not find it. The search creates 200,000 nodes and reports
+`NodeLimitReached`. Even a goal that is found is expensive: `in(parcel, lab)` has a plan of four
+steps, and the planner expands 10,072 nodes to find it. Two corpus cases pin these goals under a
+limit of 200 iterations, where both fail:
+[`courier-fetch-badge-movement-limit`](../../corpus/Domains/courier-fetch-badge-movement-limit.json)
+and [`courier-carry-parcel-movement-limit`](../../corpus/Domains/courier-carry-parcel-movement-limit.json).
 
 Two things to know:
 
@@ -285,8 +310,7 @@ Two things to know:
   the limit was too small.
 
 The cause is measured but not fully diagnosed. The planner design says what is known, in
-[Completeness Boundary](../designs/planner.md#completeness-boundary). `branchOverTiedConditions`
-does not help: with it set, the planner still finds 8 of the 80 and 8 of the 94.
+[Completeness Boundary](../designs/planner.md#completeness-boundary).
 
 What you can do, best first:
 
@@ -297,18 +321,22 @@ What you can do, best first:
    ([`courier.host-moves`](../../fixtures/solve-rate/movement-and-carrying/courier.host-moves.plant)).
    It was not measured on the keys-and-doors world. The
    [visualizer](visualizer.md#why-nobody-walks-in-the-plan) shows the same effect on a small job.
-2. **Plan sub-goals in sequence and replan from the resulting state**, as for selection commitment.
-   Choose sub-goals that are small steps, such as `holding(parcel)` first. *Not measured* on these
-   worlds.
-3. **Bound the call** with a `Timeout` or `MaxPlanLength`. This limits what a failure costs. It is
-   not a way to find the plan. *Measured for two goals:* with `MaxPlanLength` set to the length of
-   the known plan, `in(parcel, lab)` and `in(badge, depot)` report `SearchExhausted` after 21 and 541
-   nodes. A timeout was not measured.
+2. **Plan sub-goals in sequence and replan from the resulting state.** Choose sub-goals that are
+   small steps, such as `holding(parcel)` first. *Not measured* on these worlds.
+3. **Bound the call.** A `MaxPlanLength` near the length you expect can also help the search.
+   *Measured for two goals* with it set to the length of the known plan: `in(parcel, lab)` is found
+   after 154 nodes instead of 10,072, and `in(badge, depot)` still runs to the iteration limit. A
+   `Timeout` limits what a failure costs and does not help to find the plan. It was not measured.
 
 ### What a failure means
 
-For `SearchExhausted`, `IterationLimitReached` and `NodeLimitReached` alike, the result means "this
-search found no plan", never "the goal is unreachable".
+- **`SearchExhausted`** under default options means that no plan exists within `MaxPlanLength`.
+  [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) has the proof.
+  If you set `MaxSelectionRevisits`, it means only that this search found no plan.
+- **`IterationLimitReached`, `NodeLimitReached` and `TimeoutReached`** mean that the search ran out
+  of budget. The goal may or may not have a plan. A goal with no plan often ends this way too.
+- **`UngroundPlanStep`** means that every solution found left a parameter without a value. It never
+  means that no plan exists.
 
 ### The default candidate order
 

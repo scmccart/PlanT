@@ -19,6 +19,7 @@ export function run(input: RunInput): RunResult {
   const options = planner.PlannerOptions.create({
     maxIterations: input.options.maxIterations,
     maxPlanLength: input.options.maxPlanLength ?? undefined,
+    maxSelectionRevisits: input.options.maxSelectionRevisits,
     branchOverTiedConditions: input.options.branchOverTiedConditions,
     observer: recorder.observe,
   });

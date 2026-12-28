@@ -108,7 +108,7 @@ Facts and operators that the scene has no picture for SHALL still be visible, an
 - **THEN** playback shows the step by name with a generic action and continues
 
 ### Requirement: The search is inspectable
-The visualizer SHALL show the search that produced the outcome as a tree rooted at the goal. Each node SHALL show its open conditions, its cost so far, its estimate, the order in which it was expanded, and the move from its parent: a fact resolved or an operator applied backward.
+The visualizer SHALL show the search that produced the outcome as a tree rooted at the goal, one tree for each pass the search made, labelled with the pass's revisit limit. Each node SHALL show its open conditions, its cost so far, its estimate, the order in which it was expanded, and the move from its parent: a fact resolved or an operator applied backward. A move made for a condition other than the preferred one SHALL be marked as an alternative.
 
 #### Scenario: Solution path
 - **WHEN** a plan is found
@@ -117,6 +117,10 @@ The visualizer SHALL show the search that produced the outcome as a tree rooted 
 #### Scenario: Selected condition
 - **WHEN** the user selects an expanded node
 - **THEN** the condition the planner chose to work on is identified
+
+#### Scenario: A plan found in a later pass
+- **WHEN** the first pass ends without a plan and a later pass finds one
+- **THEN** each pass is shown as its own tree, and the solution path is highlighted in the pass that found it
 
 ### Requirement: Dead ends are explained
 For an expanded node with no children, the visualizer SHALL state whether nothing could supply a chosen condition or whether its candidates were rejected. For each rejected candidate it SHALL show the reason the planner reported.
@@ -151,8 +155,12 @@ The lumberjack world SHALL offer preset goals covering ordinary plans and docume
 - **THEN** the returned plan costs 22 and the preset explains that a valid plan costing 19 exists
 
 #### Scenario: Solvable goal that exhausts
-- **WHEN** the user picks the preset for `fed, cabinRepaired, firewood(?t)`
+- **WHEN** the user picks the preset for `fed, cabinRepaired, firewood(?t)` limited to the first pass
 - **THEN** the search exhausts and the preset shows a valid plan
+
+#### Scenario: A plan found by revisiting selection
+- **WHEN** the user picks the preset for `fed, cabinRepaired, firewood(?t)` with default options
+- **THEN** a plan is returned, and the preset explains that the first pass exhausts and a later pass finds the plan
 
 #### Scenario: Walking in the world
 - **WHEN** the user picks the walking variant and plans `firewood(oak1)`

@@ -20,6 +20,7 @@ export function SearchDetails({
   readonly step: number | null;
 }): ReactElement {
   const total = node.cost + node.estimate;
+  const alternatives = node.chosen.filter((each) => each.alternative);
   return (
     <section aria-label="Selected node" className="space-y-3">
       <div>
@@ -41,8 +42,16 @@ export function SearchDetails({
         {node.chosen.length === 0 ? null : (
           <Row name="Worked on">
             <FactList
-              facts={node.chosen.map((each) => each.condition)}
+              facts={node.chosen.filter((each) => !each.alternative).map((each) => each.condition)}
               label="Conditions worked on"
+            />
+          </Row>
+        )}
+        {alternatives.length === 0 ? null : (
+          <Row name="Then tried">
+            <FactList
+              facts={alternatives.map((each) => each.condition)}
+              label="Alternative conditions"
             />
           </Row>
         )}

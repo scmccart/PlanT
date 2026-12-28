@@ -51,18 +51,26 @@ pub type SearchObserver = Arc<dyn Fn(&SearchEvent) + Send + Sync>;
 
 /// One thing the search did.
 ///
-/// A `node` or `parent` is an identifier unique within the call; the root is 0. Later versions may
-/// add kinds, so ignore those you do not know.
+/// A `node` or `parent` is an identifier unique within the call; the first root is 0. Later
+/// versions may add kinds, so ignore those you do not know.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum SearchEvent {
+    /// The search starts again from the goal, in a pass that may revisit more selections. The
+    /// pass's root follows. The first pass is not announced.
+    PassStarted {
+        /// The most alternatives a path may take in this pass; `None` for no limit.
+        max_revisits: Option<u64>,
+        /// The most nodes this pass may expand; `None` for no limit.
+        iterations: Option<u64>,
+    },
     /// A node joined the open list.
     NodeCreated {
         /// The new node.
         node: u64,
-        /// The node it was reached from; `None` only for the root.
+        /// The node it was reached from; `None` only for a pass's root.
         parent: Option<u64>,
-        /// How it was reached; `None` only for the root.
+        /// How it was reached; `None` only for a pass's root.
         r#move: Option<SearchMove>,
         /// The conditions still open, under the node's bindings and in its own order.
         open: Vec<Fact>,
@@ -85,6 +93,9 @@ pub enum SearchEvent {
         node: u64,
         /// The chosen condition, under the node's bindings.
         condition: Fact,
+        /// Whether this is an alternative to the preferred condition. Only operators can supply an
+        /// alternative.
+        alternative: bool,
     },
     /// A fact or operator matched the condition but was discarded before it became a node.
     CandidateRejected {

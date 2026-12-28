@@ -99,11 +99,11 @@ export function GoalPanel({
             <SelectContent position="popper">
               <SelectGroup>
                 <SelectLabel>Plans that work out</SelectLabel>
-                {PRESETS.filter((preset) => preset.limit === undefined).map(presetItem)}
+                {PRESETS.filter((preset) => !preset.showsLimit).map(presetItem)}
               </SelectGroup>
               <SelectGroup>
                 <SelectLabel>Limits of the planner</SelectLabel>
-                {PRESETS.filter((preset) => preset.limit !== undefined).map(presetItem)}
+                {PRESETS.filter((preset) => preset.showsLimit).map(presetItem)}
               </SelectGroup>
               {worldGoals.length === 0 ? null : (
                 <SelectGroup>
@@ -215,6 +215,34 @@ function OptionFields({
           </p>
         )}
       </div>
+      <div className="col-span-2 space-y-1.5">
+        <Label htmlFor="max-selection-revisits">Alternative conditions</Label>
+        <Input
+          id="max-selection-revisits"
+          inputMode="numeric"
+          placeholder="No limit"
+          value={options.maxSelectionRevisits}
+          aria-invalid={problems.maxSelectionRevisits !== undefined}
+          aria-describedby={
+            problems.maxSelectionRevisits === undefined
+              ? "max-selection-revisits-hint"
+              : "max-selection-revisits-problem"
+          }
+          className="bg-background"
+          onChange={(event: ChangeEvent<HTMLInputElement>) =>
+            onChange({ ...options, maxSelectionRevisits: event.target.value })
+          }
+        />
+        {problems.maxSelectionRevisits === undefined ? (
+          <p id="max-selection-revisits-hint" className="text-muted-foreground">
+            How many a plan may need. 0 stops after the first pass.
+          </p>
+        ) : (
+          <p id="max-selection-revisits-problem" className="text-destructive">
+            {problems.maxSelectionRevisits}
+          </p>
+        )}
+      </div>
       <div className="col-span-2 flex items-center gap-2">
         <Switch
           id="branch-over-tied"
@@ -224,7 +252,7 @@ function OptionFields({
           }
         />
         <Label htmlFor="branch-over-tied" className="font-normal">
-          Try every tied condition (slower, finds more)
+          Prefer every tied condition (slower)
         </Label>
       </div>
     </fieldset>

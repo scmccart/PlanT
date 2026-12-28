@@ -559,6 +559,7 @@ test("validate/no options uses library defaults (all undefined)", () => {
     maxNodesCreated: undefined,
     timeoutMs: undefined,
     maxPlanLength: undefined,
+    maxSelectionRevisits: undefined,
     branchOverTiedConditions: undefined,
   });
 });
@@ -689,6 +690,30 @@ test("validate/scenario: a node-limit kind spelled differently is rejected", () 
   for (const raw of ["NodeLimitReached", "nodeLimit", "nodesCreatedLimitReached"]) {
     const e = rejected(scenario("", `{ "kind": "failure", "failureKind": "${raw}" }`));
     assert.match(e.detail.toLowerCase(), /unknown failurekind/, raw);
+  }
+});
+
+// ---- maxSelectionRevisits (specs/scenario-corpus, "The corpus can pin the selection-revisit
+// ---- bound") ----------------------------------------------------------------------------------
+
+test("validate/scenario: option honoured, maxSelectionRevisits", () => {
+  const at = (raw: string): number | undefined =>
+    load(scenario(`"options": { "maxSelectionRevisits": ${raw} },`)).options.maxSelectionRevisits;
+  assert.equal(at("0"), 0);
+  assert.equal(at("3"), 3);
+  // Omitted, it stays unset so the library default applies.
+  assert.equal(
+    load(scenario('"options": { "maxIterations": 5 },')).options.maxSelectionRevisits,
+    undefined,
+  );
+});
+
+test("validate/scenario: malformed limit rejected loudly, maxSelectionRevisits", () => {
+  const negative = rejected(scenario('"options": { "maxSelectionRevisits": -1 },'));
+  assert.ok(negative.detail.includes("options.maxSelectionRevisits"), negative.detail);
+  for (const raw of ["1.5", '"1"']) {
+    const e = rejected(scenario(`"options": { "maxSelectionRevisits": ${raw} },`));
+    assert.ok(e.detail.includes("maxSelectionRevisits"), `${raw}: ${e.detail}`);
   }
 });
 

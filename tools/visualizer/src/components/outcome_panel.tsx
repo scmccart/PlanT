@@ -55,7 +55,7 @@ export function OutcomePanel({
           </div>
         )}
       </div>
-      {preset?.limit === undefined ? null : <LimitNote limit={preset.limit} />}
+      {preset?.lookFor === undefined ? null : <LookFor {...preset.lookFor} />}
     </section>
   );
 }
@@ -185,20 +185,20 @@ function NoPlan({ failure }: { readonly failure: NoPlanFound }): ReactElement {
   );
 }
 
-function LimitNote({ limit }: { readonly limit: NonNullable<Preset["limit"]> }): ReactElement {
+function LookFor({ note, validPlan }: NonNullable<Preset["lookFor"]>): ReactElement {
   return (
     <Alert className="border-l-4 border-l-marker">
       <AlertTitle>What to look for</AlertTitle>
       <AlertDescription className="max-w-prose space-y-2">
-        <p>{limit.note}</p>
-        {limit.validPlan === undefined ? null : (
+        <p>{note}</p>
+        {validPlan === undefined ? null : (
           <div>
-            <p>A valid plan costing {limit.validPlan.cost}:</p>
+            <p>A valid plan costing {validPlan.cost}:</p>
             <ol
               aria-label="A valid plan"
               className="mt-1 list-decimal pl-6 font-mono text-foreground sm:columns-2"
             >
-              {limit.validPlan.steps.map((step) => (
+              {validPlan.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
