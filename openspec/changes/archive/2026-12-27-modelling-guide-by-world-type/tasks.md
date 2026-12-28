@@ -11,7 +11,8 @@ Needs `solve-rate-yardstick` archived and merged. Every run that plans goes thro
 - [x] 1.1 Define the three host strategies of design D4 in `fixtures/solve-rate/README.md`, say how a host strategy differs from a configuration, and give the recorded-result file's shape. Verify: each definition can be followed without a reference answer, and the README's format table has a row for every field.
 - [x] 1.2 Add the tool command `strategies` that measures host strategies and writes one result file per plain world, and the command `check-guide` that regenerates and compares them. Verify: tool tests on hand-worked worlds cover `one-condition-at-a-time` succeeding, failing on a condition that cannot be planned, and failing because a later plan undoes an earlier condition; `check-guide` fails on a stale and a missing result and `check` on an orphan one, without writing.
 - [x] 1.3 Make the three ports' solve-rate runners accept the new file beside its world, with a test in each. Verify: each port's solve-rate tests pass.
-- [ ] 1.4 Generate the host-strategy results for every plain world. Verify: the comparison passes; the time `check-guide` takes on CI is reported in the pull request, and if it is over five minutes it moves to its own job as design's risks describe.
+- [x] 1.4 Generate the host-strategy results for every plain world. Verify: the comparison passes; the time `check-guide` takes on CI is reported in the pull request, and if it is over five minutes it moves to its own job as design's risks describe.
+  - Result: 169 seconds on CI. It stays in the same job.
 
 ## 2. Candidate models
 
@@ -25,7 +26,8 @@ Needs `solve-rate-yardstick` archived and merged. Every run that plans goes thro
   - Result: `lumberjack` plain 166, `second-source` 140, of 174. `blocks` plain 35, `no-hand` 34, of 38. Neither helps.
 - [x] 2.5 Write the `position-and-target-choice` candidates `no-two-moves` for both `tactics-m` and `tactics-l`, and `useful-positions-only` for `tactics-l`, the first from `docs/investigations/2026-12-planning-strategies/worlds/rested/`. Verify: as 2.2, with each candidate agreeing with its own problem's `plain` model.
   - Result: 21 of 40 (`tactics-m`) and 21 of 62 (`tactics-l`) for the plain model and for every candidate. None helps.
-- [ ] 2.6 Record each port's solve-rate run time with the new models against the yardstick's budget. Verify: the three times are read from CI and given in the pull request; if one misses the budget, the budget is raised as design's risks describe.
+- [x] 2.6 Record each port's solve-rate run time with the new models against the yardstick's budget. Verify: the three times are read from CI and given in the pull request; if one misses the budget, the budget is raised as design's risks describe.
+  - Result, on CI: TypeScript 52 seconds, Rust 21 seconds, .NET at most 52 seconds (its whole test step). All are within 60 seconds, so the budget stays.
 
 ## 3. The guide
 
@@ -40,7 +42,7 @@ Needs `solve-rate-yardstick` archived and merged. Every run that plans goes thro
 ## 5. Integration
 
 - [x] 5.1 Extend `solve-rate-validation.yml`'s path filter to the guide and the plugin's modelling reference, and run `check-guide` there. Verify: `check-guide` over a scratch copy of the guide with one generated number edited fails, naming the guide; the workflow's own step passes on the pull request.
-- [ ] 5.2 Confirm the change as a whole. Verify: from a clean clone the gates pass; `check` passes; `git diff --stat main` shows no file under `corpus/`, `dotnet/src/`, `rust/crates/*/src/`, or `typescript/src/`; `openspec validate modelling-guide-by-world-type --strict` passes.
+- [x] 5.2 Confirm the change as a whole. Verify: from a clean clone the gates pass; `check` passes; `git diff --stat main` shows no file under `corpus/`, `dotnet/src/`, `rust/crates/*/src/`, or `typescript/src/`; `openspec validate modelling-guide-by-world-type --strict` passes.
 
 ## Workflow follow-up
 
