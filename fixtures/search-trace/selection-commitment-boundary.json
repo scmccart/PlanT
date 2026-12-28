@@ -1,6 +1,7 @@
 {
   "scenario": "selection-commitment-boundary",
   "description": "An operator is rejected because it deletes a condition the goal still needs.",
+  "options": {"maxSelectionRevisits":0},
   "events": [
     {"created":0,"open":["marked(a)","ready"],"g":0,"h":2,"planLength":0},
     {"expanded":0},

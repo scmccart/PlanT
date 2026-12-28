@@ -200,17 +200,24 @@ finite space exhaust) against a tight budget (`MaxIterations = 20`):
 
 Unbounded search on this domain takes **~10.6x longer** and allocates **~10.4x more** than the
 budgeted variant, because it must visit every dead end at every stage before it can report
-`SearchExhausted`. That result means no plan was found by this search, as
+`SearchExhausted`. Under default options that result means no plan exists, as
 [Tutorial 04: Performance Controls](tutorials/04-performance-controls.md) explains, and it costs
 proportionally to the size of the space the search had to cover. A tight `MaxIterations` (or
 `MaxPlanLength`) trades that full sweep away for a fast `IterationLimitReached`, the right choice
 whenever a host would rather fail fast and move on (or retry with a relaxed goal). Tutorial 04's
 "unsolvable vs. under-budgeted" distinction is the caveat: `IterationLimitReached` means "raise
-the budget or simplify the domain," never "this goal is impossible", and `SearchExhausted` does
-not prove impossibility either (see the boundary section in
-[Concepts](concepts.md#two-practical-gotchas)). A tripped limit is not always a small budget either: a
-four-step goal about carrying a parcel two rooms away runs to the default 20,000-iteration limit
-(see [Fetch-and-carry goals](concepts.md#fetch-and-carry-goals)).
+the budget or simplify the domain," never "this goal is impossible". A tripped limit is not always a
+small budget either: a six-step goal about fetching a badge from two rooms away runs to the default
+limit of 200,000 created nodes (see [Fetch-and-carry goals](concepts.md#fetch-and-carry-goals)).
+
+**A fast "no".** The planner searches in passes that revisit more and more of its choices of which
+condition to work on, and a goal with no plan is reported only when they are all done
+([planner design](../designs/planner.md#preferred-conditions-and-alternatives)). That can take many
+more nodes than the first pass alone, or trip a bound: in the solve-rate fixture's blocks world, 52
+of the 99 goals with no plan exhaust under a limit of 2,000 iterations with
+`MaxSelectionRevisits = 0`, and none does by default. A host that polls many goals can set the
+option to 0. `SearchExhausted` then means only that this search found no plan. A goal the first pass
+solves costs the same either way.
 
 [Epic 14](../../openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/proposal.md) re-checked this table's
 `NodesExpanded` column against the current planner, since that epic changed exactly the kind of
@@ -269,11 +276,11 @@ actually finding a plan, not the same search taking longer.
 ### What `BranchOverTiedConditions` costs
 
 The default selection rule (consumer-first among tied-best open conditions, falling through to a
-canonical order) sees a reuse opportunity only one regression deep — [ADR-0008](../adr/0008-step-reuse-in-regression.md)
-decision 8 and `docs/designs/planner.md`'s completeness boundary both name this limit.
-`PlannerOptions.BranchOverTiedConditions` (Rust: `PlannerOptions::branch_over_tied_conditions`)
-recovers those goals by expanding *every* tied-best condition instead of one — at a node-count cost
-the host should see before turning it on. With the option unset, `NodesExpanded` for every corpus
+canonical order) sees a reuse opportunity only one regression deep. Under default options a later
+pass finds the plan the rule could not see. `PlannerOptions.BranchOverTiedConditions` (Rust:
+`PlannerOptions::branch_over_tied_conditions`) prefers *every* tied-best condition instead of one, so
+the first pass finds it, sometimes with a cheaper plan — at a node-count cost the host should see
+before turning it on. With the option unset, `NodesExpanded` for every corpus
 scenario holds at or below the figures the epic's Verification Gates commit to; with it set:
 
 | Scenario | Off | On | Multiplier |
@@ -295,7 +302,7 @@ many conditions are tied for fewest candidates at each node, which is why surviv
 similarly-easy open conditions) still pays a comparable order of magnitude to sussman even though
 sussman's own branching cost grew under this epic. The
 corpus scenario `Domains/reuse-beyond-selection-branching.json` pins the option's *purpose* (a
-goal the default rule cannot reach becomes reachable at 62 nodes) identically in both .NET and
+goal the rule cannot reach in the first pass becomes reachable there at 62 nodes) identically in both .NET and
 Rust, which is the cross-language evidence that the cost and the capability are the same feature in
 both ports. Turn this on only for a goal you've confirmed needs it — not as a default-on setting —
 and expect to pay roughly one to two orders of magnitude more search for it.

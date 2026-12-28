@@ -16,9 +16,10 @@ using PlanT.Terms;
 var failed = false;
 
 // ---------------------------------------------------------------------------------------------
-// (a) An unsolvable goal: search exhausts every branch and reports SearchExhausted, meaning no
-// plan was found by this search. There is no analytic reachability check, and a solvable goal can
-// also exhaust (docs/guide/concepts.md, "Selection commitment").
+// (a) An unsolvable goal: search exhausts every branch and reports SearchExhausted. With
+// MaxSelectionRevisits unlimited, the default, that means no plan exists within MaxPlanLength
+// (ADR-0020). With MaxSelectionRevisits set, a solvable goal can also exhaust, and it means only
+// that this search found no plan. There is no analytic reachability check.
 // ---------------------------------------------------------------------------------------------
 {
     var world = State.From([new GroundFact("hasWood")]);

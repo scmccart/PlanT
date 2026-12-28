@@ -10,12 +10,12 @@ import {
   zoomAt,
 } from "../../src/search/viewport.ts";
 import { WORLDS } from "../../src/worlds/lumberjack/presets.ts";
-import { failGoal, OPTIONS, planGoal } from "../support/runs.ts";
+import { failGoal, nodesOf, OPTIONS, planGoal } from "../support/runs.ts";
 
 const big = layoutTree(
-  failGoal("firewood(oak1)", WORLDS.walking.text, { ...OPTIONS, maxIterations: 300 }).search.nodes,
+  nodesOf(failGoal("firewood(oak1)", WORLDS.walking.text, { ...OPTIONS, maxIterations: 300 })),
 );
-const small = layoutTree(planGoal("firewood(?t)").search.nodes);
+const small = layoutTree(nodesOf(planGoal("firewood(?t)")));
 const size = { width: 900, height: 500 };
 
 test("layout/no two nodes overlap and all are inside the drawing", () => {
@@ -32,7 +32,7 @@ test("layout/no two nodes overlap and all are inside the drawing", () => {
 });
 
 test("layout/a branch thousands of nodes deep does not overflow the stack", () => {
-  const [root] = planGoal("fed").search.nodes;
+  const [root] = nodesOf(planGoal("fed"));
   const chain = Array.from({ length: 20_000 }, (_, id) => ({
     ...root,
     id,
@@ -41,8 +41,17 @@ test("layout/a branch thousands of nodes deep does not overflow the stack", () =
   expect(layoutTree(chain).placed).toHaveLength(20_000);
 });
 
+test("layout/a later pass is laid out from its own root", () => {
+  const { passes } = planGoal("fed, cabinRepaired, firewood(?t)").search;
+  const layout = layoutTree(passes[1].nodes);
+  expect(layout.placed[0].node.id).toBeGreaterThan(0);
+  expect(layout.placed[0].y).toBe(0);
+  const right = Math.max(...layout.placed.map((each) => each.x)) + NODE_WIDTH;
+  expect(layout.width).toBe(right);
+});
+
 test("layout/children left out of the trace are counted", () => {
-  const { nodes } = planGoal("firewood(?t)").search;
+  const nodes = nodesOf(planGoal("firewood(?t)"));
   expect(small.placed.every((each) => each.omitted === 0)).toBe(true);
   expect(layoutTree(nodes.slice(0, 7)).byId.get(5)?.omitted).toBe(2);
 });

@@ -1,6 +1,7 @@
 {
   "scenario": "length-cap-exhaustion",
   "description": "An operator is rejected by the plan-length limit.",
+  "options": {"maxSelectionRevisits":0},
   "events": [
     {"created":0,"open":["hasFirewood"],"g":0,"h":1,"planLength":0},
     {"expanded":0},

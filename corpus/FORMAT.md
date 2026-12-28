@@ -140,6 +140,7 @@ it stays a stable identity a cost function can close over meaningfully across bo
 | `maxNodesCreated` | integer, 0 or more | `200000` | `PlannerOptions.MaxNodesCreated` (`max_nodes_created` in Rust, `maxNodesCreated` in TypeScript) — the cap on nodes pushed onto the open list, the root included; see ADR-0019. |
 | `timeoutMs` | integer | unbounded | `PlannerOptions.Timeout` (milliseconds) |
 | `maxPlanLength` | integer | unbounded | `PlannerOptions.MaxPlanLength` |
+| `maxSelectionRevisits` | integer, 0 or more | unbounded | `PlannerOptions.MaxSelectionRevisits` (`max_selection_revisits` in Rust, `maxSelectionRevisits` in TypeScript) — how many moves on a path may be made for a condition other than the preferred one; `0` runs the first pass alone, under the whole iteration cap; see ADR-0020. |
 | `branchOverTiedConditions` | boolean | `false` | `PlannerOptions.BranchOverTiedConditions` (`branch_over_tied_conditions` in Rust) — expands every open condition tied for the fewest candidates instead of one; see ADR-0008 decision 5. |
 
 Omitting `options` entirely, or omitting any one of its fields, uses that field's library default
@@ -286,8 +287,8 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   finite and non-negative.
 - A `cost.variable` that does not occur in any `goal` condition. A typo such as `?gg` would
   otherwise stay unbound at both evaluation phases and silently pin nothing.
-- A `maxNodesCreated` that isn't a non-negative integer (a fraction, e.g. `243.5`, or a negative
-  value).
+- A `maxNodesCreated` or `maxSelectionRevisits` that isn't a non-negative integer (a fraction, e.g.
+  `243.5`, or a negative value).
 - A `nodesExpanded` that isn't a non-negative integer (a fraction, e.g. `4.5`, or a negative value).
 - A `nodesExpanded` present alongside `expect.kind` `"alreadySatisfied"` or `"schemaRejection"` —
   see "Optional node-count pin," above.

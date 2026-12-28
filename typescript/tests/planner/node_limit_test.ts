@@ -319,7 +319,7 @@ test("node-limit/a limit of one creates the root and fails at the first child", 
   assertLimitReached(failureOf(planWorld(fillWorld(5), init)), 1);
   // Root, its expansion, the selection of `done`; nothing follows the stop.
   assert.deepEqual(
-    events.map((event) => [event.kind, event.node]),
+    events.map((event) => [event.kind, "node" in event ? event.node : undefined]),
     [
       ["nodeCreated", 0],
       ["nodeExpanded", 0],
@@ -365,8 +365,9 @@ test("node-limit/a limit of zero does not fail a goal that already holds", () =>
 
 test("node-limit/scenario: a rejected candidate does not trip the limit", () => {
   // Limit 1: the root is the one node created and every candidate of its expansion is rejected,
-  // so the limit is never needed again and the search is exhausted rather than limited.
-  const { init, events } = observed(withLimit(1));
+  // so the limit is never needed again and the search is exhausted rather than limited. A second
+  // pass would need a root of its own.
+  const { init, events } = observed(withLimit(1, { maxSelectionRevisits: 0 }));
   const failure = failureOf(planWorld(markReadyWorld(), init));
 
   assert.equal(failure.failureKind, "searchExhausted");

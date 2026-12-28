@@ -8,25 +8,17 @@ namespace PlanT.Planning;
 public enum PlanningFailureKind
 {
     /// <summary>
-    /// The open list emptied with no solution node found (not even an unground one — see
-    /// <see cref="UngroundPlanStep"/>): the planner's reachable search space holds no plan for this
-    /// goal under these schemas within the given bounds. It is reported separately from a tripped
-    /// bound because the search finished rather than stopped early. It is <b>not</b> proof that no
-    /// plan exists: since ADR-0009, the clobber check itself is complete — it prunes a branch only
-    /// when a delete effect and a needed condition <i>must</i> denote the same fact, and otherwise
-    /// survives the branch under a constraint (a <c>Nogood</c>) — so a solvable goal can still end
-    /// here for one of three remaining reasons (docs/designs/planner.md, "Completeness Boundary"):
-    /// (1) every solution node the search reaches leaves a parameter unbound and the planner does
-    /// not pick a constant (ADR-0005); (2) the default, single-choice condition-selection rule
-    /// commits to a tied condition that does not lead to a plan, where
-    /// <see cref="PlannerOptions.BranchOverTiedConditions"/> can recover it; or (3) selection
-    /// commitment — the selected condition's achiever becomes the <i>last</i> step of the partial
-    /// plan, and when its achiever's delete must equal another goal condition, the plan that
-    /// achieves that other condition last is never generated, and no tie-break option changes it
-    /// (Epic 16). A cut from
-    /// <see cref="PlannerOptions.MaxPlanLength"/> can also cause it
-    /// (<see cref="PlanningDiagnostics.PlanLengthBoundPruned"/>).
+    /// The search finished without reaching a solution node, not even an unground one (see
+    /// <see cref="UngroundPlanStep"/>).
     /// </summary>
+    /// <remarks>
+    /// With <see cref="PlannerOptions.MaxSelectionRevisits"/> unbounded, the default, the goal has
+    /// no plan within <see cref="PlannerOptions.MaxPlanLength"/>. ADR-0020 states this claim and
+    /// proves it. <see cref="PlanningDiagnostics.PlanLengthBoundPruned"/> says whether the length
+    /// limit cut anything. With <see cref="PlannerOptions.MaxSelectionRevisits"/> set, it means
+    /// only that this search found no plan: one may exist whose last step achieves a condition the
+    /// search did not try (docs/designs/planner.md, "Completeness Boundary").
+    /// </remarks>
     SearchExhausted,
 
     /// <summary><see cref="PlannerOptions.MaxIterations"/> was reached before a solution node was found.</summary>

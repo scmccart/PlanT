@@ -12,10 +12,12 @@ PlanT.Planning.CandidateRejected.Node.init -> void
 PlanT.Planning.CandidateRejected.Reason.get -> PlanT.Planning.RejectionReason!
 PlanT.Planning.CandidateRejected.Reason.init -> void
 PlanT.Planning.ConditionSelected
+PlanT.Planning.ConditionSelected.Alternative.get -> bool
+PlanT.Planning.ConditionSelected.Alternative.init -> void
 PlanT.Planning.ConditionSelected.Condition.get -> PlanT.Terms.Fact!
 PlanT.Planning.ConditionSelected.Condition.init -> void
-PlanT.Planning.ConditionSelected.ConditionSelected(long Node, PlanT.Terms.Fact! Condition) -> void
-PlanT.Planning.ConditionSelected.Deconstruct(out long Node, out PlanT.Terms.Fact! Condition) -> void
+PlanT.Planning.ConditionSelected.ConditionSelected(long Node, PlanT.Terms.Fact! Condition, bool Alternative) -> void
+PlanT.Planning.ConditionSelected.Deconstruct(out long Node, out PlanT.Terms.Fact! Condition, out bool Alternative) -> void
 PlanT.Planning.ConditionSelected.Equals(PlanT.Planning.ConditionSelected? other) -> bool
 PlanT.Planning.ConditionSelected.Node.get -> long
 PlanT.Planning.ConditionSelected.Node.init -> void
@@ -47,6 +49,21 @@ PlanT.Planning.NodeExpanded.Equals(PlanT.Planning.NodeExpanded? other) -> bool
 PlanT.Planning.NodeExpanded.Node.get -> long
 PlanT.Planning.NodeExpanded.Node.init -> void
 PlanT.Planning.NodeExpanded.NodeExpanded(long Node) -> void
+PlanT.Planning.PassStarted
+PlanT.Planning.PassStarted.Deconstruct(out int? MaxRevisits, out int? Iterations) -> void
+PlanT.Planning.PassStarted.Equals(PlanT.Planning.PassStarted? other) -> bool
+PlanT.Planning.PassStarted.Iterations.get -> int?
+PlanT.Planning.PassStarted.Iterations.init -> void
+PlanT.Planning.PassStarted.MaxRevisits.get -> int?
+PlanT.Planning.PassStarted.MaxRevisits.init -> void
+PlanT.Planning.PassStarted.PassStarted(int? MaxRevisits, int? Iterations) -> void
+override PlanT.Planning.PassStarted.<Clone>$() -> PlanT.Planning.PassStarted!
+override PlanT.Planning.PassStarted.Equals(object? obj) -> bool
+override PlanT.Planning.PassStarted.GetHashCode() -> int
+override PlanT.Planning.PassStarted.ToString() -> string!
+override sealed PlanT.Planning.PassStarted.Equals(PlanT.Planning.SearchEvent? other) -> bool
+static PlanT.Planning.PassStarted.operator !=(PlanT.Planning.PassStarted? left, PlanT.Planning.PassStarted? right) -> bool
+static PlanT.Planning.PassStarted.operator ==(PlanT.Planning.PassStarted? left, PlanT.Planning.PassStarted? right) -> bool
 PlanT.Planning.OperatorCandidate
 PlanT.Planning.OperatorCandidate.Deconstruct(out string! OperatorName) -> void
 PlanT.Planning.OperatorCandidate.Equals(PlanT.Planning.OperatorCandidate? other) -> bool
@@ -58,6 +75,8 @@ PlanT.Planning.PlanLengthLimit.Equals(PlanT.Planning.PlanLengthLimit? other) -> 
 PlanT.Planning.PlanLengthLimit.PlanLengthLimit() -> void
 PlanT.Planning.PlannerOptions.MaxNodesCreated.get -> int?
 PlanT.Planning.PlannerOptions.MaxNodesCreated.init -> void
+PlanT.Planning.PlannerOptions.MaxSelectionRevisits.get -> int?
+PlanT.Planning.PlannerOptions.MaxSelectionRevisits.init -> void
 PlanT.Planning.PlannerOptions.Observer.get -> System.Action<PlanT.Planning.SearchEvent!>?
 PlanT.Planning.PlannerOptions.Observer.init -> void
 *REMOVED*PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void

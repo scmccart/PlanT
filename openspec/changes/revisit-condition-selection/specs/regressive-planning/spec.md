@@ -37,7 +37,7 @@ The planner SHALL search in passes that allow 0, 1, 2, and then any number of al
 - **THEN** every implementation reports that count
 
 ### Requirement: Exhaustion with unbounded revisits means no plan exists
-With `maxSelectionRevisits` unbounded, the planner SHALL return `SearchExhausted` only when the goal has no plan within `maxPlanLength`, where a plan is a sequence of ground operator instances valid from the initial state. For a goal that has one, the planner SHALL return a plan, a tripped bound, or `UngroundPlanStep`. An architecture decision record SHALL state this claim and carry its proof.
+With `maxSelectionRevisits` unbounded, the planner SHALL return `SearchExhausted` only when the goal has no plan within `maxPlanLength`, where a plan is a sequence of ground operator instances valid from the initial state. For a goal that has one, a call that returns SHALL return a plan, a tripped bound, or `UngroundPlanStep`. An architecture decision record SHALL state this claim and carry its proof.
 
 #### Scenario: No solvable goal is reported exhausted
 - **WHEN** every solvable goal of the solve-rate fixture is planned with default options

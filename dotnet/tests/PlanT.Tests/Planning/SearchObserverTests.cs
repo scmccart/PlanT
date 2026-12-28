@@ -270,17 +270,19 @@ public class SearchObserverTests
         Assert.True(reported == counted, $"{label}: {reported} expansion events for {counted} nodes expanded");
     }
 
-    // The root comes first, identifiers are unique, and every node is reported before anything
-    // refers to it.
+    // A root comes first and after each pass start, identifiers are unique, and every node is
+    // reported before anything refers to it.
     private static void AssertTree(string label, List<SearchEvent> events)
     {
         var known = new HashSet<long>();
+        SearchEvent? previous = null;
         foreach (var searchEvent in events)
         {
             var valid = searchEvent switch
             {
+                PassStarted => known.Count > 0,
                 NodeCreated created =>
-                    created.Parent is null == (known.Count == 0)
+                    created.Parent is null == (known.Count == 0 || previous is PassStarted)
                     && (created.Parent is not long parent || known.Contains(parent))
                     && known.Add(created.Node),
                 NodeExpanded expanded => known.Contains(expanded.Node),
@@ -291,6 +293,7 @@ public class SearchObserverTests
                 _ => false,
             };
             Assert.True(valid, $"{label}: out of place: {searchEvent}");
+            previous = searchEvent;
         }
     }
 }

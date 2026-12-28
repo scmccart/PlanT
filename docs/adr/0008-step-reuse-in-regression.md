@@ -294,6 +294,14 @@ things this record does not say. No decision changes.
    remaining plan, and the search never revisits that choice. In the first the conditions tie, and
    `branchOverTiedConditions` helps. In the second they do not, and it does not.
 
+## Amendment (2026-12-27): the search revisits selection
+
+[ADR-0020](0020-condition-selection-is-a-preference-the-search-can-revisit.md) amends decisions 3
+and 5. The selection rule is unchanged, but it now picks the *preferred* condition of a node: a later
+pass of the search also regresses the others. The stages therefore order the search and no longer
+decide whether a plan can be reached. `branchOverTiedConditions` keeps its meaning. It is no longer
+the only way to recover a plan the rule cannot see, and it stays as a way to change the order.
+
 ## Consequences
 
 **Positive:**

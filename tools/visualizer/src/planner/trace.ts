@@ -6,6 +6,7 @@ import type {
   MoveView,
   RejectionView,
   SearchNode,
+  SearchPass,
   SearchTrace,
 } from "./views.ts";
 
@@ -20,10 +21,12 @@ type EventOf<K extends planner.SearchEvent["kind"]> = Extract<
 /** What the planner reported about one node, in its own values. */
 interface Recorded {
   readonly created: EventOf<"nodeCreated">;
+  readonly alternative: boolean;
   expanded: number | null;
   solution: SearchNode["solution"];
   readonly chosen: {
     readonly condition: unification.Fact;
+    readonly alternative: boolean;
     created: number;
     readonly rejected: EventOf<"candidateRejected">[];
   }[];
@@ -43,6 +46,10 @@ export interface Recorder {
  */
 export function createRecorder(): Recorder {
   const nodes = new Map<number, Recorded>();
+  // Each pass's limit and its nodes. The planner does not announce the first, which allows none.
+  const passes: { readonly maxRevisits: number | null; readonly ids: number[] }[] = [
+    { maxRevisits: 0, ids: [] },
+  ];
   let expanded = 0;
   let returned: number | null = null;
 
@@ -59,11 +66,20 @@ export function createRecorder(): Recorder {
 
   function observe(event: planner.SearchEvent): void {
     switch (event.kind) {
+      case "passStarted":
+        passes.push({ maxRevisits: event.maxRevisits ?? null, ids: [] });
+        break;
       case "nodeCreated": {
-        nodes.set(event.node, { created: event, expanded: null, solution: null, chosen: [] });
-        if (event.parent === undefined) break;
-        const condition = currentCondition(event.parent);
+        const condition = event.parent === undefined ? undefined : currentCondition(event.parent);
         if (condition !== undefined) condition.created += 1;
+        nodes.set(event.node, {
+          created: event,
+          alternative: condition?.alternative ?? false,
+          expanded: null,
+          solution: null,
+          chosen: [],
+        });
+        passes[passes.length - 1].ids.push(event.node);
         break;
       }
       case "nodeExpanded":
@@ -71,7 +87,12 @@ export function createRecorder(): Recorder {
         nodeOf(event.node).expanded = expanded;
         break;
       case "conditionSelected":
-        nodeOf(event.node).chosen.push({ condition: event.condition, created: 0, rejected: [] });
+        nodeOf(event.node).chosen.push({
+          condition: event.condition,
+          alternative: event.alternative,
+          created: 0,
+          rejected: [],
+        });
         break;
       case "candidateRejected":
         currentCondition(event.node)?.rejected.push(event);
@@ -95,15 +116,27 @@ export function createRecorder(): Recorder {
     for (let id = returned; id !== null; id = nodeOf(id).created.parent ?? null) {
       solutionPath.unshift(id);
     }
-    // A parent is created before its children, so taking the earliest nodes never leaves one out.
-    const kept = new Set(solutionPath);
-    for (const id of nodes.keys()) {
-      if (kept.size >= maxNodes) break;
-      kept.add(id);
+    // Every pass keeps its root, and the rest of the room is shared out so that a large early pass
+    // does not push out a later one. What a small pass leaves over goes to the larger ones.
+    const started = passes.filter((pass) => pass.ids.length > 0);
+    const kept = new Set([...solutionPath, ...started.map((pass) => pass.ids[0])]);
+    let room = Math.max(0, maxNodes - kept.size);
+    const smallestFirst = [...started].sort((a, b) => a.ids.length - b.ids.length);
+    for (const [index, { ids }] of smallestFirst.entries()) {
+      // A parent is created before its children, so taking the earliest never leaves one out.
+      const rest = ids.filter((id) => !kept.has(id));
+      const taken = rest.slice(0, Math.floor(room / (smallestFirst.length - index)));
+      for (const id of taken) kept.add(id);
+      room -= taken.length;
     }
     const describe = createDescriber();
     return {
-      nodes: [...kept].sort((a, b) => a - b).map((id) => nodeView(nodeOf(id), describe)),
+      passes: started.map(
+        ({ maxRevisits, ids }): SearchPass => ({
+          maxRevisits,
+          nodes: ids.filter((id) => kept.has(id)).map((id) => nodeView(nodeOf(id), describe)),
+        }),
+      ),
       created: nodes.size,
       expanded,
       solutionPath,
@@ -156,13 +189,14 @@ function createDescriber(): Describe {
 }
 
 function nodeView(
-  { created, expanded, solution, chosen }: Recorded,
+  { created, alternative, expanded, solution, chosen }: Recorded,
   describe: Describe,
 ): SearchNode {
   return {
     id: created.node,
     parent: created.parent ?? null,
     move: created.move === undefined ? null : moveView(created.move, describe),
+    alternative,
     open: created.open.map(describe),
     cost: created.g,
     estimate: created.h,
@@ -172,6 +206,7 @@ function nodeView(
     chosen: chosen.map(
       (each): ChosenCondition => ({
         condition: describe(each.condition),
+        alternative: each.alternative,
         created: each.created,
         rejections: groupRejections(each.rejected, describe),
       }),

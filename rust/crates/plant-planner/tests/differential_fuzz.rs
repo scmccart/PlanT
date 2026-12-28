@@ -6,7 +6,7 @@
 //! It generates seeded random STRIPS-like domains over the constants `{a, b, c}`, builds them
 //! through the public planner API only ([`plant_planner::plan`], [`OperatorSchema`],
 //! [`SchemaSet`], [`Goal`]), and computes ground truth with an independent brute-force forward
-//! search over grounded actions, up to a plan length of 5. It asserts two things for a fixed seed
+//! search over grounded actions, up to a plan length of 5. It asserts three things for a fixed seed
 //! set, under both the default options and `branchOverTiedConditions`:
 //!
 //! - every plan the planner returns is sound (see [`Outcome`] for the full definition): it
@@ -15,8 +15,8 @@
 //!   effect list), it is not cheaper than the brute-force optimum, and brute force agrees a plan
 //!   exists at all within 5 steps. This does **not** assert optimality: `PlanT`'s heuristic is not
 //!   admissible (see `docs/designs/planner.md`), so the planner is free to return a plan costlier
-//!   than brute force's — and often does (26 of the 522 default-option solves in the default
-//!   seed set are strictly suboptimal, and correctly accepted as sound);
+//!   than brute force's, which is correctly accepted as sound;
+//! - no domain the brute-force search solves is reported as exhausted (ADR-0020);
 //! - the planner solves at least a floor count of the domains the brute-force search proves
 //!   solvable.
 //!
@@ -29,8 +29,8 @@
 //! sweep runs single-threaded (unlike the spike, which parallelized it): it runs the planner
 //! against every generated domain, including ones brute force proves unsolvable (needed so a
 //! planner "solution" there is caught as unsound, not silently skipped — see [`Outcome`]), so most
-//! of the wall time is exhausting the search on those. Measured for the default seed set: about
-//! 35-50s release, about 2 minutes debug.
+//! of the wall time is exhausting the search on those. Measured for the default seed set: about 90s
+//! release.
 //!
 //! `#[ignore]` keeps this out of `cargo test --workspace` and CI (a domain-generating fuzz sweep
 //! does not belong in the default fast suite). Run it explicitly:
@@ -51,7 +51,8 @@ use std::collections::HashMap;
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, Goal, OperatorSchema, PlanValidity, PlannerOptions, SchemaSet,
+    ActionCost, Cost, Goal, OperatorSchema, PlanValidity, PlannerOptions, PlanningFailureKind,
+    SchemaSet,
 };
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
@@ -456,8 +457,13 @@ fn step_matches_domain(
 ///   than the brute-force optimum (a "solution" cheaper than brute force's exhaustive optimum, or
 ///   found where brute force proved none exists, is a contradiction, not a better answer).
 enum Outcome {
-    Solved { sound: bool },
-    Unsolved,
+    Solved {
+        sound: bool,
+    },
+    /// No plan was returned. `exhausted` is whether the planner reported that none exists.
+    Unsolved {
+        exhausted: bool,
+    },
 }
 
 /// A domain and its ground-truth semantics, bundled to keep [`run`]'s argument count sane.
@@ -506,19 +512,21 @@ fn run(
             }
             Outcome::Solved { sound }
         }
-        Err(_) => Outcome::Unsolved,
+        Err(failure) => Outcome::Unsolved {
+            exhausted: failure.kind() == PlanningFailureKind::SearchExhausted,
+        },
     }
 }
 
 // ---------------------------------------------------------------- the fuzz test
 
 /// Runs the fixed seed set under one option set (`branch = false` for default,
-/// `branch = true` for `branchOverTiedConditions`) and returns `(solved, unsound)` counts over the
-/// brute-force-solvable domains only. Unsolvable-by-brute-force domains are excluded from
+/// `branch = true` for `branchOverTiedConditions`) and returns `(solved, unsound, falsely
+/// exhausted)` counts over the brute-force-solvable domains only. Unsolvable-by-brute-force domains are excluded from
 /// `solved`'s denominator but a planner "solution" there is still counted `unsound` (see
 /// [`Outcome`]).
-fn fuzz_option_set(seeds: &[u64], branch: bool) -> (u64, u64) {
-    let (mut solved, mut unsound) = (0u64, 0u64);
+fn fuzz_option_set(seeds: &[u64], branch: bool) -> (u64, u64, u64) {
+    let (mut solved, mut unsound, mut falsely_exhausted) = (0u64, 0u64, 0u64);
     for &seed in seeds {
         let d = generate(seed);
         let Some((state, set, goal)) = build(&d) else {
@@ -545,10 +553,14 @@ fn fuzz_option_set(seeds: &[u64], branch: bool) -> (u64, u64) {
                     unsound += 1;
                 }
             }
-            Outcome::Unsolved => {}
+            Outcome::Unsolved { exhausted } => {
+                if exhausted && brute_force.is_some() {
+                    falsely_exhausted += 1;
+                }
+            }
         }
     }
-    (solved, unsound)
+    (solved, unsound, falsely_exhausted)
 }
 
 /// Fixed default seed set: 2,000 seeds starting at 1. Smaller than the design's one-time
@@ -564,8 +576,8 @@ const DEFAULT_SEED_BASE: u64 = 1;
 /// variance to leave headroom for). Any drop below these is a real regression. Only meaningful
 /// for the default seed set (`DEFAULT_SEED_COUNT` seeds starting at `DEFAULT_SEED_BASE`); the
 /// test skips the floor assertions when overridden via `PLANT_FUZZ_N`/`PLANT_FUZZ_BASE`.
-const DEFAULT_SOLVED_FLOOR: u64 = 522;
-const BRANCHING_SOLVED_FLOOR: u64 = 527;
+const DEFAULT_SOLVED_FLOOR: u64 = 535;
+const BRANCHING_SOLVED_FLOOR: u64 = 534;
 
 #[test]
 #[ignore = "opt-in differential fuzz sweep; run with \
@@ -581,8 +593,9 @@ fn differential_fuzz_is_sound_and_meets_solved_floor() {
         .unwrap_or(DEFAULT_SEED_BASE);
     let seeds: Vec<u64> = (base..base + n).collect();
 
-    let (solved_default, unsound_default) = fuzz_option_set(&seeds, false);
-    let (solved_branch, unsound_branch) = fuzz_option_set(&seeds, true);
+    let (solved_default, unsound_default, falsely_exhausted_default) =
+        fuzz_option_set(&seeds, false);
+    let (solved_branch, unsound_branch, falsely_exhausted_branch) = fuzz_option_set(&seeds, true);
 
     println!(
         "[differential_fuzz] seeds={n} base={base} default: solved={solved_default} \
@@ -597,6 +610,13 @@ fn differential_fuzz_is_sound_and_meets_solved_floor() {
     assert_eq!(
         unsound_branch, 0,
         "unsound plan(s) returned under branchOverTiedConditions"
+    );
+    // ADR-0020: with revisits unbounded, exhaustion means that no plan exists within the length
+    // limit, which is brute force's own.
+    assert_eq!(
+        (falsely_exhausted_default, falsely_exhausted_branch),
+        (0, 0),
+        "solvable domain(s) reported as exhausted (default, branching)"
     );
 
     // The floors are measured for exactly the default seed set; an overridden sweep (local

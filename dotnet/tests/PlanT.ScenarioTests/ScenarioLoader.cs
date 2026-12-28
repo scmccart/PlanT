@@ -373,7 +373,7 @@ internal static class ScenarioLoader
     /// the search-trace runner in PlanT.Tests, whose fixtures override a scenario's own options.
     /// <paramref name="path"/> is carried only for error messages.
     /// </summary>
-    /// <exception cref="ScenarioLoadException"><c>maxNodesCreated</c> is negative.</exception>
+    /// <exception cref="ScenarioLoadException"><c>maxNodesCreated</c> or <c>maxSelectionRevisits</c> is negative.</exception>
     internal static PlannerOptions ApplyOptions(string path, PlannerOptions options, OptionsDto? dto)
     {
         if (dto is null)
@@ -408,6 +408,17 @@ internal static class ScenarioLoader
         if (dto.MaxPlanLength is int maxPlanLength)
         {
             options = options with { MaxPlanLength = maxPlanLength };
+        }
+
+        if (dto.MaxSelectionRevisits is int maxSelectionRevisits)
+        {
+            if (maxSelectionRevisits < 0)
+            {
+                throw new ScenarioLoadException(
+                    path, $"options.maxSelectionRevisits: {maxSelectionRevisits} must be non-negative");
+            }
+
+            options = options with { MaxSelectionRevisits = maxSelectionRevisits };
         }
 
         if (dto.BranchOverTiedConditions is bool branchOverTiedConditions)
@@ -726,6 +737,9 @@ internal static class ScenarioLoader
         public int? TimeoutMs { get; set; }
 
         public int? MaxPlanLength { get; set; }
+
+        /// <summary>A whole number of zero or more, checked as <see cref="MaxNodesCreated"/> is.</summary>
+        public int? MaxSelectionRevisits { get; set; }
 
         public bool? BranchOverTiedConditions { get; set; }
     }

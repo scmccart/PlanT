@@ -316,9 +316,23 @@ fn encode(event: &SearchEvent, numbering: &mut Numbering) -> EncodedEvent {
             put("planLength", json!(plan_length));
         }
         SearchEvent::NodeExpanded { node } => put("expanded", json!(node)),
-        SearchEvent::ConditionSelected { node, condition } => {
+        SearchEvent::PassStarted {
+            max_revisits,
+            iterations,
+        } => {
+            put("pass", json!(max_revisits));
+            put("iterations", json!(iterations));
+        }
+        SearchEvent::ConditionSelected {
+            node,
+            condition,
+            alternative,
+        } => {
             put("selected", json!(node));
             put("condition", json!(numbering.fact(condition)));
+            if *alternative {
+                put("alternative", json!(true));
+            }
         }
         SearchEvent::CandidateRejected {
             node,

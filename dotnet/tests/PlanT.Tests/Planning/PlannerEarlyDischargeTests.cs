@@ -128,7 +128,7 @@ public class PlannerEarlyDischargeTests
             State.From([new GroundFact("site")]),
             schemas,
             goal,
-            new PlannerOptions { Observer = events.Add },
+            new PlannerOptions { MaxSelectionRevisits = 0, Observer = events.Add },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);

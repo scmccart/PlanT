@@ -118,7 +118,8 @@ switch (outcome.kind) {
   case "failure": {
     switch (outcome.failureKind) {
       case "searchExhausted":
-        console.log("No plan found by this search (see docs/guide/concepts.md, Selection commitment).");
+        // True while maxSelectionRevisits has no limit, which is the default (ADR-0020).
+        console.log("No plan exists for this goal.");
         break;
       case "iterationLimitReached":
       case "nodeLimitReached":
@@ -149,6 +150,13 @@ Nodes expanded: 6
 Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.create({ maxIterations,
 maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
+
+`"searchExhausted"` means that no plan exists within `maxPlanLength`, as long as
+`maxSelectionRevisits` has no limit, which is the default
+([ADR-0020](../docs/adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)).
+Finding that out can take the search several passes, and a goal with no plan may trip a bound first.
+For a faster "no", set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
+search found no plan.
 
 Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
 expands. `maxNodesCreated` (default 200 000) caps the nodes it creates, which is the nodes it

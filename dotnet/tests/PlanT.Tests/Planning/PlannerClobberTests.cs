@@ -56,14 +56,13 @@ public class PlannerClobberTests
     }
 
     [Fact]
-    public void Plan_DeleteEffectClobbersStillOpenCondition_PrunedLeavesNoSoundPlan()
+    public void Plan_DeleteEffectClobbersStillOpenCondition_IsPrunedAsTheLastStep()
     {
-        // A and B tie on candidate count, so A (first in the goal) is selected while B is still
-        // OPEN, not yet protected. AchieveABad is the only schema adding A and it deletes B —
-        // the clobber check must reject it even though B was never resolved yet, leaving no
-        // route to A at all: the naive [AchieveABad, AchieveB] plan (which deletes B after
-        // AchieveB has not yet run, per prepend ordering — the actual defect this check exists
-        // for) must never be returned.
+        // A and B tie on candidate count, so A is preferred while B is still OPEN, not yet
+        // protected. AchieveABad is the only schema adding A and it deletes B, so the clobber check
+        // must reject it as the last step even though B was never resolved yet: AchieveB,
+        // AchieveABad ends without B and must never be returned. That leaves the first pass
+        // nothing. The second regresses B as an alternative, which puts AchieveB last (ADR-0020).
         var achieveABad = new OperatorSchema(
             "AchieveABad", parameters: [], preconditions: [], addList: [new Fact("A")], deleteList: [new Fact("B")],
             cost: new StaticCost(new Cost(1)));
@@ -73,10 +72,14 @@ public class PlannerClobberTests
         var schemas = CreateSchemas(achieveABad, achieveB);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
+        var firstPass = Planner.Plan(
+            State.Empty, schemas, goal, new PlannerOptions { MaxSelectionRevisits = 0 }, TestContext.Current.CancellationToken);
         var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.False(result.IsSuccess);
-        Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
+        Assert.False(firstPass.IsSuccess);
+        Assert.Equal(PlanningFailureKind.SearchExhausted, firstPass.Error.Kind);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["AchieveABad", "AchieveB"], result.Value.Plan.Steps.Select(static step => step.SchemaName));
     }
 
     [Fact]

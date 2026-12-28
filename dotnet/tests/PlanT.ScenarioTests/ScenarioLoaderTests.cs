@@ -1069,6 +1069,37 @@ public class ScenarioLoaderTests
             () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxNodesCreated\": 3000000000")));
     }
 
+    // maxSelectionRevisits (openspec change revisit-condition-selection, specs/scenario-corpus,
+    // "The corpus can pin the selection-revisit bound").
+
+    [Fact]
+    public void Parse_MaxSelectionRevisits_IsHonouredAndDefaultsToTheLibraryDefault()
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxSelectionRevisits\": 0"));
+        Assert.Equal(0, scenario.Options.MaxSelectionRevisits);
+
+        var other = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxIterations\": 5"));
+        Assert.Equal(new PlannerOptions().MaxSelectionRevisits, other.Options.MaxSelectionRevisits);
+    }
+
+    [Fact]
+    public void Parse_NegativeMaxSelectionRevisits_Throws()
+    {
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxSelectionRevisits\": -1")));
+
+        Assert.Contains("options.maxSelectionRevisits", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("1.5")]
+    [InlineData("\"1\"")]
+    public void Parse_MaxSelectionRevisitsNotAWholeNumber_Throws(string raw)
+    {
+        Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions($"\"maxSelectionRevisits\": {raw}")));
+    }
+
     /// <summary>Scenario "Failure kind expected".</summary>
     [Fact]
     public void Parse_FailureKindNodeLimitReached_Loads()

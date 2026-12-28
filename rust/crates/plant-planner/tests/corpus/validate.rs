@@ -445,6 +445,14 @@ pub fn apply_options(
         )?)),
         None => options,
     };
+    let options = match dto.max_selection_revisits {
+        Some(value) => options.with_max_selection_revisits(Some(non_negative_u64(
+            path,
+            "options.maxSelectionRevisits",
+            value,
+        )?)),
+        None => options,
+    };
     let options = match dto.branch_over_tied_conditions {
         Some(value) => options.with_branch_over_tied_conditions(value),
         None => options,

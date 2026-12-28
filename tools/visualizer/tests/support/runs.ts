@@ -1,13 +1,33 @@
 import { DEFAULT_MAX_ITERATIONS, run } from "../../src/planner/run.ts";
-import type { NoPlanFound, OptionsView, PlanFound, RunResult } from "../../src/planner/views.ts";
-import { WORLDS } from "../../src/worlds/lumberjack/presets.ts";
+import type {
+  NoPlanFound,
+  OptionsView,
+  PlanFound,
+  RunResult,
+  SearchNode,
+} from "../../src/planner/views.ts";
+import { type Preset, WORLDS } from "../../src/worlds/lumberjack/presets.ts";
 
 /** The library's defaults, as the interface sends them. */
 export const OPTIONS: OptionsView = {
   maxIterations: DEFAULT_MAX_ITERATIONS,
   maxPlanLength: null,
+  maxSelectionRevisits: null,
   branchOverTiedConditions: false,
 };
+
+/** The options that stop the search after its first pass. */
+export const FIRST_PASS: OptionsView = { ...OPTIONS, maxSelectionRevisits: 0 };
+
+/** The options the interface sends when `preset` is chosen. */
+export function optionsOf(preset: Preset): OptionsView {
+  return { ...OPTIONS, maxSelectionRevisits: preset.maxSelectionRevisits ?? null };
+}
+
+/** The recorded nodes of every pass, by ascending `id`. */
+export function nodesOf(result: PlanFound | NoPlanFound): readonly SearchNode[] {
+  return result.search.passes.flatMap((pass) => pass.nodes);
+}
 
 /** Plans `goal`, in the lumberjack world unless another is given. */
 export function runGoal(

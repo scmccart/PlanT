@@ -34,16 +34,17 @@ You can leave out the `?-` and the final period of a PlanT goal. **Try a goal** 
 from, along with any your world text declares.
 
 The answer is the planner's own. A plan shows its steps, what each costs, and the total. When there
-is no plan, the page says that *this search* found none, which is not the same as the goal being
+is no plan, the page says that *this search* found none, which need not mean that the goal is
 impossible: see [the planner's limits](#see-the-planners-limits).
 
-Three options go to the planner as they are:
+Four options go to the planner as they are:
 
 | Option | Meaning |
 |--------|---------|
 | Iteration limit | How many search nodes to expand before giving up. The default is the library's own, 20,000. |
 | Longest plan | The most steps a plan may have. Empty means no limit. |
-| Try every tied condition | The planner's `branchOverTiedConditions`: slower, and finds some plans it would miss. |
+| Alternative conditions | The planner's `maxSelectionRevisits`: how many times one plan may depart from the conditions the planner prefers. Empty means no limit, and 0 stops the search after its first pass. |
+| Prefer every tied condition | The planner's `branchOverTiedConditions`: slower, and can find a cheaper plan. |
 
 Planning runs beside the page, so you can keep working or cancel. If you change the world, the goal,
 or an option afterwards, the plan is marked **Out of date** until you plan again.
@@ -80,8 +81,21 @@ Select a box to see all of its conditions, which one the planner worked on, and 
 Choosing a step of the plan selects the box that added it.
 
 You can drag the tree, zoom with the buttons or with Ctrl and the wheel, and move with the arrow
-keys. A large search is cut to its first 2,000 boxes and the way to the plan, and the page says how
-many there were.
+keys. A large search is cut to 2,000 boxes, the first ones of each pass and the way to the plan, and
+the page says how many there were.
+
+### Passes
+
+At every box the planner prefers one condition, and its first pass works only on those. If that pass
+finds no plan, the planner starts again from the goal in a pass that may work on another condition,
+an **alternative**, once on the way down. Later passes allow two, and then any number. Each pass is a
+tree of its own, and the buttons above the tree switch between them. The one that found the plan says
+so.
+
+A box reached through an alternative has **alternative** written above it and a dotted line leading
+to it. The number in the corner runs on from one pass to the next, so **Next expanded** takes you
+from the end of one tree into the next.
+[Selection commitment](concepts.md#selection-commitment) explains why the passes are needed.
 
 ### Dead ends
 
@@ -125,21 +139,27 @@ step happens. If distance should affect the plan, make it part of a step's cost.
 
 ## See the planner's limits
 
-Three of the goals under **Try a goal** show documented limits, and each says what to look for:
+Four of the goals under **Try a goal** show documented limits, and each says what to look for:
 
 | Goal | What happens |
 |------|--------------|
 | Toast and a repaired cabin | The plan costs 22. A valid plan costs 19. |
-| Toast, a repaired cabin, and firewood | The search is exhausted. A valid plan costs 25. |
+| Toast, a repaired cabin, and firewood: first pass only | The search is exhausted. A valid plan costs 25. |
+| Toast, a repaired cabin, and firewood | The first pass is exhausted, and the second finds a plan. It costs 28. |
 | Firewood, with walking in the world | The search reaches its iteration limit. |
 
-The search shows why. In the second goal, both dead ends give the same reason: `TakeAxe` would remove
-`axeInShed`, which is still needed. The planner has already placed one `TakeAxe`, and it places each
-further step in front of the ones it has. A job placed in front of `TakeAxe` needs the axe sooner, so
-it needs a `TakeAxe` of its own, and that would leave no axe in the shed for the one already placed.
-The valid plan takes the axe before all three jobs, but the search never gets to that order.
+The second and third are the same goal. The second sets **Alternative conditions** to 0, so there is
+only the first pass. The search shows why that pass fails. Both dead ends give the same reason:
+`TakeAxe` would remove `axeInShed`, which is still needed. The planner has already placed one
+`TakeAxe`, and it places each further step in front of the ones it has. A job placed in front of
+`TakeAxe` needs the axe sooner, so it needs a `TakeAxe` of its own, and that would leave no axe in the
+shed for the one already placed.
+The valid plan takes the axe before all three jobs, but the first pass never gets to that order.
 
-In the third goal, go down from the goal and most of the boxes you meet are `Walk`.
+The third goal has the default options. Its second pass finds a plan with one alternative on the way.
+The planner returns the first plan it finds, so it is not the cheapest.
+
+In the walking goal, go down from the goal and most of the boxes you meet are `Walk`.
 
 The tests check each of these outcomes, and check by simulation that the plans costing 19 and 25 are
 valid. [Completeness Boundary](../designs/planner.md#completeness-boundary) in the planner design

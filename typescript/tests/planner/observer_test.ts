@@ -90,16 +90,23 @@ test("observer/every corpus scenario has the same outcome observed and unobserve
     const expanded = events.filter((event) => event.kind === "nodeExpanded").length;
     assert.equal(expanded, observed.diagnostics.nodesExpanded, file.relative);
     const known = new Set<number>();
+    // Each pass starts with a root: the first node, and the node after each announcement.
+    let rootNext = true;
     for (const event of events) {
+      if (event.kind === "passStarted") {
+        rootNext = true;
+        continue;
+      }
       if (event.kind !== "nodeCreated") {
         assert.ok(known.has(event.node), `${file.relative}: event for an unreported node`);
         continue;
       }
       assert.ok(!known.has(event.node), `${file.relative}: node ${event.node} reported twice`);
-      if (known.size === 0) assert.equal(event.parent, undefined);
+      if (rootNext) assert.equal(event.parent, undefined);
       else assert.ok(event.parent !== undefined && known.has(event.parent), file.relative);
       assert.equal(event.move === undefined, event.parent === undefined);
       known.add(event.node);
+      rootNext = false;
     }
     compared++;
   }

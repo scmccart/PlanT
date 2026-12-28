@@ -21,6 +21,7 @@ export interface TraceOptions {
   readonly maxNodesCreated?: number;
   readonly timeoutMs?: number;
   readonly maxPlanLength?: number;
+  readonly maxSelectionRevisits?: number;
   readonly branchOverTiedConditions?: boolean;
 }
 
@@ -37,6 +38,7 @@ const OPTION_KEYS = [
   "maxNodesCreated",
   "timeoutMs",
   "maxPlanLength",
+  "maxSelectionRevisits",
   "branchOverTiedConditions",
 ];
 
@@ -85,6 +87,8 @@ export function encodeTrace(events: ReadonlyArray<SearchEvent>): EncodedEvent[] 
   // Property order below is the README's field order, which the renumbering depends on.
   const encode = (event: SearchEvent): EncodedEvent => {
     switch (event.kind) {
+      case "passStarted":
+        return { pass: event.maxRevisits ?? null, iterations: event.iterations ?? null };
       case "nodeCreated": {
         const { move } = event;
         return {
@@ -107,7 +111,11 @@ export function encodeTrace(events: ReadonlyArray<SearchEvent>): EncodedEvent[] 
       case "nodeExpanded":
         return { expanded: event.node };
       case "conditionSelected":
-        return { selected: event.node, condition: fact(event.condition) };
+        return {
+          selected: event.node,
+          condition: fact(event.condition),
+          ...(event.alternative ? { alternative: true } : {}),
+        };
       case "candidateRejected":
         return {
           rejected: event.node,

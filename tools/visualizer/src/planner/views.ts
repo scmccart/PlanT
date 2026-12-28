@@ -53,6 +53,8 @@ export interface OptionsView {
   readonly maxIterations: number;
   /** The longest plan to consider, or `null` for no limit. */
   readonly maxPlanLength: number | null;
+  /** How many times a path may work on an alternative condition, or `null` for no limit. */
+  readonly maxSelectionRevisits: number | null;
   readonly branchOverTiedConditions: boolean;
 }
 
@@ -97,6 +99,8 @@ export interface RejectionView {
 /** A condition the planner chose to work on, and what came of it. */
 export interface ChosenCondition {
   readonly condition: FactView;
+  /** Whether it was an alternative to the condition the planner prefers at this node. */
+  readonly alternative: boolean;
   /** How many nodes it led to, including any left out of the trace. */
   readonly created: number;
   readonly rejections: readonly RejectionView[];
@@ -104,11 +108,14 @@ export interface ChosenCondition {
 
 /** One node of the search. */
 export interface SearchNode {
-  /** The planner's number for the node. The root is 0, and a child's is above its parent's. */
+  /** The planner's number for the node. The first root is 0, and a child's is above its parent's. */
   readonly id: number;
+  /** The node it was reached from, or `null` for the root of a pass. */
   readonly parent: number | null;
-  /** How it was reached, or `null` for the root. */
+  /** How it was reached, or `null` for the root of a pass. */
   readonly move: MoveView | null;
+  /** Whether that move was made for an alternative to the condition the planner preferred. */
+  readonly alternative: boolean;
   /** The conditions still open, in the node's own order. One may appear twice. */
   readonly open: readonly FactView[];
   readonly cost: number;
@@ -125,10 +132,18 @@ export interface SearchNode {
     | null;
 }
 
+/** One pass of the search: a tree of its own, which starts again from the goal. */
+export interface SearchPass {
+  /** How many times a path may work on an alternative condition, or `null` for no limit. */
+  readonly maxRevisits: number | null;
+  /** The recorded nodes by ascending `id`, the root first. Every node's parent is among them. */
+  readonly nodes: readonly SearchNode[];
+}
+
 /** The search behind an outcome, built from what the planner reported during the call. */
 export interface SearchTrace {
-  /** The recorded nodes by ascending `id`. Every node's parent is among them. */
-  readonly nodes: readonly SearchNode[];
+  /** The passes in the order they ran; empty when no search was needed. */
+  readonly passes: readonly SearchPass[];
   /** How many nodes the search created, and how many it expanded, recorded or not. */
   readonly created: number;
   readonly expanded: number;

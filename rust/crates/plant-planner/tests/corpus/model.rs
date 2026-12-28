@@ -142,6 +142,7 @@ pub struct OptionsDto {
     pub max_nodes_created: Option<i64>,
     pub timeout_ms: Option<i64>,
     pub max_plan_length: Option<i64>,
+    pub max_selection_revisits: Option<i64>,
     pub branch_over_tied_conditions: Option<bool>,
 }
 

@@ -40,15 +40,18 @@ The file's name is free, and unknown fields are rejected.
 
 ## Event encoding
 
-An event's first key names its kind, and its value is the node.
+An event's first key names its kind, and its value is the node. The one event that belongs to no node,
+pass started, has the pass's revisit limit as its value.
 
 | Kind | Encoding |
 |---|---|
+| pass started | `{ "pass": 1, "iterations": 5000 }`, where `pass` is the revisit limit, or `null` when the pass has none, and `iterations` is how many nodes the pass may expand, or `null` when there is no limit |
 | node created (root) | `{ "created": 0, "open": [...], "g": 0, "h": 1, "planLength": 0 }` |
 | node created by a resolve | `{ "created": n, "parent": p, "condition": c, "fact": f, "open": [...], "g", "h", "planLength" }` |
 | node created by a regress | `{ "created": n, "parent": p, "condition": c, "operator": o, "supplied": [...], "open": [...], "g", "h", "planLength" }` |
 | node expanded | `{ "expanded": n }` |
 | condition selected | `{ "selected": n, "condition": c }` |
+| condition selected as an alternative | `{ "selected": n, "condition": c, "alternative": true }` |
 | fact rejected | `{ "rejected": n, "condition": c, "fact": f, "reason": r, "collision": x }` |
 | operator rejected | `{ "rejected": n, "condition": c, "operator": o, "reason": r, "collision": x }` |
 | solution accepted | `{ "accepted": n }` |
@@ -76,23 +79,24 @@ left to right. For each variable name, the first distinct variable met is writte
 | `firewood-basic` | `created` by resolve and regress, `accepted` |
 | `woodcutter-step-reuse` | `supplied` with an open condition |
 | `protected-condition-readded-with-binding` | `supplied` with a protected condition |
-| `selection-commitment-boundary` | operator `rejected`, `deletesNeeded` |
-| `nogood-violated-by-regress-binding` | operator `rejected`, `violatesConstraint` |
+| `selection-commitment-boundary` | operator `rejected`, `deletesNeeded`; uses `options` |
+| `nogood-violated-by-regress-binding` | operator `rejected`, `violatesConstraint`; uses `options` |
 | `clobber-multi-argument` | fact `rejected`, `violatesConstraint` |
-| `length-cap-exhaustion` | operator `rejected`, `planLengthLimit` |
+| `length-cap-exhaustion` | operator `rejected`, `planLengthLimit`; uses `options` |
 | `deletes-needed-before-length-limit` | `deletesNeeded` is reported ahead of the length limit; uses `options` |
-| `doomed-regress-stops-early` | one `rejected` event for every way of applying an operator that one deleted fact rules out |
+| `doomed-regress-stops-early` | one `rejected` event for every way of applying an operator that one deleted fact rules out; uses `options` |
 | `constraint-before-length-limit` | `violatesConstraint` is reported ahead of the length limit; uses `options` |
 | `unground-solution-keeps-searching` | `skipped`, then `accepted` |
 | `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |
 | `unsolvable-goal` | `selected` with nothing after it |
 | `resolve-many-candidates` | eight facts matching one condition, listed out of canonical order and `created` in it |
 | `node-limit-ends-the-events` | the created-node limit trips: `selected` is the last event although a fact could supply the condition; uses `options` |
+| `consume-and-restore-revisit` | `pass`, a `selected` event marked `alternative`, and node numbers that run on from one pass to the next |
 
 ## Worked example
 
-The goal `[marked(a), ready]` of `selection-commitment-boundary`. `Mark(?x)` adds `marked(?x)` and
-deletes `ready`, which the goal needs.
+The goal `[marked(a), ready]` of `selection-commitment-boundary`, which sets `maxSelectionRevisits`
+to 0. `Mark(?x)` adds `marked(?x)` and deletes `ready`, which the goal needs.
 
 ```json
 [
@@ -103,8 +107,9 @@ deletes `ready`, which the goal needs.
 ]
 ```
 
-The list ends there: the only node has been expanded and has no children, so the search is
-exhausted.
+The list ends there: the only node has been expanded and has no children, and the option allows no
+other pass, so the search is exhausted. `consume-and-restore-revisit` shows a search that goes on to
+a second pass.
 
 ## Changing a case
 

@@ -283,7 +283,10 @@ fn a_clobber_is_reported_ahead_of_the_plan_length_limit() {
             "violatesConstraint",
         ),
     ] {
-        let events = trace_with(scenario, json!({ "maxPlanLength": limit }));
+        let events = trace_with(
+            scenario,
+            json!({ "maxPlanLength": limit, "maxSelectionRevisits": 0 }),
+        );
         let reasons: Vec<_> = events
             .iter()
             .filter_map(|event| event.get("reason"))

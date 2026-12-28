@@ -75,6 +75,7 @@ function regress(
     plan: undefined,
     g: 0,
     nogoods: input.nogoods ?? [],
+    revisits: 0,
     f: 0,
     sequence: 0,
   };
@@ -238,7 +239,12 @@ test("early discharge/the two-part Build world gives exactly one rejection", () 
     State.fromFacts([unwrap(GroundFact.create("site", []))]),
     unwrap(SchemaSet.create([schema({ name: "Build", add: parts, del: [fact("site")] })])),
     Goal.of([fact("site"), ...parts]),
-    unwrap(PlannerOptions.create({ observer: (event: SearchEvent) => events.push(event) })),
+    unwrap(
+      PlannerOptions.create({
+        maxSelectionRevisits: 0,
+        observer: (event: SearchEvent) => events.push(event),
+      }),
+    ),
   );
   assert.ok(outcome.kind === "failure" && outcome.failureKind === "searchExhausted");
   assert.equal(outcome.diagnostics.nodesExpanded, 2);

@@ -1,6 +1,7 @@
 {
   "scenario": "nogood-violated-by-regress-binding",
   "description": "A regress is rejected because its bindings violate a constraint recorded earlier.",
+  "options": {"maxSelectionRevisits":0},
   "events": [
     {"created":0,"open":["done","tag(oak3)"],"g":0,"h":1,"planLength":0},
     {"expanded":0},

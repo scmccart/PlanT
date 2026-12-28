@@ -23,8 +23,13 @@ import type {
  * How a bounded planning call ended without producing a plan. Closed by design (ADR-0002,
  * ADR-0005): hosts match it completely.
  *
- * - `searchExhausted`: the open list emptied with no solution node (not even an unground one).
- *   Not proof that no plan exists; see the planner design's "Completeness Boundary".
+ * - `searchExhausted`: the search finished without reaching a solution node, not even an unground
+ *   one. With `maxSelectionRevisits` unbounded, the default, the goal has no plan within
+ *   `maxPlanLength`. ADR-0020 states this claim and proves it;
+ *   `PlanningDiagnostics.planLengthBoundPruned` says whether the length limit cut anything. With
+ *   `maxSelectionRevisits` set, it means only that this search found no plan: one may exist whose
+ *   last step achieves a condition the search did not try (`docs/designs/planner.md`,
+ *   "Completeness Boundary").
  * - `iterationLimitReached`: `maxIterations` expansions happened before a solution was found.
  * - `nodeLimitReached`: the search needed to create one more node than `maxNodesCreated` allows.
  *   The iteration limit caps the nodes popped and this caps the nodes pushed: a node that had
@@ -198,7 +203,8 @@ export interface PlanLink {
 
 // One node of the regressive A* search. `open` and `protected` hold conditions unsubstituted:
 // θ is applied at match/clobber time. `plan` is in execution order (regress prepends).
-// `nogoods` are the pending ADR-0009 constraints, kept in walk order.
+// `nogoods` are the pending ADR-0009 constraints, kept in walk order. `revisits` is how many moves
+// on the path from the root were made for an alternative (ADR-0020).
 /** @internal A node of the regressive A* search; exported for tests only. */
 export interface SearchNode extends HeapKeyed {
   readonly open: ReadonlyArray<Fact>;
@@ -207,6 +213,7 @@ export interface SearchNode extends HeapKeyed {
   readonly plan: PlanLink | undefined;
   readonly g: number;
   readonly nogoods: ReadonlyArray<Nogood>;
+  readonly revisits: number;
 }
 
 /** @internal The call-local search state; exported for tests only. */
@@ -222,6 +229,10 @@ export interface Search {
   bestPlanLength: number;
   bestH: number;
   bestF: number;
+  // The running pass's limit on `SearchNode.revisits`; `undefined` is no limit.
+  revisitLimit: number | undefined;
+  // Whether that limit has kept the running pass from trying an alternative.
+  withheld: boolean;
 }
 
 /**
@@ -239,6 +250,8 @@ export function newSearch(goal: Goal): Search {
     bestPlanLength: 0,
     bestH: Number.POSITIVE_INFINITY,
     bestF: Number.POSITIVE_INFINITY,
+    revisitLimit: undefined,
+    withheld: false,
   };
 }
 
@@ -356,11 +369,130 @@ export function plan(
 
   const tables = buildSelectionTables(initial, schemas);
   const search = newSearch(goal);
+  // The first solution node that failed to ground, reported only if the search exhausts.
+  const first: FirstUngrounded = { found: undefined };
+
+  for (const [index, pass] of passes(options).entries()) {
+    const end = runPass(
+      pass,
+      index > 0,
+      initial,
+      schemas,
+      goal,
+      options,
+      tables,
+      search,
+      first,
+      start,
+    );
+    if (end === "outOfShare") continue;
+    if (end !== "emptied") return end;
+    // It withheld nothing, so a wider pass would only repeat it.
+    if (!search.withheld) break;
+  }
+
+  // Exhaustion. The last pass has no share to run out of, so the open list is empty.
+  if (first.found === undefined) {
+    return new PlanningFailure("searchExhausted", diagnosticsOf(search, options, start));
+  }
+  // Exhaustion's counters, but the closest node is the skipped solution itself.
+  const base = diagnosticsOf(search, options, start);
+  return new PlanningFailure(
+    "ungroundPlanStep",
+    new PlanningDiagnostics(
+      base.nodesExpanded,
+      base.nodesCreated,
+      base.elapsedMs,
+      [],
+      first.found.planLength,
+      base.planLengthBoundPruned,
+    ),
+    first.found.step,
+  );
+}
+
+// One pass of the search (design "Preferred Conditions and Alternatives").
+interface Pass {
+  readonly revisitLimit: number | undefined;
+  // The iterations the pass may use; `undefined`, for the last pass only, means all that are left.
+  readonly share: number | undefined;
+}
+
+// The first pass's least share, unless the whole cap is smaller. It makes certain that a call with
+// a cap of this or less gives the first pass every iteration it would have had alone.
+const FIRST_PASS_MINIMUM = 1_000;
+
+// The iteration cap that a call without one divides between its early passes. Without it, a first
+// pass that never ends would keep the others from starting.
+const SHARED_CAP_WHEN_UNBOUNDED = 20_000;
+
+// The passes of a call, in order.
+function passes(options: PlannerOptions): Pass[] {
+  const cap = options.maxIterations ?? SHARED_CAP_WHEN_UNBOUNDED;
+  const quarter = Math.floor(cap / 4);
+  const last = options.maxSelectionRevisits;
+  const early: ReadonlyArray<readonly [limit: number, share: number]> = [
+    [0, Math.max(quarter, Math.min(FIRST_PASS_MINIMUM, cap))],
+    [1, quarter],
+    [2, quarter],
+  ];
+  return [
+    ...early
+      .filter(
+        ([limit, share]) => (last === undefined || limit < last) && (limit === 0 || share > 0),
+      )
+      .map(([revisitLimit, share]) => ({ revisitLimit, share })),
+    { revisitLimit: last, share: undefined },
+  ];
+}
+
+// The first unground solution of a call, carried from pass to pass.
+interface FirstUngrounded {
+  found: { readonly step: UngroundedStep; readonly planLength: number } | undefined;
+}
+
+// How a pass ended: with the call's result (a plan, or a bound that spans the call), with an empty
+// open list, or with its share used and its open list not empty.
+type PassEnd = PlanningOutcome | "emptied" | "outOfShare";
+
+// One pass: a search from a new root with an empty open list. The counts, the sequence numbers and
+// the best node in `search`, and `first`, carry on from the pass before.
+function runPass(
+  pass: Pass,
+  announce: boolean,
+  initial: State,
+  schemas: SchemaSet,
+  goal: Goal,
+  options: PlannerOptions,
+  tables: SelectionTables,
+  search: Search,
+  first: FirstUngrounded,
+  start: number,
+): PassEnd {
+  search.heap.clear();
+  search.revisitLimit = pass.revisitLimit;
+  search.withheld = false;
+  const startedAt = search.nodesExpanded;
+
   // The push checkpoint covers the root too: a limit of zero fails here, before any event and
   // before the first bound check, so it is reported even when the call is already cancelled.
   const rootBlocked = checkNodeLimit(search, options);
   if (rootBlocked !== undefined) {
     return new PlanningFailure(rootBlocked, diagnosticsOf(search, options, start));
+  }
+  if (announce && options.observer !== undefined) {
+    const left =
+      options.maxIterations === undefined ? undefined : options.maxIterations - startedAt;
+    options.observer(
+      Object.freeze({
+        kind: "passStarted",
+        maxRevisits: pass.revisitLimit,
+        iterations:
+          pass.share === undefined || left === undefined
+            ? (pass.share ?? left)
+            : Math.min(pass.share, left),
+      }),
+    );
   }
   pushNode(search, options, initial, {
     open: goal.conditions,
@@ -369,15 +501,13 @@ export function plan(
     plan: undefined,
     g: 0,
     nogoods: [],
+    revisits: 0,
   });
 
-  // The first solution node that failed to ground, reported only if the search exhausts.
-  let firstUngrounded: { step: UngroundedStep; planLength: number } | undefined;
-
   for (;;) {
-    // Bound checkpoint (ADR-0002), pinned order: cancellation, iterations, timeout, exhaustion
-    // (handled below when the open list is empty). The signal is only polled, never listened to
-    // and its reason never read; the clock is consulted here only when a timeout is set.
+    // Bound checkpoint (ADR-0002), pinned order: cancellation, iterations, timeout, an empty open
+    // list, the pass's share. The signal is only polled, never listened to and its reason never
+    // read; the clock is consulted here only when a timeout is set.
     if (options.signal?.aborted) {
       return new PlanningFailure("cancelled", diagnosticsOf(search, options, start));
     }
@@ -388,24 +518,9 @@ export function plan(
       return new PlanningFailure("timeoutReached", diagnosticsOf(search, options, start));
     }
 
-    if (search.heap.size === 0) {
-      if (firstUngrounded === undefined) {
-        return new PlanningFailure("searchExhausted", diagnosticsOf(search, options, start));
-      }
-      // Exhaustion's counters, but the closest node is the skipped solution itself.
-      const base = diagnosticsOf(search, options, start);
-      return new PlanningFailure(
-        "ungroundPlanStep",
-        new PlanningDiagnostics(
-          base.nodesExpanded,
-          base.nodesCreated,
-          base.elapsedMs,
-          [],
-          firstUngrounded.planLength,
-          base.planLengthBoundPruned,
-        ),
-        firstUngrounded.step,
-      );
+    if (search.heap.size === 0) return "emptied";
+    if (pass.share !== undefined && search.nodesExpanded - startedAt >= pass.share) {
+      return "outOfShare";
     }
 
     const node = search.heap.pop();
@@ -430,7 +545,7 @@ export function plan(
       }
       // ADR-0005: an unground solution is skipped like a pruned branch; only the first is kept
       // (lowest f, then insertion order).
-      firstUngrounded ??= { step: solution.error, planLength: planLength(node.plan) };
+      first.found ??= { step: solution.error, planLength: planLength(node.plan) };
       options.observer?.(
         Object.freeze({
           kind: "solutionSkipped",
@@ -474,8 +589,12 @@ function checkCandidate(options: PlannerOptions, start: number): PlanningFailure
   return undefined;
 }
 
-// One node's expansion: select the tied-best open condition(s), then branch each on RESOLVE
-// (against the initial state) and REGRESS (through every schema), pushing every legal child.
+// One node's expansion: select the preferred open condition(s), then branch each on RESOLVE
+// (against the initial state) and REGRESS (through every schema), pushing every legal child. Then,
+// unless the pass's revisit limit forbids it, regress every other open condition as an
+// alternative, in canonical order (ADR-0020). An alternative has no RESOLVE move: resolving fixes
+// no step order, so resolving the preferred condition first loses nothing.
+//
 // Returns the bound that tripped inside the expansion, if one did: cancellation or the timeout at
 // the checkpoint before a condition or a candidate, or the created-node limit at a push.
 /** @internal Exported for tests only. */
@@ -488,20 +607,46 @@ export function expandNode(
   search: Search,
   start: number,
 ): PlanningFailureKind | undefined {
-  for (const index of selectConditions(node.open, tables, options.branchOverTiedConditions)) {
+  // The conditions to work on, as positions in `node.open`: the preferred ones first.
+  const conditions = selectConditions(node.open, tables, options.branchOverTiedConditions);
+  const preferredCount = conditions.length;
+  if (preferredCount < node.open.length) {
+    if (search.revisitLimit !== undefined && node.revisits >= search.revisitLimit) {
+      search.withheld = true;
+    } else {
+      const preferred = new Set(conditions);
+      for (const i of canonicalIndices(node.open, 0)) if (!preferred.has(i)) conditions.push(i);
+    }
+  }
+
+  for (const [position, index] of conditions.entries()) {
     const tripped = checkCandidate(options, start);
     if (tripped !== undefined) return tripped;
+    const alternative = position >= preferredCount;
     const condition = node.open[index];
-    const openWithout = node.open.filter((_, i) => i !== index);
     options.observer?.(
       Object.freeze({
         kind: "conditionSelected",
         node: node.sequence,
         condition: node.theta.applyFact(condition),
+        alternative,
       }),
     );
-    const resolved = resolveMove(node, condition, openWithout, initial, options, search, start);
-    if (resolved !== undefined) return resolved;
+    // No operator adds it, so it has no regress move. Stopping before the copies below keeps a node
+    // with thousands of such conditions linear.
+    if (alternative && !tables.added.has(conditionKey(condition))) continue;
+    const openWithout = node.open.filter((_, i) => i !== index);
+    // The skip rule: regressing a condition worked on earlier already gives the branches that
+    // would discharge it here. The positions are in `openWithout`.
+    let keepOnly: ReadonlyArray<number> = [];
+    if (alternative) {
+      keepOnly = conditions
+        .slice(0, position)
+        .map((earlier) => (earlier > index ? earlier - 1 : earlier));
+    } else {
+      const resolved = resolveMove(node, condition, openWithout, initial, options, search, start);
+      if (resolved !== undefined) return resolved;
+    }
     const regressed = regressMove(
       node,
       condition,
@@ -511,6 +656,8 @@ export function expandNode(
       options,
       search,
       start,
+      keepOnly,
+      node.revisits + (alternative ? 1 : 0),
     );
     if (regressed !== undefined) return regressed;
   }
@@ -581,6 +728,7 @@ export function resolveMove(
         plan: node.plan,
         g: node.g,
         nogoods: pending,
+        revisits: node.revisits,
       },
       observer === undefined
         ? undefined
@@ -616,6 +764,9 @@ export function regressMove(
   options: PlannerOptions,
   search: Search,
   start: number,
+  // The skip rule: positions in `openWithout` that no branch may discharge.
+  keepOnly: ReadonlyArray<number> = [],
+  childRevisits: number = node.revisits,
 ): PlanningFailureKind | undefined {
   // The walk covers `openWithout` in canonical order, then `protected` in canonical order
   // (design D2/D3). Indices address the two arrays taken as one sequence: an index at or past
@@ -656,6 +807,7 @@ export function regressMove(
         openWithout,
         protectedConditions,
         node.nogoods,
+        keepOnly,
       )) {
         const tripped = checkCandidate(options, start);
         if (tripped !== undefined) return tripped;
@@ -719,6 +871,7 @@ export function regressMove(
             plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
             g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
             nogoods: pending,
+            revisits: childRevisits,
           },
           observer === undefined
             ? undefined
@@ -886,6 +1039,9 @@ export interface AbandonedBranch {
  * `m + 1` for each condition, on an explicit stack. The work to produce the next branch is at most
  * one step of the walk for each remaining condition, whatever the number of branches.
  *
+ * A condition in `keepOnly` is kept without a fork, whatever the add list achieves (the skip rule,
+ * design "Preferred Conditions and Alternatives"): only the regress of an alternative has any.
+ *
  * A partial branch is checked when the walk reaches it, and yielded as abandoned when no completion
  * of it can become a node. `nogoods` are the parent's pending constraints.
  *
@@ -898,7 +1054,11 @@ export function* enumerateDischarges(
   openWithout: ReadonlyArray<Fact>,
   protectedConditions: ReadonlyArray<Fact>,
   nogoods: ReadonlyArray<Nogood>,
+  keepOnly: ReadonlyArray<number> = [],
 ): Generator<DischargeBranch | AbandonedBranch, void, undefined> {
+  // The add effects that may discharge the condition at `index`: none when it is keep-only.
+  const suppliers = (index: number): ReadonlyArray<Fact> =>
+    keepOnly.includes(index) ? [] : standardized.addList;
   // A stack: the last entry is the next partial branch to extend. `walked` is how many of the
   // conditions in `canonicalOrder` the branch has been past.
   const pending: PartialBranch[] = [
@@ -907,7 +1067,14 @@ export function* enumerateDischarges(
   const conditions = [...openWithout, ...protectedConditions];
 
   for (let partial = pending.pop(); partial !== undefined; partial = pending.pop()) {
-    const abandoned = findConflict(partial, canonicalOrder, standardized, conditions, nogoods);
+    const abandoned = findConflict(
+      partial,
+      canonicalOrder,
+      standardized.deleteList,
+      suppliers,
+      conditions,
+      nogoods,
+    );
     if (abandoned !== undefined) {
       yield abandoned;
       continue;
@@ -922,7 +1089,7 @@ export function* enumerateDischarges(
     // Evaluate EVERY add effect that unifies with `remaining`; no early exit.
     let free: Substitution | undefined;
     const binding: Substitution[] = [];
-    for (const effect of standardized.addList) {
+    for (const effect of suppliers(index)) {
       const thetaDoublePrime = unifyFacts(remaining, effect, partial.theta);
       if (thetaDoublePrime === undefined) continue;
       if (thetaDoublePrime.equals(partial.theta)) {
@@ -937,7 +1104,7 @@ export function* enumerateDischarges(
     // which depth-first gives. The stack pops last-in first, so the alternatives go on in reverse.
     const walked = partial.walked + 1;
     const discharging = free === undefined ? binding : [free, ...binding];
-    // Keeping a condition that no add effect can supply settles nothing new: a delete identical to
+    // Keeping a condition that no add effect may supply settles nothing new: a delete identical to
     // it was already a conflict when this substitution was checked.
     pending.push({
       walked,
@@ -967,19 +1134,19 @@ interface PartialBranch {
 }
 
 // The first reason no completion of `partial` can become a node, if there is one. A delete effect is
-// identical to a condition the branch keeps, or to one still to visit that no add effect can supply;
+// identical to a condition the branch keeps, or to one still to visit that no add effect may supply;
 // or a nogood of the parent is violated. Each is permanent, because θ only grows. The order is the
 // clobber probe's (delete effects, then the node's own order of `conditions`), then the nogoods'.
 function findConflict(
   partial: PartialBranch,
   canonicalOrder: ReadonlyArray<number>,
-  standardized: OperatorSchema,
+  deleteList: ReadonlyArray<Fact>,
+  suppliers: (index: number) => ReadonlyArray<Fact>,
   conditions: ReadonlyArray<Fact>,
   nogoods: ReadonlyArray<Nogood>,
 ): AbandonedBranch | undefined {
   const { theta, walked, discharged, unchecked } = partial;
   if (unchecked === "nothing") return undefined;
-  const { deleteList, addList } = standardized;
 
   if (unchecked === "lastKept") {
     const fact = conditions[canonicalOrder[walked - 1]];
@@ -994,7 +1161,7 @@ function findConflict(
       const needed =
         canonicalOrder.indexOf(index) < walked
           ? !discharged.includes(index)
-          : !addList.some((effect) => unifyFacts(fact, effect, theta) !== undefined);
+          : !suppliers(index).some((effect) => unifyFacts(fact, effect, theta) !== undefined);
       if (needed) return { kind: "abandoned", theta, reason: "deletesNeeded", fact };
     }
   }
@@ -1042,6 +1209,8 @@ interface Relations {
 export interface SelectionTables {
   /** Matching initial-state facts plus add effects sharing the key, across all schemas. */
   readonly counts: ReadonlyMap<string, number>;
+  /** The keys that some schema adds. */
+  readonly added: ReadonlySet<string>;
   /** The three relations, built on first use and cached for the rest of the call. */
   relations(): Relations;
 }
@@ -1084,9 +1253,15 @@ export function buildSelectionTables(initial: State, schemas: SchemaSet): Select
   const counts = new Map<string, number>();
   const bump = (key: string): Map<string, number> => counts.set(key, (counts.get(key) ?? 0) + 1);
   for (const fact of initial.facts()) bump(conditionKey(fact));
-  for (const schema of schemas.schemas) for (const add of schema.addList) bump(conditionKey(add));
+  const added = new Set<string>();
+  for (const schema of schemas.schemas) {
+    for (const add of schema.addList) {
+      bump(conditionKey(add));
+      added.add(conditionKey(add));
+    }
+  }
   let relations: Relations | undefined;
-  return { counts, relations: () => (relations ??= buildRelations(schemas)) };
+  return { counts, added, relations: () => (relations ??= buildRelations(schemas)) };
 }
 
 // Scores `index` against the rest of `pool` (by index, not key: two pool members can share a key

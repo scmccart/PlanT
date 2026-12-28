@@ -3,11 +3,11 @@ import { type factStore, planner, unification } from "plant";
 import { expect, test } from "vitest";
 import { readGoal, readWorld } from "../../src/planner/load.ts";
 import { PRESETS, type Preset, WORLDS } from "../../src/worlds/lumberjack/presets.ts";
-import { runGoal } from "../support/runs.ts";
+import { nodesOf, optionsOf, planGoal, runGoal } from "../support/runs.ts";
 
 for (const preset of PRESETS) {
   test(`presets/${preset.id} gives the outcome it claims`, () => {
-    const result = runGoal(preset.goal, WORLDS[preset.world].text);
+    const result = runGoal(preset.goal, WORLDS[preset.world].text, optionsOf(preset));
     if (preset.expected.kind === "success") {
       expect(result).toMatchObject({ kind: "success", totalCost: preset.expected.cost });
     } else {
@@ -16,12 +16,12 @@ for (const preset of PRESETS) {
   }, 60_000);
 }
 
-for (const preset of PRESETS.filter((each) => each.limit?.validPlan !== undefined)) {
+for (const preset of PRESETS.filter((each) => each.lookFor?.validPlan !== undefined)) {
   test(`presets/${preset.id} shows a plan that really is valid`, () => {
     const { plan, state } = claimedPlan(preset);
     expect(plan.validate(state)).toEqual({ kind: "valid" });
     expect(plan.simulate(state).ok).toBe(true);
-    expect(plan.totalCost.value).toBe(preset.limit?.validPlan?.cost);
+    expect(plan.totalCost.value).toBe(preset.lookFor?.validPlan?.cost);
   });
 }
 
@@ -41,7 +41,21 @@ test("presets/the walking preset stops at the default iteration limit", () => {
 test("presets/the 19-cost plan is cheaper than the one the planner returns", () => {
   const preset = PRESETS.find((each) => each.id === "costlier") as Preset;
   expect(preset.expected).toEqual({ kind: "success", cost: 22 });
-  expect(preset.limit?.validPlan?.cost).toBe(19);
+  expect(preset.lookFor?.validPlan?.cost).toBe(19);
+});
+
+test("presets/the revisits preset is solved in the second pass, by one alternative", () => {
+  const preset = PRESETS.find((each) => each.id === "revisits") as Preset;
+  const result = planGoal(preset.goal);
+  const { passes, solutionPath } = result.search;
+  expect(passes.map((pass) => pass.maxRevisits)).toEqual([0, 1]);
+  const first = passes[0].nodes.map((node) => node.id);
+  expect(solutionPath.some((id) => first.includes(id))).toBe(false);
+  // Its first pass is the whole search of the preset limited to that pass.
+  expect(first).toHaveLength(14);
+  const onPath = nodesOf(result).filter((node) => solutionPath.includes(node.id));
+  expect(onPath.filter((node) => node.alternative)).toHaveLength(1);
+  expect(preset.lookFor?.validPlan?.cost).toBeLessThan(result.totalCost);
 });
 
 /** Builds a preset's claimed plan from the world's own operators. */
@@ -54,7 +68,7 @@ function claimedPlan(preset: Preset): {
   if (!world.ok || !goal.ok) throw new Error("the preset does not load");
   const { state, schemas } = world.document;
   let cost = 0;
-  const steps = (preset.limit?.validPlan?.steps ?? []).map((text) => {
+  const steps = (preset.lookFor?.validPlan?.steps ?? []).map((text) => {
     const [name, args = ""] = text.replace(")", "").split("(");
     const schema = schemas.schemas.find((each) => each.name === name);
     if (schema?.cost.kind !== "static") throw new Error(`no operator ${name}`);

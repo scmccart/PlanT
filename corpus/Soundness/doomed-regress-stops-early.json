@@ -1,6 +1,6 @@
 {
   "name": "doomed-regress-stops-early",
-  "description": "A regress that one deleted fact rules out is given up at once, not branch by branch. site is resolved first and becomes protected. Build then supplies part(p01) and deletes site, which it cannot supply, so no choice among the other 29 parts can save it. Each of those parts could be supplied or left open, so the regress has 536,870,912 branches: an implementation that completes each branch before it checks it does not finish this scenario.",
+  "description": "A regress that one deleted fact rules out is given up at once, not branch by branch. site is resolved first and becomes protected. Build then supplies part(p01) and deletes site, which it cannot supply, so no choice among the other 29 parts can save it. Each of those parts could be supplied or left open, so the regress has 536,870,912 branches: an implementation that completes each branch before it checks it does not finish this scenario. nodesExpanded covers every pass of the search: 2 nodes in each of two.",
   "facts": ["site"],
   "schemas": [
     {
@@ -24,5 +24,5 @@
     "part(p24)", "part(p25)", "part(p26)", "part(p27)", "part(p28)", "part(p29)",
     "part(p30)"
   ],
-  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 2 }
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
 }

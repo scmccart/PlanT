@@ -51,6 +51,28 @@ public class PlannerOptionsTests
     }
 
     [Fact]
+    public void WithExpression_MaxSelectionRevisits_ReplacesTheDefaultAndNullRemovesTheLimit()
+    {
+        Assert.Null(new PlannerOptions().MaxSelectionRevisits);
+
+        var options = new PlannerOptions() with { MaxSelectionRevisits = 3 };
+        Assert.Equal(3, options.MaxSelectionRevisits);
+
+        options = options with { MaxSelectionRevisits = 0 };
+        Assert.Equal(0, options.MaxSelectionRevisits);
+
+        options = options with { MaxSelectionRevisits = null };
+        Assert.Null(options.MaxSelectionRevisits);
+    }
+
+    [Fact]
+    public void Construction_NegativeMaxSelectionRevisits_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new PlannerOptions { MaxSelectionRevisits = -1 });
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new PlannerOptions() with { MaxSelectionRevisits = -1 });
+    }
+
+    [Fact]
     public void WithExpression_ChainsEveryBoundTogether()
     {
         var options = new PlannerOptions()

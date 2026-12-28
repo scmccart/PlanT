@@ -1,4 +1,4 @@
-import type { ChosenCondition, RejectionView, SearchNode } from "../planner/views.ts";
+import type { ChosenCondition, RejectionView, SearchNode, SearchPass } from "../planner/views.ts";
 
 /** Whether the planner worked on a node and got nothing from it. */
 export function isDeadEnd(node: SearchNode): boolean {
@@ -7,6 +7,20 @@ export function isDeadEnd(node: SearchNode): boolean {
     node.solution === null &&
     node.chosen.every((each) => each.created === 0)
   );
+}
+
+/** A pass in a few words: how far it may depart from the conditions the planner prefers. */
+export function passName(pass: SearchPass): string {
+  switch (pass.maxRevisits) {
+    case null:
+      return "Any number of alternatives";
+    case 0:
+      return "No alternatives";
+    case 1:
+      return "1 alternative";
+    default:
+      return `Up to ${pass.maxRevisits} alternatives`;
+  }
 }
 
 /** How a node was reached, in a few words: the operator or fact, or that it is the goal. */
@@ -24,7 +38,10 @@ export function describeMove(node: SearchNode): string {
   }
   const others = move.supplied.map((fact) => fact.text).join(", ");
   const also = others === "" ? "" : ` The same step also supplies ${others}.`;
-  return `${move.operator} supplies ${move.condition.text}, so it goes in front of the steps found so far.${also}`;
+  const instead = node.alternative
+    ? " The planner prefers another condition here, and tried this one as an alternative."
+    : "";
+  return `${move.operator} supplies ${move.condition.text}, so it goes in front of the steps found so far.${also}${instead}`;
 }
 
 /** What became of a node, as a sentence. */

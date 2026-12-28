@@ -184,9 +184,10 @@ Node:
   plan       — operator instances in execution order
   g          — accumulated cost
   nogoods    — pending constraints recorded by clobber probes (see The Clobber Check); the root node starts empty
+  revisits   — how many moves on the path from the root were made for an alternative (see Preferred Conditions and Alternatives)
 ```
 
-From a node, the planner selects one open condition and branches on two kinds of move:
+From a node, the planner picks a **preferred** open condition and branches on two kinds of move for it:
 
 - **Resolve**: unify the condition with a fact in the initial state. The condition moves from `open` to `protected` — it is satisfied by the world as it already is, *provided no operator added later to the plan destroys it* (see clobber check below).
 - **Regress**: unify the condition with an **add-list effect** of a standardized-apart operator schema. The selected condition, *and every other open or protected condition the instance's add list also discharges* (see Step Reuse below), is replaced in `open` by the operator's preconditions (with the unifier applied), the instantiated operator is **prepended** to the plan, and its cost added to `g`.
@@ -198,6 +199,39 @@ Every successful unification is one branch; multiple matching facts or operators
 **`PlanningDiagnostics.NodesCreated` counts nodes pushed onto the open list**, the root included. It is the next sequence number, it equals the number of `NodeCreated` events an observer receives, and it is at least `NodesExpanded`. Every outcome reports it, plan or failure. A goal that already holds runs no search and reports zero. The created-node limit caps this count (see Performance Controls below).
 
 A node with an empty `open` set is a solution: `plan` (with `θ` applied) is already in execution order, because regression discovers actions goal-first and prepending reverses them as it goes.
+
+### Preferred Conditions and Alternatives
+
+Regression prepends, so the achiever of the condition a node works on becomes the *last* step of the remaining plan. A planner that works on one condition only can never reach a plan whose last step achieves another. Selecting a condition is therefore a preference that the search can revisit ([ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)):
+
+- The **preferred** conditions of a node are the ones the selection rule picks (see Heuristic and Ordering below): one by default, the whole tied set under `branchOverTiedConditions`. They get their resolve and regress moves.
+- Every other open condition is an **alternative**. An alternative gets regress moves only. Alternatives are visited in the canonical condition order, after the preferred conditions. An alternative needs no resolve move: resolving fixes no step order, so resolving the preferred condition first loses nothing.
+
+A condition here is a position in `open`, so two copies of one fact are two conditions, and the lower position comes first.
+
+An alternative whose functor and arity no operator adds has no regress move. It is still reported as selected, but an implementation should skip it before it does any work that grows with the size of `open`. Otherwise a node with many such conditions costs time quadratic in their number.
+
+**The skip rule.** When an alternative is regressed, a branch that would discharge a preferred condition, or an alternative visited earlier at this node, is left out: regressing that other condition already produces the same child. The discharge walk (see Step Reuse below) applies the rule by never offering such a condition for discharge. It keeps the condition, without a fork. The branches left out are not candidates: they run no checkpoint and give no event.
+
+**Passes.** A child made by an alternative's move has one more **revisit** than its parent; any other child has the same number. The search runs in passes, each with a limit on that number, and an alternative is tried only at a node whose number is below the pass's limit:
+
+| Pass | Revisit limit | Iterations |
+|---|---|---|
+| 1 | 0 | a quarter of the cap, but at least 1,000, or the whole cap if it is smaller than 1,000 |
+| 2 | 1 | a quarter of the cap |
+| 3 | 2 | a quarter of the cap |
+| 4 | none | all that is left |
+
+- *The cap* is `maxIterations`, and a quarter is rounded down. A call with no iteration cap uses 20,000, the default, to work out the first three shares, and its last pass has no limit. Without that rule a first pass that never ends would keep the others from starting.
+- `maxSelectionRevisits` cuts the list short. A pass whose limit is not below the option is replaced by one last pass at the option's value, which gets all that is left. At 0 there is one pass with the whole cap.
+- A pass after the first whose share is zero is left out.
+- Each pass starts from a new root with an empty open list. The counts of nodes expanded and created, the sequence numbers, the closest goal set, and the first unground solution carry on from pass to pass. The iteration cap, the created-node limit, the timeout and cancellation apply to the whole call.
+- A pass that finds a plan returns it. No later pass looks for a cheaper one.
+- A pass **withholds** an alternative when it expands a node that has one and whose revisit count is at the limit.
+- A pass that has used its share while nodes remain on its open list gives way to the next pass.
+- When a pass empties its open list, the call ends in exhaustion if the pass withheld nothing or is the last. Otherwise the next pass starts, and the iterations the pass did not use go to the last pass.
+
+The first pass is the search for the preferred conditions alone, node for node. So a problem it solves costs the same nodes and memory with or without the later passes. The later passes repeat work done before them; that is the price of holding no alternatives in memory while the first pass runs. The shares were chosen by measurement (change `revisit-condition-selection`, design D11): with them, no goal of the solve-rate worlds that the preferred conditions alone solve was lost at any of nine caps from 200 to 20,000. The minimum of 1,000 makes that certain for a cap of 1,000 or less, where the first pass gets the whole cap. It also means that under such a cap a later pass runs only if the first one ends early.
 
 ### Step Reuse: One Instance, Several Conditions
 
@@ -218,7 +252,7 @@ Today's (pre-discharge) search tree is a subset of the new one — strict wherev
 **Abandoning a branch early.** A regress with `k` conditions that `o` could supply has at least `2^k` branches, and one deleted fact can rule out all of them. The walk therefore checks a **partial** branch, one that has settled some conditions as discharged or kept and has others still to visit, and abandons it when under its θ any of these holds:
 
 - a delete effect is identical to a kept condition;
-- a delete effect is identical to a condition still to visit, and no add effect of `o` unifies with that condition, so it can only be kept;
+- a delete effect is identical to a condition still to visit that can only be kept, because no add effect of `o` unifies with it or because the skip rule forbids its discharge;
 - one of the parent's pending nogoods is violated.
 
 θ only grows, so each of these stays true in every completion, and every completion would be pruned or found violated by The Clobber Check below. Abandoning loses no valid node, and it changes no push order, no sequence number and no result. A delete identical to a condition still to visit that `o` *could* supply abandons nothing: the branch that discharges the condition may be valid, and the one that keeps it is abandoned when the walk reaches it.
@@ -300,13 +334,14 @@ Storing a nogood as a fact pair rather than per-argument disequalities matters f
 
 A pinned node count depends on the sequence numbers that break `f`-ties, which are assigned at push time. Expanding a node proceeds in this order:
 
-1. Select conditions exactly as described in Heuristic and Ordering below (the default single winner, or the tied set under `branchOverTiedConditions`). Before each selected condition, the candidate checkpoint runs (see Performance Controls below).
+1. Select the preferred conditions exactly as described in Heuristic and Ordering below (the default single winner, or the tied set under `branchOverTiedConditions`), and take steps 2 and 3 for each. Before each selected condition, the candidate checkpoint runs (see Performance Controls below).
 2. **Resolve**: for each fact in the initial state that matches the selected condition, compute θ′. The facts are tried in the host's candidate ordering; facts the host ranks equal, and all facts when the host supplies no ordering, are tried in the canonical condition order, ascending (see Candidate ordering under Heuristic and Ordering below). Each matching fact is one candidate, and the candidate checkpoint runs before it. Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′. If not violated, apply the push checkpoint and push the child with the pending list.
 3. **Regress**: for each schema, in registration order, standardize apart, then for each add effect, in order, that unifies with the selected condition, enumerate discharge branches (see Step Reuse above). The walk visits `open − selected` in canonical order, then `protected` in canonical order. For each condition the walk visits, children are enumerated: the free-match discharge first (if any effect yields `θ″ = θ′`), then the binding-introducing discharges in add-list order (collapsed by walked-resolution equality of `θ″`), then the not-discharged branch. Across the whole regress the enumeration is the depth-first product over conditions, so each (subset, effect assignment) is one branch. The branches are produced one at a time, in that order: the planner holds one path of the walk and never the whole product, which for `k` remaining conditions each matched by `m` add effects has up to `(m + 1)^k` branches. A partial branch that is abandoned early takes the place, in that order, of the branches it would have led to. Each branch, complete or abandoned, is one candidate, and the candidate checkpoint runs once the walk has produced it and before it is examined. An abandoned branch is skipped. For each complete branch:
    1. Probe the delete list against `(open − selected − discharged) ∪ (protected − discharged)` under the branch's θ″ (the recording rule above), and collect the new nogoods, in delete-list order × (kept open, then kept protected) order.
    2. Apply the checking rule to the parent's nogoods and then the new ones, under θ″, to drop the settled and the duplicates.
    3. Apply the plan-length check as today.
    4. Apply the push checkpoint, then push the child with the pending list.
+4. **Alternatives**: if the node's revisit count is below the pass's limit, take step 3 for every other open condition, in canonical order, with the candidate checkpoint before each one. The walk visits the preferred conditions and the alternatives already taken in their usual places, and keeps each without a fork (the skip rule). A child's revisit count is one more than the node's.
 
 A branch that a delete or a constraint rules out is abandoned before the plan-length check (step 3.3), so `planLengthBoundPruned` is set only for a branch that was otherwise valid, never for one a nogood already rules out. The push checkpoint comes last, so the created-node limit trips only on a node that every other check has let through. A node constructed but never pushed — pruned by a clobber, a violated nogood, or the plan-length bound — consumes no sequence number, and neither does a node pushed but never popped; `PlanningDiagnostics.NodesExpanded` counts only pops (see Search Space above). Every implementation agrees on this order for every corpus scenario carrying `nodesExpanded`. The position of the not-discharged branch was previously unspecified (it came last only when no free match existed, and was absent when one did); it is now always present and always last for its condition, and protected conditions follow the open ones. Extra children consume sequence numbers whether or not they are ever popped, which is why pinned node counts move when a condition is discharged by a free match.
 
@@ -318,27 +353,43 @@ Because every step above has a specified order, a planning result is a function 
 plan(s0, schemas, goal, options):
   h(n) = count of conditions in n.open not satisfiable in s0     // heuristic
   tables ← precompute needs/supplies/destroys and candidate-count buckets from s0, schemas
-  open ← priority queue by f = g + h
   // push(...) below always means: the push checkpoint, then the push.
   //   if nodesCreated = options.maxNodesCreated:   return Failure(NodeLimitReached, diagnostics)
   //   nodesCreated ← nodesCreated + 1
-  push(open, Node(open: goal, protected: {}, θ: {}, plan: [], g: 0, nogoods: []))
 
-  loop:
-    // Expansion checkpoint: cancellation, then the iteration cap, then the timeout.
-    if cancelled | iterations exceeded | timed out: return Failure(kind, diagnostics)   // closestGoalSet in canonical order
-    if open is empty:                              return Failure(no plan)
-    n ← pop lowest f
-    if n.open is empty:                            return Plan(apply(n.θ, n.plan), n.g)   // n.nogoods is empty (rule 4)
+  // The (limit, share) pairs of the table in "Preferred Conditions and Alternatives", without the
+  // later ones whose share is 0. The last one has no share.
+  for (limit, share) in passes(options.maxIterations, options.maxSelectionRevisits):
+    open ← empty priority queue by f = g + h
+    withheld ← false
+    passStart ← nodesExpanded
+    push(open, Node(open: goal, protected: {}, θ: {}, plan: [], g: 0, nogoods: [], revisits: 0))
 
-    C ← selectConditions(n.open, tables, options.branchOverTiedConditions)
+    loop:
+      // Expansion checkpoint: cancellation, then the iteration cap, then the timeout.
+      if cancelled | iterations exceeded | timed out: return Failure(kind, diagnostics)   // closestGoalSet in canonical order
+      if open is empty:
+        if withheld and share is set:              next pass
+        return Failure(no plan)
+      if share is set and nodesExpanded − passStart ≥ share:  next pass
+      n ← pop lowest f
+      if n.open is empty:                          return Plan(apply(n.θ, n.plan), n.g)   // n.nogoods is empty (rule 4)
+      expand(n)
+
+expand(n):
+    P ← selectConditions(n.open, tables, options.branchOverTiedConditions)
       // default: one winner (fewest-candidates → consumer-first → destroyers-first → canonical order);
       // with the option set: every tied-best condition, iterated in canonical order
+    A ← n.open − P, in canonical order                // the alternatives
+    if A is not empty and limit is set and n.revisits ≥ limit:
+      withheld ← true;  A ← {}
 
-    for c in C:
+    for c in P, then in A:
       // Candidate checkpoint: cancellation, then the timeout. It runs before each selected
       // condition and before each candidate below.
       if cancelled | timed out:                    return Failure(kind, diagnostics)
+      keepOnly ← {} if c ∈ P, else P ∪ the alternatives before c       // the skip rule
+      if c ∈ A:                                    go to Move 2          // no resolve
 
       // Move 1: RESOLVE against the initial state. The matching facts are tried in the host's
       // candidate ordering; facts it ranks equal, and all facts when the host supplies no
@@ -366,7 +417,8 @@ plan(s0, schemas, goal, options):
           // order is: free match, binding forks in add-list order, then not-discharged (Push order).
           // The branches are produced one at a time, never as a finished list. A partial branch that
           // a delete or one of n.nogoods already rules out is produced once, as ABANDONED.
-          for branch in dischargeWalk((n.open − c) ∪ n.protected, o, θ', n.nogoods):
+          // A condition in keepOnly is kept without a fork.
+          for branch in dischargeWalk((n.open − c) ∪ n.protected, o, θ', n.nogoods, keepOnly):
             if cancelled | timed out:                                return Failure(kind, diagnostics)
             if branch = ABANDONED:                                   continue
             (θ'', dischargedOpen, dischargedProtected) ← branch
@@ -383,13 +435,14 @@ plan(s0, schemas, goal, options):
               θ:         θ'',
               plan:      [o] ++ n.plan,            // prepend ⇒ execution order
               g:         n.g + cost(o, θ'', s0),
-              nogoods:   pending))
+              nogoods:   pending,
+              revisits:  n.revisits + (1 if c ∈ A, else 0)))
 ```
 
 ### Heuristic and Ordering
 
 - **h** counts open conditions not satisfiable in the initial state. It is fast, effective for GOAP-scale problems, and the standard choice — but it is **not admissible**: because step reuse lets one operator instance discharge several open conditions in a single regress, and a raw count of conditions is not a cost, `h` can overestimate the remaining cost. Plans are therefore near-optimal rather than provably optimal. The heuristic is a pluggable strategy; hosts with stronger domain knowledge can substitute their own.
-- **Condition selection** picks which open condition (or, with `BranchOverTiedConditions` set, which conditions) to regress or resolve next, in four stages, each breaking ties left by the one before:
+- **Condition selection** picks the preferred condition of a node (or, with `BranchOverTiedConditions` set, the preferred conditions), in four stages, each breaking ties left by the one before. The stages decide only the order in which the search tries conditions, never whether a plan can be reached: every other open condition is an alternative that a later pass tries. So a plan that the search returns late, or misses under a tripped bound, is not a reason to add or change a stage. A change to the order is accepted on the solve-rate measurement ([ADR-0018](../adr/0018-search-changes-are-judged-on-a-shared-solve-rate-measurement.md), [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)). The stages:
   1. **Fewest-candidates-first**: the tied-best set is every condition whose candidate count (matching facts in the initial state plus add effects sharing its functor/arity, across all schemas) is minimal. This shrinks branching the same way most-constrained-variable ordering does in CSP solving.
   2. **Consumer-first**: among conditions still tied, prefer one whose achievers' *preconditions* share a functor/arity with another tied condition's achievers' *add effects* — regress the consumer first, so the supplier is regressed later and can discharge both in one instance. Computed from two tables built once per `Plan` call, never by unification: `needs[k]` (precondition keys of every schema whose add list contains key `k`) and `supplies[k]` (those same schemas' add keys). `score(c) = |needs[k(c)] ∩ ⋃ { supplies[k(c′)] : c′ tied, c′ ≠ c }|`; highest score wins.
   3. **Destroyers-first**: among conditions still tied on consumer score, prefer one whose achievers' *delete* keys intersect another tied condition's achievers' *precondition* keys, from a third table `destroys[k]` built in the same pass. Regressing the destroyer first makes its achiever the plan's **last** step (regression prepends), so its deletes can no longer clobber a condition the plan still needs earlier in execution order. This rule is load-bearing, not cosmetic: on a state `{s, m}` with `MakeZed` (precondition `s`, adds `zed`, deletes `m`) and `MakeAlpha` (precondition `m`, adds `alpha`), the goal `[zed, alpha]` has a cost-2 plan `MakeAlpha, MakeZed` that is unreachable if `alpha` is selected first — a deterministic tie-break lacking this rule would pick that side for *every* goal order, not merely some, losing a plan positional tie-breaking used to find.
@@ -399,9 +452,9 @@ plan(s0, schemas, goal, options):
 
   With `BranchOverTiedConditions` set, stage 1's whole tied-best set is expanded — one child per member, iterated in canonical order — instead of narrowing further; stages 2–3 are skipped because every tied member is explored anyway.
 
-  **This is a discriminator, not a completeness guarantee, and not a superset of positional tie-breaking.** Where consumer score and destroy score both end in a tie, the canonical order decides, and it can decide the same way regardless of which of a goal's orderings a host wrote — recovering order-independence, but not always the cheapest plan: on the woodcutter domain's three-condition goal `[hasFirewood, felled(tree7), hasAxe]`, all three conditions tie at one candidate, `hasFirewood` and `felled(tree7)` tie again at consumer score 1 (`ChopLog` genuinely needs `hasAxe`, which the third condition supplies), and both score 0 on destroys — the canonical order settles it, and settles it the same way in all six of the goal's orderings, where positional tie-breaking (the pre-Epic-14 behavior) succeeded on only 3 of the 6. Under default options this now returns a five-step, cost-13 plan (15 nodes) in all six orders — `GetAxe, ChopLog(t), MakeFirewood(t), GetAxe, ChopLog(tree7)` for some tree `t ≠ tree7` — rather than `SearchExhausted`, because the clobber check records a constraint on the second chop instead of pruning it (see The Clobber Check above); `BranchOverTiedConditions` still finds the cheaper three-step, cost-7 plan (25 nodes) that reuses one `ChopLog(tree7)` for all three conditions, because reaching it requires trying every tied condition, not resolving a merely-possible clobber. The blocker for that optimum is the canonical tie-break between the two equally-scored conditions — tied-selection reach, not the clobber check — see Completeness Boundary below. The rule's reach also has a structural limit: where the consumer/supplier relation is more than one regress deep, no tied condition's achiever directly supplies another's precondition, and the default rule cannot see it — the default returns `SearchExhausted` where `BranchOverTiedConditions` finds a plan. The design states this limit rather than claiming completeness; see [ADR-0008](../adr/0008-step-reuse-in-regression.md) for the measurements.
+  **This is a discriminator: it decides which plan the first pass reaches, not which plans exist.** Where consumer score and destroy score both end in a tie, the canonical order decides, and it can decide the same way regardless of which of a goal's orderings a host wrote — recovering order-independence, but not always the cheapest plan: on the woodcutter domain's three-condition goal `[hasFirewood, felled(tree7), hasAxe]`, all three conditions tie at one candidate, `hasFirewood` and `felled(tree7)` tie again at consumer score 1 (`ChopLog` genuinely needs `hasAxe`, which the third condition supplies), and both score 0 on destroys — the canonical order settles it, and settles it the same way in all six of the goal's orderings, where positional tie-breaking (the pre-Epic-14 behavior) succeeded on only 3 of the 6. Under default options this now returns a five-step, cost-13 plan (15 nodes) in all six orders — `GetAxe, ChopLog(t), MakeFirewood(t), GetAxe, ChopLog(tree7)` for some tree `t ≠ tree7` — rather than `SearchExhausted`, because the clobber check records a constraint on the second chop instead of pruning it (see The Clobber Check above); `BranchOverTiedConditions` still finds the cheaper three-step, cost-7 plan (25 nodes) that reuses one `ChopLog(tree7)` for all three conditions, because reaching it requires trying every tied condition, not resolving a merely-possible clobber. The blocker for that optimum is the canonical tie-break between the two equally-scored conditions, not the clobber check: the first pass finds a plan, so no later pass looks for the cheaper one. The rule's reach also has a structural limit: where the consumer/supplier relation is more than one regress deep, no tied condition's achiever directly supplies another's precondition, and the rule cannot see it. The first pass then finds no plan where `BranchOverTiedConditions` finds one, and it takes a later pass to recover it. The design states this limit of the first pass rather than claiming the rule is complete; see [ADR-0008](../adr/0008-step-reuse-in-regression.md) for the measurements.
 
-  Selection is a pure function of the open condition set, the initial state, and the registered schemas — never of the order a host wrote a goal's conditions in — so permuting a goal's conditions changes neither the returned plan, its cost, nor `PlanningDiagnostics.ClosestGoalSet`, which is reported in the canonical order for the same reason. Names are part of those inputs, because stage 4 compares them: a consistent renaming of predicates or constants is a different input, and it can change which condition is selected (see Completeness Boundary below).
+  Selection is a pure function of the open condition set, the initial state, and the registered schemas — never of the order a host wrote a goal's conditions in — so permuting a goal's conditions changes neither the returned plan, its cost, nor `PlanningDiagnostics.ClosestGoalSet`, which is reported in the canonical order for the same reason. Names are part of those inputs, because stage 4 compares them: a consistent renaming of predicates or constants is a different input, and it can change which condition is selected, and with it the order of the search (see Completeness Boundary below).
 - **Candidate ordering**: when a condition matches several facts in the initial state, the planner tries them in the host's candidate ordering (e.g., nearest-first), so the first branch explored is likely the best — turning backtracking from routine into rare. The host's candidate ordering is the one supplied for the call, or else the state's default ordering. Two rules complete it:
   - **Default**: when the host supplies no ordering, the canonical condition order (below), ascending, is the whole order.
   - **Ties**: facts the host's ordering ranks equal are tried in the canonical condition order, ascending. A host ordering that ranks no two facts equal is unaffected.
@@ -459,13 +512,14 @@ PlannerOptions:
   maxNodesCreated         — cap on nodes pushed onto the open list, the root included (default 200,000)
   timeout                 — wall-clock budget (default none)
   maxPlanLength           — cap on operators per plan (prunes runaway regressions; default none)
-  branchOverTiedConditions — expand every tied-best condition instead of one (default false)
+  maxSelectionRevisits    — cap on moves for alternatives along a path (0 or more; default none; see Preferred Conditions and Alternatives)
+  branchOverTiedConditions — prefer every tied-best condition instead of one (default false)
   observer                — receives an event for each thing the search does (default none; see Search Observation)
 ```
 
 A host can remove `maxIterations` or `maxNodesCreated` for a call.
 
-Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, nodes created, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoints and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). An unsolvable goal ends in exhaustion or in a tripped bound, and neither result shows that a goal is unsolvable (see Completeness Boundary below): the planner has no analytic unreachability detection (accepted in [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)).
+Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, nodes created, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoints and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). An unsolvable goal ends in exhaustion or in a tripped bound. A tripped bound never shows that a goal is unsolvable; exhaustion does only when `maxSelectionRevisits` is unbounded (see What a failure means below). The planner has no analytic unreachability detection (accepted in [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)).
 
 **The checkpoints.** Bounds are checked at three places ([ADR-0019](../adr/0019-a-created-node-limit-bounds-a-planning-call.md)):
 
@@ -494,7 +548,9 @@ deferred by decision, not newly introduced by it.
 pins an unsolvable domain with such a chain, bounded only by `maxIterations`. A host modeling a
 domain where operators can regress without bound should set a `timeout` or `maxPlanLength`.
 
-`branchOverTiedConditions` is off by default because its cost is not one a host should pay unknowingly: measured on the shared corpus, turning it on takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. It recovers plans the default selection rule's heuristic cannot see (see "Heuristic and Ordering" above) at that cost, which the host chooses to pay per call.
+**The cost of an unsolvable goal.** Exhausting the search takes every pass, and trying alternatives makes many more nodes, so a goal with no plan takes longer to report than the preferred conditions alone would take. Often it trips a bound instead of exhausting: in the blocks world of the solve-rate fixture, 52 of the 99 goals with no plan exhaust at a cap of 2,000 with `maxSelectionRevisits` 0, and none does with the default. A host that polls many goals and wants a fast "no" sets `maxSelectionRevisits` to 0, and gets the first pass alone under the whole cap. In return, `SearchExhausted` then says only that this search found no plan.
+
+`branchOverTiedConditions` is off by default because its cost is not one a host should pay unknowingly: measured on the shared corpus, turning it on takes `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730. It does not decide whether a plan can be reached. It changes the order of the search, and can find a cheaper plan in the first pass (see "Heuristic and Ordering" above).
 
 ## Search Observation
 
@@ -502,9 +558,10 @@ A host may supply an **observer** with the options. `plan` calls it with one eve
 
 ```plaintext
 SearchEvent =
+  PassStarted       { maxRevisits?, iterations? }
   NodeCreated       { node, parent?, move?, open, g, h, planLength }
   NodeExpanded      { node }
-  ConditionSelected { node, condition }
+  ConditionSelected { node, condition, alternative }
   CandidateRejected { node, condition, candidate, reason }
   SolutionAccepted  { node }
   SolutionSkipped   { node, ungrounded }
@@ -515,14 +572,16 @@ Candidate = Fact { fact } | Operator { operator name }
 Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact } | PlanLengthLimit
 ```
 
-- `node` and `parent` are the sequence numbers that break `f`-ties. The root is 0 and has no parent or move. A rejected candidate has no number, because it is never pushed.
+- `PassStarted` announces each pass after the first (see Preferred Conditions and Alternatives). `maxRevisits` is the pass's revisit limit, absent when it has none. `iterations` is how many nodes the pass may expand: its share, or what is left of the iteration cap when that is less or when the pass is the last. It is absent for the last pass of a call with no cap.
+- `alternative` is true when the condition is not a preferred one. It is never true in the first pass.
+- `node` and `parent` are the sequence numbers that break `f`-ties. The first root is 0. Numbers keep counting up from pass to pass, so each pass's root has a new one. A root has no parent or move. A rejected candidate has no number, because it is never pushed.
 - Facts carry bindings: `open`, `operator arguments`, and `supplied` under the created node's θ; `condition` under the expanded node's θ, in every event; a reason's `fact` under the rejected candidate's θ. `open` is in the node's own order, which for the root is the goal's.
 - `supplied` lists the other open and protected conditions the instance discharged, in the order the discharge walk visits them.
 - `h` is the heuristic's value for the node, and `f = g + h`.
 
-**Order.** Events follow [Push order](#push-order). Expanding a node gives `NodeExpanded`. A node with an empty open set then gives `SolutionAccepted`, after which `plan` returns, or `SolutionSkipped`. Any other node gives, for each selected condition, `ConditionSelected` followed by a `NodeCreated` or a `CandidateRejected` for each candidate in push order. `NodeCreated` is delivered once the node has been pushed.
+**Order.** Events follow [Push order](#push-order). Expanding a node gives `NodeExpanded`. A node with an empty open set then gives `SolutionAccepted`, after which `plan` returns, or `SolutionSkipped`. Any other node gives, for each selected condition, `ConditionSelected` followed by a `NodeCreated` or a `CandidateRejected` for each candidate in push order: the preferred conditions first, then the alternatives. `NodeCreated` is delivered once the node has been pushed. `PassStarted` comes just before the `NodeCreated` of its pass's root; if the created-node limit leaves no room for that root, neither is delivered. A search that ends in its first pass gives no `PassStarted`, and its events are those of the same search with `maxSelectionRevisits` 0.
 
-**What counts as a candidate.** A stored fact or an add effect that unifies with the selected condition. One that does not unify gives no event, so a `ConditionSelected` with nothing after it means that nothing could supply the condition. The one exception is the last selection of a call that ended on cancellation, the timeout, or the created-node limit: the bound may have tripped before all of that condition's candidates were examined. Each complete discharge branch of an operator is created or rejected separately, so one operator may appear several times. A partial branch abandoned early gives one rejection for all the branches it would have led to.
+**What counts as a candidate.** A stored fact or an add effect that unifies with the selected condition. One that does not unify gives no event, so a `ConditionSelected` with nothing after it means that nothing could supply the condition. For an alternative only add effects are candidates, so there it means that no operator could. The one exception is the last selection of a call that ended on cancellation, the timeout, or the created-node limit: the bound may have tripped before all of that condition's candidates were examined. Each complete discharge branch of an operator is created or rejected separately, so one operator may appear several times. A partial branch abandoned early gives one rejection for all the branches it would have led to.
 
 **Which reason.** The first check to discard the candidate gives the reason: an identical delete, then a violated nogood, taking the first in the parent's order, then the plan-length limit. For an identical delete, the pairs are taken in delete-list order and, for each delete, the node's open conditions and then its protected ones, in the node's own order; the first pair that rules the branch out gives the fact. `DeletesNeeded` comes from the discharge walk, `ViolatesConstraint` from step 2 of Push order and from the walk, and `PlanLengthLimit` from step 3.3.
 
@@ -539,55 +598,65 @@ Every implementation gives the same events for the same problem, options, and ca
 
 ## Completeness Boundary
 
-Step reuse, reuse-aware selection, and the complete clobber check (see "Step Reuse", "Heuristic and Ordering", and "The Clobber Check" above) recover plans the planner used to lose, but the search is still not complete: it can miss a goal that has a plan. The known causes are below. This is not a complete list. None of them is the clobber check. Two are diagnosed; the third, movement and carrying, is only measured. Figures credited to the December 2026 audit are from [its report](../investigations/2026-12-planner-audit/report.md) and were measured on the Rust port.
+Step reuse, reuse-aware selection, and the complete clobber check (see "Step Reuse", "Heuristic and Ordering", and "The Clobber Check" above) and the passes that revisit selection recover plans the planner used to lose, but a call can still miss a goal that has a plan. The known causes are below. This is not a complete list. None of them is the clobber check. Under default options two apply: unground solutions, which are diagnosed, and movement and carrying, which is only measured and which runs to a bound. The selection cause, also diagnosed, applies only when a host sets `maxSelectionRevisits`. Figures credited to the December 2026 audit are from [its report](../investigations/2026-12-planner-audit/report.md) and were measured on the Rust port.
 
 ### Unground solutions
 
 **Diagnosed** ([ADR-0005](../adr/0005-bindable-parameters-and-ungrounded-plan-steps.md)). The only plans the search finds leave a registered parameter unbound, and the planner does not pick a constant for it — it skips the node and keeps searching (or reports `UngroundPlanStep`, not `SearchExhausted`, if nothing else grounds). `branchOverTiedConditions` does not help. This was the largest group of missed plans in the fuzz of [Epic 16](../../openspec/changes/archive/2026-09-24-complete-clobber-check-disequality-constraints/proposal.md) and in the generated worlds of the December 2026 audit. [`corpus/Failures/unground-plan-step.json`](../../corpus/Failures/unground-plan-step.json) pins the case where no groundable alternative exists; [`corpus/Soundness/unground-solution-keeps-searching.json`](../../corpus/Soundness/unground-solution-keeps-searching.json) pins the skip recovering a costlier, but ground, plan when one exists.
 
-### Selection
+### Selection, when revisits are limited
 
-**Diagnosed.** Selecting a condition fixes its achiever as the *last* step of the remaining plan, and the search never revisits that choice. If every valid plan ends with the achiever of another condition, no branch reaches it. This one cause has two forms:
+**Diagnosed.** Selecting a condition fixes its achiever as the *last* step of the remaining plan. The first pass never revisits that choice, so if every valid plan ends with the achiever of another condition, no branch of the first pass reaches it. Later passes revisit it (see Preferred Conditions and Alternatives above). The cause is therefore confined to a search whose revisits are limited, and it shows most at `maxSelectionRevisits` 0. It has two forms:
 
 | Form | When | `branchOverTiedConditions` |
 |---|---|---|
 | Tied-selection reach | The conditions tie on candidate count, and a later selection stage picks one | Helps: it tries each tied condition |
 | Selection commitment | The conditions do not tie, and fewest-candidates picks | Does not help |
 
-**Tied-selection reach.** Among conditions tied on candidate count, the default rule commits to one; where the reuse opportunity for the untried conditions sits more than one regress hop away, the default rule cannot see it. `branchOverTiedConditions` recovers these — at the cost of exploring every tied condition, not merely the one the default rule would have picked. [`corpus/Domains/reuse-beyond-selection-default.json`](../../corpus/Domains/reuse-beyond-selection-default.json) (exhausts) and its `-branching` twin (a 4-step, cost-8 plan) pin the case where branching recovers a plan the default rule cannot reach at all; [`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json) (cost 13) and its `-branching` twin (cost 7) pin the narrower case where branching recovers only the cheaper of two plans the default rule can already reach.
+Each case that a later pass solves has a `-first-pass` twin in the corpus, which pins the failure at `maxSelectionRevisits` 0. The one exception is `fetch-and-return-no-length-limit`, whose twin has a length limit.
 
-**Selection commitment.** When the condition with the fewest candidates has an achiever that deletes another goal condition, that delete must equal the goal condition, so the complete clobber check prunes correctly — but the plan that achieves the other condition last, which would have been sound, is never generated, and `branchOverTiedConditions` cannot help because the candidate counts were never tied. The minimal case: schemas `Mark(?x)` (add `marked(?x)`, delete `ready`), `PrepA` (add `ready`), `PrepB` (add `ready`); goal `[marked(a), ready]`; the sound plan is `Mark(a), PrepA`, run in that order so `PrepA` restores `ready` before `Mark(a)`'s own delete would otherwise touch it. `marked(a)` has 1 candidate and `ready` has 2, so `marked(a)` is always selected first, making `Mark(a)` the plan's last step and its delete of `ready` a genuine must-equal clobber against the goal's own `ready` — both option sets return `SearchExhausted` after 1 node. Removing `PrepB` ties `ready` with `marked(a)` and lets `branchOverTiedConditions` find the plan, which is how this form is told apart from the clobber check itself. This is pinned at [`corpus/Soundness/selection-commitment-boundary.json`](../../corpus/Soundness/selection-commitment-boundary.json).
+**Tied-selection reach.** The selection stages pick one of the tied conditions. Where the reuse opportunity for the others sits more than one regress away, the stages cannot see it. [`corpus/Domains/reuse-beyond-selection-default.json`](../../corpus/Domains/reuse-beyond-selection-default.json) pins such a case. With `branchOverTiedConditions` the first pass finds its plan too (the `-branching` twin). [`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json) (cost 13) and its `-branching` twin (cost 7) pin a narrower case, where the first pass finds a plan and only a cheaper one is missed; a later pass does not look for it.
+
+**Selection commitment.** When the condition with the fewest candidates has an achiever that deletes another goal condition, that delete equals the goal condition and the clobber check prunes it, correctly. A plan that achieves the other condition last would be valid, and the first pass never generates it. The minimal case: schemas `Mark(?x)` (adds `marked(?x)`, deletes `ready`), `PrepA` and `PrepB` (each adds `ready`); goal `[marked(a), ready]`; a valid plan runs `Mark(a)` and then restores `ready`. `marked(a)` has one candidate and `ready` two, so `marked(a)` is preferred and `Mark(a)` becomes the last step. The first pass exhausts after 1 node, with or without `branchOverTiedConditions`. Pinned at [`corpus/Soundness/selection-commitment-boundary.json`](../../corpus/Soundness/selection-commitment-boundary.json).
 
 Selection commitment is not exotic; two of the most common GOAP idioms hit it.
 
-- **Fetch-and-return.** Facts `at(yard)`, `path(yard, shop)`, `path(shop, home)`; `Walk(?x, ?y)` (precondition `at(?x)`, `path(?x, ?y)`; adds `at(?y)`; deletes `at(?x)`) and `PickUp` (precondition `at(shop)`; adds `has(item)`); goal `[has(item), at(home)]`. The plan `Walk(yard, shop), PickUp, Walk(shop, home)` is valid and is never reached. Candidates are counted per functor and arity, initial-state facts plus add effects: `has/1` has one (`PickUp`) and `at/1` has two (the fact `at(yard)` and `Walk`), so `has(item)` is selected first, `PickUp` becomes the last step, and `at(home)` must then hold before it alongside `PickUp`'s precondition `at(shop)`. A `Walk` achieving `at(home)` deletes `at(?x)`, which may not equal that kept `at(shop)`; the only fact supporting `path(?x, home)` binds `?x` to `shop`, making the delete identical, so that branch is pruned, and the rest are ever-longer chains of lifted `Walk`s. With default options the search therefore runs to the iteration cap, so the failure arrives as `IterationLimitReached`, not `SearchExhausted`; bounded by `maxPlanLength: 3` it returns `SearchExhausted`. `branchOverTiedConditions` does not help, because the counts at the root were never tied (the corpus pin, with branching on, exhausts after 59 nodes). Removing `PickUp`'s precondition flips the domain to a plan, which is the ablation behind this diagnosis. Pinned at [`corpus/Domains/fetch-and-return-selection-commitment.json`](../../corpus/Domains/fetch-and-return-selection-commitment.json).
-- **Consume-and-restore.** Fact `key`; `Use` (precondition `key`; adds `item`; deletes `key`), `Return` (adds `key`), `Op2` (preconditions `item`, `key`; adds `done`); goal `[done]` — a single-condition goal, so goal order is not even in play. The plan `Use, Return, Op2` is valid. After `Op2` is regressed the open set is `{item, key}`; `item` has a single achiever and `key` has two candidates (the fact and `Return`), so `item` is selected and `Use` becomes the step immediately before `Op2`. `Use`'s delete of `key` is identical to the `key` that `Op2` still needs, so the branch is pruned and the search exhausts in 2 nodes. Pinned at [`corpus/Soundness/consume-and-restore-selection-commitment.json`](../../corpus/Soundness/consume-and-restore-selection-commitment.json).
+- **Fetch-and-return.** Facts `at(yard)`, `path(yard, shop)`, `path(shop, home)`; `Walk(?x, ?y)` (precondition `at(?x)`, `path(?x, ?y)`; adds `at(?y)`; deletes `at(?x)`) and `PickUp` (precondition `at(shop)`; adds `has(item)`); goal `[has(item), at(home)]`. The plan `Walk(yard, shop), PickUp, Walk(shop, home)` is valid, and the first pass never reaches it. Candidates are counted per functor and arity, initial-state facts plus add effects: `has/1` has one (`PickUp`) and `at/1` has two (the fact `at(yard)` and `Walk`), so `has(item)` is selected first, `PickUp` becomes the last step, and `at(home)` must then hold before it alongside `PickUp`'s precondition `at(shop)`. A `Walk` achieving `at(home)` deletes `at(?x)`, which may not equal that kept `at(shop)`; the only fact supporting `path(?x, home)` binds `?x` to `shop`, making the delete identical, so that branch is pruned, and the rest are ever-longer chains of lifted `Walk`s. Without a plan-length bound the first pass therefore runs to the end of its share, which is why the passes have shares; the second pass then finds the plan. Bounded by `maxPlanLength: 3`, the first pass exhausts. `branchOverTiedConditions` does not help the first pass, because the counts at the root were never tied. Removing `PickUp`'s precondition flips the domain to a plan, which is the ablation behind this diagnosis. Pinned at [`corpus/Domains/fetch-and-return-selection-commitment.json`](../../corpus/Domains/fetch-and-return-selection-commitment.json), and without the length bound at [`corpus/Domains/fetch-and-return-no-length-limit.json`](../../corpus/Domains/fetch-and-return-no-length-limit.json).
+- **Consume-and-restore.** Fact `key`; `Use` (precondition `key`; adds `item`; deletes `key`), `Return` (adds `key`), `Op2` (preconditions `item`, `key`; adds `done`); goal `[done]` — a single-condition goal, so goal order is not even in play. The plan `Use, Return, Op2` is valid. After `Op2` is regressed the open set is `{item, key}`; `item` has a single achiever and `key` has two candidates (the fact and `Return`), so `item` is selected and `Use` becomes the step immediately before `Op2`. `Use`'s delete of `key` is identical to the `key` that `Op2` still needs, so the branch is pruned and the first pass exhausts in 2 nodes. Pinned at [`corpus/Soundness/consume-and-restore-selection-commitment.json`](../../corpus/Soundness/consume-and-restore-selection-commitment.json).
 
-Three workarounds, in the order a host should try them:
+Three workarounds for a host that limits revisits, in the order to try them:
 
 1. **Plan the sub-goals in sequence and replan from the resulting state** (plan `has(item)`, apply the plan, then plan `at(home)`). This is the execution loop a GOAP host already runs.
 2. **Drop a delete the model does not need** (for example, `Use` need not delete `key` if nothing relies on its absence).
 3. **Add a second achiever** of the condition that is being forced last. An unrelated second achiever flipped both domains to success in the November 2026 audit, because it changes the candidate counts and with them the selection order.
 
-**Whether a plan is found can depend on names.** The last selection stage compares names, so renaming predicates or constants consistently can change which condition is selected, and with it whether a plan is found. In 4,000 generated worlds, the December 2026 audit measured, on the Rust port, that success or failure changed in 29 of 4,000 when predicates were renamed and in 9 of 4,000 when constants were. Some of those cases were decided by the iteration limit. In the smallest logged example the limit plays no part: renaming the constants `d` and `e` to `w` and `v` turns a cost-4 plan into `SearchExhausted` after 2 nodes ([`soundness.md`, section 7](../investigations/2026-12-planner-audit/soundness.md)).
-
-**What lifting this cause would take.** The search would have to revisit selection. That is a search design decision and needs an ADR. Naive branching over every open condition was measured in September 2026 on a prototype that predates the constraint rules ([ADR-0008](../adr/0008-step-reuse-in-regression.md), alternative 5). The December 2026 audit measured it again, beside an ordered variant, and its report has the figures.
+**The order of the search depends on names.** The last selection stage compares names, so renaming predicates or constants consistently can change which condition is preferred. That can change which plan is returned, and whether one is found before a bound trips. Under default options it cannot make a solvable goal exhaust. Before selection was revisited it could. In 4,000 generated worlds, the December 2026 audit measured, on the Rust port as it was then, that success or failure changed in 29 of 4,000 when predicates were renamed and in 9 of 4,000 when constants were. Some of those cases were decided by the iteration limit. In the smallest logged example the limit played no part: renaming the constants `d` and `e` to `w` and `v` turned a cost-4 plan into `SearchExhausted` after 2 nodes ([`soundness.md`, section 7](../investigations/2026-12-planner-audit/soundness.md)).
 
 ### Movement and carrying
 
-**Measured, not fully diagnosed.** Goals where an agent moves between places and carries things are commonly missed, and no fix is chosen. The December 2026 audit found, on the Rust port:
+**Measured, not fully diagnosed.** Goals where an agent moves between places and carries things are commonly missed, and no fix is chosen. Goals solved in two such worlds of the solve-rate fixture, on the Rust port:
 
-- The planner solved 8 of 80 solvable goals in a courier world of four rooms, and 8 of 94 in a keys-and-doors world.
-- One condition is enough. `in(parcel, lab)`, a four-step goal in the courier world, runs to the 20,000-iteration limit.
+| World | Solvable goals | December 2026 audit, before selection was revisited, 20,000 iterations | Now, 20,000 iterations | Now, the fixture's 500 iterations |
+|---|---|---|---|---|
+| Courier, four rooms | 80 | 8 | 22 | 8 |
+| Keys and doors | 94 | 8 | 35 | 8 |
+
+- One condition is enough. `in(badge, depot)`, a six-step goal in the courier world, trips the created-node limit under default options. `in(parcel, lab)`, a four-step goal that ran to the iteration limit in the audit, is now found, after 10,072 nodes.
 - The backward search builds condition sets that no real state satisfies, such as the robot in the hall and in the lab at once. It cannot tell, and keeps extending them, so the call runs to a bound instead of exhausting.
 
-This is listed as its own cause because removing the selection cause does not remove it. Both are present in these worlds: a scratch variant that revisits selection found 16 of the 80 courier goals (22 with a widening schedule) and 28 of the 94 keys-and-doors goals (36 with widening). Nor are the contradictory sets the whole explanation. A scratch hack that declared the location facts exclusive and pruned such nodes raised the courier result only from 8 to 20 of 80. Section 4 of the report has the details.
+This is listed as its own cause because revisiting selection does not recover most of these goals. Nor are the contradictory sets the whole explanation. In the audit, a scratch hack that declared the location facts exclusive and pruned such nodes raised the courier result only from 8 to 20 of 80. Section 4 of the report has the details.
 
-`branchOverTiedConditions` does not help: with it set, the Rust port still finds 8 of the 80 and 8 of the 94 at the default iteration limit (measured 2026-12-27). Two corpus cases pin the limit in the courier world, each under a cap of 200 iterations: [`corpus/Domains/courier-carry-parcel-movement-limit.json`](../../corpus/Domains/courier-carry-parcel-movement-limit.json), a goal the variants that revisit selection did solve, and [`corpus/Domains/courier-fetch-badge-movement-limit.json`](../../corpus/Domains/courier-fetch-badge-movement-limit.json), one they did not.
+`branchOverTiedConditions` did not help before selection was revisited: with it set, the Rust port found the same 8 and 8. Two corpus cases pin the limit in the courier world, each under a cap of 200 iterations: [`corpus/Domains/courier-fetch-badge-movement-limit.json`](../../corpus/Domains/courier-fetch-badge-movement-limit.json), which also fails under default options, and [`corpus/Domains/courier-carry-parcel-movement-limit.json`](../../corpus/Domains/courier-carry-parcel-movement-limit.json), which does not.
 
 ### What a failure means
 
-The diagnostics of a missed goal look like those of an unsolvable one. `SearchExhausted` and a tripped bound alike mean "this search found no plan", never "the goal is unreachable".
+| Result | `maxSelectionRevisits` unbounded, the default | `maxSelectionRevisits` set |
+|---|---|---|
+| `SearchExhausted` | No plan exists within `maxPlanLength`. [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) states and proves this. | This search found no plan. One may exist. |
+| A tripped bound | The search ran out of budget. A plan may exist. | The same |
+| `UngroundPlanStep` | Every solution found leaves a parameter unbound. A plan may exist. | The same |
+
+A goal with no plan does not always exhaust. It can trip a bound first (see The cost of an unsolvable goal under Performance Controls).
 
 Which goals of each world type the planner solves, and which it misses, is measured by the shared solve-rate fixture ([ADR-0018](../adr/0018-search-changes-are-judged-on-a-shared-solve-rate-measurement.md), [`fixtures/solve-rate/`](../../fixtures/solve-rate/README.md)).
 

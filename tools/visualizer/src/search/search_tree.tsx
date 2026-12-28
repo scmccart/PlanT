@@ -52,7 +52,7 @@ export interface ZoomRequest {
   readonly kind: "in" | "out" | "fit";
 }
 
-/** The search as a tree, with the goal at the top. Mount it with a new `key` for each run. */
+/** One pass as a tree, with the goal at the top. Mount it with a new `key` for each pass. */
 export function SearchTree({
   layout,
   path,
@@ -110,9 +110,13 @@ export function SearchTree({
     else zoomBy(kind === "in" ? ZOOM_STEP : 1 / ZOOM_STEP);
   }
 
+  // A request made before this tree was mounted was meant for the tree of another pass.
+  const carriedOut = useRef(zoom);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a request is carried out once, when it arrives
   useEffect(() => {
-    if (zoom !== null) apply(zoom.kind);
+    if (zoom === null || zoom === carriedOut.current) return;
+    carriedOut.current = zoom;
+    apply(zoom.kind);
   }, [zoom]);
 
   // React listens for the wheel passively, which cannot stop the browser zooming the whole page.
@@ -237,6 +241,7 @@ const Drawing = memo(
             <path
               key={each.node.id}
               d={edge(each.parent, each)}
+              strokeDasharray={each.node.alternative ? "2 4" : undefined}
               className={cn(
                 "fill-none stroke-input stroke-[1.5] [vector-effect:non-scaling-stroke]",
                 path.has(each.node.id) && "stroke-marker stroke-3",
@@ -305,6 +310,7 @@ function Node({
       data-node={node.id}
       data-on-path={onPath}
       data-dead-end={dead}
+      data-alternative={node.alternative}
       transform={`translate(${placed.x} ${placed.y})`}
       className="cursor-pointer outline-none"
       onClick={() => onPick(node.id)}
@@ -371,6 +377,16 @@ function Node({
               dead end
             </text>
           ) : null}
+          {node.alternative ? (
+            <text
+              x={NODE_WIDTH / 2}
+              y={-9}
+              textAnchor="middle"
+              className="fill-muted-foreground stroke-card stroke-4 text-[11px] [paint-order:stroke]"
+            >
+              alternative
+            </text>
+          ) : null}
           {omitted > 0 ? (
             <text
               x={NODE_WIDTH / 2}
@@ -401,6 +417,7 @@ function label(node: SearchNode, onPath: boolean, dead: boolean): string {
   const open = node.open.map((fact) => fact.text).join(", ");
   return [
     moveName(node),
+    ...(node.alternative ? ["an alternative"] : []),
     open === "" ? "nothing left to supply" : `still to supply: ${open}`,
     `cost ${node.cost}, estimate ${node.estimate}`,
     node.expanded === null ? "never expanded" : `expanded number ${node.expanded}`,

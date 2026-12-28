@@ -24,7 +24,12 @@ export interface CancellationSignal {
 declare const performance: { now(): number };
 
 /** Which bound option {@link PlannerOptionsError} is about. */
-export type BoundOption = "maxIterations" | "maxNodesCreated" | "timeoutMs" | "maxPlanLength";
+export type BoundOption =
+  | "maxIterations"
+  | "maxNodesCreated"
+  | "timeoutMs"
+  | "maxPlanLength"
+  | "maxSelectionRevisits";
 
 /**
  * A construction-contract violation for {@link PlannerOptions}, returned as the `error` of a
@@ -84,13 +89,29 @@ export interface PlannerOptionsInit {
   /** Cap on operators per plan; longer branches are pruned. Defaults to unbounded. */
   readonly maxPlanLength?: number;
   /**
-   * Expand every tied-best condition instead of one. Defaults to `false`.
+   * How many moves on a path may be made for a condition other than the preferred one; `null`
+   * means no limit, which is the default.
    *
-   * A heuristic-widening opt-in, not a completeness guarantee: it recovers cases the default
-   * consumer-first rule cannot see, at a cost the host chooses to pay. Measured on the shared
-   * corpus, turning it on moves `survival-agent` from 164 to 6,653 nodes expanded and
-   * `blocks-world-sussman` from 17 to 730, so do not enable it on a hot path without measuring.
-   * It only helps tied-selection misses, not selection commitment.
+   * At each node the planner prefers one open condition. The achiever of the condition it works on
+   * becomes the last step of the remaining plan, so a search that never tries another condition
+   * misses every plan that ends differently. The planner therefore searches in passes that allow
+   * 0, 1, 2 and then any number of such revisits, and that share `maxIterations`
+   * (`docs/designs/planner.md`, "Preferred Conditions and Alternatives").
+   *
+   * With no limit, `"searchExhausted"` means that the goal has no plan within `maxPlanLength`. The
+   * price is that a goal with no plan takes longer to report, and can trip a bound instead. `0`
+   * runs the first pass alone, under the whole iteration cap: a faster "no" that means only that
+   * this search found no plan.
+   */
+  readonly maxSelectionRevisits?: number | null;
+  /**
+   * Prefer every tied-best condition instead of one. Defaults to `false`.
+   *
+   * It changes the order of the search, not whether a plan can be reached: that is what
+   * `maxSelectionRevisits` decides (ADR-0020). It can find a cheaper plan in the first pass, at a
+   * cost the host chooses to pay. Measured on the shared corpus, turning it on moves
+   * `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730,
+   * so do not enable it on a hot path without measuring.
    */
   readonly branchOverTiedConditions?: boolean;
   /** The search-ordering heuristic. Defaults to {@link unsatisfiedConditionCount}. */
@@ -151,7 +172,16 @@ export class PlannerOptions {
   readonly timeoutMs: number | undefined;
   /** Maximum steps a candidate plan may reach before its branch is pruned. */
   readonly maxPlanLength: number | undefined;
-  /** Whether selection expands every tied-best condition, at a cost the host chooses to pay. */
+  /**
+   * How many moves on a path may be made for a condition other than the preferred one;
+   * `undefined` is no limit, the default. With no limit, `"searchExhausted"` means that the goal
+   * has no plan within `maxPlanLength`; `0` runs the first pass alone.
+   */
+  readonly maxSelectionRevisits: number | undefined;
+  /**
+   * Whether the planner prefers every tied-best condition instead of one. It changes the order of
+   * the search, not whether a plan can be reached.
+   */
   readonly branchOverTiedConditions: boolean;
   /** The search-ordering heuristic. */
   readonly heuristic: PlanningHeuristic;
@@ -177,6 +207,7 @@ export class PlannerOptions {
         : (init.maxNodesCreated ?? DEFAULT_MAX_NODES_CREATED);
     this.timeoutMs = init.timeoutMs;
     this.maxPlanLength = init.maxPlanLength;
+    this.maxSelectionRevisits = init.maxSelectionRevisits ?? undefined;
     this.branchOverTiedConditions = init.branchOverTiedConditions ?? false;
     this.heuristic = init.heuristic ?? unsatisfiedConditionCount;
     this.candidateOrdering = init.candidateOrdering;
@@ -192,7 +223,8 @@ export class PlannerOptions {
       checkBound("maxIterations", init.maxIterations ?? undefined) ??
       checkBound("maxNodesCreated", init.maxNodesCreated ?? undefined) ??
       checkBound("timeoutMs", init.timeoutMs) ??
-      checkBound("maxPlanLength", init.maxPlanLength);
+      checkBound("maxPlanLength", init.maxPlanLength) ??
+      checkBound("maxSelectionRevisits", init.maxSelectionRevisits ?? undefined);
     return error === undefined ? ok(new PlannerOptions(init)) : err(error);
   }
 }

@@ -1,6 +1,7 @@
 {
   "scenario": "doomed-regress-stops-early",
   "description": "A deleted fact rules out every way of applying an operator, and one rejection stands for all of them.",
+  "options": {"maxSelectionRevisits":0},
   "events": [
     {"created":0,"open":["site","part(p01)","part(p02)","part(p03)","part(p04)","part(p05)","part(p06)","part(p07)","part(p08)","part(p09)","part(p10)","part(p11)","part(p12)","part(p13)","part(p14)","part(p15)","part(p16)","part(p17)","part(p18)","part(p19)","part(p20)","part(p21)","part(p22)","part(p23)","part(p24)","part(p25)","part(p26)","part(p27)","part(p28)","part(p29)","part(p30)"],"g":0,"h":30,"planLength":0},
     {"expanded":0},

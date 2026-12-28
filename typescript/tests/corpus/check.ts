@@ -156,6 +156,7 @@ function plannerOptions(
     maxNodesCreated: o.maxNodesCreated,
     timeoutMs: o.timeoutMs,
     maxPlanLength: o.maxPlanLength,
+    maxSelectionRevisits: o.maxSelectionRevisits,
     branchOverTiedConditions: o.branchOverTiedConditions,
     candidateOrdering,
   });

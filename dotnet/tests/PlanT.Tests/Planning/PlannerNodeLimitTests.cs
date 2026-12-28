@@ -327,7 +327,8 @@ public class PlannerNodeLimitTests
     [Fact]
     public void Scenario_ARejectedCandidateDoesNotTripTheLimit()
     {
-        var (options, events) = Observed(WithLimit(1));
+        // A second pass would need a root of its own.
+        var (options, events) = Observed(WithLimit(1) with { MaxSelectionRevisits = 0 });
 
         var failure = FailureOf(Run(MarkReadyWorld(), options));
 

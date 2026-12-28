@@ -109,18 +109,20 @@ both empty and full.
 
 ## Shapes the planner finds hard
 
-The planner commits to one condition at a time, and some common shapes defeat that even when a
-plan exists. The usual one is **fetch-and-return**: a goal like `has(item), at(home)` where the
-pickup needs the agent somewhere else, and moving deletes the place it left. Such a search ends
-without a plan (often by hitting the iteration limit). The fixes, in order: plan the sub-goals one
-after another from the resulting state, drop a `drops` the model doesn't need, or add a second
-operator that achieves the condition forced last. See
+**Fetch-and-return in release 0.3.0 and earlier.** Those releases commit to one condition at a time,
+and some common shapes defeat that even when a plan exists. The usual one is a goal like
+`has(item), at(home)` where the pickup needs the agent somewhere else, and moving deletes the place
+it left. Such a search ends without a plan (often by hitting the iteration limit). The fixes, in
+order: plan the sub-goals one after another from the resulting state, drop a `drops` the model
+doesn't need, or add a second operator that achieves the condition forced last. Releases after 0.3.0
+revisit the choice and find these plans, unless the host sets `maxSelectionRevisits`. A plan-length
+limit makes such a goal much cheaper there. See
 [selection commitment](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#selection-commitment).
 
-**Fetch-and-carry goals commonly fail**, even with one condition and a small map. In a world where a
-robot carries things between four rooms, the planner solved 8 of 80 solvable goals; in a world of
-keys and doors, 8 of 94 (Rust port, December 2026). Such a search usually ends at the iteration
-limit, and raising the limit is not the fix. Leave movement out of the operators: let the host move
+**Fetch-and-carry goals commonly fail** in every release, even with one condition and a small map. In
+a world where a robot carries things between four rooms, 0.3.0 solved 8 of 80 solvable goals, and the
+planner that revisits its choices solves 22; in a world of keys and doors, 8 and 35 of 94 (Rust port,
+December 2026). Such a search usually ends at a limit, and raising the limit is not the fix. Leave movement out of the operators: let the host move
 the agent to where each step happens, and put distance into a step's cost if it matters. See
 [fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
 
@@ -129,7 +131,9 @@ does not pick one, and the search can end in `ungroundPlanStep`. It happens when
 variable in that place, or when the operator is chosen for another of its effects. Bind the
 parameter with a `needs` fact, or plan for a goal with a constant there.
 
-A planner failure means "this search found no plan", never "no plan exists".
+A planner failure means "this search found no plan". Only `searchExhausted` can say more: in releases
+after 0.3.0, with `maxSelectionRevisits` left unset, it means that no plan exists within the
+plan-length limit.
 
 ## Canonical layout
 

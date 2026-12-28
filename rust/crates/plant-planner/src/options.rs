@@ -93,6 +93,7 @@ pub struct PlannerOptions {
     max_nodes_created: Option<u64>,
     timeout: Option<Duration>,
     max_plan_length: Option<usize>,
+    max_selection_revisits: Option<u64>,
     heuristic: PlanningHeuristic,
     candidate_ordering: Option<CandidateOrdering>,
     clock: Arc<dyn Clock>,
@@ -167,6 +168,31 @@ impl PlannerOptions {
         self
     }
 
+    /// How many moves on a path may be made for a condition other than the preferred one; `None`
+    /// (the default) means no limit.
+    ///
+    /// At each node the planner prefers one open condition. The achiever of the condition it works
+    /// on becomes the last step of the remaining plan, so a search that never tries another
+    /// condition misses every plan that ends differently. The planner therefore searches in passes
+    /// that allow 0, 1, 2 and then any number of such revisits, and that share
+    /// [`Self::max_iterations`] (docs/designs/planner.md, "Preferred Conditions and Alternatives").
+    ///
+    /// With no limit, [`crate::planner::PlanningFailureKind::SearchExhausted`] means that the goal
+    /// has no plan within [`Self::max_plan_length`]. The price is that a goal with no plan takes
+    /// longer to report, and can trip a bound instead. `Some(0)` runs the first pass alone, under
+    /// the whole iteration cap: a faster "no" that means only that this search found no plan.
+    #[must_use]
+    pub fn max_selection_revisits(&self) -> Option<u64> {
+        self.max_selection_revisits
+    }
+
+    /// Returns a copy of this options value with [`Self::max_selection_revisits`] replaced.
+    #[must_use]
+    pub fn with_max_selection_revisits(mut self, max_selection_revisits: Option<u64>) -> Self {
+        self.max_selection_revisits = max_selection_revisits;
+        self
+    }
+
     /// The search-ordering heuristic; defaults to
     /// [`heuristics::unsatisfied_condition_count`].
     #[must_use]
@@ -229,16 +255,14 @@ impl PlannerOptions {
         self
     }
 
-    /// Whether condition selection expands every condition tied for the fewest candidates,
-    /// instead of the single consumer-first winner. Defaults to `false`.
+    /// Whether the planner prefers every condition tied for the fewest candidates, instead of the
+    /// single consumer-first winner. Defaults to `false`.
     ///
-    /// Per ADR-0008 decision 5, this is a heuristic-widening opt-in, not a completeness
-    /// guarantee: it recovers cases the default consumer-first rule cannot see (the reuse
-    /// opportunity is more than one regression deep — the `docs/designs/planner.md`
-    /// two-regressions-deep example), at a cost the host chooses to pay. The design's measured
-    /// figures: turning this on moves `survival-agent` from 164 to 6,653 nodes expanded and
-    /// `blocks-world-sussman` from 17 to 730 — do not enable it on a hot path without measuring.
-    /// It only helps tied-selection misses, not selection commitment.
+    /// It changes the order of the search, not whether a plan can be reached: that is what
+    /// [`Self::max_selection_revisits`] decides (ADR-0020). It can find a cheaper plan in the
+    /// first pass, at a cost the host chooses to pay. The design's measured figures: turning this
+    /// on moves `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from
+    /// 17 to 730 — do not enable it on a hot path without measuring.
     #[must_use]
     pub fn branch_over_tied_conditions(&self) -> bool {
         self.branch_over_tied_conditions
@@ -273,6 +297,7 @@ impl Default for PlannerOptions {
             max_nodes_created: Some(200_000),
             timeout: None,
             max_plan_length: None,
+            max_selection_revisits: None,
             heuristic: Arc::new(heuristics::unsatisfied_condition_count),
             candidate_ordering: None,
             clock: Arc::new(SystemClock),
@@ -290,6 +315,7 @@ impl fmt::Debug for PlannerOptions {
             .field("max_nodes_created", &self.max_nodes_created)
             .field("timeout", &self.timeout)
             .field("max_plan_length", &self.max_plan_length)
+            .field("max_selection_revisits", &self.max_selection_revisits)
             .field("heuristic", &"<fn>")
             .field("candidate_ordering", &self.candidate_ordering.is_some())
             .field("clock", &"<dyn Clock>")
@@ -356,6 +382,18 @@ mod tests {
     #[test]
     fn default_max_plan_length_is_unbounded() {
         assert_eq!(PlannerOptions::default().max_plan_length(), None);
+    }
+
+    #[test]
+    fn with_max_selection_revisits_replaces_the_default_and_none_removes_the_limit() {
+        // A negative limit is unrepresentable: the type is unsigned.
+        assert_eq!(PlannerOptions::default().max_selection_revisits(), None);
+        let options = PlannerOptions::default().with_max_selection_revisits(Some(3));
+        assert_eq!(options.max_selection_revisits(), Some(3));
+        let options = options.with_max_selection_revisits(Some(0));
+        assert_eq!(options.max_selection_revisits(), Some(0));
+        let options = options.with_max_selection_revisits(None);
+        assert_eq!(options.max_selection_revisits(), None);
     }
 
     #[test]
@@ -464,8 +502,8 @@ mod tests {
             format!(
                 "PlannerOptions {{ max_iterations: Some(20000), \
                  max_nodes_created: Some(200000), timeout: None, \
-                 max_plan_length: None, heuristic: \"<fn>\", candidate_ordering: false, \
-                 clock: \"<dyn Clock>\", cancellation: false, \
+                 max_plan_length: None, max_selection_revisits: None, \
+                 heuristic: \"<fn>\", candidate_ordering: false, clock: \"<dyn Clock>\", cancellation: false, \
                  branch_over_tied_conditions: false, observer: {observer} }}"
             )
         };

@@ -52,6 +52,7 @@
     ["cOnB", "aClear", "handEmpty"],
     ["cOnB", "aClear", "aOnTable"],
     ["cOnB", "handEmpty", "aOnTable"],
+    ["bOnA", "aOnC", "cOnTable"],
     ["bOnA", "cOnTable", "handEmpty"],
     ["bOnA", "cOnTable", "aOnTable"],
     ["bOnA", "handEmpty", "aOnTable"],

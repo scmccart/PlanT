@@ -72,7 +72,7 @@ Nothing in the flow throws or panics for an expected failure. Each step returns 
   - `iterationLimitReached`, `timeoutReached`, `cancelled`: the search stopped early.
   - `ungroundPlanStep`: the only plans found leave an operator parameter unbound. The failure names the schema and the symbol.
 
-  The failure carries diagnostics: nodes expanded, elapsed time, the closest goal set reached, its partial plan length, and whether the plan-length bound pruned anything. `searchExhausted` means "this search found no plan", **not** "the goal is unreachable". The planner is not complete for every domain. See the planner design's boundary notes (link below) before telling a user a goal is impossible.
+  The failure carries diagnostics: nodes expanded, elapsed time, the closest goal set reached, its partial plan length, and whether the plan-length bound pruned anything. In release 0.3.0 and earlier, `searchExhausted` means "this search found no plan", **not** "the goal is unreachable". In later releases it means that no plan exists within the plan-length limit, unless the host sets `maxSelectionRevisits` (`0` gives the earlier search, with a faster "no"). A tripped limit or `ungroundPlanStep` never shows that a goal is impossible. See the planner design's boundary notes (link below) before telling a user a goal is impossible.
 - **Simulate** returns a trace (every state, starting state first) or a failure naming the first step whose preconditions did not hold, the missing facts, and the states reached before it.
 - **Validate** returns an answer, not an error: valid, `preconditionsNotMet` (with the first failing step and the missing facts), or `goalNotSatisfied` (every step still runs, but the goal no longer holds at the end).
 - **Write** returns the text, or a write error (`unwritableName`, `unwritableVariable`, `unwritableCost`) for a document built in code that the language can't express, such as one with a host-computed cost.
@@ -91,7 +91,7 @@ A GOAP-style host runs this loop:
 
 Host actions map from each plan step's schema name and arguments, such as `ChopLog` with `oak`.
 
-A goal can come back `searchExhausted` or `iterationLimitReached` although it has a plan. If it has several conditions, plan them one at a time and replan from each resulting state. That is the same loop. A goal with one condition can fail this way too, most often when the operators move an agent around and carry things. Raising the limit rarely helps there: leave movement to the host. See [fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
+A goal can come back `iterationLimitReached`, or `searchExhausted` in release 0.3.0 and earlier, although it has a plan. If it has several conditions, plan them one at a time and replan from each resulting state. That is the same loop. A goal with one condition can fail this way too, most often when the operators move an agent around and carry things. Raising the limit rarely helps there: leave movement to the host. See [fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
 
 ## Gotchas
 
