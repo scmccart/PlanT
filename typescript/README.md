@@ -176,6 +176,9 @@ for that. The timeout and `signal` are checked before each node is expanded and,
 expansion, before each condition is selected and before each candidate is examined, so a call stops
 within the work of one candidate.
 
+When the planner misses plans you expect, the way the problem is written is the first thing to
+change. The [modelling guide](../docs/guide/modelling.md) says what helps for each type of problem.
+
 ### Watching the search
 
 Pass an `observer` to see what the search does as it runs. Each `SearchEvent` is a frozen value

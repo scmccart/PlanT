@@ -254,6 +254,9 @@ order to try them:
 3. **Add a second achiever** of the condition that is being forced last. It changes the candidate
    counts, and with them the selection order.
 
+The [modelling guide](modelling.md) has measured strategies for each type of problem, under default
+options.
+
 **Names can matter.** The last tie-break compares names, so renaming predicates or constants
 consistently can change the order of the search. That can change which plan you get, and whether one
 is found before a bound trips. Under default options it never makes a goal that has a plan exhaust.
@@ -312,7 +315,9 @@ Two things to know:
 The cause is measured but not fully diagnosed. The planner design says what is known, in
 [Completeness Boundary](../designs/planner.md#completeness-boundary).
 
-What you can do, best first:
+What you can do, best first (the modelling guide measures more ways, for
+[moving and carrying](modelling.md#moving-and-carrying-movement-and-carrying) and for
+[moving past locks](modelling.md#moving-past-locks-movement-with-locks)):
 
 1. **Leave movement out of the operators.** Let the host move the agent to where each step happens,
    and if distance should affect the plan, make it part of a step's cost. *Measured:* with movement

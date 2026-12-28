@@ -21,19 +21,22 @@ fixtures/solve-rate/
     <problem>.<model>.plant            start facts, operators, and the goal pool
     <problem>.<model>.reference.json   generated: one answer per measured goal
     <problem>.<model>.baseline.json    the goals each configuration solves under the bounds
+    <problem>.plain.strategies.json    generated: the goals each host strategy solves
 ```
 
 - `<type>`, `<problem>`, and `<model>` are each words of lowercase letters and digits joined by
   `-`, as in `blocks-3` or `tactics-m`.
 - A world is one `.plant` file. Its name is `<problem>.<model>`, and its type is the folder it is
   in. No other file says what a world's type, problem, or model is.
-- A type folder holds worlds and their references and baselines, and nothing else. A `.plant` file
-  whose name is not of that form is an error. So is any other file that is not a world's reference
-  or baseline, and any folder inside a type folder.
-- A world's three files have different owners. The `.plant` file is written by hand. The reference
-  is written by the tool and changes only when the world does. The baseline is written by the tool
-  and changes only when the search, the bounds, or the configurations do. Neither generated file is
-  edited by hand.
+- A type folder holds worlds and their references, baselines, and host-strategy results, and nothing
+  else. A `.plant` file whose name is not of that form is an error. So is any other file that is not
+  a world's reference or baseline or a `plain` world's host-strategy result, and any folder inside a
+  type folder.
+- A world's files have different owners. The `.plant` file is written by hand. The reference is
+  written by the tool and changes only when the world does. The baseline is written by the tool and
+  changes only when the world, the search, the bounds, or the configurations do. The host-strategy
+  result changes when the world, the search, the bounds, or a strategy's definition does. No
+  generated file is edited by hand.
 - A rule in the root `.gitattributes` keeps this folder's files on LF line endings, so the tool
   compares the same bytes on every platform.
 - At the top of the folder the only files are `README.md`, `bounds.json`, and
@@ -55,6 +58,7 @@ fixtures/solve-rate/
 | Bounds | The two limits every planning call of the measurement runs under. |
 | Configuration | One way of calling the planner: a name and the planner options it sets. |
 | Baseline | The measured goals the planner solves in one configuration under the bounds. |
+| Host strategy | A way a host can call the planner without knowing the answer. The tool measures it with one implementation; no other test run does. |
 | Summary | The file of counts each run writes. |
 
 ## Types
@@ -79,24 +83,34 @@ section does not hold exactly one table whose rows each start with a folder name
 
 ## Worlds
 
-The fixture holds eleven worlds: nine problems, of which `courier` has four models.
+The fixture holds twenty worlds: eight problems, each with a `plain` model, and twelve other models.
 
 For a `plain` model the second column says what the world models. For any other model it says what
-the model changes from the plain one and what the host must now do itself.
+the model changes from the plain one and what the host must now do itself. The
+[modelling guide](../../docs/guide/modelling.md) says which of the other models help.
 
 | World (`<type>/<problem>.<model>`) | What it models | What makes it hard for the search |
 |---|---|---|
 | `use-up-chains/lumberjack.plain` | Trees are chopped into logs, and logs become firewood or planks; a fire toasts bread. It is the visualizer's world. | Chains that use things up, a tool that is not used up (the axe), and two ways to light a fire. |
+| `use-up-chains/lumberjack.second-source` | A log can also be dragged up from the beach, at twice the cost of chopping a tree, and as often as needed. The host must really have that second way. | The same chains, with one more way to start each. |
 | `restore-and-toggle/kitchen.plain` | One pan and one stove. Ingredients are used up and the pan gets dirty. | A resource that must be restored between uses (wash the pan) and a toggle (stove on, stove off). |
+| `restore-and-toggle/kitchen.no-off-fact` | The stove is one fact, `stoveOn`, and is off when that fact is absent. The host must turn it off after the plan. The pool leaves out the goal that the stove is off, because the model cannot express it. | The pan must still be restored between uses. |
+| `restore-and-toggle/kitchen.restore-folded-in` | `FryPancake` and `FryEgg` wash a dirty pan themselves, and their cost always includes the wash. The host must wash the pan when it carries one of them out. | The toggle is unchanged, and a goal can still ask for a clean pan. |
 | `borrow-and-return/smith.plain` | A forge. Ore and coal are used up; the hammer is borrowed from a rack and may have to go back. | Borrowing and returning, and one ingot that two different products compete for. |
+| `borrow-and-return/smith.tool-kept` | The hammer is not in the model. The host must take it before the first forging step and put it back. The pool leaves out the goals about where the hammer is, because the model cannot express them. | One ingot that two different products still compete for. |
 | `interfering-goals/blocks.plain` | Three blocks and one hand, starting with `c` on `a`. | Goals that undo each other, the classic case of sub-goals that interact. |
+| `interfering-goals/blocks.no-hand` | Moving a block is one step, and there is no hand. The host must pick the block up and put it down. The pool leaves out the goals about the hand, because the model cannot express them. | The goals undo each other as before. |
 | `movement-and-carrying/courier.plain` | A robot carries one thing at a time between four rooms. `Move` takes it along one path at a time, and `PickUp` and `PutDown` need it to be in the room. | Movement: `at(robot, ?p)` holds for exactly one room, and the search cannot tell. |
 | `movement-and-carrying/courier.go-anywhere` | The path graph is gone: `Go` takes the robot to any place in one step, at the cost of one `Move`. The host must find the real route when it carries a `Go` out. | Every action still needs the robot to be in the room first, as a condition of its own. |
 | `movement-and-carrying/courier.travel-folded-in` | Travel is part of the actions: `Fetch` goes to the thing and picks it up, and `Deliver` goes to the place and puts it down. The robot's place is still tracked. The host must find the route for every step, and a `Fetch` or a `Deliver` costs the same whether or not the robot has to travel. | The robot's place is still tracked, and every step changes it. |
 | `movement-and-carrying/courier.host-moves` | The planner no longer tracks where the robot is: there is no `at` fact and no travel operator. The host must walk the robot to the place of each step, and a plan's cost leaves the walking out. The pool leaves out the three goals about where the robot is, because the model cannot express them. | Only one thing can be held at a time, so the errands still have to be put in order. |
 | `movement-with-locks/keys.plain` | A key in the study opens the vault, which holds a gem. | Movement and a locked door, so a fetch has to finish before the real errand starts. |
+| `movement-with-locks/keys.travel-folded-in` | `Take`, `Leave`, `Unlock`, and `Lock` go to the room themselves, and a locked room still cannot be entered. The host must find the route for every step, and a step costs the same whether or not the agent has to travel. | The agent's place is still tracked, and the key still has to be fetched first. |
 | `position-and-target-choice/tactics-m.plain` | One unit on a map of 16 positions with three enemies chooses where to stand, which skill to use, and on whom. The host works out the geometry before each call and gives it as `inRange` and `safe` facts. One operator moves between any two positions, at a cost of 2. | Every objective can be met from many positions, and the one move operator reaches all of them from anywhere. |
 | `position-and-target-choice/tactics-l.plain` | The same on a map of 36 positions with four enemies. | The same, with more than twice the positions to choose from. |
+| `position-and-target-choice/tactics-m.no-two-moves` | A move uses up a `rested` fact that every other action restores, so two moves never follow each other. The host has nothing more to do. | The same choice of position, with one more fact to restore. |
+| `position-and-target-choice/tactics-l.no-two-moves` | The same change on the larger map. | The same. |
+| `position-and-target-choice/tactics-l.useful-positions-only` | Only the positions that are safe, or from which some skill reaches some target, are listed. The host must work that list out before each call. `tactics-m` has no such model, because all its positions are useful. | The same choice, over fewer positions. |
 
 Where the worlds come from:
 
@@ -108,6 +122,8 @@ Where the worlds come from:
   [planning strategies investigation](../../docs/investigations/2026-12-planning-strategies/README.md).
 - Each is unchanged but for its goal pool, which moved from a side file into the world as named
   goals. The investigations keep their own copies.
+- The `no-two-moves` models are that investigation's `worlds/rested/` models. The other models were
+  written for the [modelling guide](../../docs/guide/modelling.md).
 
 The two tactics maps are two problems and not two models of one, because they differ in start state
 and in enemies. Three limits apply to the `position-and-target-choice` type as it stands:
@@ -334,6 +350,56 @@ only read it, and all three implementations read the same file.
 
 A change that adds a configuration adds one block to each baseline file and touches no existing
 line.
+
+## Host strategies
+
+A host strategy is a way a host can call the planner without knowing the answer. The tool measures
+each one on the `plain` model of every problem, with the TypeScript port and under the recorded
+bounds. The [modelling guide](../../docs/guide/modelling.md) reports the results.
+
+| Name | What the host does |
+|---|---|
+| `one-condition-at-a-time` | Plans the goal's first condition from the start state, applies the plan, and plans each later condition from the state it is then in, in pool order. Each call is a default call under the full bounds. It stops at the first condition that has no plan. |
+| `plan-length-limit` | Makes one call for the whole goal, with `maxPlanLength` 10. |
+| `branch-over-tied-conditions` | Makes one call for the whole goal, with `branchOverTiedConditions` on. |
+
+A goal is solved when every plan validates and the state after the last one satisfies the whole
+goal. A strategy that plans a goal the reference calls impossible, or reaches one below its least
+cost, contradicts the reference and fails the measurement.
+
+A host strategy is not a configuration. A configuration is one set of planner options that every
+implementation measures and must agree on, goal by goal. A host strategy may take several calls, and
+one implementation measures it. The corpus tests the options it sets in every implementation. The
+runners accept the result files beside the worlds and do not read them.
+
+`<problem>.plain.strategies.json` holds the results of one world. The tool's `strategies` command
+writes it, and `check-guide` measures again and fails when a file is missing or differs.
+
+```json
+{
+  "world": "kitchen.plain",
+  "impossibleExhausted": 8,
+  "solved": {
+    "one-condition-at-a-time": [
+      ["fed"],
+      ["fed", "stoveOff"]
+    ],
+    "plan-length-limit": [
+      ["fed"]
+    ],
+    "branch-over-tied-conditions": []
+  }
+}
+```
+
+The example is cut short, and its figures are for illustration.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `world` | string | The world's name, `<problem>.plain`. It must equal the file's own name. |
+| `impossibleExhausted` | integer | How many of the world's impossible goals the `default` configuration reports as `searchExhausted`. |
+| `solved` | object | One entry for each host strategy and no other, in the order of the table above. |
+| `solved.<strategy>` | string[][] | The measured goals that strategy solves, each as its pool names, one goal per line, in the reference's order. |
 
 ## What a run checks
 

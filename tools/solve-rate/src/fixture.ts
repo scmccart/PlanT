@@ -97,7 +97,10 @@ const WORLD_FILE = new RegExp(`^(${WORDS})\\.(${WORDS})\\.plant$`);
 const REFERENCE_SUFFIX = ".reference.json";
 /** The suffix of a world's baseline file. */
 export const BASELINE_SUFFIX = ".baseline.json";
-const PLAIN = "plain";
+/** The suffix of a plain world's file of host-strategy results. */
+export const STRATEGIES_SUFFIX = ".strategies.json";
+/** The model every problem has: the problem written the direct way. */
+export const PLAIN = "plain";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -333,11 +336,17 @@ export function analyse(snapshot: FixtureSnapshot, limit: number = MAX_REACHABLE
         if (!names.has(file.name.slice(0, -REFERENCE_SUFFIX.length))) {
           violations.push({ rule: "orphanReference", path });
         }
-      } else if (
-        !file.name.endsWith(BASELINE_SUFFIX) ||
-        !names.has(file.name.slice(0, -BASELINE_SUFFIX.length))
-      ) {
-        violations.push({ rule: "strayFile", path });
+      } else {
+        const baselineOf = file.name.endsWith(BASELINE_SUFFIX)
+          ? file.name.slice(0, -BASELINE_SUFFIX.length)
+          : undefined;
+        // Host strategies are measured on plain models only, so no other world has a result file.
+        const strategiesOf = file.name.endsWith(`.${PLAIN}${STRATEGIES_SUFFIX}`)
+          ? file.name.slice(0, -STRATEGIES_SUFFIX.length)
+          : undefined;
+        if (!names.has(baselineOf ?? strategiesOf ?? "")) {
+          violations.push({ rule: "strayFile", path });
+        }
       }
     }
     for (const name of [...folder.folders].sort(byName)) {

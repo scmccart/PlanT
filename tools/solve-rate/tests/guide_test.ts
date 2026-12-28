@@ -1,0 +1,354 @@
+/**
+ * The modelling guide's tables and rules, over a scratch guide, fixture, and modelling reference.
+ *
+ * The fixture is ERRANDS with its `folded` model. Of the goals both have, three have a plan (`shop`,
+ * `fed`, and the two together), and three have none. The plain model's recorded baseline here leaves
+ * out `shop, fed`, so the default call has 2 and every other way has 3: every strategy helps. With
+ * all three recorded, none does. A baseline is taken as recorded, so the tests can choose it.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { baselineFixture } from "../src/baseline.ts";
+import type { FileWrite } from "../src/fixture.ts";
+import { CLOSE, COST_LABEL, GUIDE_URL, NOT_MEASURED, NOTHING_HELPS, OPEN } from "../src/guide.ts";
+import { measureStrategies } from "../src/strategies.ts";
+import { ERRANDS_BASELINE, measured } from "./baseline_support.ts";
+import {
+  ERRANDS_FOLDED,
+  ERRANDS_FOLDED_REFERENCE,
+  ERRANDS_PLAIN,
+  ERRANDS_PLAIN_REFERENCE,
+  type Files,
+  type Layout,
+  type RunResult,
+  runOver,
+  snapshotOf,
+  without,
+  withType,
+} from "./support.ts";
+
+const TYPE = "errand-type";
+const GUIDE = "guide.md";
+const REFERENCE = "modeling.md";
+const RESULT = "errands.plain.strategies.json";
+const PLAIN_BASELINE = "errands.plain.baseline.json";
+
+function recording(layout: Layout, writes: readonly FileWrite[]): Layout {
+  return withType(layout, TYPE, (files: Files) => ({
+    ...files,
+    ...Object.fromEntries(
+      writes.map((write) => [write.path.split("/")[1], new TextDecoder().decode(write.bytes)]),
+    ),
+  }));
+}
+
+const BARE: Layout = measured({
+  [TYPE]: {
+    "errands.plain.plant": ERRANDS_PLAIN,
+    "errands.plain.reference.json": ERRANDS_PLAIN_REFERENCE,
+    "errands.folded.plant": ERRANDS_FOLDED,
+    "errands.folded.reference.json": ERRANDS_FOLDED_REFERENCE,
+  },
+});
+const WITH_BASELINES = recording(BARE, baselineFixture(snapshotOf(BARE)).writes);
+/** Every recorded file as the tool writes it: no strategy finds more than the default call. */
+const NONE_HELPS = recording(WITH_BASELINES, measureStrategies(snapshotOf(WITH_BASELINES)).writes);
+/** The same with a goal taken out of the plain baseline, so that every strategy helps. */
+const ALL_HELP = withType(NONE_HELPS, TYPE, (files: Files) => ({
+  ...files,
+  [PLAIN_BASELINE]: ERRANDS_BASELINE.replace(',\n    ["shop", "fed"]', ""),
+}));
+
+const STRATEGIES = [
+  "errands.folded",
+  "one-condition-at-a-time",
+  "plan-length-limit",
+  "branch-over-tied-conditions",
+];
+
+const LIMITS = "Limits for each planning call: 1,000 iterations and 100,000 created nodes.";
+
+function strategyEntry(name: string): string[] {
+  const header = name.includes(".")
+    ? "| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |"
+    : "| Problem | Goals with a plan | Found, default call | Found, this way |";
+  const table = [header, "|---|---|---|---|", "| `errands` | 3 | 2 | 3 |", "", LIMITS];
+  return [
+    `#### A title (\`${name}\`)`,
+    "",
+    OPEN,
+    ...table,
+    CLOSE,
+    "",
+    `${COST_LABEL} a price.`,
+    "",
+  ];
+}
+
+/** A guide that keeps every rule over {@link ALL_HELP}, its tables written out by hand. */
+const SOUND_GUIDE = [
+  "# A scratch guide",
+  "",
+  "## General text",
+  "",
+  `## Errands (\`${TYPE}\`)`,
+  "",
+  "### Is this your problem?",
+  "",
+  "### The direct way to write it",
+  "",
+  `<!-- excerpt: ${TYPE}/errands.plain.plant -->`,
+  "```plant",
+  "operator Walk needs at(home) adds at(park) drops at(home).",
+  "```",
+  "",
+  "```plant",
+  "at(home).",
+  "```",
+  "",
+  "### What to expect",
+  "",
+  OPEN,
+  "| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |",
+  "|---|---|---|---|---|---|",
+  "| `errands` | 3 | 2 | 3 | 3 | 0 |",
+  "",
+  LIMITS,
+  CLOSE,
+  "",
+  "### Measured: helps",
+  "",
+  ...STRATEGIES.flatMap(strategyEntry),
+  "### Measured: did not help",
+  "",
+  "### Untested",
+  "",
+  NOT_MEASURED,
+  "",
+  "### If nothing helps",
+  "",
+].join("\n");
+
+const SOUND_REFERENCE = [
+  `See [the guide](${GUIDE_URL}).`,
+  "",
+  `### Errands (\`${TYPE}\`)`,
+  "",
+  ...STRATEGIES.map((name) => `- **A title** (\`${name}\`): what it does.`),
+  "",
+  "## Something else",
+  "",
+].join("\n");
+
+function command(
+  name: string,
+  guide: string,
+  layout: Layout = ALL_HELP,
+  reference: string = SOUND_REFERENCE,
+): RunResult {
+  const texts = { [GUIDE]: guide, [REFERENCE]: reference };
+  return runOver([name, "fixture", GUIDE, REFERENCE], snapshotOf(layout), texts);
+}
+
+/** `text` with `from`, which it must hold, replaced by `to`. */
+function changed(text: string, from: string, to: string): string {
+  assert.ok(text.includes(from), `nothing to replace: ${from}`);
+  return text.replace(from, () => to);
+}
+
+/** Asserts that a check failed, wrote nothing, and printed a line matching each of `faults`. */
+function assertFails(result: RunResult, ...faults: readonly RegExp[]): void {
+  assert.equal(result.code, 1, result.lines.join("\n"));
+  assert.deepEqual(result.writes, []);
+  for (const fault of faults) {
+    assert.ok(
+      result.lines.some((line) => fault.test(line)),
+      `${fault} is not in:\n${result.lines.join("\n")}`,
+    );
+  }
+}
+
+test("a sound guide passes the check, and guide leaves it alone", () => {
+  for (const name of ["check-guide", "guide"]) {
+    const result = command(name, SOUND_GUIDE);
+    assert.deepEqual(result.lines, ["0 broken rules"]);
+    assert.equal(result.code, 0);
+    assert.deepEqual(result.writes, []);
+  }
+});
+
+test("a stale table fails the check, and guide writes it again", () => {
+  const stale = changed(SOUND_GUIDE, "| `errands` | 3 | 2 | 3 | 3 | 0 |", "| old |");
+  assertFails(command("check-guide", stale), /guide\.md: a generated table is out of date/);
+  const written = command("guide", stale);
+  assert.equal(written.code, 0);
+  assert.deepEqual(
+    written.writes.map(({ path, text }) => ({ path, text })),
+    [{ path: GUIDE, text: SOUND_GUIDE }],
+  );
+});
+
+test("a strategy under a heading its numbers do not earn fails", () => {
+  const under = /strategy 'errands\.folded' belongs under 'Measured: did not help'/;
+  assertFails(command("check-guide", SOUND_GUIDE, NONE_HELPS), under);
+});
+
+test("a type that nothing helps must say so, and one that something helps must not", () => {
+  const moved = SOUND_GUIDE.replace("### Measured: did not help\n\n", "").replace(
+    "### Measured: helps\n",
+    `### Measured: helps\n\n${NOTHING_HELPS}\n\n### Measured: did not help\n`,
+  );
+  // The tables still hold the figures of ALL_HELP, so `guide` rewrites them and nothing else.
+  assert.equal(command("guide", moved, NONE_HELPS).code, 0);
+  const silent = changed(moved, NOTHING_HELPS, "");
+  const rule = /must say 'No strategy is known to help\.'/;
+  assertFails(command("check-guide", silent, NONE_HELPS), rule);
+  const wrong = changed(SOUND_GUIDE, `${COST_LABEL} a price.`, `${COST_LABEL} x\n${NOTHING_HELPS}`);
+  assertFails(command("check-guide", wrong), rule);
+});
+
+test("a type without a section, and a section without a type, fail", () => {
+  const renamed = changed(SOUND_GUIDE, `(\`${TYPE}\`)`, "(`other-type`)");
+  assertFails(
+    command("check-guide", renamed),
+    /'other-type' names a type the fixture does not have/,
+    /type 'errand-type' has no section/,
+  );
+  assertFails(
+    command("check-guide", `${SOUND_GUIDE}\n## Again (\`${TYPE}\`)\n`),
+    /has a second section/,
+  );
+});
+
+test("a section needs every part, in order, and its fixed sentence", () => {
+  const missing = changed(SOUND_GUIDE, "### If nothing helps", "### Other");
+  assertFails(command("check-guide", missing), /does not hold the parts/);
+  const promising = changed(SOUND_GUIDE, NOT_MEASURED, "This will help.");
+  assertFails(command("check-guide", promising), /'Untested' part of 'errand-type' does not say/);
+});
+
+test("a strategy that names nothing measured fails", () => {
+  const unknown = changed(SOUND_GUIDE, "(`errands.folded`)", "(`errands.none`)");
+  assertFails(
+    command("check-guide", unknown),
+    /'errands\.none' is no measured strategy of 'errand-type'/,
+    /lists the measured strategy 'errands\.folded' 0 times/,
+  );
+  const nameless = changed(SOUND_GUIDE, " (`errands.folded`)", "");
+  assertFails(command("check-guide", nameless), /names no fixture model or host strategy/);
+});
+
+test("a measured strategy a section leaves out, or lists twice, fails", () => {
+  for (const name of STRATEGIES) {
+    const entry = strategyEntry(name).join("\n");
+    const rule = (times: number): RegExp =>
+      new RegExp(`lists the measured strategy '${name.replace(".", "\\.")}' ${times} times`);
+    assertFails(command("check-guide", changed(SOUND_GUIDE, entry, "")), rule(0));
+    assertFails(command("check-guide", changed(SOUND_GUIDE, entry, `${entry}\n${entry}`)), rule(2));
+  }
+});
+
+test("a configuration other than default must be listed", () => {
+  const more = '{ "configurations": [{ "name": "default", "options": {} }, { "name": "deep", ';
+  const layout: Layout = {
+    ...ALL_HELP,
+    top: { ...ALL_HELP.top, "configurations.json": `${more}"options": {} }] }\n` },
+  };
+  assertFails(command("check-guide", SOUND_GUIDE, layout), /measured strategy 'deep' 0 times/);
+});
+
+test("a strategy needs its table and its cost", () => {
+  const free = changed(SOUND_GUIDE, `${COST_LABEL} a price.`, "It is free.");
+  assertFails(command("check-guide", free), /'errands\.folded' has no '\*\*What it costs you/);
+  const [title, ...rest] = strategyEntry("errands.folded");
+  const bare = [title, "", ...rest.slice(rest.indexOf(CLOSE) + 1)].join("\n");
+  assertFails(
+    command("check-guide", changed(SOUND_GUIDE, [title, ...rest].join("\n"), bare)),
+    /strategy 'errands\.folded' needs one generated table/,
+  );
+});
+
+test("a generated part out of place or without an end fails", () => {
+  const stray = changed(SOUND_GUIDE, "## General text\n", `## General text\n\n${OPEN}\n${CLOSE}\n`);
+  assertFails(command("check-guide", stray), /a generated part belongs under/);
+  const open = `${SOUND_GUIDE}\n${OPEN}\n`;
+  assertFails(command("check-guide", open), /the generated part has no end/);
+});
+
+test("an excerpt that left its source, or never had one, fails", () => {
+  const walk = "operator Walk needs at(home) adds at(park)";
+  const old = changed(SOUND_GUIDE, walk, walk.replace("park", "shop"));
+  assertFails(command("check-guide", old), /the excerpt no longer matches/);
+  const lost = changed(SOUND_GUIDE, "errands.plain.plant -->", "errands.gone.plant -->");
+  assertFails(command("check-guide", lost), /errands\.gone\.plant' is not a fixture world/);
+});
+
+test("an inline example that does not load fails, naming its line", () => {
+  const broken = changed(SOUND_GUIDE, "```plant\nat(home).\n", "```plant\nat(home\n");
+  const line = SOUND_GUIDE.split("\n").indexOf("at(home).");
+  assertFails(
+    command("check-guide", broken),
+    new RegExp(`^guide\\.md:${line}: the example does not load`),
+  );
+});
+
+test("a count of goals in prose fails", () => {
+  for (const prose of [
+    "It finds 8 of 80.",
+    "It finds 12 more goals.",
+    "3 of the 12 have a plan.",
+  ]) {
+    const counted = changed(SOUND_GUIDE, "## General text\n", `## General text\n\n${prose}\n`);
+    assertFails(command("check-guide", counted), /a count of goals stands outside/);
+  }
+});
+
+test("a stale or missing host-strategy result fails the check, which writes nothing", () => {
+  const stale = withType(ALL_HELP, TYPE, (files: Files) => ({
+    ...files,
+    [RESULT]: changed(files[RESULT], '["shop"],', ""),
+  }));
+  assertFails(command("check-guide", SOUND_GUIDE, stale), /strategies\.json: .*run 'strategies'/);
+  const missing = withType(ALL_HELP, TYPE, (files: Files) => without(files, RESULT));
+  assertFails(command("check-guide", SOUND_GUIDE, missing), /strategies\.json: .*run 'strategies'/);
+});
+
+test("an orphan host-strategy result fails check", () => {
+  const orphan = withType(ALL_HELP, TYPE, (files: Files) => ({
+    ...files,
+    "gone.plain.strategies.json": files[RESULT],
+  }));
+  const result = runOver(["check"], snapshotOf(orphan));
+  assertFails(result, /gone\.plain\.strategies\.json/);
+});
+
+test("the modelling reference lists exactly the strategies the guide lists as helping", () => {
+  const check = (reference: string): RunResult =>
+    command("check-guide", SOUND_GUIDE, ALL_HELP, reference);
+  const item = "- **A title** (`errands.folded`): what it does.\n";
+  assertFails(check(changed(SOUND_REFERENCE, item, "")), /leaves out 'errands\.folded'/);
+  const extra = changed(SOUND_REFERENCE, item, `${item}- **More** (\`errands.other\`): x.\n`);
+  assertFails(check(extra), /'errands\.other' under 'errand-type' is not a strategy the guide/);
+  assertFails(
+    check(changed(SOUND_REFERENCE, `(\`${TYPE}\`)`, "(`other-type`)")),
+    /'other-type' has no section in the guide/,
+    /'errand-type' has no entry/,
+  );
+  assertFails(check(changed(SOUND_REFERENCE, "what it does.", "8 of 80.")), /belongs in the guide/);
+  assertFails(check(changed(SOUND_REFERENCE, GUIDE_URL, "x")), /does not link to the guide/);
+});
+
+test("a document that cannot be read fails, and is named", () => {
+  const args = ["check-guide", "fixture", GUIDE, REFERENCE];
+  assertFails(runOver(args, snapshotOf(ALL_HELP)), /^guide\.md: the file cannot be read/);
+  assertFails(
+    runOver(args, snapshotOf(ALL_HELP), { [GUIDE]: SOUND_GUIDE }),
+    /^modeling\.md: the file cannot be read/,
+  );
+});
+
+test("one path more than the two documents is a usage error", () => {
+  const args = ["guide", "fixture", GUIDE, REFERENCE, "more"];
+  assert.equal(runOver(args, snapshotOf(ALL_HELP)).code, 2);
+});

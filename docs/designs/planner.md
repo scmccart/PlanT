@@ -630,6 +630,8 @@ Three workarounds for a host that limits revisits, in the order to try them:
 2. **Drop a delete the model does not need** (for example, `Use` need not delete `key` if nothing relies on its absence).
 3. **Add a second achiever** of the condition that is being forced last. An unrelated second achiever flipped both domains to success in the November 2026 audit, because it changes the candidate counts and with them the selection order.
 
+The [modelling guide](../guide/modelling.md) says, for each world type of the solve-rate fixture, which ways of writing the problem and of calling the planner were measured to help under default options.
+
 **The order of the search depends on names.** The last selection stage compares names, so renaming predicates or constants consistently can change which condition is preferred. That can change which plan is returned, and whether one is found before a bound trips. Under default options it cannot make a solvable goal exhaust. Before selection was revisited it could. In 4,000 generated worlds, the December 2026 audit measured, on the Rust port as it was then, that success or failure changed in 29 of 4,000 when predicates were renamed and in 9 of 4,000 when constants were. Some of those cases were decided by the iteration limit. In the smallest logged example the limit played no part: renaming the constants `d` and `e` to `w` and `v` turned a cost-4 plan into `SearchExhausted` after 2 nodes ([`soundness.md`, section 7](../investigations/2026-12-planner-audit/soundness.md)).
 
 ### Movement and carrying

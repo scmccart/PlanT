@@ -8,6 +8,8 @@ on:
     paths:
       - 'tools/solve-rate/**'
       - 'fixtures/solve-rate/**'
+      - 'docs/guide/modelling.md'
+      - 'plugins/src/plugins/plant/skills/plant-language/references/modeling.md'
       - 'typescript/src/**'
       - '.github/workflows/solve-rate-validation.yml'
   push:
@@ -15,6 +17,8 @@ on:
     paths:
       - 'tools/solve-rate/**'
       - 'fixtures/solve-rate/**'
+      - 'docs/guide/modelling.md'
+      - 'plugins/src/plugins/plant/skills/plant-language/references/modeling.md'
       - 'typescript/src/**'
       - '.github/workflows/solve-rate-validation.yml'
 
@@ -63,3 +67,15 @@ jobs:
           --allow-fs-read=typescript/src/
           --allow-fs-read=fixtures/solve-rate/
           tools/solve-rate/main.ts check
+
+      # Measures the host strategies again, and checks the recorded results, the modelling guide, and
+      # the agent plugin's modelling reference against them. It has no write grant either.
+      - name: Check the modelling guide
+        run: >-
+          node --permission
+          --allow-fs-read=tools/solve-rate/
+          --allow-fs-read=typescript/src/
+          --allow-fs-read=fixtures/solve-rate/
+          --allow-fs-read=docs/guide/modelling.md
+          --allow-fs-read=plugins/src/plugins/plant/skills/plant-language/references/modeling.md
+          tools/solve-rate/main.ts check-guide

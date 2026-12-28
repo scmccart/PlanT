@@ -71,6 +71,9 @@ bound first. For a faster "no", set `with_max_selection_revisits(Some(0))`; `Sea
 means only that this search found no plan. See
 [Selection commitment](../docs/guide/concepts.md#selection-commitment).
 
+When the planner misses plans you expect, the way the problem is written is the first thing to
+change. The [modelling guide](../docs/guide/modelling.md) says what helps for each type of problem.
+
 ### Watching the search
 
 Give the options an observer to see what the search does as it runs. `SearchEvent` is

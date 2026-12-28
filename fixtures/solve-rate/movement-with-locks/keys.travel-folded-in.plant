@@ -1,0 +1,50 @@
+// Keys, travel-folded-in model: Take, Leave, Unlock and Lock go to the room themselves. A locked
+// room still cannot be entered, and the agent's place is still tracked.
+
+at(hall).
+door(hall, study).
+door(hall, vault).
+door(study, hall).
+door(vault, hall).
+locked(vault).
+lying(gem, vault).
+lying(key, study).
+opens(key, vault).
+unlocked(hall).
+unlocked(study).
+
+operator Go(?from, ?to)
+    needs at(?from), unlocked(?to)
+    adds at(?to)
+    drops at(?from).
+
+operator Unlock(?r, ?k, ?a, ?from) cost 2
+    needs at(?from), door(?a, ?r), unlocked(?a), locked(?r), has(?k), opens(?k, ?r)
+    adds unlocked(?r), at(?a)
+    drops locked(?r), at(?from).
+
+operator Lock(?r, ?k, ?a, ?from) cost 2
+    needs at(?from), door(?a, ?r), unlocked(?a), unlocked(?r), has(?k), opens(?k, ?r)
+    adds locked(?r), at(?a)
+    drops unlocked(?r), at(?from).
+
+operator Take(?o, ?r, ?from) cost 2
+    needs at(?from), unlocked(?r), lying(?o, ?r)
+    adds has(?o), at(?r)
+    drops lying(?o, ?r), at(?from).
+
+operator Leave(?o, ?r, ?from) cost 2
+    needs at(?from), unlocked(?r), has(?o)
+    adds lying(?o, ?r), at(?r)
+    drops has(?o), at(?from).
+
+hasGem ?- has(gem).
+hasKey ?- has(key).
+inHall ?- at(hall).
+inVault ?- at(vault).
+inStudy ?- at(study).
+vaultUnlocked ?- unlocked(vault).
+vaultLocked ?- locked(vault).
+gemInHall ?- lying(gem, hall).
+keyInStudy ?- lying(key, study).
+keyInHall ?- lying(key, hall).

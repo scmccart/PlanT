@@ -107,7 +107,77 @@ both empty and full.
 - Variables in a goal are existential: `firewood ?- wood(?any).` is met by any `wood` fact.
 - `?- .` is the empty goal, already met by every state.
 
-## Shapes the planner finds hard
+## Strategies by type of problem
+
+How a problem is written often decides whether the planner solves it. Find the type that looks like
+yours. Each entry lists the strategies that were measured and found plans for more goals than the
+direct way. The [modelling guide](https://github.com/scmccart/PlanT/blob/main/docs/guide/modelling.md)
+uses the same names. Read it for the figures, for what each strategy costs the host, and for what was
+tried and did not help. The measurements are of one or two small worlds for each type, under small
+limits, with the planner that follows release 0.3.0.
+
+"One condition at a time" means: plan for the first condition only, apply the plan, then plan for the
+next condition from the state you are now in. A later plan can undo an earlier condition, so check
+the whole goal at the end.
+
+### Using things up (`use-up-chains`)
+
+Things are made by using other things up, in several steps. No measured strategy helps: write it the
+direct way, with one operator for each step.
+
+### Restoring and switching (`restore-and-toggle`)
+
+Something has to be cleaned, reset or switched back between uses.
+
+- **Plan one condition at a time** (`one-condition-at-a-time`): see above.
+- **Limit the plan length** (`plan-length-limit`): set the plan-length limit a little above the
+  longest useful plan. Any longer plan is lost.
+- **Branch over tied conditions** (`branch-over-tied-conditions`): turn the option on. The search is
+  wider.
+- **Leave out the "off" fact** (`kitchen.no-off-fact`): keep one fact, for "on". The host turns it off
+  after the plan, and no goal or step can need it to be off.
+
+### Borrowing and returning (`borrow-and-return`)
+
+A tool is borrowed and may have to go back.
+
+- **Leave the tool out** (`smith.tool-kept`): do not model where the tool is. The host fetches it
+  before the first step that needs it, and puts it back.
+
+### Goals that undo each other (`interfering-goals`)
+
+Reaching one part of the goal can undo another, as in stacking blocks.
+
+- **Branch over tied conditions** (`branch-over-tied-conditions`): turn the option on. The measured
+  gain is small.
+
+### Moving and carrying (`movement-and-carrying`)
+
+An agent walks between places and carries things. Written the direct way, with a step for each walk,
+such goals commonly fail in every release, even with one condition and a small map. The search
+usually ends at a limit, and raising the limit is not the fix.
+
+- **Keep movement out of the planner** (`courier.host-moves`): do not model where the agent is. The
+  host walks it to the place of each step. No goal can ask where the agent ends up.
+- **Fold the travel into the actions** (`courier.travel-folded-in`): `Fetch` goes to the thing and
+  picks it up, and `Deliver` goes to the place and puts it down. The host finds the route.
+
+### Moving past locks (`movement-with-locks`)
+
+The same, but some places are locked.
+
+- **Fold the travel into the actions** (`keys.travel-folded-in`): each action goes to an unlocked room
+  itself. This is right only when an unlocked room can always be reached through unlocked rooms.
+- **Plan one condition at a time** (`one-condition-at-a-time`): see above.
+
+### Choosing a position and a target (`position-and-target-choice`)
+
+A unit picks where to stand, what to do, and to whom.
+
+- **Plan one condition at a time** (`one-condition-at-a-time`): put a condition that a move would
+  undo, such as being in cover, last.
+
+## When a goal with a plan is not found
 
 **Fetch-and-return in release 0.3.0 and earlier.** Those releases commit to one condition at a time,
 and some common shapes defeat that even when a plan exists. The usual one is a goal like
@@ -118,13 +188,6 @@ doesn't need, or add a second operator that achieves the condition forced last. 
 revisit the choice and find these plans, unless the host sets `maxSelectionRevisits`. A plan-length
 limit makes such a goal much cheaper there. See
 [selection commitment](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#selection-commitment).
-
-**Fetch-and-carry goals commonly fail** in every release, even with one condition and a small map. In
-a world where a robot carries things between four rooms, 0.3.0 solved 8 of 80 solvable goals, and the
-planner that revisits its choices solves 22; in a world of keys and doors, 8 and 35 of 94 (Rust port,
-December 2026). Such a search usually ends at a limit, and raising the limit is not the fix. Leave movement out of the operators: let the host move
-the agent to where each step happens, and put distance into a step's cost if it matters. See
-[fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
 
 **A parameter that `adds` mentions and no `needs` does** can be left without a value. The planner
 does not pick one, and the search can end in `ungroundPlanStep`. It happens when the goal has a

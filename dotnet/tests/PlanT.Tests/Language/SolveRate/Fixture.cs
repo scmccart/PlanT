@@ -96,6 +96,9 @@ internal static class Fixture
     private const string ReferenceSuffix = ".reference.json";
     private const string BaselineSuffix = ".baseline.json";
 
+    /// <summary>The solve-rate tool's host-strategy results. The tool checks them; a runner does not read them.</summary>
+    private const string StrategiesSuffix = ".strategies.json";
+
     /// <summary>The largest whole number every port holds exactly.</summary>
     private const long MaxWholeNumber = (1L << 53) - 1;
 
@@ -179,7 +182,9 @@ internal static class Fixture
                 .OrderBy(world => world.World, StringComparer.Ordinal)
                 .ToList();
             var belonging = found
-                .SelectMany(world => new[] { PlantSuffix, ReferenceSuffix, BaselineSuffix }, (world, suffix) => world.World + suffix)
+                .SelectMany(
+                    world => new[] { PlantSuffix, ReferenceSuffix, BaselineSuffix, StrategiesSuffix },
+                    (world, suffix) => world.World + suffix)
                 .ToHashSet(StringComparer.Ordinal);
             faults.AddRange(folder.Files
                 .Where(file => !belonging.Contains(file.Name))
