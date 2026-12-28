@@ -1,4 +1,4 @@
-import type { State } from "../fact_store/state.ts";
+import { matchesUnordered, type State } from "../fact_store/state.ts";
 import { compareCanonical, type Fact, factKeyOf, type GroundFact } from "../unification/fact.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { Substitution } from "../unification/substitution.ts";
@@ -534,7 +534,9 @@ export function resolveMove(
   // canonical condition order places the facts it ranks equal, and is the whole order when the
   // host gave none. So the order never depends on how the state was built.
   const hostOrdering = options.candidateOrdering ?? initial.defaultOrdering;
-  const matches = [...initial.matches(condition, node.theta, hostOrdering)];
+  // The matches are read unordered and sorted once, here: asking the store for the host's order
+  // first would run the host's comparison over the whole bucket and then again in this sort.
+  const matches = [...matchesUnordered(initial, condition, node.theta)];
   // Most resolves have at most one match, which needs no order. No two matches share a fact and
   // the canonical order ranks no two distinct ground facts equal, so the combined order is total.
   if (matches.length > 1) {

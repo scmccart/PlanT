@@ -1,4 +1,4 @@
-import type { State } from "../fact_store/state.ts";
+import { matchesUnordered, type State } from "../fact_store/state.ts";
 import type { Fact } from "../unification/fact.ts";
 import type { Substitution } from "../unification/substitution.ts";
 
@@ -32,7 +32,8 @@ export function unsatisfiedConditionCount(
 ): number {
   let count = 0;
   for (const condition of open) {
-    if (initial.matches(condition, theta).next().done) count++;
+    // Only whether a match exists matters, so the state's default ordering is not applied.
+    if (matchesUnordered(initial, condition, theta).next().done) count++;
   }
   return count;
 }

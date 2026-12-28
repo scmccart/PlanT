@@ -32,8 +32,9 @@ pub fn unsatisfied_condition_count(
     open_conditions
         .iter()
         .filter(|condition| {
+            // Only whether a match exists matters, so the state's default ordering is not applied.
             initial_state
-                .matches(condition, bindings, None)
+                .matches_unordered(condition, bindings)
                 .next()
                 .is_none()
         })

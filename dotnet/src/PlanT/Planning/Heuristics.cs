@@ -29,6 +29,7 @@ public static class Heuristics
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(initialState);
 
-        return openConditions.Count(condition => !initialState.Match(condition, bindings).Any());
+        // Only whether a match exists matters, so the state's default ordering is not applied.
+        return openConditions.Count(condition => !initialState.MatchUnordered(condition, bindings).Any());
     }
 }
