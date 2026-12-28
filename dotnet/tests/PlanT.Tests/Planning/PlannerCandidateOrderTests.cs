@@ -130,6 +130,27 @@ public class PlannerCandidateOrderTests
         Assert.Equal("Use(b)", OnlyStepOf(success));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Plan_HostOrdering_IsAskedAboutEachPairOnce_AndNotAgainByTheStore(bool asStateDefault)
+    {
+        // Two matches need one comparison. A store that sorted the bucket as well, for the resolve
+        // move or for the heuristic, would add another.
+        var calls = 0;
+        var counting = Comparer<GroundFact>.Create((_, _) =>
+        {
+            calls++;
+            return 0;
+        });
+
+        _ = asStateDefault
+            ? PlanUse(HasBThenHasA().WithDefaultOrdering(counting))
+            : PlanUse(HasBThenHasA(), new PlannerOptions { CandidateOrdering = counting });
+
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public void Plan_CallOrderingRanksAllFactsEqual_ReplacesAStateDefaultThatPrefersAFact()
     {
