@@ -2,7 +2,7 @@
 
 Every load error carries a **kind** from a fixed list of 23, a 1-based **line**, and a 1-based
 **column** (counted in Unicode code points). The kinds and positions are the same in every port;
-the message wording is not, so go by the kind. This list is for PlanT 0.3.0; the authoritative
+the message wording is not, so go by the kind. This list is for PlanT 0.4.0; the authoritative
 table is in the
 [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md#error-kinds).
 

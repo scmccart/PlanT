@@ -57,7 +57,7 @@ Zed, Emacs (`eglot` or `lsp-mode`), Sublime Text (the LSP package), and any othe
 
 Open a `.plant` file with a deliberate mistake, for example a `needs` term nothing supplies. The client should show a `PLANT001` warning on it. If nothing appears:
 
-- run `plant-language-server --version` in the shell the client starts from; it should print `plant-language-server 0.3.0`;
+- run `plant-language-server --version` in the shell the client starts from; it should print `plant-language-server 0.4.0`;
 - check the client's language-server log, where the server also logs bad `.editorconfig` values;
 - check that a `.editorconfig` doesn't set that lint's `severity = none`;
 - fix any syntax error first: lints run only on files with no syntax error.

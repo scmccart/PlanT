@@ -53,7 +53,7 @@ Replace `<clone>` with the path to your clone, such as `~/src/PlanT`.
 | Skill | Use it for |
 | --- | --- |
 | `plant-language` | Writing, reviewing, and fixing `.plant` files: facts, operators with `needs`, `adds`, `drops`, and `cost`, and goals. Covers the lexical rules, every load error kind with its usual cause and fix, the lints `PLANT001` to `PLANT005`, the canonical layout, and how to model a domain. |
-| `plant-embedding` | Calling PlanT from a host program: installing the package, loading a `.plant` text, planning for a goal, reading the plan or the failure value, simulating and validating a plan, and writing a document back. One reference per port. |
+| `plant-embedding` | Calling PlanT from a host program: installing the package, loading a `.plant` text, planning for a goal, reading the plan or the failure value, bounding a call, watching the search, simulating and validating a plan, and writing a document back. One reference per port. |
 | `plant-lsp` | Installing `plant-language-server` on Linux or Windows, pinning a version, wiring it into an editor or agent client, and configuring its lints with `.editorconfig`. |
 
 An agent loads a skill when its task matches the skill's description, such as a `.plant` file, a

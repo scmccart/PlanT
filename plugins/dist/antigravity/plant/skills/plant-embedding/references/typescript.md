@@ -1,4 +1,4 @@
-# PlanT for TypeScript (0.3.0)
+# PlanT for TypeScript (0.4.0)
 
 The package is `@scmccart/plant`. It is **ESM only**, carries its own type declarations, and has no runtime dependencies. It runs on Node.
 
@@ -12,7 +12,7 @@ The package is on the GitHub Packages npm feed. The feed requires authentication
 ```
 
 ```bash
-npm install @scmccart/plant@0.3.0
+npm install @scmccart/plant@0.4.0
 ```
 
 npm expands `${GITHUB_TOKEN}` from the environment, which keeps the token out of the committed file.
@@ -94,7 +94,7 @@ if (!options.ok) throw new Error(String(options.error));
 const outcome = planner.plan(document.state, document.schemas, named.goal, options.value);
 ```
 
-`PlannerOptions.create` takes `maxIterations` (default 20,000 nodes; `null` for none), `timeoutMs`, `maxPlanLength`, `branchOverTiedConditions`, `heuristic`, `candidateOrdering`, `clock`, and `signal` (an `AbortSignal`, or anything with an `aborted` flag). It returns a `Result` because it rejects a negative or non-integer bound. The search is synchronous and only polls `signal.aborted`, so `timeoutMs` is the way to bound its time on one thread.
+`PlannerOptions.create` takes `maxIterations` (default 20,000 nodes expanded; `null` for none), `maxNodesCreated` (default 200,000 nodes created; `null` for none), `timeoutMs`, `maxPlanLength`, `maxSelectionRevisits` (default no limit; `0` for the first pass only), `branchOverTiedConditions`, `heuristic`, `candidateOrdering`, `clock`, `signal` (an `AbortSignal`, or anything with an `aborted` flag), and `observer`. It returns a `Result` because it rejects a negative or non-integer bound. The search is synchronous and only polls `signal.aborted`, so `timeoutMs` is the way to bound its time on one thread.
 
 ## Read the plan or the failure
 
@@ -105,6 +105,7 @@ if (outcome.kind === "failure") {
       console.error("This search found no plan.");
       break;
     case "iterationLimitReached":
+    case "nodeLimitReached":
     case "timeoutReached":
     case "cancelled":
       console.error(`Stopped early: ${outcome.failureKind}`);
@@ -138,7 +139,40 @@ Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 6)
   MakeFirewood(oak) cost 1
 ```
 
-A goal no operator can reach (`?- hasGold.`) takes the failure branch instead and prints `This search found no plan.` with `nodes 1`. `PlanningDiagnostics` also has `closestPartialPlanLength` and `planLengthBoundPruned`. `outcome.ungrounded` (with `schemaName` and `offendingSymbol`) is set only for `"ungroundPlanStep"`. A `Plan` has `steps`, `goal`, `totalCost`, and `isEmpty`. Each `PlanStep` has `schemaName`, `arguments`, `preconditions`, `addList`, `deleteList`, and `cost`.
+A goal no operator can reach (`?- hasGold.`) takes the failure branch instead and prints `This search found no plan.` with `nodes 1`. `PlanningDiagnostics` also has `nodesCreated`, `closestPartialPlanLength`, and `planLengthBoundPruned`. `outcome.ungrounded` (with `schemaName` and `offendingSymbol`) is set only for `"ungroundPlanStep"`. A `Plan` has `steps`, `goal`, `totalCost`, and `isEmpty`. Each `PlanStep` has `schemaName`, `arguments`, `preconditions`, `addList`, `deleteList`, and `cost`.
+
+## Watch the search
+
+`observer` is a function that gets each `SearchEvent` as the search runs. Events are a union on `kind`. The skill's main page says what each one means and what an observer must not do.
+
+```ts
+const watched = planner.PlannerOptions.create({
+  timeoutMs: 1000,
+  observer: (event) => {
+    if (event.kind === "conditionSelected") {
+      console.log(`node ${event.node}: ${event.condition}`);
+    } else if (event.kind === "candidateRejected") {
+      console.log(`node ${event.node}: rejected, ${event.reason.kind}`);
+    }
+  },
+});
+if (!watched.ok) throw new Error(String(watched.error));
+planner.plan(document.state, document.schemas, named.goal, watched.value);
+```
+
+prints
+
+```text
+node 0: hasFirewood
+node 1: log(?log#12)
+node 2: hasAxe
+node 3: axeAvailable
+node 4: mature(?tree#13)
+```
+
+A number after `#` marks a fresh copy of an operator's variable.
+
+The types are `planner.SearchEvent`, `SearchMove`, `SearchCandidate`, `RejectionReason`, and `SearchObserver`.
 
 ## Simulate and validate
 

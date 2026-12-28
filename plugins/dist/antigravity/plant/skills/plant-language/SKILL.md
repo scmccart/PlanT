@@ -8,7 +8,7 @@ description: 'Invoke when writing, editing, reviewing or fixing a .plant file: a
 A `.plant` file holds one planning domain and its problem: the **initial facts**, the **operators**
 an agent can take, and the **goals** to plan for. PlanT's planner reads it through a loader that
 every port (.NET, Rust, TypeScript) implements identically: text in, a document or errors out.
-This skill describes PlanT 0.3.0.
+This skill describes PlanT 0.4.0.
 
 It looks like Prolog, but it is not Prolog. There are no rules, no nested terms, no negation, and
 no arithmetic. Everything the planner needs is spelled out as flat facts and operators.
