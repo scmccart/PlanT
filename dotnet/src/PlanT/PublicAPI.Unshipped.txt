@@ -107,6 +107,7 @@ PlanT.Planning.ViolatesConstraint.Equals(PlanT.Planning.ViolatesConstraint? othe
 PlanT.Planning.ViolatesConstraint.Fact.get -> PlanT.Terms.Fact!
 PlanT.Planning.ViolatesConstraint.Fact.init -> void
 PlanT.Planning.ViolatesConstraint.ViolatesConstraint(PlanT.Terms.Fact! Fact) -> void
+PlanT.States.State.DefaultOrdering.get -> System.Collections.Generic.IComparer<PlanT.Terms.GroundFact!>?
 abstract PlanT.Planning.RejectionReason.<Clone>$() -> PlanT.Planning.RejectionReason!
 abstract PlanT.Planning.SearchCandidate.<Clone>$() -> PlanT.Planning.SearchCandidate!
 abstract PlanT.Planning.SearchEvent.<Clone>$() -> PlanT.Planning.SearchEvent!
