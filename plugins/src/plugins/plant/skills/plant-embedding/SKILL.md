@@ -91,7 +91,7 @@ A GOAP-style host runs this loop:
 
 Host actions map from each plan step's schema name and arguments, such as `ChopLog` with `oak`.
 
-If a goal with several conditions comes back `searchExhausted` although it looks solvable, plan its conditions one at a time and replan from each resulting state. That is the same loop.
+A goal can come back `searchExhausted` or `iterationLimitReached` although it has a plan. If it has several conditions, plan them one at a time and replan from each resulting state. That is the same loop. A goal with one condition can fail this way too, most often when the operators move an agent around and carry things. Raising the limit rarely helps there: leave movement to the host. See [fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
 
 ## Gotchas
 

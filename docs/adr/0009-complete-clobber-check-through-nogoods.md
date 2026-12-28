@@ -660,6 +660,27 @@ on protected conditions, some pinned `nodesExpanded` values moved with ADR-0008'
 change's design record lists them. `docs/designs/planner.md` carries the rule in "Step Reuse" and
 "The Clobber Check".
 
+## Amendment (2026-12-25): corrections from the December 2026 audit
+
+The December 2026 audit ([report](../investigations/2026-12-planner-audit/report.md)) read this
+record against the code. No decision changes. Three statements need correcting.
+
+1. **Decision 12 cites an argument that does not exist.** It says that
+   "decision 9's admissibility argument" keeps the surviving branches' plans no worse than what the
+   conservative check found. Decision 9 makes no such argument: it says that `h` was already
+   inadmissible. The only support for "never returns a costlier plan" is the fuzz run that decision
+   9 cites. The claim is empirical, not proven.
+2. **How to read the requirement "Constraints are renamed with their branch and distinguish
+   nodes"** in the `regressive-planning` specification. Its wording suggests a renaming step and a
+   node identity. Decision 6 says there is no renaming step for a nogood, and decision 8 says that
+   no node identity is tracked. Read it with them: a nogood's variables are already the instance's
+   fresh variables, so nothing more is renamed; and no port drops one node in favour of another, so
+   its scenario always holds. The requirement starts to bind when duplicate detection is added.
+3. **The account of what remains is withdrawn.** Consequences says that the boundary "is now three
+   named, pinned classes". Two of the three are one cause, and a further cause was missing. The
+   design's current [Completeness Boundary](../designs/planner.md#completeness-boundary) replaces
+   that account and does not claim to be complete.
+
 ## Consequences
 
 **Positive:**

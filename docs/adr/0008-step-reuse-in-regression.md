@@ -274,6 +274,26 @@ pointing at ADR-0009, which this record's body had not been marked as superseded
 2026-11-04 amendment extends the add-wins exemption of decision 2 to protected conditions, which
 the same walk now covers.
 
+## Amendment (2026-12-25): selection depends on names, and its two recorded limits are one
+
+The December 2026 audit ([report](../investigations/2026-12-planner-audit/report.md),
+[`soundness.md`, section 7](../investigations/2026-12-planner-audit/soundness.md)) measured two
+things this record does not say. No decision changes.
+
+1. **Results depend on names.** The canonical order of decision 4 compares functor names, constant
+   values and variable names, so a consistent renaming can change which tied condition is selected,
+   and with it whether a plan is found. In 4,000 generated worlds on the Rust port, success or
+   failure changed in 29 when every predicate was renamed and in 9 when every constant was. Those
+   counts include cases where one side hit the iteration limit. The smallest logged example involves
+   no limit: with the fact `p0(d,d)` and the goal `p1(d,d), p1(d,e)`, the planner returns
+   `S1(d,e), S1(d,d)` at cost 4 after 7 nodes; with `d` renamed to `w` and `e` to `v` everywhere, it
+   returns `SearchExhausted` after 2 nodes.
+2. **Two recorded limits are one cause.** The "reachable limit" under Consequences, and the
+   "selection commitment" that [ADR-0009](0009-complete-clobber-check-through-nogoods.md) records,
+   are two forms of the same cause: selecting a condition fixes its achiever as the last step of the
+   remaining plan, and the search never revisits that choice. In the first the conditions tie, and
+   `branchOverTiedConditions` helps. In the second they do not, and it does not.
+
 ## Consequences
 
 **Positive:**

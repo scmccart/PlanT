@@ -114,9 +114,20 @@ plan exists. The usual one is **fetch-and-return**: a goal like `has(item), at(h
 pickup needs the agent somewhere else, and moving deletes the place it left. Such a search ends
 without a plan (often by hitting the iteration limit). The fixes, in order: plan the sub-goals one
 after another from the resulting state, drop a `drops` the model doesn't need, or add a second
-operator that achieves the condition forced last. Lifted movement over many rooms also grows the
-search fast; keep maps small or let the host plan routes. See
+operator that achieves the condition forced last. See
 [selection commitment](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#selection-commitment).
+
+**Fetch-and-carry goals commonly fail**, even with one condition and a small map. In a world where a
+robot carries things between four rooms, the planner solved 8 of 80 solvable goals; in a world of
+keys and doors, 8 of 94 (Rust port, December 2026). Such a search usually ends at the iteration
+limit, and raising the limit is not the fix. Leave movement out of the operators: let the host move
+the agent to where each step happens, and put distance into a step's cost if it matters. See
+[fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
+
+**A parameter that `adds` mentions and no `needs` does** can be left without a value. The planner
+does not pick one, and the search can end in `ungroundPlanStep`. It happens when the goal has a
+variable in that place, or when the operator is chosen for another of its effects. Bind the
+parameter with a `needs` fact, or plan for a goal with a constant there.
 
 A planner failure means "this search found no plan", never "no plan exists".
 

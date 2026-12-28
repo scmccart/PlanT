@@ -31,6 +31,15 @@ PlanT's planner is a hybrid of STRIPS representation, Prolog-style storage, and 
 4. **Backward (regressive) A\* search with GOAP-style per-action costs**: goals regress through operator effects via unification; A\* with a goal-condition heuristic orders the search, and numeric costs express preference between valid plans.
 5. **No planning graph in the initial architecture.** GraphPlan-style expansion is explicitly deferred, treated as a possible future optimization layer. The representation and storage layers are unaffected if it is added later; doing so warrants a new ADR.
 
+## Amendment (2026-12-25): measured reach of backward search on movement worlds
+
+The December 2026 audit ([report](../investigations/2026-12-planner-audit/report.md)) measured two of the risks recorded below, on the Rust port.
+
+1. **Exhaustion does not identify an unsolvable goal.** Consequences says that unsolvable goals "are discovered by search exhaustion". A solvable goal can also exhaust or run to a bound, and an unsolvable one can run to a bound. See the design's [Completeness Boundary](../designs/planner.md#completeness-boundary).
+2. **The recorded risk is smaller than what was measured.** It reads "long plans in large domains may search poorly". In a world of ten facts, a goal with a four-step plan runs to the default 20,000-iteration limit. The planner solved 8 of 80 solvable goals in that world, where a robot carries things between four rooms, and 8 of 94 in a world of keys and doors. The cause is measured, not fully diagnosed.
+
+The decision is unchanged. What to do about movement worlds is an open question.
+
 ## Consequences
 
 **Positive:**

@@ -109,6 +109,11 @@ reachable, points at the completeness boundary in [Concepts](../concepts.md#two-
 the domain, then try again". Neither means "this goal is impossible." Confusing them is the most common debugging
 mistake with a new domain.
 
+A tripped limit is not always a small budget. A robot that must carry a parcel two rooms away, a
+four-step plan, runs to the default 20,000-iteration limit; see
+[Fetch-and-carry goals](../concepts.md#fetch-and-carry-goals) before you raise the limit for a
+domain with movement in it.
+
 ## Schema rejection: a different kind of failure entirely
 
 `SchemaSet.Create` can also fail — before any planning call happens — if a schema is malformed

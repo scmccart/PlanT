@@ -316,7 +316,7 @@ with a needed condition — since Epic 16 (ADR-0009), it prunes only when the tw
 denote the same fact, and otherwise records a constraint. A `searchExhausted` result on a goal that
 looks solvable can still happen, but not for that reason: see
 [`docs/designs/planner.md` § Completeness Boundary](../docs/designs/planner.md#completeness-boundary)
-for the three remaining classes and their corpus pins.
+for the known causes and their corpus pins.
 
 ## Loader design notes (why some things work the way they do)
 

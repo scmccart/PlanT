@@ -110,6 +110,12 @@ Anchors `#two-practical-gotchas`, `#selection-commitment` and the design's `#com
 
 The guide says "not measured" where the table does. It does not promise that a workaround works.
 
+**Amended while applying (2026-12-27).** Three of these were measured after the design was written, on the Rust port, so the guide gives the results in place of "not measured":
+
+- Leaving movement to the host: the `courier.host-moves` world of the solve-rate fixture, which `solve-rate-yardstick` added. All 22 of its solvable goals are solved. Not measured on the keys-and-doors world.
+- A plan-length limit: task 4.1. Set to the length of the known plan, it makes both pinned goals exhaust; it does not find the plan. A timeout is still not measured.
+- `branchOverTiedConditions`, which the spec asks about for every cause: 8 of 80 and 8 of 94 at the default iteration limit, as without it.
+
 "Drop a delete the model does not need" and "add a second achiever" stay under selection commitment, where the November audit measured them. They are not offered for movement.
 
 ### D7. Recognising the unground cause
