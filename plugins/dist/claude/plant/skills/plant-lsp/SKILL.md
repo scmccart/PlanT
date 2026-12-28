@@ -1,13 +1,13 @@
 ---
 name: plant-lsp
-description: 'Invoke when installing, updating or checking plant-language-server, the PlanT language server, on Linux or Windows; when setting up LSP support (diagnostics, load errors, lints, outline, go to definition, hover, completion, formatting) for .plant files in an editor or agent client; when configuring or silencing the PLANT001–PLANT005 lints with plant_diagnostic keys in .editorconfig; or when the plant language server fails to start, is not on PATH, or shows no diagnostics. Covers PlanT 0.3.0. Skip for writing .plant clauses themselves (plant-language) and for calling PlanT from host code (plant-embedding).'
+description: 'Invoke when installing, updating or checking plant-language-server, the PlanT language server, on Linux or Windows; when setting up LSP support (diagnostics, load errors, lints, outline, go to definition, hover, completion, formatting) for .plant files in an editor or agent client; when configuring or silencing the PLANT001–PLANT005 lints with plant_diagnostic keys in .editorconfig; or when the plant language server fails to start, is not on PATH, or shows no diagnostics. Covers PlanT 0.4.0. Skip for writing .plant clauses themselves (plant-language) and for calling PlanT from host code (plant-embedding).'
 ---
 
 # The PlanT language server
 
 `plant-language-server` checks `.plant` files as they are edited. It reports load errors and lint warnings, and gives an outline, go to definition, find references, hover, completion, and formatting. It speaks the Language Server Protocol over **stdio** and takes no arguments, so any LSP client can run it. There is no editor extension.
 
-It is one executable, built from the Rust port and attached to each Rust release (`rust-v<version>`). It checks the file, not host code, so it serves every PlanT user whatever their host language. This skill describes PlanT **0.3.0**.
+It is one executable, built from the Rust port and attached to each Rust release (`rust-v<version>`). It checks the file, not host code, so it serves every PlanT user whatever their host language. This skill describes PlanT **0.4.0**.
 
 ## Install
 
@@ -24,8 +24,8 @@ This installs the newest stable Rust release as `~/.local/bin/plant-language-ser
 Pin a version with `--version` passed through `bash -s --`, or with `PLANT_LSP_VERSION`. The flag wins when both are set:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | bash -s -- --version 0.3.0
-curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | PLANT_LSP_VERSION=0.3.0 bash
+curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | bash -s -- --version 0.4.0
+curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | PLANT_LSP_VERSION=0.4.0 bash
 ```
 
 Choose the directory with `PLANT_INSTALL_DIR`. Set it on `bash`, not on `curl`, or the script never sees it:
@@ -53,8 +53,8 @@ This installs `plant-language-server.exe` in `%LOCALAPPDATA%\Programs\plant-lang
 Pin a version with `PLANT_LSP_VERSION`, or run the script as a script block so it takes `-Version`:
 
 ```powershell
-$env:PLANT_LSP_VERSION = '0.3.0'; irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 | iex
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1))) -Version 0.3.0
+$env:PLANT_LSP_VERSION = '0.4.0'; irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1))) -Version 0.4.0
 ```
 
 Choose the directory with `PLANT_INSTALL_DIR`. The script adds that directory to the user `PATH` instead:
@@ -70,16 +70,16 @@ Piping a download into a shell runs it unseen. When the user wants to read it fi
 ```bash
 curl -fsSL -o install.sh https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh
 less install.sh
-bash install.sh --version 0.3.0
+bash install.sh --version 0.4.0
 ```
 
 ```powershell
 irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 -OutFile install.ps1
 notepad install.ps1
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Version 0.3.0
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Version 0.4.0
 ```
 
-Each Rust release also carries both scripts, for example `https://github.com/scmccart/PlanT/releases/download/rust-v0.3.0/install.sh`.
+Each Rust release also carries both scripts, for example `https://github.com/scmccart/PlanT/releases/download/rust-v0.4.0/install.sh`.
 
 ### Confirm the install
 
@@ -87,7 +87,7 @@ Each Rust release also carries both scripts, for example `https://github.com/scm
 plant-language-server --version
 ```
 
-It prints `plant-language-server 0.3.0` (the Rust release it was built from). If the command is not found, the install directory is not on `PATH`: fix `PATH`, or give the client the full path the script printed.
+It prints `plant-language-server 0.4.0` (the Rust release it was built from). If the command is not found, the install directory is not on `PATH`: fix `PATH`, or give the client the full path the script printed.
 
 ### Other platforms and uninstall
 

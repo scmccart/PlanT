@@ -1,4 +1,4 @@
-# PlanT for Rust (0.3.0)
+# PlanT for Rust (0.4.0)
 
 The Rust port is a Cargo workspace of four library crates: `plant-unification` (terms and facts), `plant-fact-store` (states), `plant-planner` (the planner and plan values), and `plant-language` (load and write `.plant` text). They share one version and are released together. MSRV is Rust **1.85**, edition 2024. None of them has a third-party runtime dependency.
 
@@ -8,21 +8,22 @@ The crates are not on crates.io or any other registry. Depend on the release tag
 
 ```toml
 [dependencies]
-plant-language = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.3.0" }
-plant-planner = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.3.0" }
-plant-unification = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.3.0" }
+plant-language = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.4.0" }
+plant-planner = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.4.0" }
+plant-unification = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.4.0" }
 ```
 
-Use the same tag for every PlanT crate. The crates of one release pin each other exactly (`=0.3.0`) and are only tested together. Add `plant-fact-store` only if the host names `State` in its own types. The GitHub Release `rust-v0.3.0` also attaches the packaged `.crate` files, for vendoring.
+Use the same tag for every PlanT crate. The crates of one release pin each other exactly (`=0.4.0`) and are only tested together. Add `plant-fact-store` only if the host names `State` in its own types. The GitHub Release `rust-v0.4.0` also attaches the packaged `.crate` files, for vendoring.
 
 ## Imports
 
 ```rust
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
 use plant_language::{Document, load, write};
-use plant_planner::{PlanValidity, PlannerOptions, PlanningFailureKind, plan};
+use plant_planner::{PlanValidity, PlannerOptions, PlanningFailureKind, SearchEvent, plan};
 use plant_unification::GroundFact;
 
 fn join<T: std::fmt::Display>(items: &[T]) -> String {
@@ -106,7 +107,7 @@ let Some(named) = document.goals().iter().find(|g| g.name() == Some("firewood"))
 let options = PlannerOptions::default().with_timeout(Some(Duration::from_secs(1)));
 ```
 
-`PlannerOptions` is a builder: `with_max_iterations` (default `Some(20_000)` nodes), `with_timeout`, `with_max_plan_length`, `with_heuristic`, `with_candidate_ordering`, `with_branch_over_tied_conditions`, `with_clock`, and `with_cancellation`. Pass a `CancellationToken` and call `cancel()` on a clone from another thread to stop a search. It returns a `Cancelled` failure.
+`PlannerOptions` is a builder: `with_max_iterations` (default `Some(20_000)` nodes expanded), `with_max_nodes_created` (default `Some(200_000)` nodes created), `with_timeout`, `with_max_plan_length`, `with_max_selection_revisits` (default `None`, no limit; `Some(0)` for the first pass only), `with_heuristic`, `with_candidate_ordering`, `with_branch_over_tied_conditions`, `with_clock`, `with_cancellation`, and `with_observer`. Pass a `CancellationToken` and call `cancel()` on a clone from another thread to stop a search. It returns a `Cancelled` failure.
 
 ## Read the plan or the failure
 
@@ -117,6 +118,7 @@ let success = match plan(document.state(), document.schemas(), named.goal(), &op
         match failure.kind() {
             PlanningFailureKind::SearchExhausted => eprintln!("This search found no plan."),
             PlanningFailureKind::IterationLimitReached
+            | PlanningFailureKind::NodeLimitReached
             | PlanningFailureKind::TimeoutReached
             | PlanningFailureKind::Cancelled => eprintln!("Stopped early: {}", failure.kind()),
             PlanningFailureKind::UngroundPlanStep => eprintln!("Unground step: {failure}"),
@@ -152,7 +154,40 @@ Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 6)
   MakeFirewood(oak) cost 1
 ```
 
-`PlanningDiagnostics` also has `closest_partial_plan_length()` and `plan_length_bound_pruned()`. `failure.ungrounded()` is `Some(UngroundedStep)` (with `schema_name()` and `offending_symbol()`) only for `UngroundPlanStep`. A `Plan` has `steps()`, `goal()`, `total_cost()`, and `is_empty()`. Each `PlanStep` has `schema_name()`, `arguments()`, `preconditions()`, `add_list()`, `delete_list()`, and `cost()`. `plan` is `#[must_use]`.
+`PlanningDiagnostics` also has `nodes_created()`, `closest_partial_plan_length()`, and `plan_length_bound_pruned()`. `failure.ungrounded()` is `Some(UngroundedStep)` (with `schema_name()` and `offending_symbol()`) only for `UngroundPlanStep`. A `Plan` has `steps()`, `goal()`, `total_cost()`, and `is_empty()`. Each `PlanStep` has `schema_name()`, `arguments()`, `preconditions()`, `add_list()`, `delete_list()`, and `cost()`. `plan` is `#[must_use]`.
+
+## Watch the search
+
+`with_observer(Some(Arc::new(...)))` takes a closure that gets each `&SearchEvent` as the search runs. The skill's main page says what each event means and what an observer must not do. The closure is `Fn + Send + Sync`, so collect into a `Mutex` or an atomic.
+
+```rust
+let watched = PlannerOptions::default()
+    .with_timeout(Some(Duration::from_secs(1)))
+    .with_observer(Some(Arc::new(|event| match event {
+        SearchEvent::ConditionSelected { node, condition, .. } => {
+            println!("node {node}: {condition}");
+        }
+        SearchEvent::CandidateRejected { node, reason, .. } => {
+            println!("node {node}: rejected, {reason:?}");
+        }
+        _ => {}
+    })));
+let _ = plan(document.state(), document.schemas(), named.goal(), &watched);
+```
+
+prints
+
+```text
+node 0: hasFirewood
+node 1: log(?log#12)
+node 2: hasAxe
+node 3: axeAvailable
+node 4: mature(?tree#13)
+```
+
+A number after `#` marks a fresh copy of an operator's variable.
+
+`SearchEvent`, `SearchMove`, `SearchCandidate`, and `RejectionReason` are `#[non_exhaustive]`, so a `match` on them needs a wildcard arm.
 
 ## Simulate and validate
 

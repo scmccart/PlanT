@@ -1,4 +1,4 @@
-# PlanT for .NET (0.3.0)
+# PlanT for .NET (0.4.0)
 
 The `PlanT` package targets **`net10.0`** only. It has no runtime package dependencies. The language loader and writer are in the same package, under the `PlanT.Language` namespace.
 
@@ -13,10 +13,10 @@ dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
   --password "<a-token-with-read:packages>" \
   --store-password-in-clear-text
 
-dotnet add package PlanT --version 0.3.0
+dotnet add package PlanT --version 0.4.0
 ```
 
-Don't commit the token. In CI, add the source in a step that reads the token from a secret. Every .NET release also attaches its `.nupkg` files to the GitHub Release `dotnet-v0.3.0`, for a local feed.
+Don't commit the token. In CI, add the source in a step that reads the token from a secret. Every .NET release also attaches its `.nupkg` files to the GitHub Release `dotnet-v0.4.0`, for a local feed.
 
 `PlanT.Storage` and `PlanT.Storage.Files` (a persistence port and its file adapter) ship at the same version. Most hosts don't need them.
 
@@ -24,7 +24,7 @@ Don't commit the token. In CI, add the source in a step that reads the token fro
 
 ```csharp
 using PlanT.Language;  // DocumentLoader, DocumentWriter, Document, NamedGoal, LoadErrors, LoadError
-using PlanT.Planning;  // Planner, PlannerOptions, PlanningFailureKind
+using PlanT.Planning;  // Planner, PlannerOptions, PlanningFailureKind, SearchEvent
 using PlanT.Plans;     // Plan, PlanStep, PlanValidity, SimulationTrace, SimulationFailure
 using PlanT.Terms;     // GroundFact, Fact, Constant
 ```
@@ -106,7 +106,7 @@ var result = Planner.Plan(
     new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
 ```
 
-`PlannerOptions` is a record with `init` properties: `MaxIterations` (default 20,000 nodes), `Timeout`, `MaxPlanLength`, `Heuristic`, `CandidateOrdering`, `BranchOverTiedConditions`, and `TimeProvider`. Pass a `CancellationToken` as the last argument to stop a search from outside. A cancelled search returns a `Cancelled` failure; it doesn't throw.
+`PlannerOptions` is a record with `init` properties: `MaxIterations` (default 20,000 nodes expanded; `null` for none), `MaxNodesCreated` (default 200,000 nodes created; `null` for none), `Timeout`, `MaxPlanLength`, `MaxSelectionRevisits` (default `null`, no limit; `0` for the first pass only), `Heuristic`, `CandidateOrdering`, `BranchOverTiedConditions`, `TimeProvider`, and `Observer`. Pass a `CancellationToken` as the last argument to stop a search from outside. A cancelled search returns a `Cancelled` failure; it doesn't throw.
 
 ## Read the plan or the failure
 
@@ -119,6 +119,7 @@ if (!result.IsSuccess)
     {
         PlanningFailureKind.SearchExhausted => "This search found no plan.",
         PlanningFailureKind.IterationLimitReached
+            or PlanningFailureKind.NodeLimitReached
             or PlanningFailureKind.TimeoutReached
             or PlanningFailureKind.Cancelled => $"Stopped early: {failure.Kind}",
         PlanningFailureKind.UngroundPlanStep => $"Unground step: {failure.Ungrounded}",
@@ -147,7 +148,48 @@ Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 6)
   MakeFirewood(oak) cost 1
 ```
 
-A C# `switch` over an enum can't be proven exhaustive, so the last arm throws for a kind added later. That would be a bug, not an expected failure. `PlanningDiagnostics` also has `ClosestPartialPlanLength` and `PlanLengthBoundPruned`. `failure.Ungrounded` is set only for `UngroundPlanStep`. A `Plan` has `Steps`, `Goal`, `TotalCost`, and `IsEmpty` (true when the goal already held). Each `PlanStep` has `SchemaName`, `Arguments`, `Preconditions`, `AddList`, `DeleteList`, and `Cost`.
+A C# `switch` over an enum can't be proven exhaustive, so the last arm throws for a kind added later. That would be a bug, not an expected failure. `PlanningDiagnostics` also has `NodesCreated`, `ClosestPartialPlanLength`, and `PlanLengthBoundPruned`. `failure.Ungrounded` is set only for `UngroundPlanStep`. A `Plan` has `Steps`, `Goal`, `TotalCost`, and `IsEmpty` (true when the goal already held). Each `PlanStep` has `SchemaName`, `Arguments`, `Preconditions`, `AddList`, `DeleteList`, and `Cost`.
+
+## Watch the search
+
+`Observer` is an `Action<SearchEvent>` that gets each event as the search runs. The skill's main page says what each event means and what an observer must not do.
+
+```csharp
+Planner.Plan(
+    document.State,
+    document.Schemas,
+    namedGoal.Goal,
+    new PlannerOptions
+    {
+        Timeout = TimeSpan.FromSeconds(1),
+        Observer = searchEvent =>
+        {
+            switch (searchEvent)
+            {
+                case ConditionSelected selected:
+                    Console.WriteLine($"node {selected.Node}: {selected.Condition}");
+                    break;
+                case CandidateRejected rejected:
+                    Console.WriteLine($"node {rejected.Node}: rejected, {rejected.Reason}");
+                    break;
+            }
+        },
+    });
+```
+
+prints
+
+```text
+node 0: hasFirewood
+node 1: log(?log#12)
+node 2: hasAxe
+node 3: axeAvailable
+node 4: mature(?tree#13)
+```
+
+A number after `#` marks a fresh copy of an operator's variable.
+
+Each event is a record derived from `SearchEvent` in `PlanT.Planning`: `PassStarted`, `NodeCreated`, `NodeExpanded`, `ConditionSelected`, `CandidateRejected`, `SolutionAccepted`, and `SolutionSkipped`.
 
 ## Simulate and validate
 

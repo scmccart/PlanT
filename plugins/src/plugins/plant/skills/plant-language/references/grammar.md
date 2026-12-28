@@ -1,7 +1,7 @@
 # PlanT grammar and lexical rules
 
 This restates the [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md)
-for PlanT 0.3.0. Where the two differ, the design is right.
+for PlanT 0.4.0. Where the two differ, the design is right.
 
 ## Grammar
 

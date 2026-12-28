@@ -1,6 +1,6 @@
 # PlanT lints: `PLANT001`–`PLANT005`
 
-`plant-language-server` (PlanT 0.3.0) reports lints as warnings for likely mistakes. A lint
+`plant-language-server` (PlanT 0.4.0) reports lints as warnings for likely mistakes. A lint
 never changes whether a file loads: every example below loads. Lints run only when the file has no
 syntax error. Their IDs are stable; an ID always means the same check. The source is the
 [language server guide](https://github.com/scmccart/PlanT/blob/main/docs/guide/language-server.md#lints).

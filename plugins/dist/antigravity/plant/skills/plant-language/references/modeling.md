@@ -1,6 +1,6 @@
 # Modeling a domain in PlanT
 
-How to turn a problem into a `.plant` file that loads and plans well, for PlanT 0.3.0. The rules
+How to turn a problem into a `.plant` file that loads and plans well, for PlanT 0.4.0. The rules
 here follow the
 [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md) and the
 [planner design](https://github.com/scmccart/PlanT/blob/main/docs/designs/planner.md).
@@ -114,7 +114,7 @@ yours. Each entry lists the strategies that were measured and found plans for mo
 direct way. The [modelling guide](https://github.com/scmccart/PlanT/blob/main/docs/guide/modelling.md)
 uses the same names. Read it for the figures, for what each strategy costs the host, and for what was
 tried and did not help. The measurements are of one or two small worlds for each type, under small
-limits, with the planner that follows release 0.3.0.
+limits, with the planner of release 0.4.0.
 
 "One condition at a time" means: plan for the first condition only, apply the plan, then plan for the
 next condition from the state you are now in. A later plan can undo an earlier condition, so check
@@ -179,14 +179,14 @@ A unit picks where to stand, what to do, and to whom.
 
 ## When a goal with a plan is not found
 
-**Fetch-and-return in release 0.3.0 and earlier.** Those releases commit to one condition at a time,
-and some common shapes defeat that even when a plan exists. The usual one is a goal like
-`has(item), at(home)` where the pickup needs the agent somewhere else, and moving deletes the place
-it left. Such a search ends without a plan (often by hitting the iteration limit). The fixes, in
-order: plan the sub-goals one after another from the resulting state, drop a `drops` the model
-doesn't need, or add a second operator that achieves the condition forced last. Releases after 0.3.0
-revisit the choice and find these plans, unless the host sets `maxSelectionRevisits`. A plan-length
-limit makes such a goal much cheaper there. See
+**Fetch-and-return.** Some goals need a plan whose last step is not for the condition the planner
+prefers. The usual one is a goal like `has(item), at(home)` where the pickup needs the agent
+somewhere else, and moving deletes the place it left. The planner first searches without
+reconsidering its choice, then again with other choices allowed, so such a goal costs more to solve
+and can hit a limit. The fixes, in order: have the host set a plan-length limit a little above the
+longest useful plan, plan the sub-goals one after another from the resulting state, or drop a
+`drops` the model doesn't need. A host that sets `maxSelectionRevisits` to `0` turns the later
+searches off and misses these plans. See
 [selection commitment](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#selection-commitment).
 
 **A parameter that `adds` mentions and no `needs` does** can be left without a value. The planner
@@ -194,9 +194,8 @@ does not pick one, and the search can end in `ungroundPlanStep`. It happens when
 variable in that place, or when the operator is chosen for another of its effects. Bind the
 parameter with a `needs` fact, or plan for a goal with a constant there.
 
-A planner failure means "this search found no plan". Only `searchExhausted` can say more: in releases
-after 0.3.0, with `maxSelectionRevisits` left unset, it means that no plan exists within the
-plan-length limit.
+A planner failure means "this search found no plan". Only `searchExhausted` can say more: with
+`maxSelectionRevisits` left unset, it means that no plan exists within the plan-length limit.
 
 ## Canonical layout
 

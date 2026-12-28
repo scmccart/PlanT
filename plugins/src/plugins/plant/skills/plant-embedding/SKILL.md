@@ -1,13 +1,13 @@
 ---
 name: plant-embedding
-description: 'Invoke when embedding PlanT, the lifted backward A* planner, in a host application: a .NET/C# app or game (the PlanT NuGet package), a Rust program (the plant-planner and plant-language crates), or a TypeScript/Node app (@scmccart/plant). Also when asked to "embed the planner", "load a .plant domain from code", "plan for a named goal", read a Plan or a PlanningFailure and its diagnostics, simulate or validate a plan against the current state, replan when the world drifts, write a document back to .plant text, install PlanT from GitHub Packages or a git tag, or add GOAP-style planning to a game loop or agent host. Covers PlanT 0.3.0. Skip for writing .plant clauses themselves (plant-language) and for installing the language server (plant-lsp).'
+description: 'Invoke when embedding PlanT, the lifted backward A* planner, in a host application: a .NET/C# app or game (the PlanT NuGet package), a Rust program (the plant-planner and plant-language crates), or a TypeScript/Node app (@scmccart/plant). Also when asked to "embed the planner", "load a .plant domain from code", "plan for a named goal", read a Plan or a PlanningFailure and its diagnostics, bound a planning call, watch the search with an observer, simulate or validate a plan against the current state, replan when the world drifts, write a document back to .plant text, install PlanT from GitHub Packages or a git tag, or add GOAP-style planning to a game loop or agent host. Covers PlanT 0.4.0. Skip for writing .plant clauses themselves (plant-language) and for installing the language server (plant-lsp).'
 ---
 
 # Embedding the PlanT planner
 
 PlanT is a planning library. A host gives it a world (a state of ground facts), operators, and a goal, and gets back a **plan**: an ordered list of ground operator instances with a total cost. PlanT does not execute plans. Running each step, watching the world, and deciding when to replan belong to the host.
 
-This skill covers PlanT **0.3.0**, released for all three ports from one repository: https://github.com/scmccart/PlanT.
+This skill covers PlanT **0.4.0**, released for all three ports from one repository: https://github.com/scmccart/PlanT.
 
 ## Choosing a port
 
@@ -16,7 +16,7 @@ All three ports implement one design and pass one shared test corpus, so a domai
 | Host | Install | Reference |
 |------|---------|-----------|
 | .NET 10 / C# | NuGet package `PlanT` from the GitHub Packages NuGet feed (needs a token) | `references/dotnet.md` |
-| Rust 1.85+ | git dependency on tag `rust-v0.3.0` (no token) | `references/rust.md` |
+| Rust 1.85+ | git dependency on tag `rust-v0.4.0` (no token) | `references/rust.md` |
 | TypeScript / Node, ESM | npm package `@scmccart/plant` from the GitHub Packages npm feed (needs a token) | `references/typescript.md` |
 
 GitHub Packages asks for authentication even for a public repository. For NuGet and npm, the consumer needs a GitHub personal access token with the `read:packages` scope. The Rust crates are not on any registry; Cargo fetches them from the release tag.
@@ -28,7 +28,7 @@ Open the reference for the chosen port before writing code. Each one has the ins
 Every port follows the same five steps, with the same names in each port's own casing.
 
 1. **Load** a `.plant` text into a document. A document holds a state, a schema set, and a list of goals. Loading returns the document or a list of load errors.
-2. **Plan** for one of the document's goals: pick it by name, then call the planner with the document's state and schemas and that goal. Always set a timeout: the default limit counts search nodes, not time.
+2. **Plan** for one of the document's goals: pick it by name, then call the planner with the document's state and schemas and that goal. Always set a timeout: the default limits count search nodes, not time.
 3. **Read** the outcome: a success with the plan and diagnostics, or a failure with a kind and diagnostics.
 4. **Simulate** the plan from a state to preview each step's effect. **Validate** it against the current state before or during execution. An invalid result is the signal to replan.
 5. **Write** a document back to canonical `.plant` text, for example after replacing the state with the world as it is now.
@@ -67,17 +67,55 @@ Nothing in the flow throws or panics for an expected failure. Each step returns 
   mature(?tree).
   ```
 
-- **Plan** returns a failure with one of five kinds:
-  - `searchExhausted`: this search found no plan.
-  - `iterationLimitReached`, `timeoutReached`, `cancelled`: the search stopped early.
+- **Plan** returns a failure with one of six kinds:
+  - `searchExhausted`: with default options, no plan exists. If the host sets a plan-length limit, no plan exists within it. If the host limits selection revisits, it means only that this search found no plan.
+  - `iterationLimitReached`, `nodeLimitReached`, `timeoutReached`, `cancelled`: the search stopped early.
   - `ungroundPlanStep`: the only plans found leave an operator parameter unbound. The failure names the schema and the symbol.
 
-  The failure carries diagnostics: nodes expanded, elapsed time, the closest goal set reached, its partial plan length, and whether the plan-length bound pruned anything. In release 0.3.0 and earlier, `searchExhausted` means "this search found no plan", **not** "the goal is unreachable". In later releases it means that no plan exists within the plan-length limit, unless the host sets `maxSelectionRevisits` (`0` gives the earlier search, with a faster "no"). A tripped limit or `ungroundPlanStep` never shows that a goal is impossible. See the planner design's boundary notes (link below) before telling a user a goal is impossible.
+  The failure carries diagnostics: nodes expanded, nodes created, elapsed time, the closest goal set reached, its partial plan length, and whether the plan-length bound pruned anything. A tripped limit or `ungroundPlanStep` never shows that a goal is impossible. See the planner design's boundary notes (link below) before telling a user a goal is impossible.
 - **Simulate** returns a trace (every state, starting state first) or a failure naming the first step whose preconditions did not hold, the missing facts, and the states reached before it.
 - **Validate** returns an answer, not an error: valid, `preconditionsNotMet` (with the first failing step and the missing facts), or `goalNotSatisfied` (every step still runs, but the goal no longer holds at the end).
 - **Write** returns the text, or a write error (`unwritableName`, `unwritableVariable`, `unwritableCost`) for a document built in code that the language can't express, such as one with a host-computed cost.
 
 Match on every case. Don't unwrap a result outside tests and throwaway scripts.
+
+## Bounding a call
+
+Every bound is an option of the planning call. The names below are the TypeScript ones; each reference gives its port's own.
+
+| Option | Default | What it bounds |
+|--------|---------|----------------|
+| `maxIterations` | 20,000 | Nodes taken off the open list and expanded. |
+| `maxNodesCreated` | 200,000 | Nodes put on the open list. This is the one that limits memory, because one expansion can create thousands of nodes. It counts nodes, not bytes. |
+| timeout | none | Time. Set it in every host: neither count bounds how long a call takes. |
+| `maxPlanLength` | none | Steps in a plan. Longer plans are never found, and the search gets much smaller. |
+| `maxSelectionRevisits` | none | How often a path may work on a condition other than the one the planner prefers. |
+
+Leave `maxSelectionRevisits` unset unless the host polls many goals and needs a fast "no". Unset, the search runs in passes that share the iteration limit, each trying more alternatives, and a goal with no plan can take long to report or end at a limit. `0` runs the first pass only: a "no" usually comes sooner, but some plans are missed, such as many that fetch something and come back.
+
+Set `maxPlanLength` a little above the longest useful plan whenever you know it. In a two-place world, fetching a key and coming back (three steps) took 5,027 expanded nodes without a limit and 43 with a limit of 4.
+
+Raising a limit is right for a search known to be large. For a goal that keeps hitting one, change the model first (see the `plant-language` skill's modeling reference).
+
+## Watching the search
+
+To see why a goal fails or a search is large, pass an **observer**. The planner calls it with one event for each thing the search does, in order, before the call returns:
+
+- `passStarted`: the search starts again from the goal, allowing more alternatives. The first pass is not announced.
+- `nodeCreated`: a node with its parent, the move that reached it, its open conditions, cost so far (`g`), estimate (`h`), and plan length. A pass's root has no parent and no move.
+- `nodeExpanded`: a node was taken off the open list.
+- `conditionSelected`: the condition worked on. If no node or rejection follows for it, nothing could supply it. `alternative` is true when it is not the preferred condition.
+- `candidateRejected`: a fact or operator that matched but was discarded, and why: `deletesNeeded`, `violatesConstraint`, or `planLengthLimit`.
+- `solutionAccepted`: the node whose plan is returned.
+- `solutionSkipped`: a node with nothing left open whose plan has a step that is not ground.
+
+Rules for a host:
+
+- Observing never changes the result. To stop the search from an observer, cancel the call.
+- The observer runs inside the call, so its time counts toward the timeout. Leave it off in production loops.
+- An exception or panic in the observer escapes the planning call. It does not become a failure value.
+- A goal that already holds is not searched for, so it gives no events.
+- Ignore event kinds and rejection reasons you don't know. Later versions may add some.
 
 ## The execution loop
 
@@ -91,7 +129,7 @@ A GOAP-style host runs this loop:
 
 Host actions map from each plan step's schema name and arguments, such as `ChopLog` with `oak`.
 
-A goal can come back `iterationLimitReached`, or `searchExhausted` in release 0.3.0 and earlier, although it has a plan. If it has several conditions, plan them one at a time and replan from each resulting state. That is the same loop. A goal with one condition can fail this way too, most often when the operators move an agent around and carry things. Raising the limit rarely helps there: leave movement to the host. See [fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
+A goal can come back `iterationLimitReached` or `nodeLimitReached` although it has a plan. If it has several conditions, plan them one at a time and replan from each resulting state. That is the same loop. A goal with one condition can fail this way too, most often when the operators move an agent around and carry things. Raising the limit rarely helps there: leave movement to the host. See [fetch-and-carry goals](https://github.com/scmccart/PlanT/blob/main/docs/guide/concepts.md#fetch-and-carry-goals).
 
 ## Gotchas
 
@@ -99,6 +137,7 @@ A goal can come back `iterationLimitReached`, or `searchExhausted` in release 0.
 - **States are immutable.** Adding or removing a fact returns a new state. Keep the host's current state in one variable and replace it.
 - **The writer orders facts canonically** (by functor, then arity, then arguments), not in the order they were loaded or added.
 - **Integers load as integers.** `count(3)` holds an integer constant (a `bigint` in TypeScript). `"3"` is a string.
+- **Upgrading a host from 0.3.** Add a case for the new failure kind `nodeLimitReached`. A goal with no plan can now take longer to report, and can end at a limit where it used to be `searchExhausted`. Setting `maxSelectionRevisits` to `0` turns the revisits off. Where several facts match a condition, they are now tried in a fixed order, so a different plan of the same goal can come back.
 - **Model-level errors surface at load.** An operator with an unbound effect variable, an unused parameter, or a duplicate signature fails to load as a semantic error. Fix the `.plant` text (see the `plant-language` skill). Don't work around it in host code.
 
 ## More depth
@@ -106,4 +145,4 @@ A goal can come back `iterationLimitReached`, or `searchExhausted` in release 0.
 - Planner design (plan values, simulate and validate, search boundaries): https://github.com/scmccart/PlanT/blob/main/docs/designs/planner.md
 - Language design (error kinds, canonical layout): https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md
 - The execution loop tutorial: https://github.com/scmccart/PlanT/blob/main/docs/guide/tutorials/05-execution-loop.md
-- Performance controls (iteration cap, timeout, plan length, cancellation): https://github.com/scmccart/PlanT/blob/main/docs/guide/tutorials/04-performance-controls.md
+- Performance controls (iteration and node limits, timeout, plan length, revisits, cancellation): https://github.com/scmccart/PlanT/blob/main/docs/guide/tutorials/04-performance-controls.md
