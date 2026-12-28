@@ -178,6 +178,12 @@ fn stray_files_and_folders_fail_and_are_named() {
         &["borrow-and-return/other.plain.reference.json: belongs to no world"],
         true,
     );
+    faulted(
+        "a host-strategy result with no world",
+        &with("borrow-and-return/other.plain.strategies.json", "{}"),
+        &["borrow-and-return/other.plain.strategies.json: belongs to no world"],
+        true,
+    );
     let mut deep = real();
     deep.folders[0].folders.push("deep".to_string());
     faulted("a folder", &deep, &["borrow-and-return/deep/: "], true);
@@ -296,7 +302,7 @@ fn the_whole_fixture_reads_with_no_fault() {
         "tactics-l",
     ]))
     .worlds;
-    assert_eq!(worlds.len(), 11);
+    assert_eq!(worlds.len(), 20);
 }
 
 #[test]

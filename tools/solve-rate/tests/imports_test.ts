@@ -243,12 +243,12 @@ function nameOf(file: string): string {
   return relative(TOOL, file).split(/[\\/]/).join("/");
 }
 
-test("src/baseline.ts is the one module outside the tests that calls the planning entry point", () => {
+test("only src/baseline.ts and src/strategies.ts call the planning entry point outside the tests", () => {
   const reaching = sources()
     .filter(({ file }) => !nameOf(file).startsWith("tests/"))
     .filter(({ text }) => planningReferences(text).length > 0)
     .map(({ file }) => nameOf(file));
-  assert.deepEqual(reaching, ["src/baseline.ts"]);
+  assert.deepEqual(reaching, ["src/baseline.ts", "src/strategies.ts"]);
 });
 
 test("the oracle, the reference, and the world never import baseline.ts, even indirectly", () => {
@@ -265,6 +265,7 @@ test("the oracle, the reference, and the world never import baseline.ts, even in
       }
     }
     assert.ok(!reached.has(baseline), `${name} reaches baseline.ts`);
+    assert.ok(!reached.has(join(TOOL, "src", "strategies.ts")), `${name} reaches strategies.ts`);
   }
   // The walk does follow imports: main.ts reaches it.
   const main = specifiersOf(byFile.get(join(TOOL, "main.ts")) ?? "");

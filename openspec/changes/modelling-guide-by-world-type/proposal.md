@@ -13,10 +13,7 @@ The solve-rate fixture (change `solve-rate-yardstick`) can now hold several mode
 - Add `docs/guide/modelling.md`, with one section for each world type in the solve-rate fixture. Each section says how to recognise the type in your own problem, shows the direct way of writing it, gives what the planner finds today, lists the strategies that were measured with their figures and what each costs the host, and says what is not known.
 - **A strategy is advice only if it was measured.** A modelling strategy names the fixture model that measures it. A strategy that was tried and did not help is kept, with its figures, so nobody tries it again. An idea nobody has measured is listed apart, labelled as untested.
 - **The figures cannot go stale.** The tables in the guide are generated from the fixture's recorded answers and baselines by the solve-rate tool, and its check fails when the guide and the fixture disagree. A change to the search that moves a baseline regenerates the guide in the same change.
-- **Measure what the host can do around the planner**, not only how the problem is written. There are two kinds, and each uses the mechanism that fits it:
-  - A single planning call that sets an option is a **configuration**, which `solve-rate-yardstick` already defines. This change adds two to the fixture's list: a plan-length limit, and `branchOverTiedConditions`. Every port measures them and every baseline pins them, as for any configuration.
-  - A procedure of several planning calls is a **host strategy**, which this change adds. There is one: planning a goal's conditions one at a time and replanning from the state each plan leaves. The solve-rate tool measures it on every world and records the result beside the worlds.
-- The yardstick asks a proposal that adds a configuration to give its counts per type beside those of `default`. They cannot exist before the yardstick does, so the task that adds the two configurations writes them into this proposal before the change is reviewed.
+- **Measure what the host can do around the planner**, not only how the problem is written. Such a way of calling the planner is a **host strategy**, which this change adds. There are three: planning a goal's conditions one at a time and replanning from the state each plan leaves, a plan-length limit, and `branchOverTiedConditions`. The solve-rate tool measures them on the plain model of every problem, with the TypeScript port, and records the results beside the worlds. (Revised 2026-12-27: the last two were to be configurations measured by every port. That does not fit the test-time budget; see design D4.)
 - **Try a strategy for every type.** Write candidate models for the types that have none (restore and toggle, borrow and return, movement with locks, position and target choice, and the two that mostly work, use-up chains and interfering goals), measure them, and keep each in the fixture as either a strategy that helps or one that was tried and did not.
 - Where no strategy helps a type, the guide says so and gives the fallback.
 - Every `.plant` example in the guide is taken from a fixture world or is loaded by a real loader in a check.
@@ -28,16 +25,16 @@ No library code changes, and no public API changes in any port.
 
 ### New Capabilities
 
-- `modelling-guidance`: the modelling guide by type of problem, the rule that a strategy is advice only when a fixture model, a configuration, or a recorded host-strategy measurement backs it, the generated figures, and the agreement between the guide and the plugin's modelling reference.
+- `modelling-guidance`: the modelling guide by type of problem, the rule that a strategy is advice only when a fixture model or a recorded host-strategy measurement backs it, the generated figures, and the agreement between the guide and the plugin's modelling reference.
 
 ### Modified Capabilities
 
-- `solve-rate-measurement`: adds the measurement of host strategies, which are procedures of more than one planning call, recorded as data beside the worlds and checked for staleness. The two new configurations are fixture data and need no new requirement.
+- `solve-rate-measurement`: adds the measurement of host strategies, which are ways a host can call the planner, recorded as data beside the worlds and checked for staleness.
 
 ## Impact
 
 - Documents: a new `docs/guide/modelling.md`, linked from `docs/guide/concepts.md`, the READMEs, and the root `CLAUDE.md` documentation map. The workarounds in `docs/designs/planner.md`'s "Completeness Boundary" point to the guide instead of standing alone.
-- Fixture: new strategy models under `fixtures/solve-rate/`, each with its reference answers and baseline, one new recorded file for the host strategy, and two new entries in `configurations.json` with their block in every baseline. Every port's solve-rate run measures the new models and the new configurations, so every port's test time grows with them: three configurations are three times the planning calls of one, inside the same budget.
+- Fixture: new strategy models under `fixtures/solve-rate/`, each with its reference answers and baseline, and one new recorded file of host-strategy results for each plain world. Every port's solve-rate run measures the new models, so its test time grows with them. Each port's solve-rate runner learns to accept the new file.
 - Tool: `tools/solve-rate/` gains a command that measures host strategies and a command that writes the guide's tables, and its check covers both.
 - Plugin: `plugins/src/plugins/plant/skills/plant-language/references/modeling.md` is rewritten from the guide, and `plugins/dist/` is rebuilt.
 - CI: `solve-rate-validation.yml` also runs when the guide changes. `plugins-validation.yml` is unchanged.
@@ -52,4 +49,4 @@ No library code changes, and no public API changes in any port.
 - Kinds of problem the design defers: quantities and counters, time, and several agents.
 - A lint in the language server that recognises a type or suggests a strategy.
 - Correcting the wrong statements in existing documents. That is `completeness-boundary-corrections`.
-- Measuring host strategies in every port. A host strategy is a sequence of planning calls in the `default` configuration, which every port already agrees on, so one implementation measures it. A configuration is different: it changes the call itself, and every port measures it.
+- Measuring host strategies in every port. One implementation measures it, and the shared corpus tests the options it uses in every port.

@@ -449,6 +449,8 @@ fn read_baseline(
 
 const REFERENCE_SUFFIX: &str = ".reference.json";
 const BASELINE_SUFFIX: &str = ".baseline.json";
+/// The solve-rate tool's host-strategy results. The tool checks them; a runner does not read them.
+const STRATEGIES_SUFFIX: &str = ".strategies.json";
 const TOP_FILES: [&str; 3] = ["README.md", "bounds.json", "configurations.json"];
 
 /// The problem and model of a file named `<problem>.<model>.plant`.
@@ -494,7 +496,13 @@ fn read_type_folder(
     let belonging: HashSet<String> = worlds
         .iter()
         .flat_map(|(world, ..)| {
-            [".plant", REFERENCE_SUFFIX, BASELINE_SUFFIX].map(|suffix| format!("{world}{suffix}"))
+            [
+                ".plant",
+                REFERENCE_SUFFIX,
+                BASELINE_SUFFIX,
+                STRATEGIES_SUFFIX,
+            ]
+            .map(|suffix| format!("{world}{suffix}"))
         })
         .collect();
     for file in &folder.files {

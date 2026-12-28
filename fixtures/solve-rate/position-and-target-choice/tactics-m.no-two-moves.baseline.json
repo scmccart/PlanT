@@ -1,0 +1,25 @@
+{ "world": "tactics-m.no-two-moves", "solved": {
+  "default": [
+    ["e1Down"],
+    ["e2Down"],
+    ["e3Down"],
+    ["inCover"],
+    ["buddyHealed"],
+    ["e1Down", "e3Down"],
+    ["e1Down", "rifleLoaded"],
+    ["e2Down", "e3Down"],
+    ["e2Down", "rifleLoaded"],
+    ["e3Down", "inCover"],
+    ["e3Down", "buddyHealed"],
+    ["e3Down", "rifleLoaded"],
+    ["inCover", "buddyHealed"],
+    ["inCover", "rifleLoaded"],
+    ["buddyHealed", "rifleLoaded"],
+    ["e1Down", "e3Down", "rifleLoaded"],
+    ["e2Down", "e3Down", "rifleLoaded"],
+    ["e3Down", "inCover", "buddyHealed"],
+    ["e3Down", "inCover", "rifleLoaded"],
+    ["e3Down", "buddyHealed", "rifleLoaded"],
+    ["inCover", "buddyHealed", "rifleLoaded"]
+  ]
+} }

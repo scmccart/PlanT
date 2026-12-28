@@ -1,0 +1,42 @@
+{
+  "world": "keys.plain",
+  "impossibleExhausted": 1,
+  "solved": {
+    "one-condition-at-a-time": [
+      ["hasKey"],
+      ["inStudy"],
+      ["hasKey", "inHall"],
+      ["hasKey", "inStudy"],
+      ["hasKey", "vaultUnlocked"],
+      ["hasKey", "vaultLocked"],
+      ["inStudy", "vaultLocked"],
+      ["inStudy", "keyInStudy"],
+      ["hasKey", "inHall", "vaultUnlocked"],
+      ["hasKey", "inHall", "vaultLocked"],
+      ["hasKey", "inHall", "gemInHall"],
+      ["hasKey", "inStudy", "vaultLocked"],
+      ["hasKey", "vaultUnlocked", "gemInHall"],
+      ["inStudy", "vaultLocked", "keyInStudy"]
+    ],
+    "plan-length-limit": [
+      ["hasKey"],
+      ["inStudy"],
+      ["hasKey", "inStudy"],
+      ["hasKey", "vaultLocked"],
+      ["inStudy", "vaultLocked"],
+      ["inStudy", "keyInStudy"],
+      ["hasKey", "inStudy", "vaultLocked"],
+      ["inStudy", "vaultLocked", "keyInStudy"]
+    ],
+    "branch-over-tied-conditions": [
+      ["hasKey"],
+      ["inStudy"],
+      ["hasKey", "inStudy"],
+      ["hasKey", "vaultLocked"],
+      ["inStudy", "vaultLocked"],
+      ["inStudy", "keyInStudy"],
+      ["hasKey", "inStudy", "vaultLocked"],
+      ["inStudy", "vaultLocked", "keyInStudy"]
+    ]
+  }
+}

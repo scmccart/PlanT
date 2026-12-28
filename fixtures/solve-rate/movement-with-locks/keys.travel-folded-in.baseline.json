@@ -1,0 +1,29 @@
+{ "world": "keys.travel-folded-in", "solved": {
+  "default": [
+    ["hasGem"],
+    ["hasKey"],
+    ["inVault"],
+    ["inStudy"],
+    ["vaultUnlocked"],
+    ["gemInHall"],
+    ["keyInHall"],
+    ["hasGem", "inVault"],
+    ["hasGem", "vaultUnlocked"],
+    ["hasKey", "inHall"],
+    ["hasKey", "inStudy"],
+    ["hasKey", "vaultLocked"],
+    ["inHall", "vaultUnlocked"],
+    ["inHall", "gemInHall"],
+    ["inHall", "keyInHall"],
+    ["inStudy", "vaultLocked"],
+    ["inStudy", "keyInStudy"],
+    ["vaultUnlocked", "gemInHall"],
+    ["vaultLocked", "keyInHall"],
+    ["hasGem", "inVault", "vaultUnlocked"],
+    ["hasKey", "inHall", "vaultLocked"],
+    ["hasKey", "inStudy", "vaultLocked"],
+    ["inHall", "vaultUnlocked", "gemInHall"],
+    ["inHall", "vaultLocked", "keyInHall"],
+    ["inStudy", "vaultLocked", "keyInStudy"]
+  ]
+} }

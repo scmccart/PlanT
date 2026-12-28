@@ -364,6 +364,8 @@ function readBaseline(
 
 const REFERENCE_SUFFIX = ".reference.json";
 const BASELINE_SUFFIX = ".baseline.json";
+/** The solve-rate tool's host-strategy results. The tool checks them; a runner does not read them. */
+const STRATEGIES_SUFFIX = ".strategies.json";
 const TOP_FILES: ReadonlySet<string> = new Set(["README.md", "bounds.json", "configurations.json"]);
 
 /** Reads the whole fixture, collecting every fault rather than stopping at the first. */
@@ -402,6 +404,7 @@ export function readFixture(snapshot: FixtureSnapshot): FixtureReading {
         `${world}.plant`,
         `${world}${REFERENCE_SUFFIX}`,
         `${world}${BASELINE_SUFFIX}`,
+        `${world}${STRATEGIES_SUFFIX}`,
       ]),
     );
     for (const file of folder.files) {

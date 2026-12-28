@@ -466,9 +466,10 @@ export interface Recording {
 
 /**
  * An `Io` that serves `fixture` for any folder (or reports the folder unreadable when it is
- * `undefined`) and records reads, writes, and printed lines. It touches no disk.
+ * `undefined`) and `texts` by path, and records folder reads, writes, and printed lines. It
+ * touches no disk.
  */
-export function recordingIo(fixture: FixtureSnapshot | undefined): Recording {
+export function recordingIo(fixture: FixtureSnapshot | undefined, texts: Files = {}): Recording {
   const reads: string[] = [];
   const writes: RecordedWrite[] = [];
   const printed: string[] = [];
@@ -478,6 +479,7 @@ export function recordingIo(fixture: FixtureSnapshot | undefined): Recording {
       reads.push(root);
       return fixture;
     },
+    readText: (path: string): string | undefined => texts[path],
     writeFile: (path: string, bytes: Uint8Array): void => {
       writes.push({ path, text: decoder.decode(bytes), bytes: Uint8Array.from(bytes) });
     },
@@ -520,9 +522,16 @@ export interface RunResult extends Recording {
   readonly code: number;
 }
 
-/** Runs the tool over `args` with the fixture `snapshot` behind its `Io`. It touches no disk. */
-export function runOver(args: readonly string[], snapshot: FixtureSnapshot | undefined): RunResult {
-  const recording = recordingIo(snapshot);
+/**
+ * Runs the tool over `args` with the fixture `snapshot` and the documents `texts` behind its `Io`.
+ * It touches no disk.
+ */
+export function runOver(
+  args: readonly string[],
+  snapshot: FixtureSnapshot | undefined,
+  texts: Files = {},
+): RunResult {
+  const recording = recordingIo(snapshot, texts);
   const code = run(args, recording.io);
   return { ...recording, code };
 }

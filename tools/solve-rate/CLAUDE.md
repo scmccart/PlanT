@@ -9,17 +9,33 @@ tooling, so run `npm ci` in `typescript/` first.
 node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
   --allow-fs-read=fixtures/solve-rate/ tools/solve-rate/main.ts check
 
-# reference: rewrite every world's reference file. The only command with a write grant.
+# reference: rewrite every world's reference file.
 node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
   --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
   tools/solve-rate/main.ts reference
 
 # baseline: plan every measured goal with the TypeScript port under bounds.json, once for each
-# configuration in configurations.json, and rewrite every world's baseline file. The one command
-# that plans; it has a write grant like reference.
+# configuration in configurations.json, and rewrite every world's baseline file.
 node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
   --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
   tools/solve-rate/main.ts baseline
+
+# strategies: try every measured goal of every plain world with each host strategy, and rewrite the
+# <problem>.plain.strategies.json files. Takes a few minutes.
+node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
+  --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
+  tools/solve-rate/main.ts strategies
+
+# guide: rewrite the generated tables of the modelling guide from the recorded files. Plans nothing.
+node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
+  --allow-fs-read=fixtures/solve-rate/ --allow-fs-read=docs/guide/ \
+  --allow-fs-write=docs/guide/modelling.md tools/solve-rate/main.ts guide
+
+# check-guide: measure the host strategies again and check the recorded results, the guide, and the
+# plugin's modelling reference. Writes nothing. Takes as long as strategies.
+node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
+  --allow-fs-read=fixtures/solve-rate/ --allow-fs-read=docs/guide/ --allow-fs-read=plugins/src/ \
+  tools/solve-rate/main.ts check-guide
 
 # type-check, format, lint
 typescript/node_modules/.bin/tsc -p tools/solve-rate/tsconfig.json
@@ -29,8 +45,10 @@ typescript/node_modules/.bin/tsc -p tools/solve-rate/tsconfig.json
 node --test "tools/solve-rate/tests/*_test.ts"
 ```
 
-Every command takes the fixture folder as an optional last argument (default `fixtures/solve-rate`);
-grant read, and for `reference` and `baseline` write, on that folder instead. Exit codes: 0 when no
+Every command takes the fixture folder as an optional argument (default `fixtures/solve-rate`);
+grant read, and for `reference`, `baseline`, and `strategies` write, on that folder instead. `guide`
+and `check-guide` take two more: the guide and the plugin's modelling reference. After a change to
+the search or the bounds, run `baseline`, `strategies`, and `guide`, in that order. Exit codes: 0 when no
 rule is broken, 1 when one is, 2 on a usage error. Each broken rule is one line that names the
 world, type, problem, configuration, or file and states the rule.
 
@@ -43,8 +61,16 @@ world, type, problem, configuration, or file and states the rule.
 - `src/oracle.ts` is the exhaustive forward search. It uses the unification and fact store layers
   only and never calls the planner. It is a test oracle for tiny worlds, and it stays out of every
   library.
-- `baseline` is the one command that plans, and `src/baseline.ts` the one module that calls the
-  planner. It reads `bounds.json` and `configurations.json` (`src/configuration.ts`), sets exactly
+- `src/baseline.ts` and `src/strategies.ts` are the two modules that call the planner, and
+  `baseline`, `strategies`, and `check-guide` the commands that plan. `tests/imports_test.ts` holds
+  every other module to that.
+- `src/strategies.ts` defines the host strategies. The fixture's README defines them in words: change
+  both together.
+- `src/guide.ts` writes the guide's tables and holds the rules of its structure, which its module
+  comment lists. A strategy sits under "Measured: helps" exactly when its table says it does. When a
+  change moves one, move its entry in the guide, and add it to or drop it from the plugin's
+  `references/modeling.md`, then rebuild the plugin.
+- `baseline` reads `bounds.json` and `configurations.json` (`src/configuration.ts`), sets exactly
   the two bounds and the configuration's options (no timeout, no cancellation, no candidate
   ordering), prints how many goals each configuration solved of those planned in each world, and
   writes a world's baseline file only when no returned plan is invalid or contradicts the

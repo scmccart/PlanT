@@ -1,0 +1,34 @@
+{
+  "world": "courier.plain",
+  "impossibleExhausted": 0,
+  "solved": {
+    "one-condition-at-a-time": [
+      ["robotAtLab"],
+      ["robotAtOffice"],
+      ["holdingParcel"],
+      ["holdingBadge"],
+      ["robotAtLab", "handEmpty"],
+      ["robotAtDepot", "holdingParcel"],
+      ["robotAtOffice", "holdingBadge"],
+      ["robotAtOffice", "handEmpty"]
+    ],
+    "plan-length-limit": [
+      ["robotAtLab"],
+      ["robotAtOffice"],
+      ["holdingParcel"],
+      ["holdingBadge"],
+      ["robotAtLab", "handEmpty"],
+      ["robotAtDepot", "holdingParcel"],
+      ["robotAtOffice", "holdingBadge"],
+      ["robotAtOffice", "handEmpty"]
+    ],
+    "branch-over-tied-conditions": [
+      ["robotAtLab"],
+      ["robotAtOffice"],
+      ["holdingParcel"],
+      ["robotAtLab", "handEmpty"],
+      ["robotAtDepot", "holdingParcel"],
+      ["robotAtOffice", "handEmpty"]
+    ]
+  }
+}

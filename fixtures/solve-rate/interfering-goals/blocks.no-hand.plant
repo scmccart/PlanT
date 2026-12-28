@@ -1,0 +1,38 @@
+// Blocks, no-hand model: moving a block is one step, and there is no hand to track. The differ facts
+// keep a block from being put on itself.
+
+clear(b).
+clear(c).
+differ(a, b).
+differ(a, c).
+differ(b, a).
+differ(b, c).
+differ(c, a).
+differ(c, b).
+on(c, a).
+ontable(a).
+ontable(b).
+
+operator Move(?x, ?from, ?to) cost 2
+    needs on(?x, ?from), clear(?x), clear(?to), differ(?x, ?to)
+    adds on(?x, ?to), clear(?from)
+    drops on(?x, ?from), clear(?to).
+
+operator MoveFromTable(?x, ?to) cost 2
+    needs ontable(?x), clear(?x), clear(?to), differ(?x, ?to)
+    adds on(?x, ?to)
+    drops ontable(?x), clear(?to).
+
+operator MoveToTable(?x, ?from) cost 2
+    needs on(?x, ?from), clear(?x)
+    adds ontable(?x), clear(?from)
+    drops on(?x, ?from).
+
+aOnB ?- on(a, b).
+bOnC ?- on(b, c).
+cOnB ?- on(c, b).
+bOnA ?- on(b, a).
+aOnC ?- on(a, c).
+cOnTable ?- ontable(c).
+aClear ?- clear(a).
+aOnTable ?- ontable(a).

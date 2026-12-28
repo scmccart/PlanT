@@ -1,0 +1,58 @@
+// Kitchen, restore-folded-in model: FryPancake and FryEgg wash the pan first when it is dirty, so
+// they do not need a clean one. Their cost always includes the wash.
+
+clean(pan).
+edible(friedEgg).
+edible(pancake).
+have(butter).
+have(egg).
+have(flour).
+stoveOff.
+
+operator TurnOn
+    needs stoveOff
+    adds stoveOn
+    drops stoveOff.
+
+operator TurnOff
+    needs stoveOn
+    adds stoveOff
+    drops stoveOn.
+
+operator MixBatter cost 2
+    needs have(egg), have(flour)
+    adds have(batter)
+    drops have(egg), have(flour).
+
+operator FryPancake cost 5
+    needs have(batter), have(butter), stoveOn
+    adds have(pancake), dirty(pan)
+    drops have(batter), have(butter), clean(pan).
+
+operator FryEgg cost 4
+    needs have(egg), stoveOn
+    adds have(friedEgg), dirty(pan)
+    drops have(egg), clean(pan).
+
+operator Wash(?x) cost 2
+    needs dirty(?x)
+    adds clean(?x)
+    drops dirty(?x).
+
+operator BuyEgg cost 5
+    adds have(egg).
+
+operator Eat(?f)
+    needs have(?f), edible(?f)
+    adds fed
+    drops have(?f).
+
+havePancake ?- have(pancake).
+haveFriedEgg ?- have(friedEgg).
+fed ?- fed.
+cleanPan ?- clean(pan).
+stoveOff ?- stoveOff.
+stoveOn ?- stoveOn.
+haveEgg ?- have(egg).
+haveBatter ?- have(batter).
+haveButter ?- have(butter).

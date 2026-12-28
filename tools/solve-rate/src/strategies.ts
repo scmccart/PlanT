@@ -1,0 +1,310 @@
+/**
+ * The host strategies: ways a host can call the planner, measured with the TypeScript port on the
+ * plain model of each problem and recorded beside it (openspec change
+ * `modelling-guide-by-world-type`, design decision D4).
+ *
+ * Like `baseline.ts` this module calls the planner, and the oracle and the world never reach it.
+ * Everything here is a pure function of a {@link FixtureSnapshot}, and no outcome depends on the
+ * clock.
+ *
+ * @module
+ */
+
+import { type factStore, planner } from "../../../typescript/src/mod.ts";
+import {
+  BOUNDS_FILE,
+  type Bounds,
+  type ConfigurationOptions,
+  DEFAULT_CONFIGURATION,
+  parseBounds,
+} from "./configuration.ts";
+import { optionsFor } from "./baseline.ts";
+import {
+  analyse,
+  type FileWrite,
+  type FixtureSnapshot,
+  PLAIN,
+  sameBytes,
+  STRATEGIES_SUFFIX,
+} from "./fixture.ts";
+import type { ReferenceGoal } from "./reference.ts";
+import { type Violation, type WorldId, worldName, worldPath } from "./violation.ts";
+import type { MeasuredGoal, World } from "./world.ts";
+
+/** One host strategy: its name, and what the host does. */
+export type HostStrategy =
+  /** One call that sets `options`. */
+  | {
+      readonly name: string;
+      readonly kind: "oneCall";
+      readonly options: ConfigurationOptions;
+    }
+  /** One default call for each condition, each from the state the plans before it leave. */
+  | { readonly name: string; readonly kind: "oneConditionAtATime" };
+
+/** The host strategies the fixture's README defines, in the order they are recorded. */
+export const HOST_STRATEGIES: readonly HostStrategy[] = [
+  { name: "one-condition-at-a-time", kind: "oneConditionAtATime" },
+  { name: "plan-length-limit", kind: "oneCall", options: { maxPlanLength: 10 } },
+  {
+    name: "branch-over-tied-conditions",
+    kind: "oneCall",
+    options: { branchOverTiedConditions: true },
+  },
+];
+
+/** What the strategies did on one world. */
+export interface StrategyResult {
+  /** The world's name. */
+  readonly world: string;
+  /** How many impossible goals the default call reported as exhausted. */
+  readonly impossibleExhausted: number;
+  /** The goals each strategy solved, by its name, in the reference's order. */
+  readonly solved: Readonly<Record<string, readonly (readonly string[])[]>>;
+}
+
+/** How one strategy fared on one world. */
+export interface StrategyRun {
+  /** The world planned. */
+  readonly world: WorldId;
+  /** The strategy's name. */
+  readonly strategy: string;
+  /** How many goals were tried: the measured goals that do not hold at the start. */
+  readonly planned: number;
+  /** How many of them were solved. */
+  readonly solved: number;
+}
+
+/** What `strategies` is to write, and what it could not do. */
+export interface StrategyMeasurement {
+  /** How many plain worlds were measured. */
+  readonly worlds: number;
+  /** One entry for each world and strategy, in order. */
+  readonly runs: readonly StrategyRun[];
+  /** The result files whose recorded bytes are missing or differ. */
+  readonly writes: readonly FileWrite[];
+  /** How many result files are already current. */
+  readonly unchanged: number;
+  /** Every broken rule of the fixture, and every plan the reference contradicts. */
+  readonly violations: readonly Violation[];
+}
+
+/** What trying one goal gave: the cost of reaching it, no plan, or a plan that does not hold up. */
+type Attempt =
+  | { readonly kind: "solved"; readonly cost: number }
+  | { readonly kind: "unsolved" }
+  | { readonly kind: "invalid"; readonly detail: string };
+
+const UNSOLVED: Attempt = { kind: "unsolved" };
+
+/**
+ * Plans each group of conditions in turn, each from the state the plans before it leave, and
+ * accepts the result only when the last state satisfies every condition of `goal`. One group
+ * holding the whole goal is a single call.
+ */
+function attempt(
+  world: World,
+  goal: MeasuredGoal,
+  groups: readonly (readonly MeasuredGoal["conditions"][number][])[],
+  options: planner.PlannerOptions,
+): Attempt {
+  let state: factStore.State = world.start;
+  let cost = 0;
+  for (const conditions of groups) {
+    const outcome = planner.plan(state, world.schemas, planner.Goal.of(conditions), options);
+    if (outcome.kind !== "success") return UNSOLVED;
+    const validity = outcome.plan.validate(state);
+    if (validity.kind !== "valid") return { kind: "invalid", detail: validity.kind };
+    const trace = outcome.plan.simulate(state);
+    if (!trace.ok) return { kind: "invalid", detail: "a step does not apply" };
+    state = trace.value.finalState;
+    cost += outcome.plan.totalCost.value;
+  }
+  const holds = planner.Goal.of(goal.conditions).isSatisfiedBy(state) !== undefined;
+  return holds ? { kind: "solved", cost } : UNSOLVED;
+}
+
+/** The goals of one world a strategy solves, and every plan the reference contradicts. */
+function measure(
+  id: WorldId,
+  world: World,
+  goals: readonly ReferenceGoal[],
+  strategy: HostStrategy,
+  options: planner.PlannerOptions,
+): { readonly solved: (readonly string[])[]; readonly violations: Violation[] } {
+  const measured = world.measuredGoals();
+  const solved: (readonly string[])[] = [];
+  const violations: Violation[] = [];
+  for (const [position, entry] of goals.entries()) {
+    if (entry.answer === "holdsAtStart") continue;
+    const goal = measured[position];
+    const groups =
+      strategy.kind === "oneCall"
+        ? [goal.conditions]
+        : goal.conditions.map((condition) => [condition]);
+    const result = attempt(world, goal, groups, options);
+    const at = { world: id, configuration: strategy.name, goal: entry.goal };
+    if (result.kind === "invalid") {
+      violations.push({ rule: "invalidPlanReturned", ...at, detail: result.detail });
+    } else if (result.kind === "solved") {
+      if (entry.answer === "impossible") violations.push({ rule: "planForImpossibleGoal", ...at });
+      else if (result.cost < entry.leastCost) {
+        violations.push({
+          rule: "planBelowLeastCost",
+          ...at,
+          cost: result.cost,
+          leastCost: entry.leastCost,
+        });
+      } else solved.push(entry.goal);
+    }
+  }
+  return { solved, violations };
+}
+
+/** How many of the impossible goals a call with `options` reports as exhausted. */
+function countExhausted(
+  world: World,
+  goals: readonly ReferenceGoal[],
+  options: planner.PlannerOptions,
+): number {
+  const measured = world.measuredGoals();
+  return goals.filter((entry, position) => {
+    if (entry.answer !== "impossible") return false;
+    const goal = planner.Goal.of(measured[position].conditions);
+    const outcome = planner.plan(world.start, world.schemas, goal, options);
+    return outcome.kind === "failure" && outcome.failureKind === "searchExhausted";
+  }).length;
+}
+
+/** The text of a result file: one goal on each line, after the baseline file's layout. */
+export function serializeStrategies(result: StrategyResult): string {
+  const blocks = Object.entries(result.solved).map(([name, goals]) => {
+    const body = goals
+      .map((goal) => `    [${goal.map((part) => JSON.stringify(part)).join(", ")}]`)
+      .join(",\n");
+    return `    ${JSON.stringify(name)}: ${goals.length === 0 ? "[]" : `[\n${body.replaceAll(/^/gm, "  ")}\n    ]`}`;
+  });
+  return (
+    `{\n  "world": ${JSON.stringify(result.world)},\n` +
+    `  "impossibleExhausted": ${result.impossibleExhausted},\n` +
+    `  "solved": {\n${blocks.join(",\n")}\n  }\n}\n`
+  );
+}
+
+function isNames(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((name) => typeof name === "string");
+}
+
+/** Reads a result file, or gives `undefined` when it is not one. */
+export function parseStrategies(bytes: Uint8Array): StrategyResult | undefined {
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return undefined;
+  }
+  if (typeof value !== "object" || value === null) return undefined;
+  if (Object.keys(value).join() !== "world,impossibleExhausted,solved") return undefined;
+  const { world, impossibleExhausted, solved } = value as Record<string, unknown>;
+  if (typeof world !== "string" || typeof impossibleExhausted !== "number") return undefined;
+  if (typeof solved !== "object" || solved === null) return undefined;
+  const lists: Record<string, readonly (readonly string[])[]> = {};
+  for (const [name, goals] of Object.entries(solved)) {
+    if (!Array.isArray(goals) || !goals.every(isNames)) return undefined;
+    lists[name] = goals;
+  }
+  return { world, impossibleExhausted, solved: lists };
+}
+
+/** The recorded result file of the world `id`, when there is one. */
+export function recordedStrategies(snapshot: FixtureSnapshot, id: WorldId): Uint8Array | undefined {
+  return snapshot.folders
+    .find((folder) => folder.name === id.type)
+    ?.files.find((file) => file.name === `${worldName(id)}${STRATEGIES_SUFFIX}`)?.bytes;
+}
+
+function callOptions(bounds: Bounds, options: ConfigurationOptions): planner.PlannerOptions {
+  const made = optionsFor(bounds, { name: DEFAULT_CONFIGURATION, options });
+  if (!made.ok) throw new Error("solve-rate bug: a host strategy sets an option value it may not");
+  return made.options;
+}
+
+/**
+ * The `strategies` command as a function: tries every measured goal of every plain world with each
+ * host strategy, and gives the result files whose recorded bytes are missing or differ. A world
+ * whose reference a plan contradicts gets no file.
+ */
+export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasurement {
+  const analysis = analyse(snapshot);
+  const violations: Violation[] = [...analysis.violations];
+  const bounds = parseBounds(snapshot.files.find((file) => file.name === BOUNDS_FILE)?.bytes);
+  if (!bounds.ok) {
+    violations.push(...bounds.error);
+    return { worlds: 0, runs: [], writes: [], unchanged: 0, violations };
+  }
+
+  const encoder = new TextEncoder();
+  const runs: StrategyRun[] = [];
+  const writes: FileWrite[] = [];
+  let worlds = 0;
+  let unchanged = 0;
+  for (const { id, world, reference } of analysis.worlds) {
+    if (id.model !== PLAIN || world === undefined || reference === undefined) continue;
+    worlds += 1;
+    const solved: Record<string, readonly (readonly string[])[]> = {};
+    let contradicted = false;
+    for (const strategy of HOST_STRATEGIES) {
+      const options = callOptions(
+        bounds.value,
+        strategy.kind === "oneCall" ? strategy.options : {},
+      );
+      const result = measure(id, world, reference.goals, strategy, options);
+      solved[strategy.name] = result.solved;
+      violations.push(...result.violations);
+      contradicted ||= result.violations.length > 0;
+      runs.push({
+        world: id,
+        strategy: strategy.name,
+        planned: reference.goals.filter((goal) => goal.answer !== "holdsAtStart").length,
+        solved: result.solved.length,
+      });
+    }
+    if (contradicted) continue;
+    const bytes = encoder.encode(
+      serializeStrategies({
+        world: worldName(id),
+        impossibleExhausted: countExhausted(world, reference.goals, callOptions(bounds.value, {})),
+        solved,
+      }),
+    );
+    const recorded = recordedStrategies(snapshot, id);
+    if (recorded !== undefined && sameBytes(recorded, bytes)) unchanged += 1;
+    else writes.push({ path: `${worldPath(id)}${STRATEGIES_SUFFIX}`, bytes });
+  }
+  return { worlds, runs, writes, unchanged, violations };
+}
+
+/**
+ * What is out of date in the recorded results, one sentence for each fault, given what
+ * {@link measureStrategies} would write. Each names the world, and the strategies that differ.
+ */
+export function staleStrategies(snapshot: FixtureSnapshot, writes: readonly FileWrite[]): string[] {
+  return writes.map(({ path, bytes }) => {
+    const [type, name] = path.split("/");
+    const recorded = snapshot.folders
+      .find((folder) => folder.name === type)
+      ?.files.find((file) => file.name === name)?.bytes;
+    if (recorded === undefined) return `${path}: the plain world has no recorded host strategies`;
+    const old = parseStrategies(recorded);
+    const now = parseStrategies(bytes);
+    if (old === undefined || now === undefined) return `${path}: the file is malformed`;
+    const names = new Set([...Object.keys(old.solved), ...Object.keys(now.solved)]);
+    const differing = [...names].filter(
+      (each) => JSON.stringify(old.solved[each]) !== JSON.stringify(now.solved[each]),
+    );
+    if (differing.length > 0) {
+      return `${path}: the recorded result differs from the measured one for ${differing.join(", ")}`;
+    }
+    return `${path}: the recorded file differs from the measured one`;
+  });
+}

@@ -125,6 +125,12 @@ const cases: ReadonlyArray<Case> = [
     measurable: true,
   },
   {
+    name: "a host-strategy result with no world",
+    snapshot: () => edit(real(), `${folder}/other.plain.strategies.json`, "{}"),
+    fault: /^borrow-and-return\/other\.plain\.strategies\.json: belongs to no world/,
+    measurable: true,
+  },
+  {
     name: "a folder in a type folder",
     snapshot: () => {
       const snapshot = real();
@@ -257,7 +263,7 @@ test("solve-rate/fixture/the whole fixture reads with no fault", () => {
       ...["lumberjack", "kitchen", "smith", "blocks", "courier", "keys", "tactics-m", "tactics-l"],
     ),
   ).worlds;
-  assert.equal(worlds.length, 11);
+  assert.equal(worlds.length, 20);
 });
 
 test("solve-rate/fixture/measured goals are every one, two, or three of the pool", () => {

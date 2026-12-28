@@ -83,6 +83,9 @@ public class FixtureTests
         ["a reference with no world"] = new(
             () => Edit(Real(), $"{Folder}/other.plain.reference.json", "{}"),
             @"^borrow-and-return/other\.plain\.reference\.json: belongs to no world", true),
+        ["a host-strategy result with no world"] = new(
+            () => Edit(Real(), $"{Folder}/other.plain.strategies.json", "{}"),
+            @"^borrow-and-return/other\.plain\.strategies\.json: belongs to no world", true),
         ["a folder in a type folder"] = new(
             () =>
             {
@@ -160,7 +163,7 @@ public class FixtureTests
 
     [Fact]
     public void TheWholeFixture_ReadsWithNoFault() =>
-        Assert.Equal(11, Sound(Shell.ReadSnapshot(Shell.FixtureRoot)).Worlds.Length);
+        Assert.Equal(20, Sound(Shell.ReadSnapshot(Shell.FixtureRoot)).Worlds.Length);
 
     [Fact]
     public void MeasuredGoals_AreEveryOneTwoOrThreeOfThePool()

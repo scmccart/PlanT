@@ -42,7 +42,7 @@ Alternative: organise by strategy, with types as examples. Rejected: a host arri
 
 ### D2. Figures are generated into the guide
 
-The guide's tables sit between marker comments. A new command of `tools/solve-rate/` writes them from the recorded reference answers, baselines (which hold every configuration), and host-strategy results, and `check` fails when the file differs from what the command would write. This is the plugin build's `build` and `check` pattern.
+The guide's tables sit between marker comments. A new command of `tools/solve-rate/` writes them from the recorded reference answers, baselines, and host-strategy results, and `check-guide` fails when the file differs from what the command would write. This is the plugin build's `build` and `check` pattern.
 
 Each table carries a line naming the bounds it was measured under, taken from `bounds.json`.
 
@@ -52,42 +52,38 @@ Consequence: any change that moves a baseline, such as `revisit-condition-select
 
 ### D3. Whether a strategy helped is decided by the numbers
 
-A strategy is placed under "helps" when its model solves more of the problem's shared solvable goals than the plain model, and under "did not help" otherwise. A configuration or a host strategy changes the call and not the model, so it is compared on the type's plain models: it helps when it solves more of their solvable goals than the `default` configuration does. The generator writes the heading a strategy belongs under, so a baseline change can move a strategy from one to the other without anyone editing prose, and the check fails if the prose around it was not moved to match.
+A strategy is placed under "helps" when its model solves more of the problem's shared solvable goals than the plain model, and under "did not help" otherwise. A host strategy changes the call and not the model, so it is compared on the type's plain models: it helps when it solves more of their solvable goals than the `default` configuration does. The generator writes the tables and does not move prose. When the figures put a strategy under the other heading, the command and the check both fail, name the strategy, and say which heading it belongs under, and the author moves it.
 
 The measure is goals solved on shared goals under the fixture's bounds. It does not weigh plan cost or what the strategy costs the host; the section says those in words.
 
 ### D4. Configurations and host strategies
 
-A host can change how it calls the planner in two ways. They are measured by two mechanisms, and the line between them is whether the change fits in one call.
+*Revised 2026-12-27, approved by the user.* The first version made the two option-setting calls configurations, which every port measures on every model. Estimated on the CI runner, that took the TypeScript measurement to about 150 seconds against a budget of 60. The yardstick's step-down to 250 iterations was not open either: solved goals now need up to 138 iterations, and the limit may not go below four times that.
 
-**One call that sets options is a configuration.** `solve-rate-yardstick` defines configurations (its design decision 14): named sets of planner options in `fixtures/solve-rate/configurations.json`, measured by every port under the fixture's bounds and pinned in every baseline. This change adds two:
+A **host strategy** is a way of calling the planner that a host can follow without knowing the answer. It is defined in the fixture's README. There are three to start:
 
-| Name | Options |
-|---|---|
-| `plan-length-limit` | `maxPlanLength` set to a fixed number |
-| `branch-over-tied-conditions` | `branchOverTiedConditions` on |
-
-`maxPlanLength` prunes the search and is not one of the fixture's bounds, so a configuration may set it. The number is the entry's own option value. Under it, an exhausted search shows only that no plan of that length exists, so the guide does not present this configuration's exhaustion counts as proof that a goal is impossible. Nothing new is built for these two: the yardstick's runners, baselines, summary sections and comparison already cover them.
-
-After `revisit-condition-selection`, `maxSelectionRevisits: 0` can be added as a third configuration, by that change or a later one.
-
-**A procedure of several calls is a host strategy.** It is defined in the fixture's README as a procedure a host can follow without knowing the answer. There is one to start:
-
-| Name | Procedure |
+| Name | What the host does |
 |---|---|
 | `one-condition-at-a-time` | Plan the goal's first condition from the start state. Apply the plan. Plan the next condition from the resulting state, and so on, in pool order. Solved when the final state satisfies every condition. |
+| `plan-length-limit` | One call with `maxPlanLength` set to 10. |
+| `branch-over-tied-conditions` | One call with `branchOverTiedConditions` on. |
 
-Each of its calls is a call of the `default` configuration under the fixture's bounds, and the whole sequence is validated from the start state.
+Every call runs under the fixture's bounds, with every option the strategy does not name at its default.
+
+The tool measures host strategies with the TypeScript port, on the plain model of each problem, and records them in one file per plain world beside the baseline. Only plain models, because the guide compares a host strategy with the `default` configuration on those (D3). A strategy on top of a strategy model is not compared anywhere.
+
+The same file records how many of the world's impossible goals the `default` configuration reports as exhausted. The guide's "what to expect" table needs that count, and the baselines hold solved goals only.
 
 `one-condition-at-a-time` is the workaround the design already recommends first. It has never been measured. It can fail in two ways the guide must show: a single condition that cannot be planned, and a later plan that undoes an earlier condition.
 
-The tool measures host strategies with the TypeScript port and records them in one file per world beside the baseline. The other ports do not repeat it: a host strategy is a sequence of `default` calls on which the ports already agree, call by call, through the baselines and the corpus.
+The plan-length limit is 10 because, on the plain models, 10 loses no goal that the default call solves, and 6 and 8 both do. That choice was made on the measured worlds, so the guide tells a host to pick a number that fits its own plans. Under the limit, an exhausted search shows only that no plan of that length exists, and the guide says so.
+
+A **configuration** stays what the yardstick made it: options that every port measures and every baseline pins. This change adds none. What is given up is agreement between the ports, goal by goal, under the two options. The corpus still tests both options in every port, and a later change that makes one of them a default would be measured as a configuration.
 
 Alternatives:
 
-- **Measure host strategies in every port's test run.** Rejected: three runners for each strategy, and three times the test time, to confirm agreement that is already pinned.
-- **Keep the two option-setting calls as host strategies, measured by the tool on one port.** This was the first draft, written before the yardstick had configurations. Rejected: it would leave two mechanisms for one thing, and the yardstick's design already rejects measuring an option on one port, because an option that changes the search is planner behaviour and the three ports must be shown to agree on it.
-- **Make `one-condition-at-a-time` a configuration.** Not possible: a configuration is a set of options for one call, and this is several calls with a state carried between them.
+- **Raise the budget and measure both options in every port.** Rejected by the user for now: every test run gets slower, local ones included.
+- **Measure host strategies in every port's test run.** Rejected: three runners for each strategy, and three times the test time.
 
 ### D5. Candidate models to write and measure
 
@@ -99,13 +95,13 @@ Every type gets at least one candidate strategy model. These are hypotheses. Eac
 | `movement-with-locks` | `travel-folded-in` | `Take`, `Leave`, `Unlock`, and `Lock` go to the room themselves; doors still gate where the agent can go |
 | `restore-and-toggle` | `restore-folded-in` | An action that needs a clean pan washes it as part of the action |
 | `restore-and-toggle` | `no-off-fact` | The stove is a single `stoveOn` fact; "off" is its absence, not a second fact |
-| `borrow-and-return` | `tool-kept` | Taking the hammer is not modelled; a separate goal asks for it back |
+| `borrow-and-return` | `tool-kept` | The hammer is not modelled; the host takes it and puts it back, and no goal can ask where it is |
 | `use-up-chains` | `second-source` | A second, dearer way to make the scarce input, as the design's "add a second achiever" workaround suggests |
 | `interfering-goals` | `no-hand` | Moving a block is one action, with no separate pick-up and put-down |
 | `position-and-target-choice` | `no-two-moves` | A move uses up a `rested` fact that every other action restores, so two moves never follow each other |
 | `position-and-target-choice` | `useful-positions-only` | The host lists only the positions that are safe or from which some skill reaches some target |
 
-Both tactics candidates are written for both problems, `tactics-m` and `tactics-l`. `no-two-moves` is the planning strategies investigation's `worlds/rested/` model. On a repaired backward search it gave the same cheapest costs and was slower (its report, section 4), so it is expected under "did not help"; it has not been measured on today's planner. `useful-positions-only` is new.
+`no-two-moves` is written for both tactics problems, and `useful-positions-only` for `tactics-l` alone: every position of `tactics-m` is useful by this definition, so there the model would be the plain one. `no-two-moves` is the planning strategies investigation's `worlds/rested/` model. On a repaired backward search it gave the same cheapest costs and was slower (its report, section 4), so it is expected under "did not help"; it has not been measured on today's planner. `useful-positions-only` is new.
 
 The tactics section also says what the fixture does not measure for this type: moves priced by distance through the cost callback, and maps of 100 positions and more. It gives no figure for them and points to the investigation.
 
@@ -115,23 +111,23 @@ The list is a starting point. Whoever applies the change may add a candidate, an
 
 ### D6. Examples
 
-An example is either an excerpt of a fixture world, shown with its path, or an inline block tagged for checking. The tool's `check` loads every tagged inline block with the TypeScript loader, as `tools/plugins/check_examples.ts` does for skills, and verifies that every excerpt still matches its source file.
+An example is either an excerpt of a fixture world, shown with its path, or an inline block tagged for checking. The tool's `check-guide` loads every tagged inline block with the TypeScript loader, as `tools/plugins/check_examples.ts` does for skills, and verifies that every excerpt still matches its source file.
 
 ### D7. The plugin's modelling reference
 
-`plugins/src/plugins/plant/skills/plant-language/references/modeling.md` is rewritten as a short form of the guide: the types, how to recognise each, and the strategies the guide lists as measured and helping, by the same names, with a pointer to the guide for figures. It quotes no figure, so it does not go stale when a baseline moves. A check compares its type and strategy names with the guide's.
+`plugins/src/plugins/plant/skills/plant-language/references/modeling.md` gains a part that is a short form of the guide, in place of its list of shapes the planner finds hard. Its general rules for writing a domain stay. The new part has the types, how to recognise each, and the strategies the guide lists as measured and helping, by the same names, with a pointer to the guide for figures. It quotes no figure, so it does not go stale when a baseline moves. A check compares its type and strategy names with the guide's.
 
 When a baseline change moves a strategy out of "helps", that check fails until the plugin reference drops it.
 
 ### D8. Where the checks run
 
-All of the checks in this change are parts of `tools/solve-rate/`'s `check` command, which `solve-rate-validation.yml` already runs. Its path filter gains `docs/guide/modelling.md` and the plugin's modelling reference.
+`check` stays as it is, apart from accepting the new result files: it plans nothing and takes seconds. A second command, `check-guide`, holds every check this change adds. It measures the host strategies again, compares them with the recorded results, and checks the guide and the plugin's modelling reference. `solve-rate-validation.yml` runs both, and its path filter gains `docs/guide/modelling.md` and the plugin's modelling reference.
 
 ## Risks / Trade-offs
 
-- [The staleness check now plans every world under every host strategy, in CI] → It runs in one workflow, on one port. The task that adds it records the time; if it passes five minutes, the host strategies move to a separate job that runs only when the fixture, the tool, or `typescript/src/` changes.
-- [Each new model adds planning calls to every port's test run] → The yardstick's budget and step-down rule apply. This change reports the new run time per port. If the budget is missed, the least informative "did not help" models are measured by the tool only, as host strategies are, and the spec is revised to say so before that is done.
-- [Two more configurations make three times the planning calls, on every model, in every port] → The same budget covers all configurations together, and the task that adds them records each port's run time. A configuration cannot be moved to the tool, because every port measures every configuration. If the budget is missed after the yardstick's step-down rule, the less informative of the two is left out of this change and listed in the guide as untested.
+- [`check-guide` plans every plain world under every host strategy, in CI] → It runs in one workflow, on one port, in its own step. The task that adds it records the CI time; if it passes five minutes, it moves to a separate job.
+- [Each new model adds planning calls to every port's test run] → This change reports the new measurement time per port, read from CI. If a port misses the yardstick's budget of 60 seconds, the budget is raised to what the measurement needs, as the user approved on 2026-12-27, and the fixture's README says the new number.
+- [The ports could differ on a host strategy's option and nothing here would show it] → The corpus tests both options in every port. The guide's figures say they were measured on the TypeScript port.
 - [A candidate helps on the fixture's small world and not on a host's real one] → Each section says the figures are for one small problem and names it. The guide is evidence, not a promise.
 - [Seven types with one or two problems each is thin] → True, and stated in the guide's introduction. Adding problems is cheap and is the fixture's own process.
 - [The guide and the fixed headings read stiffly] → Accepted for the checks they allow. The first part of each section is free prose.
@@ -143,4 +139,4 @@ Nothing migrates. The guide is new. The workarounds in the design and in `concep
 
 ## Open Questions
 
-- Whether `plan-length-limit` should be measured at one fixed number or at a few. One is enough to start; the number is the configuration's option value and can be changed with a regeneration. A second number is a second configuration, with its cost in test time.
+- Whether `plan-length-limit` should be measured at one fixed number or at a few. One is enough to start. A second number is a second host strategy, with its cost in the time `check-guide` takes.
