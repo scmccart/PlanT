@@ -142,8 +142,8 @@ The valid plan takes the axe before all three jobs, but the search never gets to
 In the third goal, go down from the goal and most of the boxes you meet are `Walk`.
 
 The tests check each of these outcomes, and check by simulation that the plans costing 19 and 25 are
-valid. "Completeness Boundary" in [`docs/designs/planner.md`](../designs/planner.md) explains why the
-planner misses them and what to do about it.
+valid. [Completeness Boundary](../designs/planner.md#completeness-boundary) in the planner design
+describes these limits and what to do about them. The walking one is measured but not fully diagnosed.
 
 ## Work on it
 

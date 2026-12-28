@@ -208,7 +208,9 @@ whenever a host would rather fail fast and move on (or retry with a relaxed goal
 "unsolvable vs. under-budgeted" distinction is the caveat: `IterationLimitReached` means "raise
 the budget or simplify the domain," never "this goal is impossible", and `SearchExhausted` does
 not prove impossibility either (see the boundary section in
-[Concepts](concepts.md#two-practical-gotchas)).
+[Concepts](concepts.md#two-practical-gotchas)). A tripped limit is not always a small budget either: a
+four-step goal about carrying a parcel two rooms away runs to the default 20,000-iteration limit
+(see [Fetch-and-carry goals](concepts.md#fetch-and-carry-goals)).
 
 [Epic 14](../../openspec/changes/archive/2026-09-21-regression-completeness-step-reuse/proposal.md) re-checked this table's
 `NodesExpanded` column against the current planner, since that epic changed exactly the kind of
