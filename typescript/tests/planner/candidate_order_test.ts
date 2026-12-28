@@ -131,6 +131,22 @@ test("candidate-order/an ordering for the call that ranks all facts equal falls 
   assertEveryBuildPlans("Use(a)", { candidateOrdering: rankAllFactsEqual });
 });
 
+test("candidate-order/the host's ordering is asked about each pair once, not again by the store", () => {
+  // Two matches need one comparison. A store that sorted the bucket first would add another.
+  let calls = 0;
+  const counting: CandidateOrdering = () => {
+    calls += 1;
+    return 0;
+  };
+
+  planUse(State.fromFacts([hasB, hasA]), { candidateOrdering: counting });
+  assert.equal(calls, 1, "an ordering for the call");
+
+  calls = 0;
+  planUse(State.fromFacts([hasB, hasA], counting));
+  assert.equal(calls, 1, "the state's default ordering");
+});
+
 test("candidate-order/an ordering for the call that prefers a fact still decides first", () => {
   assertEveryBuildPlans("Use(b)", { candidateOrdering: preferHasB });
 });

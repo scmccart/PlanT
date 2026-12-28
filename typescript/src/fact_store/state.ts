@@ -19,6 +19,9 @@ function bucketKeyOf(fact: Fact | GroundFact): string {
 // Test-only window onto the inner maps, assigned in the class's static block.
 let bucketsOf: (state: State) => Buckets;
 
+// The unordered query, assigned in the class's static block.
+let unordered: (state: State, pattern: Fact, theta: Substitution) => IterableIterator<QueryMatch>;
+
 /**
  * Returns the state's bucket map, `"functor/arity"` to fact-key to fact, so tests can observe
  * structural sharing by reference identity.
@@ -27,6 +30,21 @@ let bucketsOf: (state: State) => Buckets;
  */
 export function bucketsOfState(state: State): Buckets {
   return bucketsOf(state);
+}
+
+/**
+ * `State.matches` with no ordering applied at all, not even the state's default: the matches come
+ * in the bucket's own unspecified order. For the planner, which sorts a condition's matches itself
+ * by the host's ordering and then the canonical order, so a sort here would be done twice.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function matchesUnordered(
+  state: State,
+  pattern: Fact,
+  theta: Substitution,
+): IterableIterator<QueryMatch> {
+  return unordered(state, pattern, theta);
 }
 
 /**
@@ -54,6 +72,8 @@ export class State {
 
   static {
     bucketsOf = (state: State): Buckets => state.#buckets;
+    unordered = (state: State, pattern: Fact, theta: Substitution): IterableIterator<QueryMatch> =>
+      state.#matchesIn(pattern, theta, undefined);
   }
 
   /**
@@ -180,10 +200,18 @@ export class State {
    * ordering that ranks no two facts equal. The planner does not rely on this order: it sorts a
    * condition's matches itself.
    */
-  *matches(
+  matches(
     pattern: Fact,
     theta: Substitution,
     ordering?: CandidateOrdering,
+  ): IterableIterator<QueryMatch> {
+    return this.#matchesIn(pattern, theta, ordering ?? this.#ordering);
+  }
+
+  *#matchesIn(
+    pattern: Fact,
+    theta: Substitution,
+    effective: CandidateOrdering | undefined,
   ): IterableIterator<QueryMatch> {
     const applied = theta.applyFact(pattern);
     const ground = applied.toGround();
@@ -195,7 +223,6 @@ export class State {
     const bucket = this.#buckets.get(bucketKeyOf(applied));
     if (bucket === undefined) return;
 
-    const effective = ordering ?? this.#ordering;
     let candidates: Iterable<GroundFact> = bucket.values();
     if (effective !== undefined) candidates = [...candidates].sort(effective);
 

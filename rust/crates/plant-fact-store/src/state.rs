@@ -317,6 +317,33 @@ impl State {
         substitution: &Substitution,
         ordering: Option<&CandidateOrdering>,
     ) -> impl Iterator<Item = QueryMatch> + 'a {
+        self.matches_in(
+            pattern,
+            substitution,
+            ordering.or(self.default_ordering.as_ref()),
+        )
+    }
+
+    /// [`matches`](Self::matches) with no ordering applied at all, not even this state's default:
+    /// the matches come in the bucket's own unspecified order.
+    ///
+    /// For the planner, which sorts a condition's matches itself by the host's ordering and then
+    /// the canonical order, so a sort here would be done twice. Not part of the supported API.
+    #[doc(hidden)]
+    pub fn matches_unordered<'a>(
+        &'a self,
+        pattern: &Fact,
+        substitution: &Substitution,
+    ) -> impl Iterator<Item = QueryMatch> + 'a {
+        self.matches_in(pattern, substitution, None)
+    }
+
+    fn matches_in<'a>(
+        &'a self,
+        pattern: &Fact,
+        substitution: &Substitution,
+        effective_ordering: Option<&CandidateOrdering>,
+    ) -> Box<dyn Iterator<Item = QueryMatch> + 'a> {
         let applied = substitution.apply_fact(pattern);
 
         if let Some(ground) = applied.to_ground() {
@@ -326,7 +353,7 @@ impl State {
                 fact: ground,
                 bindings,
             });
-            return Box::new(single.into_iter()) as Box<dyn Iterator<Item = QueryMatch> + 'a>;
+            return Box::new(single.into_iter());
         }
 
         let key = FunctorKey::new(applied.functor(), applied.arity());
@@ -334,10 +361,9 @@ impl State {
             return Box::new(std::iter::empty());
         };
 
-        let effective_ordering = ordering.or(self.default_ordering.as_ref());
         let substitution = substitution.clone();
 
-        let result: Box<dyn Iterator<Item = QueryMatch> + 'a> = match effective_ordering {
+        match effective_ordering {
             Some(ord) => {
                 let mut sorted: Vec<&GroundFact> = bucket.iter().collect();
                 sorted.sort_by(|a, b| ord.compare(a, b));
@@ -358,8 +384,7 @@ impl State {
                     bindings,
                 })
             })),
-        };
-        result
+        }
     }
 }
 

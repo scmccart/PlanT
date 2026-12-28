@@ -55,14 +55,15 @@ public sealed class State : IEquatable<State>
     internal ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>> Buckets => _buckets;
 
     /// <summary>
-    /// The store-level default candidate ordering, applied by
+    /// The default candidate ordering this state was given, or <see langword="null"/> when it was
+    /// given none. It is applied by
     /// <see cref="Match(PlanT.Terms.Fact, PlanT.Unification.Substitution, System.Collections.Generic.IComparer{PlanT.Terms.GroundFact})"/>
     /// whenever a call does not supply its own <see cref="IComparer{T}"/>. Set at <see cref="From"/> or via
     /// <see cref="WithDefaultOrdering"/>, inherited by every state derived through
     /// <see cref="Add"/>, <see cref="Remove"/>, and <see cref="Apply"/>, and excluded from
     /// equality and hashing — it is query configuration, not state.
     /// </summary>
-    internal IComparer<GroundFact>? DefaultOrdering => _defaultOrdering;
+    public IComparer<GroundFact>? DefaultOrdering => _defaultOrdering;
 
     /// <summary>The empty state — no facts, no default ordering.</summary>
     public static State Empty { get; } = new(ImmutableDictionary<FunctorKey, ImmutableHashSet<GroundFact>>.Empty);

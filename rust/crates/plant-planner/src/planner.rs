@@ -866,8 +866,10 @@ fn resolve_move(
     let host_ordering = options
         .candidate_ordering()
         .or_else(|| initial_state.default_ordering());
+    // Read unordered and sorted once, here: asking the store for the host's order first would run
+    // the host's comparison over the whole bucket and then again in this sort.
     let mut matches: Vec<_> = initial_state
-        .matches(condition, &node.theta, host_ordering)
+        .matches_unordered(condition, &node.theta)
         .collect();
     // Most resolves have at most one match, which needs no order. Two matches never share a fact
     // and the canonical order ranks no two distinct ground facts equal, so the combined order is
@@ -2489,6 +2491,42 @@ mod tests {
         let outcomes = use_outcomes_over_fresh_builds(&options);
 
         assert_every_build_plans(&outcomes, "Use(a)");
+    }
+
+    #[test]
+    fn the_host_ordering_is_asked_about_each_pair_once_and_not_again_by_the_store() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        // Two matches need one comparison. A store that sorted the bucket first would add another.
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        let counting = plant_fact_store::CandidateOrdering::new(move |_, _| {
+            counted.fetch_add(1, Ordering::Relaxed);
+            std::cmp::Ordering::Equal
+        });
+
+        let options = PlannerOptions::default().with_candidate_ordering(Some(counting.clone()));
+        plan(&has_b_then_has_a(), &use_schemas(), &use_goal(), &options).expect("expected a plan");
+        assert_eq!(
+            calls.swap(0, Ordering::Relaxed),
+            1,
+            "an ordering for the call"
+        );
+
+        let state = has_b_then_has_a_with_default(counting);
+        plan(
+            &state,
+            &use_schemas(),
+            &use_goal(),
+            &PlannerOptions::default(),
+        )
+        .expect("expected a plan");
+        assert_eq!(
+            calls.load(Ordering::Relaxed),
+            1,
+            "the state's default ordering"
+        );
     }
 
     #[test]
