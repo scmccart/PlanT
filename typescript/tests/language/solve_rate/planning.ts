@@ -4,6 +4,7 @@
 import { load } from "../../../src/language/mod.ts";
 import { Goal, PlannerOptions, type PlanningFailureKind, plan } from "../../../src/planner/mod.ts";
 import type { Fact } from "../../../src/unification/mod.ts";
+import { backwardInit } from "../../helpers.ts";
 import type { Bounds, ConfigurationOptions, GoalNames } from "./fixture.ts";
 
 /** What one planning call did. */
@@ -32,7 +33,7 @@ export function planTask(task: PlanningTask): Observation[] {
   const loaded = load(task.text);
   if (!loaded.ok) throw new Error(`runner bug: ${loaded.error}`);
   const { state, schemas } = loaded.value;
-  const options = PlannerOptions.create(task.options);
+  const options = PlannerOptions.create(backwardInit(task.options));
   if (!options.ok) throw new Error(`runner bug: ${options.error}`);
   const pool = new Map<string, Fact>(
     loaded.value.goals.map(({ name, goal }) => [name ?? "", goal.conditions[0]]),

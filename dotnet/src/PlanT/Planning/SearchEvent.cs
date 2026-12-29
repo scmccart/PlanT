@@ -58,7 +58,7 @@ public sealed record NodeCreated : SearchEvent
     /// <summary>The cost of the partial plan so far.</summary>
     public double G { get; }
 
-    /// <summary>The value <see cref="PlannerOptions.Heuristic"/> gave; the node's priority is <c>G + H</c>.</summary>
+    /// <summary>The value <see cref="BackwardStrategy.Heuristic"/> gave; the node's priority is <c>G + H</c>.</summary>
     public double H { get; }
 
     /// <summary>The number of steps in the partial plan.</summary>

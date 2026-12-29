@@ -71,7 +71,7 @@ var planResult = Planner.Plan(
     world,
     schemaResult.Value,
     goal,
-    new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
+    new PlannerOptions { Strategy = PlanningStrategy.Backward, Timeout = TimeSpan.FromSeconds(1) });
 
 if (!planResult.IsSuccess)
 {

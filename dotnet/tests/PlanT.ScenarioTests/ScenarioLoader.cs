@@ -96,12 +96,37 @@ internal static class ScenarioLoader
         var facts = ParseFacts(path, dto.Facts);
         var schemas = ParseSchemas(path, dto.Schemas);
         var goal = ParseGoal(path, dto.Goal);
-        RequireCostVariablesInGoal(path, dto.Schemas, goal);
-        var options = ApplyOptions(path, new PlannerOptions(), dto.Options);
-        var expectation = BuildExpectation(path, dto.Expect);
+        var strategy = dto.Options?.Strategy;
+        if (dto.Options is not null)
+        {
+            dto.Options.Strategy = null;
+        }
 
-        return new Scenario(dto.Name, dto.Description, State.From(facts), schemas, goal, options, expectation);
+        var options = ApplyOptions(path, OptionsNaming(path, strategy), dto.Options);
+        var expectation = BuildExpectation(path, dto.Expect);
+        if (strategy is null && expectation is not ExpectSchemaRejection)
+        {
+            throw new ScenarioLoadException(
+                path, "'options.strategy' is required: 'forward', 'forwardFast' or 'backward'");
+        }
+
+        return new Scenario(dto.Name, dto.Description, State.From(facts), facts, schemas, goal, options, expectation);
     }
+
+    // Default options that name the strategy. A scenario that names none calls no planner, or fails
+    // to load once its expectation has been read, so what stands in for it is never planned with.
+    private static PlannerOptions OptionsNaming(string path, string? strategy) => new()
+    {
+        Strategy = strategy switch
+        {
+            "forward" => PlanningStrategy.Forward,
+            "forwardFast" => PlanningStrategy.ForwardFast,
+            "backward" or null => PlanningStrategy.Backward,
+            _ => throw new ScenarioLoadException(
+                path,
+                $"options.strategy: unknown strategy '{strategy}'; expected 'forward', 'forwardFast' or 'backward'"),
+        },
+    };
 
     private static ImmutableArray<GroundFact> ParseFacts(string path, string?[]? raw) =>
         (raw ?? []).Select(text => ParseGroundFactOrThrow(path, "fact", text)).ToImmutableArray();
@@ -128,7 +153,7 @@ internal static class ScenarioLoader
         var preconditions = ParseFactList(path, dto.Name, "precondition", dto.Preconditions);
         var addList = ParseFactList(path, dto.Name, "add", dto.Add);
         var deleteList = ParseFactList(path, dto.Name, "delete", dto.Delete);
-        var cost = ParseSchemaCost(path, dto.Name, dto.Cost);
+        var cost = ParseSchemaCost(path, dto.Name, dto.Cost, parameters);
 
         return new OperatorSchema(dto.Name, parameters, preconditions, addList, deleteList, cost);
     }
@@ -165,73 +190,15 @@ internal static class ScenarioLoader
             path, $"schema '{schemaName}': parameter '{token}' must be a '?variable', not a constant");
     }
 
-    /// <summary>
-    /// Parses a bare <c>?variable</c> token outside a schema's <c>parameters</c> list (today, only
-    /// <c>cost.variable</c>). Mirrors <see cref="ParseParameter"/>'s wrap-in-a-synthetic-fact trick
-    /// to reuse <see cref="TermParser"/>'s grammar and positioned errors.
-    /// </summary>
-    private static Variable ParseVariableToken(string path, string context, string token)
-    {
-        Fact wrapped;
-        try
-        {
-            wrapped = TermParser.ParseFact($"p({token})");
-        }
-        catch (TermParseException ex)
-        {
-            throw new ScenarioLoadException(path, $"{context}: '{token}' is not a valid variable ({ex.Message})", ex);
-        }
-
-        if (wrapped.Arguments is [Variable variable])
-        {
-            return variable;
-        }
-
-        throw new ScenarioLoadException(path, $"{context}: '{token}' must be a '?variable', not a constant");
-    }
-
-    /// <summary>
-    /// Requires every <c>goalVariableBound</c> cost's <c>variable</c> to occur as an argument of at
-    /// least one goal condition. A computed cost can only ever watch a goal variable (schema
-    /// parameters are renamed by standardize-apart), so a variable absent from the goal — a typo
-    /// like <c>?gg</c> — would stay unbound in both evaluation phases and silently always yield
-    /// <c>unbound</c>. Runs after both schemas and goal have parsed, so it never pre-empts either's
-    /// own errors; by then every cost object is known to be a well-formed <c>goalVariableBound</c>.
-    /// </summary>
-    private static void RequireCostVariablesInGoal(string path, SchemaDto?[]? schemas, Goal goal)
-    {
-        var goalVariables = goal.Conditions
-            .SelectMany(condition => condition.Arguments)
-            .OfType<Variable>()
-            .ToHashSet();
-
-        foreach (var schema in schemas ?? [])
-        {
-            if (schema!.Cost?.Function is not { Variable: { } token })
-            {
-                continue;
-            }
-
-            var context = $"schema '{schema.Name}' cost";
-            if (!goalVariables.Contains(ParseVariableToken(path, context, token)))
-            {
-                throw new ScenarioLoadException(
-                    path,
-                    $"{context}: variable '{token}' occurs in no goal condition; " +
-                    "'goalVariableBound' must name a goal variable");
-            }
-        }
-    }
-
     private static ImmutableArray<Fact> ParseFactList(string path, string schemaName, string listKind, string?[]? raw) =>
         (raw ?? []).Select(text => ParseFactOrThrow(path, $"schema '{schemaName}' {listKind}", text)).ToImmutableArray();
 
     /// <summary>
     /// Parses a schema's <c>cost</c> field (corpus/FORMAT.md, "Schema shape"): a plain number
     /// becomes a <see cref="StaticCost"/>; a <c>{ "fn": ... }</c> object is resolved against the
-    /// fixed registry (today, only <c>goalVariableBound</c>) into a <see cref="ComputedCost"/>.
+    /// fixed registry into a <see cref="ComputedCost"/>.
     /// </summary>
-    private static ActionCost? ParseSchemaCost(string path, string schemaName, CostDto? dto)
+    private static ActionCost? ParseSchemaCost(string path, string schemaName, CostDto? dto, Variable[] parameters)
     {
         if (dto is null)
         {
@@ -244,77 +211,7 @@ internal static class ScenarioLoader
             return new StaticCost(cost!.Value);
         }
 
-        return BuildCostFunction(path, schemaName, dto.Function!);
-    }
-
-    /// <summary>
-    /// Resolves a <c>cost</c> object against the fixed named-cost-function registry
-    /// (corpus/FORMAT.md, "The cost function registry"). The registry currently contains exactly
-    /// one function, <c>goalVariableBound</c>: it resolves <c>variable</c> through the
-    /// substitution the planner supplies and returns <c>bound</c> when that resolves to a
-    /// constant, <c>unbound</c> otherwise — the two-phase evaluation contract documented on
-    /// <see cref="ActionCost"/>.
-    /// </summary>
-    private static ComputedCost BuildCostFunction(string path, string schemaName, CostFunctionDto dto)
-    {
-        var context = $"schema '{schemaName}' cost";
-
-        if (string.IsNullOrWhiteSpace(dto.Fn))
-        {
-            throw new ScenarioLoadException(path, $"{context}: 'fn' is required");
-        }
-
-        if (dto.Fn != "goalVariableBound")
-        {
-            throw new ScenarioLoadException(
-                path,
-                $"{context}: unknown cost function '{dto.Fn}'; the registry contains only 'goalVariableBound'");
-        }
-
-        if (string.IsNullOrWhiteSpace(dto.Variable))
-        {
-            throw new ScenarioLoadException(path, $"{context}: 'variable' is required for 'goalVariableBound'");
-        }
-
-        var variable = ParseVariableToken(path, context, dto.Variable);
-
-        if (dto.Unbound is not double unboundValue)
-        {
-            throw new ScenarioLoadException(path, $"{context}: 'unbound' is required for 'goalVariableBound'");
-        }
-
-        Cost unbound;
-        try
-        {
-            unbound = new Cost(unboundValue);
-        }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            throw new ScenarioLoadException(
-                path, $"{context}: unbound cost {unboundValue} is invalid ({ex.Message})", ex);
-        }
-
-        if (dto.Bound is not double boundValue)
-        {
-            throw new ScenarioLoadException(path, $"{context}: 'bound' is required for 'goalVariableBound'");
-        }
-
-        Cost bound;
-        try
-        {
-            bound = new Cost(boundValue);
-        }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            throw new ScenarioLoadException(
-                path, $"{context}: bound cost {boundValue} is invalid ({ex.Message})", ex);
-        }
-
-        return new ComputedCost((bindings, _) => bindings.Walk(variable) switch
-        {
-            Constant => bound,
-            _ => unbound,
-        });
+        return CostFunctions.Build(path, schemaName, dto.Function!, parameters);
     }
 
     private static GroundFact ParseGroundFactOrThrow(string path, string context, string? text)
@@ -373,12 +270,47 @@ internal static class ScenarioLoader
     /// the search-trace runner in PlanT.Tests, whose fixtures override a scenario's own options.
     /// <paramref name="path"/> is carried only for error messages.
     /// </summary>
-    /// <exception cref="ScenarioLoadException"><c>maxNodesCreated</c> or <c>maxSelectionRevisits</c> is negative.</exception>
+    /// <exception cref="ScenarioLoadException">
+    /// A limit is negative, the strategy of <paramref name="options"/> does not read an option the
+    /// object sets, or the object names a strategy.
+    /// </exception>
     internal static PlannerOptions ApplyOptions(string path, PlannerOptions options, OptionsDto? dto)
     {
         if (dto is null)
         {
             return options;
+        }
+
+        if (dto.Strategy is not null)
+        {
+            throw new ScenarioLoadException(path, "options.strategy: only a scenario names its strategy");
+        }
+
+        var backward = options.Strategy is BackwardStrategy;
+        (string Option, bool Unread)[] checks =
+        [
+            ("maxGroundSteps", dto.MaxGroundSteps is not null && backward),
+            ("maxSelectionRevisits", dto.MaxSelectionRevisits is not null && !backward),
+            ("branchOverTiedConditions", dto.BranchOverTiedConditions is not null && !backward),
+        ];
+        foreach (var (option, unread) in checks)
+        {
+            if (unread)
+            {
+                throw new ScenarioLoadException(
+                    path, $"options.{option}: the strategy '{options.Strategy.Name}' does not read this option");
+            }
+        }
+
+        if (dto.MaxGroundSteps is int maxGroundSteps)
+        {
+            if (maxGroundSteps < 0)
+            {
+                throw new ScenarioLoadException(
+                    path, $"options.maxGroundSteps: {maxGroundSteps} must be non-negative");
+            }
+
+            options = options with { MaxGroundSteps = maxGroundSteps };
         }
 
         if (dto.MaxIterations is int maxIterations)
@@ -418,12 +350,18 @@ internal static class ScenarioLoader
                     path, $"options.maxSelectionRevisits: {maxSelectionRevisits} must be non-negative");
             }
 
-            options = options with { MaxSelectionRevisits = maxSelectionRevisits };
+            options = options with
+            {
+                Strategy = (BackwardStrategy)options.Strategy with { MaxSelectionRevisits = maxSelectionRevisits },
+            };
         }
 
         if (dto.BranchOverTiedConditions is bool branchOverTiedConditions)
         {
-            options = options with { BranchOverTiedConditions = branchOverTiedConditions };
+            options = options with
+            {
+                Strategy = (BackwardStrategy)options.Strategy with { BranchOverTiedConditions = branchOverTiedConditions },
+            };
         }
 
         return options;
@@ -511,6 +449,8 @@ internal static class ScenarioLoader
             "nodeLimitReached" => PlanningFailureKind.NodeLimitReached,
             "timeoutReached" => PlanningFailureKind.TimeoutReached,
             "ungroundPlanStep" => PlanningFailureKind.UngroundPlanStep,
+            "strategyCannotHandleModel" => PlanningFailureKind.StrategyCannotHandleModel,
+            "groundStepLimitReached" => PlanningFailureKind.GroundStepLimitReached,
             _ => throw new ScenarioLoadException(path, $"unknown failureKind '{dto.FailureKind}'"),
         };
 
@@ -526,9 +466,28 @@ internal static class ScenarioLoader
                 "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside failureKind 'ungroundPlanStep'");
         }
 
+        if ((dto.RefusedOperator is null) != (dto.RefusedParameter is null))
+        {
+            throw new ScenarioLoadException(path, "'refusedOperator' and 'refusedParameter' come together");
+        }
+
+        if ((dto.RefusedOperator is not null) != (failureKind == PlanningFailureKind.StrategyCannotHandleModel))
+        {
+            throw new ScenarioLoadException(
+                path,
+                "'refusedOperator'/'refusedParameter' are required alongside failureKind "
+                + "'strategyCannotHandleModel', and meaningful only there");
+        }
+
         var nodesExpanded = ParseNonNegativeNodesExpanded(path, dto.NodesExpanded);
 
-        return new ExpectPlanningFailure(failureKind, dto.UngroundedSchema, dto.UngroundedSymbol, nodesExpanded);
+        return new ExpectPlanningFailure(
+            failureKind,
+            dto.UngroundedSchema,
+            dto.UngroundedSymbol,
+            nodesExpanded,
+            dto.RefusedOperator,
+            dto.RefusedParameter);
     }
 
     private static ExpectSchemaRejection BuildExpectSchemaRejection(string path, ExpectDto dto)
@@ -588,7 +547,7 @@ internal static class ScenarioLoader
     /// <summary>
     /// A schema's <c>cost</c> field (corpus/FORMAT.md, "Schema shape"): either a plain number (a
     /// static cost, as before this task), or an object naming a registry function
-    /// (<c>{ "fn": "goalVariableBound", ... }</c>). Deserialized through
+    /// (<c>{ "fn": "argumentKnown", ... }</c>). Deserialized through
     /// <see cref="CostDtoJsonConverter"/> since <see cref="JsonSerializer"/> has no built-in
     /// "number or object" union support; every existing numeric-<c>cost</c> scenario keeps
     /// parsing exactly as before.
@@ -601,23 +560,6 @@ internal static class ScenarioLoader
 
         /// <summary>Set when <c>cost</c> was a <c>{ "fn": ... }</c> object.</summary>
         public CostFunctionDto? Function { get; set; }
-    }
-
-    /// <summary>
-    /// The <c>cost</c> object shape naming a registry function. Every field is nullable so
-    /// <see cref="ParseSchemaCost(string, string, CostDto?)"/> can report a precise "missing
-    /// field" message rather than an opaque deserialization failure — mirrors
-    /// <c>rust/crates/plant-planner/tests/corpus/model.rs</c>'s <c>CostFunctionDto</c>.
-    /// </summary>
-    private sealed class CostFunctionDto
-    {
-        public string? Fn { get; set; }
-
-        public string? Variable { get; set; }
-
-        public double? Unbound { get; set; }
-
-        public double? Bound { get; set; }
     }
 
     /// <summary>
@@ -641,10 +583,7 @@ internal static class ScenarioLoader
                 throw new JsonException("'cost' must be a number or an object naming a cost function");
             }
 
-            string? fn = null;
-            string? variable = null;
-            double? unbound = null;
-            double? bound = null;
+            var function = new CostFunctionDto();
             var seen = new HashSet<string>(StringComparer.Ordinal);
 
             while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
@@ -668,26 +607,74 @@ internal static class ScenarioLoader
                 switch (propertyName)
                 {
                     case "fn":
-                        fn = ReadOptionalString(ref reader, "'cost' object: 'fn'");
+                        function.Fn = ReadOptionalString(ref reader, "'cost' object: 'fn'");
                         break;
-                    case "variable":
-                        variable = ReadOptionalString(ref reader, "'cost' object: 'variable'");
+                    case "parameter":
+                        function.Parameter = ReadOptionalString(ref reader, "'cost' object: 'parameter'");
                         break;
-                    case "unbound":
-                        unbound = ReadFiniteNumber(ref reader, "'cost' object: 'unbound'");
+                    case "unknown":
+                        function.Unknown = ReadOptionalNumber(ref reader, "'cost' object: 'unknown'");
                         break;
-                    case "bound":
-                        bound = ReadFiniteNumber(ref reader, "'cost' object: 'bound'");
+                    case "known":
+                        function.Known = ReadOptionalNumber(ref reader, "'cost' object: 'known'");
+                        break;
+                    case "prices":
+                        function.Prices = ReadPrices(ref reader);
+                        break;
+                    case "otherwise":
+                        function.Otherwise = ReadOptionalNumber(ref reader, "'cost' object: 'otherwise'");
                         break;
                     default:
                         throw new JsonException($"'cost' object: unknown property '{propertyName}'");
                 }
             }
 
-            return new CostDto
+            return new CostDto { Function = function };
+        }
+
+        private static double? ReadOptionalNumber(ref Utf8JsonReader reader, string context) =>
+            reader.TokenType == JsonTokenType.Null ? null : ReadFiniteNumber(ref reader, context);
+
+        // An array of pairs, each a term string and a number.
+        private static List<(string Constant, double Price)>? ReadPrices(ref Utf8JsonReader reader)
+        {
+            const string context = "'cost' object: 'prices' must be an array of [constant, number] pairs";
+            if (reader.TokenType == JsonTokenType.Null)
             {
-                Function = new CostFunctionDto { Fn = fn, Variable = variable, Unbound = unbound, Bound = bound },
-            };
+                return null;
+            }
+
+            if (reader.TokenType != JsonTokenType.StartArray)
+            {
+                throw new JsonException(context);
+            }
+
+            var prices = new List<(string Constant, double Price)>();
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                if (reader.TokenType != JsonTokenType.StartArray
+                    || !reader.Read()
+                    || reader.TokenType != JsonTokenType.String)
+                {
+                    throw new JsonException(context);
+                }
+
+                var constant = reader.GetString()!;
+                if (!reader.Read())
+                {
+                    throw new JsonException(context);
+                }
+
+                var price = ReadFiniteNumber(ref reader, "'cost' object: 'prices'");
+                if (!reader.Read() || reader.TokenType != JsonTokenType.EndArray)
+                {
+                    throw new JsonException(context);
+                }
+
+                prices.Add((constant, price));
+            }
+
+            return prices;
         }
 
         // Explicit token-type and range checks rather than bare GetString/GetDouble: those throw
@@ -742,6 +729,12 @@ internal static class ScenarioLoader
         public int? MaxSelectionRevisits { get; set; }
 
         public bool? BranchOverTiedConditions { get; set; }
+
+        /// <summary>Only a scenario names its strategy; <see cref="ApplyOptions"/> rejects it elsewhere.</summary>
+        public string? Strategy { get; set; }
+
+        /// <summary>A whole number of zero or more, for a forward strategy only.</summary>
+        public int? MaxGroundSteps { get; set; }
     }
 
     private sealed class ExpectDto
@@ -761,6 +754,10 @@ internal static class ScenarioLoader
         public string? UngroundedSchema { get; set; }
 
         public string? UngroundedSymbol { get; set; }
+
+        public string? RefusedOperator { get; set; }
+
+        public string? RefusedParameter { get; set; }
 
         public string?[]? ErrorKinds { get; set; }
 

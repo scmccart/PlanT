@@ -14,8 +14,12 @@ function failing(json: string, expectedName = "t"): string {
   return failure;
 }
 
-const BASE = (extra: string, expect = '{ "kind": "alreadySatisfied" }'): string =>
-  `{ "name": "t", ${extra} "expect": ${expect} }`;
+const BASE = (extra: string, expect = '{ "kind": "alreadySatisfied" }'): string => {
+  const named = extra.includes('"options": {')
+    ? extra.replace('"options": {', '"options": { "strategy": "backward",')
+    : `${extra} "options": { "strategy": "backward" },`;
+  return `{ "name": "t", ${named} "expect": ${expect} }`;
+};
 
 test("hardening/a valid scenario passes the checker", () => {
   assert.equal(checkSource("t.json", "t", BASE("")), undefined);
@@ -24,7 +28,7 @@ test("hardening/a valid scenario passes the checker", () => {
       "t.json",
       "t",
       `{ "name": "t", "facts": ["a"], "schemas": [ { "name": "Go", "preconditions": ["a"], "add": ["b"] } ],
-        "goal": ["b"], "expect": { "kind": "plan", "steps": ["Go"], "totalCost": 1, "length": 1 } }`,
+        "goal": ["b"], "options": { "strategy": "backward" }, "expect": { "kind": "plan", "steps": ["Go"], "totalCost": 1, "length": 1 } }`,
     ),
     undefined,
   );
@@ -41,9 +45,7 @@ test("hardening/an unknown field fails at every level", () => {
   assert.match(failing(BASE('"options": { "maxIteratons": 5 },')), /maxIteratons/);
   assert.match(failing(BASE("", '{ "kind": "plan", "step": ["X"] }')), /step/);
   assert.match(
-    failing(
-      BASE('"schemas": [ { "name": "S", "cost": { "fn": "goalVariableBound", "extra": 1 } } ],'),
-    ),
+    failing(BASE('"schemas": [ { "name": "S", "cost": { "fn": "argumentKnown", "extra": 1 } } ],')),
     /extra/,
   );
 });
@@ -66,7 +68,7 @@ test("hardening/a bad cost fails", () => {
   assert.match(
     failing(
       BASE(
-        '"schemas": [ { "name": "S", "cost": { "fn": "nope", "variable": "?g", "unbound": 1, "bound": 1 } } ],',
+        '"schemas": [ { "name": "S", "cost": { "fn": "nope", "parameter": "?g", "unknown": 1, "known": 1 } } ],',
       ),
     ),
     /unknown cost function/,
@@ -91,7 +93,7 @@ test("hardening/a wrong expectation is a failure, not a pass", () => {
     "t.json",
     "t",
     `{ "name": "t", "facts": ["a"], "schemas": [ { "name": "Go", "preconditions": ["a"], "add": ["b"] } ],
-      "goal": ["b"], "expect": { "kind": "plan", "length": 1, "nodesExpanded": 999 } }`,
+      "goal": ["b"], "options": { "strategy": "backward" }, "expect": { "kind": "plan", "length": 1, "nodesExpanded": 999 } }`,
   );
   assert.ok(wrongPin?.includes("ordering 'default'"), String(wrongPin));
 });
@@ -134,7 +136,7 @@ test("hardening/steps differing only by constant kind say so in the message", ()
     "t",
     `{ "name": "t", "facts": ["p(1)"],
       "schemas": [ { "name": "Go", "parameters": ["?x"], "preconditions": ["p(?x)"], "add": ["done"] } ],
-      "goal": ["done"], "expect": { "kind": "plan", "steps": ["Go(1.0)"] } }`,
+      "goal": ["done"], "options": { "strategy": "backward" }, "expect": { "kind": "plan", "steps": ["Go(1.0)"] } }`,
   );
   assert.ok(failure !== undefined);
   assert.ok(failure.includes("Go(1:double)") && failure.includes("Go(1:long)"), failure);

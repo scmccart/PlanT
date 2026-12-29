@@ -6,21 +6,19 @@
 
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind,
-    SchemaValidationErrorKind, StepArgument, StepArguments,
+    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind, PlanningStrategy,
+    SchemaValidationErrorKind,
 };
 use plant_unification::{Fact, GroundFact, Term, Variable};
 use serde_json;
 
-use super::backward::{backward, with_settings};
+use super::backward::with_settings;
+use super::costs::build_cost_function;
 pub use super::error::ScenarioLoadError;
-use super::model::{
-    CostDto, CostFunctionDto, ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto,
-};
+use super::model::{CostDto, ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto};
 use super::terms;
 
 /// Reads and parses the scenario at `path`. The scenario's declared `name` must equal the file's
@@ -78,17 +76,26 @@ fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, 
     }
 
     let facts = build_facts(path, &dto.facts)?;
-    // The goal is built before the schemas: a `goalVariableBound` cost must name a variable that
-    // occurs in it.
     let goal = build_goal(path, &dto.goal)?;
-    let schemas = build_schemas(path, &dto.schemas, &goal)?;
-    let options = apply_options(path, backward(), dto.options)?;
+    let schemas = build_schemas(path, &dto.schemas)?;
+    let mut raw_options = dto.options;
+    let strategy = raw_options
+        .as_mut()
+        .and_then(|options| options.strategy.take());
+    let options = apply_options(path, options_of(path, strategy.as_deref())?, raw_options)?;
     let expectation = build_expectation(path, dto.expect)?;
+    if strategy.is_none() && !matches!(expectation, Expectation::SchemaRejection { .. }) {
+        return Err(ScenarioLoadError::new(
+            path,
+            "'options.strategy' is required: 'forward', 'forwardFast' or 'backward'",
+        ));
+    }
 
     Ok(Scenario {
         name,
         description: dto.description,
-        initial_state: State::from_facts(facts),
+        initial_state: State::from_facts(facts.clone()),
+        facts,
         schemas,
         goal,
         options,
@@ -113,18 +120,13 @@ fn build_goal(path: &str, raw: &[Option<String>]) -> Result<Goal, ScenarioLoadEr
 fn build_schemas(
     path: &str,
     raw: &[Option<SchemaDto>],
-    goal: &Goal,
 ) -> Result<Vec<OperatorSchema>, ScenarioLoadError> {
     raw.iter()
-        .map(|dto| build_schema(path, dto.as_ref(), goal))
+        .map(|dto| build_schema(path, dto.as_ref()))
         .collect()
 }
 
-fn build_schema(
-    path: &str,
-    dto: Option<&SchemaDto>,
-    goal: &Goal,
-) -> Result<OperatorSchema, ScenarioLoadError> {
+fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, ScenarioLoadError> {
     let dto = dto.ok_or_else(|| ScenarioLoadError::new(path, "a schema entry is null"))?;
 
     let name = match &dto.name {
@@ -145,7 +147,7 @@ fn build_schema(
     let preconditions = build_fact_list(path, &name, "precondition", &dto.preconditions)?;
     let add_list = build_fact_list(path, &name, "add", &dto.add)?;
     let delete_list = build_fact_list(path, &name, "delete", &dto.delete)?;
-    let cost = parse_schema_cost(path, &name, dto.cost.clone(), goal)?;
+    let cost = parse_schema_cost(path, &name, dto.cost.clone(), &parameters)?;
 
     let schema = OperatorSchema::new(&name, parameters, preconditions, add_list, delete_list)
         .map_err(|err| ScenarioLoadError::new(path, format!("schema '{name}': {err}")))?;
@@ -208,13 +210,13 @@ fn build_fact_list(
 }
 
 /// Parses a schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): a plain number becomes
-/// [`ActionCost::Static`]; a `{ "fn": ... }` object is resolved against the fixed registry (today,
-/// only `goalVariableBound`) into [`ActionCost::Computed`].
+/// [`ActionCost::Static`]; a `{ "fn": ... }` object is resolved against the fixed registry into
+/// [`ActionCost::Computed`].
 fn parse_schema_cost(
     path: &str,
     schema_name: &str,
     value: Option<CostDto>,
-    goal: &Goal,
+    parameters: &[Variable],
 ) -> Result<Option<ActionCost>, ScenarioLoadError> {
     let Some(value) = value else {
         return Ok(None);
@@ -227,129 +229,8 @@ fn parse_schema_cost(
             Ok(Some(ActionCost::Static(cost)))
         }
         CostDto::Function(function) => {
-            build_cost_function(path, schema_name, &function, goal).map(Some)
+            build_cost_function(path, schema_name, &function, parameters).map(Some)
         }
-    }
-}
-
-/// Resolves a `cost` object against the fixed named-cost-function registry
-/// (`corpus/FORMAT.md`, "The cost function registry"). The registry currently contains exactly
-/// one function, `goalVariableBound`: it resolves `variable` through the substitution the planner
-/// supplies and returns `bound` when that resolves to a constant, `unbound` otherwise — the
-/// two-phase evaluation contract documented on `ActionCost` in
-/// `rust/crates/plant-planner/src/schema.rs`.
-fn build_cost_function(
-    path: &str,
-    schema_name: &str,
-    dto: &CostFunctionDto,
-    goal: &Goal,
-) -> Result<ActionCost, ScenarioLoadError> {
-    let context = format!("schema '{schema_name}' cost");
-
-    let function_name = match dto.function.as_deref() {
-        Some(name) if !name.trim().is_empty() => name,
-        _ => {
-            return Err(ScenarioLoadError::new(
-                path,
-                format!("{context}: 'fn' is required"),
-            ));
-        }
-    };
-
-    if function_name != "goalVariableBound" {
-        return Err(ScenarioLoadError::new(
-            path,
-            format!(
-                "{context}: unknown cost function '{function_name}'; the registry contains only \
-                 'goalVariableBound'"
-            ),
-        ));
-    }
-
-    let variable_token = match dto.variable.as_deref() {
-        Some(token) if !token.trim().is_empty() => token,
-        _ => {
-            return Err(ScenarioLoadError::new(
-                path,
-                format!("{context}: 'variable' is required for 'goalVariableBound'"),
-            ));
-        }
-    };
-    let variable = parse_variable_token(path, &context, variable_token)?;
-
-    // Only goal variables survive standardize-apart unrenamed (`corpus/FORMAT.md`, "Why `variable`
-    // must name a goal variable"); a token absent from the goal would silently stay unbound in
-    // both evaluation phases.
-    let occurs_in_goal = goal
-        .conditions()
-        .iter()
-        .flat_map(Fact::args)
-        .any(|term| matches!(term, Term::Variable(v) if *v == variable));
-    if !occurs_in_goal {
-        return Err(ScenarioLoadError::new(
-            path,
-            format!(
-                "{context}: variable '{variable_token}' does not occur in any goal condition; \
-                 'goalVariableBound' must name a goal variable"
-            ),
-        ));
-    }
-
-    let unbound = dto.unbound.ok_or_else(|| {
-        ScenarioLoadError::new(
-            path,
-            format!("{context}: 'unbound' is required for 'goalVariableBound'"),
-        )
-    })?;
-    let unbound = Cost::new(unbound).map_err(|err| {
-        ScenarioLoadError::new(
-            path,
-            format!("{context}: unbound cost {unbound} is invalid ({err})"),
-        )
-    })?;
-
-    let bound = dto.bound.ok_or_else(|| {
-        ScenarioLoadError::new(
-            path,
-            format!("{context}: 'bound' is required for 'goalVariableBound'"),
-        )
-    })?;
-    let bound = Cost::new(bound).map_err(|err| {
-        ScenarioLoadError::new(
-            path,
-            format!("{context}: bound cost {bound} is invalid ({err})"),
-        )
-    })?;
-
-    Ok(ActionCost::Computed(Arc::new(
-        move |arguments: &StepArguments, _state: &State| match arguments.at(0) {
-            StepArgument::Known(_) => bound,
-            _ => unbound,
-        },
-    )))
-}
-
-/// Parses a bare `?variable` token outside a schema's `parameters` list (today, only
-/// `cost.variable`). Mirrors [`parse_parameter`]'s wrap-in-a-synthetic-fact trick to reuse the
-/// term parser's grammar and positioned errors.
-fn parse_variable_token(
-    path: &str,
-    context: &str,
-    token: &str,
-) -> Result<Variable, ScenarioLoadError> {
-    let wrapped = terms::parse_fact(&format!("p({token})")).map_err(|err| {
-        ScenarioLoadError::new(
-            path,
-            format!("{context}: '{token}' is not a valid variable ({err})"),
-        )
-    })?;
-
-    match wrapped.args() {
-        [Term::Variable(variable)] => Ok(variable.clone()),
-        _ => Err(ScenarioLoadError::new(
-            path,
-            format!("{context}: '{token}' must be a '?variable', not a constant"),
-        )),
     }
 }
 
@@ -399,12 +280,63 @@ fn parse_optional_cost(
     })
 }
 
+/// Default options that name `strategy`. A scenario that names none calls no planner, or fails to
+/// load once its expectation has been read, so what stands in for it is never planned with.
+fn options_of(path: &str, strategy: Option<&str>) -> Result<PlannerOptions, ScenarioLoadError> {
+    let strategy = match strategy {
+        Some("forward") => PlanningStrategy::Forward,
+        Some("forwardFast") => PlanningStrategy::ForwardFast,
+        Some("backward") | None => PlanningStrategy::backward(),
+        Some(other) => {
+            return Err(ScenarioLoadError::new(
+                path,
+                format!(
+                    "options.strategy: unknown strategy '{other}'; expected 'forward', \
+                     'forwardFast' or 'backward'"
+                ),
+            ));
+        }
+    };
+    Ok(PlannerOptions::default().with_strategy(strategy))
+}
+
+/// Fails when `dto` sets an option that the strategy of `options` does not read.
+fn reject_unread_options(
+    path: &str,
+    options: &PlannerOptions,
+    dto: &OptionsDto,
+) -> Result<(), ScenarioLoadError> {
+    let backward = matches!(options.strategy(), PlanningStrategy::Backward(_));
+    let unread = [
+        ("maxGroundSteps", dto.max_ground_steps.is_some() && backward),
+        (
+            "maxSelectionRevisits",
+            dto.max_selection_revisits.is_some() && !backward,
+        ),
+        (
+            "branchOverTiedConditions",
+            dto.branch_over_tied_conditions.is_some() && !backward,
+        ),
+    ];
+    match unread.iter().find(|(_, set)| *set) {
+        Some((option, _)) => Err(ScenarioLoadError::new(
+            path,
+            format!(
+                "options.{option}: the strategy '{}' does not read this option",
+                options.strategy().name()
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Applies the fields `dto` sets over `options`, leaving the others as they are. Exposed because a
-/// search-trace fixture overrides its scenario's options with the same fields.
+/// search-trace fixture overrides its scenario's options with the same fields, except `strategy`.
 ///
 /// # Errors
 ///
-/// Returns [`ScenarioLoadError`] if a field is out of range.
+/// Returns [`ScenarioLoadError`] if a field is out of range, if the strategy of `options` does not
+/// read it, or if it names another strategy.
 pub fn apply_options(
     path: &str,
     options: PlannerOptions,
@@ -413,7 +345,22 @@ pub fn apply_options(
     let Some(dto) = dto else {
         return Ok(options);
     };
+    if dto.strategy.is_some() {
+        return Err(ScenarioLoadError::new(
+            path,
+            "options.strategy: only a scenario names its strategy",
+        ));
+    }
+    reject_unread_options(path, &options, &dto)?;
 
+    let options = match dto.max_ground_steps {
+        Some(value) => options.with_max_ground_steps(Some(non_negative_u64(
+            path,
+            "options.maxGroundSteps",
+            value,
+        )?)),
+        None => options,
+    };
     let options = match dto.max_iterations {
         Some(value) => options.with_max_iterations(Some(non_negative_u64(
             path,
@@ -582,6 +529,8 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         "nodeLimitReached" => PlanningFailureKind::NodeLimitReached,
         "timeoutReached" => PlanningFailureKind::TimeoutReached,
         "ungroundPlanStep" => PlanningFailureKind::UngroundPlanStep,
+        "strategyCannotHandleModel" => PlanningFailureKind::StrategyCannotHandleModel,
+        "groundStepLimitReached" => PlanningFailureKind::GroundStepLimitReached,
         other => {
             return Err(ScenarioLoadError::new(
                 path,
@@ -604,6 +553,24 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         ));
     }
 
+    let refusal = match (&dto.refused_operator, &dto.refused_parameter) {
+        (Some(operator), Some(parameter)) => Some((operator.clone(), parameter.clone())),
+        (None, None) => None,
+        _ => {
+            return Err(ScenarioLoadError::new(
+                path,
+                "'refusedOperator' and 'refusedParameter' come together",
+            ));
+        }
+    };
+    if refusal.is_some() != (failure_kind == PlanningFailureKind::StrategyCannotHandleModel) {
+        return Err(ScenarioLoadError::new(
+            path,
+            "'refusedOperator'/'refusedParameter' are required alongside failureKind \
+             'strategyCannotHandleModel', and meaningful only there",
+        ));
+    }
+
     let nodes_expanded = dto
         .nodes_expanded
         .map(|value| non_negative_u64(path, "expect.nodesExpanded", value))
@@ -613,6 +580,7 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         failure_kind,
         ungrounded_schema: dto.ungrounded_schema.clone(),
         ungrounded_symbol: dto.ungrounded_symbol.clone(),
+        refusal,
         nodes_expanded,
     })
 }

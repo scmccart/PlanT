@@ -40,6 +40,7 @@ internal static class Planning
     {
         var options = new PlannerOptions
         {
+            Strategy = PlanningStrategy.Backward,
             MaxIterations = bounds.MaxIterations,
             MaxNodesCreated = bounds.MaxNodesCreated,
         };
@@ -50,7 +51,10 @@ internal static class Planning
 
         if (configuration.BranchOverTiedConditions is bool branch)
         {
-            options = options with { BranchOverTiedConditions = branch };
+            options = options with
+            {
+                Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = branch },
+            };
         }
 
         return options;

@@ -15,7 +15,7 @@ use corpus::terms::{parse_fact, parse_ground_fact};
 use corpus::validate::load_scenario_str;
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, PlanningFailureKind, SchemaValidationErrorKind, StepArguments,
+    ActionCost, Cost, PlanningFailureKind, SchemaValidationErrorKind, StepArguments, StrategyName,
 };
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
@@ -305,6 +305,7 @@ fn minimal_scenario(expect_kind: &str, name: &str) -> String {
           "facts": [],
           "schemas": [],
           "goal": [],
+          "options": {{ "strategy": "backward" }},
           "expect": {{ "kind": "{expect_kind}" }}
         }}"#
     )
@@ -457,20 +458,42 @@ fn scenario_schema_negative_cost_rejected() {
 // Scenario validation: schema cost function registry
 // ============================================================================
 
-/// Builds a `{ "fn": "goalVariableBound", ... }` schema cost scenario, substituting `extra` (a
-/// raw JSON fragment, or `""`) into the cost object so the negative cases below can each add or
-/// omit exactly one property.
+/// Builds a scenario whose single schema `Foo(?t)` has a cost object with the fields
+/// `cost_object_body`, so the negative cases below can each change exactly one of them.
 fn scenario_with_cost_object(cost_object_body: &str) -> String {
     format!(
         r#"{{
           "name": "t",
           "facts": [],
-          "schemas": [ {{ "name": "Foo", "preconditions": [], "add": ["done"],
-            "cost": {{ {cost_object_body} }} }} ],
-          "goal": ["want(?g)"],
+          "schemas": [ {{ "name": "Foo", "parameters": ["?t"], "preconditions": ["want(?t)"],
+            "add": ["done"], "cost": {{ {cost_object_body} }} }} ],
+          "goal": ["done", "other(?g)"],
+          "options": {{ "strategy": "backward" }},
           "expect": {{ "kind": "alreadySatisfied" }}
         }}"#
     )
+}
+
+/// The detail of the error that `cost_object_body` causes.
+fn cost_object_error(cost_object_body: &str) -> String {
+    let json = scenario_with_cost_object(cost_object_body);
+    load_scenario_str("t.json", "t", &json)
+        .expect_err(cost_object_body)
+        .detail
+}
+
+/// What the cost function of `cost_object_body` charges for each of `arguments`.
+fn charges<const N: usize>(cost_object_body: &str, arguments: [Option<Constant>; N]) -> [f64; N] {
+    let json = scenario_with_cost_object(cost_object_body);
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    let cost = scenario.schemas[0].cost();
+    let ActionCost::Computed(compute) = cost else {
+        panic!("expected ActionCost::Computed, got {cost:?}");
+    };
+    arguments.map(|value| {
+        let arguments = StepArguments::new([(Variable::new("t").unwrap(), value)]);
+        compute(&arguments, &State::empty()).value()
+    })
 }
 
 /// Builds a single-schema scenario whose schema object carries the raw JSON fragment
@@ -481,6 +504,7 @@ fn scenario_with_schema_extra(schema_extra: &str) -> String {
           "name": "t",
           "schemas": [ {{ "name": "Foo", "add": ["done"] {schema_extra} }} ],
           "goal": ["done"],
+          "options": {{ "strategy": "backward" }},
           "expect": {{ "kind": "plan", "length": 1 }}
         }}"#
     )
@@ -508,57 +532,106 @@ fn scenario_explicit_null_delete_loads_as_empty() {
 }
 
 #[test]
-fn scenario_cost_object_parses_into_computed_cost_resolving_bound_and_unbound() {
-    let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5"#,
-    );
-
-    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
-
-    let foo = &scenario.schemas[0];
-    let ActionCost::Computed(compute) = foo.cost() else {
-        panic!("expected ActionCost::Computed, got {:?}", foo.cost());
-    };
-
-    let evaluate = |value: Option<Constant>| {
-        let arguments = StepArguments::new([(Variable::new("t").unwrap(), value)]);
-        compute(&arguments, &State::empty())
-    };
-    assert_eq!(evaluate(None), Cost::new(1.0).unwrap());
+fn argument_known_charges_by_whether_the_argument_is_known() {
     let oak = Constant::str("oak3").unwrap();
-    assert_eq!(evaluate(Some(oak)), Cost::new(5.0).unwrap());
+    assert_eq!(
+        charges(
+            r#""fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 5"#,
+            [None, Some(oak)],
+        ),
+        [1.0, 5.0]
+    );
 }
 
 #[test]
-fn scenario_cost_object_variable_not_in_goal_rejected_naming_the_variable() {
-    let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "?gg", "unbound": 1, "bound": 5"#,
+fn argument_price_charges_the_listed_price_and_otherwise_the_other_one() {
+    let body = r#""fn": "argumentPrice", "parameter": "?t",
+        "prices": [["oak", 2], ["3", 4.5], ["true", 0]], "otherwise": 9"#;
+    let oak = Constant::str("oak").unwrap();
+    let elm = Constant::str("elm").unwrap();
+    assert_eq!(
+        charges(
+            body,
+            [
+                None,
+                Some(oak),
+                Some(Constant::from(3)),
+                Some(Constant::from(true)),
+                Some(elm),
+            ],
+        ),
+        [9.0, 2.0, 4.5, 0.0, 9.0]
     );
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.contains("'?gg'"));
-    assert!(err.detail.contains("must name a goal variable"));
 }
 
 #[test]
-fn scenario_cost_object_unknown_fn_rejected_naming_the_offending_value() {
-    let json = scenario_with_cost_object(
-        r#""fn": "boundParameterCount", "variable": "?g", "unbound": 1, "bound": 5"#,
-    );
+fn a_cost_function_reads_only_its_own_schemas_parameters() {
+    // `?g` is a variable of the goal, which is no longer enough.
+    for name in ["?g", "?gg"] {
+        for rest in [
+            r#""fn": "argumentKnown", "unknown": 1, "known": 5"#,
+            r#""fn": "argumentPrice", "prices": [], "otherwise": 5"#,
+        ] {
+            let detail = cost_object_error(&format!(r#"{rest}, "parameter": "{name}""#));
+            assert!(detail.contains(&format!("'{name}'")), "{detail}");
+            assert!(detail.contains("schema's parameters"), "{detail}");
+        }
+    }
+}
 
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.to_lowercase().contains("unknown"));
-    assert!(err.detail.contains("boundParameterCount"));
+#[test]
+fn an_unknown_cost_function_is_rejected_naming_the_offending_value() {
+    for name in ["boundParameterCount", "goalVariableBound"] {
+        let detail = cost_object_error(&format!(
+            r#""fn": "{name}", "parameter": "?t", "unknown": 1, "known": 5"#
+        ));
+        assert!(detail.contains("unknown cost function"), "{detail}");
+        assert!(detail.contains(name), "{detail}");
+    }
 }
 
 #[test]
 fn scenario_cost_object_extra_property_rejected() {
-    let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5, "extra": true"#,
+    let detail = cost_object_error(
+        r#""fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 5, "extra": true"#,
     );
+    assert!(detail.to_lowercase().contains("malformed json"));
+}
 
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.to_lowercase().contains("malformed json"));
+#[test]
+fn a_field_of_the_other_cost_function_is_rejected() {
+    let known = r#""fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 5"#;
+    let price = r#""fn": "argumentPrice", "parameter": "?t", "prices": [], "otherwise": 5"#;
+    for (body, field, extra) in [
+        (known, "prices", "[]"),
+        (known, "otherwise", "1"),
+        (price, "unknown", "1"),
+        (price, "known", "1"),
+    ] {
+        let detail = cost_object_error(&format!(r#"{body}, "{field}": {extra}"#));
+        assert!(
+            detail.contains(&format!("'{field}' is not a field of")),
+            "{detail}"
+        );
+    }
+}
+
+#[test]
+fn a_price_list_that_is_not_constants_each_listed_once_is_rejected() {
+    for (prices, expected) in [
+        (r#"["oak", 1], ["oak", 1]"#, "lists 'oak' twice"),
+        (r#"["?t", 1]"#, "must be a constant"),
+        (r#"["a, b", 1]"#, "must be one term"),
+        (r#"["f(a)", 1]"#, "not a valid term"),
+        (r#"["oak", -1]"#, "'prices' cost -1 is invalid"),
+        (r#"["oak"]"#, "malformed JSON"),
+        (r#"["oak", 1, 2]"#, "malformed JSON"),
+    ] {
+        let detail = cost_object_error(&format!(
+            r#""fn": "argumentPrice", "parameter": "?t", "prices": [{prices}], "otherwise": 5"#
+        ));
+        assert!(detail.contains(expected), "{prices}: {detail}");
+    }
 }
 
 /// Builds a scenario whose single schema's `cost` is the raw JSON `cost_json`, for shapes that are
@@ -578,7 +651,7 @@ fn scenario_with_raw_cost(cost_json: &str) -> String {
 
 #[test]
 fn scenario_cost_array_rejected_even_when_shaped_like_a_cost_function() {
-    let json = scenario_with_raw_cost(r#"["goalVariableBound", "?g", 1, 5]"#);
+    let json = scenario_with_raw_cost(r#"["argumentKnown", "?t", 1, 5]"#);
 
     let err = load_scenario_str("t.json", "t", &json).unwrap_err();
     assert!(err.detail.to_lowercase().contains("malformed json"));
@@ -590,7 +663,7 @@ fn scenario_cost_array_rejected_even_when_shaped_like_a_cost_function() {
 #[test]
 fn scenario_cost_object_duplicate_property_rejected() {
     let json = scenario_with_raw_cost(
-        r#"{ "fn": "goalVariableBound", "fn": "other", "variable": "?g", "unbound": 1, "bound": 5 }"#,
+        r#"{ "fn": "argumentKnown", "fn": "other", "parameter": "?t", "unknown": 1, "known": 5 }"#,
     );
 
     let err = load_scenario_str("t.json", "t", &json).unwrap_err();
@@ -633,59 +706,71 @@ fn scenario_cost_bool_rejected() {
 }
 
 #[test]
-fn scenario_cost_object_missing_variable_rejected() {
-    let json = scenario_with_cost_object(r#""fn": "goalVariableBound", "unbound": 1, "bound": 5"#);
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.contains("variable"));
+fn a_missing_cost_function_field_is_rejected_naming_it() {
+    for (body, field) in [
+        (r#""parameter": "?t", "unknown": 1, "known": 5"#, "fn"),
+        (
+            r#""fn": "argumentKnown", "unknown": 1, "known": 5"#,
+            "parameter",
+        ),
+        (
+            r#""fn": "argumentKnown", "parameter": "?t", "known": 5"#,
+            "unknown",
+        ),
+        (
+            r#""fn": "argumentKnown", "parameter": "?t", "unknown": 1"#,
+            "known",
+        ),
+        (
+            r#""fn": "argumentPrice", "prices": [], "otherwise": 5"#,
+            "parameter",
+        ),
+        (
+            r#""fn": "argumentPrice", "parameter": "?t", "otherwise": 5"#,
+            "prices",
+        ),
+        (
+            r#""fn": "argumentPrice", "parameter": "?t", "prices": []"#,
+            "otherwise",
+        ),
+    ] {
+        let detail = cost_object_error(body);
+        assert!(
+            detail.contains(&format!("'{field}' is required")),
+            "{detail}"
+        );
+    }
 }
 
 #[test]
-fn scenario_cost_object_missing_unbound_rejected() {
-    let json =
-        scenario_with_cost_object(r#""fn": "goalVariableBound", "variable": "?g", "bound": 5"#);
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.contains("unbound"));
+fn a_cost_function_parameter_that_is_not_a_variable_token_is_rejected() {
+    let detail =
+        cost_object_error(r#""fn": "argumentKnown", "parameter": "t", "unknown": 1, "known": 5"#);
+    assert!(detail.contains("'?variable'"), "{detail}");
 }
 
 #[test]
-fn scenario_cost_object_missing_bound_rejected() {
-    let json =
-        scenario_with_cost_object(r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1"#);
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.contains("'bound'"));
-}
-
-#[test]
-fn scenario_cost_object_variable_not_a_variable_token_rejected() {
-    let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "g", "unbound": 1, "bound": 5"#,
-    );
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.contains("'?variable'"));
-}
-
-#[test]
-fn scenario_cost_object_negative_unbound_rejected() {
-    let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "?g", "unbound": -1, "bound": 5"#,
-    );
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.to_lowercase().contains("unbound cost"));
-}
-
-#[test]
-fn scenario_cost_object_negative_bound_rejected() {
-    let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": -5"#,
-    );
-
-    let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-    assert!(err.detail.to_lowercase().contains("bound cost"));
+fn a_negative_cost_in_a_cost_function_is_rejected_naming_its_field() {
+    for (body, field) in [
+        (
+            r#""fn": "argumentKnown", "parameter": "?t", "unknown": -1, "known": 5"#,
+            "unknown",
+        ),
+        (
+            r#""fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": -1"#,
+            "known",
+        ),
+        (
+            r#""fn": "argumentPrice", "parameter": "?t", "prices": [], "otherwise": -1"#,
+            "otherwise",
+        ),
+    ] {
+        let detail = cost_object_error(body);
+        assert!(
+            detail.contains(&format!("'{field}' cost -1 is invalid")),
+            "{detail}"
+        );
+    }
 }
 
 #[test]
@@ -694,7 +779,7 @@ fn scenario_cost_object_non_finite_bound_rejected() {
     // before validation ever runs, so this is caught one layer up from `Cost::new` — still a
     // loud, non-silent failure, which is what "malformed files always fail" requires.
     let json = scenario_with_cost_object(
-        r#""fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 1e400"#,
+        r#""fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 1e400"#,
     );
 
     let err = load_scenario_str("t.json", "t", &json).unwrap_err();
@@ -710,6 +795,7 @@ fn scenario_numeric_cost_still_parses_as_static_unchanged() {
       "facts": [],
       "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": 3 } ],
       "goal": [],
+      "options": { "strategy": "backward" },
       "expect": { "kind": "alreadySatisfied" }
     }
     "#;
@@ -801,6 +887,7 @@ fn scenario_failure_expectation_ungrounded_schema_and_symbol_parsed_when_present
       "facts": [],
       "schemas": [],
       "goal": [],
+      "options": { "strategy": "backward" },
       "expect": {
         "kind": "failure",
         "failureKind": "ungroundPlanStep",
@@ -817,7 +904,7 @@ fn scenario_failure_expectation_ungrounded_schema_and_symbol_parsed_when_present
             failure_kind,
             ungrounded_schema,
             ungrounded_symbol,
-            nodes_expanded: _,
+            ..
         } => {
             assert_eq!(failure_kind, PlanningFailureKind::UngroundPlanStep);
             assert_eq!(ungrounded_schema.as_deref(), Some("Explore"));
@@ -835,6 +922,7 @@ fn scenario_failure_expectation_ungrounded_fields_absent_yield_no_assertion() {
       "facts": [],
       "schemas": [],
       "goal": [],
+      "options": { "strategy": "backward" },
       "expect": { "kind": "failure", "failureKind": "ungroundPlanStep" }
     }
     "#;
@@ -846,7 +934,7 @@ fn scenario_failure_expectation_ungrounded_fields_absent_yield_no_assertion() {
             failure_kind,
             ungrounded_schema,
             ungrounded_symbol,
-            nodes_expanded: _,
+            ..
         } => {
             assert_eq!(failure_kind, PlanningFailureKind::UngroundPlanStep);
             assert_eq!(ungrounded_schema, None);
@@ -964,7 +1052,7 @@ fn scenario_full_example_maps_facts_schemas_goal_options_and_expectation() {
           "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
       ],
       "goal": ["hasFirewood"],
-      "options": { "maxIterations": 10000 },
+      "options": { "strategy": "backward", "maxIterations": 10000 },
       "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(oak3)", "MakeFirewood(oak3)"], "totalCost": 7 }
     }
     "#;
@@ -1061,7 +1149,7 @@ fn scenario_partial_options_defaults_omitted_fields() {
       "facts": [],
       "schemas": [],
       "goal": [],
-      "options": { "timeoutMs": 500 },
+      "options": { "strategy": "backward", "timeoutMs": 500 },
       "expect": { "kind": "alreadySatisfied" }
     }
     "#;
@@ -1168,7 +1256,7 @@ fn scenario_zero_valued_option_and_length_fields_are_accepted() {
       "facts": [],
       "schemas": [],
       "goal": [],
-      "options": { "maxIterations": 0, "timeoutMs": 0, "maxPlanLength": 0 },
+      "options": { "strategy": "backward", "maxIterations": 0, "timeoutMs": 0, "maxPlanLength": 0 },
       "expect": { "kind": "plan", "length": 0 }
     }
     "#;
@@ -1194,6 +1282,16 @@ fn scenario_zero_valued_option_and_length_fields_are_accepted() {
 // ============================================================================
 
 fn scenario_with_options(options: &str) -> String {
+    scenario_with_strategy("backward", options)
+}
+
+/// A scenario that names `strategy` and also sets the raw JSON fragment `options`.
+fn scenario_with_strategy(strategy: &str, options: &str) -> String {
+    let separator = if options.is_empty() { "" } else { ", " };
+    scenario_with_raw_options(&format!(r#""strategy": "{strategy}"{separator}{options}"#))
+}
+
+fn scenario_with_raw_options(options: &str) -> String {
     format!(
         r#"{{
           "name": "t",
@@ -1278,7 +1376,7 @@ fn scenario_failure_kind_expected_node_limit_reached_loads() {
       "facts": [],
       "schemas": [],
       "goal": [],
-      "options": { "maxNodesCreated": 243 },
+      "options": { "strategy": "backward", "maxNodesCreated": 243 },
       "expect": { "kind": "failure", "failureKind": "nodeLimitReached", "nodesExpanded": 1 }
     }
     "#;
@@ -1384,6 +1482,125 @@ fn a_trace_case_can_override_max_nodes_created() {
     assert!(err.to_string().contains("options.maxNodesCreated"), "{err}");
 }
 
+// ============================================================================
+// Strategies (specs/scenario-corpus, "Every scenario names its strategy")
+// ============================================================================
+
+#[test]
+fn a_scenario_plans_with_the_strategy_it_names() {
+    for (name, expected) in [
+        ("forward", StrategyName::Forward),
+        ("forwardFast", StrategyName::ForwardFast),
+        ("backward", StrategyName::Backward),
+    ] {
+        let json = scenario_with_strategy(name, "");
+        let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+        assert_eq!(scenario.options.strategy().name(), expected);
+    }
+}
+
+#[test]
+fn a_scenario_that_plans_must_name_a_known_strategy() {
+    for (options, expected) in [
+        ("", "'options.strategy' is required"),
+        (r#""strategy": null"#, "'options.strategy' is required"),
+        (r#""maxIterations": 5"#, "'options.strategy' is required"),
+        (r#""strategy": "Forward""#, "unknown strategy 'Forward'"),
+        (r#""strategy": "sideways""#, "unknown strategy 'sideways'"),
+        (r#""strategy": 1"#, "malformed JSON"),
+    ] {
+        let json = scenario_with_raw_options(options);
+        let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+        assert!(err.detail.contains(expected), "{options}: {err}");
+    }
+}
+
+#[test]
+fn an_option_that_the_strategy_does_not_read_is_rejected_naming_both() {
+    for (strategy, option, value) in [
+        ("backward", "maxGroundSteps", "5"),
+        ("forward", "maxSelectionRevisits", "5"),
+        ("forward", "branchOverTiedConditions", "true"),
+        ("forwardFast", "maxSelectionRevisits", "5"),
+        ("forwardFast", "branchOverTiedConditions", "false"),
+    ] {
+        let json = scenario_with_strategy(strategy, &format!(r#""{option}": {value}"#));
+        let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+        assert!(err.detail.contains(option), "{err}");
+        assert!(err.detail.contains(&format!("'{strategy}'")), "{err}");
+    }
+}
+
+#[test]
+fn max_ground_steps_is_honoured_and_defaults_to_the_library_default() {
+    let limit_of = |options: &str| {
+        let json = scenario_with_strategy("forward", options);
+        load_scenario_str("t.json", "t", &json).map(|scenario| scenario.options.max_ground_steps())
+    };
+    assert_eq!(limit_of(r#""maxGroundSteps": 0"#).unwrap(), Some(0));
+    assert_eq!(limit_of(r#""maxGroundSteps": 7"#).unwrap(), Some(7));
+    assert_eq!(limit_of("").unwrap(), Some(500_000));
+
+    let err = limit_of(r#""maxGroundSteps": -1"#).unwrap_err();
+    assert!(err.detail.contains("options.maxGroundSteps"), "{err}");
+    assert!(limit_of(r#""maxGroundSteps": 1.5"#).is_err());
+}
+
+#[test]
+fn a_trace_case_cannot_name_a_strategy() {
+    let json = scenario_with_options("");
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    let dto: corpus::model::OptionsDto =
+        serde_json::from_str(r#"{ "strategy": "backward" }"#).unwrap();
+    let err = corpus::validate::apply_options("t", scenario.options, Some(dto)).unwrap_err();
+    assert!(err.detail.contains("options.strategy"), "{err}");
+}
+
+/// A `forward` scenario that expects `failure_kind`, with the raw JSON fragment `extra` after it.
+fn scenario_expecting_failure(failure_kind: &str, extra: &str) -> String {
+    format!(
+        r#"{{
+          "name": "t",
+          "options": {{ "strategy": "forward" }},
+          "expect": {{ "kind": "failure", "failureKind": "{failure_kind}" {extra} }}
+        }}"#
+    )
+}
+
+#[test]
+fn a_refusal_names_its_operator_and_parameter() {
+    let json = scenario_expecting_failure(
+        "strategyCannotHandleModel",
+        r#", "refusedOperator": "Teleport", "refusedParameter": "?to""#,
+    );
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    let Expectation::Failure { refusal, .. } = scenario.expectation else {
+        panic!(
+            "expected Expectation::Failure, got {:?}",
+            scenario.expectation
+        );
+    };
+    assert_eq!(refusal, Some(("Teleport".to_string(), "?to".to_string())));
+}
+
+#[test]
+fn refusal_fields_that_are_missing_or_misplaced_are_rejected() {
+    let operator = r#", "refusedOperator": "Teleport""#;
+    let parameter = r#", "refusedParameter": "?to""#;
+    let both = format!("{operator}{parameter}");
+    for (kind, extra) in [
+        ("strategyCannotHandleModel", ""),
+        ("strategyCannotHandleModel", operator),
+        ("strategyCannotHandleModel", parameter),
+        ("searchExhausted", both.as_str()),
+        ("groundStepLimitReached", operator),
+    ] {
+        let json = scenario_expecting_failure(kind, extra);
+        let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+        assert!(err.detail.contains("refusedOperator"), "{kind}: {err}");
+    }
+}
+
 #[test]
 fn scenario_schema_rejection_expectation_multiple_kinds_returns_all_kinds_in_order() {
     let json = r#"
@@ -1420,18 +1637,14 @@ fn scenario_failure_expectation_maps_every_known_failure_kind() {
         ),
         ("timeoutReached", PlanningFailureKind::TimeoutReached),
         ("ungroundPlanStep", PlanningFailureKind::UngroundPlanStep),
+        (
+            "groundStepLimitReached",
+            PlanningFailureKind::GroundStepLimitReached,
+        ),
     ];
 
     for (raw, expected) in cases {
-        let json = format!(
-            r#"{{
-              "name": "t",
-              "facts": [],
-              "schemas": [],
-              "goal": [],
-              "expect": {{ "kind": "failure", "failureKind": "{raw}" }}
-            }}"#
-        );
+        let json = scenario_expecting_failure(raw, "");
 
         let scenario = load_scenario_str("t.json", "t", &json).unwrap();
         match scenario.expectation {

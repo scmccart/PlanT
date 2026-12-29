@@ -1,0 +1,16 @@
+{
+  "name": "forward-alike-fixed-facts",
+  "description": "Pins by count that a situation holds changeable facts only (docs/designs/planner.md, 'Interchangeable objects'). Every tree is near every other, and no step changes that. Swapping two trees everywhere gives the same facts, so the four are alike. The goal is impossible, and the search expands one state for each number of felled trees from 0 to 3. An implementation that puts the near facts into the situations finds that oak1 is near oak2 and that oak2 is not near itself, so no two trees match, and it expands 15 states.",
+  "facts": ["standing(oak1)", "standing(oak2)", "standing(oak3)", "standing(oak4)",
+            "near(oak1, oak2)", "near(oak2, oak1)", "near(oak1, oak3)", "near(oak3, oak1)",
+            "near(oak1, oak4)", "near(oak4, oak1)", "near(oak2, oak3)", "near(oak3, oak2)",
+            "near(oak2, oak4)", "near(oak4, oak2)", "near(oak3, oak4)", "near(oak4, oak3)"],
+  "schemas": [
+    { "name": "Fell", "parameters": ["?tree"],
+      "preconditions": ["standing(?tree)"],
+      "add": ["felled(?tree)"], "delete": ["standing(?tree)"] }
+  ],
+  "goal": ["standing(?t)", "felled(?t)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
+}

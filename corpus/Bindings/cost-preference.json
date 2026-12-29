@@ -7,6 +7,6 @@
     { "name": "UseExpensiveTool", "preconditions": ["toolExpensive", "taskReady"], "add": ["taskDone"], "cost": 5 }
   ],
   "goal": ["taskDone"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["UseCheapTool"], "totalCost": 1, "nodesExpanded": 4 }
 }

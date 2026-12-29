@@ -8,6 +8,12 @@ pub fn backward() -> PlannerOptions {
     PlannerOptions::default().with_strategy(PlanningStrategy::backward())
 }
 
+/// Whether `options` name `backward`, the only strategy that reports events to an observer.
+#[must_use]
+pub fn is_backward(options: &PlannerOptions) -> bool {
+    matches!(options.strategy(), PlanningStrategy::Backward(_))
+}
+
 /// The settings of `options`' strategy.
 ///
 /// # Panics

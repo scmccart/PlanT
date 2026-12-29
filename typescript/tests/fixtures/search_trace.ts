@@ -3,7 +3,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { type CandidateOrdering, State } from "../../src/fact_store/mod.ts";
-import { Goal, plan, PlannerOptions, type SearchEvent, SchemaSet } from "../../src/planner/mod.ts";
+import { Goal, PlannerOptions, type SearchEvent, SchemaSet } from "../../src/planner/mod.ts";
 import {
   compareCanonical,
   type Fact,
@@ -12,6 +12,7 @@ import {
   type Term,
 } from "../../src/unification/mod.ts";
 import type { Scenario } from "../corpus/model.ts";
+import { backwardInit, planBackward as plan } from "../helpers.ts";
 
 /** An event in the fixture's JSON encoding. */
 export type EncodedEvent = Readonly<Record<string, unknown>>;
@@ -180,12 +181,17 @@ export function runTrace(
   const schemas = SchemaSet.create(scenario.schemas);
   if (!schemas.ok) throw new Error(`${scenario.name}: schema registration failed`);
   const events: SearchEvent[] = [];
-  const options = PlannerOptions.create({
-    ...scenario.options,
-    ...overrides,
-    ...(candidateOrdering === undefined ? {} : { candidateOrdering }),
-    observer: (event: SearchEvent) => events.push(event),
-  });
+  if (scenario.options.strategy !== "backward") {
+    throw new Error(`${scenario.name}: only the backward strategy is observed`);
+  }
+  const options = PlannerOptions.create(
+    backwardInit({
+      ...scenario.options,
+      ...overrides,
+      ...(candidateOrdering === undefined ? {} : { candidateOrdering }),
+      observer: (event: SearchEvent) => events.push(event),
+    }),
+  );
   if (!options.ok) throw new Error(`${scenario.name}: ${options.error}`);
   const outcome = plan(
     State.fromFacts(scenario.initialFacts),

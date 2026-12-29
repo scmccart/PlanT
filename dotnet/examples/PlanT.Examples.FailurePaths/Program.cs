@@ -15,10 +15,13 @@ using PlanT.Terms;
 
 var failed = false;
 
+// Every section below plans with the backward search.
+var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
+
 // ---------------------------------------------------------------------------------------------
 // (a) An unsolvable goal: search exhausts every branch and reports SearchExhausted. With
-// MaxSelectionRevisits unlimited, the default, that means no plan exists within MaxPlanLength
-// (ADR-0020). With MaxSelectionRevisits set, a solvable goal can also exhaust, and it means only
+// BackwardStrategy.MaxSelectionRevisits unlimited, the default, that means no plan exists within
+// MaxPlanLength (ADR-0020). With it set, a solvable goal can also exhaust, and it means only
 // that this search found no plan. There is no analytic reachability check.
 // ---------------------------------------------------------------------------------------------
 {
@@ -33,7 +36,7 @@ var failed = false;
 
     // "hasThrone" is never an effect of any schema — no branch of the search can ever reach it.
     var goal = Goal.Of(new Fact("hasThrone"));
-    var result = Planner.Plan(world, schemas, goal);
+    var result = Planner.Plan(world, schemas, goal, backward);
 
     Console.WriteLine("(a) Unsolvable goal:");
     if (result.IsSuccess)
@@ -88,7 +91,7 @@ var failed = false;
 
     // The unconstrained search solves this in a handful of node expansions; MaxIterations = 1
     // stops it after the very first one, before regression even reaches MakePart.
-    var result = Planner.Plan(world, schemas, goal, new PlannerOptions { MaxIterations = 1 });
+    var result = Planner.Plan(world, schemas, goal, backward with { MaxIterations = 1 });
 
     Console.WriteLine();
     Console.WriteLine("(b) Iteration bound reached (solvable goal, too little budget):");
@@ -114,7 +117,7 @@ var failed = false;
     }
 
     // Prove the contrast: the same domain, unbounded, does succeed.
-    var unboundedResult = Planner.Plan(world, schemas, goal);
+    var unboundedResult = Planner.Plan(world, schemas, goal, backward);
     if (!unboundedResult.IsSuccess)
     {
         Console.Error.WriteLine("  Expected the unbounded run of the same domain to succeed.");
@@ -180,7 +183,7 @@ var failed = false;
     using var cts = new CancellationTokenSource();
     cts.Cancel();
 
-    var result = Planner.Plan(world, schemas, goal, cancellationToken: cts.Token);
+    var result = Planner.Plan(world, schemas, goal, backward, cts.Token);
 
     Console.WriteLine();
     Console.WriteLine("(d) Pre-cancelled CancellationToken:");

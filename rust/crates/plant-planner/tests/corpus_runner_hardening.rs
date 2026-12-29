@@ -161,6 +161,7 @@ fn a_malformed_file_alongside_valid_files_is_individually_enumerated_and_fails()
           "facts": [],
           "schemas": [],
           "goal": [],
+          "options": { "strategy": "forward" },
           "expect": { "kind": "alreadySatisfied" }
         }"#,
     );

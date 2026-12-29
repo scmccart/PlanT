@@ -57,7 +57,7 @@ const ONE_OPERATOR_FOR_BOTH: &str = r#"
 
 fn world(body: &str) -> Scenario {
     let json = format!(
-        r#"{{ "name": "world", "description": "d", {body}, "expect": {{ "kind": "plan", "length": 1 }} }}"#
+        r#"{{ "name": "world", "description": "d", {body}, "options": {{ "strategy": "backward" }}, "expect": {{ "kind": "plan", "length": 1 }} }}"#
     );
     load_scenario_str("world.json", "world", &json).unwrap()
 }

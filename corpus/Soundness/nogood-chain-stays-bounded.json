@@ -9,6 +9,6 @@
       "add": ["p2(?z)"], "delete": ["p0(?z)", "p2(?x)"], "cost": 2 }
   ],
   "goal": ["p2(c)"],
-  "options": { "maxIterations": 40 },
+  "options": { "strategy": "backward", "maxIterations": 40 },
   "expect": { "kind": "failure", "failureKind": "iterationLimitReached", "nodesExpanded": 40 }
 }

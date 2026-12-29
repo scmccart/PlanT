@@ -78,30 +78,29 @@ public class FirewoodIntegrationTests
     [Fact]
     public void StaticCost_ChopLog_EvaluatesToTheWorkedTraceValue()
     {
-        var cost = FirewoodDomain.ChopLog.Cost.Evaluate(Substitution.Empty, FirewoodDomain.InitialState);
+        var cost = FirewoodDomain.ChopLog.Cost.Evaluate(new StepArguments([]), FirewoodDomain.InitialState);
 
         Assert.Equal(new Cost(4), cost);
     }
 
     [Fact]
-    public void ComputedCost_EvaluatedAgainstTheFixturesStateAndGoalDerivedBindings_ReceivesExactlyThem()
+    public void ComputedCost_EvaluatedAgainstTheFixturesStateAndStepArguments_ReceivesExactlyThem()
     {
         var tree = new Variable("t");
-        var goal = Goal.Of(new Fact("mature", tree));
-        Assert.True(goal.IsSatisfiedBy(FirewoodDomain.InitialState, out var bindings));
+        var arguments = new StepArguments([(tree, Constant.Of("oak3"))]);
 
-        Substitution? receivedBindings = null;
+        StepArguments? receivedArguments = null;
         State? receivedState = null;
-        var computed = new ComputedCost((b, s) =>
+        var computed = new ComputedCost((a, s) =>
         {
-            receivedBindings = b;
+            receivedArguments = a;
             receivedState = s;
             return new Cost(3);
         });
 
-        var cost = computed.Evaluate(bindings!, FirewoodDomain.InitialState);
+        var cost = computed.Evaluate(arguments, FirewoodDomain.InitialState);
 
-        Assert.Same(bindings, receivedBindings);
+        Assert.Same(arguments, receivedArguments);
         Assert.Same(FirewoodDomain.InitialState, receivedState);
         Assert.Equal(new Cost(3), cost);
     }

@@ -8,6 +8,6 @@
     { "name": "Op2", "preconditions": ["item", "key"], "add": ["done"], "cost": 1 }
   ],
   "goal": ["done"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["Use", "Return", "Op2"], "totalCost": 3, "nodesExpanded": 7 }
 }

@@ -1,0 +1,27 @@
+{
+  "name": "forward-alike-trees-50",
+  "description": "forward-alike-trees-10 with fifty trees. The count is the same, because the trees are interchangeable. A search that tried every tree would expand 52 states.",
+  "facts": ["axeAvailable", "handsFree",
+            "mature(tree01)", "mature(tree02)", "mature(tree03)", "mature(tree04)", "mature(tree05)",
+            "mature(tree06)", "mature(tree07)", "mature(tree08)", "mature(tree09)", "mature(tree10)",
+            "mature(tree11)", "mature(tree12)", "mature(tree13)", "mature(tree14)", "mature(tree15)",
+            "mature(tree16)", "mature(tree17)", "mature(tree18)", "mature(tree19)", "mature(tree20)",
+            "mature(tree21)", "mature(tree22)", "mature(tree23)", "mature(tree24)", "mature(tree25)",
+            "mature(tree26)", "mature(tree27)", "mature(tree28)", "mature(tree29)", "mature(tree30)",
+            "mature(tree31)", "mature(tree32)", "mature(tree33)", "mature(tree34)", "mature(tree35)",
+            "mature(tree36)", "mature(tree37)", "mature(tree38)", "mature(tree39)", "mature(tree40)",
+            "mature(tree41)", "mature(tree42)", "mature(tree43)", "mature(tree44)", "mature(tree45)",
+            "mature(tree46)", "mature(tree47)", "mature(tree48)", "mature(tree49)", "mature(tree50)"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "delete": ["axeAvailable"], "cost": 2 },
+    { "name": "Chop", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe", "handsFree"],
+      "add": ["log(?tree)"], "delete": ["mature(?tree)", "handsFree"], "cost": 4 },
+    { "name": "Split", "parameters": ["?tree"],
+      "preconditions": ["log(?tree)", "hasAxe"],
+      "add": ["hasFirewood"], "delete": ["log(?tree)", "hasAxe"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "hasAxe"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 3 }
+}

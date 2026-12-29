@@ -46,7 +46,7 @@ public class PlannerClobberTests
         var initialState = State.From([new GroundFact("B"), new GroundFact("C")]);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
-        var result = Planner.Plan(initialState, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(initialState, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -73,8 +73,8 @@ public class PlannerClobberTests
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
         var firstPass = Planner.Plan(
-            State.Empty, schemas, goal, new PlannerOptions { MaxSelectionRevisits = 0 }, TestContext.Current.CancellationToken);
-        var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            State.Empty, schemas, goal, TestOptions.Backward with { Strategy = PlanningStrategy.Backward with { MaxSelectionRevisits = 0 } }, TestContext.Current.CancellationToken);
+        var result = Planner.Plan(State.Empty, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(firstPass.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, firstPass.Error.Kind);
@@ -120,7 +120,7 @@ public class PlannerClobberTests
         ]);
         var goal = Goal.Of(new Fact("done"), new Fact("tag", Constant.Of("oak3")));
 
-        var result = Planner.Plan(initialState, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(initialState, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
@@ -149,7 +149,7 @@ public class PlannerClobberTests
         var g = new Variable("g");
         var goal = Goal.Of(new Fact("log", g), new Fact("tag", Constant.Of("oak3")));
 
-        var result = Planner.Plan(initialState, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(initialState, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -176,7 +176,7 @@ public class PlannerClobberTests
         var initialState = State.From([new GroundFact("B")]);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
-        var result = Planner.Plan(initialState, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(initialState, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         if (result.IsSuccess)
         {
@@ -317,7 +317,7 @@ public class PlannerClobberTests
             condition,
             openWithoutCondition,
             initialState,
-            options ?? new PlannerOptions(),
+            options ?? TestOptions.Backward,
             candidate => children.Add(candidate with { Sequence = sequence++ }));
         return children;
     }
@@ -338,7 +338,7 @@ public class PlannerClobberTests
             openWithoutCondition,
             initialState,
             schemas,
-            options ?? new PlannerOptions(),
+            options ?? TestOptions.Backward,
             reportPlanLengthBoundPruned: static () => { },
             candidate => children.Add(candidate with { Sequence = sequence++ }));
         return children;
@@ -400,7 +400,7 @@ public class PlannerClobberTests
         ]);
         var ascendingByDisplay = Comparer<GroundFact>.Create(
             static (a, b) => string.CompareOrdinal(a.ToString(), b.ToString()));
-        var options = new PlannerOptions { CandidateOrdering = ascendingByDisplay };
+        var options = TestOptions.Ordered(ascendingByDisplay);
 
         var children = RunResolveMove(node, condition, openWithoutCondition, initialState, options);
 

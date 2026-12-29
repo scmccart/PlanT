@@ -8,6 +8,6 @@
       "add": ["done"], "delete": ["link(?x, ?y)"], "cost": 1 }
   ],
   "goal": ["done", "link(a, b)"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["Cut(a, c)"], "totalCost": 1, "nodesExpanded": 4 }
 }

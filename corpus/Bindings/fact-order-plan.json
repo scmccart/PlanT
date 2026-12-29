@@ -6,5 +6,6 @@
     { "name": "Use", "parameters": ["?x"], "preconditions": ["has(?x)"], "add": ["done"], "cost": 1 }
   ],
   "goal": ["done"],
+  "options": { "strategy": "backward" },
   "expect": { "kind": "plan", "steps": ["Use(a)"] }
 }

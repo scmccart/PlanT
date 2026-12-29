@@ -75,13 +75,10 @@ PlanT.Planning.PlanLengthLimit.Equals(PlanT.Planning.PlanLengthLimit? other) -> 
 PlanT.Planning.PlanLengthLimit.PlanLengthLimit() -> void
 PlanT.Planning.PlannerOptions.MaxNodesCreated.get -> int?
 PlanT.Planning.PlannerOptions.MaxNodesCreated.init -> void
-PlanT.Planning.PlannerOptions.MaxSelectionRevisits.get -> int?
-PlanT.Planning.PlannerOptions.MaxSelectionRevisits.init -> void
 PlanT.Planning.PlannerOptions.Observer.get -> System.Action<PlanT.Planning.SearchEvent!>?
 PlanT.Planning.PlannerOptions.Observer.init -> void
 *REMOVED*PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
 PlanT.Planning.PlanningDiagnostics.NodesCreated.get -> int
-PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, int nodesCreated, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
 PlanT.Planning.PlanningFailureKind.NodeLimitReached = 5 -> PlanT.Planning.PlanningFailureKind
 PlanT.Planning.Regressed
 PlanT.Planning.Regressed.Condition.get -> PlanT.Terms.Fact!
@@ -254,3 +251,174 @@ virtual PlanT.Planning.SearchEvent.PrintMembers(System.Text.StringBuilder! build
 virtual PlanT.Planning.SearchMove.EqualityContract.get -> System.Type!
 virtual PlanT.Planning.SearchMove.Equals(PlanT.Planning.SearchMove? other) -> bool
 virtual PlanT.Planning.SearchMove.PrintMembers(System.Text.StringBuilder! builder) -> bool
+PlanT.Operators.ActionCost.Evaluate(PlanT.Operators.StepArguments! arguments, PlanT.States.State! state) -> PlanT.Operators.Cost
+PlanT.Operators.ComputedCost.Compute.get -> System.Func<PlanT.Operators.StepArguments!, PlanT.States.State!, PlanT.Operators.Cost>!
+PlanT.Operators.ComputedCost.ComputedCost(System.Func<PlanT.Operators.StepArguments!, PlanT.States.State!, PlanT.Operators.Cost>! Compute) -> void
+PlanT.Operators.ComputedCost.Deconstruct(out System.Func<PlanT.Operators.StepArguments!, PlanT.States.State!, PlanT.Operators.Cost>! Compute) -> void
+PlanT.Operators.KnownArgument
+PlanT.Operators.KnownArgument.Deconstruct(out PlanT.Terms.Constant! Value) -> void
+PlanT.Operators.KnownArgument.Equals(PlanT.Operators.KnownArgument? other) -> bool
+PlanT.Operators.KnownArgument.KnownArgument(PlanT.Terms.Constant! Value) -> void
+PlanT.Operators.KnownArgument.Value.get -> PlanT.Terms.Constant!
+PlanT.Operators.KnownArgument.Value.init -> void
+PlanT.Operators.NoSuchParameterArgument
+PlanT.Operators.NoSuchParameterArgument.Equals(PlanT.Operators.NoSuchParameterArgument? other) -> bool
+PlanT.Operators.NoSuchParameterArgument.NoSuchParameterArgument() -> void
+PlanT.Operators.NotYetKnownArgument
+PlanT.Operators.NotYetKnownArgument.Equals(PlanT.Operators.NotYetKnownArgument? other) -> bool
+PlanT.Operators.NotYetKnownArgument.NotYetKnownArgument() -> void
+PlanT.Operators.StepArgument
+PlanT.Operators.StepArgument.KnownValue.get -> PlanT.Terms.Constant?
+PlanT.Operators.StepArgument.StepArgument(PlanT.Operators.StepArgument! original) -> void
+PlanT.Operators.StepArguments
+PlanT.Operators.StepArguments.At(int position) -> PlanT.Operators.StepArgument!
+PlanT.Operators.StepArguments.Count.get -> int
+PlanT.Operators.StepArguments.Get(string! parameter) -> PlanT.Operators.StepArgument!
+PlanT.Operators.StepArguments.StepArguments(System.Collections.Generic.IEnumerable<(PlanT.Terms.Variable! Parameter, PlanT.Terms.Constant? Value)>! arguments) -> void
+PlanT.Planning.BackwardStrategy
+PlanT.Planning.BackwardStrategy.BackwardStrategy() -> void
+PlanT.Planning.BackwardStrategy.BranchOverTiedConditions.get -> bool
+PlanT.Planning.BackwardStrategy.BranchOverTiedConditions.init -> void
+PlanT.Planning.BackwardStrategy.CandidateOrdering.get -> System.Collections.Generic.IComparer<PlanT.Terms.GroundFact!>?
+PlanT.Planning.BackwardStrategy.CandidateOrdering.init -> void
+PlanT.Planning.BackwardStrategy.Equals(PlanT.Planning.BackwardStrategy? other) -> bool
+PlanT.Planning.BackwardStrategy.Heuristic.get -> PlanT.Planning.PlanningHeuristic!
+PlanT.Planning.BackwardStrategy.Heuristic.init -> void
+PlanT.Planning.BackwardStrategy.MaxSelectionRevisits.get -> int?
+PlanT.Planning.BackwardStrategy.MaxSelectionRevisits.init -> void
+PlanT.Planning.ForwardFastStrategy
+PlanT.Planning.ForwardFastStrategy.Equals(PlanT.Planning.ForwardFastStrategy? other) -> bool
+PlanT.Planning.ForwardFastStrategy.ForwardFastStrategy() -> void
+PlanT.Planning.ForwardStrategy
+PlanT.Planning.ForwardStrategy.Equals(PlanT.Planning.ForwardStrategy? other) -> bool
+PlanT.Planning.ForwardStrategy.ForwardStrategy() -> void
+PlanT.Planning.PlannerOptions.MaxGroundSteps.get -> int?
+PlanT.Planning.PlannerOptions.MaxGroundSteps.init -> void
+PlanT.Planning.PlannerOptions.Strategy.get -> PlanT.Planning.PlanningStrategy!
+PlanT.Planning.PlannerOptions.Strategy.init -> void
+PlanT.Planning.PlanningDiagnostics.GroundSteps.get -> int
+PlanT.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, int nodesCreated, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned, int groundSteps = 0) -> void
+PlanT.Planning.PlanningFailure.Refusal.get -> PlanT.Planning.StrategyRefusal?
+PlanT.Planning.PlanningFailureKind.GroundStepLimitReached = 7 -> PlanT.Planning.PlanningFailureKind
+PlanT.Planning.PlanningFailureKind.StrategyCannotHandleModel = 6 -> PlanT.Planning.PlanningFailureKind
+PlanT.Planning.PlanningStrategy
+PlanT.Planning.PlanningStrategy.PlanningStrategy(PlanT.Planning.PlanningStrategy! original) -> void
+PlanT.Planning.RefusalReason
+PlanT.Planning.RefusalReason.RefusalReason(PlanT.Planning.RefusalReason! original) -> void
+PlanT.Planning.StrategyRefusal
+PlanT.Planning.StrategyRefusal.<Clone>$() -> PlanT.Planning.StrategyRefusal!
+PlanT.Planning.StrategyRefusal.Deconstruct(out PlanT.Planning.PlanningStrategy! Strategy, out string! Operator, out PlanT.Planning.RefusalReason! Reason) -> void
+PlanT.Planning.StrategyRefusal.Equals(PlanT.Planning.StrategyRefusal? other) -> bool
+PlanT.Planning.StrategyRefusal.Operator.get -> string!
+PlanT.Planning.StrategyRefusal.Operator.init -> void
+PlanT.Planning.StrategyRefusal.Reason.get -> PlanT.Planning.RefusalReason!
+PlanT.Planning.StrategyRefusal.Reason.init -> void
+PlanT.Planning.StrategyRefusal.Strategy.get -> PlanT.Planning.PlanningStrategy!
+PlanT.Planning.StrategyRefusal.Strategy.init -> void
+PlanT.Planning.StrategyRefusal.StrategyRefusal(PlanT.Planning.PlanningStrategy! Strategy, string! Operator, PlanT.Planning.RefusalReason! Reason) -> void
+PlanT.Planning.UnboundParameter
+PlanT.Planning.UnboundParameter.Deconstruct(out PlanT.Terms.Variable! Parameter) -> void
+PlanT.Planning.UnboundParameter.Equals(PlanT.Planning.UnboundParameter? other) -> bool
+PlanT.Planning.UnboundParameter.Parameter.get -> PlanT.Terms.Variable!
+PlanT.Planning.UnboundParameter.Parameter.init -> void
+PlanT.Planning.UnboundParameter.UnboundParameter(PlanT.Terms.Variable! Parameter) -> void
+abstract PlanT.Operators.StepArgument.<Clone>$() -> PlanT.Operators.StepArgument!
+abstract PlanT.Planning.PlanningStrategy.<Clone>$() -> PlanT.Planning.PlanningStrategy!
+abstract PlanT.Planning.PlanningStrategy.Name.get -> string!
+abstract PlanT.Planning.RefusalReason.<Clone>$() -> PlanT.Planning.RefusalReason!
+override PlanT.Operators.KnownArgument.<Clone>$() -> PlanT.Operators.KnownArgument!
+override PlanT.Operators.KnownArgument.Equals(object? obj) -> bool
+override PlanT.Operators.KnownArgument.GetHashCode() -> int
+override PlanT.Operators.KnownArgument.ToString() -> string!
+override PlanT.Operators.NoSuchParameterArgument.<Clone>$() -> PlanT.Operators.NoSuchParameterArgument!
+override PlanT.Operators.NoSuchParameterArgument.Equals(object? obj) -> bool
+override PlanT.Operators.NoSuchParameterArgument.GetHashCode() -> int
+override PlanT.Operators.NoSuchParameterArgument.ToString() -> string!
+override PlanT.Operators.NotYetKnownArgument.<Clone>$() -> PlanT.Operators.NotYetKnownArgument!
+override PlanT.Operators.NotYetKnownArgument.Equals(object? obj) -> bool
+override PlanT.Operators.NotYetKnownArgument.GetHashCode() -> int
+override PlanT.Operators.NotYetKnownArgument.ToString() -> string!
+override PlanT.Operators.StepArgument.Equals(object? obj) -> bool
+override PlanT.Operators.StepArgument.GetHashCode() -> int
+override PlanT.Operators.StepArgument.ToString() -> string!
+override PlanT.Operators.StepArguments.ToString() -> string!
+override PlanT.Planning.BackwardStrategy.<Clone>$() -> PlanT.Planning.BackwardStrategy!
+override PlanT.Planning.BackwardStrategy.Equals(object? obj) -> bool
+override PlanT.Planning.BackwardStrategy.GetHashCode() -> int
+override PlanT.Planning.BackwardStrategy.Name.get -> string!
+override PlanT.Planning.BackwardStrategy.ToString() -> string!
+override PlanT.Planning.ForwardFastStrategy.<Clone>$() -> PlanT.Planning.ForwardFastStrategy!
+override PlanT.Planning.ForwardFastStrategy.Equals(object? obj) -> bool
+override PlanT.Planning.ForwardFastStrategy.GetHashCode() -> int
+override PlanT.Planning.ForwardFastStrategy.Name.get -> string!
+override PlanT.Planning.ForwardFastStrategy.ToString() -> string!
+override PlanT.Planning.ForwardStrategy.<Clone>$() -> PlanT.Planning.ForwardStrategy!
+override PlanT.Planning.ForwardStrategy.Equals(object? obj) -> bool
+override PlanT.Planning.ForwardStrategy.GetHashCode() -> int
+override PlanT.Planning.ForwardStrategy.Name.get -> string!
+override PlanT.Planning.ForwardStrategy.ToString() -> string!
+override PlanT.Planning.PlanningStrategy.Equals(object? obj) -> bool
+override PlanT.Planning.PlanningStrategy.GetHashCode() -> int
+override PlanT.Planning.PlanningStrategy.ToString() -> string!
+override PlanT.Planning.RefusalReason.Equals(object? obj) -> bool
+override PlanT.Planning.RefusalReason.GetHashCode() -> int
+override PlanT.Planning.RefusalReason.ToString() -> string!
+override PlanT.Planning.StrategyRefusal.Equals(object? obj) -> bool
+override PlanT.Planning.StrategyRefusal.GetHashCode() -> int
+override PlanT.Planning.StrategyRefusal.ToString() -> string!
+override PlanT.Planning.UnboundParameter.<Clone>$() -> PlanT.Planning.UnboundParameter!
+override PlanT.Planning.UnboundParameter.Equals(object? obj) -> bool
+override PlanT.Planning.UnboundParameter.GetHashCode() -> int
+override PlanT.Planning.UnboundParameter.ToString() -> string!
+override sealed PlanT.Operators.KnownArgument.Equals(PlanT.Operators.StepArgument? other) -> bool
+override sealed PlanT.Operators.NoSuchParameterArgument.Equals(PlanT.Operators.StepArgument? other) -> bool
+override sealed PlanT.Operators.NotYetKnownArgument.Equals(PlanT.Operators.StepArgument? other) -> bool
+override sealed PlanT.Planning.BackwardStrategy.Equals(PlanT.Planning.PlanningStrategy? other) -> bool
+override sealed PlanT.Planning.ForwardFastStrategy.Equals(PlanT.Planning.PlanningStrategy? other) -> bool
+override sealed PlanT.Planning.ForwardStrategy.Equals(PlanT.Planning.PlanningStrategy? other) -> bool
+override sealed PlanT.Planning.UnboundParameter.Equals(PlanT.Planning.RefusalReason? other) -> bool
+static PlanT.Operators.KnownArgument.operator !=(PlanT.Operators.KnownArgument? left, PlanT.Operators.KnownArgument? right) -> bool
+static PlanT.Operators.KnownArgument.operator ==(PlanT.Operators.KnownArgument? left, PlanT.Operators.KnownArgument? right) -> bool
+static PlanT.Operators.NoSuchParameterArgument.operator !=(PlanT.Operators.NoSuchParameterArgument? left, PlanT.Operators.NoSuchParameterArgument? right) -> bool
+static PlanT.Operators.NoSuchParameterArgument.operator ==(PlanT.Operators.NoSuchParameterArgument? left, PlanT.Operators.NoSuchParameterArgument? right) -> bool
+static PlanT.Operators.NotYetKnownArgument.operator !=(PlanT.Operators.NotYetKnownArgument? left, PlanT.Operators.NotYetKnownArgument? right) -> bool
+static PlanT.Operators.NotYetKnownArgument.operator ==(PlanT.Operators.NotYetKnownArgument? left, PlanT.Operators.NotYetKnownArgument? right) -> bool
+static PlanT.Operators.StepArgument.operator !=(PlanT.Operators.StepArgument? left, PlanT.Operators.StepArgument? right) -> bool
+static PlanT.Operators.StepArgument.operator ==(PlanT.Operators.StepArgument? left, PlanT.Operators.StepArgument? right) -> bool
+static PlanT.Planning.BackwardStrategy.operator !=(PlanT.Planning.BackwardStrategy? left, PlanT.Planning.BackwardStrategy? right) -> bool
+static PlanT.Planning.BackwardStrategy.operator ==(PlanT.Planning.BackwardStrategy? left, PlanT.Planning.BackwardStrategy? right) -> bool
+static PlanT.Planning.ForwardFastStrategy.operator !=(PlanT.Planning.ForwardFastStrategy? left, PlanT.Planning.ForwardFastStrategy? right) -> bool
+static PlanT.Planning.ForwardFastStrategy.operator ==(PlanT.Planning.ForwardFastStrategy? left, PlanT.Planning.ForwardFastStrategy? right) -> bool
+static PlanT.Planning.ForwardStrategy.operator !=(PlanT.Planning.ForwardStrategy? left, PlanT.Planning.ForwardStrategy? right) -> bool
+static PlanT.Planning.ForwardStrategy.operator ==(PlanT.Planning.ForwardStrategy? left, PlanT.Planning.ForwardStrategy? right) -> bool
+static PlanT.Planning.PlanningFailure.StrategyCannotHandleModel(PlanT.Planning.PlanningDiagnostics! diagnostics, PlanT.Planning.StrategyRefusal! refusal) -> PlanT.Planning.PlanningFailure!
+static PlanT.Planning.PlanningStrategy.Backward.get -> PlanT.Planning.BackwardStrategy!
+static PlanT.Planning.PlanningStrategy.Forward.get -> PlanT.Planning.ForwardStrategy!
+static PlanT.Planning.PlanningStrategy.ForwardFast.get -> PlanT.Planning.ForwardFastStrategy!
+static PlanT.Planning.PlanningStrategy.operator !=(PlanT.Planning.PlanningStrategy? left, PlanT.Planning.PlanningStrategy? right) -> bool
+static PlanT.Planning.PlanningStrategy.operator ==(PlanT.Planning.PlanningStrategy? left, PlanT.Planning.PlanningStrategy? right) -> bool
+static PlanT.Planning.RefusalReason.operator !=(PlanT.Planning.RefusalReason? left, PlanT.Planning.RefusalReason? right) -> bool
+static PlanT.Planning.RefusalReason.operator ==(PlanT.Planning.RefusalReason? left, PlanT.Planning.RefusalReason? right) -> bool
+static PlanT.Planning.StrategyRefusal.operator !=(PlanT.Planning.StrategyRefusal? left, PlanT.Planning.StrategyRefusal? right) -> bool
+static PlanT.Planning.StrategyRefusal.operator ==(PlanT.Planning.StrategyRefusal? left, PlanT.Planning.StrategyRefusal? right) -> bool
+static PlanT.Planning.UnboundParameter.operator !=(PlanT.Planning.UnboundParameter? left, PlanT.Planning.UnboundParameter? right) -> bool
+static PlanT.Planning.UnboundParameter.operator ==(PlanT.Planning.UnboundParameter? left, PlanT.Planning.UnboundParameter? right) -> bool
+virtual PlanT.Operators.StepArgument.EqualityContract.get -> System.Type!
+virtual PlanT.Operators.StepArgument.Equals(PlanT.Operators.StepArgument? other) -> bool
+virtual PlanT.Operators.StepArgument.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Planning.PlanningStrategy.EqualityContract.get -> System.Type!
+virtual PlanT.Planning.PlanningStrategy.Equals(PlanT.Planning.PlanningStrategy? other) -> bool
+virtual PlanT.Planning.PlanningStrategy.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Planning.RefusalReason.EqualityContract.get -> System.Type!
+virtual PlanT.Planning.RefusalReason.Equals(PlanT.Planning.RefusalReason? other) -> bool
+virtual PlanT.Planning.RefusalReason.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*PlanT.Operators.ActionCost.Evaluate(PlanT.Unification.Substitution! bindings, PlanT.States.State! state) -> PlanT.Operators.Cost
+*REMOVED*PlanT.Operators.ComputedCost.Compute.get -> System.Func<PlanT.Unification.Substitution!, PlanT.States.State!, PlanT.Operators.Cost>!
+*REMOVED*PlanT.Operators.ComputedCost.ComputedCost(System.Func<PlanT.Unification.Substitution!, PlanT.States.State!, PlanT.Operators.Cost>! Compute) -> void
+*REMOVED*PlanT.Operators.ComputedCost.Deconstruct(out System.Func<PlanT.Unification.Substitution!, PlanT.States.State!, PlanT.Operators.Cost>! Compute) -> void
+*REMOVED*PlanT.Planning.PlannerOptions.BranchOverTiedConditions.get -> bool
+*REMOVED*PlanT.Planning.PlannerOptions.BranchOverTiedConditions.init -> void
+*REMOVED*PlanT.Planning.PlannerOptions.CandidateOrdering.get -> System.Collections.Generic.IComparer<PlanT.Terms.GroundFact!>?
+*REMOVED*PlanT.Planning.PlannerOptions.CandidateOrdering.init -> void
+*REMOVED*PlanT.Planning.PlannerOptions.Heuristic.get -> PlanT.Planning.PlanningHeuristic!
+*REMOVED*PlanT.Planning.PlannerOptions.Heuristic.init -> void

@@ -15,6 +15,6 @@
       "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 }
   ],
   "goal": ["in(parcel, lab)"],
-  "options": { "maxIterations": 200 },
+  "options": { "strategy": "backward", "maxIterations": 200 },
   "expect": { "kind": "failure", "failureKind": "iterationLimitReached", "nodesExpanded": 200 }
 }

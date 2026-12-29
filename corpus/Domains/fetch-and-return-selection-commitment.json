@@ -9,6 +9,6 @@
     { "name": "PickUp", "preconditions": ["at(shop)"], "add": ["has(item)"], "cost": 1 }
   ],
   "goal": ["has(item)", "at(home)"],
-  "options": { "maxPlanLength": 3, "branchOverTiedConditions": true },
+  "options": { "strategy": "backward", "maxPlanLength": 3, "branchOverTiedConditions": true },
   "expect": { "kind": "plan", "steps": ["Walk(yard, shop)", "PickUp", "Walk(shop, home)"], "totalCost": 3, "nodesExpanded": 111 }
 }

@@ -14,6 +14,6 @@
       "add": ["on(?x, ?z)", "clear(?y)"], "delete": ["on(?x, ?y)", "clear(?z)"], "cost": 1 }
   ],
   "goal": ["on(a, b)", "on(b, c)"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "length": 3, "totalCost": 3, "nodesExpanded": 17 }
 }

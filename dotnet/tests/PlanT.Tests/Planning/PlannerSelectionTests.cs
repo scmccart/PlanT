@@ -77,9 +77,9 @@ public class PlannerSelectionTests
         var reversedGoal = Goal.Of(new Fact("felled", Constant.Of("tree7")), new Fact("hasFirewood"));
 
         var forward = Planner.Plan(
-            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, forwardGoal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, forwardGoal, TestOptions.Backward, TestContext.Current.CancellationToken);
         var reversed = Planner.Plan(
-            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, reversedGoal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, reversedGoal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(forward.IsSuccess);
         Assert.True(reversed.IsSuccess);
@@ -97,7 +97,7 @@ public class PlannerSelectionTests
         // Design Spec Deltas, "Two goal orders produce identical diagnostics": a search that trips
         // a bound before any expansion reports the root's open set — the goal's own conditions —
         // sorted into the canonical order, so two goal orders read identically.
-        var options = new PlannerOptions { MaxIterations = 0 };
+        var options = TestOptions.Backward with { MaxIterations = 0 };
         var forwardGoal = Goal.Of(new Fact("hasFirewood"), new Fact("felled", Constant.Of("tree7")));
         var reversedGoal = Goal.Of(new Fact("felled", Constant.Of("tree7")), new Fact("hasFirewood"));
 
@@ -168,7 +168,7 @@ public class PlannerSelectionTests
             WoodcutterDomain.SingleTreeInitialState,
             schemas,
             goal,
-            new PlannerOptions { MaxSelectionRevisits = 0 },
+            TestOptions.Backward with { Strategy = PlanningStrategy.Backward with { MaxSelectionRevisits = 0 } },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
@@ -181,7 +181,10 @@ public class PlannerSelectionTests
     {
         var schemas = TwoRegressionsDeepSchemas();
         var goal = TwoRegressionsDeepGoal();
-        var options = new PlannerOptions { BranchOverTiedConditions = true };
+        var options = TestOptions.Backward with
+        {
+            Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = true },
+        };
 
         var result = Planner.Plan(
             WoodcutterDomain.SingleTreeInitialState, schemas, goal, options, TestContext.Current.CancellationToken);
@@ -272,7 +275,7 @@ public class PlannerSelectionTests
         // unbounded branch in check.
         var schemas = FuzzBoundarySchemas();
         var goal = FuzzBoundaryGoal();
-        var options = new PlannerOptions { MaxPlanLength = 6 };
+        var options = TestOptions.Backward with { MaxPlanLength = 6 };
 
         var result = Planner.Plan(
             FuzzBoundaryState(), schemas, goal, options, TestContext.Current.CancellationToken);
@@ -299,7 +302,11 @@ public class PlannerSelectionTests
         // discharged r and t(?g0) through the same instance at all.
         var schemas = FuzzBoundarySchemas();
         var goal = FuzzBoundaryGoal();
-        var options = new PlannerOptions { MaxPlanLength = 6, BranchOverTiedConditions = true };
+        var options = TestOptions.Backward with
+        {
+            MaxPlanLength = 6,
+            Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = true },
+        };
 
         var result = Planner.Plan(
             FuzzBoundaryState(), schemas, goal, options, TestContext.Current.CancellationToken);
@@ -358,7 +365,7 @@ public class PlannerSelectionTests
         })
         {
             var goal = Goal.Of(goalConditions);
-            var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
             Assert.True(result.IsSuccess, $"expected a plan for {string.Join(", ", goalConditions.Select(static f => f.Functor))}");
             var plan = result.Value.Plan;
@@ -386,7 +393,10 @@ public class PlannerSelectionTests
         // branching gives cost 7. This test exercises the OPTION, to pin the cheaper,
         // order-independent plan branching finds; it says nothing against the default rule also
         // succeeding here now.
-        var options = new PlannerOptions { BranchOverTiedConditions = true };
+        var options = TestOptions.Backward with
+        {
+            Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = true },
+        };
         var conditions = new[]
         {
             new Fact("hasFirewood"),

@@ -1,0 +1,14 @@
+{
+  "name": "forward-impossible-with-cycle",
+  "description": "An impossible goal in a world whose steps go round in circles. The robot can be in the depot and it can be in the lab, but never in both at once. Each condition can be reached on its own, so setup does not reject the goal and no state is a dead end: the search has to look at every state. There are four, one for each room, and the search ends because it drops a second route to a state it knows. searchExhausted under a forward strategy is proof that no plan exists.",
+  "facts": ["at(depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(?from)", "path(?from, ?to)"],
+      "add": ["at(?to)"], "delete": ["at(?from)"], "cost": 2 }
+  ],
+  "goal": ["at(depot)", "at(lab)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
+}

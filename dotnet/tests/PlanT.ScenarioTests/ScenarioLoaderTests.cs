@@ -28,7 +28,7 @@ public class ScenarioLoaderTests
                   "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
               ],
               "goal": ["hasFirewood"],
-              "options": { "maxIterations": 10000 },
+              "options": { "strategy": "backward", "maxIterations": 10000 },
               "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(oak3)", "MakeFirewood(oak3)"], "totalCost": 7 }
             }
             """;
@@ -102,7 +102,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [],
               "goal": [],
-              "options": { "timeoutMs": 500 },
+              "options": { "strategy": "backward", "timeoutMs": 500 },
               "expect": { "kind": "alreadySatisfied" }
             }
             """;
@@ -123,6 +123,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": { "kind": "plan", "length": 3, "maxTotalCost": 10 }
             }
             """;
@@ -158,6 +159,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": { "kind": "failure", "failureKind": "{{failureKind}}" }
             }
             """;
@@ -177,6 +179,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": {
                 "kind": "failure",
                 "failureKind": "ungroundPlanStep",
@@ -518,40 +521,79 @@ public class ScenarioLoaderTests
         Assert.Contains("cost", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void Parse_CostObject_ParsesIntoComputedCostResolvingBoundAndUnbound()
+    // The cost charged for each argument: null stands for a value not yet known.
+    private static double[] Charges(string costObjectBody, params Constant?[] arguments)
     {
-        var json = ScenarioWithCostObject(
-            """ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 """);
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithCostObject(costObjectBody));
+        var computed = Assert.IsType<ComputedCost>(scenario.Schemas[0].Cost);
+        return arguments
+            .Select(value => computed
+                .Compute(new StepArguments([(new Variable("x"), Constant.Of("first")), (new Variable("t"), value)]), State.Empty)
+                .Value)
+            .ToArray();
+    }
 
-        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+    private static string CostObjectError(string costObjectBody) =>
+        Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithCostObject(costObjectBody))).Message;
 
-        var foo = scenario.Schemas[0];
-        var computed = Assert.IsType<ComputedCost>(foo.Cost);
+    [Fact]
+    public void Parse_ArgumentKnown_ChargesByWhetherTheArgumentIsKnown()
+    {
+        var charges = Charges(
+            """ "fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 5 """,
+            null,
+            Constant.Of("oak3"));
 
-        var state = State.Empty;
-        var g = new Variable("g");
-
-        // ?g unbound (the regress-time case): returns 'unbound'.
-        var unboundCost = computed.Compute(Substitution.Empty, state);
-        Assert.Equal(new Cost(1), unboundCost);
-
-        // ?g resolved to a constant (the extraction-time case): returns 'bound'.
-        var bound = Unifier.Unify(g, Constant.Of("oak3"), Substitution.Empty);
-        Assert.NotNull(bound);
-        var boundCost = computed.Compute(bound!, state);
-        Assert.Equal(new Cost(5), boundCost);
+        Assert.Equal([1.0, 5.0], charges);
     }
 
     [Fact]
-    public void Parse_CostObjectUnknownFn_ThrowsNamingTheOffendingValue()
+    public void Parse_ArgumentPrice_ChargesTheListedPriceAndOtherwiseTheOtherOne()
     {
-        var json = ScenarioWithCostObject(
-            """ "fn": "boundParameterCount", "variable": "?g", "unbound": 1, "bound": 5 """);
+        var charges = Charges(
+            """
+            "fn": "argumentPrice", "parameter": "?t",
+            "prices": [["oak", 2], ["3", 4.5], ["true", 0]], "otherwise": 9
+            """,
+            null,
+            Constant.Of("oak"),
+            Constant.Of(3L),
+            Constant.Of(true),
+            Constant.Of("elm"));
 
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("unknown", exception.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("boundParameterCount", exception.Message, StringComparison.Ordinal);
+        Assert.Equal([9.0, 2.0, 4.5, 0.0, 9.0], charges);
+    }
+
+    [Theory]
+    [InlineData("?g")]
+    [InlineData("?gg")]
+    public void Parse_CostParameterThatTheSchemaDoesNotDeclare_Throws(string name)
+    {
+        // A variable of the goal is not enough.
+        string[] bodies =
+        [
+            "\"fn\": \"argumentKnown\", \"unknown\": 1, \"known\": 5",
+            "\"fn\": \"argumentPrice\", \"prices\": [], \"otherwise\": 5",
+        ];
+        foreach (var body in bodies)
+        {
+            var message = CostObjectError($"{body}, \"parameter\": \"{name}\"");
+
+            Assert.Contains($"'{name}'", message, StringComparison.Ordinal);
+            Assert.Contains("schema's parameters", message, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("boundParameterCount")]
+    [InlineData("goalVariableBound")]
+    public void Parse_CostObjectUnknownFn_ThrowsNamingTheOffendingValue(string name)
+    {
+        var message = CostObjectError($"\"fn\": \"{name}\", \"parameter\": \"?t\", \"unknown\": 1, \"known\": 5");
+
+        Assert.Contains("unknown cost function", message, StringComparison.Ordinal);
+        Assert.Contains(name, message, StringComparison.Ordinal);
     }
 
     // An array carrying the cost object's values positionally is neither a number nor an object.
@@ -565,7 +607,7 @@ public class ScenarioLoaderTests
               "name": "t",
               "facts": [],
               "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"],
-                "cost": ["goalVariableBound", "?g", 1, 5] } ],
+                "cost": ["argumentKnown", "?t", 1, 5] } ],
               "goal": [],
               "expect": { "kind": "alreadySatisfied" }
             }
@@ -580,19 +622,10 @@ public class ScenarioLoaderTests
     [Fact]
     public void Parse_CostObjectDuplicateProperty_Throws()
     {
-        const string json = """
-            {
-              "name": "t",
-              "facts": [],
-              "schemas": [ { "name": "Foo", "parameters": ["?x"], "preconditions": [], "add": ["log(?x)"],
-                "cost": { "fn": "goalVariableBound", "fn": "other", "variable": "?g", "unbound": 1, "bound": 5 } } ],
-              "goal": ["log(?g)"],
-              "expect": { "kind": "alreadySatisfied" }
-            }
-            """;
+        var message = CostObjectError(
+            """ "fn": "argumentKnown", "fn": "other", "parameter": "?t", "unknown": 1, "known": 5 """);
 
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("duplicate property 'fn'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("duplicate property 'fn'", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -605,11 +638,13 @@ public class ScenarioLoaderTests
               "facts": ["done"],
               "schemas": [],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": { "kind": "alreadySatisfied" }
             }
             """;
 
-        Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+        Assert.Contains("malformed JSON", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     // A number outside double's range, or a cost-object value of the wrong JSON type, must surface
@@ -632,115 +667,55 @@ public class ScenarioLoaderTests
         Assert.Contains("'cost'", exception.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Parse_CostObjectFnNotString_Throws()
+    [Theory]
+    [InlineData("\"fn\": 1", "'fn'")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"unknown\": 1, \"known\": \"5\"", "'known'")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"unknown\": 1e400, \"known\": 5", "'unknown'")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"unknown\": 1, \"known\": 5, \"extra\": true", "malformed JSON")]
+    [InlineData("\"parameter\": \"?t\"", "'fn' is required")]
+    [InlineData("\"fn\": \"argumentKnown\", \"unknown\": 1, \"known\": 5", "'parameter' is required")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"known\": 5", "'unknown' is required")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"unknown\": 1", "'known' is required")]
+    [InlineData("\"fn\": \"argumentPrice\", \"parameter\": \"?t\", \"otherwise\": 5", "'prices' is required")]
+    [InlineData("\"fn\": \"argumentPrice\", \"parameter\": \"?t\", \"prices\": []", "'otherwise' is required")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"t\", \"unknown\": 1, \"known\": 5", "'?variable'")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"unknown\": -1, \"known\": 5", "'unknown' cost -1 is invalid")]
+    [InlineData("\"fn\": \"argumentKnown\", \"parameter\": \"?t\", \"unknown\": 1, \"known\": -5", "'known' cost -5 is invalid")]
+    public void Parse_CostObjectMalformed_ThrowsNamingTheField(string body, string expected)
     {
-        var json = ScenarioWithCostObject(""" "fn": 1, "variable": "?g", "unbound": 1, "bound": 5 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("'fn'", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(expected, CostObjectError(body), StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void Parse_CostObjectBoundNotNumber_Throws()
+    [Theory]
+    [InlineData("argumentKnown", "prices", "[]")]
+    [InlineData("argumentKnown", "otherwise", "1")]
+    [InlineData("argumentPrice", "unknown", "1")]
+    [InlineData("argumentPrice", "known", "1")]
+    public void Parse_FieldOfTheOtherCostFunction_IsRejected(string function, string field, string value)
     {
-        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": "5" """);
+        var fields = function == "argumentKnown"
+            ? "\"unknown\": 1, \"known\": 5"
+            : "\"prices\": [], \"otherwise\": 5";
 
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("'bound'", exception.Message, StringComparison.Ordinal);
+        var message = CostObjectError($"\"fn\": \"{function}\", \"parameter\": \"?t\", {fields}, \"{field}\": {value}");
+
+        Assert.Contains($"'{field}' is not a field of", message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Parse_CostObjectUnboundOutOfRange_Throws()
+    [Theory]
+    [InlineData("""["oak", 1], ["oak", 1]""", "lists 'oak' twice")]
+    [InlineData("""["?t", 1]""", "must be a constant")]
+    [InlineData("""["a, b", 1]""", "must be one term")]
+    [InlineData("""["f(a)", 1]""", "not a valid term")]
+    [InlineData("""["oak", -1]""", "'prices' cost -1 is invalid")]
+    [InlineData("""["oak"]""", "malformed JSON")]
+    [InlineData("""["oak", 1, 2]""", "malformed JSON")]
+    public void Parse_PriceListThatIsNotConstantsEachListedOnce_IsRejected(string prices, string expected)
     {
-        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "unbound": 1e400, "bound": 5 """);
+        var message = CostObjectError(
+            $"\"fn\": \"argumentPrice\", \"parameter\": \"?t\", \"prices\": [{prices}], \"otherwise\": 5");
 
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("'unbound'", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Parse_ExpectTotalCostOutOfRange_Throws()
-    {
-        const string json = """
-            {
-              "name": "t",
-              "facts": [],
-              "schemas": [],
-              "goal": [],
-              "expect": { "kind": "plan", "totalCost": 1e400 }
-            }
-            """;
-
-        Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-    }
-
-    [Fact]
-    public void Parse_CostObjectExtraProperty_Throws()
-    {
-        var json = ScenarioWithCostObject(
-            """ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5, "extra": true """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("malformed JSON", exception.Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Parse_CostObjectMissingVariable_Throws()
-    {
-        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "unbound": 1, "bound": 5 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("variable", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Parse_CostObjectMissingUnbound_Throws()
-    {
-        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "bound": 5 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("unbound", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Parse_CostObjectMissingBound_Throws()
-    {
-        var json = ScenarioWithCostObject(""" "fn": "goalVariableBound", "variable": "?g", "unbound": 1 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("'bound'", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Parse_CostObjectVariableNotAVariableToken_Throws()
-    {
-        var json = ScenarioWithCostObject(
-            """ "fn": "goalVariableBound", "variable": "g", "unbound": 1, "bound": 5 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("'?variable'", exception.Message, StringComparison.Ordinal);
-    }
-
-    // A goalVariableBound variable that occurs in no goal condition (a typo like "?gg") can never be
-    // bound in either evaluation phase, so the function would silently always return 'unbound'.
-    [Fact]
-    public void Parse_CostObjectVariableNotInGoal_Throws()
-    {
-        const string json = """
-            {
-              "name": "t",
-              "facts": [],
-              "schemas": [ { "name": "Foo", "parameters": ["?x"], "preconditions": [], "add": ["log(?x)"],
-                "cost": { "fn": "goalVariableBound", "variable": "?gg", "unbound": 1, "bound": 5 } } ],
-              "goal": ["log(?g)"],
-              "expect": { "kind": "plan", "length": 1 }
-            }
-            """;
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("'?gg'", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("goal variable", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(expected, message, StringComparison.Ordinal);
     }
 
     // Explicit null is treated as omitted for every optional field in this loader (System.Text.Json
@@ -754,6 +729,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": null } ],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": { "kind": "alreadySatisfied" }
             }
             """;
@@ -773,6 +749,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "delete": null } ],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": { "kind": "alreadySatisfied" }
             }
             """;
@@ -780,26 +757,6 @@ public class ScenarioLoaderTests
         var scenario = ScenarioLoader.Parse("t.json", "t", json);
 
         Assert.Empty(scenario.Schemas[0].DeleteList);
-    }
-
-    [Fact]
-    public void Parse_CostObjectNegativeUnbound_Throws()
-    {
-        var json = ScenarioWithCostObject(
-            """ "fn": "goalVariableBound", "variable": "?g", "unbound": -1, "bound": 5 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("unbound cost", exception.Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Parse_CostObjectNegativeBound_Throws()
-    {
-        var json = ScenarioWithCostObject(
-            """ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": -5 """);
-
-        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
-        Assert.Contains("bound cost", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -811,6 +768,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [ { "name": "Foo", "preconditions": [], "add": ["done"], "cost": 3 } ],
               "goal": [],
+              "options": { "strategy": "backward" },
               "expect": { "kind": "alreadySatisfied" }
             }
             """;
@@ -822,18 +780,18 @@ public class ScenarioLoaderTests
     }
 
     /// <summary>
-    /// Builds a <c>{ "fn": "goalVariableBound", ... }</c> schema cost scenario, substituting
-    /// <paramref name="costObjectBody"/> (a raw JSON fragment) into the cost object so the
-    /// negative cases above can each add or omit exactly one property.
+    /// Builds a scenario with a cost-function schema, substituting <paramref name="costObjectBody"/>
+    /// (a raw JSON fragment) into the cost object so a case can add or omit exactly one property.
     /// </summary>
     private static string ScenarioWithCostObject(string costObjectBody) =>
         $$"""
         {
           "name": "t",
           "facts": [],
-          "schemas": [ { "name": "Foo", "parameters": ["?x"], "preconditions": [], "add": ["log(?x)"],
+          "schemas": [ { "name": "Foo", "parameters": ["?x", "?t"], "preconditions": [], "add": ["log(?x)"],
             "cost": { {{costObjectBody}} } } ],
           "goal": ["log(?g)"],
+          "options": { "strategy": "backward" },
           "expect": { "kind": "alreadySatisfied" }
         }
         """;
@@ -900,6 +858,7 @@ public class ScenarioLoaderTests
           "facts": [],
           "schemas": [],
           "goal": [],
+          "options": { "strategy": "backward" },
           "expect": { "kind": "{{expectKind}}" }
         }
         """;
@@ -984,7 +943,13 @@ public class ScenarioLoaderTests
     // specs/scenario-corpus, "The format expresses the created-node limit")
     // ========================================================================
 
-    private static string ScenarioWithOptions(string options) =>
+    private static string ScenarioWithOptions(string options) => ScenarioWithStrategy("backward", options);
+
+    // A scenario that names the strategy and also sets the raw JSON fragment options.
+    private static string ScenarioWithStrategy(string strategy, string options) =>
+        ScenarioWithRawOptions($"\"strategy\": \"{strategy}\"{(options.Length == 0 ? "" : ", ")}{options}");
+
+    private static string ScenarioWithRawOptions(string options) =>
         $$"""
         {
           "name": "t",
@@ -995,6 +960,120 @@ public class ScenarioLoaderTests
           "expect": { "kind": "alreadySatisfied" }
         }
         """;
+
+    // Strategies (specs/scenario-corpus, "Every scenario names its strategy")
+
+    [Theory]
+    [InlineData("forward")]
+    [InlineData("forwardFast")]
+    [InlineData("backward")]
+    public void Parse_Strategy_IsTheOneTheScenarioPlansWith(string name)
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithStrategy(name, ""));
+
+        Assert.Equal(name, scenario.Options.Strategy.Name);
+    }
+
+    [Theory]
+    [InlineData("", "'options.strategy' is required")]
+    [InlineData("\"strategy\": null", "'options.strategy' is required")]
+    [InlineData("\"maxIterations\": 5", "'options.strategy' is required")]
+    [InlineData("\"strategy\": \"Forward\"", "unknown strategy 'Forward'")]
+    [InlineData("\"strategy\": \"sideways\"", "unknown strategy 'sideways'")]
+    [InlineData("\"strategy\": 1", "malformed JSON")]
+    public void Parse_ScenarioThatPlansWithoutAKnownStrategy_IsRejected(string options, string expected)
+    {
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithRawOptions(options)));
+
+        Assert.Contains(expected, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("backward", "maxGroundSteps", "5")]
+    [InlineData("forward", "maxSelectionRevisits", "5")]
+    [InlineData("forward", "branchOverTiedConditions", "true")]
+    [InlineData("forwardFast", "maxSelectionRevisits", "5")]
+    [InlineData("forwardFast", "branchOverTiedConditions", "false")]
+    public void Parse_OptionTheStrategyDoesNotRead_IsRejectedNamingBoth(string strategy, string option, string value)
+    {
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioWithStrategy(strategy, $"\"{option}\": {value}")));
+
+        Assert.Contains(option, exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"'{strategy}'", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("", 500_000)]
+    [InlineData("\"maxGroundSteps\": 0", 0)]
+    [InlineData("\"maxGroundSteps\": 7", 7)]
+    public void Parse_MaxGroundSteps_IsHonouredAndDefaultsToTheLibraryDefault(string options, int expected)
+    {
+        var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithStrategy("forward", options));
+
+        Assert.Equal(expected, scenario.Options.MaxGroundSteps);
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    public void Parse_MaxGroundStepsNotAWholeNumberOfZeroOrMore_Throws(string raw)
+    {
+        var json = ScenarioWithStrategy("forward", $"\"maxGroundSteps\": {raw}");
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+
+        Assert.Contains("maxGroundSteps", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ApplyOptions_ATraceCaseCannotNameAStrategy()
+    {
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.ApplyOptions(
+                "case.json", new PlannerOptions(), new ScenarioLoader.OptionsDto { Strategy = "backward" }));
+
+        Assert.Contains("options.strategy", exception.Message, StringComparison.Ordinal);
+    }
+
+    // A forward scenario that expects the failure kind, with the raw JSON fragment extra after it.
+    private static string ScenarioExpectingFailure(string failureKind, string extra) =>
+        $$"""
+        {
+          "name": "t",
+          "options": { "strategy": "forward" },
+          "expect": { "kind": "failure", "failureKind": "{{failureKind}}" {{extra}} }
+        }
+        """;
+
+    [Fact]
+    public void Parse_Refusal_NamesItsOperatorAndParameter()
+    {
+        var json = ScenarioExpectingFailure(
+            "strategyCannotHandleModel", """, "refusedOperator": "Teleport", "refusedParameter": "?to" """);
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var expectation = Assert.IsType<ExpectPlanningFailure>(scenario.Expectation);
+        Assert.Equal(PlanningFailureKind.StrategyCannotHandleModel, expectation.FailureKind);
+        Assert.Equal("Teleport", expectation.RefusedOperator);
+        Assert.Equal("?to", expectation.RefusedParameter);
+    }
+
+    [Theory]
+    [InlineData("strategyCannotHandleModel", "")]
+    [InlineData("strategyCannotHandleModel", """, "refusedOperator": "Teleport" """)]
+    [InlineData("strategyCannotHandleModel", """, "refusedParameter": "?to" """)]
+    [InlineData("searchExhausted", """, "refusedOperator": "Teleport", "refusedParameter": "?to" """)]
+    [InlineData("groundStepLimitReached", """, "refusedOperator": "Teleport" """)]
+    public void Parse_RefusalFieldsMissingOrMisplaced_AreRejected(string failureKind, string extra)
+    {
+        var exception = Assert.Throws<ScenarioLoadException>(
+            () => ScenarioLoader.Parse("t.json", "t", ScenarioExpectingFailure(failureKind, extra)));
+
+        Assert.Contains("refusedOperator", exception.Message, StringComparison.Ordinal);
+    }
 
     /// <summary>Scenario "Option honoured".</summary>
     [Fact]
@@ -1076,10 +1155,10 @@ public class ScenarioLoaderTests
     public void Parse_MaxSelectionRevisits_IsHonouredAndDefaultsToTheLibraryDefault()
     {
         var scenario = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxSelectionRevisits\": 0"));
-        Assert.Equal(0, scenario.Options.MaxSelectionRevisits);
+        Assert.Equal(0, Assert.IsType<BackwardStrategy>(scenario.Options.Strategy).MaxSelectionRevisits);
 
         var other = ScenarioLoader.Parse("t.json", "t", ScenarioWithOptions("\"maxIterations\": 5"));
-        Assert.Equal(new PlannerOptions().MaxSelectionRevisits, other.Options.MaxSelectionRevisits);
+        Assert.Equal(PlanningStrategy.Backward, other.Options.Strategy);
     }
 
     [Fact]
@@ -1110,7 +1189,7 @@ public class ScenarioLoaderTests
               "facts": [],
               "schemas": [],
               "goal": [],
-              "options": { "maxNodesCreated": 243 },
+              "options": { "strategy": "backward", "maxNodesCreated": 243 },
               "expect": { "kind": "failure", "failureKind": "nodeLimitReached", "nodesExpanded": 1 }
             }
             """;

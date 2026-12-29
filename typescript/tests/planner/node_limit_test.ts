@@ -19,9 +19,7 @@ import {
   Cost,
   Goal,
   OperatorSchema,
-  plan,
   PlannerOptions,
-  type PlannerOptionsInit,
   type PlanningFailure,
   type PlanningOutcome,
   type SearchEvent,
@@ -32,7 +30,15 @@ import { collectScenarioFiles } from "../corpus/check.ts";
 import type { Scenario } from "../corpus/model.ts";
 import { loadScenarioFile } from "../corpus/validate.ts";
 import { encodeTrace } from "../fixtures/search_trace.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import {
+  c,
+  fact,
+  unwrap,
+  v,
+  planBackward as plan,
+  backwardInit,
+  type BackwardInit,
+} from "../helpers.ts";
 
 // --- worlds ---------------------------------------------------------------------------------
 
@@ -142,8 +148,8 @@ function tiedWorld(): World {
   return world(State.empty(), [addA, addB], [fact("a"), fact("b")]);
 }
 
-function planWorld(w: World, init: PlannerOptionsInit = {}): PlanningOutcome {
-  return plan(w.state, w.schemas, w.goal, unwrap(PlannerOptions.create(init)));
+function planWorld(w: World, init: BackwardInit = {}): PlanningOutcome {
+  return plan(w.state, w.schemas, w.goal, unwrap(PlannerOptions.create(backwardInit(init))));
 }
 
 // --- observation helpers ----------------------------------------------------------------------
@@ -164,9 +170,9 @@ function fakeClock(): { now: () => number; advance: (ms: number) => void } {
  * last.
  */
 function observed(
-  init: PlannerOptionsInit,
+  init: BackwardInit,
   hook: (events: readonly SearchEvent[]) => void = () => {},
-): { init: PlannerOptionsInit; events: SearchEvent[] } {
+): { init: BackwardInit; events: SearchEvent[] } {
   const events: SearchEvent[] = [];
   return {
     init: {
@@ -218,7 +224,7 @@ function assertLimitReached(failure: PlanningFailure, created: number): void {
   assert.equal(failure.ungrounded, undefined);
 }
 
-const withLimit = (limit: number | null, init: PlannerOptionsInit = {}): PlannerOptionsInit => ({
+const withLimit = (limit: number | null, init: BackwardInit = {}): BackwardInit => ({
   ...init,
   maxNodesCreated: limit,
 });
@@ -238,7 +244,7 @@ function loadScenario(name: string): Scenario {
 }
 
 /** The scenario's own options, made deterministic: the canonical candidate order, a fixed clock. */
-function optionsFor(scenario: Scenario, extra: PlannerOptionsInit = {}): PlannerOptionsInit {
+function optionsFor(scenario: Scenario, extra: BackwardInit = {}): BackwardInit {
   return { ...scenario.options, candidateOrdering: compareCanonical, clock: () => 0, ...extra };
 }
 
@@ -255,14 +261,14 @@ function decidedByTheLimit(scenario: Scenario): boolean {
 }
 
 /** Plans a scenario; `undefined` for a `schemaRejection` scenario, which never plans. */
-function runScenario(scenario: Scenario, init: PlannerOptionsInit): PlanningOutcome | undefined {
+function runScenario(scenario: Scenario, init: BackwardInit): PlanningOutcome | undefined {
   const schemas = SchemaSet.create(scenario.schemas);
   if (!schemas.ok) return undefined;
   return plan(
     State.fromFacts(scenario.initialFacts),
     schemas.value,
     Goal.of(scenario.goal),
-    unwrap(PlannerOptions.create(init)),
+    unwrap(PlannerOptions.create(backwardInit(init))),
   );
 }
 
@@ -409,7 +415,8 @@ test("node-limit/nodes created equals the node-creation events in every outcome 
   for (const file of corpusFiles) {
     const loaded = loadScenarioFile(file.path);
     assert.ok(loaded.ok, file.relative);
-    if (decidedByTheLimit(loaded.value)) continue;
+    // Only the `backward` search reports to an observer.
+    if (decidedByTheLimit(loaded.value) || loaded.value.options.strategy !== "backward") continue;
     const { init, events } = observed(optionsFor(loaded.value));
     const outcome = runScenario(loaded.value, init);
     if (outcome === undefined) continue;
@@ -450,7 +457,7 @@ test("node-limit/scenario: existing pins hold, every corpus scenario is the same
     const loaded = loadScenarioFile(file.path);
     assert.ok(loaded.ok, file.relative);
     const scenario = loaded.value;
-    if (decidedByTheLimit(scenario)) continue;
+    if (decidedByTheLimit(scenario) || scenario.options.strategy !== "backward") continue;
     const base = runScenario(scenario, optionsFor(scenario));
     if (base === undefined) continue;
     const created = base.diagnostics.nodesCreated;
@@ -599,7 +606,7 @@ test("node-limit/scenario: cancelled while children are being created", () => {
 
 test("node-limit/scenario: timeout passes during an expansion", () => {
   const clock = fakeClock();
-  const init: PlannerOptionsInit = withLimit(null, { clock: clock.now, timeoutMs: 10 });
+  const init: BackwardInit = withLimit(null, { clock: clock.now, timeoutMs: 10 });
 
   // Nothing else moves this clock, so without the observer the search runs to its plan.
   assert.equal(planWorld(fillWorld(5), init).kind, "success");
@@ -620,7 +627,7 @@ test("node-limit/scenario: timeout passes during an expansion", () => {
 
 test("node-limit/scenario: cancelled while candidates are being rejected", () => {
   const w = fiveRejectionsWorld();
-  const rejecting = (init: PlannerOptionsInit = {}): PlannerOptionsInit =>
+  const rejecting = (init: BackwardInit = {}): BackwardInit =>
     withLimit(null, { ...init, maxPlanLength: 0 });
 
   // The premise: left alone, the expansion rejects all five candidates and the search ends.
@@ -664,7 +671,7 @@ function resolveWorld(): World {
 test("node-limit/cancelled and timed out while a resolve is creating children, no later fact is examined", () => {
   // Not in the Rust file, whose worlds only regress: the resolve loop has its own checkpoint, and
   // removing it left every other test green.
-  const ordered: PlannerOptionsInit = { candidateOrdering: compareCanonical };
+  const ordered: BackwardInit = { candidateOrdering: compareCanonical };
   const unbounded = observed(withLimit(null, ordered));
   const outcome = planWorld(resolveWorld(), unbounded.init);
   assert.equal(outcome.kind, "success");
@@ -739,7 +746,7 @@ test("node-limit/scenario: cancelled from inside an event that is not the last o
 
 test("node-limit/scenario: cancelled before the selection of a second tied condition", () => {
   const w = tiedWorld();
-  const branching = (init: PlannerOptionsInit = {}): PlannerOptionsInit =>
+  const branching = (init: BackwardInit = {}): BackwardInit =>
     withLimit(null, { ...init, branchOverTiedConditions: true });
 
   // The premise: the two conditions are tied, and the unbounded events run

@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use corpus::backward::{backward, with_settings};
+use corpus::backward::{backward, is_backward, with_settings};
 use corpus::files::{collect_scenario_files, corpus_root};
 use corpus::model::{Expectation, Scenario};
 use corpus::ordering::compare_canonical;
@@ -495,16 +495,18 @@ fn scenario_goal_already_satisfied_reports_zero_nodes_created() {
 /// plans. A scenario that expects `nodeLimitReached` is decided by the limit: it has no outcome to
 /// compare once the limit is removed, two of them were written because they exhaust memory without
 /// it, and recording every event of the larger ones would cost a test more than it tells. The
-/// corpus runner checks those scenarios, and the `Fill` tests here count their events.
+/// corpus runner checks those scenarios, and the `Fill` tests here count their events. A forward
+/// strategy reports no events, and its limit is tested beside its own search.
 fn plans_within_the_limit(scenario: &Scenario) -> bool {
-    !matches!(
-        scenario.expectation,
-        Expectation::SchemaRejection { .. }
-            | Expectation::Failure {
-                failure_kind: PlanningFailureKind::NodeLimitReached,
-                ..
-            }
-    )
+    is_backward(&scenario.options)
+        && !matches!(
+            scenario.expectation,
+            Expectation::SchemaRejection { .. }
+                | Expectation::Failure {
+                    failure_kind: PlanningFailureKind::NodeLimitReached,
+                    ..
+                }
+        )
 }
 
 #[test]

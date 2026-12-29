@@ -11,6 +11,6 @@
       "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
   ],
   "goal": ["hasFirewood"],
-  "options": { "maxPlanLength": 2 },
+  "options": { "strategy": "backward", "maxPlanLength": 2 },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 6 }
 }

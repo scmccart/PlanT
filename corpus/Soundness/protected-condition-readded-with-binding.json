@@ -9,6 +9,6 @@
     { "name": "Dec2", "preconditions": ["never"], "add": ["s"], "cost": 1 }
   ],
   "goal": ["p(a)", "s"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["Refresh2(a)", "Op1"], "totalCost": 2, "nodesExpanded": 11 }
 }

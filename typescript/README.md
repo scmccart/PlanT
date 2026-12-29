@@ -1,7 +1,7 @@
 # PlanT (TypeScript)
 
-This is the TypeScript implementation of PlanT: a lifted backward (regressive) A* planner over a
-Prolog-style fact store, complete for the shared design's current scope (epic 17). It mirrors the
+This is the TypeScript implementation of PlanT: an A* planner over a Prolog-style fact store, with
+a lifted backward (regressive) search, which is the default, and a forward search. It mirrors the
 layering contract of the .NET implementation (`dotnet/`) and the Rust port (`rust/`): the
 unification engine has no dependencies, the fact store depends only on it, and the planner depends
 on both. It also implements the PlanT language
@@ -55,7 +55,8 @@ import { factStore, planner, unification } from "@scmccart/plant";
 
 const { Constant, Fact, GroundFact, Variable } = unification;
 const { State } = factStore;
-const { ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan } = planner;
+const { ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningStrategy, SchemaSet, plan } =
+  planner;
 
 // Unwrap a Result, failing loudly; fine for a script, handle `error` in a real host.
 function must<T, E>(result: unification.Result<T, E>): T {
@@ -105,7 +106,9 @@ const schemas = must(SchemaSet.create([
 ]));
 
 // The default caps count nodes, not time, so set a timeout as well.
-const options = must(PlannerOptions.create({ timeoutMs: 1000 }));
+const options = must(
+  PlannerOptions.create({ strategy: PlanningStrategy.backward(), timeoutMs: 1000 }),
+);
 const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]), options);
 
 switch (outcome.kind) {
@@ -130,6 +133,13 @@ switch (outcome.kind) {
       case "ungroundPlanStep":
         console.log(`A plan step could not be grounded: ${outcome.ungrounded}`);
         break;
+      // Only a forward strategy ends in these two.
+      case "strategyCannotHandleModel":
+        console.log(String(outcome.refusal));
+        break;
+      case "groundStepLimitReached":
+        console.log("The model and the state give too many ground steps.");
+        break;
     }
     break;
   }
@@ -147,16 +157,47 @@ Plan (cost 7):
 Nodes expanded: 6
 ```
 
+### Choosing a search
+
+The `strategy` option names the search that a call runs:
+
+- `PlanningStrategy.backward(settings)`, the default, searches from the goal. The `heuristic`,
+  `candidateOrdering`, `branchOverTiedConditions` and `maxSelectionRevisits` settings belong to it.
+- `PlanningStrategy.forward` searches from the start state and returns the cheapest plan.
+- `PlanningStrategy.forwardFast` also searches from the start state. It is often faster, and its
+  plan need not be the cheapest.
+
+Both forward searches first list the ground steps that could ever apply, at most `maxGroundSteps`
+of them (default 500 000, `null` for no limit). They refuse a model with an operator parameter that
+no precondition mentions, with `"strategyCannotHandleModel"`, and they report nothing to an
+observer. See "Planning Strategies" and "Forward Progression" in the
+[planner design](../docs/designs/planner.md).
+
+A cost function is given the step's arguments and the start state:
+
+```ts
+const price = ActionCost.computed((args) => {
+  const tree = args.get("tree"); // the parameter's name, without the `?`
+  return must(Cost.create(tree.kind === "known" && String(tree.value) === "oak3" ? 2 : 4));
+});
+```
+
+A forward search asks once for each step that could be useful, with every argument known. The
+backward search also asks while an argument is `"notYetKnown"`, when the function should return the
+least the step could cost.
+
+### Bounds
+
 Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.create({ maxIterations,
 maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
 
 `"searchExhausted"` means that no plan exists within `maxPlanLength`, as long as
-`maxSelectionRevisits` has no limit, which is the default
+`maxSelectionRevisits` has no limit, which is the default of `backward`
 ([ADR-0020](../docs/adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)).
 Finding that out can take the search several passes, and a goal with no plan may trip a bound first.
 For a faster "no", set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
-search found no plan.
+search found no plan. Under a forward strategy it always means that no plan exists.
 
 Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
 expands. `maxNodesCreated` (default 200 000) caps the nodes it creates, which is the nodes it
@@ -186,6 +227,7 @@ discriminated on `kind`.
 
 ```ts
 const watched = must(PlannerOptions.create({
+  strategy: PlanningStrategy.backward(),
   observer: (event) => {
     switch (event.kind) {
       case "conditionSelected":
@@ -217,7 +259,14 @@ const loaded = language.load(text);
 if (!loaded.ok) throw new Error(String(loaded.error));
 const document = loaded.value;
 
-const outcome = planner.plan(document.state, document.schemas, document.goals[0].goal);
+const options = planner.PlannerOptions.create({ strategy: planner.PlanningStrategy.backward() });
+if (!options.ok) throw new Error(String(options.error));
+const outcome = planner.plan(
+  document.state,
+  document.schemas,
+  document.goals[0].goal,
+  options.value,
+);
 if (outcome.kind === "success") console.log(String(outcome.plan.steps[0])); // GetAxe
 
 // The text is already canonical, so writing the document gives it back.

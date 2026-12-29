@@ -46,7 +46,7 @@ public class PlannerBoundsTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions
+            TestOptions.Backward with
             {
                 MaxIterations = null,
                 Timeout = TimeSpan.FromSeconds(3),
@@ -68,12 +68,12 @@ public class PlannerBoundsTests
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var exception = Record.Exception(() => Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: cts.Token));
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, cts.Token));
 
         Assert.Null(exception);
 
         var result = Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: cts.Token);
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, cts.Token);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.Cancelled, result.Error.Kind);
@@ -93,7 +93,7 @@ public class PlannerBoundsTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { MaxIterations = 0 },
+            TestOptions.Backward with { MaxIterations = 0 },
             cts.Token);
 
         Assert.False(result.IsSuccess);
@@ -112,7 +112,7 @@ public class PlannerBoundsTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { MaxPlanLength = 2 },
+            TestOptions.Backward with { MaxPlanLength = 2 },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
@@ -130,7 +130,7 @@ public class PlannerBoundsTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { MaxPlanLength = 3 },
+            TestOptions.Backward with { MaxPlanLength = 3 },
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -146,7 +146,7 @@ public class PlannerBoundsTests
         var goal = Goal.Of(new Fact("hasCabin"));
 
         var result = Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
@@ -159,7 +159,7 @@ public class PlannerBoundsTests
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var result = Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(3, result.Value.Diagnostics.ClosestPartialPlanLength);

@@ -10,6 +10,6 @@
     {"name": "S4", "parameters": ["?y", "?x"], "preconditions": ["p1(?y)", "p0(?z,?z)", "p0(?x,d)"], "add": ["p1(?x)"], "delete": ["p1(?x)"], "cost": 0}
   ],
   "goal": ["p0(e,d)"],
-  "options": {"maxPlanLength": 8},
+  "options": {"strategy": "backward", "maxPlanLength": 8},
   "expect": {"kind": "failure", "failureKind": "nodeLimitReached"}
 }

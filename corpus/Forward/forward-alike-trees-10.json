@@ -1,0 +1,19 @@
+{
+  "name": "forward-alike-trees-10",
+  "description": "Ten trees that differ only in name, and an impossible goal: splitting a log breaks the axe, and the goal wants firewood and an axe. The search expands the start, the state with the axe, and one state with a chopped tree, because the ten trees are interchangeable (docs/designs/planner.md, 'Interchangeable objects'). A search that tried every tree would expand 12 states. forward-alike-trees-50 is the same problem with fifty trees and the same count.",
+  "facts": ["axeAvailable", "handsFree",
+            "mature(tree01)", "mature(tree02)", "mature(tree03)", "mature(tree04)", "mature(tree05)",
+            "mature(tree06)", "mature(tree07)", "mature(tree08)", "mature(tree09)", "mature(tree10)"],
+  "schemas": [
+    { "name": "GetAxe", "preconditions": ["axeAvailable"], "add": ["hasAxe"], "delete": ["axeAvailable"], "cost": 2 },
+    { "name": "Chop", "parameters": ["?tree"],
+      "preconditions": ["mature(?tree)", "hasAxe", "handsFree"],
+      "add": ["log(?tree)"], "delete": ["mature(?tree)", "handsFree"], "cost": 4 },
+    { "name": "Split", "parameters": ["?tree"],
+      "preconditions": ["log(?tree)", "hasAxe"],
+      "add": ["hasFirewood"], "delete": ["log(?tree)", "hasAxe"], "cost": 1 }
+  ],
+  "goal": ["hasFirewood", "hasAxe"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 3 }
+}

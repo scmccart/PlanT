@@ -1,11 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Fact } from "../../src/unification/fact.ts";
-import { Substitution } from "../../src/unification/substitution.ts";
-import { type Term, Variable } from "../../src/unification/term.ts";
+import { Constant, type Term, Variable } from "../../src/unification/term.ts";
 import { State } from "../../src/fact_store/state.ts";
 import { Cost } from "../../src/planner/cost.ts";
-import { ActionCost, OperatorSchema, SchemaShapeError } from "../../src/planner/schema.ts";
+import {
+  ActionCost,
+  OperatorSchema,
+  SchemaShapeError,
+  StepArguments,
+} from "../../src/planner/schema.ts";
 
 function cost(value: number): Cost {
   const result = Cost.create(value);
@@ -115,19 +119,40 @@ test("ActionCost.static and computed build frozen tagged values", () => {
   assert.equal(fixed.kind, "static");
   assert.ok(Object.isFrozen(fixed));
 
-  const calls: Array<[Substitution, State]> = [];
+  const calls: Array<[StepArguments, State]> = [];
   const state = State.empty();
-  const computed = ActionCost.computed((bindings, s) => {
-    calls.push([bindings, s]);
+  const computed = ActionCost.computed((args, s) => {
+    calls.push([args, s]);
     return cost(9);
   });
   assert.equal(computed.kind, "computed");
   assert.ok(Object.isFrozen(computed));
   assert.ok(computed.kind === "computed");
-  assert.ok(computed.evaluate(Substitution.EMPTY, state).equals(cost(9)));
+  const args = StepArguments.of([]);
+  assert.ok(computed.evaluate(args, state).equals(cost(9)));
   assert.equal(calls.length, 1);
-  assert.equal(calls[0][0], Substitution.EMPTY);
+  assert.equal(calls[0][0], args);
   assert.equal(calls[0][1], state);
+});
+
+test("step arguments are found by parameter name and by position", () => {
+  const oak = Constant.string("oak3");
+  assert.ok(oak.ok);
+  const args = StepArguments.of([
+    [v("tree"), oak.value],
+    [v("log"), undefined],
+  ]);
+  const known = { kind: "known", value: oak.value };
+  assert.equal(args.length, 2);
+  assert.deepEqual(args.get("tree"), known);
+  assert.deepEqual(args.at(0), known);
+  assert.deepEqual(args.get("log"), { kind: "notYetKnown" });
+  assert.deepEqual(args.at(1), { kind: "notYetKnown" });
+  // A misspelt name is not the same as a value the search has not found.
+  assert.deepEqual(args.get("?tree"), { kind: "noSuchParameter" });
+  assert.deepEqual(args.get("tre"), { kind: "noSuchParameter" });
+  assert.deepEqual(args.at(2), { kind: "noSuchParameter" });
+  assert.ok(Object.isFrozen(args));
 });
 
 test("equal schemas built separately are equal", () => {

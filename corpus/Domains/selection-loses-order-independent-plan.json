@@ -10,6 +10,6 @@
     { "name": "S4", "preconditions": ["t(a)"], "add": ["p", "t(a)"], "cost": 1 }
   ],
   "goal": ["r", "q", "t(?g0)"],
-  "options": { "maxIterations": 3000, "maxPlanLength": 6 },
+  "options": { "strategy": "backward", "maxIterations": 3000, "maxPlanLength": 6 },
   "expect": { "kind": "plan", "length": 3, "totalCost": 3, "nodesExpanded": 11 }
 }

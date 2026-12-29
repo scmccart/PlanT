@@ -8,6 +8,6 @@
     { "name": "PrepB", "add": ["ready"], "cost": 1 }
   ],
   "goal": ["marked(a)", "ready"],
-  "options": { "maxIterations": 10000, "branchOverTiedConditions": true },
+  "options": { "strategy": "backward", "maxIterations": 10000, "branchOverTiedConditions": true },
   "expect": { "kind": "plan", "steps": ["Mark(a)", "PrepA"], "totalCost": 2, "nodesExpanded": 5 }
 }

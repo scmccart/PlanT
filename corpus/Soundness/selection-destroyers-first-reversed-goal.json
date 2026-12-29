@@ -7,6 +7,6 @@
     { "name": "MakeAlpha", "preconditions": ["m"], "add": ["alpha"], "cost": 1 }
   ],
   "goal": ["alpha", "zed"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["MakeAlpha", "MakeZed"], "totalCost": 2, "nodesExpanded": 5 }
 }

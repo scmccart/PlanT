@@ -309,7 +309,10 @@ public static class DomainGenerator
         }
 
         var probe = Planner.Plan(
-            initialState, schemaSetResult.Value, goal, new PlannerOptions { MaxIterations = ProbeMaxIterations });
+            initialState,
+            schemaSetResult.Value,
+            goal,
+            new PlannerOptions { Strategy = PlanningStrategy.Backward, MaxIterations = ProbeMaxIterations });
         if (!probe.IsSuccess)
         {
             throw new InvalidOperationException(
@@ -319,6 +322,7 @@ public static class DomainGenerator
 
         var suggestedOptions = new PlannerOptions
         {
+            Strategy = PlanningStrategy.Backward,
             MaxIterations = Math.Max(200, probe.Value.Diagnostics.NodesExpanded * 3),
         };
 

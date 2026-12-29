@@ -9,6 +9,6 @@
     { "name": "PickUp", "preconditions": ["at(shop)"], "add": ["has(item)"], "cost": 1 }
   ],
   "goal": ["has(item)", "at(home)"],
-  "options": { "maxPlanLength": 3, "maxSelectionRevisits": 0,"branchOverTiedConditions": true },
+  "options": { "strategy": "backward", "maxPlanLength": 3, "maxSelectionRevisits": 0,"branchOverTiedConditions": true },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 59 }
 }

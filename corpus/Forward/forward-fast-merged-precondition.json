@@ -1,0 +1,19 @@
+{
+  "name": "forward-fast-merged-precondition",
+  "description": "Pins by count that two preconditions which are the same fact in a step count once in the sum of 'forwardFast' (docs/designs/planner.md, 'The estimates'). Lash(log1, log1) needs hauled(log1) twice, which is one fact. From the forest the raft then costs 3 more, 4 in all, and the search never looks further along the shore than the first step. An implementation that adds the price of hauled(log1) twice makes the forest look like 6 in all, tries the shore first at 5, finds that it is a dead end, and expands 4 states. The plan is the same.",
+  "facts": ["atCamp", "fallen(log1)"],
+  "schemas": [
+    { "name": "GoToForest", "preconditions": ["atCamp"], "add": ["atForest"], "delete": ["atCamp"], "cost": 1 },
+    { "name": "Haul", "parameters": ["?log"],
+      "preconditions": ["atForest", "fallen(?log)"],
+      "add": ["hauled(?log)"], "delete": ["atForest"], "cost": 2 },
+    { "name": "Lash", "parameters": ["?a", "?b"],
+      "preconditions": ["hauled(?a)", "hauled(?b)"], "add": ["hasRaft"], "cost": 1 },
+    { "name": "GoToShore", "preconditions": ["atCamp"], "add": ["atShore"], "delete": ["atCamp"], "cost": 1 },
+    { "name": "FindOar", "preconditions": ["atShore"], "add": ["hasOar"], "delete": ["atShore"], "cost": 3 },
+    { "name": "Borrow", "preconditions": ["atShore", "hasOar"], "add": ["hasRaft"], "cost": 1 }
+  ],
+  "goal": ["hasRaft"],
+  "options": { "strategy": "forwardFast" },
+  "expect": { "kind": "plan", "steps": ["GoToForest", "Haul(log1)", "Lash(log1, log1)"], "totalCost": 4, "nodesExpanded": 3 }
+}

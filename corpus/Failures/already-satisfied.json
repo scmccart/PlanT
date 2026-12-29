@@ -4,6 +4,6 @@
   "facts": ["hasFirewood"],
   "schemas": [],
   "goal": ["hasFirewood"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "alreadySatisfied" }
 }

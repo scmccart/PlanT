@@ -67,7 +67,7 @@ var goal = Goal.Of(new Fact("hasFirewood"));
 
 // Two mature trees means two candidate branches for ChopLog. With no ordering the planner tries
 // them in the canonical condition order, the same in every run, and would chop birch7.
-// PlannerOptions.CandidateOrdering is the lever a host uses to steer that choice (e.g. "nearest
+// BackwardStrategy.CandidateOrdering is the lever a host uses to steer that choice (e.g. "nearest
 // tree first"); here it puts oak3 first, exactly the tree the worked trace commits to.
 var preferOak3 = Comparer<GroundFact>.Create(
     static (a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
@@ -76,7 +76,7 @@ var planResult = Planner.Plan(
     world,
     schemaResult.Value,
     goal,
-    new PlannerOptions { CandidateOrdering = preferOak3 });
+    new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = preferOak3 } });
 
 if (!planResult.IsSuccess)
 {

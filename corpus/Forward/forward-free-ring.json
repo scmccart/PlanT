@@ -1,0 +1,12 @@
+{
+  "name": "forward-free-ring",
+  "description": "Pins by count that a fact does not support its own price (docs/designs/planner.md, 'The estimates'). Trade gives up the coin for the gem. Swap needs both and gives both, for nothing. Once the coin is gone, the only step that adds it is Swap, which needs it, so the coin cannot be reached and the state is a dead end. Only the start is expanded. An implementation that raises prices from zero until they agree leaves the coin at 0, because Swap appears to pay for it, and expands 2 states. Both obey the equation for prices. Only the first prices a finite chain of steps.",
+  "facts": ["hasCoin"],
+  "schemas": [
+    { "name": "Trade", "preconditions": ["hasCoin"], "add": ["hasGem"], "delete": ["hasCoin"], "cost": 1 },
+    { "name": "Swap", "preconditions": ["hasGem", "hasCoin"], "add": ["hasCoin", "hasGem"], "delete": ["hasGem", "hasCoin"], "cost": 0 }
+  ],
+  "goal": ["hasGem", "hasCoin"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 1 }
+}

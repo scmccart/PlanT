@@ -13,8 +13,14 @@ import {
 } from "./fixture.ts";
 import type { Outcomes } from "./compare.ts";
 
-/** Every failure kind a corpus expectation may name. A call is never cancelled here. */
-export type CountedFailureKind = Exclude<PlanningFailureKind, "cancelled">;
+/**
+ * Every failure kind a call here can end with. It is never cancelled, and no configuration names a
+ * forward strategy.
+ */
+export type CountedFailureKind = Exclude<
+  PlanningFailureKind,
+  "cancelled" | "strategyCannotHandleModel" | "groundStepLimitReached"
+>;
 
 export interface Counts {
   readonly measured: number;
@@ -119,8 +125,12 @@ function countsOf(world: WorldCase, outcomes: Outcomes): Counts {
     counts.nodesCreated += observation.nodesCreated;
     if (observation.kind === "invalidPlan") counts.invalidPlans += 1;
     if (observation.kind === "failed") {
-      if (observation.failureKind === "cancelled") throw new Error("runner bug: a call cancelled");
-      failures[observation.failureKind] += 1;
+      const kind = observation.failureKind;
+      if (kind === "cancelled") throw new Error("runner bug: a call cancelled");
+      if (kind === "strategyCannotHandleModel" || kind === "groundStepLimitReached") {
+        throw new Error("runner bug: no configuration names a forward strategy");
+      }
+      failures[kind] += 1;
     }
     const exhausted =
       observation.kind === "failed" && observation.failureKind === "searchExhausted";

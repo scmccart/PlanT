@@ -5,6 +5,7 @@ using System.Threading;
 
 using PlanT.Goals;
 using PlanT.Operators;
+using PlanT.Planning.Forward;
 using PlanT.Plans;
 using PlanT.States;
 using PlanT.Terms;
@@ -13,21 +14,22 @@ using PlanT.Unification;
 namespace PlanT.Planning;
 
 /// <summary>
-/// The regressive A* planner: <see cref="Plan"/> is the single entry point, searching backward
-/// from a goal toward the initial state exactly as docs/designs/planner.md's pseudocode
-/// describes — resolve against the initial state, regress through standardized-apart operator
-/// schemas, prepending each instantiated step so the final plan is already in execution order.
+/// The planner: <see cref="Plan"/> is the single entry point. It runs the search that
+/// <see cref="PlannerOptions.Strategy"/> names: forward progression from the initial state, or
+/// backward regression from the goal, exactly as docs/designs/planner.md's pseudocode describes.
+/// Backward regression resolves against the initial state and regresses through standardized-apart
+/// operator schemas, prepending each instantiated step so the final plan is in execution order.
 /// A static pure function: every piece of search state (the open list, the node sequence
 /// counter, the elapsed-time stopwatch) is local to one call, so concurrent calls need no
 /// locking (design decision 1).
 /// </summary>
 /// <remarks>
-/// The search implements the goal-already-satisfied fast path and the resolve/regress moves.
-/// A regress discharges every open or protected condition the chosen step achieves (step reuse).
+/// Every strategy shares the goal-already-satisfied fast path. The rest of these remarks describe
+/// <see cref="PlanningStrategy.Backward"/>, the resolve/regress moves. A regress discharges every open or protected condition the chosen step achieves (step reuse).
 /// Condition selection is fewest-candidates-first with consumer-first and destroyers-first
-/// tie-breaks, widened by <see cref="PlannerOptions.BranchOverTiedConditions"/>. The condition it
+/// tie-breaks, widened by <see cref="BackwardStrategy.BranchOverTiedConditions"/>. The condition it
 /// picks is preferred, not committed to: the search runs in passes that may also regress the other
-/// open conditions, up to <see cref="PlannerOptions.MaxSelectionRevisits"/> (ADR-0020). The complete
+/// open conditions, up to <see cref="BackwardStrategy.MaxSelectionRevisits"/> (ADR-0020). The complete
 /// clobber check prunes a branch only when a delete must equal a needed condition, and otherwise
 /// records a nogood constraint. A partial discharge branch that no completion can save is abandoned,
 /// and rejected once. Solutions are extracted under the two-phase cost scheme, and every
@@ -55,7 +57,7 @@ public static class Planner
     /// <param name="schemas">The validated operator schemas the search may draw plan steps from.</param>
     /// <param name="goal">The conjunction of conditions the returned plan must achieve.</param>
     /// <param name="options">
-    /// Per-call bounds, heuristic, and candidate ordering; <see langword="null"/> uses
+    /// The strategy and the per-call bounds; <see langword="null"/> uses
     /// <see cref="PlannerOptions"/>'s defaults.
     /// </param>
     /// <param name="cancellationToken">
@@ -95,6 +97,28 @@ public static class Planner
                 new PlanningSuccess(new Plans.Plan([], goal, new Cost(0)), fastPathDiagnostics));
         }
 
+        return options.Strategy switch
+        {
+            ForwardStrategy => ForwardSearch.Plan(
+                initialState, schemas, goal, options, Estimate.Max, startTimestamp, cancellationToken),
+            ForwardFastStrategy => ForwardSearch.Plan(
+                initialState, schemas, goal, options, Estimate.Sum, startTimestamp, cancellationToken),
+            BackwardStrategy backward => PlanBackward(
+                initialState, schemas, goal, options, backward, startTimestamp, cancellationToken),
+            _ => throw new NotSupportedException($"Unknown PlanningStrategy case '{options.Strategy.GetType()}'."),
+        };
+    }
+
+    // The search of the backward strategy, from the goal, for a goal that does not already hold.
+    private static Result<PlanningSuccess, PlanningFailure> PlanBackward(
+        State initialState,
+        SchemaSet schemas,
+        Goal goal,
+        PlannerOptions options,
+        BackwardStrategy strategy,
+        long startTimestamp,
+        CancellationToken cancellationToken)
+    {
         // Diagnostics track the best node seen so far — lowest heuristic estimate, ties broken
         // by lowest f — across every node ever pushed, root included, so a bound trip still
         // reports how close the search got. Before the root is pushed the best node is the goal
@@ -142,7 +166,7 @@ public static class Planner
         void Push(SearchNode candidate, long? parent, SearchMove? move)
         {
             var child = candidate with { Sequence = bounds.NodesCreated++ };
-            var h = options.Heuristic(child.Open, child.Theta, initialState);
+            var h = strategy.Heuristic(child.Open, child.Theta, initialState);
             var f = child.G + h;
             queue.Enqueue(child, (f, child.Sequence));
 
@@ -177,7 +201,7 @@ public static class Planner
         // The passes (design "Preferred Conditions and Alternatives"). Each is a search from a new
         // root with an empty open list. The counts, the sequence numbers, the best node and the
         // first unground solution carry on from the pass before.
-        var passes = Passes(options);
+        var passes = Passes(options, strategy);
         for (var passIndex = 0; passIndex < passes.Count; passIndex++)
         {
             var pass = passes[passIndex];
@@ -294,7 +318,7 @@ public static class Planner
                 }
 
                 // The preferred condition(s): one by default (the consumer-first / destroyers-first
-                // rule), every tied-best one when PlannerOptions.BranchOverTiedConditions is set. Each
+                // rule), every tied-best one when BackwardStrategy.BranchOverTiedConditions is set. Each
                 // branches on both the RESOLVE move (against the initial state) and the REGRESS move
                 // (through every schema). Then, unless the pass's revisit limit forbids it, every
                 // other open condition is regressed as an alternative, in canonical order (ADR-0020).
@@ -305,7 +329,7 @@ public static class Planner
                 // is already counted, the nodes created so far stay counted, and the open list is not
                 // searched for a solution node; no event is delivered after the bound trips. The
                 // checkpoint before each selected condition runs ahead of its ConditionSelected event.
-                var conditions = SelectConditions(node.Open, tables, options.BranchOverTiedConditions);
+                var conditions = SelectConditions(node.Open, tables, strategy.BranchOverTiedConditions);
                 var preferredCount = conditions.Count;
                 if (preferredCount < node.Open.Count)
                 {
@@ -428,11 +452,11 @@ public static class Planner
     private const int SharedCapWhenUnbounded = 20_000;
 
     // The passes of a call, in order.
-    private static List<Pass> Passes(PlannerOptions options)
+    private static List<Pass> Passes(PlannerOptions options, BackwardStrategy strategy)
     {
         var cap = options.MaxIterations ?? SharedCapWhenUnbounded;
         var quarter = cap / 4;
-        var last = options.MaxSelectionRevisits;
+        var last = strategy.MaxSelectionRevisits;
         (int Limit, int Share)[] early =
             [(0, Math.Max(quarter, Math.Min(FirstPassMinimum, cap))), (1, quarter), (2, quarter)];
 
@@ -567,7 +591,7 @@ public static class Planner
         {
             // Captured from a local of this block, so the closure is allocated only when a sort
             // runs with a host ordering, not on every resolve.
-            var ordering = options.CandidateOrdering ?? initialState.DefaultOrdering;
+            var ordering = (options.Strategy as BackwardStrategy)?.CandidateOrdering ?? initialState.DefaultOrdering;
             matches.Sort(ordering is null
                 ? static (a, b) => ConditionOrder.CompareArguments(a.Fact, b.Fact)
                 : (a, b) =>
@@ -796,7 +820,7 @@ public static class Planner
                         Theta = branch.Theta,
                         Plan = node.Plan.Insert(0, standardized),
                         Nogoods = pending,
-                        G = node.G + standardized.Cost.Evaluate(branch.Theta, initialState).Value,
+                        G = node.G + Price(standardized, branch.Theta, initialState).Value,
                         Revisits = node.Revisits + (alternative ? 1 : 0),
                     };
 
@@ -1577,7 +1601,7 @@ public static class Planner
 
             // Two-phase cost scheme (design decision 7): g accumulated the regress-time estimate;
             // the reported step cost re-evaluates under the final, fully ground substitution.
-            var cost = schema.Cost.Evaluate(node.Theta, initialState);
+            var cost = Price(schema, node.Theta, initialState);
 
             // PlanStep's constructor genuinely cannot fail here: every argument, precondition,
             // add fact, and delete fact above was just proven ground by the checks that produced
@@ -1601,6 +1625,20 @@ public static class Planner
                 + "rule 2 should have caught the violation before this node was ever pushed");
 
         return Result.Success<Plans.Plan, UngroundedStep>(new Plans.Plan(steps.MoveToImmutable(), goal, new Cost(totalCost)));
+    }
+
+    // A step's cost under the bindings so far. The arguments are made by resolving the renamed
+    // parameters, which keep the names their author gave them.
+    private static Cost Price(OperatorSchema schema, Substitution theta, State initialState)
+    {
+        if (schema.Cost is StaticCost fixedCost)
+        {
+            return fixedCost.Value;
+        }
+
+        var arguments = new StepArguments(schema.Parameters.Select(
+            parameter => (parameter, theta.Apply(parameter) as Constant)));
+        return schema.Cost.Evaluate(arguments, initialState);
     }
 
     private static UngroundedStep? GroundParameter(

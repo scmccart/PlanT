@@ -11,6 +11,6 @@
       "add": ["packaged(?item)"], "cost": 1 }
   ],
   "goal": ["packaged(widgetA)"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["Process(widgetA)", "Package(widgetA)"], "totalCost": 2, "nodesExpanded": 5 }
 }

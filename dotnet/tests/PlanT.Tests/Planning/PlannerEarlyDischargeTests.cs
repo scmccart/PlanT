@@ -7,6 +7,7 @@ using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.States;
 using PlanT.Terms;
+using PlanT.Tests.Fixtures;
 using PlanT.Unification;
 
 using Xunit;
@@ -128,7 +129,11 @@ public class PlannerEarlyDischargeTests
             State.From([new GroundFact("site")]),
             schemas,
             goal,
-            new PlannerOptions { MaxSelectionRevisits = 0, Observer = events.Add },
+            TestOptions.Backward with
+            {
+                Strategy = PlanningStrategy.Backward with { MaxSelectionRevisits = 0 },
+                Observer = events.Add,
+            },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
@@ -147,14 +152,14 @@ public class PlannerEarlyDischargeTests
 
         var full = new List<SearchEvent>();
         Planner.Plan(
-            State.Empty, schemas, goal, new PlannerOptions { Observer = full.Add }, TestContext.Current.CancellationToken);
+            State.Empty, schemas, goal, TestOptions.Backward with { Observer = full.Add }, TestContext.Current.CancellationToken);
         var first = full.FindIndex(static searchEvent => searchEvent is CandidateRejected);
         Assert.True(first >= 0);
         Assert.Contains(full.Skip(first + 1), static searchEvent => searchEvent is NodeCreated);
 
         using var source = new CancellationTokenSource();
         var events = new List<SearchEvent>();
-        var options = new PlannerOptions
+        var options = TestOptions.Backward with
         {
             Observer = searchEvent =>
             {
@@ -353,7 +358,7 @@ public class PlannerEarlyDischargeTests
             G: 0,
             Sequence: 0);
         var log = new List<string>();
-        var options = new PlannerOptions
+        var options = TestOptions.Backward with
         {
             Observer = searchEvent =>
             {

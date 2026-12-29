@@ -4,6 +4,7 @@ using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.States;
+using PlanT.Terms;
 
 namespace PlanT.ScenarioTests;
 
@@ -22,6 +23,7 @@ internal sealed record Scenario(
     string Name,
     string? Description,
     State InitialState,
+    ImmutableArray<GroundFact> FactsAsWritten,
     ImmutableArray<OperatorSchema> Schemas,
     Goal Goal,
     PlannerOptions Options,

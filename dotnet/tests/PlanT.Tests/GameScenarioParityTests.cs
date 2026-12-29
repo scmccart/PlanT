@@ -5,7 +5,6 @@ using PlanT.Benchmarks;
 using PlanT.Operators;
 using PlanT.ScenarioTests;
 using PlanT.States;
-using PlanT.Unification;
 
 using Xunit;
 
@@ -121,8 +120,8 @@ public class GameScenarioParityTests
                     + $"  corpus:       {Describe(corpusSchema)}\n"
                     + $"  GameScenario: {Describe(gameScenarioSchema)}");
 
-            var corpusCost = corpusSchema.Cost.Evaluate(Substitution.Empty, emptyState).Value;
-            var gameScenarioCost = gameScenarioSchema.Cost.Evaluate(Substitution.Empty, emptyState).Value;
+            var corpusCost = corpusSchema.Cost.Evaluate(new StepArguments([]), emptyState).Value;
+            var gameScenarioCost = gameScenarioSchema.Cost.Evaluate(new StepArguments([]), emptyState).Value;
             Assert.True(
                 corpusCost == gameScenarioCost,
                 $"Schema '{name}' cost diverges: corpus={corpusCost}, GameScenario={gameScenarioCost}.");

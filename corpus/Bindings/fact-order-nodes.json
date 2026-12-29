@@ -9,5 +9,6 @@
     { "name": "S2", "parameters": ["?x"], "preconditions": ["p2(?x)"], "add": ["p4(?x)"], "cost": 1 }
   ],
   "goal": ["p4(c)", "p3(?x)"],
+  "options": { "strategy": "backward" },
   "expect": { "kind": "plan", "steps": ["S0(c)", "S2(c)", "S1(c)"], "totalCost": 3 }
 }

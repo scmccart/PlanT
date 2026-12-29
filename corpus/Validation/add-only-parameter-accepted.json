@@ -8,5 +8,6 @@
       "add": ["at(agent, ?to)"], "delete": ["at(agent, ?from)"], "cost": 1 }
   ],
   "goal": ["at(agent, b)"],
+  "options": { "strategy": "backward" },
   "expect": { "kind": "plan", "steps": ["Move(a, b)"], "totalCost": 1, "nodesExpanded": 3 }
 }

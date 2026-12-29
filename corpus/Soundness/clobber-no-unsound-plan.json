@@ -6,6 +6,6 @@
     { "name": "AchieveA", "add": ["A"], "delete": ["B"], "cost": 1 }
   ],
   "goal": ["A", "B"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 2 }
 }

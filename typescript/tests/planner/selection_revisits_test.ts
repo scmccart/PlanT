@@ -7,14 +7,13 @@ import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/mod.ts";
 import {
   Goal,
-  plan,
   PlannerOptions,
   type PlanningOutcome,
   type SearchEvent,
   SchemaSet,
 } from "../../src/planner/mod.ts";
 import { loadScenarioStr } from "../corpus/validate.ts";
-import { unwrap } from "../helpers.ts";
+import { unwrap, planBackward as plan, backwardInit } from "../helpers.ts";
 
 type Limit = number | null;
 
@@ -64,18 +63,21 @@ function observe(
   const loaded = loadScenarioStr(
     "world.json",
     "world",
-    `{ "name": "world", "description": "d", ${body}, "expect": { "kind": "plan", "length": 1 } }`,
+    `{ "name": "world", "description": "d", ${body}, "options": { "strategy": "backward" },
+      "expect": { "kind": "plan", "length": 1 } }`,
   );
   if (!loaded.ok) throw new Error(loaded.error.detail);
   const world = loaded.value;
   const events: SearchEvent[] = [];
   const options = unwrap(
-    PlannerOptions.create({
-      maxIterations,
-      maxSelectionRevisits,
-      maxNodesCreated,
-      observer: (event: SearchEvent) => events.push(event),
-    }),
+    PlannerOptions.create(
+      backwardInit({
+        maxIterations,
+        maxSelectionRevisits,
+        maxNodesCreated,
+        observer: (event: SearchEvent) => events.push(event),
+      }),
+    ),
   );
   const outcome = plan(
     State.fromFacts(world.initialFacts),

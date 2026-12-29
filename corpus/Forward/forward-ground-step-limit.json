@@ -1,0 +1,20 @@
+{
+  "name": "forward-ground-step-limit",
+  "description": "The courier world has exactly 22 ground steps: 6 moves, and 8 ways each to pick a thing up and to put it down (two things, four rooms). A limit of exactly 22 is not tripped, and the plan of forward-courier-parcel is returned. forward-ground-step-limit-one-short is the same problem with a limit of 21.",
+  "facts": ["at(robot, depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)", "in(parcel, depot)", "in(badge, office)", "handEmpty"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "path(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 2 },
+    { "name": "PickUp", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "in(?i, ?p)", "handEmpty"],
+      "add": ["holding(?i)"], "delete": ["in(?i, ?p)", "handEmpty"], "cost": 1 },
+    { "name": "PutDown", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "holding(?i)"],
+      "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 }
+  ],
+  "goal": ["in(parcel, lab)"],
+  "options": { "strategy": "forward", "maxGroundSteps": 22 },
+  "expect": { "kind": "plan", "length": 4, "totalCost": 6, "nodesExpanded": 5 }
+}

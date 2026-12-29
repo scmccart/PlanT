@@ -1,0 +1,16 @@
+{
+  "name": "forward-versus-fast-dearer-plan",
+  "description": "The problem of forward-versus-fast under 'forwardFast'. Its estimate adds the prices of the goal's conditions, and so counts the ore and the tool twice: once the ore is dug, making both still looks like 6 more. Buying both looks like 7 in all, so the search goes that way and returns the plan that costs 7, although one that costs 6 exists. Fewer states are expanded. This is the strategy's documented trade and not a fault.",
+  "facts": ["mineOpen"],
+  "schemas": [
+    { "name": "DigOre", "preconditions": ["mineOpen"], "add": ["hasOre"], "cost": 2 },
+    { "name": "ForgeTool", "preconditions": ["hasOre"], "add": ["hasTool"], "cost": 2 },
+    { "name": "MakeTable", "preconditions": ["hasTool"], "add": ["hasTable"], "cost": 1 },
+    { "name": "MakeChair", "preconditions": ["hasTool"], "add": ["hasChair"], "cost": 1 },
+    { "name": "BuyTable", "add": ["hasTable"], "cost": 3 },
+    { "name": "BuyChair", "add": ["hasChair"], "cost": 4 }
+  ],
+  "goal": ["hasTable", "hasChair"],
+  "options": { "strategy": "forwardFast" },
+  "expect": { "kind": "plan", "length": 2, "totalCost": 7, "nodesExpanded": 2 }
+}

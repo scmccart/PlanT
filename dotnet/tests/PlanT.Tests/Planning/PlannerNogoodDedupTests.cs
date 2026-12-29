@@ -152,7 +152,8 @@ public class PlannerNogoodDedupTests
         var schemas = PlanAssertions.CreateSchemas(ChainS0Schema(), ChainS2Schema());
         var initialState = ChainInitialState();
         var goal = ChainGoal();
-        var options = new PlannerOptions { MaxIterations = 60 };
+        var options = new PlannerOptions { Strategy = PlanningStrategy.Backward, MaxIterations = 60 };
+        var heuristic = PlanningStrategy.Backward.Heuristic;
 
         var tables = Planner.BuildSelectionTables(initialState, schemas);
         var root = new SearchNode(
@@ -166,7 +167,7 @@ public class PlannerNogoodDedupTests
 
         var sequence = 1L;
         var queue = new PriorityQueue<SearchNode, (double F, long Sequence)>();
-        queue.Enqueue(root, (root.G + options.Heuristic(root.Open, root.Theta, initialState), root.Sequence));
+        queue.Enqueue(root, (root.G + heuristic(root.Open, root.Theta, initialState), root.Sequence));
 
         var maxPending = 0;
 
@@ -182,7 +183,7 @@ public class PlannerNogoodDedupTests
                     + $"{child.Nogoods.Count} pending nogoods at plan length {child.Plan.Count}");
 
             maxPending = Math.Max(maxPending, child.Nogoods.Count);
-            var h = options.Heuristic(child.Open, child.Theta, initialState);
+            var h = heuristic(child.Open, child.Theta, initialState);
             queue.Enqueue(child, (child.G + h, child.Sequence));
         }
 

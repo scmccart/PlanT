@@ -57,7 +57,7 @@ across a schema or a goal's conjunction wherever the same name repeats.
       "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
   ],
   "goal": ["hasFirewood"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(birch7)", "MakeFirewood(birch7)"], "totalCost": 7 }
 }
 ```
@@ -69,7 +69,7 @@ across a schema or a goal's conjunction wherever the same name repeats.
 | `facts` | string[] | no (default `[]`) | Ground term strings — the initial `State`. |
 | `schemas` | object[] | no (default `[]`) | Operator definitions; see "Schema shape" below. |
 | `goal` | string[] | no (default `[]`) | Term strings, variables allowed — an existential conjunction. An empty goal is trivially satisfied. |
-| `options` | object | no | A subset of `PlannerOptions`; see "Options" below. Every omitted field uses the library default. |
+| `options` | object | yes, unless `expect.kind` is `schemaRejection` | A subset of `PlannerOptions`; see "Options" below. It must name a `strategy`. Every other omitted field uses the library default. |
 | `expect` | object | **yes** | The expected outcome; `kind` discriminates the shape — see "Expectation kinds" below. |
 
 **An explicit `null` for an optional field is treated as omitted**, at every level (scenario,
@@ -103,48 +103,52 @@ scenario's broken schemas still load successfully as data.
 ### The cost function registry
 
 A data file cannot carry arbitrary host code, but a schema's `cost` may name a function from a
-**fixed registry** built into both runners, so that behavior needing a genuinely computed cost —
-not just a static number — can still be pinned as data. The registry currently contains exactly
-one function:
+**fixed registry** built into every runner, so that behavior needing a genuinely computed cost —
+not just a static number — can still be pinned as data. The registry contains exactly
+two functions, each of which reads one argument of the step:
 
 ```json
-{ "fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5 }
+{ "fn": "argumentKnown", "parameter": "?x", "unknown": 1, "known": 5 }
+{ "fn": "argumentPrice", "parameter": "?t", "prices": [["oak1", 9], ["oak2", 2]], "otherwise": 1 }
 ```
 
-| Field | Type | Required | Meaning |
+| Field | Type | Function | Meaning |
 |---|---|---|---|
-| `fn` | string | yes | The registry function's name. Only `"goalVariableBound"` exists today; any other value is a validation failure. |
-| `variable` | string | yes | A `?variable` token naming a **goal** variable to watch. It must occur in at least one `goal` condition; a variable absent from the goal is a validation failure. |
-| `unbound` | number | yes | The cost returned when `variable` resolves to a variable (not yet pinned to a constant). Must be finite and non-negative. |
-| `bound` | number | yes | The cost returned when `variable` resolves to a constant. Must be finite and non-negative. |
+| `fn` | string | both | The function's name. Any other name is a validation failure. |
+| `parameter` | string | both | A `?variable` token naming one of this schema's own `parameters`. |
+| `known` | number | `argumentKnown` | The cost when the argument is a constant. |
+| `unknown` | number | `argumentKnown` | The cost when the argument is not known yet. |
+| `prices` | array | `argumentPrice` | Pairs of a constant, written as a term string, and the cost for it. A constant may be listed once. |
+| `otherwise` | number | `argumentPrice` | The cost when the argument is not listed, or is not known yet. |
 
-`goalVariableBound` resolves `variable` through the substitution the planner supplies and returns
-`bound` when that resolves to a constant, `unbound` otherwise. Both runners call it under the
-planner's two-phase cost evaluation contract (`docs/designs/planner.md`; documented on `ActionCost`
-in `rust/crates/plant-planner/src/schema.rs`): once at regress time, with possibly-partial
-bindings, and again at solution extraction, with every variable ground. Each reported plan step's
-cost is the **extraction-time** (fully ground) value, and `totalCost` is their sum.
+Every field of the named function is required, and a field of the other one is a validation failure.
+Every cost must be finite and non-negative.
 
-**Why `variable` must name a goal variable, not one of the schema's own parameters.** A cost
-function is authored before its schema is standardized apart, and standardize-apart transfers the
-cost untouched to every regress-time copy — so the function can never name its own schema's renamed
-parameter (it would look up `?x` while the search binds `?x#7`, returning the same value at both
-evaluation phases and pinning nothing). A **goal** variable is never renamed, only schemas are, so
-it stays a stable identity a cost function can close over meaningfully across both phases.
+An argument can be unknown only under `backward`, which asks for a price when it adds a step to an
+unfinished plan, and asks again once the plan is complete. The forward strategies ask once for each
+step, with every argument known (`docs/designs/planner.md`). Each reported plan step's cost is the
+one for its final arguments, and `totalCost` is their sum.
 
 ### Options
 
+`strategy` names the search: `"forward"`, `"forwardFast"` or `"backward"`. It is **required** on
+every scenario that calls the planner, so on every kind of expectation but `schemaRejection`. The
+library's default strategy is therefore pinned by each port's own tests and not here. An option
+that the named strategy does not read is a validation failure.
+
 | Field | Type | Default | Maps to |
 |---|---|---|---|
+| `strategy` | string | none | `PlannerOptions.Strategy` |
+| `maxGroundSteps` | integer, 0 or more | `500000` | **`forward` and `forwardFast` only.** `PlannerOptions.MaxGroundSteps`: how many ground steps setup may hold. |
 | `maxIterations` | integer | `20000` | `PlannerOptions.MaxIterations` |
 | `maxNodesCreated` | integer, 0 or more | `200000` | `PlannerOptions.MaxNodesCreated` (`max_nodes_created` in Rust, `maxNodesCreated` in TypeScript) — the cap on nodes pushed onto the open list, the root included; see ADR-0019. |
 | `timeoutMs` | integer | unbounded | `PlannerOptions.Timeout` (milliseconds) |
 | `maxPlanLength` | integer | unbounded | `PlannerOptions.MaxPlanLength` |
-| `maxSelectionRevisits` | integer, 0 or more | unbounded | `PlannerOptions.MaxSelectionRevisits` (`max_selection_revisits` in Rust, `maxSelectionRevisits` in TypeScript) — how many moves on a path may be made for a condition other than the preferred one; `0` runs the first pass alone, under the whole iteration cap; see ADR-0020. |
-| `branchOverTiedConditions` | boolean | `false` | `PlannerOptions.BranchOverTiedConditions` (`branch_over_tied_conditions` in Rust) — expands every open condition tied for the fewest candidates instead of one; see ADR-0008 decision 5. |
+| `maxSelectionRevisits` | integer, 0 or more | unbounded | **`backward` only.** The strategy's `MaxSelectionRevisits` (`max_selection_revisits` in Rust, `maxSelectionRevisits` in TypeScript) — how many moves on a path may be made for a condition other than the preferred one; `0` runs the first pass alone, under the whole iteration cap; see ADR-0020. |
+| `branchOverTiedConditions` | boolean | `false` | **`backward` only.** The strategy's `BranchOverTiedConditions` (`branch_over_tied_conditions` in Rust) — expands every open condition tied for the fewest candidates instead of one; see ADR-0008 decision 5. |
 
-Omitting `options` entirely, or omitting any one of its fields, uses that field's library default
-— the corpus therefore also pins default behavior. `timeoutMs` scenarios are discouraged (see
+Omitting any field but `strategy` uses that field's library default — the corpus therefore also
+pins default behavior. `timeoutMs` scenarios are discouraged (see
 "Non-goals," below).
 
 ### Expectation kinds
@@ -155,7 +159,7 @@ Omitting `options` entirely, or omitting any one of its fields, uses that field'
 |---|---|---|
 | `plan` | `steps` (exact, ordered, ground plan-step strings, e.g. `"ChopLog(oak3)"`) and/or `length`, `totalCost`, `maxTotalCost` | The planner must return a plan. When `steps` is present it is matched exactly. Independently, any of `length` / `totalCost` / `maxTotalCost` present are checked as properties — several plans may be equally acceptable, so property assertions avoid brittle exact matches where the domain has more than one best plan. At least one of the four fields must be present. **Every `plan` expectation is also checked for soundness**: the runner simulates the returned plan from the scenario's facts (`Plan.Simulate`) and asserts the goal holds, regardless of which fields you specified — a property-based expectation cannot pass with an unsound plan. |
 | `alreadySatisfied` | — | The goal already holds in the initial state; the planner must return the empty plan (zero steps, cost 0) and must report zero nodes expanded. |
-| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"nodeLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"`; optionally `ungroundedSchema`, `ungroundedSymbol` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) When the kind is `"nodeLimitReached"`, the runner also requires the nodes-created diagnostic to equal the created-node limit the scenario ran under: its own `maxNodesCreated`, or `200000` when it sets none. |
+| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"nodeLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"` \| `"strategyCannotHandleModel"` \| `"groundStepLimitReached"`; optionally `ungroundedSchema`, `ungroundedSymbol`; `refusedOperator` and `refusedParameter` with `"strategyCannotHandleModel"` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) When the kind is `"nodeLimitReached"`, the runner also requires the nodes-created diagnostic to equal the created-node limit the scenario ran under: its own `maxNodesCreated`, or `200000` when it sets none. When the kind is `"groundStepLimitReached"`, the runner requires the ground-steps diagnostic to equal the limit in force in the same way, and zero nodes expanded and created. |
 | `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` \| `"unbindableParameter"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
 
 A plan step string (e.g. `"ChopLog(oak3)"`) parses exactly like a ground fact: the functor is the
@@ -175,12 +179,25 @@ Either may be omitted independently — an omitted field is simply not asserted.
 field alongside any `failureKind` other than `"ungroundPlanStep"` is a scenario-validation failure
 (see "Malformed files always fail," below) — the fields have no meaning for any other kind.
 
+`refusedOperator` and `refusedParameter` are both **required** strings with
+`"failureKind": "strategyCannotHandleModel"`, and a validation failure with any other kind. They are
+asserted against the failure's refusal: the operator's name, and the display form of the parameter
+that no precondition binds (e.g. `?to`). The runner also requires zero nodes expanded and created.
+
+### Every backward plan is planned forward too
+
+A runner plans each scenario that names `backward` and expects a plan once more, with `forward` and
+with the scenario's other options that `forward` reads. The scenario fails if the forward plan
+costs more than the backward one, or if there is no forward plan. The one failure it accepts is
+`strategyCannotHandleModel`, and only when some schema has a parameter that none of its
+preconditions mentions.
+
 ### Optional node-count pin
 
 A `plan` or `failure` expectation MAY carry an integer `nodesExpanded` of 0 or more. When present,
-both runners assert `diagnostics.nodesExpanded == nodesExpanded` exactly — and, because the check
-below exists, assert it under **eleven candidate orderings**, not just the one the scenario ran
-under. `nodesExpanded` is malformed on `alreadySatisfied` (which already asserts zero nodes by
+every runner asserts `diagnostics.nodesExpanded == nodesExpanded` exactly — and, because the checks
+below exist, asserts it for more than the one run: under **eleven candidate orderings** for
+`backward`, and from **both orders of the facts** for the forward strategies. `nodesExpanded` is malformed on `alreadySatisfied` (which already asserts zero nodes by
 definition — the only value the field could legally carry there is the one that adds nothing) and
 on `schemaRejection` (which never calls the planner at all); either is a validation failure (see
 "Malformed files always fail," below), as is a non-integer or negative value.
@@ -189,10 +206,16 @@ on `schemaRejection` (which never calls the planner at all); either is a validat
 "expect": { "kind": "plan", "length": 3, "totalCost": 7, "nodesExpanded": 7 }
 ```
 
+**Fact-order invariance under a forward strategy.** A forward strategy reads no candidate ordering,
+and the order in which the start facts are given must not matter to it. For every scenario that names
+one and carries `nodesExpanded`, a runner plans the problem again with the `facts` list reversed and
+requires the same count. The failure message names the reversed run. The rest of this section is
+about `backward`.
+
 **Ordering invariance, checked by the runner.** A node count can depend on the order in which a
 condition's matching facts are tried, and a host may supply any order, so a count that held under
-one ordering only would pin that ordering rather than the search. For every scenario carrying
-`nodesExpanded`, both runners plan the same problem under **eleven candidate orderings** and
+one ordering only would pin that ordering rather than the search. For every scenario that names
+`backward` and carries `nodesExpanded`, every runner plans the same problem under **eleven candidate orderings** and
 require every one of them to report the pinned count:
 
 1. the **default** ordering (no comparer supplied — the planner then tries matching facts in the
@@ -281,13 +304,18 @@ one — a contributor's typo cannot silently drop coverage. This includes:
   `"ungroundPlanStep"`.
 - A schema parameter that isn't a `?variable` token, or a schema missing its `name`.
 - A `cost` that isn't finite and non-negative.
-- A `cost` object naming an unknown `fn`, missing one of `fn`/`variable`/`unbound`/`bound`, or
-  carrying any property beyond those four.
-- A `cost.variable` token that isn't a `?variable`, or a `cost.unbound`/`cost.bound` that isn't
-  finite and non-negative.
-- A `cost.variable` that does not occur in any `goal` condition. A typo such as `?gg` would
-  otherwise stay unbound at both evaluation phases and silently pin nothing.
-- A `maxNodesCreated` or `maxSelectionRevisits` that isn't a non-negative integer (a fraction, e.g.
+- A `cost` object naming an unknown `fn`, missing one of that function's fields, or carrying any
+  other property.
+- A `cost.parameter` that isn't a `?variable`, or that is not one of the schema's `parameters`.
+- A cost inside a `cost` object that isn't finite and non-negative, or a `prices` entry that isn't a
+  pair of a constant and a number, or that lists a constant twice.
+- A scenario that calls the planner and names no `strategy`, or an unknown `strategy`.
+- An option that the scenario's strategy does not read: `maxGroundSteps` under `backward`, or
+  `maxSelectionRevisits` or `branchOverTiedConditions` under a forward strategy. The error names the
+  option and the strategy.
+- `refusedOperator` or `refusedParameter` missing from a `"strategyCannotHandleModel"` failure, or
+  present with any other kind.
+- A `maxNodesCreated`, `maxGroundSteps` or `maxSelectionRevisits` that isn't a non-negative integer (a fraction, e.g.
   `243.5`, or a negative value).
 - A `nodesExpanded` that isn't a non-negative integer (a fraction, e.g. `4.5`, or a negative value).
 - A `nodesExpanded` present alongside `expect.kind` `"alreadySatisfied"` or `"schemaRejection"` —
@@ -296,8 +324,8 @@ one — a contributor's typo cannot silently drop coverage. This includes:
 ## Non-goals (by design)
 
 - **Host cost functions remain out of scope.** A data file still cannot carry arbitrary host code.
-  Scenarios may reference only the fixed named registry above, which exists specifically so the
-  two-phase evaluation contract is pinned as data rather than by hand-mirrored unit tests.
+  Scenarios may reference only the fixed named registry above, which exists so that when a cost is
+  asked for, and with which arguments, is pinned as data rather than by hand-mirrored unit tests.
 - **Host candidate-ordering strategies.** `IComparer<GroundFact>` is code, not data. Corpus
   scenarios must hold under the **default** candidate ordering — the canonical condition order,
   ascending — and an ordering-sensitive scenario is a bug in the scenario, not a fixture to

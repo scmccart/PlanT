@@ -50,7 +50,11 @@ if (!schemaResult.IsSuccess)
 }
 
 var goal = Goal.Of(new Fact("hasTea"));
-var planResult = Planner.Plan(world, schemaResult.Value, goal);
+var planResult = Planner.Plan(
+    world,
+    schemaResult.Value,
+    goal,
+    new PlannerOptions { Strategy = PlanningStrategy.Backward });
 
 if (!planResult.IsSuccess)
 {

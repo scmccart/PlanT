@@ -6,12 +6,12 @@ import { Cost } from "../../src/planner/cost.ts";
 import { Goal } from "../../src/planner/goal.ts";
 import { PlannerOptions } from "../../src/planner/options.ts";
 import {
+  backwardOptions,
   checkNogoods,
   expandNode,
   extractSolution,
   newSearch,
   type Nogood,
-  plan,
   type PlanningOutcome,
   probeClobber,
   pushNode,
@@ -28,7 +28,15 @@ import { Substitution } from "../../src/unification/substitution.ts";
 import type { Term, Variable } from "../../src/unification/term.ts";
 import { unifyFacts, unifyTerms } from "../../src/unification/unify.ts";
 import { factPair, variableHeavyTerm } from "../unification/arbitraries.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import {
+  c,
+  fact,
+  unwrap,
+  v,
+  planBackward as plan,
+  backwardInit,
+  type BackwardInit,
+} from "../helpers.ts";
 
 const cost = (n: number): Cost => unwrap(Cost.create(n));
 const gfact = (functor: string, ...args: string[]): GroundFact =>
@@ -48,8 +56,8 @@ const schema = (
     }),
   );
 const schemaSet = (...schemas: OperatorSchema[]): SchemaSet => unwrap(SchemaSet.create(schemas));
-const options = (init: Parameters<typeof PlannerOptions.create>[0] = {}): PlannerOptions =>
-  unwrap(PlannerOptions.create(init));
+const options = (init: BackwardInit = {}): PlannerOptions =>
+  unwrap(PlannerOptions.create(backwardInit(init)));
 // The counts below are those of one pass; a goal with no plan takes several under default options.
 const FIRST_PASS = options({ maxSelectionRevisits: 0 });
 const unify = (a: Term, b: Term, theta = Substitution.EMPTY): Substitution => {
@@ -206,7 +214,7 @@ test("nogood chain: pending lists stay linear, not quadratic, in depth", () => {
     }),
   );
   const goal = Goal.of([fact("p2", c("c"))]);
-  const opts = options();
+  const opts = backwardOptions(options());
   const tables = buildSelectionTables(state, schemas);
   const search = newSearch(goal);
   search.revisitLimit = 0;
@@ -242,7 +250,7 @@ test("a violated resolve child consumes no sequence number", () => {
     condition,
     [],
     state,
-    options(),
+    backwardOptions(options()),
     search,
     0,
   );
@@ -266,7 +274,7 @@ test("a violated regress child also consumes no sequence number", () => {
     [],
     State.empty(),
     schemas,
-    options(),
+    backwardOptions(options()),
     search,
     0,
   );
@@ -291,7 +299,7 @@ test("free and binding discharges both survive; only the free one carries a nogo
     open.slice(1),
     State.empty(),
     schemaSet(act),
-    options(),
+    backwardOptions(options()),
     search,
     0,
   );
@@ -330,7 +338,7 @@ test("a discharged protected condition is not probed, but a kept one is", () => 
     [],
     State.empty(),
     schemaSet(refresh),
-    options(),
+    backwardOptions(options()),
     search,
     0,
   );

@@ -13,6 +13,6 @@
       "preconditions": ["plank(?plank)"], "add": ["hasFirewood"], "cost": 1 }
   ],
   "goal": ["hasFirewood", "felled(tree0)"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(tree0)", "MakePlank(tree0)", "MakeFirewood(tree0)"], "totalCost": 8, "nodesExpanded": 28 }
 }

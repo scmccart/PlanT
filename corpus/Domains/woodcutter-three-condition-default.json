@@ -17,6 +17,6 @@
       "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
   ],
   "goal": ["hasFirewood", "felled(tree7)", "hasAxe"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "length": 5, "totalCost": 13, "nodesExpanded": 15 }
 }

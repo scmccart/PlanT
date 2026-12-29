@@ -129,7 +129,11 @@ The closest goal set counts the conditions that match no fact, each on its own. 
 
 ### D9. `maxGroundSteps` defaults to 500,000
 
-ADR-0016 measured 160,000 steps for a folded map of 400 positions, which is a model a host might really write. ADR-0019 set 200,000 nodes for the same reason, to stop a call filling memory. A step is smaller than a node. Task 2.6 measures the memory held at the limit, and lowers the default if any port needs more than 1 GB.
+ADR-0016 measured 160,000 steps for a folded map of 400 positions, which is a model a host might really write. ADR-0019 set 200,000 nodes for the same reason, to stop a call filling memory. A step is smaller than a node. The default is lowered if any port needs more than 1 GB at the limit.
+
+Measured for task 3.7 in the Rust port, with 500 things that each move over 1,000 paths between 200 rooms, so exactly 500,000 ground steps: the process peaked at **158 MB**, and setup took 0.4 s. The default stays at 500,000.
+
+The limit bounds memory and not time. In that world one estimate takes about 26 ms, one expansion puts 1,000 states in the queue, and most of them get an estimate, so one expansion took 26 s. With 32,000 steps in a similar world, three expansions took 0.2 s. A host whose model has hundreds of thousands of steps needs a timeout, because `maxIterations` alone would let a call run for days. `docs/guide/performance.md` says so (task 8.2).
 
 ### D10. The corpus and the ports move in an order that stays green
 

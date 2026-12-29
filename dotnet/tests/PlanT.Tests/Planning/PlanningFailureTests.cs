@@ -24,17 +24,15 @@ public class PlanningFailureTests
     }
 
     /// <summary>
-    /// The member comes last so the numeric values of the kinds before it do not change, and a
+    /// A new member comes last so the numeric values of the kinds before it do not change, and a
     /// host that stored or switched on them is not moved by it.
     /// </summary>
     [Fact]
-    public void NodeLimitReached_IsTheLastMember_WithValue5()
+    public void Members_KeepTheirNumericValues()
     {
         var members = Enum.GetValues<PlanningFailureKind>();
 
-        Assert.Equal(PlanningFailureKind.NodeLimitReached, members[^1]);
-        Assert.Equal(5, (int)PlanningFailureKind.NodeLimitReached);
-        Assert.Equal(6, members.Length);
+        Assert.Equal(8, members.Length);
         Assert.Equal(
             [
                 PlanningFailureKind.SearchExhausted,
@@ -43,9 +41,11 @@ public class PlanningFailureTests
                 PlanningFailureKind.Cancelled,
                 PlanningFailureKind.UngroundPlanStep,
                 PlanningFailureKind.NodeLimitReached,
+                PlanningFailureKind.StrategyCannotHandleModel,
+                PlanningFailureKind.GroundStepLimitReached,
             ],
             members);
-        Assert.Equal([0, 1, 2, 3, 4, 5], members.Select(static kind => (int)kind));
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], members.Select(static kind => (int)kind));
     }
 
     [Fact]
