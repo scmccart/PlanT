@@ -137,6 +137,10 @@ switch (outcome.kind) {
       case "groundStepLimitReached":
         console.log("The model and the state give too many ground steps.");
         break;
+      // Only a model that states limits ends in this one.
+      case "limitBroken":
+        console.log(String(outcome.breach));
+        break;
     }
     break;
   }
@@ -196,6 +200,10 @@ maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tr
 it out can take that search several passes, and a goal with no plan may trip a bound first. For a
 faster "no" from it, set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
 search found no plan.
+
+A model may state [limits](../docs/guide/concepts.md#limits-what-you-promise-the-planner), which the
+planner trusts. A goal that breaks one fails with `"searchExhausted"` at once, and `impossibleBy` names
+the limit. `"limitBroken"` means that a limit is false, and `breach` says where.
 
 Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
 expands. `maxNodesCreated` (default 200 000) caps the nodes it creates, which is the nodes it
@@ -273,9 +281,10 @@ if (!failed.ok) {
 
 The public surface is small:
 
-- `load(text)` returns a `Result<Document, LoadErrors>`. `LoadErrors` has a `phase`: a `"syntax"`
-  failure holds the single first error, and a `"semantic"` failure holds every goal-naming and
-  schema-registration error, sorted by position. Each `LoadError` has a `kind` from the design's
+- `load(text)` returns a `Result<Document, LoadErrors>`. A text may state limits, such as
+  `limit 1 per ?item in(?item, ?room), holding(?item).`, which load into `document.schemas`.
+  `LoadErrors` has a `phase`: a `"syntax"` failure holds the single first error, and a
+  `"semantic"` failure holds every goal-naming and registration error, sorted by position. Each `LoadError` has a `kind` from the design's
   fixed list (`LoadErrorKind`) and a 1-based `line` and `column`, the column counted in Unicode
   code points. Integer literals load as `bigint` constants.
 - `write(document)` returns a `Result<string, WriteError>`. A `WriteError`'s `kind` is
@@ -285,8 +294,8 @@ The public surface is small:
 - `Document.create(state, schemas, goals)` builds a document from values. It rejects a list of
   goals that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`
   (`NamedGoal.anonymous(goal)` or `NamedGoal.named(name, goal)`). `Document.equals` compares the
-  state, the operators with their costs, and the goals in order.
-- `RESERVED_WORDS` lists the seven words a name may not be.
+  state, the limits, the operators with their costs, and the goals in order.
+- `RESERVED_WORDS` lists the nine words a name may not be.
 
 ## Versioning
 

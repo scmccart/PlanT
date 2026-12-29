@@ -21,7 +21,8 @@ node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/s
   tools/solve-rate/main.ts baseline
 
 # strategies: try every measured goal of every plain world with each host strategy, and rewrite the
-# <problem>.plain.strategies.json files. Takes a few minutes.
+# <problem>.plain.strategies.json files, and the figures of each configuration on every with-limits
+# world in <problem>.with-limits.strategies.json. Takes a few minutes.
 node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
   --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
   tools/solve-rate/main.ts strategies
@@ -52,7 +53,7 @@ the search or the bounds, run `baseline`, `strategies`, and `guide`, in that ord
 rule is broken, 1 when one is, 2 on a usage error. Each broken rule is one line that names the
 world, type, problem, configuration, or file and states the rule.
 
-- `reference` writes a file for every world that keeps the pool rules and the three world rules, and
+- `reference` writes a file for every world that keeps the pool rules and the four world rules, and
   nothing for a world that breaks one. It deletes nothing: remove a reference with no world by hand.
 - `main.ts` is the shell: it reads the fixture folder into a value, and writes and prints. Everything
   under `src/` is a pure function of values. Keep file access out of `src/`.

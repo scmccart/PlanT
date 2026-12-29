@@ -1,0 +1,17 @@
+{
+  "name": "limit-broken-start-facts",
+  "description": "Start facts that break a limit show it to be false, and that is reported even when the goal already holds. The second limit is the broken one: a key has one place, but two keys may have two, so only silver, which is in two rooms, breaks it.",
+  "facts": ["at(robot, hall)", "in(gold, hall)", "in(silver, hall)", "in(silver, lab)", "door(hall, lab)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [
+    { "count": 1, "patterns": ["at(robot, ?room)"] },
+    { "count": 1, "key": ["?key"], "patterns": ["in(?key, ?room)", "holding(?key)"] }
+  ],
+  "goal": ["at(robot, hall)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "limitBroken", "brokenLimit": 1, "nodesExpanded": 0 }
+}

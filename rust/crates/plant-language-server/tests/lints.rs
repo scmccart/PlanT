@@ -1,4 +1,4 @@
-//! `PLANT001` to `PLANT005` over the pure analysis, one fixture per lint.
+//! `PLANT001` to `PLANT006` over the pure analysis, one fixture per lint.
 
 mod common;
 
@@ -122,6 +122,43 @@ fn plant005_stray_fact() {
     assert_eq!(
         lints(&text),
         [at(&text, "PLANT005", "raining.", 0).with_length(7)]
+    );
+}
+
+#[test]
+fn plant006_misspelled_limit() {
+    let text = fixture("lints/plant006-misspelled-limit.plant");
+    assert_eq!(lints(&text), [at(&text, "PLANT006", "hoding(?item)", 0)]);
+    let fixed = text.replace("hoding", "holding");
+    assert!(plant_language::load(&fixed).is_ok());
+    assert_eq!(lints(&fixed), []);
+}
+
+#[test]
+fn plant006_reports_each_unsupplied_pattern() {
+    let text = "a(x).\nlimit 1 a(?p), b(?q), c.\n?- a(x).\n";
+    assert_eq!(
+        lints(text),
+        [
+            at(text, "PLANT006", "b(?q)", 0),
+            at(text, "PLANT006", "c.", 0).with_length(1),
+        ]
+    );
+}
+
+#[test]
+fn a_limit_neither_reads_nor_supplies() {
+    // The effect and the fact are still unread, and the need is still unsupplied.
+    let text =
+        "wet.\nlimit 1 felled(?t), wet, dry.\noperator Chop(?t) needs dry adds felled(?t).\n";
+    assert_eq!(
+        lints(text),
+        [
+            at(text, "PLANT005", "wet", 0),
+            at(text, "PLANT006", "dry", 0),
+            at(text, "PLANT001", "dry", 1),
+            at(text, "PLANT002", "felled(?t)", 1),
+        ]
     );
 }
 

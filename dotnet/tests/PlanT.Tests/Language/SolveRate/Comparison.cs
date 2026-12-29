@@ -84,6 +84,34 @@ internal static class Comparison
         return [.. lost, .. gained, .. wrong];
     }
 
+    /// <summary>
+    /// What the limits of a <c>with-limits</c> model cost beside the <c>plain</c> one under one
+    /// configuration, each as a sentence naming the goal: a goal only the plain model solves, or
+    /// proves impossible. True limits cost neither, so any entry fails the run. Each model is its
+    /// measured goals and their outcomes, in the same order.
+    /// </summary>
+    public static ImmutableArray<string> LimitCosts(
+        (ImmutableArray<ReferenceGoal> Goals, ImmutableArray<Observation?> Outcomes) plain,
+        (ImmutableArray<ReferenceGoal> Goals, ImmutableArray<Observation?> Outcomes) limited)
+    {
+        var kept = limited.Goals.Zip(limited.Outcomes)
+            .Where(call => Achieved(call.First, call.Second) is not null)
+            .Select(call => Fixture.GoalText(call.First.Goal))
+            .ToHashSet(StringComparer.Ordinal);
+        return [.. plain.Goals.Zip(plain.Outcomes)
+            .Select(call => (Goal: Fixture.GoalText(call.First.Goal), Reached: Achieved(call.First, call.Second)))
+            .Where(call => call.Reached is not null && !kept.Contains(call.Goal))
+            .Select(call => $"the limits cost {call.Goal}: the plain model {call.Reached}")];
+    }
+
+    /// <summary>What a call got right about its goal, or null when it settled nothing.</summary>
+    private static string? Achieved(ReferenceGoal entry, Observation? observation) => (entry.Answer, observation) switch
+    {
+        (Answer.Solvable, Solved) => "solves it",
+        (Answer.Impossible, Failed { Kind: PlanningFailureKind.SearchExhausted }) => "proves it impossible",
+        _ => null,
+    };
+
     /// <summary>Why an outcome is not a solved goal.</summary>
     private static string Describe(Observation? observation) => observation switch
     {

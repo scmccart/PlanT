@@ -9,14 +9,14 @@
 //! the next period before starting the next clause. The parser asks the lexer for each token only
 //! when it needs it.
 
-use plant_planner::{ActionCost, Cost, Goal, OperatorSchema};
+use plant_planner::{ActionCost, Cost, Goal, Limit, OperatorSchema};
 use plant_unification::{Constant, Fact, GroundFact, Symbol, Term as Value, Variable};
 
 use super::lexer::{Keyword, Lexer, Span, Token, TokenKind};
 use super::tree::{
-    Argument, ArgumentList, Clause, CostValue, Extent, FactClause, GoalClause, GoalValue, Name,
-    OperatorClause, Parameter, ParameterList, Section, SectionBody, SyntaxTree, Term,
-    UnparsedClause,
+    Argument, ArgumentList, Clause, CostValue, Extent, FactClause, GoalClause, GoalValue,
+    LimitClause, Name, OperatorClause, Parameter, ParameterList, Section, SectionBody, SyntaxTree,
+    Term, UnparsedClause,
 };
 use crate::error::{LoadError, LoadErrorKind, Position};
 
@@ -40,6 +40,16 @@ impl Read {
     fn position(&self) -> Position {
         self.span.start()
     }
+}
+
+/// What a limit rule has read so far.
+#[derive(Default)]
+struct LimitDraft {
+    count: Option<Span>,
+    per: Option<Span>,
+    key: Vec<Parameter>,
+    patterns: Vec<Term>,
+    period: Option<Span>,
 }
 
 /// What an operator rule has read so far.
@@ -184,6 +194,7 @@ impl Parser<'_> {
             let clause = match token.kind {
                 TokenKind::End => break,
                 TokenKind::Keyword(Keyword::Operator) => self.operator_clause(first, token.span),
+                TokenKind::Keyword(Keyword::Limit) => self.limit_clause(first, token.span),
                 TokenKind::Query => self.goal_clause(first, None, token.span),
                 TokenKind::Identifier(name) => {
                     let name = Name {
@@ -207,7 +218,10 @@ impl Parser<'_> {
                         kind,
                         span: token.span,
                     };
-                    self.unparsed(first, unexpected(&token, "a fact, an operator, or a goal"))
+                    self.unparsed(
+                        first,
+                        unexpected(&token, "a fact, a limit, an operator, or a goal"),
+                    )
                 }
             };
             clauses.push(clause);
@@ -390,6 +404,77 @@ impl Parser<'_> {
             ));
         }
         Ok(())
+    }
+
+    // --- Limits -------------------------------------------------------------------------------
+
+    fn limit_clause(&mut self, first: usize, keyword: Span) -> Clause {
+        let mut draft = LimitDraft::default();
+        let value = self.limit(&mut draft);
+        if value.is_err() {
+            self.recover(first);
+        }
+        Clause::Limit(LimitClause {
+            keyword,
+            count: draft.count,
+            per: draft.per,
+            key: draft.key,
+            patterns: draft.patterns,
+            period: draft.period,
+            extent: self.extent(first),
+            value,
+        })
+    }
+
+    /// A limit clause after the word `limit`: the count, `per` and the key variables if there is a
+    /// key, then the patterns.
+    fn limit(&mut self, draft: &mut LimitDraft) -> Result<Limit, LoadError> {
+        let token = self.next()?;
+        let count = match token.kind {
+            TokenKind::Integer(value) => u32::try_from(value)
+                .ok()
+                .filter(|count| (1..=Limit::MAX_COUNT).contains(count)),
+            TokenKind::Double(_) => None,
+            _ => return Err(unexpected(&token, "a limit's count")),
+        };
+        let count = count.ok_or_else(|| {
+            LoadError::new(
+                LoadErrorKind::InvalidLimit,
+                token.position(),
+                format!(
+                    "a limit's count is a whole number from 1 to {}",
+                    Limit::MAX_COUNT
+                ),
+            )
+        })?;
+        draft.count = Some(token.span);
+
+        if self.peek_is(|kind| matches!(kind, TokenKind::Keyword(Keyword::Per)))? {
+            draft.per = Some(self.next()?.span);
+            loop {
+                let token = self.next()?;
+                let TokenKind::Variable(name) = &token.kind else {
+                    return Err(unexpected(&token, "a key variable"));
+                };
+                draft.key.push(Parameter {
+                    variable: variable(name, token.position())?,
+                    span: token.span,
+                });
+                if !self.peek_is(|kind| matches!(kind, TokenKind::Comma))? {
+                    break;
+                }
+                self.next()?;
+            }
+        }
+
+        let patterns = self.terms(&mut draft.patterns)?;
+        let token = self.next()?;
+        if !matches!(token.kind, TokenKind::Period) {
+            return Err(unexpected(&token, "',' or '.'"));
+        }
+        draft.period = Some(token.span);
+        let key = draft.key.iter().map(|variable| variable.variable.clone());
+        Ok(Limit::new(count, key, patterns))
     }
 
     // --- Operators ----------------------------------------------------------------------------

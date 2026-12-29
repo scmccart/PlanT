@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { parse } from "node:path";
 import { Cost } from "../../src/planner/cost.ts";
+import { Limit } from "../../src/planner/limit.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import type { PlanningStrategyName } from "../../src/planner/strategy.ts";
 import {
@@ -27,6 +28,7 @@ import {
   type ExpectDto,
   type ExpectedFailureKind,
   type ExpectedSchemaErrorKind,
+  type LimitDto,
   type OptionsDto,
   type Scenario,
   type ScenarioDto,
@@ -39,6 +41,7 @@ const STRATEGIES: ReadonlyArray<PlanningStrategyName> = ["forward", "forwardFast
 
 const FAILURE_KINDS: ReadonlyArray<ExpectedFailureKind> = [
   "searchExhausted",
+  "limitBroken",
   "iterationLimitReached",
   "nodeLimitReached",
   "timeoutReached",
@@ -52,6 +55,10 @@ const SCHEMA_ERROR_KINDS: ReadonlyArray<ExpectedSchemaErrorKind> = [
   "duplicateSchemaSignature",
   "unusedParameter",
   "unbindableParameter",
+  "limitCountOutOfRange",
+  "limitWithoutPattern",
+  "limitKeyNotInPattern",
+  "limitVariableShared",
 ];
 
 /**
@@ -108,10 +115,18 @@ function build(expectedName: string, dto: ScenarioDto): Step<Scenario> {
   if (!goal.ok) return goal;
   const schemas = all(dto.schemas, buildSchema);
   if (!schemas.ok) return schemas;
+  const limits = all(dto.limits, buildLimit);
+  if (!limits.ok) return limits;
   const options = buildOptions(dto.options);
   if (!options.ok) return options;
   const expectation = buildExpectation(dto.expect);
   if (!expectation.ok) return expectation;
+  const named = expectation.value.kind === "failure" ? expectation.value.brokenLimit : undefined;
+  if (named !== undefined && named >= limits.value.length) {
+    return err(
+      `expect.brokenLimit: ${named} is not the position of a limit; the scenario states ${limits.value.length}`,
+    );
+  }
   if (dto.options?.strategy === undefined && expectation.value.kind !== "schemaRejection") {
     return err("'options.strategy' is required: 'forward', 'forwardFast' or 'backward'");
   }
@@ -122,6 +137,7 @@ function build(expectedName: string, dto: ScenarioDto): Step<Scenario> {
       description: dto.description,
       initialFacts: Object.freeze(facts.value),
       schemas: Object.freeze(schemas.value),
+      limits: Object.freeze(limits.value),
       goal: Object.freeze(goal.value),
       options: options.value,
       expectation: expectation.value,
@@ -146,7 +162,7 @@ function buildSchema(dto: SchemaDto | null): Step<OperatorSchema> {
   const name = dto.name;
   if (name === undefined || name.trim() === "") return err("a schema is missing its 'name'");
 
-  const parameters = all(dto.parameters, (token) => parameter(name, token));
+  const parameters = all(dto.parameters, (token) => parameter(`schema '${name}'`, token));
   if (!parameters.ok) return parameters;
   const preconditions = all(dto.preconditions, (t) => fact(`schema '${name}' precondition`, t));
   if (!preconditions.ok) return preconditions;
@@ -168,6 +184,24 @@ function buildSchema(dto: SchemaDto | null): Step<OperatorSchema> {
   return schema.ok ? schema : err(`schema '${name}': ${schema.error}`);
 }
 
+/**
+ * Builds a limit without judging it: what registration rejects must load as data
+ * (`corpus/FORMAT.md`, "Limit shape").
+ */
+function buildLimit(dto: LimitDto | null): Step<Limit> {
+  if (dto === null) return err("a limit entry is null");
+  const count = dto.count;
+  if (count === undefined) return err("a limit is missing its 'count'");
+  if (count < 0 || count > Limit.MAX_COUNT) {
+    return err(`a limit's count must be 0 to ${Limit.MAX_COUNT}, not ${count}`);
+  }
+  const key = all(dto.key, (token) => parameter("a limit", token));
+  if (!key.ok) return key;
+  const patterns = all(dto.patterns, (t) => fact("limit pattern", t));
+  if (!patterns.ok) return patterns;
+  return ok(Limit.of(count, key.value, patterns.value));
+}
+
 /** Parses a bare `?variable` token by wrapping it in a synthetic one-argument fact. */
 function variableToken(context: string, token: string, label: string): Step<Variable> {
   // "p" (not "_") because a functor must start with a letter.
@@ -180,8 +214,8 @@ function variableToken(context: string, token: string, label: string): Step<Vari
   return err(`${context}: ${label} '${token}' must be a '?variable', not a constant`);
 }
 
-function parameter(schemaName: string, token: string | null): Step<Variable> {
-  const context = `schema '${schemaName}'`;
+/** `context` names what the token belongs to in an error, such as `schema 'Move'`. */
+function parameter(context: string, token: string | null): Step<Variable> {
   if (token === null) return err(`${context}: a parameter entry is null; expected a '?variable'`);
   return variableToken(context, token, "parameter");
 }
@@ -369,6 +403,22 @@ function expectFailure(dto: ExpectDto): Step<Expectation> {
       "'refusedOperator'/'refusedParameter' are required alongside failureKind 'strategyCannotHandleModel', and meaningful only there",
     );
   }
+  const brokenLimit = nonNegative("expect.brokenLimit", dto.brokenLimit);
+  if (!brokenLimit.ok) return brokenLimit;
+  const brokenAtStep = nonNegative("expect.brokenAtStep", dto.brokenAtStep);
+  if (!brokenAtStep.ok) return brokenAtStep;
+  const limitBroken = failureKind === "limitBroken";
+  if (limitBroken && brokenLimit.value === undefined) {
+    return err("'brokenLimit' is required alongside failureKind 'limitBroken'");
+  }
+  if (brokenLimit.value !== undefined && !limitBroken && failureKind !== "searchExhausted") {
+    return err(
+      "'brokenLimit' is only meaningful alongside failureKind 'limitBroken' or 'searchExhausted'",
+    );
+  }
+  if (brokenAtStep.value !== undefined && !limitBroken) {
+    return err("'brokenAtStep' is only meaningful alongside failureKind 'limitBroken'");
+  }
   const nodesExpanded = nonNegative("expect.nodesExpanded", dto.nodesExpanded);
   if (!nodesExpanded.ok) return nodesExpanded;
   return ok(
@@ -378,6 +428,8 @@ function expectFailure(dto: ExpectDto): Step<Expectation> {
       ungroundedSchema: dto.ungroundedSchema,
       ungroundedSymbol: dto.ungroundedSymbol,
       refusal,
+      brokenLimit: brokenLimit.value,
+      brokenAtStep: brokenAtStep.value,
       nodesExpanded: nodesExpanded.value,
     }),
   );

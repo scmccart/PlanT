@@ -41,7 +41,9 @@
 //   PlanningFailureKind,
 //   UngroundedStep, PlanningSuccess,
 //   PlanningFailure, plan,
-//   PlannerOptions
+//   PlannerOptions, Limit, LimitBreach
+//   SchemaSet::create_with_limits      SchemaSet.create's second          declared-limits change,
+//                                      argument                           design decision D1
 //   PlanningStrategy,                  same (a tagged union, with a     "Planning Strategies" row
 //   BackwardSettings                   value of factories)
 //   StepArguments, StepArgument,       same
@@ -128,6 +130,8 @@ test("planner exports exactly the design's runtime values", () => {
       "Cost",
       "CostError",
       "Goal",
+      "Limit",
+      "LimitBreach",
       "OperatorSchema",
       "Plan",
       "PlanStep",
@@ -290,7 +294,12 @@ test("every public class freezes its instances (and the arrays they hold)", () =
   const shapeError = OperatorSchema.create({ name: "" });
   assert.ok(!shapeError.ok);
 
+  const limit = planner.Limit.of(1, [], [must(Fact.create("p", [x]))]);
+  const breach = new planner.LimitBreach(limit, [groundFact]);
+
   const instances: Array<[string, object]> = [
+    ["Limit", limit],
+    ["LimitBreach", breach],
     ["Variable", x],
     ["StringConstant", one],
     ["LongConstant", Constant.long(1n)],
@@ -349,6 +358,10 @@ test("every public class freezes its instances (and the arrays they hold)", () =
     ["SimulationFailure.missingPreconditions", failure.error.missingPreconditions],
     ["SimulationFailure.statesBeforeFailure", failure.error.statesBeforeFailure],
     ["SchemaSet.schemas", schemas.schemas],
+    ["SchemaSet.limits", schemas.limits],
+    ["Limit.key", limit.key],
+    ["Limit.patterns", limit.patterns],
+    ["LimitBreach.facts", breach.facts],
     ["SchemaValidationErrors.errors", badSchemas.error.errors],
     ["Goal.conditions", goal.conditions],
     ["Plan.steps", outcome.plan.steps],

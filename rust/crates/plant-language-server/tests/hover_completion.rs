@@ -115,6 +115,70 @@ fn hover_works_in_a_document_with_a_semantic_error() {
 }
 
 #[test]
+fn hover_on_a_limit_says_what_it_means() {
+    let text = "limit 1 per ?item in(?item, ?room), holding(?item).\n\
+                limit 2 holding(?item).\n\
+                limit 1 per ?a, ?b x(?a, ?b), y(?a, ?b), z(?a, ?b).\n\
+                limit 0 a.\n";
+    let mut client = Client::utf32();
+    client.open(URI, text);
+    let result = hover(&mut client, find(text, "limit", 0, 2));
+    assert_eq!(
+        markdown(&result),
+        "**limit**: for each `?item` at most 1 fact matches `in(?item, ?room)` or `holding(?item)`\n"
+    );
+    assert_eq!(result["range"], range_of(text, "limit", 0, 5));
+    assert_eq!(
+        markdown(&hover(&mut client, find(text, "limit", 1, 0))),
+        "**limit**: at most 2 facts match `holding(?item)`\n"
+    );
+    assert_eq!(
+        markdown(&hover(&mut client, find(text, "limit", 2, 0))),
+        "**limit**: for each combination of `?a` and `?b` at most 1 fact matches \
+         `x(?a, ?b)`, `y(?a, ?b)` or `z(?a, ?b)`\n"
+    );
+    // A limit with a syntax error is not explained.
+    assert_eq!(hover(&mut client, find(text, "limit", 3, 0)), Value::Null);
+    // A variable belongs to its limit.
+    let content = markdown(&hover(&mut client, find(text, "?room", 0, 1)));
+    assert!(
+        content.contains("a variable of the limit on line 1, first at"),
+        "{content}"
+    );
+    client.shutdown();
+}
+
+#[test]
+fn completion_in_a_limit_offers_per_and_predicates() {
+    let text = "hasAxe.\nlimit 1 per ?a, ?b mature(?a, ?b), log(?a, ?b).\n";
+    let mut client = Client::utf32();
+    client.open(URI, text);
+    let mut after = |needle: &str| labels(&mut client, find(text, needle, 0, needle.len()));
+    // After the count.
+    assert_eq!(after("limit 1 "), ["per", "hasAxe", "mature", "log"]);
+    // After `limit`, a number follows; after `per` and its comma, a variable.
+    assert_eq!(after("limit "), Vec::<String>::new());
+    assert_eq!(after("per "), Vec::<String>::new());
+    assert_eq!(after("per ?a, "), Vec::<String>::new());
+    // After the key, and after a comma between patterns.
+    assert_eq!(after("per ?a, ?b "), ["hasAxe", "mature", "log"]);
+    assert_eq!(after("mature(?a, ?b), "), ["hasAxe", "mature", "log"]);
+    // After a `?` in the key and in a pattern.
+    assert_eq!(after("mature(?"), ["a", "b"]);
+    client.shutdown();
+}
+
+#[test]
+fn completion_in_an_unfinished_limit_offers_per_and_predicates() {
+    let text = "hasAxe.\nmature(oak).\nlimit 1 ";
+    let mut client = Client::utf32();
+    client.open(URI, text);
+    let items = labels(&mut client, find(text, "limit 1 ", 0, 8));
+    assert_eq!(items, ["per", "hasAxe", "mature"]);
+    client.shutdown();
+}
+
+#[test]
 fn completion_after_needs_offers_predicates() {
     let text = fixture("completion/woodcutter.plant");
     let mut client = Client::utf32();
@@ -163,9 +227,9 @@ fn completion_after_an_operator_head_offers_the_unwritten_sections() {
     // At the start of the line after `operator Rest`: it has only `adds`.
     let items = labels(&mut client, find(&text, "    adds rested", 0, 0));
     assert_eq!(items, ["cost", "needs", "drops"]);
-    // At a clause start: `operator`, `?-`, and the predicates.
+    // At a clause start: `operator`, `?-`, `limit`, and the predicates.
     let items = labels(&mut client, find(&text, "axeAvailable.", 0, 0));
-    assert_eq!(items[..2], ["operator", "?-"]);
+    assert_eq!(items[..3], ["operator", "?-", "limit"]);
     assert!(items.contains(&"hasAxe".to_owned()), "{items:?}");
     client.shutdown();
 }

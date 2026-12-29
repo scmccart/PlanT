@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use plant_planner::{Cost, Goal, OperatorSchema};
+use plant_planner::{Cost, Goal, Limit, OperatorSchema};
 use plant_unification::{GroundFact, Symbol, Term as Value, Variable};
 
 use super::lexer::{Span, Token, Trivia};
@@ -68,11 +68,14 @@ impl SyntaxTree {
     }
 }
 
-/// One clause: a fact, an operator, a goal, or a run of tokens that does not begin any of them.
+/// One clause: a fact, a limit, an operator, a goal, or a run of tokens that does not begin any of
+/// them.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Clause {
     /// A fact: a functor and optional arguments.
     Fact(FactClause),
+    /// A limit: `limit`, a count, optional key variables, and patterns.
+    Limit(LimitClause),
     /// An operator: `operator`, a name, optional parameters, and sections.
     Operator(OperatorClause),
     /// A goal: an optional name, `?-`, and conditions.
@@ -101,13 +104,15 @@ impl Clause {
     pub fn error(&self) -> Option<&LoadError> {
         match self {
             Self::Fact(clause) => clause.value.as_ref().err(),
+            Self::Limit(clause) => clause.value.as_ref().err(),
             Self::Operator(clause) => clause.value.as_ref().err(),
             Self::Goal(clause) => clause.value.as_ref().err(),
             Self::Unparsed(clause) => Some(&clause.error),
         }
     }
 
-    /// Every variable occurrence in the clause, in source order: parameters, then arguments.
+    /// Every variable occurrence in the clause, in source order: parameters or key variables, then
+    /// arguments.
     #[must_use]
     pub fn variable_occurrences(&self) -> Vec<(&Variable, Span)> {
         let mut occurrences = Vec::new();
@@ -115,6 +120,17 @@ impl Clause {
             Self::Fact(clause) => {
                 if let Some(arguments) = &clause.arguments {
                     arguments.push_variables(&mut occurrences);
+                }
+            }
+            Self::Limit(clause) => {
+                occurrences.extend(
+                    clause
+                        .key
+                        .iter()
+                        .map(|variable| (&variable.variable, variable.span)),
+                );
+                for term in &clause.patterns {
+                    term.push_variables(&mut occurrences);
                 }
             }
             Self::Operator(clause) => {
@@ -145,6 +161,7 @@ impl Clause {
     fn common(&self) -> &Extent {
         match self {
             Self::Fact(clause) => &clause.extent,
+            Self::Limit(clause) => &clause.extent,
             Self::Operator(clause) => &clause.extent,
             Self::Goal(clause) => &clause.extent,
             Self::Unparsed(clause) => &clause.extent,
@@ -351,7 +368,76 @@ impl FactClause {
     }
 }
 
-/// An operator parameter: a variable and where it is written.
+/// A limit clause.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LimitClause {
+    pub(crate) keyword: Span,
+    pub(crate) count: Option<Span>,
+    pub(crate) per: Option<Span>,
+    pub(crate) key: Vec<Parameter>,
+    pub(crate) patterns: Vec<Term>,
+    pub(crate) period: Option<Span>,
+    pub(crate) extent: Extent,
+    pub(crate) value: Result<Limit, LoadError>,
+}
+
+impl LimitClause {
+    /// The word `limit`.
+    #[must_use]
+    pub fn keyword(&self) -> Span {
+        self.keyword
+    }
+
+    /// The count, when a valid one was read.
+    #[must_use]
+    pub fn count(&self) -> Option<Span> {
+        self.count
+    }
+
+    /// The word `per`, when it was read.
+    #[must_use]
+    pub fn per(&self) -> Option<Span> {
+        self.per
+    }
+
+    /// The key variables read, in source order, repeats included.
+    #[must_use]
+    pub fn key(&self) -> &[Parameter] {
+        &self.key
+    }
+
+    /// The patterns read, in order.
+    #[must_use]
+    pub fn patterns(&self) -> &[Term] {
+        &self.patterns
+    }
+
+    /// The `.` ending the limit, when it was read.
+    #[must_use]
+    pub fn period(&self) -> Option<Span> {
+        self.period
+    }
+
+    /// The limit, when the clause is valid. Semantic checks (registration) have not run on it.
+    #[must_use]
+    pub fn limit(&self) -> Option<&Limit> {
+        self.value.as_ref().ok()
+    }
+
+    /// The clause's first syntax error.
+    #[must_use]
+    pub fn error(&self) -> Option<&LoadError> {
+        self.value.as_ref().err()
+    }
+
+    /// The clause's span (see [`Clause::span`]).
+    #[must_use]
+    pub fn span(&self) -> Span {
+        self.extent.span
+    }
+}
+
+/// An operator parameter or a limit's key variable: a variable and where it is written.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Parameter {
     pub(crate) variable: Variable,
@@ -612,7 +698,7 @@ impl GoalClause {
     }
 }
 
-/// A run of tokens that does not begin a fact, an operator, or a goal, through recovery.
+/// A run of tokens that does not begin a fact, a limit, an operator, or a goal, through recovery.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UnparsedClause {
     pub(crate) extent: Extent,

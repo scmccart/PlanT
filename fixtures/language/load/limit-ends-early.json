@@ -1,0 +1,9 @@
+{
+  "name": "limit-ends-early",
+  "description": "The text ends where a key variable is required.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedEndOfText", "line": 1, "column": 12 } ]
+  }
+}

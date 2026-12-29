@@ -43,12 +43,12 @@ A limit goes on one line in the canonical layout, however long it is, as goals d
 
 Given a set of conditions that must all hold in one state, under the bindings made so far:
 
-1. For each limit, take the conditions in the canonical condition order. Keep the ones that are an instance of one of its patterns, so that every fact the condition can become matches the pattern.
-2. Sort them into groups by the terms in the key positions. Two unbound variables are the same key only if they are the same variable.
-3. In each group, build a list: add a condition if it is certain to be a different fact from every one already in the list, which means a different predicate, or two different constants in one position.
+1. For each limit, take the conditions, with the bindings applied, in the canonical condition order. Keep the ones that are an instance of one of its patterns: some values for the *pattern's* variables make the two equal, and the condition's own variables are left alone. Then every fact the condition can become matches the pattern. The pattern's variables are not the model's, even when they share a name.
+2. Sort them into groups by the terms that face the key variables. A condition that is an instance of several patterns joins a group for each. Two unbound variables are the same key only if they are the same variable once the bindings are applied.
+3. In each group, build a list: add a condition if it is certain to be a different fact from every one already in the list, which means another functor or number of arguments, or constants in one position that do not unify.
 4. The limit is broken when a list grows longer than the count.
 
-Step 3 takes conditions as they come and does not look for the largest possible list. With a count of 1 that makes no difference. With a larger one it can miss a breach, which only leaves work in the search. The canonical order makes the answer the same in every port.
+Step 3 takes conditions as they come and does not look for the largest possible list. It can miss a breach, at any count: after `holding(red, ?i)`, neither `holding(?u, axe)` nor `holding(?u, key)` is certain to be another fact, though the two differ from each other. A missed breach only leaves work in the search. In a million random cases with a count of 1 the test missed 1.7% of the breaches, and comparing every pair still missed 1.5%, so the simple walk stays. The canonical order makes the answer the same in every port.
 
 Recorded constraints that keep two terms apart are not consulted. They could only find more breaches.
 
@@ -63,13 +63,15 @@ Recorded constraints that keep two terms apart are not consulted. They could onl
 
 Step 1 comes before step 2, so that a false limit is never passed over because the goal happened to hold. Step 3 comes before step 4, because the answer is the same under every strategy.
 
-A call stops at the first plan that breaks a limit. The search that led there believed something false, so neither that plan nor the next one can be vouched for. The host gets the limit's name and can correct the model.
+A call stops at the first plan that breaks a limit. That plan shows the limit to be false. Under `backward` the search relied on it, and under every strategy the model contradicts itself, so the host is told and nothing is returned. The host gets the limit's name and can correct the model.
 
 ### D5. Backward regression drops a node, forward ignores limits
 
 A node of backward regression stands for the conditions that must hold just before the rest of the plan runs. That is every open condition and every condition already matched to a start fact, because the second kind must still hold there. The test of D3 runs on both together, after the constraint checks and before the plan-length and created-node checks.
 
-If the limits are true, no reachable state holds the conditions of a dropped node, so no valid plan passes through it. That is the step ADR-0020's proof needs for a new reason to drop, and the logician checks it (task 1.2).
+If the limits are true, no reachable state holds the conditions of a dropped node, so no valid plan passes through it. True means true in every state the operators can reach with any values, also values the model does not name. That is the step ADR-0020's proof needs for a new reason to drop, and it was reviewed (task 1.2).
+
+A drop never costs a plan within the iteration cap. It can within the created-node limit, when a first pass that wastes less creates more nodes. So no requirement promises that a solvable goal is found under every bound.
 
 Measured in scratch on `courier` and `keys`: all 92 and 68 of 74 impossible goals are proved, and no solvable goal is gained or lost.
 

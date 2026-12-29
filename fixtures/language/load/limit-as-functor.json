@@ -1,0 +1,9 @@
+{
+  "name": "limit-as-functor",
+  "description": "limit starts a limit clause, so a fact cannot have that functor. The error is at the parenthesis, where the count belongs.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 6 } ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "limit-count-zero",
+  "description": "A limit of 0 would say that the facts it names never exist, so it is rejected. The least count is 1.",
+  "facts": ["at(robot, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 0, "patterns": ["at(robot, ?room)"] }],
+  "goal": ["at(robot, hall)"],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["limitCountOutOfRange"] }
+}

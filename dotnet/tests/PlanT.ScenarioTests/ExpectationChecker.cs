@@ -29,7 +29,7 @@ internal static class ExpectationChecker
     /// </summary>
     public static void Check(string scenarioLabel, Scenario scenario)
     {
-        var schemaResult = SchemaSet.Create(scenario.Schemas);
+        var schemaResult = scenario.Register();
 
         if (scenario.Expectation is ExpectSchemaRejection expectRejection)
         {
@@ -63,6 +63,7 @@ internal static class ExpectationChecker
                 CheckAlreadySatisfied(scenarioLabel, planResult);
                 break;
             case ExpectPlanningFailure expectFailure:
+                CheckLimit(scenarioLabel, scenario.Limits, expectFailure, planResult);
                 CheckPlanningFailure(scenarioLabel, expectFailure, scenario.Options, planResult);
                 CheckOptionalNodesExpandedInvariant(
                     scenarioLabel, scenario, schemaResult.Value, expectFailure.NodesExpanded, defaultNodesExpanded);
@@ -282,6 +283,45 @@ internal static class ExpectationChecker
                 $"Scenario '{scenarioLabel}': expected nodesCreated to equal the created-node limit in force "
                 + $"({(nodeLimitInForce is int limit ? limit.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}) "
                 + $"but got {nodesCreated}.");
+        }
+    }
+
+    // What a failure says about a limit (corpus/FORMAT.md, "Limit shape"): which one, where it
+    // broke, and that nothing was searched when no search was needed. A failure that should name no
+    // limit must name none. A plan is reported by the check of the kind.
+    private static void CheckLimit(
+        string scenarioLabel,
+        ImmutableArray<Limit> limits,
+        ExpectPlanningFailure expected,
+        Result<PlanningSuccess, PlanningFailure> planResult)
+    {
+        if (planResult.IsSuccess)
+        {
+            return;
+        }
+
+        var failure = planResult.Error;
+        var named = failure.Breach?.Limit ?? failure.ImpossibleBy;
+        var expectedLimit = expected.BrokenLimit is int position ? limits[position] : null;
+        if (named != expectedLimit)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected the failure to name the limit '{expectedLimit}' but it names "
+                + $"'{named}'.");
+        }
+
+        var step = failure.Breach?.StepIndex;
+        if (step != expected.BrokenAtStep)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected the limit to break at step '{expected.BrokenAtStep}' but got "
+                + $"'{step}'.");
+        }
+
+        var created = failure.Diagnostics.NodesCreated;
+        if (named is not null && step is null && created != 0)
+        {
+            Assert.Fail($"Scenario '{scenarioLabel}': expected no search but {created} nodes were created.");
         }
     }
 

@@ -1,7 +1,7 @@
 // One run of the measurement: read, plan, summarise, write, and only then report. The two effects,
 // planning (in workers or in process) and writing the summary, are passed in.
 
-import { compare, type Outcomes } from "./compare.ts";
+import { compare, limitCosts, type Outcomes } from "./compare.ts";
 import { type FixtureSnapshot, type Measurement, readFixture } from "./fixture.ts";
 import { guarantees, type Observation, type PlanningTask } from "./planning.ts";
 import { brokenAcceptance, serializeSummary, summarise } from "./summary.ts";
@@ -104,6 +104,19 @@ export async function runMeasurement(
       const found = compare(promised, world.goals, world.baseline?.get(name), observed[c][w]);
       for (const failure of found) {
         failures.push(`${world.type}/${world.world}, configuration ${name}: ${failure}`);
+      }
+      if (world.model !== "with-limits") continue;
+      const p = measurement.worlds.findIndex(
+        (other) =>
+          other.type === world.type && other.problem === world.problem && other.model === "plain",
+      );
+      if (p < 0) continue;
+      const costs = limitCosts(
+        { goals: measurement.worlds[p].goals, outcomes: observed[c][p] },
+        { goals: world.goals, outcomes: observed[c][w] },
+      );
+      for (const cost of costs) {
+        failures.push(`${world.type}/${world.world}, configuration ${name}: ${cost}`);
       }
     }
   }

@@ -4,8 +4,9 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fmt;
 
-use plant_unification::{Symbol, Term, Variable};
+use plant_unification::{Fact, Term, Variable};
 
+use crate::limit::Limit;
 use crate::schema::OperatorSchema;
 
 /// The registration-time semantic rules [`SchemaSet::create`] checks across a whole collection of
@@ -25,6 +26,16 @@ pub enum SchemaValidationErrorKind {
     /// A declared parameter appears in no precondition and no add-list fact, so regression can
     /// never bind it a value.
     UnbindableParameter,
+    /// A limit's count is not from 1 to [`Limit::MAX_COUNT`].
+    LimitCountOutOfRange,
+    /// A limit has no pattern, so it speaks of no fact.
+    LimitWithoutPattern,
+    /// A key variable is missing from one of a limit's patterns, so the facts of that pattern have
+    /// no key.
+    LimitKeyNotInPattern,
+    /// A variable outside a limit's key is in two of its patterns. The limit counts all values of
+    /// it together, which is seldom what its author meant.
+    LimitVariableShared,
 }
 
 /// One registration-time finding from [`SchemaSet::create`]: the offending schema, which rule it
@@ -32,7 +43,7 @@ pub enum SchemaValidationErrorKind {
 /// message that always ends with a concrete suggested fix.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SchemaValidationError {
-    schema_name: Symbol,
+    schema_name: String,
     kind: SchemaValidationErrorKind,
     offending_symbol: String,
     message: String,
@@ -40,20 +51,20 @@ pub struct SchemaValidationError {
 
 impl SchemaValidationError {
     fn new(
-        schema_name: &Symbol,
+        schema_name: impl Into<String>,
         kind: SchemaValidationErrorKind,
         offending_symbol: impl Into<String>,
         message: String,
     ) -> Self {
         Self {
-            schema_name: schema_name.clone(),
+            schema_name: schema_name.into(),
             kind,
             offending_symbol: offending_symbol.into(),
             message,
         }
     }
 
-    /// The name of the schema that broke the rule.
+    /// The name of the schema that broke the rule, or the display form of the limit that did.
     #[must_use]
     pub fn schema_name(&self) -> &str {
         &self.schema_name
@@ -65,7 +76,8 @@ impl SchemaValidationError {
         self.kind
     }
 
-    /// The offending variable's or signature's display form.
+    /// The offending variable's or signature's display form. For a limit's count it is the count,
+    /// and for a limit without a pattern the limit.
     #[must_use]
     pub fn offending_symbol(&self) -> &str {
         &self.offending_symbol
@@ -148,16 +160,21 @@ impl<'a> IntoIterator for &'a SchemaValidationErrors {
     }
 }
 
-/// A validated, immutable collection of [`OperatorSchema`]s — the proof-carrying-wrapper rung of
+/// A validated, immutable collection of [`OperatorSchema`]s and the [`Limit`]s of their world — the
+/// proof-carrying-wrapper rung of
 /// `docs/reference/make-illegal-states-unrepresentable.md`. [`SchemaSet::create`] is the only way
 /// to obtain one, so possessing a `SchemaSet` certifies every schema in it satisfies the
 /// cross-schema invariants (bindable effect variables, unique name/arity signatures, no unused
 /// parameters) with no further definition checks needed at plan time. A bare [`OperatorSchema`] is
 /// unvalidated authoring data; consumers that need the invariants (the planner) accept only a
 /// `SchemaSet`.
-#[derive(Clone, Debug)]
+///
+/// Two sets are equal when their schemas and their limits are pairwise equal, in order. As for a
+/// single [`OperatorSchema`], a difference in cost alone does not count.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SchemaSet {
     schemas: Vec<OperatorSchema>,
+    limits: Vec<Limit>,
     // Two-level index instead of a `HashMap<(String, usize), usize>`: the outer map is keyed by
     // name alone, so `get` can query it with a borrowed `&str` (`String: Borrow<str>` is already
     // in `std`) instead of allocating an owned `(String, usize)` tuple key on every lookup. The
@@ -182,7 +199,28 @@ impl SchemaSet {
     pub fn create(
         schemas: impl IntoIterator<Item = OperatorSchema>,
     ) -> Result<Self, SchemaValidationErrors> {
+        Self::create_with_limits(schemas, [])
+    }
+
+    /// [`Self::create`] for a model that also states `limits`. Every planning call with the set
+    /// uses them, and none checks them against the schemas (see [`Limit`]).
+    ///
+    /// Each limit is checked by itself, and its findings follow those of the schemas:
+    /// [`SchemaValidationErrorKind::LimitCountOutOfRange`],
+    /// [`SchemaValidationErrorKind::LimitWithoutPattern`],
+    /// [`SchemaValidationErrorKind::LimitKeyNotInPattern`], and
+    /// [`SchemaValidationErrorKind::LimitVariableShared`].
+    ///
+    /// # Errors
+    ///
+    /// Returns every collected [`SchemaValidationError`] as [`SchemaValidationErrors`] if any
+    /// schema or limit breaks a rule.
+    pub fn create_with_limits(
+        schemas: impl IntoIterator<Item = OperatorSchema>,
+        limits: impl IntoIterator<Item = Limit>,
+    ) -> Result<Self, SchemaValidationErrors> {
         let schemas: Vec<OperatorSchema> = schemas.into_iter().collect();
+        let limits: Vec<Limit> = limits.into_iter().collect();
         let mut errors = Vec::new();
 
         for schema in &schemas {
@@ -192,6 +230,9 @@ impl SchemaSet {
         }
 
         validate_duplicate_signatures(&schemas, &mut errors);
+        for limit in &limits {
+            validate_limit(limit, &mut errors);
+        }
 
         if !errors.is_empty() {
             return Err(SchemaValidationErrors::new(errors));
@@ -208,8 +249,15 @@ impl SchemaSet {
 
         Ok(Self {
             schemas,
+            limits,
             by_name_and_arity,
         })
+    }
+
+    /// The limits the model states, in registration order.
+    #[must_use]
+    pub fn limits(&self) -> &[Limit] {
+        &self.limits
     }
 
     /// Every registered schema, in registration order.
@@ -259,7 +307,7 @@ fn validate_unbound_effect_variables(
         if let Term::Variable(variable) = term {
             if !bound.contains(variable) && reported.insert(variable.clone()) {
                 errors.push(SchemaValidationError::new(
-                    schema.name_symbol(),
+                    schema.name(),
                     SchemaValidationErrorKind::UnboundEffectVariable,
                     variable.to_string(),
                     format!(
@@ -291,7 +339,7 @@ fn validate_unused_parameters(schema: &OperatorSchema, errors: &mut Vec<SchemaVa
     for parameter in schema.parameters() {
         if !used.contains(parameter) {
             errors.push(SchemaValidationError::new(
-                schema.name_symbol(),
+                schema.name(),
                 SchemaValidationErrorKind::UnusedParameter,
                 parameter.to_string(),
                 format!(
@@ -329,7 +377,7 @@ fn validate_unbindable_parameters(
     for parameter in schema.parameters() {
         if !bindable.contains(parameter) {
             errors.push(SchemaValidationError::new(
-                schema.name_symbol(),
+                schema.name(),
                 SchemaValidationErrorKind::UnbindableParameter,
                 parameter.to_string(),
                 format!(
@@ -358,7 +406,7 @@ fn validate_duplicate_signatures(
         if !seen.insert(signature.clone()) {
             let (name, arity) = signature;
             errors.push(SchemaValidationError::new(
-                schema.name_symbol(),
+                schema.name(),
                 SchemaValidationErrorKind::DuplicateSchemaSignature,
                 format!("{name}/{arity}"),
                 format!(
@@ -371,10 +419,202 @@ fn validate_duplicate_signatures(
     }
 }
 
+fn uses(pattern: &Fact, variable: &Variable) -> bool {
+    pattern
+        .args()
+        .iter()
+        .any(|term| matches!(term, Term::Variable(v) if v == variable))
+}
+
+// A limit's findings: its count, its patterns, then each key variable and each other variable once,
+// in the order the limit gives them.
+fn validate_limit(limit: &Limit, errors: &mut Vec<SchemaValidationError>) {
+    let mut report = |kind, symbol: String, problem: String| {
+        let message = format!("Limit '{limit}': {problem}");
+        errors.push(SchemaValidationError::new(
+            limit.to_string(),
+            kind,
+            symbol,
+            message,
+        ));
+    };
+
+    if !(1..=Limit::MAX_COUNT).contains(&limit.count()) {
+        report(
+            SchemaValidationErrorKind::LimitCountOutOfRange,
+            limit.count().to_string(),
+            format!(
+                "a limit allows from 1 to {} facts; give a count in that range.",
+                Limit::MAX_COUNT
+            ),
+        );
+    }
+    if limit.patterns().is_empty() {
+        report(
+            SchemaValidationErrorKind::LimitWithoutPattern,
+            limit.to_string(),
+            "it has no pattern, so it counts no fact; add the facts it speaks of.".to_string(),
+        );
+        return;
+    }
+
+    for variable in limit.key() {
+        if let Some(pattern) = limit.patterns().iter().find(|p| !uses(p, variable)) {
+            report(
+                SchemaValidationErrorKind::LimitKeyNotInPattern,
+                variable.to_string(),
+                format!(
+                    "key variable '{variable}' is not in pattern '{pattern}', so that pattern's \
+                     facts have no key; add it to the pattern or take it out of the key."
+                ),
+            );
+        }
+    }
+
+    let mut seen: HashSet<&Variable> = limit.key().iter().collect();
+    for term in limit.patterns().iter().flat_map(Fact::args) {
+        let Term::Variable(variable) = term else {
+            continue;
+        };
+        if !seen.insert(variable) {
+            continue;
+        }
+        let users = limit.patterns().iter().filter(|p| uses(p, variable));
+        if users.count() > 1 {
+            report(
+                SchemaValidationErrorKind::LimitVariableShared,
+                variable.to_string(),
+                format!(
+                    "variable '{variable}' is in two patterns but not in the key, so all its \
+                     values count together; write 'per {variable}' to count each value apart, or \
+                     use two names."
+                ),
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use plant_unification::Fact;
+
+    // --- limits ---
+
+    fn limit(
+        count: u32,
+        key: &[&str],
+        patterns: impl IntoIterator<Item = plant_unification::Fact>,
+    ) -> Limit {
+        Limit::new(count, key.iter().copied().map(var), patterns)
+    }
+
+    fn limit_findings(limit: Limit) -> Vec<(SchemaValidationErrorKind, String)> {
+        SchemaSet::create_with_limits([], [limit])
+            .unwrap_err()
+            .iter()
+            .map(|error| (error.kind(), error.offending_symbol().to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn limits_are_read_back_in_order() {
+        let first = limit(1, &[], [fact("at", [var("place")])]);
+        let second = limit(2, &[], [fact("holding", [var("item")])]);
+        let set =
+            SchemaSet::create_with_limits([chop_log("ChopLog")], [second.clone(), first.clone()])
+                .unwrap();
+        assert_eq!(set.limits(), [second, first]);
+        assert_eq!(SchemaSet::create([]).unwrap().limits(), []);
+    }
+
+    #[test]
+    fn sets_that_differ_in_a_limit_only_are_not_equal() {
+        let place = limit(1, &[], [fact("at", [var("place")])]);
+        let with = |limits: Vec<Limit>| {
+            SchemaSet::create_with_limits([chop_log("ChopLog")], limits).unwrap()
+        };
+        assert_eq!(with(vec![place.clone()]), with(vec![place.clone()]));
+        assert_ne!(with(vec![place]), with(vec![]));
+    }
+
+    #[test]
+    fn a_count_out_of_range_is_rejected() {
+        for count in [0, Limit::MAX_COUNT + 1] {
+            assert_eq!(
+                limit_findings(limit(count, &[], [fact("at", [var("place")])])),
+                [(
+                    SchemaValidationErrorKind::LimitCountOutOfRange,
+                    count.to_string()
+                )]
+            );
+        }
+        let largest = limit(Limit::MAX_COUNT, &[], [fact("at", [var("place")])]);
+        assert!(SchemaSet::create_with_limits([], [largest]).is_ok());
+    }
+
+    #[test]
+    fn a_limit_without_a_pattern_is_rejected() {
+        assert_eq!(
+            limit_findings(limit(1, &["item"], [])),
+            [(
+                SchemaValidationErrorKind::LimitWithoutPattern,
+                "limit 1 per ?item".to_string()
+            )]
+        );
+    }
+
+    #[test]
+    fn a_key_missing_from_a_pattern_is_rejected() {
+        let patterns = [
+            fact("in", [var("item"), var("room")]),
+            fact("handEmpty", []),
+        ];
+        assert_eq!(
+            limit_findings(limit(1, &["item"], patterns)),
+            [(
+                SchemaValidationErrorKind::LimitKeyNotInPattern,
+                "?item".to_string()
+            )]
+        );
+    }
+
+    #[test]
+    fn a_shared_variable_outside_the_key_is_rejected_with_the_remedy() {
+        let patterns = [
+            fact("in", [var("item"), var("room")]),
+            fact("holding", [var("item")]),
+        ];
+        let errors =
+            SchemaSet::create_with_limits([], [limit(1, &[], patterns.clone())]).unwrap_err();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(
+            errors[0].kind(),
+            SchemaValidationErrorKind::LimitVariableShared
+        );
+        assert_eq!(errors[0].offending_symbol(), "?item");
+        assert_eq!(
+            errors[0].schema_name(),
+            "limit 1 in(?item, ?room), holding(?item)"
+        );
+        assert!(errors[0].message().contains("per ?item"));
+        assert!(SchemaSet::create_with_limits([], [limit(1, &["item"], patterns)]).is_ok());
+    }
+
+    #[test]
+    fn findings_on_schemas_and_limits_are_reported_together() {
+        let schema = OperatorSchema::new("Bad", [], [], [fact("lit", [var("stray")])], []).unwrap();
+        let errors =
+            SchemaSet::create_with_limits([schema], [limit(1, &["item"], [fact("handEmpty", [])])])
+                .unwrap_err();
+        let kinds: Vec<_> = errors.iter().map(SchemaValidationError::kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                SchemaValidationErrorKind::UnboundEffectVariable,
+                SchemaValidationErrorKind::LimitKeyNotInPattern
+            ]
+        );
+    }
 
     fn var(name: &str) -> Variable {
         Variable::new(name).unwrap()

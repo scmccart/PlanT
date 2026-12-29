@@ -1,0 +1,14 @@
+{
+  "name": "unwritable-functor-in-limit",
+  "description": "limit is a reserved word, so a pattern with that functor has no written form. The limits are written before the operators, so this is the failure reported, and not the operator's cost.",
+  "document": {
+    "facts": [],
+    "limits": [ { "count": 1, "key": [], "patterns": [ { "functor": "limit", "args": [ { "variable": "road" } ] } ] } ],
+    "operators": [
+      { "name": "Wait", "parameters": [], "cost": { "host": true },
+        "needs": [], "adds": [ { "functor": "rested", "args": [] } ], "drops": [] }
+    ],
+    "goals": []
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableName" }
+}

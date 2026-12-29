@@ -352,6 +352,7 @@ impl Server<'_> {
             detail: symbol.detail,
             kind: match symbol.kind {
                 SymbolKind::Fact => lsp_types::SymbolKind::CONSTANT,
+                SymbolKind::Limit => lsp_types::SymbolKind::NUMBER,
                 SymbolKind::Operator => lsp_types::SymbolKind::FUNCTION,
                 SymbolKind::Section => lsp_types::SymbolKind::PROPERTY,
                 SymbolKind::Goal => lsp_types::SymbolKind::EVENT,

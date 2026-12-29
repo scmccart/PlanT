@@ -7,7 +7,7 @@ use plant_planner::{SchemaSet, SchemaValidationErrorKind};
 
 use crate::document::{Document, DocumentError, NamedGoal, goal_naming_violations};
 use crate::error::{LoadError, LoadErrorKind, LoadErrors};
-use crate::syntax::lower::{LoweredGoal, LoweredOperator, ParsedText, lower};
+use crate::syntax::lower::{LoweredGoal, LoweredLimit, LoweredOperator, ParsedText, lower};
 use crate::syntax::parse;
 
 /// Loads `text` into a [`Document`]: a pure computation with no IO that never panics.
@@ -15,9 +15,10 @@ use crate::syntax::parse;
 /// Loading runs in two phases (`docs/designs/language.md`, "Loading"). The syntax phase parses the
 /// whole text into a [`SyntaxTree`](crate::syntax::SyntaxTree) and, if any clause records an
 /// error, reports only the first one. Only if there is none does the semantic
-/// phase run: it checks the goal-naming rule and registers each operator schema, collecting every
-/// error. If neither phase finds an error, the facts become the document's initial state, the
-/// schemas are registered together into its schema set, and the goals keep their written order.
+/// phase run: it checks the goal-naming rule and registers each operator schema and each limit,
+/// collecting every error. If neither phase finds an error, the facts become the document's initial
+/// state, the schemas and limits are registered together into its schema set, and the goals keep
+/// their written order.
 ///
 /// # Errors
 ///
@@ -46,11 +47,15 @@ pub fn load(text: &str) -> Result<Document, LoadErrors> {
 fn semantic_phase(parsed: ParsedText) -> Result<Document, LoadErrors> {
     let ParsedText {
         facts,
+        limits,
         operators,
         goals,
     } = parsed;
 
     let mut errors = goal_naming_errors(&goals);
+    for limit in &limits {
+        limit_errors(limit, &mut errors);
+    }
     for operator in &operators {
         registration_errors(operator, &mut errors);
     }
@@ -66,27 +71,30 @@ fn semantic_phase(parsed: ParsedText) -> Result<Document, LoadErrors> {
         return Err(LoadErrors::semantic(errors));
     }
 
-    // Each schema registered alone and no signature repeated, so registering them together
-    // succeeds; its errors are still mapped rather than unwrapped, so loading cannot panic.
-    let schemas = SchemaSet::create(operators.iter().map(|operator| operator.schema.clone()))
-        .map_err(|failures| {
-            LoadErrors::semantic(
-                failures
-                    .iter()
-                    .map(|failure| {
-                        let position = operators
-                            .iter()
-                            .find(|operator| operator.schema.name() == failure.schema_name())
-                            .map_or(crate::Position::START, |operator| operator.name_position);
-                        LoadError::new(
-                            registration_kind(failure.kind()),
-                            position,
-                            failure.message(),
-                        )
-                    })
-                    .collect(),
-            )
-        })?;
+    // Each schema and limit registered alone and no signature repeated, so registering them
+    // together succeeds; its errors are still mapped rather than unwrapped, so loading cannot panic.
+    let schemas = SchemaSet::create_with_limits(
+        operators.iter().map(|operator| operator.schema.clone()),
+        limits.iter().map(|limit| limit.limit.clone()),
+    )
+    .map_err(|failures| {
+        LoadErrors::semantic(
+            failures
+                .iter()
+                .map(|failure| {
+                    let position = operators
+                        .iter()
+                        .find(|operator| operator.schema.name() == failure.schema_name())
+                        .map_or(crate::Position::START, |operator| operator.name_position);
+                    LoadError::new(
+                        registration_kind(failure.kind()),
+                        position,
+                        failure.message(),
+                    )
+                })
+                .collect(),
+        )
+    })?;
 
     let positions: Vec<_> = goals.iter().map(|goal| goal.position).collect();
     let named_goals = goals.into_iter().map(|clause| match clause.name {
@@ -143,6 +151,19 @@ fn registration_errors(operator: &LoweredOperator, errors: &mut Vec<LoadError>) 
     }
 }
 
+/// Registers `limit` alone, for the same reason, and positions every error at the word `limit`.
+fn limit_errors(limit: &LoweredLimit, errors: &mut Vec<LoadError>) {
+    if let Err(failures) = SchemaSet::create_with_limits([], [limit.limit.clone()]) {
+        errors.extend(failures.iter().map(|failure| {
+            LoadError::new(
+                registration_kind(failure.kind()),
+                limit.position,
+                failure.message(),
+            )
+        }));
+    }
+}
+
 /// One `duplicateSchemaSignature` at the name of each operator clause after the first with the
 /// same name and parameter count. Computed here, not by registration, so each error has one
 /// clause to point at.
@@ -172,5 +193,10 @@ fn registration_kind(kind: SchemaValidationErrorKind) -> LoadErrorKind {
         }
         SchemaValidationErrorKind::UnusedParameter => LoadErrorKind::UnusedParameter,
         SchemaValidationErrorKind::UnbindableParameter => LoadErrorKind::UnbindableParameter,
+        SchemaValidationErrorKind::LimitKeyNotInPattern => LoadErrorKind::LimitKeyNotInPattern,
+        SchemaValidationErrorKind::LimitVariableShared => LoadErrorKind::LimitVariableShared,
+        // The syntax phase lets neither through. They are still mapped, so loading cannot panic.
+        SchemaValidationErrorKind::LimitCountOutOfRange
+        | SchemaValidationErrorKind::LimitWithoutPattern => LoadErrorKind::InvalidLimit,
     }
 }

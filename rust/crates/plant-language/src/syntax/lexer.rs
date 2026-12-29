@@ -17,8 +17,8 @@ use plant_unification::{FiniteDouble, Symbol};
 use crate::error::{LoadError, LoadErrorKind, Position};
 
 /// The reserved words, matched exactly and case-sensitively.
-pub const RESERVED_WORDS: [&str; 7] = [
-    "operator", "cost", "needs", "adds", "drops", "true", "false",
+pub const RESERVED_WORDS: [&str; 9] = [
+    "operator", "cost", "needs", "adds", "drops", "limit", "per", "true", "false",
 ];
 
 /// One reserved word.
@@ -34,6 +34,10 @@ pub enum Keyword {
     Adds,
     /// `drops`, an operator's delete effects.
     Drops,
+    /// `limit`, which starts a limit clause.
+    Limit,
+    /// `per`, before a limit's key variables.
+    Per,
     /// `true`, the boolean constant.
     True,
     /// `false`, the boolean constant.
@@ -48,6 +52,8 @@ impl Keyword {
             "needs" => Some(Self::Needs),
             "adds" => Some(Self::Adds),
             "drops" => Some(Self::Drops),
+            "limit" => Some(Self::Limit),
+            "per" => Some(Self::Per),
             "true" => Some(Self::True),
             "false" => Some(Self::False),
             _ => None,
@@ -63,6 +69,8 @@ impl Keyword {
             Self::Needs => "needs",
             Self::Adds => "adds",
             Self::Drops => "drops",
+            Self::Limit => "limit",
+            Self::Per => "per",
             Self::True => "true",
             Self::False => "false",
         }

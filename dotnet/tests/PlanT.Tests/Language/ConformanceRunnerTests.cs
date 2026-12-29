@@ -43,7 +43,22 @@ public class ConformanceRunnerTests
         { "unsorted semantic errors", Errors("semantic", """{ "kind": "unnamedGoal", "line": 2, "column": 1 }, { "kind": "unnamedGoal", "line": 1, "column": 1 }"""), "?- a.\n?- b.\n", null },
         { "a column of zero", Errors("syntax", """{ "kind": "unexpectedCharacter", "line": 1, "column": 0 }"""), ";", null },
         { "an errors case with a canonical text", Errors("syntax", """{ "kind": "unexpectedCharacter", "line": 1, "column": 1 }"""), ";", "x.\n" },
+        { "limits that are not an array", Limited("{}"), "", null },
+        { "a limit without a key", Limited("""[ { "count": 1, "patterns": [] } ]"""), "", null },
+        { "a limit with an unknown property", Limited("""[ { "count": 1, "key": [], "patterns": [], "per": [] } ]"""), "", null },
+        { "a limit's count that is not an integer", Limited("""[ { "count": 1.5, "key": [], "patterns": [] } ]"""), "", null },
     };
+
+    private static string Limited(string limits) =>
+        $$"""{ "name": "t", "expect": { "kind": "document", "facts": [], "limits": {{limits}}, "operators": [], "goals": [] } }""";
+
+    [Fact]
+    public void ACaseThatLeavesOutALimitOfTheText_Disagrees()
+    {
+        AssertDisagrees(() => ConformanceRunner.RunLoadCase("t", WellFormedLoad, "hasAxe.\n\nlimit 1 hasAxe.\n", null));
+        AssertDisagrees(() => ConformanceRunner.RunLoadCase(
+            "t", Limited("""[ { "count": 1, "key": [], "patterns": [] } ]"""), "limit 1 hasAxe.\n", null));
+    }
 
     /// <summary>Write cases that break the case format: (what, json).</summary>
     public static TheoryData<string, string> MalformedWriteCases => new()

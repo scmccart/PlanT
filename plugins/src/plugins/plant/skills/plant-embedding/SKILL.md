@@ -116,6 +116,23 @@ The answers hold when no limit trips. What changes for a host that upgrades:
 - **Only `backward` reports events** to an observer.
 - **Movement and fetch-and-carry goals** that end at a limit in 0.4.0 are what `forward` is best at. Try it before changing the model.
 
+### Models with limits
+
+A later release also lets a model state limits (`limit 1 at(robot, ?place).`, see the `plant-language`
+skill). The planner trusts them under every strategy, so a host sees two new things:
+
+- **A new failure kind, `limitBroken`**: a limit is false, because the start facts break it or because
+  the plan that was found passes through a state that does. The failure's `breach` holds the limit, the
+  facts, and, for a plan, the step. No plan is returned. It is a mistake in the model or in the state
+  the host built, so report it. Do not retry.
+- **`searchExhausted` without a search**: the goal itself breaks a limit. `impossibleBy` (`ImpossibleBy`
+  in .NET, `impossible_by()` in Rust) names it. It is empty when a search gave the answer.
+
+Any `searchExhausted` for a model with limits is only as true as the limits are. An observer of the
+`backward` search can also see a candidate rejected with `breaksLimit`.
+
+### When `backward` is still worth timing
+
 `backward` can still be faster in a very large state when a few steps reach the goal and nothing has to move about, because a forward search lists every step that could apply on each call. Time both before choosing it. Set a timeout under every strategy.
 
 ## Watching the search

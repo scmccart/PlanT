@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use plant_unification::{Fact, GroundFact, Term};
 
+use crate::limit::Limit;
 use crate::planner::UngroundedStep;
 
 /// Watches a planning call. [`crate::planner::plan`] calls it synchronously with each
@@ -26,7 +27,8 @@ use crate::planner::UngroundedStep;
 /// - Calls that share an observer call it concurrently. Synchronizing it is the host's job.
 /// - Only the [`Backward`](crate::strategy::PlanningStrategy::Backward) strategy reports events. A
 ///   forward strategy gives none.
-/// - A goal that already holds is not searched for, so it gives no events.
+/// - A goal that already holds, or that breaks a [`Limit`], is not searched for, so it gives no
+///   events. Neither does a call whose start facts break one.
 /// - Later versions may add event kinds and rejection reasons. Ignore those you do not know.
 ///
 /// ```
@@ -184,6 +186,13 @@ pub enum RejectionReason {
     ViolatesConstraint {
         /// The fact that is both deleted and needed, under the rejected candidate's bindings.
         fact: Fact,
+    },
+    /// The conditions left to satisfy could hold together in no state, by a limit the model states.
+    BreaksLimit {
+        /// The first limit they break, in registration order.
+        limit: Limit,
+        /// The conditions that break it, under the rejected candidate's bindings.
+        conditions: Vec<Fact>,
     },
     /// The plan would exceed
     /// [`PlannerOptions::max_plan_length`](crate::options::PlannerOptions::max_plan_length).

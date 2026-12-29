@@ -1,0 +1,13 @@
+{
+  "name": "limit-key-not-in-pattern",
+  "description": "Every pattern must contain every key variable, or its facts belong to no group. The second pattern lacks ?item.",
+  "facts": ["at(robot, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "key": ["?item"], "patterns": ["in(?item, ?room)", "handEmpty"] }],
+  "goal": ["at(robot, hall)"],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["limitKeyNotInPattern"] }
+}

@@ -62,11 +62,23 @@ test("explain/the exhausting preset fails for one reason throughout", () => {
   }
 });
 
+test("explain/a candidate that breaks a limit names the limit", () => {
+  const nodes = nodesOf(
+    failGoal("firewood(oak1)", WORLDS.limits.text, { ...OPTIONS, maxIterations: 200 }),
+  );
+  expect(nodes.flatMap(rejectionsOf)).toContainEqual(
+    expect.stringMatching(
+      /would leave conditions that no state can satisfy together, by “limit 1 per \?\w+ .+”\./,
+    ),
+  );
+});
+
 test("explain/an unknown reason is shown by name", () => {
   const rejection: RejectionView = {
     candidate: { kind: "operator", name: "Chop" },
     reason: "tooWindy",
     fact: null,
+    limit: null,
     count: 1,
   };
   expect(describeRejection(rejection)).toBe("Chop was rejected. The planner's reason: tooWindy.");

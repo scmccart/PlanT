@@ -82,6 +82,7 @@ Every failed `Planner.Plan` call returns a `PlanningFailure` with a `Kind` and `
 | `PlanningFailureKind` | Meaning |
 |---|---|
 | `SearchExhausted` | No plan exists within `MaxPlanLength` ([ADR-0016](../../adr/0016-planning-strategies.md), [ADR-0020](../../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)). The one exception is `backward` with `MaxSelectionRevisits` set: this search found no plan, and one may exist (see [Concepts](../concepts.md#selection-commitment)). |
+| `LimitBroken` | A [limit](../concepts.md#limits-what-you-promise-the-planner) that the model states is false. `Breach` names it and the facts that break it. Fix the limit, the operator or the start facts. |
 | `StrategyCannotHandleModel` | Only from a forward strategy. An operator has a parameter that none of its preconditions mentions, so nothing says which objects to try. `Refusal` names the operator and the parameter. Add a precondition that binds it, or name `backward`. |
 | `GroundStepLimitReached` | Only from a forward strategy. The model and the state give more than `MaxGroundSteps` steps, and the search did not start. Give an operator with many parameters a precondition that narrows them, raise the limit, or name `backward`. |
 | `UngroundPlanStep` | Only from `backward`. The only plans the search found leave a parameter unbound, and the planner does not pick a constant for it. Pass a ground goal, or give the schema a precondition that binds the parameter against a state fact. |

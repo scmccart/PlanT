@@ -7,7 +7,7 @@
 use std::cmp::Ordering;
 use std::fmt;
 
-use plant_planner::{ActionCost, Cost, OperatorSchema};
+use plant_planner::{ActionCost, Cost, Limit, OperatorSchema};
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 use crate::document::{Document, NamedGoal};
@@ -95,15 +95,15 @@ impl std::error::Error for WriteError {}
 
 /// Writes `document` as canonical text: a pure computation that never panics.
 ///
-/// The facts come first, in `docs/designs/planner.md`'s canonical condition order, then the
-/// operators in schema-set order, then the goals in document order, the three groups separated by
-/// one blank line. A non-empty text ends with one line feed; the empty document writes the empty
+/// The facts come first, in `docs/designs/planner.md`'s canonical condition order, then the limits
+/// and then the operators in schema-set order, then the goals in document order, the four groups
+/// separated by one blank line. A non-empty text ends with one line feed; the empty document writes the empty
 /// text. Loading the text gives a document equal to `document`, with the same static costs.
 ///
 /// # Errors
 ///
 /// Returns the first [`WriteError`] in writing order (the facts in canonical order, then each
-/// operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
+/// limit's key and patterns, then each operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
 /// conditions) when the document holds a name or variable that is not an identifier or is a
 /// reserved word, a variable with a standardize-apart generation, or a host-computed cost. Every
 /// string constant has a written form.
@@ -118,7 +118,7 @@ impl std::error::Error for WriteError {}
 /// );
 /// ```
 pub fn write(document: &Document) -> Result<String, WriteError> {
-    let mut groups: Vec<String> = Vec::with_capacity(3);
+    let mut groups: Vec<String> = Vec::with_capacity(4);
 
     let mut facts: Vec<&GroundFact> = document.state().facts().collect();
     facts.sort_by(|a, b| compare_facts(a, b));
@@ -130,6 +130,14 @@ pub fn write(document: &Document) -> Result<String, WriteError> {
             Ok(())
         })?;
         text.push_str(".\n");
+    }
+    if !text.is_empty() {
+        groups.push(text);
+    }
+
+    let mut text = String::new();
+    for limit in document.schemas().limits() {
+        write_limit(&mut text, limit)?;
     }
     if !text.is_empty() {
         groups.push(text);
@@ -154,6 +162,19 @@ pub fn write(document: &Document) -> Result<String, WriteError> {
     }
 
     Ok(groups.join("\n"))
+}
+
+fn write_limit(text: &mut String, limit: &Limit) -> Result<(), WriteError> {
+    text.push_str("limit ");
+    text.push_str(&limit.count().to_string());
+    for (index, variable) in limit.key().iter().enumerate() {
+        text.push_str(if index == 0 { " per " } else { ", " });
+        write_variable(text, variable)?;
+    }
+    text.push(' ');
+    write_terms(text, limit.patterns())?;
+    text.push_str(".\n");
+    Ok(())
 }
 
 fn write_operator(schema: &OperatorSchema) -> Result<String, WriteError> {

@@ -1,0 +1,12 @@
+{
+  "name": "limit-two-places",
+  "description": "A condition already matched to a start fact counts towards a limit as an open one does. Look needs the robot in the lab, and the goal needs it in the hall at the same time. The goal itself breaks no limit. fixtures/search-trace/limit-two-places.json pins the rejection.",
+  "facts": ["at(robot, hall)"],
+  "schemas": [
+    { "name": "Look", "preconditions": ["at(robot, lab)"], "add": ["seen"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "patterns": ["at(robot, ?room)"] }],
+  "goal": ["at(robot, hall)", "seen"],
+  "options": { "strategy": "backward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+}

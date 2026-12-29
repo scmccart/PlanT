@@ -80,6 +80,8 @@ export function describeRejection(rejection: RejectionView): string {
       return isFact
         ? `${name} would settle a value so that a step already in the plan removes ${fact}, which is still needed.${times}`
         : `With ${name}, a step in the plan would remove ${fact}, which is still needed.${times}`;
+    case "breaksLimit":
+      return `${name} would leave conditions that no state can satisfy together, by “${rejection.limit}”.${times}`;
     case "planLengthLimit":
       return `${name} would make the plan longer than the limit allows.${times}`;
     default:

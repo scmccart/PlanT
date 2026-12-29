@@ -1,0 +1,20 @@
+{
+  "name": "limit-canonical-layout",
+  "description": "A limit without a key and one with a key. The source is canonical: the limits stand between the facts and the operators, one to a line, with a blank line on either side. ?p in both limits is two variables, because a variable belongs to its own clause.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "at", "args": [ { "string": "robot" }, { "string": "hall" } ] } ],
+    "limits": [
+      { "count": 1, "key": [],
+        "patterns": [ { "functor": "at", "args": [ { "string": "robot" }, { "variable": "p" } ] } ] },
+      { "count": 1, "key": ["i"],
+        "patterns": [ { "functor": "in", "args": [ { "variable": "i" }, { "variable": "p" } ] },
+                      { "functor": "holding", "args": [ { "variable": "i" } ] } ] }
+    ],
+    "operators": [
+      { "name": "Wait", "parameters": [], "cost": 1,
+        "needs": [], "adds": [ { "functor": "rested", "args": [] } ], "drops": [] }
+    ],
+    "goals": []
+  }
+}

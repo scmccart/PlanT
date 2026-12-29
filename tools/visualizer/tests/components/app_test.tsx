@@ -120,6 +120,29 @@ test("app/an exhausted search is not called impossible and explains the limits",
   expect(screen.getByText(/works backward from the goal/)).toBeVisible();
 });
 
+test("app/a goal a limit rules out names the limit, and does not say a plan may exist", async () => {
+  const user = show();
+  await choose(user, "Jack in two places, in a world with limits");
+  await user.click(planButton());
+  expect(await screen.findByText("A limit rules this goal out")).toBeVisible();
+  expect(outcome()).toHaveTextContent("limit 1 per ?who at(?who, ?place)");
+  expect(outcome()).not.toHaveTextContent(/A plan may still exist/);
+  const search = screen.getByRole("region", { name: "Search" });
+  expect(search).toHaveTextContent("No search was needed");
+  expect(search).not.toHaveTextContent("already true");
+});
+
+test("app/a false limit is blamed on the world, with the facts that break it", async () => {
+  const user = show();
+  await addToWorld(user, "\nlimit 1 tree(?t).");
+  await typeGoal(user, "fed");
+  await user.click(planButton());
+  expect(await screen.findByText("A limit in the world is false")).toBeVisible();
+  expect(outcome()).toHaveTextContent("its own facts break it");
+  const facts = screen.getByRole("list", { name: "Facts that break the limit" });
+  expect(within(facts).getAllByRole("listitem")).toHaveLength(2);
+});
+
 test("app/a search stopped by the created-node limit names the limit and shows nodes created", async () => {
   const user = show();
   await addToWorld(user, "\noperator Fill adds done, p(a), p(b).");

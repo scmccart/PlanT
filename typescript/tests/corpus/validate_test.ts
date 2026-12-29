@@ -552,6 +552,8 @@ test("validate/ungroundedSchema and ungroundedSymbol are parsed when present, ab
     ungroundedSchema: "Explore",
     ungroundedSymbol: "?to",
     refusal: undefined,
+    brokenLimit: undefined,
+    brokenAtStep: undefined,
     nodesExpanded: undefined,
   });
   const absent = load(scenario("", '{ "kind": "failure", "failureKind": "ungroundPlanStep" }'));

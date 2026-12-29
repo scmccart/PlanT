@@ -93,7 +93,7 @@ public sealed record PlannerOptions
     /// <item><description>The observer's time counts toward <see cref="Timeout"/>.</description></item>
     /// <item><description>An exception it throws propagates out of <see cref="Planner.Plan"/> and never becomes a <see cref="PlanningFailure"/>.</description></item>
     /// <item><description>Concurrent calls that share an observer call it concurrently; synchronizing it is the host's job.</description></item>
-    /// <item><description>A goal the initial state already satisfies is not searched for, so it produces no events.</description></item>
+    /// <item><description>A goal the initial state already satisfies, or whose conditions break a <see cref="Operators.Limit"/>, is not searched for, so it produces no events. Neither does a call whose start facts break one.</description></item>
     /// <item><description>Later minor versions may add event kinds and rejection reasons. Ignore those you do not know.</description></item>
     /// </list>
     /// </remarks>

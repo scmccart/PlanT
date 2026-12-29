@@ -5,7 +5,7 @@
 //! (`docs/designs/language.md`) through the `plant-language` crate and never extends it: every
 //! syntax error it reports comes from the same recovering parser the loader uses
 //! ([`plant_language::syntax`]), and every semantic error from [`plant_language::load`] itself.
-//! Its lints (`PLANT001` to `PLANT005`) and their `.editorconfig` keys are tooling contract,
+//! Its lints (`PLANT001` to `PLANT006`) and their `.editorconfig` keys are tooling contract,
 //! documented in `docs/designs/language-server.md`.
 //!
 //! The crate sits above the language layer and nothing depends on it. It is the workspace's

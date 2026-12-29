@@ -1,0 +1,15 @@
+{
+  "name": "limit-errors-collected",
+  "description": "Limits are registered one by one, each error stands at the clause's word limit, and they are collected with an operator's error. The third limit has both faults, and lacks its key in two patterns, which is reported once.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [
+      { "kind": "limitKeyNotInPattern", "line": 1, "column": 1 },
+      { "kind": "limitVariableShared", "line": 2, "column": 1 },
+      { "kind": "limitKeyNotInPattern", "line": 3, "column": 3 },
+      { "kind": "limitVariableShared", "line": 3, "column": 3 },
+      { "kind": "unboundEffectVariable", "line": 4, "column": 10 }
+    ]
+  }
+}

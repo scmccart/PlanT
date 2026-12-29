@@ -110,6 +110,8 @@ Schemas are validated at registration, not at plan time:
 1. **Bound effects**: every variable in the add/delete lists must appear in a parameter or precondition. An unconstrained effect variable would reach execution unbound — this is a definition error, rejected eagerly.
 2. **Flat terms only**, per the term model above.
 
+The schemas and the model's [limits](#limits) are registered together and form one **schema set**.
+
 At each use during backward regression, a schema is **standardized apart** — its variables renamed with a fresh suffix (`?tree_17`) — so two instantiations of the same schema in one plan cannot cross-contaminate bindings. Forward progression uses ground steps, which have no variables to rename.
 
 **Cost** is either a static number or a host-supplied function of the step's **arguments** and the **start state**, so "cost = distance to `?tree`" is expressible. Costs must be non-negative; the search assumes it.
@@ -129,6 +131,37 @@ Goal: log(?any) ∧ at(agent, camp) // some log exists AND agent is home
 ```
 
 Goal *selection* is out of scope: per standard GOAP layering, the host application decides *which* goal to pursue; PlanT decides *how*.
+
+### Limits
+
+A **limit** states something the operators only imply about the world ([ADR-0017](../adr/0017-trusted-model-declarations.md)):
+
+```plaintext
+limit 1 at(robot, ?place)                          // the robot is in one place
+limit 1 per ?item in(?item, ?room), holding(?item) // an item is in one room or in the hand
+limit 2 holding(?item)                             // two hands
+```
+
+It has a **count** of 1 to 2147483647, one or more **patterns**, and a **key**, a set of zero or more variables. It says that in every state the operators can reach from the start facts, for each value of the key, at most *count* distinct facts match its patterns. A fact matches a pattern when some binding of the pattern's variables makes them equal, so `linked(?x, ?x)` matches only facts with two equal arguments. A fact that matches two patterns with one key value counts once for that value. With an empty key, all matching facts count together.
+
+Limits belong to the **schema set**, in the order the host gives them. Two schema sets are equal only when their limits are pairwise equal in order: the same count, the same key as a set, and the same patterns in the same order with the same variable names. Registration rejects a limit, together with every other finding of the set, when:
+
+1. its count is out of range, or it has no pattern;
+2. **a key variable is missing from one of its patterns**, because the key would have no value for that pattern's facts;
+3. **a variable outside the key is in two of its patterns.** Without the key, `limit 1 in(?item, ?room), holding(?item)` would count all items together, which is seldom what its author meant. The message suggests `per ?item`.
+
+**The planner trusts a limit.** It never checks one against the operators, never uses one to accept a plan or to skip a validity check, and states every guarantee in this document for models whose limits are true. **True** means true in every state the operators can reach with any values for their parameters, also values the model never names. The difference shows only for an operator with a parameter that none of its preconditions binds. A false limit can hide a plan. It cannot make the planner return one that does not validate.
+
+**When a state breaks a limit.** Take the limits in order. For each, walk the state's facts in the canonical condition order and, for each pattern a fact matches, in pattern order, add the fact to the group of its key value unless it is there already. The limit is broken when a group grows larger than the count, and that group's facts, in the order they were added, are the evidence.
+
+**When conditions break a limit.** Given conditions that must all hold in one state, under the bindings made so far, take the limits in order. For each:
+
+1. Apply the bindings to the conditions, and walk them in the canonical condition order. A condition **is an instance of** a pattern when every fact it can become matches the pattern: a constant in the pattern faces the same constant, and each pattern variable faces one and the same term wherever it occurs. An unbound variable is a term here, and equals only itself: the test never binds a condition's variable. The pattern's variables are not the model's, even when they share a name.
+2. For each pattern the condition is an instance of, in pattern order, the terms facing the key variables name a group. Two groups are the same when their terms are the same, so an unbound variable names a group of its own.
+3. Add the condition to the group if it is **certain to be a different fact** from every condition already in the group: it has another functor or number of arguments, or the two have different constants in some place.
+4. The limit is broken when a group grows larger than the count. The group's conditions are the evidence.
+
+This test errs one way only. It can miss a breach at any count, and a missed breach costs search. After `holding(red, ?i)`, neither `holding(?u, axe)` nor `holding(?u, key)` is certain to be another fact, though the two differ from each other. Conditions that only a recorded constraint keeps apart are not counted as different either. It never reports a breach that some binding would avoid.
 
 ### Substitutions and Rendering
 
@@ -161,12 +194,20 @@ A **strategy** is a value in the planner options that names the search a call ru
 
 Every call takes these steps before its strategy searches:
 
-1. **A goal that already holds** returns the empty plan at cost zero, with zero nodes expanded and created. No other check comes first.
-2. **A model the strategy cannot handle** returns `StrategyCannotHandleModel`, with zero nodes expanded and created. The failure names the strategy, the operator and a reason. The forward strategies refuse an operator with a parameter that appears in none of its preconditions, as `?to` in `Move(?from, ?to)` with the one precondition `at(?from)`: nothing would say which constants to try. The failure names the first such operator in registration order, and its first such parameter. A host can bind the parameter with a precondition, or name `backward`, which refuses no model.
+1. **Start facts that break a limit** return `LimitBroken`, with zero nodes expanded and created. This check comes first, so that a false limit is not passed over because the goal happens to hold. A model without limits skips it.
+2. **A goal that already holds** returns the empty plan at cost zero, with zero nodes expanded and created.
+3. **A goal whose conditions break a limit** returns `SearchExhausted`, with zero nodes expanded and created, and the failure names the limit. The answer is the same under every strategy, so it comes before the next step.
+4. **A model the strategy cannot handle** returns `StrategyCannotHandleModel`, with zero nodes expanded and created. The failure names the strategy, the operator and a reason. The forward strategies refuse an operator with a parameter that appears in none of its preconditions, as `?to` in `Move(?from, ?to)` with the one precondition `at(?from)`: nothing would say which constants to try. The failure names the first such operator in registration order, and its first such parameter. A host can bind the parameter with a precondition, or name `backward`, which refuses no model.
+
+And one after it, when the model has limits: **every state the plan passes through is checked**, from the one after its first step to the last. If one breaks a limit the call returns `LimitBroken` in place of the plan, with the diagnostics of the search that found it, and does not go on searching. The plan shows the limit to be false. Under `backward` the search relied on it, and under every strategy the model contradicts itself, so the host is told and nothing is returned.
+
+`LimitBroken` carries the limit, the facts that are the evidence, and the step after which it broke: its place in the plan, counted from 0 as in a simulation failure, and the step itself. For the start facts there is no step. A call that a limit ends without a search reports the start state as the closest one, under every strategy: its closest goal set is each goal condition that no start fact matches. The failure's text gives the limit in its display form, such as `limit 1 per ?item in(?item, ?room), holding(?item)`, and counts steps from 1.
 
 ## Forward Progression
 
 The search behind `forward` and `forwardFast`. It lists the ground steps that could ever matter, then runs A\* over states, from the start state, by applying them. The two strategies differ only in the [estimate](#the-estimates).
+
+The search itself does not use [limits](#limits). Every state it makes is reached by real steps from the start facts, so a true limit already holds there and has nothing to remove. A call with limits therefore expands and creates the same nodes as one without, unless a check around the search answers first.
 
 ### Setup
 
@@ -479,15 +520,18 @@ Storing a nogood as a fact pair rather than per-argument disequalities matters f
 A pinned node count depends on the sequence numbers that break `f`-ties, which are assigned at push time. Expanding a node proceeds in this order:
 
 1. Select the preferred conditions exactly as described in Heuristic and Ordering below (the default single winner, or the tied set under `branchOverTiedConditions`), and take steps 2 and 3 for each. Before each selected condition, the candidate checkpoint runs (see Performance Controls below).
-2. **Resolve**: for each fact in the initial state that matches the selected condition, compute θ′. The facts are tried in the host's candidate ordering; facts the host ranks equal, and all facts when the host supplies no ordering, are tried in the canonical condition order, ascending (see Candidate ordering under Heuristic and Ordering below). Each matching fact is one candidate, and the candidate checkpoint runs before it. Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′. If not violated, apply the push checkpoint and push the child with the pending list.
+2. **Resolve**: for each fact in the initial state that matches the selected condition, compute θ′. The facts are tried in the host's candidate ordering; facts the host ranks equal, and all facts when the host supplies no ordering, are tried in the canonical condition order, ascending (see Candidate ordering under Heuristic and Ordering below). Each matching fact is one candidate, and the candidate checkpoint runs before it. Apply the checking rule (rule 2 above) to the node's nogoods alone under θ′, then the limit check (below). If neither rejects the child, apply the push checkpoint and push it with the pending list.
 3. **Regress**: for each schema, in registration order, standardize apart, then for each add effect, in order, that unifies with the selected condition, enumerate discharge branches (see Step Reuse above). The walk visits `open − selected` in canonical order, then `protected` in canonical order. For each condition the walk visits, children are enumerated: the free-match discharge first (if any effect yields `θ″ = θ′`), then the binding-introducing discharges in add-list order (collapsed by walked-resolution equality of `θ″`), then the not-discharged branch. Across the whole regress the enumeration is the depth-first product over conditions, so each (subset, effect assignment) is one branch. The branches are produced one at a time, in that order: the planner holds one path of the walk and never the whole product, which for `k` remaining conditions each matched by `m` add effects has up to `(m + 1)^k` branches. A partial branch that is abandoned early takes the place, in that order, of the branches it would have led to. Each branch, complete or abandoned, is one candidate, and the candidate checkpoint runs once the walk has produced it and before it is examined. An abandoned branch is skipped. For each complete branch:
    1. Probe the delete list against `(open − selected − discharged) ∪ (protected − discharged)` under the branch's θ″ (the recording rule above), and collect the new nogoods, in delete-list order × (kept open, then kept protected) order.
    2. Apply the checking rule to the parent's nogoods and then the new ones, under θ″, to drop the settled and the duplicates.
-   3. Apply the plan-length check as today.
-   4. Apply the push checkpoint, then push the child with the pending list.
+   3. Apply the limit check (below).
+   4. Apply the plan-length check.
+   5. Apply the push checkpoint, then push the child with the pending list.
 4. **Alternatives**: if the node's revisit count is below the pass's limit, take step 3 for every other open condition, in canonical order, with the candidate checkpoint before each one. The walk visits the preferred conditions and the alternatives already taken in their usual places, and keeps each without a fork (the skip rule). A child's revisit count is one more than the node's.
 
-A branch that a delete or a constraint rules out is abandoned before the plan-length check (step 3.3), so `planLengthBoundPruned` is set only for a branch that was otherwise valid, never for one a nogood already rules out. The push checkpoint comes last, so the created-node limit trips only on a node that every other check has let through. A node constructed but never pushed — pruned by a clobber, a violated nogood, or the plan-length bound — consumes no sequence number, and neither does a node pushed but never popped; `PlanningDiagnostics.NodesExpanded` counts only pops (see Search Space above). Every implementation agrees on this order for every corpus scenario carrying `nodesExpanded`. The position of the not-discharged branch was previously unspecified (it came last only when no free match existed, and was absent when one did); it is now always present and always last for its condition, and protected conditions follow the open ones. Extra children consume sequence numbers whether or not they are ever popped, which is why pinned node counts move when a condition is discharged by a free match.
+**The limit check** rejects a child when its conditions, open and protected together under its θ, [break a limit](#limits). They must all hold in one state, the one just before the child's plan runs: each open condition is something the plan still needs there, and each protected condition is a start fact that the plan relies on and that no step added so far deletes. When the limits are true, no such state can be reached, so no completion of the child is a valid plan ([ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md), amendment of 2026-12-28). A model without limits skips the check, and its searches are unchanged. With true limits a drop never costs a plan within the iteration cap. It can within the created-node limit: a first pass that wastes less of its share can spend it on nodes with many more children, and reach that limit before a wider pass starts.
+
+A branch that a delete, a constraint or a limit rules out is rejected before the plan-length check (step 3.4), so `planLengthBoundPruned` is set only for a branch that was otherwise valid, never for one already ruled out. The push checkpoint comes last, so the created-node limit trips only on a node that every other check has let through. A node constructed but never pushed — pruned by a clobber, a violated nogood, a limit, or the plan-length bound — consumes no sequence number, and neither does a node pushed but never popped; `PlanningDiagnostics.NodesExpanded` counts only pops (see Search Space above). Every implementation agrees on this order for every corpus scenario carrying `nodesExpanded`. The position of the not-discharged branch was previously unspecified (it came last only when no free match existed, and was absent when one did); it is now always present and always last for its condition, and protected conditions follow the open ones. Extra children consume sequence numbers whether or not they are ever popped, which is why pinned node counts move when a condition is discharged by a free match.
 
 Because every step above has a specified order, a planning result is a function of the set of initial facts, the schemas in their registration order, the goal, and the options, and not of how the state was built. Every run, every process, and every implementation returns the same plan steps and total cost, or the same failure kind, with the same nodes expanded, the same nodes created and the same closest goal set; a result decided by a wall-clock timeout or by cancellation is excepted. A result decided by the iteration cap or by the created-node limit is not excepted: both count steps of the search, not time.
 
@@ -545,7 +589,7 @@ expand(n):
           pending ← checkNogoods(n.nogoods, θ')       // rule 2: drop settled and duplicates
                                                        // (equivalent under θ, keep first in walk
                                                        // order), bail on any violated
-          if pending ≠ VIOLATED:
+          if pending ≠ VIOLATED and not breaksLimit((open − c) ∪ protected ∪ {c}, θ'):
             push(open, n with { open − c, protected + c, θ', nogoods: pending })
 
       // Move 2: REGRESS through an operator that achieves c
@@ -572,6 +616,8 @@ expand(n):
             pending ← checkNogoods(n.nogoods ++ newNogoods, θ'')     // rule 2: drop settled and
                                                                      // duplicates (equivalent
                                                                      // under θ, keep first)
+            if breaksLimit((n.open − c − dischargedOpen) ∪ o.preconditions
+                             ∪ (n.protected − dischargedProtected), θ''):    continue     // the limit check
             if planLengthExceeded(n.plan, options.maxPlanLength):    continue             // prune, flag diagnostics
             push(open, Node(
               open:      (n.open − c − dischargedOpen) ∪ o.preconditions,
@@ -689,7 +735,7 @@ Because a route that is no better than a known one is dropped, a world with fini
 
 A candidate is one matching fact of a resolve or one discharge branch of a regress, complete or abandoned early (see Search Observation below). The clock is read only when a timeout is set. The iteration cap is not rechecked inside an expansion, because the count of pops cannot change there.
 
-- **The created-node limit is exact.** The push checkpoint fails when `nodesCreated` already equals the limit, so the count never exceeds it. It runs only for a node that has passed every other check, so a rejected candidate never trips it, and a search that needs no more nodes than the limit does not fail on it. A limit of zero fails before the root is pushed, with no event, whatever else is set: this is the one case where an already cancelled call does not report `Cancelled`.
+- **The created-node limit is exact.** The push checkpoint fails when `nodesCreated` already equals the limit, so the count never exceeds it. It runs only for a node that has passed every other check, so a rejected candidate never trips it, and a search that needs no more nodes than the limit does not fail on it. A search with a limit of zero fails before the root is pushed, with no event, whatever else is set: this is the one case where a search that is already cancelled does not report `Cancelled`. A call that one of the [steps before the search](#planning-strategies) answers never reaches this checkpoint.
 - **Cancellation and the timeout stop within one candidate.** Once the signal is set or the clock has passed the timeout, the planner finishes the candidate in hand and examines no other. It creates no further node and delivers no further event. The work between two checks is one candidate: the walk to the next discharge branch (at most one step for each remaining condition, each trying every add effect and checking the partial branch it reaches), one clobber probe, one constraint check, one heuristic call and one observer call. None of these grows with the number of children. A resolve gathers and orders its matching facts before its first candidate, which is work bounded by the facts in the state. Time spent inside a host callback is the host's.
 - **A stop inside an expansion reports the search so far.** `nodesExpanded` includes the node being expanded, `nodesCreated` and the closest goal set cover every node pushed, and the kind is the bound that tripped, even if an unground solution was skipped earlier. The planner does not look through the open list for a solution node first, so a stopped search returns a failure even when a node with no open conditions has already been created.
 
@@ -729,7 +775,8 @@ SearchEvent =
 Move      = Resolved  { condition, fact }
           | Regressed { condition, operator name, operator arguments, supplied }
 Candidate = Fact { fact } | Operator { operator name }
-Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact } | PlanLengthLimit
+Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact }
+          | BreaksLimit { limit, conditions } | PlanLengthLimit
 ```
 
 - `PassStarted` announces each pass after the first (see Preferred Conditions and Alternatives). `maxRevisits` is the pass's revisit limit, absent when it has none. `iterations` is how many nodes the pass may expand: its share, or what is left of the iteration cap when that is less or when the pass is the last. It is absent for the last pass of a call with no cap.
@@ -743,7 +790,7 @@ Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact } | PlanLengthLim
 
 **What counts as a candidate.** A stored fact or an add effect that unifies with the selected condition. One that does not unify gives no event, so a `ConditionSelected` with nothing after it means that nothing could supply the condition. For an alternative only add effects are candidates, so there it means that no operator could. The one exception is the last selection of a call that ended on cancellation, the timeout, or the created-node limit: the bound may have tripped before all of that condition's candidates were examined. Each complete discharge branch of an operator is created or rejected separately, so one operator may appear several times. A partial branch abandoned early gives one rejection for all the branches it would have led to.
 
-**Which reason.** The first check to discard the candidate gives the reason: an identical delete, then a violated nogood, taking the first in the parent's order, then the plan-length limit. For an identical delete, the pairs are taken in delete-list order and, for each delete, the node's open conditions and then its protected ones, in the node's own order; the first pair that rules the branch out gives the fact. `DeletesNeeded` comes from the discharge walk, `ViolatesConstraint` from step 2 of Push order and from the walk, and `PlanLengthLimit` from step 3.3.
+**Which reason.** The first check to discard the candidate gives the reason: an identical delete, then a violated nogood, taking the first in the parent's order, then a limit the model states, then the plan-length limit. `BreaksLimit` carries the first limit broken, in schema-set order, and the conditions that are the evidence, in the order the [breach test](#limits) lists them and under the rejected candidate's θ. For an identical delete, the pairs are taken in delete-list order and, for each delete, the node's open conditions and then its protected ones, in the node's own order; the first pair that rules the branch out gives the fact. `DeletesNeeded` comes from the discharge walk, `ViolatesConstraint` from step 2 of Push order and from the walk, `BreaksLimit` from steps 2 and 3.3, and `PlanLengthLimit` from step 3.4.
 
 **The host contract.**
 - Observing never changes the outcome, the node counts, or the order of the search. Events are immutable, and nothing the observer returns is read.
@@ -751,7 +798,7 @@ Reason    = DeletesNeeded { fact } | ViolatesConstraint { fact } | PlanLengthLim
 - A bound that trips inside an expansion ends the events. Those delivered are the first events of the same search run without that bound, in the same order, and nothing follows them. The number of `NodeCreated` events always equals the outcome's `nodesCreated`.
 - An observer that throws or panics is a host fault. It propagates as it would from a heuristic and never becomes a planning failure.
 - Calls that share an observer call it concurrently, and synchronizing it is the host's job.
-- A goal that already holds runs no search and gives no events.
+- A goal that already holds runs no search and gives no events. Neither does a goal that breaks a limit, nor a call whose start facts break one.
 - Later versions may add event kinds and reasons. A host must ignore those it does not know.
 
 Every implementation gives the same events for the same problem, options, and candidate ordering, except for the generation numbers of renamed variables. The cases under [`fixtures/search-trace/`](../../fixtures/search-trace/README.md) pin this.
@@ -806,7 +853,7 @@ The [modelling guide](../guide/modelling.md) says, for each world type of the so
 | Keys and doors | 94 | 8 | 35 | 8 |
 
 - One condition is enough. `in(badge, depot)`, a six-step goal in the courier world, trips the created-node limit under default options. `in(parcel, lab)`, a four-step goal that ran to the iteration limit in the audit, is now found, after 10,072 nodes.
-- The backward search builds condition sets that no real state satisfies, such as the robot in the hall and in the lab at once. It cannot tell, and keeps extending them, so the call runs to a bound instead of exhausting.
+- The backward search builds condition sets that no real state satisfies, such as the robot in the hall and in the lab at once. It cannot tell, and keeps extending them, so the call runs to a bound instead of exhausting. A model can state [limits](#limits) that rule such sets out. They let `backward` prove impossible goals impossible, and do little for goals that have a plan ([ADR-0017](../adr/0017-trusted-model-declarations.md)).
 
 This is listed as its own cause because revisiting selection does not recover most of these goals. Nor are the contradictory sets the whole explanation. In the audit, a scratch hack that declared the location facts exclusive and pruned such nodes raised the courier result only from 8 to 20 of 80. Section 4 of the report has the details.
 
@@ -821,6 +868,9 @@ This is listed as its own cause because revisiting selection does not recover mo
 | `GroundStepLimitReached` | Setup ran out of budget before any search. A plan may exist. | Never returned | Never returned |
 | `StrategyCannotHandleModel` | The strategy cannot search this model. A plan may exist, and `backward` may find it. | Never returned | Never returned |
 | `UngroundPlanStep` | Never returned | Every solution found leaves a parameter unbound. A plan may exist. | The same |
+| `LimitBroken` | The model states a limit that is false: the start facts break it, or the plan found passes through a state that does. Correct the model. | The same | The same |
+
+Every row holds for a model whose [limits](#limits) are true. A false limit that is not caught can turn `SearchExhausted` into a wrong answer. When a goal's own conditions break a limit, `SearchExhausted` names it, so a host can tell this answer from one that a search gave.
 
 A goal with no plan does not always exhaust. It can trip a bound first (see The cost of an unsolvable goal under Performance Controls).
 

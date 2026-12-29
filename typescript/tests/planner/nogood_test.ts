@@ -250,6 +250,7 @@ test("a violated resolve child consumes no sequence number", () => {
     condition,
     [],
     state,
+    [],
     backwardOptions(options()),
     search,
     0,

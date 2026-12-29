@@ -13,7 +13,9 @@
  * - A table sits between {@link OPEN} and {@link CLOSE}, once in "Which strategy to use" and once in
  *   each strategy. Only the generator writes there. The first has a row for every recorded
  *   configuration. The others compare with the `backward` configuration, which is what the models
- *   and the host strategies try to do better than, and show the default beside it.
+ *   and the host strategies try to do better than, and show the default beside it. A model with
+ *   limits is compared with the plain one under every configuration instead, because what limits
+ *   change is not the plans found.
  * - A `plant` code block after an `excerpt` comment is quoted from that fixture file. Any other
  *   `plant` code block must load.
  *
@@ -34,7 +36,14 @@ import {
   parseBounds,
   parseConfigurations,
 } from "./configuration.ts";
-import { analyse, BASELINE_SUFFIX, type FixtureSnapshot, PLAIN } from "./fixture.ts";
+import {
+  analyse,
+  BASELINE_SUFFIX,
+  type FixtureSnapshot,
+  PLAIN,
+  REPORTED_MODELS,
+  WITH_LIMITS,
+} from "./fixture.ts";
 import type { ReferenceGoal } from "./reference.ts";
 import {
   type Figures,
@@ -90,7 +99,7 @@ export interface GuideWorld {
   readonly byDefault: readonly (readonly string[])[];
   /** The recorded host strategies, on a plain world. */
   readonly strategies: Readonly<Record<string, readonly (readonly string[])[]>> | undefined;
-  /** What each configuration gives, by its name, on a plain world. */
+  /** What each configuration gives, by its name, on a plain world and on one with limits. */
   readonly figures: Readonly<Record<string, Figures>> | undefined;
 }
 
@@ -160,8 +169,8 @@ export function guideData(snapshot: FixtureSnapshot): {
     }
     const recorded = recordedStrategies(snapshot, id);
     const strategies = recorded === undefined ? undefined : parseStrategies(recorded);
-    if (id.model === PLAIN && strategies === undefined) {
-      faults.push(`${worldPath(id)}: the plain world has no readable host-strategy result`);
+    if (REPORTED_MODELS.includes(id.model) && strategies === undefined) {
+      faults.push(`${worldPath(id)}: the world has no readable host-strategy result`);
       continue;
     }
     worlds.push({
@@ -267,32 +276,58 @@ function choiceName({ name, options }: Configuration): string {
   return `\`${onlyStrategy ? options.strategy : name}\``;
 }
 
+/** The columns that report what a configuration gives on a world. */
+const FIGURE_COLUMNS: readonly string[] = [
+  "Plans found, of the goals that have one",
+  "Plans at the least cost",
+  "Proved to have no plan, of the goals that have none",
+  "Nodes expanded, all goals",
+];
+
+/** The cells of {@link FIGURE_COLUMNS} for `world` under `configuration`. */
+function figureCells(world: GuideWorld, configuration: Configuration): (string | number)[] {
+  const count = (answer: string): number =>
+    world.goals.filter((goal) => goal.answer === answer).length;
+  const figures = world.figures?.[configuration.name];
+  return [
+    `${figures?.solved ?? 0} of ${count("solvable")}`,
+    figures?.leastCost ?? 0,
+    `${figures?.impossibleExhausted ?? 0} of ${count("impossible")}`,
+    grouped(figures?.nodesExpanded ?? 0),
+  ];
+}
+
 function choiceTable(type: string, data: GuideData): string[] {
   const plains = data.worlds.filter((world) => world.type === type && world.model === PLAIN);
-  const rows = plains.flatMap((world) => {
-    const count = (answer: string): number =>
-      world.goals.filter((goal) => goal.answer === answer).length;
-    return data.configurations.map((configuration) => {
-      const figures = world.figures?.[configuration.name];
-      return [
-        `\`${world.problem}\``,
+  const rows = plains.flatMap((world) =>
+    data.configurations.map((configuration) => [
+      `\`${world.problem}\``,
+      choiceName(configuration),
+      ...figureCells(world, configuration),
+    ]),
+  );
+  return [...table(["Problem", "Strategy", ...FIGURE_COLUMNS], rows), "", boundsLine(data.bounds)];
+}
+
+/** Each model with limits among `names`, beside the plain one, under every configuration. */
+function limitsTable(names: readonly string[], data: GuideData): string[] {
+  const rows = names.flatMap((name) => {
+    const limited = data.worlds.find((world) => `${world.problem}.${world.model}` === name);
+    const models = data.worlds.filter(
+      (world) =>
+        world.type === limited?.type &&
+        world.problem === limited.problem &&
+        REPORTED_MODELS.includes(world.model),
+    );
+    return data.configurations.flatMap((configuration) =>
+      models.map((world) => [
+        `\`${world.problem}.${world.model}\``,
         choiceName(configuration),
-        `${figures?.solved ?? 0} of ${count("solvable")}`,
-        figures?.leastCost ?? 0,
-        `${figures?.impossibleExhausted ?? 0} of ${count("impossible")}`,
-        grouped(figures?.nodesExpanded ?? 0),
-      ];
-    });
+        ...figureCells(world, configuration),
+      ]),
+    );
   });
-  const header = [
-    "Problem",
-    "Strategy",
-    "Plans found, of the goals that have one",
-    "Plans at the least cost",
-    "Proved to have no plan, of the goals that have none",
-    "Nodes expanded, all goals",
-  ];
-  return [...table(header, rows), "", boundsLine(data.bounds)];
+  return [...table(["Model", "Strategy", ...FIGURE_COLUMNS], rows), "", boundsLine(data.bounds)];
 }
 
 function strategyTable(
@@ -452,7 +487,9 @@ export function renderGuide(document: string, text: string, data: GuideData): Re
       let body: string[] | undefined;
       if (entry !== undefined && entry.comparisons.length > 0) {
         entry.tables += 1;
-        body = strategyTable(entry.comparisons, entry.names[0].includes("."), data);
+        body = entry.names.every((name) => name.endsWith(`.${WITH_LIMITS}`))
+          ? limitsTable(entry.names, data)
+          : strategyTable(entry.comparisons, entry.names[0].includes("."), data);
       } else if (section !== undefined && part === CHOICE) {
         section.tables += 1;
         body = choiceTable(section.type, data);

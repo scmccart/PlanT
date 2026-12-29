@@ -79,6 +79,69 @@ fn outline_of_a_small_domain() {
 }
 
 #[test]
+fn the_outline_lists_a_limit_between_the_facts_and_the_operators() {
+    let text = "tree(oak).\nlimit 1 at(?place).\nlimit 02\n per ?a in(?a,\n ?b), held(?a).\n\
+                operator Go\n adds at(here).\n";
+    let mut client = Client::utf32();
+    client.open(URI, text);
+    let symbols = client.request(
+        "textDocument/documentSymbol",
+        json!({ "textDocument": { "uri": URI } }),
+    );
+    assert_eq!(
+        names(&symbols)[..2],
+        ["tree(oak)", "limit 1 at(?place)"],
+        "{symbols}"
+    );
+    assert!(names(&symbols)[2].starts_with("limit 02 per ?a in("));
+    assert_eq!(names(&symbols)[3], "Go");
+    // Number.
+    assert_eq!(symbols[1]["kind"], 16);
+    assert_eq!(symbols[1]["selectionRange"], range_of(text, "limit", 0, 5));
+    assert_eq!(
+        symbols[1]["range"],
+        range_of(text, "limit 1 at(?place).", 0, 19)
+    );
+    client.shutdown();
+}
+
+#[test]
+fn a_limits_variables_and_predicates_navigate() {
+    let text = "in(cup, hall).\nlimit 1 per ?item in(?item, ?room), held(?item).\n\
+                operator Take(?item) needs in(?item, hall) adds held(?item).\n";
+    let mut client = Client::utf32();
+    client.open(URI, text);
+    // `?item` in the limit's last pattern: the limit's three, and none of the operator's.
+    let at = find(text, "held(?item)", 0, 6);
+    let references = client.request(
+        "textDocument/references",
+        json!({
+            "textDocument": { "uri": URI },
+            "position": at,
+            "context": { "includeDeclaration": true }
+        }),
+    );
+    let expected: Vec<_> = (0..3).map(|nth| range_of(text, "?item", nth, 5)).collect();
+    assert_eq!(ranges(&references), expected);
+    // Its definition is in the key.
+    let definition = client.request("textDocument/definition", position_params(at));
+    assert_eq!(ranges(&definition), [range_of(text, "?item", 0, 5)]);
+    // A limit's pattern leads to what supplies the predicate.
+    let definition = client.request(
+        "textDocument/definition",
+        position_params(find(text, "held(?item)", 0, 1)),
+    );
+    assert_eq!(ranges(&definition), [range_of(text, "held", 1, 4)]);
+    // The word `limit` leads nowhere.
+    let definition = client.request(
+        "textDocument/definition",
+        position_params(find(text, "limit", 0, 1)),
+    );
+    assert_eq!(ranges(&definition), Vec::<Value>::new());
+    client.shutdown();
+}
+
+#[test]
 fn an_anonymous_goal_is_shown_as_anonymous() {
     let text = fixture("symbols/anonymous-goal.plant");
     let mut client = Client::utf32();

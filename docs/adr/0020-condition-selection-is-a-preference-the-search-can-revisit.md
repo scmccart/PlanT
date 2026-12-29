@@ -7,6 +7,8 @@ Date: 2026-12-27
 Accepted. The proof has been reviewed (see Review below), and the design was measured before any
 port was changed (change `revisit-condition-selection`, design D11). It amends [ADR-0008](0008-step-reuse-in-regression.md), decisions 3 and 5.
 
+A dated section at the end extends the proof to declared limits. It changes no decision.
+
 ## Context
 
 At each node the planner selects one open condition and creates children only for it. Regression
@@ -241,3 +243,111 @@ to the same behaviour.
 - **The proof binds later changes.** One that drops a node for a new reason, such as detecting
   repeated states, must show that the lemma still holds.
 - **`branchOverTiedConditions` no longer decides reach.** It stays, as a way to change the order.
+
+## Amendment (2026-12-28): a node whose conditions break a declared limit is dropped
+
+[ADR-0017](0017-trusted-model-declarations.md) lets a model state limits. The change
+`declared-limits` makes backward regression drop a candidate whose conditions break one: its open and
+its protected conditions together, under its substitution. This is a new reason to drop a node, so
+the proof has to be repeated for it. No decision of this ADR changes.
+
+**What it relies on**, besides A1 to A5:
+
+- (A6) *The limits are true.* In every state that a sequence of ground instances, each applicable in
+  turn, reaches from `s0`, each limit holds. The instances range over all constants, also those that
+  the model does not name. It is enough that this is so for sequences of at most `m` steps.
+- (A7) *The test does not err towards dropping.* If the test reports that conditions `C` break a limit
+  under `θ`, then for every ground `σ` that extends `θ`, the set `Cσ` holds more distinct facts that
+  match the limit's patterns under one key value than its count allows.
+
+**(A7) holds for the test of the planner design.** Let `σ` be ground and extend `θ`. A condition is an
+instance of a pattern when one assignment `μ` of terms to the pattern's variables makes the pattern
+equal to the condition under `θ`. The condition's own variables are not bound by this. Then `μ`
+followed by `σ` makes the pattern equal to the ground fact, so the fact matches. It gives each key
+variable the value under `σ` of the term that faces it. The members of a group have identical terms
+there, so the facts of one group match under one key value. Two conditions with another functor or
+arity, or with different constants in one place, are different facts under every `σ`. The conditions
+kept in a group differ in this way pair by pair, so their facts are pairwise distinct, and a group
+larger than the count is more facts than the limit allows. ∎ Nothing in this depends on the order of
+the walk, on which conditions a group left out, or on how many groups a condition joins. Those decide
+only which breaches are missed.
+
+**The lemma still holds.** Its proof ends by showing that `π'` and `σ'` finish the child. Let `t` be
+the state in which `π'` ends. By (I2) every open condition of the child holds in `t` under `σ'`. By
+(I5) the child has a protected condition only when `π'` is empty. Then `t = s0`, and the condition was
+matched to a fact of `s0` under a substitution that `σ'` extends, so it holds in `t` too. So `t` holds
+all the conditions that are tested. `t` is reached from `s0` by `π'`, so by (A6) it breaks no limit,
+and by (A7) the test reports nothing. The child is pushed as before. In case 2 no child is made, and
+the same `N` is used again. The root is tested as the goal, before the search: a given plan makes the
+goal hold in a reachable state, so the same argument applies to it. ∎
+
+**The claim follows as before, with (A6) added to it.** A pass whose open list is empty and which
+withheld nothing expanded every node it pushed as if revisits were unbounded, and the chain of the
+proof is made of pushed nodes. A dropped node withholds nothing, so a pass can now end in exhaustion
+where it would have given way to a wider one. That is right for the same reason.
+
+**More is true: no node above a valid solution is dropped, on any path.** The lemma follows one path,
+which resolves only when no step remains. A search takes others, on which a condition is matched to a
+start fact while steps are still to come. Take any solution node whose plan is ground, with its final
+substitution `σ`. For each node `N` on its path, let `t_N` be the state just before `N`'s partial plan
+in the solution's plan. Then every open and every protected condition of `N` holds in `t_N` under `σ`.
+The proof goes from the solution up to the root.
+
+- *The solution node* has no open condition, and its protected ones are facts of `s0`, which is its
+  `t_N`.
+- *Above a resolve.* The state is the same. The condition that was matched is protected in the child,
+  so it holds there.
+- *Above a regress through `o`.* The child's conditions hold in the state before `o`, and `o` turns
+  that state into `t_N`. The selected condition and every discharged one, open or protected, equals an
+  add effect of `o` under `σ`, so it holds after `o`. Every other condition of `N`, open or protected,
+  was kept, so it held before `o`. Each delete effect of `o` was probed against it, and a pair that
+  could become one fact was recorded as a nogood. A nogood settled later cannot be violated by `σ`, and
+  a ground solution carries none that is pending. So `o` does not delete the condition, and it holds in
+  `t_N`.
+
+The state `t_N` lies on a valid plan, so by (A6) and (A7) the test reports nothing for `N`. ∎ It
+follows that a pass with a limit of `r` revisits holds exactly the ground solutions it held without the
+drop. The selected conditions, the alternatives and the revisit counts of a node depend on the node and
+not on its siblings, so they do not change.
+
+**The skip rule.** A skipped branch has a counterpart with the same conditions up to variable names.
+The test can answer differently for the two, because the walk orders variables by name. This is
+harmless: a counterpart that is dropped has no valid completion, and so neither has the skipped branch.
+
+**Unground solutions.** A solution with a free parameter stands for its groundings. If one of its
+ancestors is dropped, every grounding of it that is a plan would pass through a state that breaks a
+true limit, so there is none. A call can then report `SearchExhausted` where it reported
+`UngroundPlanStep`, and by (A6) that is the better answer. If a limit is true only for the constants
+the model names, it is not: the plan may need a value that nothing names, and the host is told that
+there is no plan at all.
+
+**What it does to the bounds.** Take true limits and a call with no created-node limit, no timeout and
+no cancellation. If it returned a plan or `SearchExhausted`, it still does, and expands no more nodes.
+Within a pass the nodes that remain are popped in the order they had, and no ground solution is among
+the dropped ones, so the pass that solved the goal is reached with at least as many iterations left, or
+the goal is solved before it. **The created-node limit is excepted.** A first pass that no longer wastes
+its share on dropped nodes can spend it on nodes with many more children, and reach that limit before a
+wider pass starts. The review built a world of 4 reachable states where this loses a plan under default
+bounds. Under an iteration cap of 1,000 or less it cannot happen, because the first pass has the whole
+cap.
+
+**Soundness does not change**, whether the limits are true or false. A drop only leaves out a node. The
+invariant above is about the moves that built a node, not about its siblings.
+
+### Review of the amendment
+
+The `logician` agent wrote this argument on 2026-12-28 while reviewing the drop rule, which its author
+had only sketched. It found no counterexample to the rule. It corrected three statements around it: the
+test can miss a breach at a count of 1 too, a true limit has to hold for unnamed values, and the
+created-node limit is excepted, as above. Its runs used a copy of the TypeScript search:
+
+- *The test:* 878,353 random sets of conditions against every grounding over six constants. It
+  reported 29,169 breaches, none of them avoidable. Six deliberately wrong tests were all caught.
+- *Ancestors of solutions:* 2,269,123 ancestors of 378,028 ground solutions on random worlds. Every
+  condition held in the state the argument gives, and none was dropped.
+- *Dropped nodes:* 46,752 of 3,345,933 were compared with every reachable state. None could hold.
+- *Whole calls:* 10,921 goals with and without true limits. No plan was lost except where a call hit
+  the created-node limit or the clock, and no solvable goal was reported exhausted.
+
+The worlds have two or three constants and at most four operators, so again the runs support the proof
+and do not replace it.

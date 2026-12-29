@@ -13,7 +13,7 @@
 import { type factStore, unification } from "../../../typescript/src/mod.ts";
 import type { Answer } from "./answer.ts";
 import type { WorldFault } from "./violation.ts";
-import { MAX_REACHABLE_STATES, type Operator, type World } from "./world.ts";
+import { MAX_REACHABLE_STATES, type Operator, type StatedLimit, type World } from "./world.ts";
 
 /** What the search found: how many states it reached, and one answer for each goal asked. */
 export interface Judgement {
@@ -106,6 +106,53 @@ function signatureOf(fact: unification.Fact | unification.GroundFact): string {
   return JSON.stringify([fact.functor, fact.arity]);
 }
 
+/** A text equal for two facts exactly when they are one fact: it tells `"1"` from the integer `1`. */
+function textOf(fact: unification.GroundFact): string {
+  return JSON.stringify([fact.functor, ...fact.args.map((arg) => [arg.kind, String(arg.value)])]);
+}
+
+/**
+ * The fault of `state` when it breaks one of `limits`: when, for some value of a limit's key, more
+ * distinct facts than its count match its patterns. A fact two patterns match counts once.
+ *
+ * The counting is the oracle's own, and not the planner's test of the same thing, so that a mistake
+ * in that test cannot also hide here.
+ */
+function brokenLimit(
+  state: factStore.State,
+  limits: readonly StatedLimit[],
+): WorldFault | undefined {
+  for (const limit of limits) {
+    const groups = new Map<string, Map<string, unification.GroundFact>>();
+    for (const pattern of limit.patterns) {
+      for (const match of state.matches(pattern, unification.Substitution.EMPTY)) {
+        const key = JSON.stringify(
+          limit.key.map((variable) => {
+            const value = match.bindings.walk(variable);
+            if (unification.isVariable(value)) {
+              // The schema set rejects a limit with a key variable that some pattern lacks.
+              throw new Error(`solve-rate bug: key ${variable} of '${limit.text}' is not bound`);
+            }
+            return [value.kind, String(value.value)];
+          }),
+        );
+        const group = groups.get(key) ?? new Map<string, unification.GroundFact>();
+        groups.set(key, group.set(textOf(match.fact), match.fact));
+      }
+    }
+    for (const group of groups.values()) {
+      if (group.size <= limit.count) continue;
+      return {
+        rule: "limitBrokenInState",
+        limit: limit.text,
+        facts: [...group.values()].map(String).sort(),
+        state: [...state.facts()].map(String).sort(),
+      };
+    }
+  }
+  return undefined;
+}
+
 /** A fact that no operator can add or delete, so every reachable state holds it or none does. */
 const FIXED = -1;
 
@@ -130,10 +177,7 @@ function stateKeys(operators: readonly Operator[]): (state: factStore.State) => 
     let found = known.get(fact);
     if (found === undefined) {
       if (changeable.has(signatureOf(fact))) {
-        const text = JSON.stringify([
-          fact.functor,
-          ...fact.args.map((arg) => [arg.kind, String(arg.value)]),
-        ]);
+        const text = textOf(fact);
         found = numbers.get(text) ?? numbers.size;
         numbers.set(text, found);
       } else {
@@ -205,6 +249,9 @@ function pop(heap: Queued[]): Queued | undefined {
  *
  * Fails with world rule 3 when the world has more than `limit` reachable states, and then gives
  * no answer at all. `limit` is at most {@link MAX_REACHABLE_STATES}.
+ *
+ * Fails with world rule 4 in the same way when a state it reaches, the start included, breaks a
+ * limit the world states. A limit has no other part in the search: it never answers a goal.
  */
 export function judge(
   world: World,
@@ -213,6 +260,9 @@ export function judge(
 ): unification.Result<Judgement, WorldFault> {
   const bound = Math.min(limit, MAX_REACHABLE_STATES);
   const keyOf = stateKeys(world.operators);
+
+  const brokenAtStart = brokenLimit(world.start, world.limits);
+  if (brokenAtStart !== undefined) return unification.err(brokenAtStart);
 
   // A goal can hold in a state only if each of its conditions does on its own, so each distinct
   // condition is matched once per state and a goal is matched whole only when all of its own pass.
@@ -255,8 +305,12 @@ export function judge(
       const key = keyOf(next.state);
       const known = least.get(key);
       if (known !== undefined && known <= reached) continue;
-      if (known === undefined && least.size >= bound) {
-        return unification.err({ rule: "tooManyReachableStates", limit: bound });
+      if (known === undefined) {
+        if (least.size >= bound) {
+          return unification.err({ rule: "tooManyReachableStates", limit: bound });
+        }
+        const broken = brokenLimit(next.state, world.limits);
+        if (broken !== undefined) return unification.err(broken);
       }
       least.set(key, reached);
       push(frontier, { cost: reached, key, state: next.state });

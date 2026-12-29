@@ -95,6 +95,7 @@ internal static class ScenarioLoader
 
         var facts = ParseFacts(path, dto.Facts);
         var schemas = ParseSchemas(path, dto.Schemas);
+        var limits = (dto.Limits ?? []).Select(limit => ParseLimit(path, limit)).ToImmutableArray();
         var goal = ParseGoal(path, dto.Goal);
         var strategy = dto.Options?.Strategy;
         if (dto.Options is not null)
@@ -104,13 +105,21 @@ internal static class ScenarioLoader
 
         var options = ApplyOptions(path, OptionsNaming(path, strategy), dto.Options);
         var expectation = BuildExpectation(path, dto.Expect);
+        if (expectation is ExpectPlanningFailure { BrokenLimit: int position } && position >= limits.Length)
+        {
+            throw new ScenarioLoadException(
+                path,
+                $"expect.brokenLimit: {position} is not the position of a limit; the scenario states {limits.Length}");
+        }
+
         if (strategy is null && expectation is not ExpectSchemaRejection)
         {
             throw new ScenarioLoadException(
                 path, "'options.strategy' is required: 'forward', 'forwardFast' or 'backward'");
         }
 
-        return new Scenario(dto.Name, dto.Description, State.From(facts), facts, schemas, goal, options, expectation);
+        return new Scenario(
+            dto.Name, dto.Description, State.From(facts), facts, schemas, limits, goal, options, expectation);
     }
 
     // Default options that name the strategy. A scenario that names none calls no planner, or fails
@@ -149,7 +158,9 @@ internal static class ScenarioLoader
             throw new ScenarioLoadException(path, "a schema is missing its 'name'");
         }
 
-        var parameters = (dto.Parameters ?? []).Select(token => ParseParameter(path, dto.Name, token)).ToArray();
+        var parameters = (dto.Parameters ?? [])
+            .Select(token => ParseParameter(path, $"schema '{dto.Name}'", token))
+            .ToArray();
         var preconditions = ParseFactList(path, dto.Name, "precondition", dto.Preconditions);
         var addList = ParseFactList(path, dto.Name, "add", dto.Add);
         var deleteList = ParseFactList(path, dto.Name, "delete", dto.Delete);
@@ -158,12 +169,36 @@ internal static class ScenarioLoader
         return new OperatorSchema(dto.Name, parameters, preconditions, addList, deleteList, cost);
     }
 
-    private static Variable ParseParameter(string path, string schemaName, string? token)
+    // A limit is built without being judged: what registration rejects must load as data
+    // (corpus/FORMAT.md, "Limit shape").
+    private static Limit ParseLimit(string path, LimitDto? dto)
+    {
+        if (dto is null)
+        {
+            throw new ScenarioLoadException(path, "a limit entry is null");
+        }
+
+        if (dto.Count is not long count)
+        {
+            throw new ScenarioLoadException(path, "a limit is missing its 'count'");
+        }
+
+        if (count is < 0 or > Limit.MaxCount)
+        {
+            throw new ScenarioLoadException(path, $"a limit's count must be 0 to {Limit.MaxCount}, not {count}");
+        }
+
+        var key = (dto.Key ?? []).Select(token => ParseParameter(path, "a limit", token)).ToArray();
+        var patterns = (dto.Patterns ?? []).Select(text => ParseFactOrThrow(path, "limit pattern", text)).ToArray();
+        return new Limit((int)count, key, patterns);
+    }
+
+    // `owner` names what the token belongs to in an error, such as "schema 'Move'".
+    private static Variable ParseParameter(string path, string owner, string? token)
     {
         if (token is null)
         {
-            throw new ScenarioLoadException(
-                path, $"schema '{schemaName}': a parameter entry is null; expected a '?variable'");
+            throw new ScenarioLoadException(path, $"{owner}: a parameter entry is null; expected a '?variable'");
         }
 
         Fact wrapped;
@@ -178,7 +213,7 @@ internal static class ScenarioLoader
         catch (TermParseException ex)
         {
             throw new ScenarioLoadException(
-                path, $"schema '{schemaName}': parameter '{token}' is not a valid variable ({ex.Message})", ex);
+                path, $"{owner}: parameter '{token}' is not a valid variable ({ex.Message})", ex);
         }
 
         if (wrapped.Arguments is [Variable variable])
@@ -187,7 +222,7 @@ internal static class ScenarioLoader
         }
 
         throw new ScenarioLoadException(
-            path, $"schema '{schemaName}': parameter '{token}' must be a '?variable', not a constant");
+            path, $"{owner}: parameter '{token}' must be a '?variable', not a constant");
     }
 
     private static ImmutableArray<Fact> ParseFactList(string path, string schemaName, string listKind, string?[]? raw) =>
@@ -451,6 +486,7 @@ internal static class ScenarioLoader
             "ungroundPlanStep" => PlanningFailureKind.UngroundPlanStep,
             "strategyCannotHandleModel" => PlanningFailureKind.StrategyCannotHandleModel,
             "groundStepLimitReached" => PlanningFailureKind.GroundStepLimitReached,
+            "limitBroken" => PlanningFailureKind.LimitBroken,
             _ => throw new ScenarioLoadException(path, $"unknown failureKind '{dto.FailureKind}'"),
         };
 
@@ -479,6 +515,33 @@ internal static class ScenarioLoader
                 + "'strategyCannotHandleModel', and meaningful only there");
         }
 
+        if (dto.BrokenLimit is int brokenLimit && brokenLimit < 0)
+        {
+            throw new ScenarioLoadException(path, $"expect.brokenLimit: {brokenLimit} must be non-negative");
+        }
+
+        if (dto.BrokenAtStep is int brokenAtStep && brokenAtStep < 0)
+        {
+            throw new ScenarioLoadException(path, $"expect.brokenAtStep: {brokenAtStep} must be non-negative");
+        }
+
+        var limitBroken = failureKind == PlanningFailureKind.LimitBroken;
+        if (limitBroken && dto.BrokenLimit is null)
+        {
+            throw new ScenarioLoadException(path, "'brokenLimit' is required alongside failureKind 'limitBroken'");
+        }
+
+        if (dto.BrokenLimit is not null && !limitBroken && failureKind != PlanningFailureKind.SearchExhausted)
+        {
+            throw new ScenarioLoadException(
+                path, "'brokenLimit' is only meaningful alongside failureKind 'limitBroken' or 'searchExhausted'");
+        }
+
+        if (dto.BrokenAtStep is not null && !limitBroken)
+        {
+            throw new ScenarioLoadException(path, "'brokenAtStep' is only meaningful alongside failureKind 'limitBroken'");
+        }
+
         var nodesExpanded = ParseNonNegativeNodesExpanded(path, dto.NodesExpanded);
 
         return new ExpectPlanningFailure(
@@ -487,7 +550,9 @@ internal static class ScenarioLoader
             dto.UngroundedSymbol,
             nodesExpanded,
             dto.RefusedOperator,
-            dto.RefusedParameter);
+            dto.RefusedParameter,
+            dto.BrokenLimit,
+            dto.BrokenAtStep);
     }
 
     private static ExpectSchemaRejection BuildExpectSchemaRejection(string path, ExpectDto dto)
@@ -509,6 +574,10 @@ internal static class ScenarioLoader
         "duplicateSchemaSignature" => SchemaValidationErrorKind.DuplicateSchemaSignature,
         "unusedParameter" => SchemaValidationErrorKind.UnusedParameter,
         "unbindableParameter" => SchemaValidationErrorKind.UnbindableParameter,
+        "limitCountOutOfRange" => SchemaValidationErrorKind.LimitCountOutOfRange,
+        "limitWithoutPattern" => SchemaValidationErrorKind.LimitWithoutPattern,
+        "limitKeyNotInPattern" => SchemaValidationErrorKind.LimitKeyNotInPattern,
+        "limitVariableShared" => SchemaValidationErrorKind.LimitVariableShared,
         _ => throw new ScenarioLoadException(path, $"unknown errorKind '{raw}'"),
     };
 
@@ -521,6 +590,8 @@ internal static class ScenarioLoader
         public string?[]? Facts { get; set; }
 
         public SchemaDto?[]? Schemas { get; set; }
+
+        public LimitDto?[]? Limits { get; set; }
 
         public string?[]? Goal { get; set; }
 
@@ -542,6 +613,16 @@ internal static class ScenarioLoader
         public string?[]? Delete { get; set; }
 
         public CostDto? Cost { get; set; }
+    }
+
+    /// <summary>A limit entry (corpus/FORMAT.md, "Limit shape").</summary>
+    private sealed class LimitDto
+    {
+        public long? Count { get; set; }
+
+        public string?[]? Key { get; set; }
+
+        public string?[]? Patterns { get; set; }
     }
 
     /// <summary>
@@ -758,6 +839,12 @@ internal static class ScenarioLoader
         public string? RefusedOperator { get; set; }
 
         public string? RefusedParameter { get; set; }
+
+        /// <summary>A position in the scenario's <c>limits</c>, from 0.</summary>
+        public int? BrokenLimit { get; set; }
+
+        /// <summary>A position in the plan, from 0.</summary>
+        public int? BrokenAtStep { get; set; }
 
         public string?[]? ErrorKinds { get; set; }
 

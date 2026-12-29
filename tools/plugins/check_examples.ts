@@ -61,12 +61,15 @@ const LOAD_ERROR_KINDS: Readonly<Record<LoadErrorKind, true>> = {
   parameterNotVariable: true,
   duplicateSection: true,
   invalidCost: true,
+  invalidLimit: true,
   unnamedGoal: true,
   duplicateGoalName: true,
   unboundEffectVariable: true,
   duplicateSchemaSignature: true,
   unusedParameter: true,
   unbindableParameter: true,
+  limitKeyNotInPattern: true,
+  limitVariableShared: true,
 };
 
 function isLoadErrorKind(name: string): name is LoadErrorKind {

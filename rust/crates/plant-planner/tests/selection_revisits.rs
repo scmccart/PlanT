@@ -11,8 +11,8 @@ use corpus::backward::{backward, with_settings};
 use corpus::model::Scenario;
 use corpus::validate::load_scenario_str;
 use plant_planner::{
-    PlannerOptions, PlanningFailure, PlanningFailureKind, PlanningSuccess, SchemaSet, SearchEvent,
-    SearchMove, plan,
+    PlannerOptions, PlanningFailure, PlanningFailureKind, PlanningSuccess, SearchEvent, SearchMove,
+    plan,
 };
 use trace::recording;
 
@@ -71,7 +71,7 @@ fn options(max_iterations: Option<u64>, max_selection_revisits: Option<u64>) -> 
 
 fn observe(body: &str, options: PlannerOptions) -> (Vec<SearchEvent>, Outcome) {
     let world = world(body);
-    let schemas = SchemaSet::create(world.schemas.clone()).unwrap();
+    let schemas = world.register().unwrap();
     let (options, events) = recording(options);
     let outcome = plan(&world.initial_state, &schemas, &world.goal, &options);
     let events = events.lock().unwrap().clone();

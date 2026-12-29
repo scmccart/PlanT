@@ -14,7 +14,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-/// A lint: one of the stable IDs `PLANT001` through `PLANT005`.
+/// A lint: one of the stable IDs `PLANT001` through `PLANT006`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Lint {
     /// `PLANT001`: a needed or queried predicate that nothing supplies.
@@ -27,16 +27,19 @@ pub enum Lint {
     ArityMismatch,
     /// `PLANT005`: an initial fact that nothing reads.
     UnreadFact,
+    /// `PLANT006`: a limit on a predicate that nothing supplies.
+    PointlessLimit,
 }
 
 impl Lint {
     /// Every lint, in ID order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::UnsuppliedPredicate,
         Self::UnreadEffect,
         Self::PointlessDrop,
         Self::ArityMismatch,
         Self::UnreadFact,
+        Self::PointlessLimit,
     ];
 
     /// The stable ID, such as `PLANT001`.
@@ -48,6 +51,7 @@ impl Lint {
             Self::PointlessDrop => "PLANT003",
             Self::ArityMismatch => "PLANT004",
             Self::UnreadFact => "PLANT005",
+            Self::PointlessLimit => "PLANT006",
         }
     }
 
@@ -117,7 +121,7 @@ impl Default for LintSetting {
 /// Every lint's configuration. The default reports every lint as a warning, excluding nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LintConfig {
-    settings: [LintSetting; 5],
+    settings: [LintSetting; Lint::ALL.len()],
 }
 
 /// A property value the configuration ignored.
@@ -181,7 +185,7 @@ impl LintConfig {
             return;
         };
         let Some(lint) = Lint::from_id(id) else {
-            problem(id, "not a lint ID (PLANT001 to PLANT005)".to_owned());
+            problem(id, "not a lint ID (PLANT001 to PLANT006)".to_owned());
             return;
         };
         if value.eq_ignore_ascii_case("unset") {

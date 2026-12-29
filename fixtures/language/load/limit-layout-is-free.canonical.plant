@@ -1,0 +1,6 @@
+ready.
+
+limit 2 per ?a, ?b on(?a, ?b, ?c), off(?b, ?a).
+limit 2147483647 done.
+
+?- done.

@@ -275,7 +275,7 @@ test("solve-rate/fixture/the whole fixture reads with no fault", () => {
       ...["lumberjack", "kitchen", "smith", "blocks", "courier", "keys", "tactics-m", "tactics-l"],
     ),
   ).worlds;
-  assert.equal(worlds.length, 20);
+  assert.equal(worlds.length, 22);
 });
 
 test("solve-rate/fixture/measured goals are every one, two, or three of the pool", () => {

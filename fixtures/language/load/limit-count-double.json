@@ -1,0 +1,9 @@
+{
+  "name": "limit-count-double",
+  "description": "A count is judged by its form too: a double is rejected even when its value is whole.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "invalidLimit", "line": 1, "column": 7 } ]
+  }
+}

@@ -1,0 +1,5 @@
+limit 1 per ?item in(?item, ?room), handEmpty.
+limit 1 in(?item, ?room), on(?item, ?shelf).
+  limit 1 per ?a p(?x), q(?x).
+operator Drop
+    adds dropped(?what).

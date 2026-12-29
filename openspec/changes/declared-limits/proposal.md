@@ -24,7 +24,7 @@ A model's author knows things that its operators only imply: a unit stands in on
 
 ### Effect on the solve-rate measurement
 
-Measured on 2026-12-28 with a scratch copy of the TypeScript port, on today's backward search, at the fixture's bounds. The models with limits are new files beside the plain ones.
+Measured on 2026-12-28 with a scratch copy of the TypeScript port, on today's backward search, at the fixture's bounds. All three finished ports gave the same figures on 2026-12-28. The models with limits are new files beside the plain ones.
 
 | World, under `backward` | Solvable goals solved | At least cost | Impossible goals proved | Nodes expanded |
 |---|---|---|---|---|
@@ -33,9 +33,10 @@ Measured on 2026-12-28 with a scratch copy of the TypeScript port, on today's ba
 | `keys`, without limits | 8 of 94 | 8 | 1 of 74 | 79,565 |
 | `keys`, with limits | 8 of 94 | 8 | **68 of 74** | 46,061 |
 
-- **Limits do not help today's backward search find a plan.** The solved counts are the same with and without them, also at 2,000 expansions (16 of 80, 22 of 94). ADR-0017 reports a gain for the courier world, 30 to 41. That was measured with a repaired backward search that no change has built.
-- **Under `forward`, the default, nothing in this table changes.** It already solves every one of these goals and proves every impossible one.
+- **On these two worlds, limits do not help today's backward search find a plan.** The solved counts are the same with and without them, also at 2,000 expansions (16 of 80, 22 of 94). ADR-0017 reports a gain for the courier world, 30 to 41. That was measured with a repaired backward search that no change has built.
+- **Under `forward`, the default, no count of goals changes.** It already solves every one of these goals and proves every impossible one. It does so with fewer expansions, because a goal that breaks a limit needs no search: 1,565 and not 10,029 in `courier`, 1,084 and not 3,550 in `keys`, over all goals.
 - What limits add is therefore an answer without a search for a goal that breaks one, at any size of world, and faster failure under `backward`.
+- **They are worth more in a large world.** In ADR-0017's warehouse of 300 items, at the default bounds, `forward` proves one of the five impossible goals without limits and all five with them, and `backward` proves none and all five. `backward` finds the plan for one delivery and return only with limits; `forward` finds it either way. Task 5.3 adds the benchmark that shows this.
 
 No goal is lost: no recorded world has a limit today, and a model without limits plans as it did.
 

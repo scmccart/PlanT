@@ -1,0 +1,9 @@
+{
+  "name": "limit-key-not-a-variable",
+  "description": "A key variable is a variable, and there is no kind of its own for this error.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 13 } ]
+  }
+}

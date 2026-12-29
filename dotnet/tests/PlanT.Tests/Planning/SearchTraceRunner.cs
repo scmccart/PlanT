@@ -146,7 +146,7 @@ internal static class SearchTraceRunner
 
         // CorpusTests checks the outcome. Here it supplies one number: the README requires the
         // node-creation events to equal the outcome's nodes created, however the call ended.
-        var outcome = Planner.Plan(scenario.InitialState, SchemaSet.Create(scenario.Schemas).Value, scenario.Goal, options);
+        var outcome = Planner.Plan(scenario.InitialState, scenario.Register().Value, scenario.Goal, options);
         return (events, (outcome.IsSuccess ? outcome.Value.Diagnostics : outcome.Error.Diagnostics).NodesCreated);
     }
 
@@ -270,19 +270,7 @@ internal static class SearchTraceRunner
                     OperatorCandidate candidate => json["operator"] = candidate.OperatorName,
                     _ => throw NoEncoding(rejected.Candidate),
                 };
-                var (reason, collision) = rejected.Reason switch
-                {
-                    DeletesNeeded deletes => ("deletesNeeded", deletes.Fact),
-                    ViolatesConstraint violates => ("violatesConstraint", violates.Fact),
-                    PlanLengthLimit => ("planLengthLimit", (Fact?)null),
-                    _ => throw NoEncoding(rejected.Reason),
-                };
-                json["reason"] = reason;
-                if (collision is not null)
-                {
-                    json["collision"] = numbering.Fact(collision);
-                }
-
+                EncodeReason(json, rejected.Reason, numbering);
                 break;
             case SolutionAccepted accepted:
                 json["accepted"] = accepted.Node;
@@ -297,6 +285,32 @@ internal static class SearchTraceRunner
         }
 
         return json;
+    }
+
+    private static void EncodeReason(JsonObject json, RejectionReason reason, VariableNumbering numbering)
+    {
+        switch (reason)
+        {
+            case DeletesNeeded deletes:
+                json["reason"] = "deletesNeeded";
+                json["collision"] = numbering.Fact(deletes.Fact);
+                break;
+            case ViolatesConstraint violates:
+                json["reason"] = "violatesConstraint";
+                json["collision"] = numbering.Fact(violates.Fact);
+                break;
+            case BreaksLimit breaks:
+                // A limit's variables are its own, so it is written as the model states it.
+                json["reason"] = "breaksLimit";
+                json["limit"] = breaks.Limit.ToString();
+                json["conditions"] = Facts(breaks.Conditions, numbering);
+                break;
+            case PlanLengthLimit:
+                json["reason"] = "planLengthLimit";
+                break;
+            default:
+                throw NoEncoding(reason);
+        }
     }
 
     private static JsonArray Facts(IEnumerable<Fact> facts, VariableNumbering numbering) =>

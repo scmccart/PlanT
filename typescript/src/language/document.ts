@@ -121,7 +121,7 @@ export function goalNamingViolations(names: ReadonlyArray<string | undefined>): 
 export class Document {
   /** The initial state: the text's facts. */
   readonly state: State;
-  /** The validated operator schemas, in clause order. */
+  /** The validated operator schemas and limits, each in clause order. */
   readonly schemas: SchemaSet;
   /** The goals, in clause order. */
   readonly goals: ReadonlyArray<NamedGoal>;
@@ -151,8 +151,8 @@ export class Document {
   }
 
   /**
-   * Structural equality: equal states, operator schemas pairwise equal in order **with equal
-   * costs**, and goals pairwise equal in order with equal names. `OperatorSchema.equals` ignores
+   * Structural equality: equal states, limits pairwise equal in order, operator schemas pairwise
+   * equal in order **with equal costs**, and goals pairwise equal in order with equal names. `OperatorSchema.equals` ignores
    * the cost, so this compares it too: two static costs are equal when their values are, and a
    * host-computed cost is equal only to the same function.
    */
@@ -162,6 +162,8 @@ export class Document {
     const theirs = other.schemas.schemas;
     return (
       this.state.equals(other.state) &&
+      this.schemas.limits.length === other.schemas.limits.length &&
+      this.schemas.limits.every((limit, i) => limit.equals(other.schemas.limits[i])) &&
       mine.length === theirs.length &&
       mine.every(
         (schema, i) => schema.equals(theirs[i]) && sameCost(schema.cost, theirs[i].cost),

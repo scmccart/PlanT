@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::compare::{Outcomes, compare};
+use crate::compare::{Outcomes, compare, limit_costs};
 use crate::fixture::{Answer, Measurement, Snapshot, read_fixture};
 use crate::planning::{Observation, Task, guarantees};
 use crate::summary::{Observed, broken_acceptance, serialize, summarise};
@@ -142,13 +142,23 @@ pub fn run_measurement(
     for (configuration, outcomes) in measurement.configurations.iter().zip(&observed) {
         let name = &configuration.name;
         let promised = guarantees(configuration.options);
-        for (world, outcomes) in measurement.worlds.iter().zip(outcomes) {
+        for (world, answers) in measurement.worlds.iter().zip(outcomes) {
             let baseline = world
                 .baseline
                 .as_ref()
                 .and_then(|baseline| baseline.get(name));
             let baseline = baseline.map(Vec::as_slice);
-            for failure in compare(promised, &world.goals, baseline, outcomes) {
+            let mut found = compare(promised, &world.goals, baseline, answers);
+            let plain = measurement.worlds.iter().position(|other| {
+                other.kind == world.kind && other.problem == world.problem && other.model == "plain"
+            });
+            if let Some(plain) = plain.filter(|_| world.model == "with-limits") {
+                found.extend(limit_costs(
+                    (&measurement.worlds[plain].goals, &outcomes[plain]),
+                    (&world.goals, answers),
+                ));
+            }
+            for failure in found {
                 failures.push(format!(
                     "{}/{}, configuration {name}: {failure}",
                     world.kind, world.world

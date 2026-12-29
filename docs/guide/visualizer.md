@@ -172,6 +172,23 @@ The tests check each of these outcomes, and check by simulation that the plans c
 valid. [Completeness Boundary](../designs/planner.md#completeness-boundary) in the planner design
 describes these limits and what to do about them. The walking one is measured but not fully diagnosed.
 
+## See what a limit does
+
+A world can state limits: what is already true of it and its operators only imply. The world
+**Lumberjack with walking and limits** is the walking world with three of them at the end.
+
+- **A goal that breaks a limit is turned down at once.** Choose **Jack in two places, in a world with
+  limits**. The planner answers without a search and names the limit. The same goal in the walking
+  world reaches the iteration limit.
+- **A limit cuts branches off.** Plan any other goal there and look at the rejected candidates. Some
+  are rejected because they would leave conditions that no state can satisfy together, and the reason
+  names the limit.
+- **A false limit is reported.** Add `limit 1 tree(?t).` to the lumberjack world, which has three
+  trees. The outcome names the limit and the facts that break it.
+
+The limits do not make the planner find firewood in the walking world: that search still reaches its
+iteration limit.
+
 ## Work on it
 
 The commands and conventions are in [`tools/visualizer/CLAUDE.md`](../../tools/visualizer/CLAUDE.md).

@@ -183,7 +183,7 @@ function strategies(root: string, snapshot: FixtureSnapshot, io: Io): number {
   }
   report(violations, io);
   io.out(
-    `${plural(worlds, "plain world")}: wrote ${plural(writes.length, "strategies file")}, ` +
+    `${plural(worlds, "world")}: wrote ${plural(writes.length, "strategies file")}, ` +
       `${unchanged} unchanged, ${plural(violations.length, "broken rule")}`,
   );
   return violations.length === 0 ? 0 : 1;

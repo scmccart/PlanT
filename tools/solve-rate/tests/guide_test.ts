@@ -208,6 +208,50 @@ test("a stale table fails the check, and guide writes it again", () => {
   );
 });
 
+test("a model with limits is compared with the plain one under every configuration", () => {
+  const limited = withType(ALL_HELP, TYPE, (files: Files) => ({
+    ...files,
+    "errands.with-limits.plant": `limit 1 at(?place).\n${ERRANDS_PLAIN}`,
+    "errands.with-limits.reference.json": changed(
+      ERRANDS_PLAIN_REFERENCE,
+      "errands.plain",
+      "errands.with-limits",
+    ),
+    "errands.with-limits.baseline.json": changed(
+      NONE_HELPS.types[TYPE][PLAIN_BASELINE],
+      "errands.plain",
+      "errands.with-limits",
+    ),
+  }));
+  const layout = recording(
+    limited,
+    measureStrategies(snapshotOf(limited)).writes.filter(({ path }) => path.includes("limits")),
+  );
+  const title = "#### Limits (`errands.with-limits`)";
+  const guide = changed(
+    SOUND_GUIDE,
+    "### Measured: did not help",
+    [title, "", OPEN, CLOSE, "", `${COST_LABEL} a price.`, "", "### Measured: did not help"].join(
+      "\n",
+    ),
+  );
+  const result = command("guide", guide, layout);
+  assert.equal(result.code, 0, result.lines.join("\n"));
+  const written = result.writes[0].text;
+  const rows = written
+    .slice(written.indexOf(title), written.indexOf("### Measured: did not help"))
+    .split("\n")
+    .filter((line) => line.startsWith("| `errands."))
+    .map((line) => line.split(" | ").slice(0, 5).join(" | "));
+  // Every goal with a plan is found and every other one is exhausted, with the limit and without.
+  assert.deepEqual(rows, [
+    "| `errands.plain` | `forward` (the default) | 3 of 3 | 3 | 3 of 3",
+    "| `errands.with-limits` | `forward` (the default) | 3 of 3 | 3 | 3 of 3",
+    "| `errands.plain` | `backward` | 3 of 3 | 3 | 3 of 3",
+    "| `errands.with-limits` | `backward` | 3 of 3 | 3 | 3 of 3",
+  ]);
+});
+
 test("a strategy under a heading its numbers do not earn fails", () => {
   const under = /strategy 'errands\.folded' belongs under 'Measured: did not help'/;
   assertFails(command("check-guide", SOUND_GUIDE, NONE_HELPS), under);

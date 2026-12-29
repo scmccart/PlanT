@@ -13,6 +13,7 @@
 // is preserved as `null` so validation can reject it.
 
 import type { Cost } from "../../src/planner/cost.ts";
+import type { Limit } from "../../src/planner/limit.ts";
 import type { OperatorSchema } from "../../src/planner/schema.ts";
 import type { PlanningStrategyName } from "../../src/planner/strategy.ts";
 import type { Fact, GroundFact } from "../../src/unification/mod.ts";
@@ -213,9 +214,17 @@ export interface ScenarioDto {
   readonly description: string | undefined;
   readonly facts: ReadonlyArray<string | null>;
   readonly schemas: ReadonlyArray<SchemaDto | null>;
+  readonly limits: ReadonlyArray<LimitDto | null>;
   readonly goal: ReadonlyArray<string | null>;
   readonly options: OptionsDto | undefined;
   readonly expect: ExpectDto | undefined;
+}
+
+/** A limit entry (`corpus/FORMAT.md`, "Limit shape"). */
+export interface LimitDto {
+  readonly count: number | undefined;
+  readonly key: ReadonlyArray<string | null>;
+  readonly patterns: ReadonlyArray<string | null>;
 }
 
 /** A schema entry (`corpus/FORMAT.md`, "Schema shape"). */
@@ -267,6 +276,8 @@ export interface ExpectDto {
   readonly ungroundedSymbol: string | undefined;
   readonly refusedOperator: string | undefined;
   readonly refusedParameter: string | undefined;
+  readonly brokenLimit: number | undefined;
+  readonly brokenAtStep: number | undefined;
   readonly errorKinds: ReadonlyArray<string | null> | undefined;
   readonly nodesExpanded: number | undefined;
 }
@@ -405,6 +416,15 @@ function decodeSchema(v: Json, where: string): SchemaDto {
   };
 }
 
+function decodeLimit(v: Json, where: string): LimitDto {
+  const f = fields(v, where, ["count", "key", "patterns"]);
+  return {
+    count: integer(f, "count", where),
+    key: strings(f, "key", where),
+    patterns: strings(f, "patterns", where),
+  };
+}
+
 function decodeOptions(v: Json): OptionsDto {
   const f = fields(v, "options", [
     "strategy",
@@ -440,6 +460,8 @@ function decodeExpect(v: Json): ExpectDto {
     "ungroundedSymbol",
     "refusedOperator",
     "refusedParameter",
+    "brokenLimit",
+    "brokenAtStep",
     "errorKinds",
     "nodesExpanded",
   ]);
@@ -454,6 +476,8 @@ function decodeExpect(v: Json): ExpectDto {
     ungroundedSymbol: str(f, "ungroundedSymbol", "expect"),
     refusedOperator: str(f, "refusedOperator", "expect"),
     refusedParameter: str(f, "refusedParameter", "expect"),
+    brokenLimit: integer(f, "brokenLimit", "expect"),
+    brokenAtStep: integer(f, "brokenAtStep", "expect"),
     errorKinds: optionalStrings(f, "errorKinds", "expect"),
     nodesExpanded: integer(f, "nodesExpanded", "expect"),
   };
@@ -472,6 +496,7 @@ export function decodeScenario(text: string): Result<ScenarioDto, string> {
       "description",
       "facts",
       "schemas",
+      "limits",
       "goal",
       "options",
       "expect",
@@ -479,6 +504,10 @@ export function decodeScenario(text: string): Result<ScenarioDto, string> {
     const schemas = f.get("schemas");
     if (schemas !== undefined && schemas.kind !== "array") {
       fail(`schemas: expected an array, found ${describe(schemas)}`);
+    }
+    const limits = f.get("limits");
+    if (limits !== undefined && limits.kind !== "array") {
+      fail(`limits: expected an array, found ${describe(limits)}`);
     }
     const options = f.get("options");
     const expect = f.get("expect");
@@ -491,6 +520,12 @@ export function decodeScenario(text: string): Result<ScenarioDto, string> {
           ? []
           : schemas.items.map((item, i) =>
               item.kind === "null" ? null : decodeSchema(item, `schemas[${i}]`),
+            ),
+      limits:
+        limits === undefined || limits.kind !== "array"
+          ? []
+          : limits.items.map((item, i) =>
+              item.kind === "null" ? null : decodeLimit(item, `limits[${i}]`),
             ),
       goal: strings(f, "goal", "scenario"),
       options: options === undefined ? undefined : decodeOptions(options),
@@ -509,6 +544,7 @@ export function decodeScenario(text: string): Result<ScenarioDto, string> {
 /** The `PlanningFailureKind`s a `failure` expectation can name (`cancelled` has no mapping). */
 export type ExpectedFailureKind =
   | "searchExhausted"
+  | "limitBroken"
   | "iterationLimitReached"
   | "nodeLimitReached"
   | "timeoutReached"
@@ -521,7 +557,11 @@ export type ExpectedSchemaErrorKind =
   | "unboundEffectVariable"
   | "duplicateSchemaSignature"
   | "unusedParameter"
-  | "unbindableParameter";
+  | "unbindableParameter"
+  | "limitCountOutOfRange"
+  | "limitWithoutPattern"
+  | "limitKeyNotInPattern"
+  | "limitVariableShared";
 
 /**
  * The scenario's planner options as plain data; `undefined` means "use the library default".
@@ -559,6 +599,16 @@ export type Expectation =
       readonly ungroundedSymbol: string | undefined;
       /** Present exactly alongside `strategyCannotHandleModel`. */
       readonly refusal: { readonly operator: string; readonly parameter: string } | undefined;
+      /**
+       * The position in the scenario's `limits` of the limit that the failure must name;
+       * `undefined` says that it must name none.
+       */
+      readonly brokenLimit: number | undefined;
+      /**
+       * The position in the plan of the step after which the limit broke; `undefined` alongside
+       * `limitBroken` says that the start facts break it.
+       */
+      readonly brokenAtStep: number | undefined;
       readonly nodesExpanded: number | undefined;
     }
   | {
@@ -578,6 +628,8 @@ export interface Scenario {
   readonly description: string | undefined;
   readonly initialFacts: ReadonlyArray<GroundFact>;
   readonly schemas: ReadonlyArray<OperatorSchema>;
+  /** As raw as `schemas`: a malformed limit is a `schemaRejection` too. */
+  readonly limits: ReadonlyArray<Limit>;
   /** The goal conditions, in file order; variables allowed. */
   readonly goal: ReadonlyArray<Fact>;
   readonly options: ScenarioOptions;

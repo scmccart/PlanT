@@ -1655,6 +1655,133 @@ fn scenario_failure_expectation_maps_every_known_failure_kind() {
 }
 
 // ============================================================================
+// Limits
+// ============================================================================
+
+const ONE_PLACE: &str = r#"{ "count": 1, "patterns": ["at(robot, ?room)"] }"#;
+
+fn with_limits(limits: &str, expect: &str) -> String {
+    format!(
+        r#"{{ "name": "t", "limits": [{limits}], "options": {{ "strategy": "backward" }},
+              "expect": {{ {expect} }} }}"#
+    )
+}
+
+fn limit_error(limits: &str, expect: &str) -> String {
+    load_scenario_str("t.json", "t", &with_limits(limits, expect))
+        .unwrap_err()
+        .detail
+}
+
+#[test]
+fn limits_are_read_with_their_key_and_patterns() {
+    let json = with_limits(
+        r#"{ "count": 2, "key": ["?item"], "patterns": ["in(?item, ?room)", "holding(?item)"] },
+           { "count": 1, "key": null, "patterns": ["handEmpty"] }"#,
+        r#""kind": "alreadySatisfied""#,
+    );
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    let shown: Vec<_> = scenario.limits.iter().map(ToString::to_string).collect();
+    assert_eq!(
+        shown,
+        [
+            "limit 2 per ?item in(?item, ?room), holding(?item)",
+            "limit 1 handEmpty"
+        ]
+    );
+}
+
+// Registration judges them, so that a scenario can expect the rejection.
+#[test]
+fn a_malformed_limit_loads_as_data() {
+    let json = with_limits(
+        r#"{ "count": 0 }"#,
+        r#""kind": "schemaRejection", "errorKinds": ["limitCountOutOfRange", "limitWithoutPattern"]"#,
+    );
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    let kinds: Vec<_> = scenario
+        .register()
+        .unwrap_err()
+        .iter()
+        .map(plant_planner::SchemaValidationError::kind)
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            SchemaValidationErrorKind::LimitCountOutOfRange,
+            SchemaValidationErrorKind::LimitWithoutPattern
+        ]
+    );
+}
+
+#[test]
+fn a_limit_that_is_not_data_is_rejected() {
+    for (limit, expected) in [
+        ("null", "limit entry is null"),
+        (r#"{ "patterns": ["a"] }"#, "missing its 'count'"),
+        (r#"{ "count": -1, "patterns": ["a"] }"#, "not -1"),
+        (
+            r#"{ "count": 2147483648, "patterns": ["a"] }"#,
+            "not 2147483648",
+        ),
+        (r#"{ "count": 1.5, "patterns": ["a"] }"#, "malformed JSON"),
+        (r#"{ "count": 1, "pattern": ["a"] }"#, "malformed JSON"),
+        (
+            r#"{ "count": 1, "key": ["item"], "patterns": ["a"] }"#,
+            "must be a '?variable'",
+        ),
+        (r#"{ "count": 1, "patterns": ["a("] }"#, "limit pattern"),
+    ] {
+        let detail = limit_error(limit, r#""kind": "alreadySatisfied""#);
+        assert!(detail.contains(expected), "{limit}: {detail}");
+    }
+}
+
+#[test]
+fn a_broken_limit_expectation_keeps_its_positions() {
+    let json = with_limits(
+        ONE_PLACE,
+        r#""kind": "failure", "failureKind": "limitBroken", "brokenLimit": 0, "brokenAtStep": 2"#,
+    );
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+    assert!(matches!(
+        scenario.expectation,
+        Expectation::Failure {
+            failure_kind: PlanningFailureKind::LimitBroken,
+            broken_limit: Some(0),
+            broken_at_step: Some(2),
+            ..
+        }
+    ));
+}
+
+#[test]
+fn a_broken_limit_expectation_out_of_place_is_rejected() {
+    for (expect, expected) in [
+        (r#""failureKind": "limitBroken""#, "is required"),
+        (
+            r#""failureKind": "limitBroken", "brokenLimit": 1"#,
+            "not the position of a limit",
+        ),
+        (
+            r#""failureKind": "limitBroken", "brokenLimit": -1"#,
+            "non-negative",
+        ),
+        (
+            r#""failureKind": "timeoutReached", "brokenLimit": 0"#,
+            "'brokenLimit' is only meaningful",
+        ),
+        (
+            r#""failureKind": "searchExhausted", "brokenLimit": 0, "brokenAtStep": 0"#,
+            "'brokenAtStep' is only meaningful",
+        ),
+    ] {
+        let detail = limit_error(ONE_PLACE, &format!(r#""kind": "failure", {expect}"#));
+        assert!(detail.contains(expected), "{expect}: {detail}");
+    }
+}
+
+// ============================================================================
 // Positive: every real corpus file parses and validates successfully
 // ============================================================================
 

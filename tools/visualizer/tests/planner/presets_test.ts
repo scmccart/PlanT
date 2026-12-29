@@ -38,6 +38,19 @@ test("presets/the walking preset stops at the default iteration limit", () => {
   expect(result).toMatchObject({ diagnostics: { nodesExpanded: 20_000 } });
 }, 60_000);
 
+test("presets/the two-places goal needs no search with limits, and a bounded one without", () => {
+  const preset = PRESETS.find((each) => each.id === "two-places") as Preset;
+  expect(runGoal(preset.goal, WORLDS.limits.text)).toMatchObject({
+    impossibleBy: "limit 1 per ?who at(?who, ?place)",
+    diagnostics: { nodesExpanded: 0, nodesCreated: 0 },
+    search: { passes: [] },
+  });
+  expect(runGoal(preset.goal, WORLDS.walking.text)).toMatchObject({
+    failureKind: "iterationLimitReached",
+    impossibleBy: null,
+  });
+}, 60_000);
+
 test("presets/the 19-cost plan is cheaper than the one the planner returns", () => {
   const preset = PRESETS.find((each) => each.id === "costlier") as Preset;
   expect(preset.expected).toEqual({ kind: "success", cost: 22 });

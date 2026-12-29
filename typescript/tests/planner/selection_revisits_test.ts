@@ -81,7 +81,7 @@ function observe(
   );
   const outcome = plan(
     State.fromFacts(world.initialFacts),
-    unwrap(SchemaSet.create(world.schemas)),
+    unwrap(SchemaSet.create(world.schemas, world.limits)),
     Goal.of(world.goal),
     options,
   );

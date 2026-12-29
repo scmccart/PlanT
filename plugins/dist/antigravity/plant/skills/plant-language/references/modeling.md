@@ -107,6 +107,25 @@ both empty and full.
 - Variables in a goal are existential: `firewood ?- wood(?any).` is met by any `wood` fact.
 - `?- .` is the empty goal, already met by every state.
 
+## Limits: only when the host asks for goals that make no sense
+
+A `limit` (releases after 0.4.0) tells the planner what the operators already guarantee, such as "a
+robot is in one place". **Leave limits out by default.** The planner trusts them, and a false one can
+hide a plan with nothing reported.
+
+- **Worth adding:** the host takes goals from a user or another program, and some can never hold, such
+  as `at(robot, hall), at(robot, lab)`. A goal that breaks a limit is turned down at once, and the
+  failure names the limit. Without the limit, the planner has to search until nothing is left. In a
+  world of hundreds of objects it usually hits a bound first, and the host learns nothing.
+- **Rarely a way to find more plans.** The default search found the same plans with limits and
+  without. The `backward` search found one more plan in a large warehouse and none in two small worlds.
+- **Not a rule for the operators.** An operator that could break a limit still can. Give it a
+  precondition, such as `handEmpty`.
+
+Check every limit against the start facts and against each operator that adds a fact it counts, as
+the skill's main page shows. `limitBroken` from the planner means that a limit is false: fix or remove
+the limit, or fix the operator that breaks it.
+
 ## Strategies by type of problem
 
 How a problem is written often decides whether the planner solves it. Find the type that looks like
@@ -205,11 +224,12 @@ parameter with a `needs` fact, or plan for a goal with a constant there. A forwa
 whole model (`strategyCannotHandleModel`), so there the `needs` fact is required.
 
 A planner failure means "this search found no plan". Only `searchExhausted` can say more: with
-`maxSelectionRevisits` left unset, it means that no plan exists within the plan-length limit.
+`maxSelectionRevisits` left unset, it means that no plan exists within the plan-length limit. If the
+model states limits, that holds only when they are true.
 
 ## Canonical layout
 
-Write files in the canonical layout: facts, then operators, then goals, with one blank line
+Write files in the canonical layout: facts, then limits, then operators, then goals, with one blank line
 between groups and between operators; the operator head on one line; then `needs`, `adds`,
 `drops` in that order, each on its own line indented four spaces; `, ` between list items; no
 `cost` when it is 1. Comments are fine anywhere. `references/grammar.md` has the exact rules.

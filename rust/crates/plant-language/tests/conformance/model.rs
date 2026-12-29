@@ -29,6 +29,8 @@ pub struct LoadCase {
 pub enum LoadExpectation {
     Document {
         facts: Vec<FactDto>,
+        #[serde(default)]
+        limits: Vec<LimitDto>,
         operators: Vec<OperatorDto>,
         goals: Vec<GoalDto>,
     },
@@ -55,8 +57,19 @@ pub struct WriteCase {
 #[serde(deny_unknown_fields)]
 pub struct DocumentDto {
     pub facts: Vec<FactDto>,
+    #[serde(default)]
+    pub limits: Vec<LimitDto>,
     pub operators: Vec<OperatorDto>,
     pub goals: Vec<GoalDto>,
+}
+
+/// A limit.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitDto {
+    pub count: u32,
+    pub key: Vec<String>,
+    pub patterns: Vec<FactDto>,
 }
 
 /// What writing a case's document must produce.

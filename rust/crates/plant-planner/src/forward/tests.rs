@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering as Atomic};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use plant_unification::{Constant, GroundFact, Variable};
+use plant_unification::{Constant, GroundFact, Substitution, Variable};
 
 use super::*;
 use crate::options::{CancellationToken, Clock};

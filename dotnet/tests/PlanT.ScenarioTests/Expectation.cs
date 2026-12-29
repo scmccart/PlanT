@@ -43,6 +43,10 @@ internal sealed record ExpectAlreadySatisfied : Expectation;
 /// <see cref="UngroundedSchema"/>/<see cref="UngroundedSymbol"/>, when present, are asserted
 /// against the failure's <see cref="PlanningFailure.Ungrounded"/> payload — meaningful, and only
 /// ever populated by the loader, alongside <see cref="PlanningFailureKind.UngroundPlanStep"/>.
+/// <see cref="BrokenLimit"/> is the position in the scenario's limits of the one the failure must
+/// name, and <see langword="null"/> says that it must name none. <see cref="BrokenAtStep"/> is the
+/// position in the plan of the step after which it broke; <see langword="null"/> alongside
+/// <see cref="PlanningFailureKind.LimitBroken"/> says that the start facts break it.
 /// </summary>
 internal sealed record ExpectPlanningFailure(
     PlanningFailureKind FailureKind,
@@ -50,7 +54,9 @@ internal sealed record ExpectPlanningFailure(
     string? UngroundedSymbol = null,
     int? NodesExpanded = null,
     string? RefusedOperator = null,
-    string? RefusedParameter = null) : Expectation;
+    string? RefusedParameter = null,
+    int? BrokenLimit = null,
+    int? BrokenAtStep = null) : Expectation;
 
 /// <summary>
 /// <see cref="SchemaSet.Create"/> must fail, its errors carrying at least these

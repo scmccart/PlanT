@@ -1,0 +1,13 @@
+{
+  "name": "limit-variable-shared",
+  "description": "A variable that is not a key means any value, on its own in each pattern. ?where in two patterns reads as if it had to be the same value, so it is rejected.",
+  "facts": ["at(robot, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "key": ["?item"], "patterns": ["in(?item, ?where)", "on(?item, ?where)"] }],
+  "goal": ["at(robot, hall)"],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["limitVariableShared"] }
+}

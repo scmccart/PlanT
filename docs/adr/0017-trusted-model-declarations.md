@@ -4,14 +4,13 @@ Date: 2026-12-26
 
 ## Status
 
-Proposed. Builds on [ADR-0016](0016-planning-strategies.md), which is also proposed. If accepted,
-it changes the meaning of some existing `.plant` files, as
-[ADR-0011](0011-plant-language-is-a-shared-contract.md) decision 2 requires an ADR to do.
+Accepted 2026-12-29. Builds on [ADR-0016](0016-planning-strategies.md). It changes the meaning of
+some existing `.plant` files, as [ADR-0011](0011-plant-language-is-a-shared-contract.md) decision 2
+requires an ADR to do.
 
-The change that carries this ADR out may be drafted, and applied on a branch, while it is proposed.
-Its evidence can only be reproduced by code that the change adds. It is accepted in that change's
-pull request, when the change meets the condition under Consequences. No loader or planner code
-that reads a limit merges before then.
+It was proposed on the evidence of a spike, and accepted with the `declared-limits` change, once the
+solve-rate measurement met the condition under Consequences. See
+[The condition, met](#the-condition-met-2026-12-29).
 
 ## Context
 
@@ -86,6 +85,41 @@ What limits still give a host on the default strategy is an answer without a sea
 breaks one, in a world of any size, and a report when a model does something its author ruled out.
 The project's owner was shown these figures on 2026-12-28, chose to go ahead, and agreed to accept
 this ADR on the impossible goals alone. The condition under Consequences is restated to match.
+
+### The condition, met (2026-12-29)
+
+The finished ports measure both worlds as two models each, one with limits and one without, over
+every goal of the fixture. All three ports agree. Under `backward`, at the fixture's bound of 500
+expansions:
+
+| World | Solvable goals solved, without and with limits | Impossible goals proved, without and with limits | Nodes expanded over all goals, without and with limits |
+|---|---|---|---|
+| Courier | 8 and 8 of 80 | 0 and 92 of 92 | 82,163 and 36,158 |
+| Keys | 8 and 8 of 94 | 1 and 68 of 74 | 79,565 and 46,061 |
+
+No goal was lost to a limit under any strategy. `forward` and `forwardFast` solve and prove every one
+of these goals with and without limits. With them, `forward` expands 1,565 nodes and not 10,029 in
+the courier world, and 1,084 and not 3,550 in the keys world, because a goal that breaks a limit needs
+no search.
+
+The warehouse of 300 items is planned by the Rust benchmark `strategies`, at the planner's default
+bounds, with three limits: the robot is in one place, an item is in one room or held, and at most one
+item is held and then the hand is not empty.
+
+| Goal | `forward`, without and with limits | `backward`, without and with limits |
+|---|---|---|
+| Deliver one item and return | solved in 4.2 ms, and in 4.5 ms | iteration limit after 1.2 s, and solved in 678 ms |
+| The robot in two rooms | proved impossible in 1.2 ms, and in 0.12 ms with no search | iteration limit after 2.0 s, and proved in 0.10 ms with no search |
+| The four other impossible goals | iteration limit after 1.1 to 2.5 s, and proved in 0.12 to 0.13 ms with no search | iteration or created-node limit after 1.3 to 3.0 s, and proved in 0.09 to 0.10 ms with no search |
+
+`forwardFast` solves and proves the same goals as `forward`. The times are from an AMD Ryzen 7 8745HS,
+the median of 11 runs, or of one run where a call ends at a limit.
+
+So the fixture's small worlds understate what limits do. In a large world the default strategy cannot
+exhaust most impossible goals within its bounds, and a limit answers them at once. The unrepaired
+backward search does gain a solvable goal here, which it did not on the fixture. The fifth impossible
+goal, an item in a room and held, is proved too: it needs the limit with a key over two kinds of fact
+that the first table did not measure.
 
 ### The alternatives considered
 

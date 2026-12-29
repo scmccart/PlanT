@@ -26,6 +26,7 @@ import {
   type FileWrite,
   type FixtureSnapshot,
   PLAIN,
+  REPORTED_MODELS,
   sameBytes,
   STRATEGIES_SUFFIX,
 } from "./fixture.ts";
@@ -109,7 +110,7 @@ export interface StrategyRun {
 
 /** What `strategies` is to write, and what it could not do. */
 export interface StrategyMeasurement {
-  /** How many plain worlds were measured. */
+  /** How many worlds were measured: the plain ones and the ones with limits. */
   readonly worlds: number;
   /** One entry for each world and strategy, in order. */
   readonly runs: readonly StrategyRun[];
@@ -232,10 +233,11 @@ export function serializeStrategies(result: StrategyResult): string {
     ([name, each]) =>
       `    ${JSON.stringify(name)}: { ${FIGURES.map((key) => `"${key}": ${each[key]}`).join(", ")} }`,
   );
+  const solved = blocks.length === 0 ? "{}" : `{\n${blocks.join(",\n")}\n  }`;
   return (
     `{\n  "world": ${JSON.stringify(result.world)},\n` +
     `  "configurations": {\n${figures.join(",\n")}\n  },\n` +
-    `  "solved": {\n${blocks.join(",\n")}\n  }\n}\n`
+    `  "solved": ${solved}\n}\n`
   );
 }
 
@@ -293,8 +295,8 @@ function callOptions(bounds: Bounds, options: ConfigurationOptions): planner.Pla
 /**
  * The `strategies` command as a function: tries every measured goal of every plain world with each
  * host strategy and counts what each recorded configuration gives, for the modelling guide's tables.
- * It gives the result files whose recorded bytes are missing or differ. A world
- * whose reference a plan contradicts gets no file.
+ * A model with limits gets the counts and no host strategy. It gives the result files whose recorded
+ * bytes are missing or differ. A world whose reference a plan contradicts gets no file.
  */
 export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasurement {
   const analysis = analyse(snapshot);
@@ -315,11 +317,13 @@ export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasuremen
   let worlds = 0;
   let unchanged = 0;
   for (const { id, world, reference } of analysis.worlds) {
-    if (id.model !== PLAIN || world === undefined || reference === undefined) continue;
+    if (!REPORTED_MODELS.includes(id.model)) continue;
+    if (world === undefined || reference === undefined) continue;
     worlds += 1;
     const solved: Record<string, readonly (readonly string[])[]> = {};
     let contradicted = false;
-    for (const strategy of HOST_STRATEGIES) {
+    // A model with limits is compared with the plain one by its figures alone.
+    for (const strategy of id.model === PLAIN ? HOST_STRATEGIES : []) {
       const options = callOptions(bounds.value, strategy.options);
       const result = measure(id, world, reference.goals, strategy, options);
       solved[strategy.name] = result.solved;
@@ -359,7 +363,7 @@ export function staleStrategies(snapshot: FixtureSnapshot, writes: readonly File
     const recorded = snapshot.folders
       .find((folder) => folder.name === type)
       ?.files.find((file) => file.name === name)?.bytes;
-    if (recorded === undefined) return `${path}: the plain world has no recorded host strategies`;
+    if (recorded === undefined) return `${path}: the world has no recorded result`;
     const old = parseStrategies(recorded);
     const now = parseStrategies(bytes);
     if (old === undefined || now === undefined) return `${path}: the file is malformed`;

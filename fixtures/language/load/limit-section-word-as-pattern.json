@@ -1,0 +1,9 @@
+{
+  "name": "limit-section-word-as-pattern",
+  "description": "After the count only the reserved word per is accepted.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "reservedWord", "line": 1, "column": 9 } ]
+  }
+}

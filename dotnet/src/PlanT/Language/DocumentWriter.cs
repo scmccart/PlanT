@@ -26,8 +26,9 @@ public static class DocumentWriter
     /// <remarks>
     /// <para>
     /// The facts come first, one per line in <c>docs/designs/planner.md</c>'s canonical condition
-    /// order; then the operators in schema-set order, with one blank line between them; then the
-    /// goals in document order. The three groups are separated by one blank line, an empty group is
+    /// order; then the limits in schema-set order, one per line; then the operators in schema-set
+    /// order, with one blank line between them; then the goals in document order. The four groups
+    /// are separated by one blank line, an empty group is
     /// omitted with its separator, and a non-empty text ends with one line feed. The empty document
     /// writes the empty text.
     /// </para>
@@ -41,7 +42,7 @@ public static class DocumentWriter
     /// <param name="document">The document to write.</param>
     /// <returns>
     /// The canonical text, or the first <see cref="WriteError"/> in writing order (the facts in
-    /// canonical order, then each operator's name, parameters, cost, <c>needs</c>, <c>adds</c>, and
+    /// canonical order, then each limit's key and patterns, then each operator's name, parameters, cost, <c>needs</c>, <c>adds</c>, and
     /// <c>drops</c>, then each goal's name and conditions) when the document holds a name or
     /// variable that is not an identifier or is a reserved word, a variable with a
     /// standardize-apart generation, or a host-computed cost. Every string constant has a written
@@ -59,7 +60,7 @@ public static class DocumentWriter
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var groups = new List<string>(3);
+        var groups = new List<string>(4);
         var text = new StringBuilder();
 
         var facts = document.State.Facts.ToList();
@@ -72,6 +73,16 @@ public static class DocumentWriter
             }
 
             text.Append(".\n");
+        }
+
+        AddGroup(groups, text);
+
+        foreach (var limit in document.Schemas.Limits)
+        {
+            if (!TryWriteLimit(text, limit, out var error))
+            {
+                return Result.Failure<string, WriteError>(error);
+            }
         }
 
         AddGroup(groups, text);
@@ -113,6 +124,29 @@ public static class DocumentWriter
             groups.Add(text.ToString());
             text.Clear();
         }
+    }
+
+    private static bool TryWriteLimit(StringBuilder text, Limit limit, [NotNullWhen(false)] out WriteError? error)
+    {
+        error = null;
+        text.Append("limit ").Append(limit.Count.ToString(CultureInfo.InvariantCulture));
+        for (var index = 0; index < limit.Key.Length; index++)
+        {
+            text.Append(index == 0 ? " per " : ", ");
+            if (!TryWriteVariable(text, limit.Key[index], out error))
+            {
+                return false;
+            }
+        }
+
+        text.Append(' ');
+        if (!TryWriteTerms(text, limit.Patterns, out error))
+        {
+            return false;
+        }
+
+        text.Append(".\n");
+        return true;
     }
 
     private static bool TryWriteOperator(StringBuilder text, OperatorSchema schema, [NotNullWhen(false)] out WriteError? error)

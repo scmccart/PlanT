@@ -1,0 +1,9 @@
+{
+  "name": "limit-count-negative",
+  "description": "A negative count is positioned at its sign.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "invalidLimit", "line": 1, "column": 7 } ]
+  }
+}

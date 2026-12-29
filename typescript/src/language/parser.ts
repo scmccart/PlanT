@@ -8,11 +8,23 @@
 
 import { Goal } from "../planner/goal.ts";
 import { Cost } from "../planner/cost.ts";
+import { Limit } from "../planner/limit.ts";
 import { ActionCost, OperatorSchema } from "../planner/schema.ts";
 import { Fact, GroundFact } from "../unification/fact.ts";
 import { Constant, isVariable, type Term, Variable } from "../unification/term.ts";
 import { LoadError, loadError } from "./error.ts";
 import { describeToken, Lexer, type ReservedWord, type Token } from "./lexer.ts";
+
+/**
+ * A limit clause's limit and the position of its word `limit`, where registration errors point.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the language layer only.
+ */
+export interface LimitClause {
+  readonly limit: Limit;
+  readonly line: number;
+  readonly column: number;
+}
 
 /**
  * An operator clause's schema and the position of its name, where registration errors point.
@@ -44,6 +56,7 @@ export interface GoalClause {
  */
 export interface ParsedText {
   readonly facts: ReadonlyArray<GroundFact>;
+  readonly limits: ReadonlyArray<LimitClause>;
   readonly operators: ReadonlyArray<OperatorClause>;
   readonly goals: ReadonlyArray<GoalClause>;
 }
@@ -131,6 +144,7 @@ class Parser {
 
   text(): ParsedText | LoadError {
     const facts: GroundFact[] = [];
+    const limits: LimitClause[] = [];
     const operators: OperatorClause[] = [];
     const goals: GoalClause[] = [];
     for (;;) {
@@ -138,7 +152,7 @@ class Parser {
       if (token instanceof LoadError) return token;
       switch (token.kind) {
         case "end":
-          return { facts, operators, goals };
+          return { facts, limits, operators, goals };
         case "query": {
           const goal = this.#goal(undefined, token);
           if (goal instanceof LoadError) return goal;
@@ -146,6 +160,12 @@ class Parser {
           break;
         }
         case "keyword": {
+          if (token.word === "limit") {
+            const limit = this.#limit(token);
+            if (limit instanceof LoadError) return limit;
+            limits.push(limit);
+            break;
+          }
           if (token.word !== "operator") return reservedWord(token.word, token, "start a clause");
           const operator = this.#operator();
           if (operator instanceof LoadError) return operator;
@@ -168,7 +188,7 @@ class Parser {
           break;
         }
         default:
-          return unexpected(token, "a fact, an operator, or a goal");
+          return unexpected(token, "a fact, a limit, an operator, or a goal");
       }
     }
   }
@@ -297,6 +317,61 @@ class Parser {
     if (token.kind !== "rightParen") return undefined;
     this.#next();
     return loadError("emptyArguments", token.line, token.column, `'()' is not allowed: ${advice}`);
+  }
+
+  // --- Limits ------------------------------------------------------------------------------
+
+  /**
+   * A limit clause after the word `limit`: the count, `per` and the key variables if there is a
+   * key, then the patterns and the period.
+   */
+  #limit(keyword: Token): LimitClause | LoadError {
+    const count = this.#count();
+    if (count instanceof LoadError) return count;
+
+    const key: Variable[] = [];
+    const per = this.#peek();
+    if (per instanceof LoadError) return per;
+    if (per.kind === "keyword" && per.word === "per") {
+      this.#next();
+      for (;;) {
+        const token = this.#next();
+        if (token instanceof LoadError) return token;
+        if (token.kind !== "variable") return unexpected(token, "a key variable");
+        const variable = Variable.create(token.name);
+        if (!variable.ok) return constructorError(variable.error, token);
+        key.push(variable.value);
+        const after = this.#peek();
+        if (after instanceof LoadError) return after;
+        if (after.kind !== "comma") break;
+        this.#next();
+      }
+    }
+
+    const patterns = this.#terms();
+    if (patterns instanceof LoadError) return patterns;
+    const period = this.#next();
+    if (period instanceof LoadError) return period;
+    if (period.kind !== "period") return unexpected(period, "',' or '.'");
+    return { limit: Limit.of(count, key, patterns), line: keyword.line, column: keyword.column };
+  }
+
+  /** The number after `limit`: an integer literal from 1 to {@link Limit.MAX_COUNT}. */
+  #count(): number | LoadError {
+    const token = this.#next();
+    if (token instanceof LoadError) return token;
+    if (token.kind !== "integer" && token.kind !== "double") {
+      return unexpected(token, "a limit's count");
+    }
+    if (token.kind === "integer" && token.value >= 1n && token.value <= BigInt(Limit.MAX_COUNT)) {
+      return Number(token.value);
+    }
+    return loadError(
+      "invalidLimit",
+      token.line,
+      token.column,
+      `a limit's count is a whole number from 1 to ${Limit.MAX_COUNT}`,
+    );
   }
 
   // --- Operators ---------------------------------------------------------------------------

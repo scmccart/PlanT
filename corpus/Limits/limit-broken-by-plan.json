@@ -1,0 +1,20 @@
+{
+  "name": "limit-broken-by-plan",
+  "description": "A plan that breaks a limit is not returned. Copy adds the robot's new place and forgets to delete the old one, so the start facts satisfy the limit and the state after the second step, at position 1, does not. The first limit holds throughout.",
+  "facts": ["at(robot, hall)", "closed(hall, lab)"],
+  "schemas": [
+    { "name": "Open", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "closed(?from, ?to)"],
+      "add": ["door(?from, ?to)"], "delete": ["closed(?from, ?to)"], "cost": 1 },
+    { "name": "Copy", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "cost": 1 }
+  ],
+  "limits": [
+    { "count": 1, "key": ["?from", "?to"], "patterns": ["closed(?from, ?to)", "door(?from, ?to)"] },
+    { "count": 1, "patterns": ["at(robot, ?room)"] }
+  ],
+  "goal": ["at(robot, lab)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "limitBroken", "brokenLimit": 1, "brokenAtStep": 1 }
+}

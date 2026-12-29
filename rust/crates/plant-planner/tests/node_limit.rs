@@ -570,7 +570,7 @@ fn options_for(scenario: &Scenario) -> PlannerOptions {
 }
 
 fn run(scenario: &Scenario, options: &PlannerOptions) -> Outcome {
-    let schemas = SchemaSet::create(scenario.schemas.clone()).unwrap();
+    let schemas = scenario.register().unwrap();
     plan(&scenario.initial_state, &schemas, &scenario.goal, options)
 }
 

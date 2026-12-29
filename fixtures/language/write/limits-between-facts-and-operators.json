@@ -1,0 +1,15 @@
+{
+  "name": "limits-between-facts-and-operators",
+  "description": "Limits without any fact or operator around them make one group. A string constant in a pattern is quoted when it must be, and a key given out of order is written in the first pattern's order.",
+  "document": {
+    "facts": [],
+    "limits": [
+      { "count": 3, "key": [], "patterns": [ { "functor": "in", "args": [ { "string": "per" }, { "variable": "room" } ] } ] },
+      { "count": 1, "key": ["y", "x"],
+        "patterns": [ { "functor": "tile", "args": [ { "variable": "x" }, { "variable": "y" }, { "variable": "kind" } ] } ] }
+    ],
+    "operators": [],
+    "goals": [ { "name": "done", "conditions": [] } ]
+  },
+  "expect": { "kind": "text", "text": "limit 3 in(\"per\", ?room).\nlimit 1 per ?x, ?y tile(?x, ?y, ?kind).\n\ndone ?- .\n" }
+}

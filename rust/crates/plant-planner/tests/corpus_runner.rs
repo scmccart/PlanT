@@ -21,9 +21,9 @@ use corpus::validate::load_scenario_file;
 use libtest_mimic::{Arguments, Failed, Trial};
 use plant_fact_store::State;
 use plant_planner::{
-    Cost, OperatorSchema, Plan, PlannerOptions, PlanningFailure, PlanningFailureKind,
-    PlanningStrategy, PlanningSuccess, RefusalReason, SchemaSet, SchemaValidationError,
-    SchemaValidationErrorKind, SchemaValidationErrors, UngroundedStep,
+    Cost, Limit, LimitBreach, OperatorSchema, Plan, PlannerOptions, PlanningFailure,
+    PlanningFailureKind, PlanningStrategy, PlanningSuccess, RefusalReason, SchemaSet,
+    SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors, UngroundedStep,
 };
 use plant_unification::{Fact, GroundFact, Term};
 
@@ -35,6 +35,7 @@ const REQUIRED_AREAS: &[&str] = &[
     "Domains",
     "Failures",
     "Forward",
+    "Limits",
     "Soundness",
     "Validation",
 ];
@@ -250,7 +251,7 @@ fn node_limit_check_trials() -> Vec<Trial> {
 /// registration outcome IS the expectation and the check stops there; every other expectation
 /// requires registration to succeed and then runs `planner::plan`.
 fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
-    let schema_result = SchemaSet::create(scenario.schemas.clone());
+    let schema_result = scenario.register();
 
     if let Expectation::SchemaRejection { error_kinds } = &scenario.expectation {
         return check_schema_rejection(label, error_kinds, schema_result);
@@ -288,8 +289,17 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
             ungrounded_schema,
             ungrounded_symbol,
             refusal,
+            broken_limit,
+            broken_at_step,
             nodes_expanded,
         } => {
+            check_limit(
+                label,
+                &scenario.limits,
+                *broken_limit,
+                *broken_at_step,
+                &plan_result,
+            )?;
             check_planning_failure(
                 label,
                 *failure_kind,
@@ -561,6 +571,46 @@ fn check_already_satisfied(
         ));
     }
 
+    Ok(())
+}
+
+/// Checks what a failure says about a limit (`corpus/FORMAT.md`, "Limit shape"): which one, where
+/// it broke, and that nothing was searched when no search was needed. A failure that should name
+/// no limit must name none.
+fn check_limit(
+    label: &str,
+    limits: &[Limit],
+    broken_limit: Option<usize>,
+    broken_at_step: Option<usize>,
+    plan_result: &Result<PlanningSuccess, PlanningFailure>,
+) -> Result<(), String> {
+    let Err(failure) = plan_result else {
+        return Ok(()); // the check of the kind reports the plan
+    };
+    let named = failure
+        .breach()
+        .map(LimitBreach::limit)
+        .or(failure.impossible_by());
+    let expected = broken_limit.map(|position| &limits[position]);
+    if named != expected {
+        return Err(format!(
+            "scenario '{label}': expected the failure to name the limit {expected:?} but it names \
+             {named:?}."
+        ));
+    }
+    let step = failure.breach().and_then(LimitBreach::step_index);
+    if step != broken_at_step {
+        return Err(format!(
+            "scenario '{label}': expected the limit to break at step {broken_at_step:?} but got \
+             {step:?}."
+        ));
+    }
+    let created = failure.diagnostics().nodes_created();
+    if named.is_some() && step.is_none() && created != 0 {
+        return Err(format!(
+            "scenario '{label}': expected no search but {created} nodes were created."
+        ));
+    }
     Ok(())
 }
 

@@ -262,7 +262,7 @@ function decidedByTheLimit(scenario: Scenario): boolean {
 
 /** Plans a scenario; `undefined` for a `schemaRejection` scenario, which never plans. */
 function runScenario(scenario: Scenario, init: BackwardInit): PlanningOutcome | undefined {
-  const schemas = SchemaSet.create(scenario.schemas);
+  const schemas = SchemaSet.create(scenario.schemas, scenario.limits);
   if (!schemas.ok) return undefined;
   return plan(
     State.fromFacts(scenario.initialFacts),

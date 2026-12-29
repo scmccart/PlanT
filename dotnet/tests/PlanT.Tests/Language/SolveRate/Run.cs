@@ -110,9 +110,20 @@ internal static class Run
             var promised = Planning.GuaranteesOf(configuration.Options);
             foreach (var (world, outcomes) in measurement.Worlds.Zip(worlds))
             {
-                failures.AddRange(Comparison
-                    .Failures(promised, world.Goals, world.Baseline?[configuration.Name], outcomes)
-                    .Select(found => $"{world.Type}/{world.World}, configuration {configuration.Name}: {found}"));
+                var found = Comparison.Failures(
+                    promised, world.Goals, world.Baseline?[configuration.Name], outcomes);
+                if (world.Model == "with-limits")
+                {
+                    found = found.AddRange(measurement.Worlds.Zip(worlds)
+                        .Where(other => other.First.Type == world.Type
+                            && other.First.Problem == world.Problem
+                            && other.First.Model == "plain")
+                        .SelectMany(plain => Comparison.LimitCosts(
+                            (plain.First.Goals, plain.Second), (world.Goals, outcomes))));
+                }
+
+                failures.AddRange(found
+                    .Select(failure => $"{world.Type}/{world.World}, configuration {configuration.Name}: {failure}"));
             }
         }
 

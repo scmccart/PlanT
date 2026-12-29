@@ -32,7 +32,7 @@ public class PlanningFailureTests
     {
         var members = Enum.GetValues<PlanningFailureKind>();
 
-        Assert.Equal(8, members.Length);
+        Assert.Equal(9, members.Length);
         Assert.Equal(
             [
                 PlanningFailureKind.SearchExhausted,
@@ -43,9 +43,10 @@ public class PlanningFailureTests
                 PlanningFailureKind.NodeLimitReached,
                 PlanningFailureKind.StrategyCannotHandleModel,
                 PlanningFailureKind.GroundStepLimitReached,
+                PlanningFailureKind.LimitBroken,
             ],
             members);
-        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], members.Select(static kind => (int)kind));
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7, 8], members.Select(static kind => (int)kind));
     }
 
     [Fact]

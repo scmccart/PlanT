@@ -1,0 +1,9 @@
+{
+  "name": "limit-missing-period",
+  "description": "After a pattern stands a comma or the period.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 2, "column": 1 } ]
+  }
+}

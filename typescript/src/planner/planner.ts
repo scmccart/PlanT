@@ -10,6 +10,7 @@ import { debugAssert } from "./debug_assert.ts";
 import { planForward } from "./forward/search.ts";
 import type { Goal } from "./goal.ts";
 import { type HeapKeyed, SearchHeap } from "./heap.ts";
+import { conditionsBreach, type Limit, planBreach, startBreach } from "./limit.ts";
 import { PlannerOptions } from "./options.ts";
 import {
   type PlanningFailureKind,
@@ -29,6 +30,7 @@ import type {
   SearchObserver,
 } from "./search_event.ts";
 import type { ResolvedBackwardStrategy } from "./strategy.ts";
+import { unsearchedDiagnostics } from "./unsearched.ts";
 
 export {
   PlanningDiagnostics,
@@ -265,8 +267,12 @@ function diagnosticsOf(
  * a returned value, never a throw: a plan, or a failure carrying the reason and diagnostics.
  * Pure; all search state is local to the call.
  *
+ * The limits of `schemas` are believed. Start facts that break one, or a plan found that passes
+ * through a state that does, end in `limitBroken`; a goal that breaks one ends in
+ * `searchExhausted` with no search.
+ *
  * A goal that already holds returns the empty plan. Otherwise the search is the one that
- * `options.strategy` names, `backward` by default.
+ * `options.strategy` names, `forward` by default.
  */
 export function plan(
   initial: State,
@@ -276,6 +282,20 @@ export function plan(
 ): PlanningOutcome {
   const start = options.clock();
 
+  const { limits } = schemas;
+
+  // Before the goal, so that a false limit is not passed over because the goal happens to hold.
+  const broken = startBreach(limits, initial);
+  if (broken !== undefined) {
+    return new PlanningFailure(
+      "limitBroken",
+      unsearchedDiagnostics(initial, goal, 0, options, start),
+      undefined,
+      undefined,
+      broken,
+    );
+  }
+
   // Goal-already-satisfied fast path: the empty plan, with zero expansions (not one).
   if (goal.isSatisfiedBy(initial) !== undefined) {
     return new PlanningSuccess(
@@ -284,6 +304,36 @@ export function plan(
     );
   }
 
+  const impossible = conditionsBreach(limits, goal.conditions, Substitution.EMPTY);
+  if (impossible !== undefined) {
+    return new PlanningFailure(
+      "searchExhausted",
+      unsearchedDiagnostics(initial, goal, 0, options, start),
+      undefined,
+      undefined,
+      undefined,
+      impossible.limit,
+    );
+  }
+
+  const outcome = runStrategy(initial, schemas, goal, options, start);
+  if (outcome.kind === "failure") return outcome;
+  // A plan that breaks a limit shows the limit to be false, so the model contradicts itself. The
+  // host is told, and nothing is returned.
+  const breach = planBreach(limits, initial, outcome.plan.steps);
+  return breach === undefined
+    ? outcome
+    : new PlanningFailure("limitBroken", outcome.diagnostics, undefined, undefined, breach);
+}
+
+// The search that `options.strategy` names.
+function runStrategy(
+  initial: State,
+  schemas: SchemaSet,
+  goal: Goal,
+  options: PlannerOptions,
+  start: number,
+): PlanningOutcome {
   switch (options.strategy.kind) {
     case "forward":
       return planForward(initial, schemas, goal, options, "max", start);
@@ -571,7 +621,16 @@ export function expandNode(
         .slice(0, position)
         .map((earlier) => (earlier > index ? earlier - 1 : earlier));
     } else {
-      const resolved = resolveMove(node, condition, openWithout, initial, options, search, start);
+      const resolved = resolveMove(
+        node,
+        condition,
+        openWithout,
+        initial,
+        schemas.limits,
+        options,
+        search,
+        start,
+      );
       if (resolved !== undefined) return resolved;
     }
     const regressed = regressMove(
@@ -599,6 +658,7 @@ export function resolveMove(
   condition: Fact,
   openWithout: ReadonlyArray<Fact>,
   initial: State,
+  limits: ReadonlyArray<Limit>,
   options: BackwardOptions,
   search: Search,
   start: number,
@@ -642,6 +702,23 @@ export function resolveMove(
         ? node.nogoods
         : checkNogoods(node.nogoods, match.bindings, onViolated);
     if (pending === undefined) continue;
+    // The limit check: every condition of the child, the matched ones too.
+    const breach =
+      limits.length === 0
+        ? undefined
+        : conditionsBreach(limits, [...openWithout, ...node.protected, condition], match.bindings);
+    if (breach !== undefined) {
+      if (observer !== undefined) {
+        reportRejection(
+          observer,
+          node,
+          condition,
+          { kind: "fact", fact: match.fact },
+          { kind: "breaksLimit", ...breach },
+        );
+      }
+      continue;
+    }
     const full = checkNodeLimit(search, options);
     if (full !== undefined) return full;
     pushNode(
@@ -768,6 +845,21 @@ export function regressMove(
             false,
             () => `Planner bug: a complete discharge branch of '${schema.name}' was ruled out late`,
           );
+          continue;
+        }
+
+        // The limit check. The child's conditions must all hold just before its plan runs, the
+        // protected ones too, so if a true limit rules them out no valid plan passes through it.
+        const breach =
+          schemas.limits.length === 0
+            ? undefined
+            : conditionsBreach(
+                schemas.limits,
+                [...kept, ...standardized.preconditions, ...keptProtected],
+                branch.theta,
+              );
+        if (breach !== undefined) {
+          reject?.({ kind: "breaksLimit", ...breach });
           continue;
         }
 

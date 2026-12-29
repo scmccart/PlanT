@@ -22,6 +22,7 @@ export type {
 export { SchemaSet, SchemaValidationError, SchemaValidationErrors } from "./schema_set.ts";
 export type { SchemaValidationErrorKind } from "./schema_set.ts";
 export { Goal } from "./goal.ts";
+export { Limit, LimitBreach } from "./limit.ts";
 export { unsatisfiedConditionCount } from "./heuristics.ts";
 export type { PlanningHeuristic } from "./heuristics.ts";
 export { PlannerOptions, PlannerOptionsError } from "./options.ts";

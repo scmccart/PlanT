@@ -1,4 +1,62 @@
 #nullable enable
+PlanT.Language.LoadErrorKind.InvalidLimit = 23 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitKeyNotInPattern = 24 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitVariableShared = 25 -> PlanT.Language.LoadErrorKind
+const PlanT.Operators.Limit.MaxCount = 2147483647 -> int
+override PlanT.Operators.Limit.Equals(object? obj) -> bool
+override PlanT.Operators.Limit.GetHashCode() -> int
+override PlanT.Operators.Limit.ToString() -> string!
+override PlanT.Operators.SchemaSet.Equals(object? obj) -> bool
+override PlanT.Operators.SchemaSet.GetHashCode() -> int
+override PlanT.Planning.BreaksLimit.<Clone>$() -> PlanT.Planning.BreaksLimit!
+override PlanT.Planning.BreaksLimit.Equals(object? obj) -> bool
+override PlanT.Planning.BreaksLimit.GetHashCode() -> int
+override PlanT.Planning.BreaksLimit.ToString() -> string!
+override PlanT.Planning.LimitBreach.Equals(object? obj) -> bool
+override PlanT.Planning.LimitBreach.GetHashCode() -> int
+override PlanT.Planning.LimitBreach.ToString() -> string!
+override sealed PlanT.Planning.BreaksLimit.Equals(PlanT.Planning.RejectionReason? other) -> bool
+PlanT.Operators.Limit
+PlanT.Operators.Limit.<Clone>$() -> PlanT.Operators.Limit!
+PlanT.Operators.Limit.Count.get -> int
+PlanT.Operators.Limit.Equals(PlanT.Operators.Limit? other) -> bool
+PlanT.Operators.Limit.Key.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Variable!>
+PlanT.Operators.Limit.Limit(int count, System.Collections.Generic.IEnumerable<PlanT.Terms.Variable!>! key, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! patterns) -> void
+PlanT.Operators.Limit.Patterns.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
+PlanT.Operators.SchemaSet.Equals(PlanT.Operators.SchemaSet? other) -> bool
+PlanT.Operators.SchemaSet.Limits.get -> System.Collections.Generic.IReadOnlyList<PlanT.Operators.Limit!>!
+PlanT.Operators.SchemaValidationErrorKind.LimitCountOutOfRange = 4 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitKeyNotInPattern = 6 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitVariableShared = 7 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitWithoutPattern = 5 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Planning.BreaksLimit
+PlanT.Planning.BreaksLimit.BreaksLimit(PlanT.Operators.Limit! limit, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! conditions) -> void
+PlanT.Planning.BreaksLimit.Conditions.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
+PlanT.Planning.BreaksLimit.Equals(PlanT.Planning.BreaksLimit? other) -> bool
+PlanT.Planning.BreaksLimit.Limit.get -> PlanT.Operators.Limit!
+PlanT.Planning.LimitBreach
+PlanT.Planning.LimitBreach.<Clone>$() -> PlanT.Planning.LimitBreach!
+PlanT.Planning.LimitBreach.Equals(PlanT.Planning.LimitBreach? other) -> bool
+PlanT.Planning.LimitBreach.Facts.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.GroundFact!>
+PlanT.Planning.LimitBreach.LimitBreach(PlanT.Operators.Limit! limit, System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! facts) -> void
+PlanT.Planning.LimitBreach.LimitBreach(PlanT.Operators.Limit! limit, System.Collections.Generic.IEnumerable<PlanT.Terms.GroundFact!>! facts, int stepIndex, PlanT.Plans.PlanStep! step) -> void
+PlanT.Planning.LimitBreach.Limit.get -> PlanT.Operators.Limit!
+PlanT.Planning.LimitBreach.Step.get -> PlanT.Plans.PlanStep?
+PlanT.Planning.LimitBreach.StepIndex.get -> int?
+PlanT.Planning.PlanningFailure.Breach.get -> PlanT.Planning.LimitBreach?
+PlanT.Planning.PlanningFailure.ImpossibleBy.get -> PlanT.Operators.Limit?
+PlanT.Planning.PlanningFailureKind.LimitBroken = 8 -> PlanT.Planning.PlanningFailureKind
+static PlanT.Operators.Limit.operator ==(PlanT.Operators.Limit? left, PlanT.Operators.Limit? right) -> bool
+static PlanT.Operators.Limit.operator !=(PlanT.Operators.Limit? left, PlanT.Operators.Limit? right) -> bool
+static PlanT.Operators.SchemaSet.Create(System.Collections.Generic.IEnumerable<PlanT.Operators.OperatorSchema!>! schemas, System.Collections.Generic.IEnumerable<PlanT.Operators.Limit!>! limits) -> PlanT.Result<PlanT.Operators.SchemaSet!, PlanT.Operators.SchemaValidationErrors!>
+static PlanT.Operators.SchemaSet.operator ==(PlanT.Operators.SchemaSet? left, PlanT.Operators.SchemaSet? right) -> bool
+static PlanT.Operators.SchemaSet.operator !=(PlanT.Operators.SchemaSet? left, PlanT.Operators.SchemaSet? right) -> bool
+static PlanT.Planning.BreaksLimit.operator ==(PlanT.Planning.BreaksLimit? left, PlanT.Planning.BreaksLimit? right) -> bool
+static PlanT.Planning.BreaksLimit.operator !=(PlanT.Planning.BreaksLimit? left, PlanT.Planning.BreaksLimit? right) -> bool
+static PlanT.Planning.LimitBreach.operator ==(PlanT.Planning.LimitBreach? left, PlanT.Planning.LimitBreach? right) -> bool
+static PlanT.Planning.LimitBreach.operator !=(PlanT.Planning.LimitBreach? left, PlanT.Planning.LimitBreach? right) -> bool
+static PlanT.Planning.PlanningFailure.GoalBreaksLimit(PlanT.Planning.PlanningDiagnostics! diagnostics, PlanT.Operators.Limit! limit) -> PlanT.Planning.PlanningFailure!
+static PlanT.Planning.PlanningFailure.LimitBroken(PlanT.Planning.PlanningDiagnostics! diagnostics, PlanT.Planning.LimitBreach! breach) -> PlanT.Planning.PlanningFailure!
 PlanT.Planning.CandidateRejected
 PlanT.Planning.CandidateRejected.Candidate.get -> PlanT.Planning.SearchCandidate!
 PlanT.Planning.CandidateRejected.Candidate.init -> void

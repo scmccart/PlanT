@@ -346,8 +346,27 @@ fn goal() -> impl Strategy<Value = Vec<&'static str>> {
         })
 }
 
+/// A limit. A key variable missing from a pattern, or a variable shared by two patterns, is a
+/// semantic error, which formatting keeps.
+fn limit() -> impl Strategy<Value = Vec<&'static str>> {
+    (
+        prop::sample::select(&["1", "2", "007"][..]),
+        prop::sample::subsequence(&["?a", "?b"][..], 0..=2),
+        terms(vec!["?a", "?b"], 1),
+    )
+        .prop_map(|(count, key, patterns)| {
+            let mut tokens = vec!["limit", count];
+            for (index, variable) in key.into_iter().enumerate() {
+                tokens.push(if index == 0 { "per" } else { "," });
+                tokens.push(variable);
+            }
+            tokens.extend(patterns);
+            tokens
+        })
+}
+
 fn clause() -> impl Strategy<Value = Vec<&'static str>> {
-    prop_oneof![fact(), operator(), goal()].prop_map(|mut tokens| {
+    prop_oneof![fact(), limit(), operator(), goal()].prop_map(|mut tokens| {
         tokens.push(".");
         tokens
     })
@@ -384,7 +403,7 @@ fn generated_text() -> impl Strategy<Value = String> {
 /// valid one.
 const FRAGMENTS: &[&str] = &[
     "operator", "cost", "needs", "adds", "drops", "true", "false", "?-", "?x", "(", ")", ",", ".",
-    "a", "B_1", "\"a b\"", "4.5", "-3", " ", "\n", "\r\n", "// c\n", "\t",
+    "a", "B_1", "\"a b\"", "4.5", "-3", " ", "\n", "\r\n", "// c\n", "\t", "limit", "per", "1",
 ];
 
 proptest! {

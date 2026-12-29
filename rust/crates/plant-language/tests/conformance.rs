@@ -14,12 +14,12 @@ use std::sync::Arc;
 
 use libtest_mimic::{Arguments, Failed, Trial};
 use model::{
-    CostDto, DocumentDto, ErrorDto, FactDto, GoalDto, LoadCase, LoadExpectation, OperatorDto,
-    TermDto, WriteCase, WriteExpectation,
+    CostDto, DocumentDto, ErrorDto, FactDto, GoalDto, LimitDto, LoadCase, LoadExpectation,
+    OperatorDto, TermDto, WriteCase, WriteExpectation,
 };
 use plant_fact_store::State;
 use plant_language::{Document, LoadErrorKind, LoadPhase, NamedGoal, WriteErrorKind, load, write};
-use plant_planner::{ActionCost, Cost, Goal, OperatorSchema, SchemaSet};
+use plant_planner::{ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet};
 use plant_unification::{Constant, Fact, GroundFact, Renaming, Symbol, Term, Variable};
 
 fn main() {
@@ -226,6 +226,7 @@ fn run_load_case(files: &LoadCaseFiles) -> Result<(), String> {
     match case.expect {
         LoadExpectation::Document {
             facts,
+            limits,
             operators,
             goals,
         } => {
@@ -238,6 +239,7 @@ fn run_load_case(files: &LoadCaseFiles) -> Result<(), String> {
             let mut terms = TermBuilder::load_case();
             let expected = ExpectedDocument {
                 facts: ground_facts(&facts, &mut terms)?,
+                limits: expected_limits(&limits, &mut terms)?,
                 operators: operators
                     .iter()
                     .map(|operator| expected_operator(operator, &mut terms))
@@ -368,6 +370,7 @@ fn describe_errors(errors: &[LocatedKind]) -> String {
 /// A load case's expected document, as values.
 struct ExpectedDocument {
     facts: Vec<GroundFact>,
+    limits: Vec<Limit>,
     operators: Vec<ExpectedOperator>,
     goals: Vec<(Option<String>, Goal)>,
 }
@@ -400,6 +403,14 @@ impl ExpectedDocument {
                 .collect();
             return Err(format!(
                 "the initial state differs: missing {missing:?}, unexpected {extra:?}"
+            ));
+        }
+
+        if document.schemas().limits() != self.limits.as_slice() {
+            return Err(format!(
+                "the limits differ\nexpected: {:?}\n     got: {:?}",
+                self.limits,
+                document.schemas().limits()
             ));
         }
 
@@ -556,7 +567,8 @@ fn build_document(dto: &DocumentDto, terms: &mut TermBuilder) -> Result<Document
         };
         schemas.push(schema.with_cost(cost));
     }
-    let schemas = SchemaSet::create(schemas)
+    let limits = expected_limits(&dto.limits, terms)?;
+    let schemas = SchemaSet::create_with_limits(schemas, limits)
         .map_err(|errors| format!("malformed: the API rejects the schemas: {errors}"))?;
     let goals = dto
         .goals
@@ -657,6 +669,19 @@ fn ground_facts(dtos: &[FactDto], terms: &mut TermBuilder) -> Result<Vec<GroundF
         facts.push(ground);
     }
     Ok(facts)
+}
+
+fn expected_limits(dtos: &[LimitDto], terms: &mut TermBuilder) -> Result<Vec<Limit>, String> {
+    dtos.iter()
+        .map(|dto| {
+            let key = dto
+                .key
+                .iter()
+                .map(|name| variable(name))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(Limit::new(dto.count, key, terms.facts(&dto.patterns)?))
+        })
+        .collect()
 }
 
 /// An operator's name, parameters, and three lists (its cost is read separately).
