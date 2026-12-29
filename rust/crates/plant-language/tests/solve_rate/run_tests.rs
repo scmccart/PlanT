@@ -7,12 +7,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
+use plant_planner::PlanningFailureKind::{IterationLimitReached, SearchExhausted};
 use serde_json::{Value, json};
 
 use crate::fixture::{GoalNames, Snapshot, goal_text, read_fixture};
 use crate::planning::{Observation, Outcome, Task, plan_task};
 use crate::run::{in_lanes, run_measurement, schedule};
-use crate::support::{MemorySink, edit, read, scratch, sound};
+use crate::support::{MemorySink, edit, failed, read, scratch, solved, sound};
 
 const BASELINE: &str = "borrow-and-return/smith.plain.baseline.json";
 
@@ -51,6 +52,49 @@ impl Backwards {
         self.turn.notify_all();
         result
     }
+}
+
+#[test]
+fn a_limit_that_costs_a_goal_or_a_proof_fails_naming_the_goal() {
+    // Made-up calls: the plain model solves its first goal and exhausts the others, and the model
+    // with limits settles nothing.
+    let costly = |tasks: &[Task]| -> Vec<Vec<Observation>> {
+        let call = |task: &Task, position: usize| {
+            if task.text.contains("\nlimit ") {
+                failed(IterationLimitReached)
+            } else if position == 0 {
+                solved(6)
+            } else {
+                failed(SearchExhausted)
+            }
+        };
+        tasks
+            .iter()
+            .map(|task| {
+                (0..task.goals.len())
+                    .filter_map(|position| call(task, position))
+                    .collect()
+            })
+            .collect()
+    };
+    let failures = run_measurement(
+        &scratch(&["keys.plain", "keys.with-limits"]),
+        &costly,
+        &mut MemorySink::default(),
+    );
+    let costs: Vec<&String> = failures
+        .iter()
+        .filter(|failure| failure.contains("the limits cost"))
+        .collect();
+    let at = "movement-with-locks/keys.with-limits, configuration default: the limits cost";
+    for expected in [
+        format!(r#"{at} ["hasGem"]: the plain model solves it"#),
+        format!(r#"{at} ["inHall", "inVault"]: the plain model proves it impossible"#),
+    ] {
+        assert!(costs.contains(&&expected), "{expected}");
+    }
+    // The one goal solved and the 74 impossible ones, under each of three configurations.
+    assert_eq!(costs.len(), 3 * 75);
 }
 
 #[test]

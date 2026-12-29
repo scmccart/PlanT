@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { type FixtureSnapshot, type GoalNames, goalText, readFixture } from "./fixture.ts";
 import { type Observation, type PlanningTask, planTask } from "./planning.ts";
 import { type Execute, inLanes, runMeasurement, schedule } from "./run.ts";
-import { edit, MemorySink, read, scratch } from "./support.ts";
+import { edit, failed, MemorySink, read, scratch, solved } from "./support.ts";
 import type { Summary } from "./summary.ts";
 
 const inProcess: Execute = async (tasks: ReadonlyArray<PlanningTask>) => tasks.map(planTask);
@@ -102,6 +102,29 @@ test("solve-rate/run/a failing run still writes its summary", async (t) => {
       assert.equal(sink.text, passing.text);
     });
   }
+});
+
+test("solve-rate/run/a limit that costs a goal or a proof fails, naming the goal", async () => {
+  // Made-up calls: the plain model solves its first goal and exhausts the others, and the model with
+  // limits settles nothing.
+  const costly: Execute = async (tasks: ReadonlyArray<PlanningTask>) =>
+    tasks.map((task) =>
+      task.goals.map((_, position) => {
+        if (task.text.includes("\nlimit ")) return failed("iterationLimitReached");
+        return position === 0 ? solved(6) : failed("searchExhausted");
+      }),
+    );
+  const failures = await runMeasurement(
+    scratch("keys.plain", "keys.with-limits"),
+    costly,
+    new MemorySink(),
+  );
+  const costs = failures.filter((failure) => failure.includes("the limits cost"));
+  const at = "movement-with-locks/keys.with-limits, configuration default: the limits cost";
+  assert.ok(costs.includes(`${at} ["hasGem"]: the plain model solves it`), costs[0]);
+  assert.ok(costs.includes(`${at} ["inHall", "inVault"]: the plain model proves it impossible`));
+  // The one goal solved and the 74 impossible ones, under each of three configurations.
+  assert.equal(costs.length, 3 * 75);
 });
 
 test("solve-rate/run/a fixture that cannot be measured leaves no summary", async () => {

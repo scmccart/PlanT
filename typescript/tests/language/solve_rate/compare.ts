@@ -10,6 +10,46 @@ import type { Guarantees, Observation } from "./planning.ts";
  */
 export type Outcomes = ReadonlyArray<Observation | undefined>;
 
+/** One world's measured goals and their outcomes under one configuration, in the same order. */
+export interface Answered {
+  readonly goals: ReadonlyArray<ReferenceGoal>;
+  readonly outcomes: Outcomes;
+}
+
+/**
+ * What the limits of a `with-limits` model cost beside the `plain` one under one configuration,
+ * each as a sentence naming the goal: a goal only the plain model solves, or proves impossible.
+ * True limits cost neither, so any entry fails the run.
+ */
+export function limitCosts(plain: Answered, limited: Answered): string[] {
+  const kept = new Set<string>();
+  for (const [position, entry] of limited.goals.entries()) {
+    const reached = achieved(entry, limited.outcomes[position]);
+    if (reached !== undefined) kept.add(goalText(entry.goal));
+  }
+  const costs: string[] = [];
+  for (const [position, entry] of plain.goals.entries()) {
+    const reached = achieved(entry, plain.outcomes[position]);
+    const goal = goalText(entry.goal);
+    if (reached === undefined || kept.has(goal)) continue;
+    costs.push(`the limits cost ${goal}: the plain model ${reached}`);
+  }
+  return costs;
+}
+
+/** What a call got right about its goal, or `undefined` when it settled nothing. */
+function achieved(entry: ReferenceGoal, observation: Observation | undefined): string | undefined {
+  if (observation?.kind === "solved" && entry.answer === "solvable") return "solves it";
+  if (
+    observation?.kind === "failed" &&
+    observation.failureKind === "searchExhausted" &&
+    entry.answer === "impossible"
+  ) {
+    return "proves it impossible";
+  }
+  return undefined;
+}
+
 /** Why an outcome is not a solved goal. */
 function describe(observation: Observation | undefined): string {
   if (observation === undefined) return "holds at the start, so it is not planned";

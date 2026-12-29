@@ -48,6 +48,30 @@ public class RunTests
     }
 
     [Fact]
+    public async Task ALimitThatCostsAGoalOrAProof_Fails_NamingTheGoal()
+    {
+        // Made-up calls: the plain model solves its first goal and exhausts the others, and the model
+        // with limits settles nothing.
+        static Observation Call(PlanningTask task, int position) =>
+            task.Text.Contains("\nlimit ", StringComparison.Ordinal) ? Failed(PlanningFailureKind.IterationLimitReached)
+            : position == 0 ? Solved(6)
+            : Failed(PlanningFailureKind.SearchExhausted);
+        Execute costly = tasks => Task.FromResult<ImmutableArray<ImmutableArray<Observation>>>(
+            [.. tasks.Select(task => task.Goals.Select((_, position) => Call(task, position)).ToImmutableArray())]);
+
+        var (failures, _) = await Measure(Scratch("keys.plain", "keys.with-limits"), costly);
+
+        var costs = failures
+            .Where(failure => failure.Contains("the limits cost", StringComparison.Ordinal))
+            .ToList();
+        const string At = "movement-with-locks/keys.with-limits, configuration default: the limits cost";
+        Assert.Contains($"""{At} ["hasGem"]: the plain model solves it""", costs);
+        Assert.Contains($"""{At} ["inHall", "inVault"]: the plain model proves it impossible""", costs);
+        // The one goal solved and the 74 impossible ones, under each of three configurations.
+        Assert.Equal(3 * 75, costs.Count);
+    }
+
+    [Fact]
     public async Task TheSummary_DoesNotDependOnCompletionOrder()
     {
         var snapshot = Scratch("smith.plain", "lumberjack.plain", "tactics-m.plain");

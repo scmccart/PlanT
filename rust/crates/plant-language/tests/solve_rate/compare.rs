@@ -27,6 +27,45 @@ pub fn kind_name(kind: PlanningFailureKind) -> &'static str {
     }
 }
 
+/// What the limits of a `with-limits` model cost beside the `plain` one under one configuration,
+/// each as a sentence naming the goal: a goal only the plain model solves, or proves impossible.
+/// True limits cost neither, so any entry fails the run. Each model is its measured goals and
+/// their outcomes, in the same order.
+pub fn limit_costs(
+    plain: (&[ReferenceGoal], &[Option<Observation>]),
+    limited: (&[ReferenceGoal], &[Option<Observation>]),
+) -> Vec<String> {
+    let kept: HashSet<&GoalNames> = limited
+        .0
+        .iter()
+        .zip(limited.1)
+        .filter(|(entry, observation)| achieved(entry, observation.as_ref()).is_some())
+        .map(|(entry, _)| &entry.goal)
+        .collect();
+    plain
+        .0
+        .iter()
+        .zip(plain.1)
+        .filter(|(entry, _)| !kept.contains(&entry.goal))
+        .filter_map(|(entry, observation)| {
+            let reached = achieved(entry, observation.as_ref())?;
+            let goal = goal_text(&entry.goal);
+            Some(format!("the limits cost {goal}: the plain model {reached}"))
+        })
+        .collect()
+}
+
+/// What a call got right about its goal, or `None` when it settled nothing.
+fn achieved(entry: &ReferenceGoal, observation: Option<&Observation>) -> Option<&'static str> {
+    match (entry.answer, observation?.outcome) {
+        (Answer::Solvable { .. }, Outcome::Solved { .. }) => Some("solves it"),
+        (Answer::Impossible, Outcome::Failed(PlanningFailureKind::SearchExhausted)) => {
+            Some("proves it impossible")
+        }
+        _ => None,
+    }
+}
+
 /// Why an outcome is not a solved goal.
 fn describe(observation: Option<&Observation>) -> String {
     match observation.map(|observation| observation.outcome) {

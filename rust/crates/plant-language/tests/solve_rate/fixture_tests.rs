@@ -318,7 +318,7 @@ fn the_whole_fixture_reads_with_no_fault() {
         "tactics-l",
     ]))
     .worlds;
-    assert_eq!(worlds.len(), 20);
+    assert_eq!(worlds.len(), 22);
 }
 
 #[test]

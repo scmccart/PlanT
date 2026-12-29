@@ -83,7 +83,8 @@ section does not hold exactly one table whose rows each start with a folder name
 
 ## Worlds
 
-The fixture holds twenty worlds: eight problems, each with a `plain` model, and twelve other models.
+The fixture holds twenty-two worlds: eight problems, each with a `plain` model, and fourteen other
+models.
 
 For a `plain` model the second column says what the world models. For any other model it says what
 the model changes from the plain one and what the host must now do itself. The
@@ -104,8 +105,10 @@ the model changes from the plain one and what the host must now do itself. The
 | `movement-and-carrying/courier.go-anywhere` | The path graph is gone: `Go` takes the robot to any place in one step, at the cost of one `Move`. The host must find the real route when it carries a `Go` out. | Every action still needs the robot to be in the room first, as a condition of its own. |
 | `movement-and-carrying/courier.travel-folded-in` | Travel is part of the actions: `Fetch` goes to the thing and picks it up, and `Deliver` goes to the place and puts it down. The robot's place is still tracked. The host must find the route for every step, and a `Fetch` or a `Deliver` costs the same whether or not the robot has to travel. | The robot's place is still tracked, and every step changes it. |
 | `movement-and-carrying/courier.host-moves` | The planner no longer tracks where the robot is: there is no `at` fact and no travel operator. The host must walk the robot to the place of each step, and a plan's cost leaves the walking out. The pool leaves out the three goals about where the robot is, because the model cannot express them. | Only one thing can be held at a time, so the errands still have to be put in order. |
+| `movement-and-carrying/courier.with-limits` | Nothing changes but three limits: the robot is in one place, a thing is in one place or in the hand, and the hand holds one thing. The host has nothing more to do. | The same errands. A goal that breaks a limit is turned down without a search. |
 | `movement-with-locks/keys.plain` | A key in the study opens the vault, which holds a gem. | Movement and a locked door, so a fetch has to finish before the real errand starts. |
 | `movement-with-locks/keys.travel-folded-in` | `Take`, `Leave`, `Unlock`, and `Lock` go to the room themselves, and a locked room still cannot be entered. The host must find the route for every step, and a step costs the same whether or not the agent has to travel. | The agent's place is still tracked, and the key still has to be fetched first. |
+| `movement-with-locks/keys.with-limits` | Nothing changes but three limits: the agent is in one room, a thing lies in one room or is carried, and a room is locked or unlocked. The host has nothing more to do. | The same errand. A goal that breaks a limit is turned down without a search. |
 | `position-and-target-choice/tactics-m.plain` | One unit on a map of 16 positions with three enemies chooses where to stand, which skill to use, and on whom. The host works out the geometry before each call and gives it as `inRange` and `safe` facts. One operator moves between any two positions, at a cost of 2. | Every objective can be met from many positions, and the one move operator reaches all of them from anywhere. |
 | `position-and-target-choice/tactics-l.plain` | The same on a map of 36 positions with four enemies. | The same, with more than twice the positions to choose from. |
 | `position-and-target-choice/tactics-m.no-two-moves` | A move uses up a `rested` fact that every other action restores, so two moves never follow each other. The host has nothing more to do. | The same choice of position, with one more fact to restore. |
@@ -189,7 +192,8 @@ A world is accepted only if:
 
 1. every parameter of every operator appears in one of that operator's preconditions;
 2. every operator cost is a whole number;
-3. it has at most 100,000 reachable states.
+3. it has at most 100,000 reachable states;
+4. every limit it states holds in every reachable state, the start included.
 
 Rule 1 is the boundary of
 [ADR-0005](../../docs/adr/0005-bindable-parameters-and-ungrounded-plan-steps.md). A parameter bound
@@ -197,13 +201,15 @@ by an add effect alone can leave a plan step with no value, and a ground search 
 goal. Rule 1 also makes the reachable states finite. Rule 2 keeps sums exact: a least cost and a
 plan's total cost are compared for equality and order. A cost may be zero, and it may be at most
 90,071,091,836, so that no sum the exhaustive search makes is rounded. Rule 3 keeps generation fast
-and stops a careless world from hanging the check.
+and stops a careless world from hanging the check. Rule 4 is there because the planner believes a
+limit and never checks it against the operators, so a false one could cost a plan. The exhaustive
+search checks the limits and never uses one to answer a goal.
 
-The tool enforces all three, and the three pool rules. Its `reference` command writes nothing for a
+The tool enforces all four, and the three pool rules. Its `reference` command writes nothing for a
 world that breaks one or that does not load. It names the world and each broken rule, writes the
 references of the worlds that are sound, deletes no file, and exits with a failure. It exits with a
 failure in the same way when every world is sound but the fixture breaks a rule of the layout, of
-the table of types, or of the models of one problem. Runners do not repeat the three world rules.
+the table of types, or of the models of one problem. Runners do not repeat the four world rules.
 The tool's `check` in continuous integration does.
 
 ### Models of one problem
@@ -433,6 +439,7 @@ For each configuration and each world, a runner plans every measured goal whose 
 | No plan cheaper than `leastCost` | A valid plan below it: the reference answer is contradicted |
 | No plan dearer than `leastCost`, where the strategy is `forward` | A valid plan above it: that strategy promises the cheapest |
 | No solvable goal reported as exhausted | A `searchExhausted` for one: under every strategy exhaustion is proof |
+| A `with-limits` model answers what the `plain` model of its problem answers | A goal the plain model solves, or proves impossible, and the model with limits does not |
 | The acceptance figures of `default` are complete | A solvable goal not solved, or an impossible one not reported as exhausted, among the goals they cover |
 
 - The checks on a dearer plan and on an exhausted solvable goal are the guarantees of the strategy
@@ -505,8 +512,9 @@ Three rules make the file the same in every implementation:
   and each entry's `configurations` is in the recorded order. Names are compared as strings by code
   unit.
 - **Every failure kind is present.** `failures` holds every value `corpus/FORMAT.md` allows for an
-  expectation's `failureKind`, with a count of zero where none occurred. A cancelled call is not
-  among them, because the measurement never cancels.
+  expectation's `failureKind` but `limitBroken`, with a count of zero where none occurred. World
+  rule 4 leaves no false limit to report, so a runner stops at a `limitBroken` as a mistake of its
+  own. A cancelled call is not counted either, because the measurement never cancels.
 - **`measured` counts every measured goal**, the ones that hold at the start included. Those are
   not planned. Their answer comes from the reference, and they add nothing to `solved`, to a
   failure count, or to a node count. So `measured` is `solvable` plus `impossible` plus the goals
@@ -646,7 +654,7 @@ A runner never skips what it does not understand. Each of these fails the run, n
 The tool's `check` fails on each of these, and changes no file:
 
 - a world that does not load as PlanT language text;
-- a world that breaks one of the three pool rules or one of the three world rules;
+- a world that breaks one of the three pool rules or one of the four world rules;
 - a recorded reference that differs from the regenerated one, a world with no reference, or a
   reference with no world;
 - a `.plant` file whose name is not `<problem>.<model>.plant`;
