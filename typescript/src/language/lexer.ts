@@ -7,6 +7,7 @@
 // earlier in it. Each error that comes from a token's own text is returned when that token is
 // read, before the parser decides whether the token belongs where it stands.
 
+import type { Relation, Sign } from "../planner/numbers.ts";
 import { Constant, type StringConstant } from "../unification/term.ts";
 import { LoadError, loadError } from "./error.ts";
 
@@ -96,6 +97,10 @@ export type TokenKind =
   | { readonly kind: "double"; readonly value: number }
   /** A quoted string's value, non-blank by construction ({@link isBlankString}). */
   | { readonly kind: "string"; readonly value: StringConstant }
+  /** `+` or `-` directly after an operand ({@link Lexer.readOperand}). */
+  | { readonly kind: "sign"; readonly sign: Sign }
+  /** `<`, `<=`, `>` or `>=`. */
+  | { readonly kind: "relation"; readonly relation: Relation }
   /** `?-`, punctuation, or the end of the text. */
   | { readonly kind: "query" | "leftParen" | "rightParen" | "comma" | "period" | "end" };
 
@@ -125,6 +130,10 @@ export function describeToken(token: TokenKind): string {
       return `number '${token.value}'`;
     case "string":
       return `string ${JSON.stringify(token.value.value)}`;
+    case "sign":
+      return `'${token.sign}'`;
+    case "relation":
+      return `'${token.relation}'`;
     case "query":
       return "'?-'";
     case "leftParen":
@@ -193,6 +202,7 @@ export class Lexer {
   #index: number;
   #line = 1;
   #column = 1;
+  #afterOperand = false;
 
   /** Starts lexing `text`. A single leading U+FEFF is skipped and occupies no column. */
   constructor(text: string) {
@@ -217,16 +227,35 @@ export class Lexer {
     return c;
   }
 
+  /**
+   * Says that the token just read is an operand: a variable or a number that stands as an argument
+   * or in a comparison. A `+` or `-` that begins the next token is then a sign. Only the parser
+   * knows this, because a parameter or a cost is written the same way.
+   */
+  readOperand(): void {
+    this.#afterOperand = true;
+  }
+
   /** Lexes the next token, or returns the first lexical error at or after the current point. */
   next(): Token | LoadError {
     this.#skipWhitespaceAndComments();
+    const afterOperand = this.#afterOperand;
+    this.#afterOperand = false;
     const line = this.#line;
     const column = this.#column;
     const c = this.#peek(0);
     if (c === undefined) return { kind: "end", line, column };
 
     let kind: TokenKind | LoadError;
-    if (isAsciiLetter(c)) {
+    if (afterOperand && (c === "+" || c === "-")) {
+      this.#bump();
+      kind = { kind: "sign", sign: c };
+    } else if (c === "<" || c === ">") {
+      this.#bump();
+      const orEqual = this.#peek(0) === "=";
+      if (orEqual) this.#bump();
+      kind = { kind: "relation", relation: orEqual ? `${c}=` : c };
+    } else if (isAsciiLetter(c)) {
       const word = this.#word();
       kind = isReservedWord(word) ? { kind: "keyword", word } : { kind: "identifier", name: word };
     } else if (isAsciiDigit(c) || (c === "-" && isAsciiDigit(this.#peek(1)))) {

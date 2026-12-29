@@ -19,8 +19,18 @@ import {
   type WriteErrorKind,
   write,
 } from "../../src/language/mod.ts";
-import { ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
-import { computes, plainAdds } from "../../src/planner/schema.ts";
+import {
+  ActionCost,
+  Comparison,
+  Cost,
+  Effect,
+  Expression,
+  Goal,
+  Limit,
+  type Operand,
+  OperatorSchema,
+  SchemaSet,
+} from "../../src/planner/mod.ts";
 import {
   Constant,
   Fact,
@@ -53,6 +63,7 @@ const LOAD_KIND_PHASES: ReadonlyMap<string, LoadPhase> = new Map<LoadErrorKind, 
   ["duplicateSection", "syntax"],
   ["invalidCost", "syntax"],
   ["invalidLimit", "syntax"],
+  ["expressionNotAllowed", "syntax"],
   ["unnamedGoal", "semantic"],
   ["duplicateGoalName", "semantic"],
   ["unboundEffectVariable", "semantic"],
@@ -396,9 +407,76 @@ class TermBuilder {
           return malformed(`${where}.bool: expected a boolean, found ${describe(value)}`);
         }
         return Constant.bool(value.value);
+      case "sum":
+        return malformed(`${where}: a sum appears only in adds and in a comparison`);
       default:
         return malformed(`${where}: unknown term key '${key}'`);
     }
+  }
+
+  #operand(json: Json, where: string): Operand {
+    const term = this.term(json, where);
+    if (term instanceof Variable || term.kind === "long" || term.kind === "double") return term;
+    return malformed(`${where}: the operand ${term} is not a number`);
+  }
+
+  /** An operand alone, or a sum. */
+  expression(json: Json, where: string): Expression {
+    if (!isSum(json)) return Expression.of(this.#operand(json, where));
+    if (json.entries.size !== 1) malformed(`${where}: a term is an object with exactly one key`);
+    const at = `${where}.sum`;
+    const sum = fields(field(json.entries, "sum"), at, ["first", "rest"]);
+    const rest = array(field(sum, "rest"), `${at}.rest`);
+    if (rest.length === 0) malformed(`${at}: a sum has at least two operands`);
+    return rest.reduce<Expression>(
+      (expression, next, i) => {
+        const nextAt = `${at}.rest[${i}]`;
+        const entries = fields(next, nextAt, ["sign", "operand"]);
+        const sign = string(field(entries, "sign"), `${nextAt}.sign`);
+        if (sign !== "+" && sign !== "-") {
+          return malformed(`${nextAt}: unknown sign ${JSON.stringify(sign)}`);
+        }
+        return expression.append(
+          sign,
+          this.#operand(field(entries, "operand"), `${nextAt}.operand`),
+        );
+      },
+      Expression.of(this.#operand(field(sum, "first"), `${at}.first`)),
+    );
+  }
+
+  /** The comparisons of an operator or a goal, which may leave the property out. */
+  comparisons(json: Json | undefined, where: string): Comparison[] {
+    if (json === undefined) return [];
+    return array(json, where).map((item, i) => {
+      const at = `${where}[${i}]`;
+      const entries = fields(item, at, ["left", "relation", "right"]);
+      const relation = string(field(entries, "relation"), `${at}.relation`);
+      if (relation !== "<" && relation !== "<=" && relation !== ">" && relation !== ">=") {
+        return malformed(`${at}: unknown relation ${JSON.stringify(relation)}`);
+      }
+      return Comparison.of(
+        this.expression(field(entries, "left"), `${at}.left`),
+        relation,
+        this.expression(field(entries, "right"), `${at}.right`),
+      );
+    });
+  }
+
+  /** The facts of `adds`, whose arguments may be sums. */
+  effects(json: Json, where: string): Effect[] {
+    return array(json, where).map((item, i) => {
+      const at = `${where}[${i}]`;
+      const entries = fields(item, at, ["functor", "args"]);
+      const functor = string(field(entries, "functor"), `${at}.functor`);
+      const args = array(field(entries, "args"), `${at}.args`).map((arg, k) => {
+        const argAt = `${at}.args[${k}]`;
+        return isSum(arg) ? this.expression(arg, argAt) : this.term(arg, argAt);
+      });
+      const effect = Effect.create(functor, args);
+      if (!effect.ok) return malformed(`${at}: functor ${JSON.stringify(functor)}`);
+      return effect.value;
+    });
   }
 
   fact(json: Json, where: string): Fact {
@@ -451,13 +529,22 @@ class TermBuilder {
   }
 
   goal(json: Json, where: string): { name: string | undefined; goal: Goal } {
-    const entries = fields(json, where, ["name", "conditions"]);
+    const entries = fields(json, where, ["name", "conditions"], ["comparisons"]);
     const name = field(entries, "name");
+    const goal = Goal.withComparisons(
+      this.facts(field(entries, "conditions"), `${where}.conditions`),
+      this.comparisons(entries.get("comparisons"), `${where}.comparisons`),
+    );
     return {
       name: name.kind === "null" ? undefined : string(name, `${where}.name`),
-      goal: Goal.of(this.facts(field(entries, "conditions"), `${where}.conditions`)),
+      goal: must(goal),
     };
   }
+}
+
+/** Whether a term object is a sum, which only `adds` and comparisons may hold. */
+function isSum(json: Json): json is Extract<Json, { kind: "object" }> {
+  return json.kind === "object" && json.entries.has("sum");
 }
 
 function variable(name: string, where: string): Variable {
@@ -477,18 +564,28 @@ function renderExact(fact: Fact): string {
   return `${fact.functor}(${fact.args.map(arg).join(", ")})`;
 }
 
+function renderEffect(effect: Effect): string {
+  return effect instanceof Fact ? renderExact(effect) : String(effect);
+}
+
 /** An operator as the case describes it. */
 interface ExpectedOperator {
   readonly name: string;
   readonly parameters: ReadonlyArray<Variable>;
   readonly cost: number | "host";
   readonly needs: ReadonlyArray<Fact>;
-  readonly adds: ReadonlyArray<Fact>;
+  readonly comparisons: ReadonlyArray<Comparison>;
+  readonly adds: ReadonlyArray<Effect>;
   readonly drops: ReadonlyArray<Fact>;
 }
 
 function operatorFrom(json: Json, where: string, terms: TermBuilder): ExpectedOperator {
-  const entries = fields(json, where, ["name", "parameters", "cost", "needs", "adds", "drops"]);
+  const entries = fields(
+    json,
+    where,
+    ["name", "parameters", "cost", "needs", "adds", "drops"],
+    ["comparisons"],
+  );
   const costJson = field(entries, "cost");
   let cost: number | "host";
   if (costJson.kind === "number") {
@@ -507,7 +604,8 @@ function operatorFrom(json: Json, where: string, terms: TermBuilder): ExpectedOp
     ),
     cost,
     needs: terms.facts(field(entries, "needs"), `${where}.needs`),
-    adds: terms.facts(field(entries, "adds"), `${where}.adds`),
+    comparisons: terms.comparisons(entries.get("comparisons"), `${where}.comparisons`),
+    adds: terms.effects(field(entries, "adds"), `${where}.adds`),
     drops: terms.facts(field(entries, "drops"), `${where}.drops`),
   };
 }
@@ -530,8 +628,8 @@ function describeOperator(schema: OperatorSchema): string {
   const facts = (list: ReadonlyArray<Fact>): string => `[${list.map(renderExact).join(", ")}]`;
   return (
     `${schema.name} params [${schema.parameters.map(String).join(", ")}] cost ${cost} ` +
-    `needs ${facts(schema.preconditions)} adds ${facts(plainAdds(schema))} ` +
-    `drops ${facts(schema.deleteList)}`
+    `needs ${facts(schema.preconditions)} comparisons [${schema.comparisons.join(", ")}] ` +
+    `adds [${schema.addList.map(renderEffect).join(", ")}] drops ${facts(schema.deleteList)}`
   );
 }
 
@@ -677,8 +775,9 @@ function runDocumentCase(
       schema.cost.kind === "static" &&
       schema.cost.cost.equals(expected.cost) &&
       sameList(schema.preconditions, expected.needs) &&
-      !computes(schema) &&
-      sameList(plainAdds(schema), expected.adds) &&
+      sameList(schema.comparisons, expected.comparisons) &&
+      schema.addList.length === expected.adds.length &&
+      schema.addList.every((effect, k) => Effect.equals(effect, expected.adds[k])) &&
       sameList(schema.deleteList, expected.drops);
     if (!matches) {
       const want = must(
@@ -686,6 +785,7 @@ function runDocumentCase(
           name: expected.name,
           parameters: expected.parameters,
           preconditions: expected.needs,
+          comparisons: expected.comparisons,
           addList: expected.adds,
           deleteList: expected.drops,
           cost: ActionCost.static(expected.cost),
@@ -705,10 +805,12 @@ function runDocumentCase(
   goals.forEach((expected, i) => {
     const actual = document.goals[i];
     if (actual.name !== expected.name || !actual.goal.equals(expected.goal)) {
+      const describeGoal = (name: string | undefined, { conditions, comparisons }: Goal): string =>
+        `${name ?? "(anonymous)"} ?- ` +
+        [...conditions.map(renderExact), ...comparisons.map(String)].join(", ");
       fail(
-        `goal ${i} differs\nexpected: ${expected.name ?? "(anonymous)"} ?- ` +
-          `${expected.goal.conditions.map(renderExact).join(", ")}\n     got: ` +
-          `${actual.name ?? "(anonymous)"} ?- ${actual.goal.conditions.map(renderExact).join(", ")}`,
+        `goal ${i} differs\nexpected: ${describeGoal(expected.name, expected.goal)}\n     got: ` +
+          describeGoal(actual.name, actual.goal),
       );
     }
   });
@@ -833,6 +935,7 @@ function buildDocument(json: Json, terms: TermBuilder): Document {
         name: operator.name,
         parameters: operator.parameters,
         preconditions: operator.needs,
+        comparisons: operator.comparisons,
         addList: operator.adds,
         deleteList: operator.drops,
         cost,

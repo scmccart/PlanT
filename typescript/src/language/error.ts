@@ -3,7 +3,7 @@
  * exactly as there. Closed by design (ADR-0011): every implementation reports the same kinds, so
  * adding one is a design change, not an incremental extension.
  *
- * The first eighteen are syntax-phase kinds; `unnamedGoal`, `duplicateGoalName`,
+ * The first nineteen are syntax-phase kinds; `unnamedGoal`, `duplicateGoalName`,
  * `unboundEffectVariable`, `duplicateSchemaSignature`, `unusedParameter`, `unbindableParameter`,
  * `unboundNumericVariable`, `limitKeyNotInPattern`, and `limitVariableShared` are semantic-phase
  * kinds.
@@ -27,6 +27,7 @@ export type LoadErrorKind =
   | "duplicateSection"
   | "invalidCost"
   | "invalidLimit"
+  | "expressionNotAllowed"
   | "unnamedGoal"
   | "duplicateGoalName"
   | "unboundEffectVariable"
