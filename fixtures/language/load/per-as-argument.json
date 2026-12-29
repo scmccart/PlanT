@@ -1,0 +1,9 @@
+{
+  "name": "per-as-argument",
+  "description": "per is reserved, so as a string constant it must be quoted.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "reservedWord", "line": 1, "column": 15 } ]
+  }
+}

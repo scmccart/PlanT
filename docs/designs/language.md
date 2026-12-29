@@ -457,6 +457,7 @@ The writer reports the **first** failure in writing order: the facts in canonica
 limits in schema-set order (key, patterns), then the operators in schema-set order (name,
 parameters, cost, `needs`, `adds`, `drops`), then the goals in document order (name, then
 conditions), each left to right.
+
 ## Display Form and Language Form
 
 A fact or term now has two text forms. The **display form** is the existing rendering used by plan

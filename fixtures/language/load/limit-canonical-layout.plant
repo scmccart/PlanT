@@ -1,0 +1,7 @@
+at(robot, hall).
+
+limit 1 at(robot, ?p).
+limit 1 per ?i in(?i, ?p), holding(?i).
+
+operator Wait
+    adds rested.

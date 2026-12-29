@@ -1,0 +1,9 @@
+{
+  "name": "limit-count-too-large",
+  "description": "One more than the largest count, 2147483647.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "invalidLimit", "line": 2, "column": 7 } ]
+  }
+}

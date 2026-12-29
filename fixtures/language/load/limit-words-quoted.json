@@ -1,0 +1,13 @@
+{
+  "name": "limit-words-quoted",
+  "description": "The words limit and per as string constants. They are reserved, so they must be quoted, and the writer quotes them again.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "price", "args": [ { "string": "apples" }, { "string": "per" } ] },
+      { "functor": "price", "args": [ { "string": "limit" }, { "long": "3" } ] }
+    ],
+    "operators": [],
+    "goals": []
+  }
+}

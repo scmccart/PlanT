@@ -1,0 +1,17 @@
+{
+  "name": "limit-layout-is-free",
+  "description": "Comments and line breaks between a limit's tokens, a limit after a goal and before a fact, the largest count, and a repeated key variable. The key is a set, written in the order its variables first occur in the first pattern.",
+  "expect": {
+    "kind": "document",
+    "facts": [ { "functor": "ready", "args": [] } ],
+    "limits": [
+      { "count": 2, "key": ["a", "b"],
+        "patterns": [
+          { "functor": "on", "args": [ { "variable": "a" }, { "variable": "b" }, { "variable": "c" } ] },
+          { "functor": "off", "args": [ { "variable": "b" }, { "variable": "a" } ] } ] },
+      { "count": 2147483647, "key": [], "patterns": [ { "functor": "done", "args": [] } ] }
+    ],
+    "operators": [],
+    "goals": [ { "name": null, "conditions": [ { "functor": "done", "args": [] } ] } ]
+  }
+}

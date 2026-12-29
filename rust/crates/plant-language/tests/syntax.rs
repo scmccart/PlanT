@@ -10,8 +10,8 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use plant_language::syntax::{
-    ArgumentList, Clause, FactClause, GoalClause, Name, OperatorClause, ParameterList, SectionBody,
-    Span, SyntaxTree, Token, TokenKind, TriviaKind, UnparsedClause, parse,
+    ArgumentList, Clause, FactClause, GoalClause, LimitClause, Name, OperatorClause, ParameterList,
+    SectionBody, Span, SyntaxTree, Token, TokenKind, TriviaKind, UnparsedClause, parse,
 };
 use plant_language::{LoadError, LoadErrorKind, LoadPhase, load};
 use plant_unification::Term as Value;
@@ -222,6 +222,13 @@ fn operator(clause: &Clause) -> &OperatorClause {
     }
 }
 
+fn limit(clause: &Clause) -> &LimitClause {
+    match clause {
+        Clause::Limit(limit) => limit,
+        other => panic!("not a limit: {other:?}"),
+    }
+}
+
 fn goal(clause: &Clause) -> &GoalClause {
     match clause {
         Clause::Goal(goal) => goal,
@@ -239,6 +246,7 @@ fn unparsed(clause: &Clause) -> &UnparsedClause {
 fn kind_name(clause: &Clause) -> &'static str {
     match clause {
         Clause::Fact(_) => "fact",
+        Clause::Limit(_) => "limit",
         Clause::Operator(_) => "operator",
         Clause::Goal(_) => "goal",
         Clause::Unparsed(_) => "unparsed",
@@ -603,6 +611,64 @@ fn valid_goals_named_anonymous_and_empty_hold_their_values() {
     assert_eq!(empty.period().map(|span| span.start().column()), Some(4));
 }
 
+// --- Limits ---------------------------------------------------------------------------------------
+
+#[test]
+fn a_valid_limit_holds_its_value_and_every_part() {
+    let text = "limit 2 per ?a, ?b in(?a, ?b), held(?b, ?a).";
+    let tree = checked(text);
+    let clause = limit(&tree.clauses()[0]);
+    let slice = |span: Span| &text[span.bytes()];
+    assert!(clause.error().is_none());
+    assert_eq!(clause.limit().map(plant_planner::Limit::count), Some(2));
+    assert_eq!(slice(clause.keyword()), "limit");
+    assert_eq!(clause.count().map(slice), Some("2"));
+    assert_eq!(clause.per().map(slice), Some("per"));
+    let key: Vec<_> = clause.key().iter().map(|v| slice(v.span())).collect();
+    assert_eq!(key, ["?a", "?b"]);
+    let patterns: Vec<_> = clause.patterns().iter().map(|t| slice(t.span())).collect();
+    assert_eq!(patterns, ["in(?a, ?b)", "held(?b, ?a)"]);
+    assert_eq!(clause.period().map(slice), Some("."));
+    assert_eq!(slice(clause.span()), text);
+    // The key first, then the patterns, in source order.
+    let variables: Vec<_> = tree.clauses()[0]
+        .variable_occurrences()
+        .into_iter()
+        .map(|(_, span)| slice(span))
+        .collect();
+    assert_eq!(variables, ["?a", "?b", "?a", "?b", "?b", "?a"]);
+}
+
+#[test]
+fn a_broken_limit_keeps_the_parts_before_the_error() {
+    let text = "limit 0 at(?x).\nlimit 1 per ?a in(?a), ; .\nlimit 1 per.\nok.\n";
+    let tree = checked(text);
+    assert_eq!(
+        tree.clauses().iter().map(kind_name).collect::<Vec<_>>(),
+        ["limit", "limit", "limit", "fact"]
+    );
+    assert_eq!(
+        clause_errors(&tree),
+        [
+            Some((K::InvalidLimit, 1, 7)),
+            Some((K::UnexpectedCharacter, 2, 24)),
+            Some((K::UnexpectedToken, 3, 12)),
+            None,
+        ]
+    );
+    let no_count = limit(&tree.clauses()[0]);
+    assert!(no_count.count().is_none());
+    assert!(no_count.limit().is_none());
+    let partial = limit(&tree.clauses()[1]);
+    assert_eq!(partial.key().len(), 1);
+    assert_eq!(partial.patterns().len(), 1);
+    assert!(partial.period().is_none());
+    let no_key = limit(&tree.clauses()[2]);
+    assert!(no_key.count().is_some());
+    assert!(no_key.per().is_some());
+    assert_eq!(no_key.key(), []);
+}
+
 // --- Unparsed clauses and recovery ----------------------------------------------------------------
 
 #[test]
@@ -809,6 +875,8 @@ const FRAGMENTS: &[&str] = &[
     "needs",
     "adds",
     "drops",
+    "limit",
+    "per",
     "true",
     "false",
     "?-",
@@ -901,10 +969,23 @@ fn section() -> impl Strategy<Value = String> {
 }
 
 /// One clause that is valid, or nearly so (a variable in a fact, a reserved word, a negative
-/// cost, a repeated section).
+/// cost, a repeated section, a limit of zero).
 fn clause() -> impl Strategy<Value = String> {
     prop_oneof![
         term().prop_map(|fact| format!("{fact}.")),
+        (
+            prop::sample::select(&["1", "2", "007", "0", "1.5"][..]),
+            prop::collection::vec("\\?[a-z]{1,3}", 0..3),
+            prop::collection::vec(term(), 1..3),
+        )
+            .prop_map(|(count, key, patterns)| {
+                let key = if key.is_empty() {
+                    String::new()
+                } else {
+                    format!(" per {}", key.join(", "))
+                };
+                format!("limit {count}{key} {}.", patterns.join(", "))
+            }),
         (
             identifier(),
             prop::collection::vec("\\?[a-z]{1,3}", 0..3),

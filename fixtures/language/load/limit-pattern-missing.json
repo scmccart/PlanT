@@ -1,0 +1,9 @@
+{
+  "name": "limit-pattern-missing",
+  "description": "The period ends the count: 1. is an integer and a period, and a limit needs a pattern.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 8 } ]
+  }
+}

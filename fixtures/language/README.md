@@ -59,7 +59,8 @@ Loading must succeed with this document.
 |---|---|---|---|
 | `kind` | `"document"` | yes | |
 | `facts` | fact[] | yes | The initial state, **compared as a set**. Listing a fact twice is a malformed case. |
-| `operators` | operator[] | yes | The schema set, **compared in order**. |
+| `limits` | limit[] | no (none) | The schema set's limits, **compared in order**. Left out, the document must hold none. |
+| `operators` | operator[] | yes | The schema set's operators, **compared in order**. |
 | `goals` | goal[] | yes | The goals, **compared in order**. |
 
 A runner also checks the writer on every `document` case:
@@ -114,7 +115,7 @@ constructor) and writes it.
 |---|---|---|---|
 | `name` | string | yes | The file's base name. |
 | `description` | string | no | What the case pins. |
-| `document` | object | yes | `facts`, `operators`, and `goals`, all required, in the vocabulary below. |
+| `document` | object | yes | `facts`, `operators`, and `goals`, all required, and optionally `limits`, in the vocabulary below. |
 | `expect` | object | yes | `{ "kind": "text", "text": <string> }` or `{ "kind": "writeError", "errorKind": <kind> }`. |
 
 - **`text`**: writing must succeed with exactly this text. The runner then loads the text and
@@ -149,10 +150,14 @@ Double values are written as plain JSON numbers whose value any correctly roundi
 reads exactly. A Rust runner enables serde_json's `float_roundtrip` feature so that guarantee
 holds. Prefer short values over ones at the edge of the double range.
 
-### Facts, operators, and goals
+### Facts, limits, operators, and goals
 
 ```json
 { "functor": "mature", "args": [ { "string": "oak3" } ] }
+
+{ "count": 1, "key": ["item"],
+  "patterns": [ { "functor": "in", "args": [ { "variable": "item" }, { "variable": "room" } ] },
+                { "functor": "holding", "args": [ { "variable": "item" } ] } ] }
 
 { "name": "ChopLog", "parameters": ["tree"], "cost": 4,
   "needs": [ { "functor": "mature", "args": [ { "variable": "tree" } ] },
@@ -167,6 +172,9 @@ holds. Prefer short values over ones at the edge of the double range.
 |---|---|---|---|
 | fact | `functor` | string | The functor. |
 | fact | `args` | term[] | The arguments, in order. Empty for a zero-argument fact. |
+| limit | `count` | number | How many matching facts can hold together: an integer. |
+| limit | `key` | string[] | The key variables' names, bare. Empty for a limit with no `per`. The key is a set, so its order here does not matter. |
+| limit | `patterns` | fact[] | The patterns, in order. |
 | operator | `name` | string | The operator's name. |
 | operator | `parameters` | string[] | Parameter names, bare, in order. |
 | operator | `cost` | number or object | A static cost as a JSON number (`1` when the source has no `cost` section). In write cases only, `{ "host": true }` is a host-computed cost: the runner supplies any cost function. |

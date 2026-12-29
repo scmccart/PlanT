@@ -12,8 +12,8 @@
 //! - **Lossless.** Every [`Token`] keeps its source text, its [`Span`] (start and end
 //!   [`Position`](crate::Position) and byte range), and the whitespace and comments before it as
 //!   leading [`Trivia`]. [`SyntaxTree::text`] rebuilds the input byte for byte.
-//! - **Every clause, in source order.** A [`Clause`] is a fact, an operator (its sections in source
-//!   order), a goal, or an unparsed run of tokens. Every node has a span; every term its functor
+//! - **Every clause, in source order.** A [`Clause`] is a fact, a limit, an operator (its sections in
+//!   source order), a goal, or an unparsed run of tokens. Every node has a span; every term its functor
 //!   and arguments; every variable occurrence its span.
 //! - **Recovering.** A clause records at most one error, the first syntax error in it — exactly
 //!   the error [`load`](crate::load) reports when that clause is the first broken one. The nodes
@@ -52,8 +52,9 @@ mod tree;
 
 pub use lexer::{Keyword, Span, Token, TokenKind, Trivia, TriviaKind};
 pub use tree::{
-    Argument, ArgumentList, Clause, CostValue, FactClause, GoalClause, Name, OperatorClause,
-    Parameter, ParameterList, Section, SectionBody, SyntaxTree, Term, UnparsedClause,
+    Argument, ArgumentList, Clause, CostValue, FactClause, GoalClause, LimitClause, Name,
+    OperatorClause, Parameter, ParameterList, Section, SectionBody, SyntaxTree, Term,
+    UnparsedClause,
 };
 
 /// Parses `text` into its [`SyntaxTree`]: a pure computation with no IO that never fails and

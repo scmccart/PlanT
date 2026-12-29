@@ -110,7 +110,7 @@ pub(crate) fn goal_naming_violations<'a>(
 /// A planning domain and problem: the initial state, the operator schemas, and the goals.
 ///
 /// An immutable value with structural equality: two documents are equal when their states are
-/// equal, their operator schemas are pairwise equal in order **with equal costs**, and their goals
+/// equal, their limits are pairwise equal in order, their operator schemas are pairwise equal in order **with equal costs**, and their goals
 /// are pairwise equal in order with equal names. [`plant_planner::OperatorSchema`]'s own equality
 /// compares name, parameters, preconditions, and add and delete lists but not cost, so the
 /// document compares costs itself: two static costs are equal when their values are equal (so a
@@ -159,7 +159,7 @@ impl Document {
         &self.state
     }
 
-    /// The validated operator schemas, in clause order.
+    /// The validated operator schemas and limits, each in clause order.
     #[must_use]
     pub fn schemas(&self) -> &SchemaSet {
         &self.schemas
@@ -177,6 +177,7 @@ impl PartialEq for Document {
         let mine = self.schemas.schemas();
         let theirs = other.schemas.schemas();
         self.state == other.state
+            && self.schemas.limits() == other.schemas.limits()
             && mine.len() == theirs.len()
             && mine
                 .iter()
@@ -279,6 +280,20 @@ mod tests {
         };
         assert_eq!(build("axeAvailable"), build("axeAvailable"));
         assert_ne!(build("axeAvailable"), build("ready"));
+    }
+
+    #[test]
+    fn a_lost_or_reordered_limit_makes_documents_unequal() {
+        let build = |counts: &[u32]| {
+            let limits = counts.iter().map(|count| {
+                plant_planner::Limit::new(*count, [], [Fact::new("holding", []).unwrap()])
+            });
+            let schemas = SchemaSet::create_with_limits([], limits).unwrap();
+            Document::new(State::empty(), schemas, []).unwrap()
+        };
+        assert_eq!(build(&[1, 2]), build(&[1, 2]));
+        assert_ne!(build(&[1, 2]), build(&[1]));
+        assert_ne!(build(&[1, 2]), build(&[2, 1]));
     }
 
     fn rest(cost: ActionCost) -> Document {

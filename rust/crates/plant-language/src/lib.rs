@@ -1,10 +1,13 @@
 //! The `PlanT` language: a small declarative text format holding a planning domain and problem —
-//! initial facts, operator schemas, and goals — that loads into values and writes back.
+//! initial facts, limits, operator schemas, and goals — that loads into values and writes back.
 //!
 //! ```text
 //! // facts
 //! mature(oak3).
 //! axeAvailable.
+//!
+//! // limits: a tree is mature or felled, never both
+//! limit 1 per ?tree mature(?tree), felled(?tree).
 //!
 //! // operators
 //! operator ChopLog(?tree) cost 4
@@ -28,7 +31,8 @@
 //! ## What lives here
 //!
 //! - [`load`] — text in, a [`Document`] or [`LoadErrors`] out. The syntax phase stops at the
-//!   first error; the semantic phase (goal naming and schema registration) collects every error.
+//!   first error; the semantic phase (goal naming and the registration of operators and limits)
+//!   collects every error.
 //!   Each [`LoadError`] carries a [`LoadErrorKind`] from the design's fixed list and a 1-based
 //!   [`Position`] whose column counts Unicode code points.
 //! - [`write`](fn@write) — a [`Document`] in, canonical text or a [`WriteError`] out. The text loads back to

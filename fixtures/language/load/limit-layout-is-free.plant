@@ -1,0 +1,8 @@
+?- done.
+limit // how many
+  2 per
+    ?b , // the first key variable
+    ?a, ?b
+  on ( ?a , ?b , ?c ) , off(?b,?a)
+.
+ready. limit 2147483647 done.

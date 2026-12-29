@@ -1,0 +1,9 @@
+{
+  "name": "limit-count-beyond-64-bits",
+  "description": "The lexer rejects the literal before the limit's own rule sees it.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "integerOutOfRange", "line": 1, "column": 7 } ]
+  }
+}

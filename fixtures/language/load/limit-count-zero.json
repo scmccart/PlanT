@@ -1,0 +1,9 @@
+{
+  "name": "limit-count-zero",
+  "description": "The least count is 1.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "invalidLimit", "line": 1, "column": 7 } ]
+  }
+}

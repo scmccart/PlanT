@@ -1,0 +1,9 @@
+{
+  "name": "limit-key-trailing-comma",
+  "description": "After a comma in the key stands another variable, never a pattern.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 20 } ]
+  }
+}

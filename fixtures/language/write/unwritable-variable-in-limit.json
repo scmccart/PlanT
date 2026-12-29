@@ -1,0 +1,11 @@
+{
+  "name": "unwritable-variable-in-limit",
+  "description": "A renamed variable in a limit's pattern has no written form, as in an operator.",
+  "document": {
+    "facts": [],
+    "limits": [ { "count": 1, "key": [], "patterns": [ { "functor": "at", "args": [ { "renamedVariable": "place" } ] } ] } ],
+    "operators": [],
+    "goals": []
+  },
+  "expect": { "kind": "writeError", "errorKind": "unwritableVariable" }
+}

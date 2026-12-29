@@ -1,0 +1,9 @@
+{
+  "name": "limit-pattern-missing-after-key",
+  "description": "After a key variable stands a comma or a pattern.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 18 } ]
+  }
+}

@@ -1,10 +1,16 @@
 //! Lowering: a syntax tree with no syntax error becomes the values the semantic phase consumes.
 
-use plant_planner::{Goal, OperatorSchema};
+use plant_planner::{Goal, Limit, OperatorSchema};
 use plant_unification::{GroundFact, Symbol};
 
 use super::tree::{Clause, GoalValue, SyntaxTree};
 use crate::error::{LoadError, Position};
+
+/// A limit clause's limit and the position of its word `limit`, where registration errors point.
+pub(crate) struct LoweredLimit {
+    pub(crate) limit: Limit,
+    pub(crate) position: Position,
+}
 
 /// An operator clause's schema and the position of its name, where registration errors point.
 pub(crate) struct LoweredOperator {
@@ -23,6 +29,7 @@ pub(crate) struct LoweredGoal {
 #[derive(Default)]
 pub(crate) struct ParsedText {
     pub(crate) facts: Vec<GroundFact>,
+    pub(crate) limits: Vec<LoweredLimit>,
     pub(crate) operators: Vec<LoweredOperator>,
     pub(crate) goals: Vec<LoweredGoal>,
 }
@@ -36,6 +43,10 @@ pub(crate) fn lower(tree: SyntaxTree) -> Result<ParsedText, LoadError> {
     for clause in tree.clauses {
         match clause {
             Clause::Fact(clause) => parsed.facts.push(clause.value?),
+            Clause::Limit(clause) => parsed.limits.push(LoweredLimit {
+                limit: clause.value?,
+                position: clause.keyword.start(),
+            }),
             Clause::Operator(clause) => {
                 let schema = clause.value?;
                 let name_position = clause

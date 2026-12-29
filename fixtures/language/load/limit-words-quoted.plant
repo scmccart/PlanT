@@ -1,0 +1,2 @@
+price(apples, "per").
+price("limit", 3).

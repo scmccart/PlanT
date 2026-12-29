@@ -1,0 +1,9 @@
+{
+  "name": "limit-count-missing",
+  "description": "A limit has no default count.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 7 } ]
+  }
+}

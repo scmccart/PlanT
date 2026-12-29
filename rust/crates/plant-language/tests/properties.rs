@@ -10,7 +10,7 @@
 
 use plant_fact_store::State;
 use plant_language::{Document, LoadPhase, NamedGoal, RESERVED_WORDS, load, write};
-use plant_planner::{ActionCost, Cost, Goal, OperatorSchema, SchemaSet};
+use plant_planner::{ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet};
 use plant_unification::{Constant, Fact, GroundFact, Symbol, Term, Variable};
 use proptest::prelude::*;
 
@@ -24,6 +24,10 @@ const FRAGMENTS: &[&str] = &[
     "needs",
     "adds",
     "drops",
+    "limit",
+    "limit 1 per ?x a(?x)",
+    "limit 2 a(?x), B_1(?x)",
+    "per",
     "true",
     "false",
     "?-",
@@ -335,6 +339,47 @@ fn operator(raw: &RawOperator, index: usize) -> OperatorSchema {
 }
 
 #[derive(Clone, Debug)]
+struct RawLimit {
+    count: u32,
+    key: Vec<String>,
+    patterns: Vec<RawTerm>,
+}
+
+fn raw_limit() -> impl Strategy<Value = RawLimit> {
+    (
+        prop_oneof![1..4_u32, Just(Limit::MAX_COUNT)],
+        prop::collection::btree_set(identifier(), 0..3),
+        prop::collection::vec(raw_term(), 1..4),
+    )
+        .prop_map(|(count, key, patterns)| RawLimit {
+            count,
+            key: key.into_iter().map(|k| format!("k{k}")).collect(),
+            patterns,
+        })
+}
+
+/// Builds a limit that registers by construction: every pattern holds the whole key, and any other
+/// variable is one pattern's own.
+fn limit(raw: &RawLimit) -> Limit {
+    let patterns = raw.patterns.iter().enumerate().map(|(index, term)| {
+        let own: Vec<String> = (0..3).map(|n| format!("v{index}_{n}")).collect();
+        let resolved = resolve(term, &own);
+        let mut args: Vec<Term> = raw.key.iter().map(|k| Term::Variable(var(k))).collect();
+        // The key written in either order, so that the written order is the pattern's.
+        if raw.count % 2 == 0 {
+            args.reverse();
+        }
+        args.extend(resolved.args().iter().cloned());
+        Fact::new(resolved.functor(), args).unwrap()
+    });
+    Limit::new(
+        raw.count,
+        raw.key.iter().map(|k| var(k)),
+        patterns.collect::<Vec<_>>(),
+    )
+}
+
+#[derive(Clone, Debug)]
 struct RawGoal {
     name: String,
     variables: Vec<String>,
@@ -357,6 +402,7 @@ fn raw_goal() -> impl Strategy<Value = RawGoal> {
 #[derive(Clone, Debug)]
 struct RawDocument {
     facts: Vec<(String, Vec<Constant>)>,
+    limits: Vec<RawLimit>,
     operators: Vec<RawOperator>,
     goals: Vec<RawGoal>,
     single_goal_anonymous: bool,
@@ -368,13 +414,15 @@ fn raw_document() -> impl Strategy<Value = RawDocument> {
             (identifier(), prop::collection::vec(constant(), 0..4)),
             0..6,
         ),
+        prop::collection::vec(raw_limit(), 0..3),
         prop::collection::vec(raw_operator(), 0..4),
         prop::collection::vec(raw_goal(), 0..4),
         any::<bool>(),
     )
         .prop_map(
-            |(facts, operators, goals, single_goal_anonymous)| RawDocument {
+            |(facts, limits, operators, goals, single_goal_anonymous)| RawDocument {
                 facts,
+                limits,
                 operators,
                 goals,
                 single_goal_anonymous,
@@ -387,11 +435,12 @@ fn document(raw: &RawDocument) -> Document {
         .facts
         .iter()
         .map(|(functor, args)| GroundFact::new(functor, args.iter().cloned()).unwrap());
-    let schemas = SchemaSet::create(
+    let schemas = SchemaSet::create_with_limits(
         raw.operators
             .iter()
             .enumerate()
             .map(|(index, raw)| operator(raw, index)),
+        raw.limits.iter().map(limit),
     )
     .unwrap_or_else(|errors| panic!("the generator built an unregistrable schema: {errors}"));
     let anonymous = raw.goals.len() == 1 && raw.single_goal_anonymous;
