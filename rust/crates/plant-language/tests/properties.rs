@@ -246,9 +246,10 @@ fn raw_operator() -> impl Strategy<Value = RawOperator> {
         .prop_map(
             |(name, parameters, extra, needs, adds, drops, cost)| RawOperator {
                 name,
-                // Distinct prefixes keep parameters and extra variables apart.
-                parameters: parameters.into_iter().map(|p| format!("p{p}")).collect(),
-                extra_variables: extra.into_iter().map(|x| format!("x{x}")).collect(),
+                // Distinct prefixes keep parameters and extra variables apart. The underscore keeps
+                // a prefixed name from being a reserved word: `p` and `er` would make `per`.
+                parameters: parameters.into_iter().map(|p| format!("p_{p}")).collect(),
+                extra_variables: extra.into_iter().map(|x| format!("x_{x}")).collect(),
                 needs,
                 adds,
                 drops,
@@ -353,7 +354,7 @@ fn raw_limit() -> impl Strategy<Value = RawLimit> {
     )
         .prop_map(|(count, key, patterns)| RawLimit {
             count,
-            key: key.into_iter().map(|k| format!("k{k}")).collect(),
+            key: key.into_iter().map(|k| format!("k_{k}")).collect(),
             patterns,
         })
 }

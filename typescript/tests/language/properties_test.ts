@@ -241,9 +241,10 @@ const costValue: fc.Arbitrary<number> = fc.oneof(
 
 const rawOperator: fc.Arbitrary<RawOperator> = fc.record({
   name: identifier,
-  // Distinct prefixes keep parameters and extra variables apart.
-  parameters: fc.uniqueArray(identifier, { maxLength: 2 }).map((ps) => ps.map((p) => `p${p}`)),
-  extra: fc.uniqueArray(identifier, { maxLength: 2 }).map((xs) => xs.map((x) => `x${x}`)),
+  // Distinct prefixes keep parameters and extra variables apart. The underscore keeps a prefixed
+  // name from being a reserved word: `p` and `er` would make `per`.
+  parameters: fc.uniqueArray(identifier, { maxLength: 2 }).map((ps) => ps.map((p) => `p_${p}`)),
+  extra: fc.uniqueArray(identifier, { maxLength: 2 }).map((xs) => xs.map((x) => `x_${x}`)),
   needs: fc.array(rawTerm, { maxLength: 2 }),
   adds: fc.array(rawTerm, { maxLength: 2 }),
   drops: fc.array(rawTerm, { maxLength: 2 }),
@@ -283,7 +284,7 @@ interface RawLimit {
 
 const rawLimit: fc.Arbitrary<RawLimit> = fc.record({
   count: fc.oneof(fc.integer({ min: 1, max: 3 }), fc.constant(Limit.MAX_COUNT)),
-  key: fc.uniqueArray(identifier, { maxLength: 2 }).map((ks) => ks.map((k) => `k${k}`)),
+  key: fc.uniqueArray(identifier, { maxLength: 2 }).map((ks) => ks.map((k) => `k_${k}`)),
   patterns: fc.array(rawTerm, { minLength: 1, maxLength: 3 }),
 });
 
