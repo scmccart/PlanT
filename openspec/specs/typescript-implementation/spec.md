@@ -1,7 +1,7 @@
 # typescript-implementation Specification
 
 ## Purpose
-The TypeScript implementation of the shared PlanT design: unification, fact store, operator schemas, regressive planner, and plan values in an idiomatic immutable-value surface, judged by the shared scenario corpus and published as an npm package.
+The TypeScript implementation of the shared PlanT design: unification, fact store, operator schemas, the planner and its strategies, and plan values in an idiomatic immutable-value surface, judged by the shared scenario corpus and published as an npm package.
 
 ## Requirements
 
@@ -56,8 +56,8 @@ The TypeScript implementation SHALL let users define operator schemas with preco
 - **WHEN** a schema with a parameter that no effect or precondition can bind is registered
 - **THEN** registration fails with a diagnostic naming the schema, and planning is never reached
 
-### Requirement: Regressive planner returns sound plans or failure values
-The TypeScript implementation SHALL plan by lifted backward A* from an initial state, schema set, and goal, returning a plan whose actions achieve the goal or a definite failure value.
+### Requirement: The TypeScript planner returns sound plans or failure values
+The TypeScript implementation SHALL plan from an initial state, schema set, goal, and planning strategy, returning a plan whose actions achieve the goal or a definite failure value.
 
 #### Scenario: Plan found
 - **WHEN** a reachable goal is planned
@@ -77,7 +77,7 @@ The TypeScript implementation SHALL plan by lifted backward A* from an initial s
 
 #### Scenario: README quick start matches the failure contract
 - **WHEN** a user reads the README quick start's handling of `searchExhausted`
-- **THEN** it says no plan was found by this search and points at the completeness boundary, rather than saying no plan exists, and the first planning call passes `timeoutMs`
+- **THEN** it says that no plan exists, which the default strategy guarantees, the README says when `backward` does not guarantee it, and the first planning call passes `timeoutMs`
 
 ### Requirement: Search bounds trip as failure values
 The planner SHALL honor host-set bounds (node expansions, cost limits, timeout) by returning a failure value carrying diagnostics rather than throwing or hanging.

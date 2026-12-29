@@ -1,7 +1,7 @@
 # regressive-planning Specification
 
 ## Purpose
-Lifted backward A* plan search over the fact store, with step reuse, a clobber check that prunes only must-equal clobbers and records disequality constraints otherwise, pluggable search guidance, and bounded planning that fails with diagnostics rather than exceptions.
+The search behind the `backward` strategy: lifted backward A* plan search over the fact store, with step reuse, a clobber check that prunes only must-equal clobbers and records disequality constraints otherwise, pluggable search guidance, and bounded planning that fails with diagnostics rather than exceptions.
 
 ## Requirements
 
@@ -36,7 +36,7 @@ A returned plan SHALL be a sequence of fully ground operator instances in execut
 - **THEN** every step's preconditions hold and the goal holds at the end
 
 ### Requirement: Lower-cost plans are preferred
-The planner SHALL prefer lower-cost plans, returning a near-optimal plan under its documented heuristic, and the design SHALL state that the default heuristic is not admissible, because one operator instance may discharge several open conditions under step reuse and because a condition count is not a cost, so returned plans are near-optimal rather than provably optimal. No contract or user-facing document SHALL promise optimal or cheapest plans.
+Backward regression SHALL prefer lower-cost plans, returning a near-optimal plan under its documented heuristic, and the design SHALL state that its default heuristic is not admissible, because one operator instance may discharge several open conditions under step reuse and because a condition count is not a cost, so returned plans are near-optimal rather than provably optimal. No contract or user-facing document SHALL promise optimal or cheapest plans for a strategy other than `forward`.
 
 #### Scenario: Cheaper operator wins
 - **WHEN** two operators achieve the same condition at different costs
@@ -48,7 +48,7 @@ The planner SHALL prefer lower-cost plans, returning a near-optimal plan under i
 
 #### Scenario: No document promises optimality
 - **WHEN** the design, guides, and tutorials are searched for "optimal", "cheapest", or "A*'s optimality guarantee"
-- **THEN** every match says near-optimal or describes the non-negative-cost requirement without promising optimality, and the cost tutorial states that the regress-time estimate steers the search and is never re-validated against the ground cost
+- **THEN** every match names the `forward` strategy, or says near-optimal, or describes the non-negative-cost requirement without promising optimality, and the cost tutorial's account of `backward` states that the regress-time estimate steers the search and is never re-validated against the ground cost
 
 ### Requirement: The clobber check keeps plans sound under interference
 The planner SHALL NOT extend a plan with an action whose delete effects must destroy a condition the plan still depends on, and SHALL prune a branch only when a delete effect and a protected or open condition must denote the same fact under the branch's constraints; where they merely could, the planner SHALL keep the branch and record a constraint.
@@ -70,7 +70,7 @@ The planner SHALL NOT extend a plan with an action whose delete effects must des
 - **THEN** simulating it from the initial state reaches the goal
 
 ### Requirement: Search guidance is documented and pluggable
-The default heuristic and condition-selection strategy SHALL be documented, and a host SHALL be able to substitute its own heuristic and candidate ordering without modifying the planner.
+The default heuristic and condition-selection strategy of backward regression SHALL be documented, and a host that names the `backward` strategy SHALL be able to substitute its own heuristic and candidate ordering without modifying the planner.
 
 #### Scenario: Host heuristic
 - **WHEN** a host supplies its own heuristic
@@ -191,7 +191,7 @@ The planner SHALL offer a per-call option that expands every condition tied for 
 - **THEN** it returns `GetAxe, ChopLog(tree0), MakePlank(tree0), MakeFirewood(tree0)` at total cost 8
 
 ### Requirement: The completeness boundary is stated
-The planner design and guide SHALL state the known causes for which the planner can miss a solvable problem, so the boundary is written down rather than implied. For each cause they SHALL say whether it is diagnosed or only measured, and they SHALL NOT present the list of causes as complete. They SHALL say that the selection cause no longer applies under default options and remains only when a host sets `maxSelectionRevisits`.
+The planner design and guide SHALL state the known causes for which backward regression can miss a solvable problem, so the boundary is written down rather than implied, and that `forward` has none. For each cause they SHALL say whether it is diagnosed or only measured, and they SHALL NOT present the list of causes as complete. They SHALL say that the selection cause no longer applies under `backward`'s default options and remains only when a host sets `maxSelectionRevisits`.
 
 #### Scenario: Remaining boundary stated
 - **WHEN** a reader consults the design or guide for why a solvable goal returned a failure
@@ -223,7 +223,7 @@ The planner design and guide SHALL state the known causes for which the planner 
 
 #### Scenario: Fetch-and-carry is stated plainly
 - **WHEN** a reader consults the guide before modelling an agent that moves between places and carries things
-- **THEN** it says in plain words that fetch-and-carry goals still commonly fail, gives the solve-rate measurement's current figures for the two movement worlds, shows a courier goal the corpus pins as running to a bound, says that a goal with one condition can fail this way and that the failure arrives as a tripped bound, and lists the workarounds the documents already give (leave movement to the host, plan sub-goals in sequence and replan from the resulting state, and bound the call with a timeout or a plan-length limit), saying for each whether it has been measured on those worlds
+- **THEN** it says in plain words that the default strategy handles fetch and carry and that under `backward` such goals commonly fail, gives the solve-rate measurement's current figures for the two movement worlds, shows a courier goal the corpus pins as running to a bound, says that a goal with one condition can fail this way and that the failure arrives as a tripped bound, and lists the remedies, with the default strategy first, then the workarounds the documents already give (leave movement to the host, plan sub-goals in sequence and replan from the resulting state, and bound the call with a timeout or a plan-length limit), saying for each whether it has been measured on those worlds
 
 #### Scenario: Name dependence is stated
 - **WHEN** a reader consults the design's account of condition selection or the guide's account of the selection cause
@@ -325,11 +325,11 @@ The planner design and guide SHALL state the clobber check in terms of constrain
 - **THEN** neither describes the clobber check as conservative, and the Deferred list does not name disequality constraints
 
 ### Requirement: Exhaustion is not described as proof of absence
-No user-facing document SHALL describe `SearchExhausted` as proof that no plan exists, except for a call with `maxSelectionRevisits` unbounded, where the document SHALL say that no plan exists within `maxPlanLength` and cite the decision record that proves it. A tripped bound and `UngroundPlanStep` SHALL never be described as proof that no plan exists.
+No user-facing document SHALL describe `SearchExhausted` as proof that no plan exists, except for a call that uses `forward` or `forwardFast`, or uses `backward` with `maxSelectionRevisits` unbounded, where the document SHALL say that no plan exists within `maxPlanLength` and cite the decision record that proves it. A tripped bound and `UngroundPlanStep` SHALL never be described as proof that no plan exists.
 
 #### Scenario: A user-facing description of exhaustion
 - **WHEN** a guide, tutorial, README, or example program explains what a `SearchExhausted` result means
-- **THEN** it says that with unbounded revisits no plan exists within the plan-length bound, and that with `maxSelectionRevisits` set it means only that this search found no plan
+- **THEN** it says that under `forward`, under `forwardFast`, and under `backward` with unbounded revisits no plan exists within the plan-length bound, and that with `maxSelectionRevisits` set it means only that this search found no plan
 
 #### Scenario: A tripped bound
 - **WHEN** a guide explains `IterationLimitReached` on a goal the host believes is solvable
@@ -578,3 +578,10 @@ The design and an architecture decision record SHALL state that the stages of th
 #### Scenario: A reader proposes a new tie-break stage
 - **WHEN** a contributor consults the design for how to recover a plan the search returns late or under a tripped bound
 - **THEN** the text says the selection order is a preference judged on the solve-rate measurement, and does not offer a new stage as the remedy
+
+### Requirement: These requirements describe the backward strategy
+The requirements of this capability SHALL describe a call that uses the `backward` strategy. Where one says "default options", or names no strategy, it SHALL be read as `backward` with every other option at its default. Requirements that hold under every strategy are in `planning-strategies`.
+
+#### Scenario: Naming backward gives the earlier search
+- **WHEN** a problem from the shared corpus that was pinned before strategies existed is planned with `backward` and the options it had
+- **THEN** it returns the same plan or failure, with the same nodes expanded and nodes created
