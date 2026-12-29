@@ -147,7 +147,7 @@ The measurement has a time budget of 60 seconds in each port, and TypeScript is 
 
 ## Risks / Trade-offs
 
-- **[Setup costs more than an easy goal is worth]** → The guide gives ADR-0016's figures (0.3 ms against 16 ms in a store of 300 items) and says when to name `backward`. A benchmark in the Rust port keeps them current.
+- **[Setup costs more than an easy goal is worth]** → The guide says when `backward` can be faster, and the Rust port's `strategies` benchmark times both on ADR-0016's worlds. ADR-0016's 0.3 ms for an easy delivery in a store of 300 items belongs to the repaired backward search, which is not built; today's is slower than forward there, so the guide does not repeat it.
 - **[A cost function with side effects, or one that is slow, is now called for every step]** → It is called once for each kept step. The documentation states the count, and the function's contract stays: same arguments, same answer.
 - **[The estimate visits every step at every expansion]** → It works from the facts outward and stops when the goal is priced. Ports may choose their data structures, because only the value is observable.
 - **[Three ports disagree on a node count]** → Forward scenarios pin counts, the fixture's baselines pin solved sets, and a test in each port compares forward's cost with backward's on every corpus scenario.

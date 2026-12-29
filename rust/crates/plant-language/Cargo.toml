@@ -25,6 +25,11 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 libtest-mimic.workspace = true
 proptest.workspace = true
 
+# Times the planning strategies on worlds read from `docs/investigations/`. It has its own `main`.
+[[bench]]
+name = "strategies"
+harness = false
+
 # The shared language conformance suite under the root-level `fixtures/language/`.
 [[test]]
 name = "conformance"

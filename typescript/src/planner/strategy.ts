@@ -83,8 +83,8 @@ export interface ForwardFastStrategy {
 /**
  * The search over goal sets, from the goal. Its plan need not be the cheapest, and it can miss a
  * plan by ending in `"ungroundPlanStep"`. Exhaustion proves that there is no plan only while
- * `maxSelectionRevisits` is unbounded. It needs no setup, which makes it the faster search for an
- * easy goal in a large store, and it refuses no model.
+ * `maxSelectionRevisits` is unbounded. It needs no setup, which can make it faster in a
+ * large store when a few steps reach the goal, and it refuses no model.
  */
 export interface BackwardStrategy extends BackwardSettings {
   /** Discriminant. */

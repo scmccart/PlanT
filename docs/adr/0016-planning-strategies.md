@@ -303,8 +303,8 @@ cancellation and the refusal of a model were read and not run.
   solved every goal.
 - A host can learn that a goal is impossible, where the world is small enough for forward
   progression to exhaust it.
-- Backward regression remains the cheaper search where setup dominates, such as an easy goal in a
-  large store, and the only search for an operator with a parameter that no precondition binds.
+- Backward regression remains the cheaper search where setup dominates and its own search stays
+  small, as in the forest of trees, and the only search for an operator with a parameter that no precondition binds.
   Its lead on many similar objects shrinks to that setup cost once forward progression detects
   them.
 - Each port gains a second search, and the shared contract grows with it. Corpus cases must name a
@@ -350,6 +350,11 @@ as it is, without the estimate and queue order of "Backward, repaired".
 
 Every plan of `forward` cost the least possible. Each port's test suite now fails when `forward`
 loses one of these goals, returns a dearer plan, or reports a solvable goal as exhausted.
+
+The other rows of the first table are timed by the Rust port's `strategies` benchmark, on the
+investigation's own worlds. One of them does not carry over. The first table has the easy delivery in
+a warehouse of 300 items at 0.3 ms for backward, and that is "Backward, repaired". The backward search
+as it is takes far longer than forward there, so that row is no reason to name `backward` today.
 
 The decision is carried out by separate changes: a forward progression strategy, a rewrite of the
 drafted `revisit-condition-selection` change, a change for the estimate and queue order, and

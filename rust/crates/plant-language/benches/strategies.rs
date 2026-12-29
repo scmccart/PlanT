@@ -1,0 +1,216 @@
+//! Times the planning strategies on the worlds of ADR-0016 that the solve-rate fixture does not
+//! hold: a tactics map of 100 positions, 300 interchangeable trees, and a warehouse of 300 items.
+//! Measurement only: no budget, no regression gate, no baseline file.
+//!
+//! The worlds are read from the investigation behind the ADR, which is never revised, so the rows
+//! printed here can stand beside the ADR's. The tactics rows are over every goal of two or three
+//! objectives from the map's pool, and the ADR gives a median and a worst goal for them. Criterion
+//! reports one figure for a repeated piece of work, so this bench times each goal itself.
+//!
+//! Run it with `cargo bench -p plant-language --bench strategies`. With `-- --test` it plans each
+//! goal once, which checks that it still runs.
+
+use std::path::Path;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use plant_fact_store::State;
+use plant_language::load;
+use plant_planner::{
+    ActionCost, Cost, Goal, PlannerOptions, PlanningStrategy, SchemaSet, StepArgument, plan,
+};
+
+const TIMEOUT: Duration = Duration::from_secs(5);
+const RUNS: usize = 11;
+
+struct World {
+    state: State,
+    schemas: SchemaSet,
+    text: String,
+}
+
+impl World {
+    fn read(relative: &str) -> Self {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../docs/investigations/2026-12-planning-strategies/worlds")
+            .join(relative);
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+        let document = load(&text).expect("the investigation's worlds load");
+        Self {
+            state: document.state().clone(),
+            schemas: document.schemas().clone(),
+            text,
+        }
+    }
+
+    fn goal(&self, conditions: &str) -> Goal {
+        let text = format!("{}\n?- {conditions}.\n", self.text);
+        load(&text).expect("the goal loads").goals()[0]
+            .goal()
+            .clone()
+    }
+
+    /// Prices `MoveTo` at one more than the distance between its two cells, as the ADR's rows do.
+    fn with_moves_priced_by_distance(mut self) -> Self {
+        let schemas = self.schemas.schemas().iter().map(|schema| {
+            if schema.name() == "MoveTo" {
+                schema
+                    .clone()
+                    .with_cost(ActionCost::Computed(Arc::new(|step, _| {
+                        let distance = match (cell(step.get("from")), cell(step.get("to"))) {
+                            (Some((ax, ay)), Some((bx, by))) => {
+                                ax.abs_diff(bx).max(ay.abs_diff(by))
+                            }
+                            // Not yet known: the least any move costs.
+                            _ => 1,
+                        };
+                        Cost::new(f64::from(1 + distance.max(1)))
+                            .expect("a distance is not negative")
+                    })))
+            } else {
+                schema.clone()
+            }
+        });
+        self.schemas = SchemaSet::create(schemas).expect("only a cost changed");
+        self
+    }
+}
+
+/// The coordinates of a cell named `p<x>_<y>`.
+fn cell(argument: StepArgument<'_>) -> Option<(u32, u32)> {
+    let name = argument.known()?.to_string();
+    let (x, y) = name.strip_prefix('p')?.split_once('_')?;
+    Some((x.parse().ok()?, y.parse().ok()?))
+}
+
+/// Every choice of `size` members of `pool`, in order, as the text of a goal.
+fn conjunctions(pool: &[&str], size: usize) -> Vec<String> {
+    if size == 0 {
+        return vec![String::new()];
+    }
+    let mut found = Vec::new();
+    for (index, first) in pool.iter().enumerate() {
+        for rest in conjunctions(&pool[index + 1..], size - 1) {
+            found.push(if rest.is_empty() {
+                (*first).to_owned()
+            } else {
+                format!("{first}, {rest}")
+            });
+        }
+    }
+    found
+}
+
+/// The median time of `runs` calls, and the plan's cost or the failure. A call that fails is not
+/// repeated: most failures here last as long as the timeout.
+fn time(world: &World, goal: &Goal, options: &PlannerOptions, runs: usize) -> (Duration, String) {
+    let mut times = Vec::with_capacity(runs);
+    let mut answer = String::new();
+    for _ in 0..runs {
+        let started = Instant::now();
+        let outcome = plan(&world.state, &world.schemas, goal, options);
+        times.push(started.elapsed());
+        match outcome {
+            Ok(success) => answer = format!("cost {}", success.plan().total_cost()),
+            Err(failure) => {
+                answer = failure.kind().to_string();
+                break;
+            }
+        }
+    }
+    (median(&mut times), answer)
+}
+
+fn median(times: &mut [Duration]) -> Duration {
+    times.sort_unstable();
+    times[times.len() / 2]
+}
+
+fn milliseconds(time: Duration) -> f64 {
+    time.as_secs_f64() * 1e3
+}
+
+fn main() {
+    let runs = if std::env::args().any(|argument| argument == "--test") {
+        1
+    } else {
+        RUNS
+    };
+    let strategies = [
+        PlanningStrategy::Forward,
+        PlanningStrategy::ForwardFast,
+        PlanningStrategy::backward(),
+    ]
+    .map(|strategy| {
+        let options = PlannerOptions::default()
+            .with_strategy(strategy.clone())
+            .with_timeout(Some(TIMEOUT));
+        (strategy.name(), options)
+    });
+
+    let tactics = World::read("tactics-xl.plant").with_moves_priced_by_distance();
+    let pool = [
+        "down(e1)",
+        "down(e2)",
+        "down(e3)",
+        "down(e4)",
+        "inCover",
+        "healed(buddy)",
+        "loaded(rifle)",
+    ];
+    for size in [2, 3] {
+        let goals: Vec<Goal> = conjunctions(&pool, size)
+            .iter()
+            .map(|conditions| tactics.goal(conditions))
+            .collect();
+        for (name, options) in &strategies {
+            let mut solved = Vec::new();
+            for goal in &goals {
+                let (elapsed, answer) = time(&tactics, goal, options, runs);
+                if answer.starts_with("cost") {
+                    solved.push(elapsed);
+                }
+            }
+            let count = solved.len();
+            if solved.is_empty() {
+                println!(
+                    "tactics, {size} objectives | {name} | 0 of {} solved",
+                    goals.len()
+                );
+                continue;
+            }
+            println!(
+                "tactics, {size} objectives | {name} | {count} of {} solved | median {:.2} ms, worst {:.2} ms",
+                goals.len(),
+                milliseconds(median(&mut solved)),
+                milliseconds(solved[count - 1]),
+            );
+        }
+    }
+
+    let trees = World::read("scale/trees-300.plant");
+    let warehouse = World::read("scale/warehouse-300.plant");
+    for (label, world, conditions) in [
+        (
+            "300 trees, three-part goal",
+            &trees,
+            "felled(t1), felled(t2), hasFirewood",
+        ),
+        ("300 items, one delivery", &warehouse, "in(item1, lab)"),
+        (
+            "300 items, two deliveries",
+            &warehouse,
+            "in(item1, lab), in(item2, depot)",
+        ),
+    ] {
+        let goal = world.goal(conditions);
+        for (name, options) in &strategies {
+            let (elapsed, answer) = time(world, &goal, options, runs);
+            println!(
+                "{label} | {name} | {answer} | {:.2} ms",
+                milliseconds(elapsed)
+            );
+        }
+    }
+}

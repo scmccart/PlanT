@@ -11,7 +11,7 @@ Each type's section SHALL name the planning strategy to use for that type, with 
 
 #### Scenario: When to leave the default
 - **WHEN** a reader wants to know when another strategy is the better choice
-- **THEN** the guide says that `backward` avoids the setup cost in a large store with an easy goal and handles a parameter that no precondition binds, that `forwardFast` expands fewer nodes and gives up the cheapest plan, and for each whether the claim was measured by the fixture, by a benchmark, or not at all
+- **THEN** the guide says that `backward` has no setup cost, which can make it faster in a large store when its own search stays small, and handles a parameter that no precondition binds, that `forwardFast` expands fewer nodes and gives up the cheapest plan, and for each whether the claim was measured by the fixture, by a benchmark, or not at all
 
 ## MODIFIED Requirements
 

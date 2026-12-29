@@ -116,7 +116,7 @@ The answers hold when no limit trips. What changes for a host that upgrades:
 - **Only `backward` reports events** to an observer.
 - **Movement and fetch-and-carry goals** that end at a limit in 0.4.0 are what `forward` is best at. Try it before changing the model.
 
-`backward` is still worth naming for an easy goal in a very large state, because a forward search lists every step that could apply on each call. Set a timeout under every strategy.
+`backward` can still be faster in a very large state when a few steps reach the goal and nothing has to move about, because a forward search lists every step that could apply on each call. Time both before choosing it. Set a timeout under every strategy.
 
 ## Watching the search
 

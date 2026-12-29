@@ -280,6 +280,8 @@ Start to finish, from installing the package to a full simulate/validate executi
   watching the plan, and seeing the planner's limits.
   [ADR-0015](docs/adr/0015-visualizer-is-an-unpublished-tool-over-the-typescript-port.md) records
   why it is an unpublished tool.
+- [`docs/guide/upgrading.md`](docs/guide/upgrading.md) — what a host changes to move from one release
+  to the next.
 - [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
   versions on a shared MAJOR.MINOR.
 - [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover

@@ -27,11 +27,11 @@ A strategy is the search a planning call runs, and you name it in the options.
 - **Name `forwardFast` when time matters more than cost.** It finds a plan whenever there is one, but
   not always the cheapest. The fixture measures this: across most types it expands fewer nodes and
   returns some dearer plans, and the tables below show how many.
-- **Name `backward` when the store is large and the goal is easy.** The forward strategies first list
-  every step that could matter, and pay for that on each call. In a store of 300 items, one easy
-  delivery took `backward` 0.3 ms and forward search 16 ms. That was measured once, by the prototype
-  in the [planning strategies investigation](../investigations/2026-12-planning-strategies/README.md),
-  and not by the fixture.
+- **Try `backward` when the store is large and a few steps reach the goal without moving about.** The
+  forward strategies first list every step that could matter, and pay for that on each call. The
+  Rust port's `strategies` benchmark has a case for and a case against: with 300 trees to choose from
+  `backward` is the faster one, and for a single delivery in a store of 300 items it is far slower,
+  because the robot has to walk. The fixture does not measure this, so time both on your own world.
 - **Name `backward` when an operator has a parameter that none of its preconditions binds.** The
   forward strategies refuse such a model with `StrategyCannotHandleModel`, naming the operator and
   the parameter. That is a rule, not a measurement. You can often bind the parameter with one more

@@ -51,7 +51,7 @@ public abstract record PlanningStrategy
     /// The search can miss a plan by ending in <see cref="PlanningFailureKind.UngroundPlanStep"/>.
     /// Exhaustion proves that there is no plan only while
     /// <see cref="BackwardStrategy.MaxSelectionRevisits"/> is unbounded. It needs no setup, which
-    /// makes it the faster search for an easy goal in a large store.
+    /// can make it faster in a large store when a few steps reach the goal.
     /// </summary>
     public static BackwardStrategy Backward { get; } = new();
 

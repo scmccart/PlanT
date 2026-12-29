@@ -93,9 +93,9 @@ parameters that have no value yet.
 Name another strategy when:
 
 - **A cheaper plan is not worth the time.** Try `forwardFast`, and compare the two on your own world.
-- **An easy goal sits in a very large store.** Forward pays to list its steps on every call. In a store
-  of 300 items the investigation behind ADR-0016 measured 16 ms for an easy goal, against 0.3 ms for
-  `backward`.
+- **A few steps reach the goal in a very large store, and none of them moves anything about.** Forward
+  pays to list its steps on every call, and `backward` does not. Time both: `backward` is faster at
+  chopping one of 300 trees, and far slower at one delivery in a store of 300 items.
 - **An operator has a parameter that none of its preconditions names.** Forward cannot guess what to
   try, so it refuses the model with `StrategyCannotHandleModel` and names the operator. Bind the
   parameter with a precondition if you can, and use `backward` if you cannot.

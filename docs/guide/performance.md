@@ -19,12 +19,14 @@ The strategies pay for different things
 ([Concepts § Choosing the search](concepts.md#choosing-the-search)):
 
 - **`forward` and `forwardFast`** list every step that could ever apply, on every call, and then search
-  states. The list is the cost of an easy goal in a large world. In a store of 300 items the
-  investigation behind [ADR-0016](../adr/0016-planning-strategies.md) measured 16 ms for an easy goal,
-  against 0.3 ms for `backward`.
+  states. In a large world the list can cost more than the search.
 - **`backward`** lists nothing and starts at once, and its search can grow without a plan in sight. On
   the solve-rate fixture, with a limit of 500 iterations, it solves 388 of the 623 solvable goals of
   the audit's six worlds, and `forward` solves all 623.
+
+Neither is always the faster one. In the Rust port's `strategies` benchmark, `backward` is faster at a
+goal about a forest of 300 trees that are all alike, and far slower at one delivery in a store of 300
+items. Run it from `rust/` with `cargo bench -p plant-language --bench strategies`.
 
 So leave the default alone unless a measurement on your own world says otherwise. The levers below
 that belong to `backward` alone are candidate ordering, `BranchOverTiedConditions` and

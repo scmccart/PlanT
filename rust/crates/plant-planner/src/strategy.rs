@@ -44,8 +44,8 @@ pub enum PlanningStrategy {
     /// The plan need not be the cheapest. The search can miss a plan by ending in
     /// [`PlanningFailureKind::UngroundPlanStep`](crate::PlanningFailureKind::UngroundPlanStep).
     /// Exhaustion proves that there is no plan only while
-    /// [`BackwardSettings::max_selection_revisits`] is unbounded. It needs no setup, which makes it
-    /// the faster search for an easy goal in a large store.
+    /// [`BackwardSettings::max_selection_revisits`] is unbounded. It needs no setup, which can make
+    /// it faster in a large store when a few steps reach the goal.
     Backward(BackwardSettings),
 }
 
