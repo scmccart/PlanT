@@ -12,6 +12,8 @@
 //!   definition: name, parameters, preconditions, add/delete lists, and cost).
 //! - [`schema_set`] — [`schema_set::SchemaSet`], the proof-carrying, cross-schema-validated
 //!   registration of [`schema::OperatorSchema`]s, plus its collect-all validation error types.
+//! - [`limit`] — [`limit::Limit`], what a model states about its own world, registered with the
+//!   schemas, and [`limit::LimitBreach`], how one turned out to be false.
 //! - [`goal`] — [`goal::Goal`], an existential conjunction of facts checked against a fact-store
 //!   state (lazy backtracking enumeration of satisfying substitutions).
 //! - [`plan`] — [`plan::PlanStep`]/[`plan::Plan`] (plan values), [`plan::SimulationTrace`]/
@@ -33,6 +35,7 @@ pub mod cost;
 mod forward;
 pub mod goal;
 pub mod heuristics;
+pub mod limit;
 pub mod options;
 pub mod plan;
 pub mod planner;
@@ -43,6 +46,7 @@ pub mod strategy;
 
 pub use cost::{Cost, CostError};
 pub use goal::Goal;
+pub use limit::{Limit, LimitBreach};
 pub use options::{CancellationToken, Clock, PlannerOptions, SystemClock};
 pub use plan::{Plan, PlanStep, PlanValidity, SimulationFailure, SimulationTrace};
 pub use planner::{
@@ -79,6 +83,8 @@ mod send_sync_tests {
         assert_send_sync::<SchemaValidationErrorKind>();
         assert_send_sync::<SchemaValidationErrors>();
         assert_send_sync::<SchemaSet>();
+        assert_send_sync::<Limit>();
+        assert_send_sync::<LimitBreach>();
         assert_send_sync::<Goal>();
         assert_send_sync::<Plan>();
         assert_send_sync::<PlanStep>();

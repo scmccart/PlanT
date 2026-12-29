@@ -20,6 +20,7 @@ use plant_unification::{Constant, Fact, GroundFact, Substitution, Term, Variable
 use crate::cost::Cost;
 use crate::forward::{self, Estimate};
 use crate::goal::Goal;
+use crate::limit::{Limit, LimitBreach, conditions_breach, plan_breach, start_breach};
 use crate::options::PlannerOptions;
 use crate::plan::{Plan, PlanStep};
 use crate::schema::OperatorSchema;
@@ -45,7 +46,16 @@ pub enum PlanningFailureKind {
     /// anything. With `max_selection_revisits` set, it means only that this search found no plan:
     /// one may exist whose last step achieves a condition the search did not try
     /// (docs/designs/planner.md, "Completeness Boundary").
+    ///
+    /// When the goal's own conditions break a [`Limit`], every strategy answers this at once,
+    /// without a search, and [`PlanningFailure::impossible_by`] names the limit. All of this holds
+    /// for a model whose limits are true.
     SearchExhausted,
+    /// A limit the model states is false: the start facts break it, or a state that the plan found
+    /// passes through does. [`PlanningFailure::breach`] says which limit, where, and by which
+    /// facts. The plan is not returned, and the search does not go on. Remedy: correct the limit,
+    /// the start facts or the operators.
+    LimitBroken,
     /// The strategy cannot search this model. [`PlanningFailure::refusal`] names the strategy, the
     /// operator and the reason. No node was created, and a plan may exist.
     ///
@@ -101,6 +111,7 @@ impl fmt::Display for PlanningFailureKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let text = match self {
             Self::SearchExhausted => "search exhausted: no plan found within the given bounds",
+            Self::LimitBroken => "a limit the model states is false",
             Self::StrategyCannotHandleModel => "the strategy cannot handle this model",
             Self::GroundStepLimitReached => "ground-step limit reached before the search began",
             Self::IterationLimitReached => "iteration limit reached before a plan was found",
@@ -303,9 +314,60 @@ pub struct PlanningFailure {
     pub(crate) ungrounded: Option<Box<UngroundedStep>>,
     // The same, for `PlanningFailureKind::StrategyCannotHandleModel`.
     pub(crate) refusal: Option<Box<StrategyRefusal>>,
+    // The same, for `PlanningFailureKind::LimitBroken`.
+    pub(crate) breach: Option<Box<LimitBreach>>,
+    // The limit a goal breaks, for a `PlanningFailureKind::SearchExhausted` that ran no search.
+    pub(crate) impossible_by: Option<Box<Limit>>,
 }
 
 impl PlanningFailure {
+    pub(crate) fn new(kind: PlanningFailureKind, diagnostics: PlanningDiagnostics) -> Self {
+        Self {
+            kind,
+            diagnostics,
+            ungrounded: None,
+            refusal: None,
+            breach: None,
+            impossible_by: None,
+        }
+    }
+
+    // A failure of a call that ran no search: the start state is the closest one, and what it lacks
+    // is each goal condition that no fact of it matches.
+    pub(crate) fn before_search(
+        kind: PlanningFailureKind,
+        initial_state: &State,
+        goal: &Goal,
+        ground_steps: u64,
+        options: &PlannerOptions,
+        start: Instant,
+    ) -> Self {
+        let mut closest_goal_set: Vec<Fact> = goal
+            .conditions()
+            .iter()
+            .filter(|condition| {
+                initial_state
+                    .matches_unordered(condition, &Substitution::EMPTY)
+                    .next()
+                    .is_none()
+            })
+            .cloned()
+            .collect();
+        closest_goal_set.sort_by(compare_conditions);
+        Self::new(
+            kind,
+            PlanningDiagnostics {
+                nodes_expanded: 0,
+                nodes_created: 0,
+                ground_steps,
+                elapsed: options.clock().now().duration_since(start),
+                closest_goal_set,
+                closest_partial_plan_length: 0,
+                plan_length_bound_pruned: false,
+            },
+        )
+    }
+
     /// Which kind of failure ended the search.
     #[must_use]
     pub fn kind(&self) -> PlanningFailureKind {
@@ -331,6 +393,21 @@ impl PlanningFailure {
     pub fn refusal(&self) -> Option<&StrategyRefusal> {
         self.refusal.as_deref()
     }
+
+    /// The limit that turned out to be false, and where, when [`Self::kind`] is
+    /// [`PlanningFailureKind::LimitBroken`]. `None` for every other kind.
+    #[must_use]
+    pub fn breach(&self) -> Option<&LimitBreach> {
+        self.breach.as_deref()
+    }
+
+    /// The limit that the goal's own conditions break, when that is why [`Self::kind`] is
+    /// [`PlanningFailureKind::SearchExhausted`]. `None` when a search gave that answer, and for
+    /// every other kind.
+    #[must_use]
+    pub fn impossible_by(&self) -> Option<&Limit> {
+        self.impossible_by.as_deref()
+    }
 }
 
 impl fmt::Display for PlanningFailure {
@@ -350,6 +427,12 @@ impl fmt::Display for PlanningFailure {
         }
         if let Some(refusal) = &self.refusal {
             write!(f, " [{refusal}]")?;
+        }
+        if let Some(breach) = &self.breach {
+            write!(f, " [{breach}]")?;
+        }
+        if let Some(limit) = &self.impossible_by {
+            write!(f, " [the goal breaks '{limit}']")?;
         }
         Ok(())
     }
@@ -727,7 +810,8 @@ fn apply_all<'a>(facts: impl IntoIterator<Item = &'a Fact>, theta: &Substitution
 /// ([`PlanningFailureKind::IterationLimitReached`]), exceeds [`PlannerOptions::timeout`]
 /// ([`PlanningFailureKind::TimeoutReached`]), or exhausts the open list with no solution found
 /// ([`PlanningFailureKind::SearchExhausted`]) or with only unground solutions found
-/// ([`PlanningFailureKind::UngroundPlanStep`]).
+/// ([`PlanningFailureKind::UngroundPlanStep`]). A model that states a false limit can end in
+/// [`PlanningFailureKind::LimitBroken`].
 #[must_use = "a planning call's result must be inspected: a failure is a normal, silent-by-default outcome"]
 pub fn plan(
     initial_state: &State,
@@ -736,6 +820,16 @@ pub fn plan(
     options: &PlannerOptions,
 ) -> Result<PlanningSuccess, PlanningFailure> {
     let start = options.clock().now();
+    let limits = schemas.limits();
+    let unsearched =
+        |kind| PlanningFailure::before_search(kind, initial_state, goal, 0, options, start);
+
+    // Before the goal, so that a false limit is not passed over because the goal happens to hold.
+    if let Some(breach) = start_breach(limits, initial_state) {
+        let mut failure = unsearched(PlanningFailureKind::LimitBroken);
+        failure.breach = Some(Box::new(breach));
+        return Err(failure);
+    }
 
     // Goal-already-satisfied fast path: an empty plan, trivially.
     if goal.is_satisfied_by(initial_state).is_some() {
@@ -754,7 +848,15 @@ pub fn plan(
         });
     }
 
-    match options.strategy() {
+    if let Some((limit, _)) =
+        conditions_breach(limits, goal.conditions().iter(), &Substitution::EMPTY)
+    {
+        let mut failure = unsearched(PlanningFailureKind::SearchExhausted);
+        failure.impossible_by = Some(Box::new(limit.clone()));
+        return Err(failure);
+    }
+
+    let success = match options.strategy() {
         PlanningStrategy::Forward => {
             forward::plan(initial_state, schemas, goal, options, Estimate::Max, start)
         }
@@ -767,6 +869,18 @@ pub fn plan(
                 settings,
             };
             plan_backward(initial_state, schemas, goal, &options, start)
+        }
+    }?;
+
+    // The search believed the limits. If its own plan shows one to be false, neither this plan nor
+    // the next one can be vouched for.
+    match plan_breach(limits, initial_state, success.plan.steps()) {
+        None => Ok(success),
+        Some(breach) => {
+            let mut failure =
+                PlanningFailure::new(PlanningFailureKind::LimitBroken, success.diagnostics);
+            failure.breach = Some(Box::new(breach));
+            Err(failure)
         }
     }
 }
@@ -1046,12 +1160,10 @@ fn make_failure(
     options: &PlannerOptions,
     start: Instant,
 ) -> PlanningFailure {
-    PlanningFailure {
+    PlanningFailure::new(
         kind,
-        diagnostics: search.diagnostics(options.clock().now().duration_since(start)),
-        ungrounded: None,
-        refusal: None,
-    }
+        search.diagnostics(options.clock().now().duration_since(start)),
+    )
 }
 
 // One node's expansion: select the preferred open condition(s) — one by default (the
@@ -1133,6 +1245,7 @@ fn expand_node(
                 &condition,
                 &open_without_condition,
                 initial_state,
+                schemas.limits(),
                 options,
                 search,
                 existing_nogoods,
@@ -1178,6 +1291,7 @@ fn resolve_move(
     condition: &Fact,
     open_without_condition: &[Fact],
     initial_state: &State,
+    limits: &[Limit],
     options: &BackwardOptions,
     search: &mut Search,
     existing_nogoods: &[Nogood],
@@ -1234,6 +1348,27 @@ fn resolve_move(
                 Ok(pending) => pending,
             }
         };
+        if let Some((limit, conditions)) = conditions_breach(
+            limits,
+            open_without_condition
+                .iter()
+                .chain(&node.protected)
+                .chain([condition]),
+            &theta_prime,
+        ) {
+            observe(options, || SearchEvent::CandidateRejected {
+                node: node.sequence,
+                condition: node.theta.apply_fact(condition),
+                candidate: SearchCandidate::Fact {
+                    fact: query_match.fact,
+                },
+                reason: RejectionReason::BreaksLimit {
+                    limit: limit.clone(),
+                    conditions,
+                },
+            });
+            continue;
+        }
         search.check_node_limit(options)?;
         let mut protected = node.protected.clone();
         protected.push(condition.clone());
@@ -1421,6 +1556,23 @@ fn regress_move(
                 let Some(pending) = pending else {
                     continue;
                 };
+
+                // The limit check. The child's conditions must all hold just before its plan runs,
+                // the protected ones too, so if a true limit rules them out no valid plan passes
+                // through the child.
+                if let Some((limit, conditions)) = conditions_breach(
+                    schemas.limits(),
+                    kept.iter()
+                        .chain(standardized.preconditions())
+                        .chain(kept_protected.iter()),
+                    &branch.theta,
+                ) {
+                    reject(schema, &|| RejectionReason::BreaksLimit {
+                        limit: limit.clone(),
+                        conditions: conditions.clone(),
+                    });
+                    continue;
+                }
 
                 // MaxPlanLength prunes the branch rather than aborting the call: a plan of exactly
                 // the cap length is legal, so the check is on the length the child WOULD have, one
@@ -1821,7 +1973,7 @@ pub(crate) fn compare_conditions(a: &Fact, b: &Fact) -> std::cmp::Ordering {
 // facts with it. It agrees with `compare_conditions` on the same facts converted to `Fact`s (a
 // ground fact's arguments are all constants, so the variable rules never apply), and compares in
 // place, where `Fact::from` would allocate a new argument list for every comparison.
-fn compare_ground_facts(a: &GroundFact, b: &GroundFact) -> std::cmp::Ordering {
+pub(crate) fn compare_ground_facts(a: &GroundFact, b: &GroundFact) -> std::cmp::Ordering {
     a.functor()
         .cmp(b.functor())
         .then_with(|| a.arity().cmp(&b.arity()))
@@ -5317,6 +5469,7 @@ mod tests {
             condition,
             open_without_condition,
             initial_state,
+            &[],
             &split(options),
             &mut search,
             node_nogoods,

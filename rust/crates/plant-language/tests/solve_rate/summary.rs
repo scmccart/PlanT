@@ -158,6 +158,7 @@ impl Failures {
             PlanningFailureKind::TimeoutReached => self.timeout_reached += 1,
             PlanningFailureKind::UngroundPlanStep => self.unground_plan_step += 1,
             PlanningFailureKind::Cancelled => panic!("runner bug: a call cancelled"),
+            PlanningFailureKind::LimitBroken => panic!("a world states a false limit"),
             PlanningFailureKind::StrategyCannotHandleModel => {
                 self.strategy_cannot_handle_model += 1;
             }
@@ -281,6 +282,7 @@ fn problem_summary(models: &[Measured<'_>]) -> ProblemSummary {
                     | PlanningFailureKind::GroundStepLimitReached
                     | PlanningFailureKind::TimeoutReached => summary.impossible_at_bound += 1,
                     PlanningFailureKind::Cancelled
+                    | PlanningFailureKind::LimitBroken
                     | PlanningFailureKind::StrategyCannotHandleModel
                     | PlanningFailureKind::UngroundPlanStep => {}
                 },

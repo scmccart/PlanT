@@ -245,13 +245,6 @@ impl OperatorSchema {
         &self.name
     }
 
-    /// The schema's name as a validated [`Symbol`], for callers (`SchemaSet`'s validation) that
-    /// need to carry it forward rather than re-stringify an already-validated name.
-    #[must_use]
-    pub(crate) fn name_symbol(&self) -> &Symbol {
-        &self.name
-    }
-
     /// The operator's formal parameters, in declaration order.
     #[must_use]
     pub fn parameters(&self) -> &[Variable] {

@@ -16,6 +16,7 @@ pub type Outcomes = Vec<Option<Observation>>;
 pub fn kind_name(kind: PlanningFailureKind) -> &'static str {
     match kind {
         PlanningFailureKind::SearchExhausted => "searchExhausted",
+        PlanningFailureKind::LimitBroken => "limitBroken",
         PlanningFailureKind::IterationLimitReached => "iterationLimitReached",
         PlanningFailureKind::NodeLimitReached => "nodeLimitReached",
         PlanningFailureKind::TimeoutReached => "timeoutReached",

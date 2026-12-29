@@ -18,7 +18,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use plant_fact_store::State;
-use plant_unification::{Fact, Substitution, Term};
+use plant_unification::{Fact, Term};
 
 pub(crate) use estimate::Estimate;
 use estimate::Estimator;
@@ -99,34 +99,8 @@ fn plan_with(
 ) -> Result<PlanningSuccess, PlanningFailure> {
     let schemas = schemas.schemas();
     let guard = Guard { options, start };
-    // What a failure before the first expansion reports: the start state is the closest one.
     let before_search = |kind, ground_steps| {
-        let mut closest_goal_set: Vec<Fact> = goal
-            .conditions()
-            .iter()
-            .filter(|condition| {
-                initial_state
-                    .matches_unordered(condition, &Substitution::EMPTY)
-                    .next()
-                    .is_none()
-            })
-            .cloned()
-            .collect();
-        closest_goal_set.sort_by(compare_conditions);
-        PlanningFailure {
-            kind,
-            diagnostics: PlanningDiagnostics {
-                nodes_expanded: 0,
-                nodes_created: 0,
-                ground_steps,
-                elapsed: options.clock().now().duration_since(start),
-                closest_goal_set,
-                closest_partial_plan_length: 0,
-                plan_length_bound_pruned: false,
-            },
-            ungrounded: None,
-            refusal: None,
-        }
+        PlanningFailure::before_search(kind, initial_state, goal, ground_steps, options, start)
     };
 
     if let Some(refusal) = refuse(schemas, options) {
@@ -153,12 +127,10 @@ fn plan_with(
                 .map(|&condition| goal.conditions()[condition].clone())
                 .collect();
             closest_goal_set.sort_by(compare_conditions);
-            Err(PlanningFailure {
+            Err(PlanningFailure::new(
                 kind,
-                diagnostics: search.diagnostics(elapsed, closest_goal_set, search.closest.length),
-                ungrounded: None,
-                refusal: None,
-            })
+                search.diagnostics(elapsed, closest_goal_set, search.closest.length),
+            ))
         }
     }
 }

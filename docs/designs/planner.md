@@ -201,7 +201,7 @@ Every call takes these steps before its strategy searches:
 
 And one after it, when the model has limits: **every state the plan passes through is checked**, from the one after its first step to the last. If one breaks a limit the call returns `LimitBroken` in place of the plan, with the diagnostics of the search that found it, and does not go on searching. The search believed something false, so neither this plan nor the next one can be vouched for.
 
-`LimitBroken` carries the limit, the facts that are the evidence, and the step after which it broke: its place in the plan, counted from 0 as in a simulation failure, and the step itself. For the start facts there is no step. The failure's text gives the limit in its display form, such as `limit 1 per ?item in(?item, ?room), holding(?item)`, and counts steps from 1.
+`LimitBroken` carries the limit, the facts that are the evidence, and the step after which it broke: its place in the plan, counted from 0 as in a simulation failure, and the step itself. For the start facts there is no step. A call that a limit ends without a search reports the start state as the closest one, under every strategy: its closest goal set is each goal condition that no start fact matches. The failure's text gives the limit in its display form, such as `limit 1 per ?item in(?item, ?room), holding(?item)`, and counts steps from 1.
 
 ## Forward Progression
 

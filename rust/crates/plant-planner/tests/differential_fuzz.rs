@@ -32,7 +32,10 @@
 //! of the wall time is exhausting the search on those. Measured for the default seed set: about 90s
 //! release.
 //!
-//! `#[ignore]` keeps this out of `cargo test --workspace` and CI (a domain-generating fuzz sweep
+//! A second, smaller test uses the same worlds to check that true limits change no answer
+//! (`true_limits_change_no_answer`). It runs by default.
+//!
+//! `#[ignore]` keeps the sweep out of `cargo test --workspace` and CI (a domain-generating fuzz sweep
 //! does not belong in the default fast suite). Run it explicitly:
 //!
 //! ```text
@@ -47,11 +50,11 @@
 // `tests/corpus/model.rs` for a narrow, justified cast allow rather than a blanket one.
 #![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, BackwardSettings, Cost, Goal, OperatorSchema, PlanValidity, PlannerOptions,
+    ActionCost, BackwardSettings, Cost, Goal, Limit, OperatorSchema, PlanValidity, PlannerOptions,
     PlanningFailureKind, SchemaSet,
 };
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
@@ -516,6 +519,157 @@ fn run(
             exhausted: failure.kind() == PlanningFailureKind::SearchExhausted,
         },
     }
+}
+
+// ---------------------------------------------------------------- true limits (ADR-0017)
+
+/// Every state the actions can reach from the start, or `None` when there are more than `most`.
+fn reachable(d: &Dom, most: usize) -> Option<Vec<u64>> {
+    let actions = ground_actions(d);
+    let mut states = vec![init_mask(d)];
+    let mut known: HashSet<u64> = states.iter().copied().collect();
+    let mut next = 0;
+    while next < states.len() {
+        let state = states[next];
+        next += 1;
+        for action in &actions {
+            let after = (state & !action.del) | action.add;
+            if action.pre & state == action.pre && known.insert(after) {
+                states.push(after);
+                if states.len() > most {
+                    return None;
+                }
+            }
+        }
+    }
+    Some(states)
+}
+
+/// Random limits, each with the least count that is true in every one of `states`. The patterns
+/// share only the key, as registration requires.
+fn true_limits(rng: &mut Rng, d: &Dom, states: &[u64]) -> Vec<Limit> {
+    const KEY: u8 = 0;
+    const NAMES: [&str; 5] = ["k", "a", "b", "c", "d"];
+    let off = offsets(d);
+    let mut limits = Vec::new();
+    for _ in 0..4 {
+        let keyed = rng.chance(0.5);
+        let mut fresh = KEY;
+        let mut patterns = Vec::new();
+        for _ in 0..rng.range(1, 2) {
+            let pred = rng.range(0, d.arities.len() - 1);
+            let arity = d.arities[pred];
+            if keyed && arity == 0 {
+                continue;
+            }
+            let key_at = rng.range(0, arity.max(1) - 1);
+            let args = (0..arity)
+                .map(|at| {
+                    if keyed && at == key_at {
+                        Arg::V(KEY)
+                    } else if rng.chance(0.3) {
+                        Arg::C(rng.range(0, 2) as u8)
+                    } else {
+                        fresh += 1;
+                        Arg::V(fresh)
+                    }
+                })
+                .collect();
+            patterns.push(Atom { pred, args });
+        }
+        if patterns.is_empty() {
+            continue;
+        }
+        // For each value of the key, the facts that match a pattern.
+        let mut groups = [0u64; 3];
+        for values in 0..3usize.pow(5) {
+            let values = tuple(values, 5);
+            let group = if keyed { values[KEY as usize] } else { 0 };
+            groups[group as usize] |= mask(&off, &patterns, &values);
+        }
+        let count = states
+            .iter()
+            .flat_map(|state| groups.map(|group| (state & group).count_ones()))
+            .max()
+            .unwrap_or(0);
+        limits.push(Limit::new(
+            count.max(1),
+            keyed.then(|| Variable::new(NAMES[KEY as usize]).unwrap()),
+            patterns.iter().map(|pattern| to_fact(pattern, &NAMES)),
+        ));
+    }
+    limits
+}
+
+/// A true limit only removes search: `forward` gives the same least cost or the same "impossible"
+/// with and without it, and `backward` never calls a goal impossible that has a plan.
+#[test]
+fn true_limits_change_no_answer() {
+    let (mut solvable, mut impossible, mut proved_by_limits) = (0, 0, 0);
+    for seed in 1..=3_000 {
+        let d = generate(seed);
+        let Some((state, plain, goal)) = build(&d) else {
+            continue;
+        };
+        if goal.is_satisfied_by(&state).is_some() {
+            continue;
+        }
+        let Some(states) = reachable(&d, 2_000) else {
+            continue;
+        };
+        let limits = true_limits(&mut Rng::new(seed ^ 0x5EED), &d, &states);
+        let limited =
+            SchemaSet::create_with_limits(plain.schemas().iter().cloned(), limits.clone()).unwrap();
+        let has_plan = states
+            .iter()
+            .any(|state| goal_masks(&d).iter().any(|goal| goal & state == *goal));
+
+        let forward = |schemas| {
+            plant_planner::plan(&state, schemas, &goal, &PlannerOptions::default())
+                .map(|success| success.plan().total_cost())
+                .map_err(|failure| failure.kind())
+        };
+        let (without, with) = (forward(&plain), forward(&limited));
+        // The strategy refuses some models, but a goal that breaks a limit is answered before that.
+        if without != Err(PlanningFailureKind::StrategyCannotHandleModel) {
+            assert_eq!(without, with, "seed {seed}, {limits:?}");
+            assert_eq!(without.is_ok(), has_plan, "seed {seed}");
+        }
+
+        // Without a length limit some searches reject candidates without end and create no node.
+        let options = PlannerOptions::default()
+            .with_strategy(BackwardSettings::default())
+            .with_max_iterations(Some(300))
+            .with_max_plan_length(Some(5));
+        let has_plan = brute(&d, 5).is_some();
+        let backward = |schemas| plant_planner::plan(&state, schemas, &goal, &options);
+        let with = backward(&limited);
+        let exhausted = |outcome: &Result<_, plant_planner::PlanningFailure>| matches!(outcome, Err(f) if f.kind() == PlanningFailureKind::SearchExhausted);
+        if has_plan {
+            solvable += 1;
+            assert!(!exhausted(&with), "seed {seed}, {limits:?}");
+        } else {
+            impossible += 1;
+            if exhausted(&with) && !exhausted(&backward(&plain)) {
+                proved_by_limits += 1;
+            }
+        }
+        match with {
+            Ok(success) => assert_eq!(
+                success.plan().validate(&state),
+                PlanValidity::Valid,
+                "seed {seed}"
+            ),
+            Err(failure) => assert_ne!(
+                failure.kind(),
+                PlanningFailureKind::LimitBroken,
+                "seed {seed}: {failure}"
+            ),
+        }
+    }
+    println!("{solvable} solvable, {impossible} impossible, {proved_by_limits} proved by limits");
+    // Otherwise the limits did nothing and the test shows nothing.
+    assert!(solvable > 300 && impossible > 300 && proved_by_limits > 20);
 }
 
 // ---------------------------------------------------------------- the fuzz test

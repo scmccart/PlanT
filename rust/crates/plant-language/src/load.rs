@@ -172,5 +172,11 @@ fn registration_kind(kind: SchemaValidationErrorKind) -> LoadErrorKind {
         }
         SchemaValidationErrorKind::UnusedParameter => LoadErrorKind::UnusedParameter,
         SchemaValidationErrorKind::UnbindableParameter => LoadErrorKind::UnbindableParameter,
+        SchemaValidationErrorKind::LimitCountOutOfRange
+        | SchemaValidationErrorKind::LimitWithoutPattern
+        | SchemaValidationErrorKind::LimitKeyNotInPattern
+        | SchemaValidationErrorKind::LimitVariableShared => {
+            unreachable!("only operator schemas are registered here")
+        }
     }
 }
