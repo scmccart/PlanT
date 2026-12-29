@@ -1,0 +1,14 @@
+{
+  "name": "limit-broken-goal-backward",
+  "description": "The twin of limit-broken-goal-forward: the answer is given before the strategy is looked at, so backward gives the same one, with no node.",
+  "facts": ["at(robot, hall)", "door(hall, lab)", "door(lab, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "patterns": ["at(robot, ?room)"] }],
+  "goal": ["at(robot, hall)", "at(robot, lab)"],
+  "options": { "strategy": "backward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "brokenLimit": 0, "nodesExpanded": 0 }
+}

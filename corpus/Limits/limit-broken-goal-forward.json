@@ -1,0 +1,14 @@
+{
+  "name": "limit-broken-goal-forward",
+  "description": "A goal that breaks a limit is impossible, and no search is needed to say so (docs/designs/planner.md, Limits). The robot has one place, and the goal asks for two. The failure is searchExhausted, names the limit, and creates no node.",
+  "facts": ["at(robot, hall)", "door(hall, lab)", "door(lab, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "patterns": ["at(robot, ?room)"] }],
+  "goal": ["at(robot, hall)", "at(robot, lab)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "brokenLimit": 0, "nodesExpanded": 0 }
+}

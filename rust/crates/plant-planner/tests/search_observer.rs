@@ -67,7 +67,7 @@ fn options_for(scenario: &Scenario) -> PlannerOptions {
 }
 
 fn run(scenario: &Scenario, options: &PlannerOptions) -> Outcome {
-    let schemas = SchemaSet::create(scenario.schemas.clone()).unwrap();
+    let schemas = scenario.register().unwrap();
     plan(&scenario.initial_state, &schemas, &scenario.goal, options)
 }
 
@@ -258,7 +258,7 @@ fn cancelling_on_the_accepted_solution_does_not_withhold_the_plan() {
 #[test]
 fn a_panicking_observer_reaches_the_caller_and_later_calls_are_unaffected() {
     let scenario = scenario("firewood-basic");
-    let schemas = SchemaSet::create(scenario.schemas.clone()).unwrap();
+    let schemas = scenario.register().unwrap();
     let call =
         |options: &PlannerOptions| plan(&scenario.initial_state, &schemas, &scenario.goal, options);
     let (options, events) = recording(options_for(&scenario));

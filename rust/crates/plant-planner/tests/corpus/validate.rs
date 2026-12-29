@@ -9,8 +9,8 @@ use std::path::Path;
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind, PlanningStrategy,
-    SchemaValidationErrorKind,
+    ActionCost, Cost, Goal, Limit, OperatorSchema, PlannerOptions, PlanningFailureKind,
+    PlanningStrategy, SchemaValidationErrorKind,
 };
 use plant_unification::{Fact, GroundFact, Term, Variable};
 use serde_json;
@@ -18,7 +18,9 @@ use serde_json;
 use super::backward::with_settings;
 use super::costs::build_cost_function;
 pub use super::error::ScenarioLoadError;
-use super::model::{CostDto, ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto};
+use super::model::{
+    CostDto, ExpectDto, Expectation, LimitDto, OptionsDto, Scenario, ScenarioDto, SchemaDto,
+};
 use super::terms;
 
 /// Reads and parses the scenario at `path`. The scenario's declared `name` must equal the file's
@@ -78,12 +80,32 @@ fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, 
     let facts = build_facts(path, &dto.facts)?;
     let goal = build_goal(path, &dto.goal)?;
     let schemas = build_schemas(path, &dto.schemas)?;
+    let limits = dto
+        .limits
+        .iter()
+        .map(|limit| build_limit(path, limit.as_ref()))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut raw_options = dto.options;
     let strategy = raw_options
         .as_mut()
         .and_then(|options| options.strategy.take());
     let options = apply_options(path, options_of(path, strategy.as_deref())?, raw_options)?;
     let expectation = build_expectation(path, dto.expect)?;
+    if let Expectation::Failure {
+        broken_limit: Some(position),
+        ..
+    } = &expectation
+        && *position >= limits.len()
+    {
+        return Err(ScenarioLoadError::new(
+            path,
+            format!(
+                "expect.brokenLimit: {position} is not the position of a limit; the scenario \
+                 states {}",
+                limits.len()
+            ),
+        ));
+    }
     if strategy.is_none() && !matches!(expectation, Expectation::SchemaRejection { .. }) {
         return Err(ScenarioLoadError::new(
             path,
@@ -97,6 +119,7 @@ fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, 
         initial_state: State::from_facts(facts.clone()),
         facts,
         schemas,
+        limits,
         goal,
         options,
         expectation,
@@ -142,7 +165,7 @@ fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, S
     let parameters: Vec<Variable> = dto
         .parameters
         .iter()
-        .map(|token| parse_parameter(path, &name, token.as_ref()))
+        .map(|token| parse_parameter(path, &format!("schema '{name}'"), token.as_ref()))
         .collect::<Result<_, _>>()?;
     let preconditions = build_fact_list(path, &name, "precondition", &dto.preconditions)?;
     let add_list = build_fact_list(path, &name, "add", &dto.add)?;
@@ -158,15 +181,48 @@ fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, S
     })
 }
 
+/// Builds a limit without judging it: what registration rejects must load as data
+/// (`corpus/FORMAT.md`, "Limit shape").
+fn build_limit(path: &str, dto: Option<&LimitDto>) -> Result<Limit, ScenarioLoadError> {
+    let dto = dto.ok_or_else(|| ScenarioLoadError::new(path, "a limit entry is null"))?;
+    let count = dto
+        .count
+        .ok_or_else(|| ScenarioLoadError::new(path, "a limit is missing its 'count'"))?;
+    let count = u32::try_from(count)
+        .ok()
+        .filter(|count| *count <= Limit::MAX_COUNT)
+        .ok_or_else(|| {
+            ScenarioLoadError::new(
+                path,
+                format!(
+                    "a limit's count must be 0 to {}, not {count}",
+                    Limit::MAX_COUNT
+                ),
+            )
+        })?;
+    let key = dto
+        .key
+        .iter()
+        .map(|token| parse_parameter(path, "a limit", token.as_ref()))
+        .collect::<Result<Vec<_>, _>>()?;
+    let patterns = dto
+        .patterns
+        .iter()
+        .map(|text| parse_fact_or_throw(path, "limit pattern", text.as_ref()))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Limit::new(count, key, patterns))
+}
+
+/// `owner` names what the token belongs to in an error, such as `schema 'Move'`.
 fn parse_parameter(
     path: &str,
-    schema_name: &str,
+    owner: &str,
     token: Option<&String>,
 ) -> Result<Variable, ScenarioLoadError> {
     let token = token.ok_or_else(|| {
         ScenarioLoadError::new(
             path,
-            format!("schema '{schema_name}': a parameter entry is null; expected a '?variable'"),
+            format!("{owner}: a parameter entry is null; expected a '?variable'"),
         )
     })?;
 
@@ -177,7 +233,7 @@ fn parse_parameter(
     let wrapped = terms::parse_fact(&format!("p({token})")).map_err(|err| {
         ScenarioLoadError::new(
             path,
-            format!("schema '{schema_name}': parameter '{token}' is not a valid variable ({err})"),
+            format!("{owner}: parameter '{token}' is not a valid variable ({err})"),
         )
     })?;
 
@@ -185,9 +241,7 @@ fn parse_parameter(
         [Term::Variable(variable)] => Ok(variable.clone()),
         _ => Err(ScenarioLoadError::new(
             path,
-            format!(
-                "schema '{schema_name}': parameter '{token}' must be a '?variable', not a constant"
-            ),
+            format!("{owner}: parameter '{token}' must be a '?variable', not a constant"),
         )),
     }
 }
@@ -531,6 +585,7 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         "ungroundPlanStep" => PlanningFailureKind::UngroundPlanStep,
         "strategyCannotHandleModel" => PlanningFailureKind::StrategyCannotHandleModel,
         "groundStepLimitReached" => PlanningFailureKind::GroundStepLimitReached,
+        "limitBroken" => PlanningFailureKind::LimitBroken,
         other => {
             return Err(ScenarioLoadError::new(
                 path,
@@ -571,6 +626,37 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         ));
     }
 
+    let position = |field, value: Option<i64>| {
+        value
+            .map(|value| non_negative_usize(path, field, value))
+            .transpose()
+    };
+    let broken_limit = position("expect.brokenLimit", dto.broken_limit)?;
+    let broken_at_step = position("expect.brokenAtStep", dto.broken_at_step)?;
+    let limit_broken = failure_kind == PlanningFailureKind::LimitBroken;
+    if limit_broken && broken_limit.is_none() {
+        return Err(ScenarioLoadError::new(
+            path,
+            "'brokenLimit' is required alongside failureKind 'limitBroken'",
+        ));
+    }
+    if broken_limit.is_some()
+        && !limit_broken
+        && failure_kind != PlanningFailureKind::SearchExhausted
+    {
+        return Err(ScenarioLoadError::new(
+            path,
+            "'brokenLimit' is only meaningful alongside failureKind 'limitBroken' or \
+             'searchExhausted'",
+        ));
+    }
+    if broken_at_step.is_some() && !limit_broken {
+        return Err(ScenarioLoadError::new(
+            path,
+            "'brokenAtStep' is only meaningful alongside failureKind 'limitBroken'",
+        ));
+    }
+
     let nodes_expanded = dto
         .nodes_expanded
         .map(|value| non_negative_u64(path, "expect.nodesExpanded", value))
@@ -581,6 +667,8 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         ungrounded_schema: dto.ungrounded_schema.clone(),
         ungrounded_symbol: dto.ungrounded_symbol.clone(),
         refusal,
+        broken_limit,
+        broken_at_step,
         nodes_expanded,
     })
 }
@@ -616,6 +704,10 @@ fn parse_error_kind(
         Some("duplicateSchemaSignature") => Ok(SchemaValidationErrorKind::DuplicateSchemaSignature),
         Some("unusedParameter") => Ok(SchemaValidationErrorKind::UnusedParameter),
         Some("unbindableParameter") => Ok(SchemaValidationErrorKind::UnbindableParameter),
+        Some("limitCountOutOfRange") => Ok(SchemaValidationErrorKind::LimitCountOutOfRange),
+        Some("limitWithoutPattern") => Ok(SchemaValidationErrorKind::LimitWithoutPattern),
+        Some("limitKeyNotInPattern") => Ok(SchemaValidationErrorKind::LimitKeyNotInPattern),
+        Some("limitVariableShared") => Ok(SchemaValidationErrorKind::LimitVariableShared),
         other => Err(ScenarioLoadError::new(
             path,
             format!("unknown errorKind '{}'", other.unwrap_or("null")),

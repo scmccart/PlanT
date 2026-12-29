@@ -55,11 +55,15 @@ pass started, has the pass's revisit limit as its value.
 | condition selected as an alternative | `{ "selected": n, "condition": c, "alternative": true }` |
 | fact rejected | `{ "rejected": n, "condition": c, "fact": f, "reason": r, "collision": x }` |
 | operator rejected | `{ "rejected": n, "condition": c, "operator": o, "reason": r, "collision": x }` |
+| fact or operator rejected by a limit | as above, but with `"limit": l, "conditions": [...]` in place of `collision` |
 | solution accepted | `{ "accepted": n }` |
 | solution skipped | `{ "skipped": n, "operator": o, "symbol": s }` |
 
-- `reason` is `deletesNeeded`, `violatesConstraint`, or `planLengthLimit`. `collision` is the
-  reason's fact, and is absent for `planLengthLimit`.
+- `reason` is `deletesNeeded`, `violatesConstraint`, `breaksLimit`, or `planLengthLimit`.
+  `collision` is the reason's fact, and is absent for `breaksLimit` and `planLengthLimit`.
+- `limit` is the limit as the language writes it, without the full stop:
+  `limit 1 per ?item in(?item, ?room), holding(?item)`. Its variables are its own and are not
+  renumbered. `conditions` are the ones that break it, in the order the reason gives them.
 - Facts are written in display form: `mature(?tree)`, `hasAxe`.
 - In a created event, `operator` is the name with its arguments, `ChopLog(?tree)`, or the bare name
   when it has none. In a rejected or skipped event it is the bare name.
@@ -87,6 +91,7 @@ left to right. For each variable name, the first distinct variable met is writte
 | `deletes-needed-before-length-limit` | `deletesNeeded` is reported ahead of the length limit; uses `options` |
 | `doomed-regress-stops-early` | one `rejected` event for every way of applying an operator that one deleted fact rules out; uses `options` |
 | `constraint-before-length-limit` | `violatesConstraint` is reported ahead of the length limit; uses `options` |
+| `limit-two-places` | operator `rejected`, `breaksLimit`, with a condition that was already matched to a start fact; uses `options` |
 | `unground-solution-keeps-searching` | `skipped`, then `accepted` |
 | `selection-loses-order-independent-plan-branching` | two `selected` events at one node, and variable numbering |
 | `unsolvable-goal` | `selected` with nothing after it |

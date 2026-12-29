@@ -1,0 +1,13 @@
+{
+  "name": "limit-without-pattern",
+  "description": "A limit that names no pattern counts nothing, so it is rejected.",
+  "facts": ["at(robot, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1 }],
+  "goal": ["at(robot, hall)"],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["limitWithoutPattern"] }
+}

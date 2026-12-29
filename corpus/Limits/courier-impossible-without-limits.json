@@ -1,0 +1,23 @@
+{
+  "name": "courier-impossible-without-limits",
+  "description": "The twin of courier-impossible-with-limits, with no limits. Nothing tells backward search that both things cannot be held at once, so it keeps looking for a way and runs to its iteration limit. maxIterations 200 is a test budget and not the size of the search.",
+  "facts": ["at(robot, depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)", "in(parcel, depot)", "in(badge, office)", "handEmpty"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "path(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 2 },
+    { "name": "PickUp", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "in(?i, ?p)", "handEmpty"],
+      "add": ["holding(?i)"], "delete": ["in(?i, ?p)", "handEmpty"], "cost": 1 },
+    { "name": "PutDown", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "holding(?i)"],
+      "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 },
+    { "name": "SignOut", "parameters": ["?i"],
+      "preconditions": ["holding(?i)", "holding(badge)"],
+      "add": ["signedOut(?i)"], "cost": 1 }
+  ],
+  "goal": ["signedOut(parcel)"],
+  "options": { "strategy": "backward", "maxIterations": 200 },
+  "expect": { "kind": "failure", "failureKind": "iterationLimitReached", "nodesExpanded": 200 }
+}

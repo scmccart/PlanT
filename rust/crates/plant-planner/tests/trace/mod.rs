@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use plant_fact_store::CandidateOrdering;
 use plant_planner::{
-    PlannerOptions, RejectionReason, SchemaSet, SearchCandidate, SearchEvent, SearchMove, plan,
+    PlannerOptions, RejectionReason, SearchCandidate, SearchEvent, SearchMove, plan,
 };
 use plant_unification::{Fact, GroundFact, Term};
 use serde::Deserialize;
@@ -176,7 +176,8 @@ pub fn run_trace(
             "{name}: the scenario's state has a default ordering"
         ));
     }
-    let schemas = SchemaSet::create(scenario.schemas.clone())
+    let schemas = scenario
+        .register()
         .map_err(|_| format!("{name}: schema registration failed"))?;
     let options = apply_options(name, scenario.options.clone(), overrides)
         .map_err(|error| error.to_string())?;
@@ -352,15 +353,8 @@ fn encode(event: &SearchEvent, numbering: &mut Numbering) -> EncodedEvent {
                 }
                 other => panic!("no encoding for {other:?}"),
             }
-            let (reason, collision) = match reason {
-                RejectionReason::DeletesNeeded { fact } => ("deletesNeeded", Some(fact)),
-                RejectionReason::ViolatesConstraint { fact } => ("violatesConstraint", Some(fact)),
-                RejectionReason::PlanLengthLimit => ("planLengthLimit", None),
-                other => panic!("no encoding for {other:?}"),
-            };
-            put("reason", json!(reason));
-            if let Some(fact) = collision {
-                put("collision", json!(numbering.fact(fact)));
+            for (key, value) in encode_reason(reason, numbering) {
+                put(key, value);
             }
         }
         SearchEvent::SolutionAccepted { node } => put("accepted", json!(node)),
@@ -372,6 +366,30 @@ fn encode(event: &SearchEvent, numbering: &mut Numbering) -> EncodedEvent {
         other => panic!("no encoding for {other:?}"),
     }
     out
+}
+
+fn encode_reason(
+    reason: &RejectionReason,
+    numbering: &mut Numbering,
+) -> Vec<(&'static str, Value)> {
+    match reason {
+        RejectionReason::DeletesNeeded { fact } => vec![
+            ("reason", json!("deletesNeeded")),
+            ("collision", json!(numbering.fact(fact))),
+        ],
+        RejectionReason::ViolatesConstraint { fact } => vec![
+            ("reason", json!("violatesConstraint")),
+            ("collision", json!(numbering.fact(fact))),
+        ],
+        // A limit's variables are its own, so it is written as the model states it.
+        RejectionReason::BreaksLimit { limit, conditions } => vec![
+            ("reason", json!("breaksLimit")),
+            ("limit", json!(limit.to_string())),
+            ("conditions", json!(numbering.facts(conditions))),
+        ],
+        RejectionReason::PlanLengthLimit => vec![("reason", json!("planLengthLimit"))],
+        other => panic!("no encoding for {other:?}"),
+    }
 }
 
 fn ground(fact: &GroundFact) -> String {

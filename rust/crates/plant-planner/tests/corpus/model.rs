@@ -9,7 +9,8 @@
 
 use plant_fact_store::State;
 use plant_planner::{
-    Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind, SchemaValidationErrorKind,
+    Cost, Goal, Limit, OperatorSchema, PlannerOptions, PlanningFailureKind, SchemaSet,
+    SchemaValidationErrorKind, SchemaValidationErrors,
 };
 use plant_unification::GroundFact;
 use serde::Deserialize;
@@ -38,6 +39,8 @@ pub struct ScenarioDto {
     #[serde(default, deserialize_with = "null_as_empty")]
     pub schemas: Vec<Option<SchemaDto>>,
     #[serde(default, deserialize_with = "null_as_empty")]
+    pub limits: Vec<Option<LimitDto>>,
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub goal: Vec<Option<String>>,
     pub options: Option<OptionsDto>,
     pub expect: Option<ExpectDto>,
@@ -57,6 +60,17 @@ pub struct SchemaDto {
     #[serde(default, deserialize_with = "null_as_empty")]
     pub delete: Vec<Option<String>>,
     pub cost: Option<CostDto>,
+}
+
+/// A limit entry (`corpus/FORMAT.md`, "Limit shape").
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct LimitDto {
+    pub count: Option<i64>,
+    #[serde(default, deserialize_with = "null_as_empty")]
+    pub key: Vec<Option<String>>,
+    #[serde(default, deserialize_with = "null_as_empty")]
+    pub patterns: Vec<Option<String>>,
 }
 
 /// A schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): either a plain number (a static
@@ -164,6 +178,10 @@ pub struct ExpectDto {
     pub ungrounded_symbol: Option<String>,
     pub refused_operator: Option<String>,
     pub refused_parameter: Option<String>,
+    /// A position in the scenario's `limits`, from 0.
+    pub broken_limit: Option<i64>,
+    /// A position in the plan, from 0.
+    pub broken_at_step: Option<i64>,
     pub error_kinds: Option<Vec<Option<String>>>,
     /// The optional node-count pin (`corpus/FORMAT.md`, "Optional node-count pin"). Legal only on
     /// `plan` and `failure` expectations; [`crate::validate`] rejects it on `alreadySatisfied` and
@@ -186,9 +204,22 @@ pub struct Scenario {
     pub facts: Vec<GroundFact>,
     pub initial_state: State,
     pub schemas: Vec<OperatorSchema>,
+    /// As raw as `schemas`: a malformed limit is a `schemaRejection` too.
+    pub limits: Vec<Limit>,
     pub goal: Goal,
     pub options: PlannerOptions,
     pub expectation: Expectation,
+}
+
+impl Scenario {
+    /// Registers the scenario's operators and limits.
+    ///
+    /// # Errors
+    ///
+    /// Returns every finding when the set is rejected.
+    pub fn register(&self) -> Result<SchemaSet, SchemaValidationErrors> {
+        SchemaSet::create_with_limits(self.schemas.clone(), self.limits.iter().cloned())
+    }
 }
 
 /// A scenario's expected outcome (mirrors
@@ -228,6 +259,12 @@ pub enum Expectation {
         /// The operator and the parameter that the refusal must name. Present exactly alongside
         /// [`PlanningFailureKind::StrategyCannotHandleModel`].
         refusal: Option<(String, String)>,
+        /// The limit that the failure must name, as a position in the scenario's `limits`. `None`
+        /// says that it must name none.
+        broken_limit: Option<usize>,
+        /// The step after which the limit broke, as a position in the plan. `None` alongside
+        /// [`PlanningFailureKind::LimitBroken`] says that the start facts break it.
+        broken_at_step: Option<usize>,
         /// The optional node-count pin, checked under all eleven orderings
         /// `corpus/FORMAT.md`'s "Optional node-count pin" specifies.
         nodes_expanded: Option<u64>,

@@ -1,0 +1,24 @@
+{
+  "name": "courier-impossible-with-limits",
+  "description": "SignOut needs the parcel and the badge held at once, and the robot carries one thing at a time, so the goal is impossible although it breaks no limit itself. Backward search meets the limit when it adds SignOut, drops that candidate, and has nothing left. The failure names no limit, because a search gave the answer. Its twin, courier-impossible-without-limits, has the same model with no limits.",
+  "facts": ["at(robot, depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)", "in(parcel, depot)", "in(badge, office)", "handEmpty"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "path(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 2 },
+    { "name": "PickUp", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "in(?i, ?p)", "handEmpty"],
+      "add": ["holding(?i)"], "delete": ["in(?i, ?p)", "handEmpty"], "cost": 1 },
+    { "name": "PutDown", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "holding(?i)"],
+      "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 },
+    { "name": "SignOut", "parameters": ["?i"],
+      "preconditions": ["holding(?i)", "holding(badge)"],
+      "add": ["signedOut(?i)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "patterns": ["holding(?item)", "handEmpty"] }],
+  "goal": ["signedOut(parcel)"],
+  "options": { "strategy": "backward", "maxIterations": 200 },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 1 }
+}

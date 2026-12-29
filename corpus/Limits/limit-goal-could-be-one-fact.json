@@ -1,0 +1,14 @@
+{
+  "name": "limit-goal-could-be-one-fact",
+  "description": "Two conditions break a limit of one only when they are certainly different facts. Here ?anywhere can be lab, so both conditions can be the one fact at(robot, lab), and the goal is reached in one step. An implementation that counts conditions and not facts reports searchExhausted.",
+  "facts": ["at(robot, hall)", "door(hall, lab)", "door(lab, hall)"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "door(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 1 }
+  ],
+  "limits": [{ "count": 1, "patterns": ["at(robot, ?room)"] }],
+  "goal": ["at(robot, ?anywhere)", "at(robot, lab)"],
+  "options": { "strategy": "backward" },
+  "expect": { "kind": "plan", "steps": ["Move(hall, lab)"], "totalCost": 1 }
+}
