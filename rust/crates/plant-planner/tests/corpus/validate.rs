@@ -11,11 +11,12 @@ use std::sync::Arc;
 use plant_fact_store::State;
 use plant_planner::{
     ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind,
-    SchemaValidationErrorKind,
+    SchemaValidationErrorKind, StepArgument, StepArguments,
 };
-use plant_unification::{Fact, GroundFact, Substitution, Term, Variable};
+use plant_unification::{Fact, GroundFact, Term, Variable};
 use serde_json;
 
+use super::backward::{backward, with_settings};
 pub use super::error::ScenarioLoadError;
 use super::model::{
     CostDto, CostFunctionDto, ExpectDto, Expectation, OptionsDto, Scenario, ScenarioDto, SchemaDto,
@@ -81,7 +82,7 @@ fn build(path: &str, expected_name: &str, dto: ScenarioDto) -> Result<Scenario, 
     // occurs in it.
     let goal = build_goal(path, &dto.goal)?;
     let schemas = build_schemas(path, &dto.schemas, &goal)?;
-    let options = apply_options(path, PlannerOptions::default(), dto.options)?;
+    let options = apply_options(path, backward(), dto.options)?;
     let expectation = build_expectation(path, dto.expect)?;
 
     Ok(Scenario {
@@ -321,11 +322,9 @@ fn build_cost_function(
     })?;
 
     Ok(ActionCost::Computed(Arc::new(
-        move |bindings: &Substitution, _state: &State| match bindings
-            .walk(&Term::Variable(variable.clone()))
-        {
-            Term::Constant(_) => bound,
-            Term::Variable(_) => unbound,
+        move |arguments: &StepArguments, _state: &State| match arguments.at(0) {
+            StepArgument::Known(_) => bound,
+            _ => unbound,
         },
     )))
 }
@@ -446,15 +445,14 @@ pub fn apply_options(
         None => options,
     };
     let options = match dto.max_selection_revisits {
-        Some(value) => options.with_max_selection_revisits(Some(non_negative_u64(
-            path,
-            "options.maxSelectionRevisits",
-            value,
-        )?)),
+        Some(value) => {
+            let limit = non_negative_u64(path, "options.maxSelectionRevisits", value)?;
+            with_settings(options, |s| s.with_max_selection_revisits(Some(limit)))
+        }
         None => options,
     };
     let options = match dto.branch_over_tied_conditions {
-        Some(value) => options.with_branch_over_tied_conditions(value),
+        Some(value) => with_settings(options, |s| s.with_branch_over_tied_conditions(value)),
         None => options,
     };
 

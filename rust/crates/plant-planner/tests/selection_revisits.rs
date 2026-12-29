@@ -7,6 +7,7 @@ mod corpus;
 #[path = "trace/mod.rs"]
 mod trace;
 
+use corpus::backward::{backward, with_settings};
 use corpus::model::Scenario;
 use corpus::validate::load_scenario_str;
 use plant_planner::{
@@ -62,9 +63,10 @@ fn world(body: &str) -> Scenario {
 }
 
 fn options(max_iterations: Option<u64>, max_selection_revisits: Option<u64>) -> PlannerOptions {
-    PlannerOptions::default()
-        .with_max_iterations(max_iterations)
-        .with_max_selection_revisits(max_selection_revisits)
+    with_settings(backward(), |s| {
+        s.with_max_selection_revisits(max_selection_revisits)
+    })
+    .with_max_iterations(max_iterations)
 }
 
 fn observe(body: &str, options: PlannerOptions) -> (Vec<SearchEvent>, Outcome) {

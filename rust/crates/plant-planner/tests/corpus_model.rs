@@ -9,12 +9,15 @@ mod corpus;
 
 use std::path::Path;
 
+use corpus::backward::settings;
 use corpus::model::Expectation;
 use corpus::terms::{parse_fact, parse_ground_fact};
 use corpus::validate::load_scenario_str;
 use plant_fact_store::State;
-use plant_planner::{ActionCost, Cost, PlanningFailureKind, SchemaValidationErrorKind};
-use plant_unification::{Constant, Fact, GroundFact, Substitution, Term, Variable, unify_terms};
+use plant_planner::{
+    ActionCost, Cost, PlanningFailureKind, SchemaValidationErrorKind, StepArguments,
+};
+use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 fn var(name: &str) -> Term {
     Term::Variable(Variable::new(name).unwrap())
@@ -517,22 +520,13 @@ fn scenario_cost_object_parses_into_computed_cost_resolving_bound_and_unbound() 
         panic!("expected ActionCost::Computed, got {:?}", foo.cost());
     };
 
-    let state = State::empty();
-    let g = Term::Variable(Variable::new("g").unwrap());
-
-    // ?g unbound (the regress-time case): returns `unbound`.
-    let unbound_cost = compute(&Substitution::EMPTY, &state);
-    assert_eq!(unbound_cost, Cost::new(1.0).unwrap());
-
-    // ?g resolved to a constant (the extraction-time case): returns `bound`.
-    let bound = unify_terms(
-        &g,
-        &Term::Constant(Constant::str("oak3").unwrap()),
-        &Substitution::EMPTY,
-    )
-    .expect("a variable always unifies with a constant");
-    let bound_cost = compute(&bound, &state);
-    assert_eq!(bound_cost, Cost::new(5.0).unwrap());
+    let evaluate = |value: Option<Constant>| {
+        let arguments = StepArguments::new([(Variable::new("t").unwrap(), value)]);
+        compute(&arguments, &State::empty())
+    };
+    assert_eq!(evaluate(None), Cost::new(1.0).unwrap());
+    let oak = Constant::str("oak3").unwrap();
+    assert_eq!(evaluate(Some(oak)), Cost::new(5.0).unwrap());
 }
 
 #[test]
@@ -1346,13 +1340,16 @@ fn scenario_failure_kind_node_limit_spelled_differently_is_rejected() {
 fn max_selection_revisits_is_honoured_and_defaults_to_the_library_default() {
     let json = scenario_with_options(r#""maxSelectionRevisits": 0"#);
     let scenario = load_scenario_str("t.json", "t", &json).unwrap();
-    assert_eq!(scenario.options.max_selection_revisits(), Some(0));
+    assert_eq!(
+        settings(&scenario.options).max_selection_revisits(),
+        Some(0)
+    );
 
     let json = scenario_with_options(r#""maxIterations": 5"#);
     let scenario = load_scenario_str("t.json", "t", &json).unwrap();
     assert_eq!(
-        scenario.options.max_selection_revisits(),
-        plant_planner::PlannerOptions::default().max_selection_revisits()
+        settings(&scenario.options).max_selection_revisits(),
+        plant_planner::BackwardSettings::default().max_selection_revisits()
     );
 }
 

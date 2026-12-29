@@ -4,30 +4,116 @@ use std::fmt;
 use std::sync::Arc;
 
 use plant_fact_store::State;
-use plant_unification::{Fact, Renaming, Substitution, Symbol, Variable};
+use plant_unification::{Constant, Fact, Renaming, Substitution, Symbol, Term, Variable};
 
 use crate::cost::Cost;
 
 /// The host-function signature behind [`ActionCost::Computed`], named to keep the enum's
 /// definition (and every call site that mentions it) readable.
-pub type CostFn = Arc<dyn Fn(&Substitution, &State) -> Cost + Send + Sync>;
+pub type CostFn = Arc<dyn Fn(&StepArguments, &State) -> Cost + Send + Sync>;
 
-/// Cost specification for an [`OperatorSchema`]: either a fixed [`Cost`], or a host function
-/// computed from the accumulated bindings and the initial state.
+/// What a [`StepArguments`] lookup finds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum StepArgument<'a> {
+    /// The argument's constant.
+    Known(&'a Constant),
+    /// The operator has this parameter, and the search has not found its value yet. Only
+    /// [`PlanningStrategy::Backward`](crate::PlanningStrategy::Backward) asks for a price this
+    /// early.
+    NotYetKnown,
+    /// The operator has no such parameter, which is most often a typing mistake in the cost
+    /// function.
+    NoSuchParameter,
+}
+
+impl<'a> StepArgument<'a> {
+    /// The constant, or `None` when there is none, for either reason.
+    #[must_use]
+    pub fn known(self) -> Option<&'a Constant> {
+        match self {
+            Self::Known(constant) => Some(constant),
+            Self::NotYetKnown | Self::NoSuchParameter => None,
+        }
+    }
+}
+
+/// The arguments of the step that a cost function prices: one for each parameter of the operator,
+/// found by the parameter's name as the schema's author wrote it, or by position.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StepArguments {
+    arguments: Vec<(Variable, Option<Constant>)>,
+}
+
+impl StepArguments {
+    /// The arguments of a step, in parameter order, each with its value if that is known. The
+    /// planner builds these itself. A host needs this only to test a cost function on its own.
+    #[must_use]
+    pub fn new(arguments: impl IntoIterator<Item = (Variable, Option<Constant>)>) -> Self {
+        Self {
+            arguments: arguments.into_iter().collect(),
+        }
+    }
+
+    // The renamed parameters of a standardized-apart schema keep the names their author gave them.
+    fn resolve(parameters: &[Variable], bindings: &Substitution) -> Self {
+        Self::new(parameters.iter().map(|parameter| {
+            let value = match bindings.walk(&Term::Variable(parameter.clone())) {
+                Term::Constant(constant) => Some(constant),
+                Term::Variable(_) => None,
+            };
+            (parameter.clone(), value)
+        }))
+    }
+
+    /// The argument of the parameter with this name, given without the leading `?`.
+    #[must_use]
+    pub fn get(&self, parameter: &str) -> StepArgument<'_> {
+        self.at(self
+            .arguments
+            .iter()
+            .position(|(variable, _)| variable.name() == parameter)
+            .unwrap_or(usize::MAX))
+    }
+
+    /// The argument at this position, counting from zero.
+    #[must_use]
+    pub fn at(&self, position: usize) -> StepArgument<'_> {
+        match self.arguments.get(position) {
+            Some((_, Some(constant))) => StepArgument::Known(constant),
+            Some((_, None)) => StepArgument::NotYetKnown,
+            None => StepArgument::NoSuchParameter,
+        }
+    }
+
+    /// How many parameters the operator has.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.arguments.len()
+    }
+
+    /// Whether the operator has no parameters.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.arguments.is_empty()
+    }
+}
+
+/// Cost specification for an [`OperatorSchema`]: either a fixed [`Cost`], or a host function of the
+/// step's arguments and the start state.
 ///
-/// # Two-phase evaluation contract
+/// # When a cost function is called
 ///
-/// For [`ActionCost::Computed`], the planner calls the wrapped function twice per step (see
-/// `docs/designs/planner.md`):
+/// The state is always the start state of the call. The function must give the same answer whenever
+/// it is asked about the same arguments and state (see `docs/designs/planner.md`).
 ///
-/// 1. **At regress time**, with possibly-partial bindings — some of the operator's variables may
-///    still be unbound. A host function should return a lower-bound estimate in that case, for
-///    the best search ordering; that value drives the search's `g`.
-/// 2. **At solution extraction**, with every variable ground. This second, fully-ground value is
-///    what becomes the returned `PlanStep`'s cost and contributes to the plan's total cost.
+/// - A **forward** strategy asks once for each step that could be useful, before it searches, with
+///   every argument known. It asks about steps the plan does not use.
+/// - The **backward** strategy asks when a step enters a partial plan, and an argument may then be
+///   [`StepArgument::NotYetKnown`]. The function should return the least the step could cost, for
+///   the best search order. It asks again for each step of a solution, with every argument known,
+///   and the plan reports that price.
 ///
-/// [`ActionCost::Static`] is unaffected by this — it ignores both parameters and returns the
-/// same value either time.
+/// [`ActionCost::Static`] is always the same value.
 ///
 /// # Panics
 ///
@@ -40,24 +126,24 @@ pub type CostFn = Arc<dyn Fn(&Substitution, &State) -> Cost + Send + Sync>;
 /// `cost` entirely (see its documentation) — so no comparison is ever needed.
 #[derive(Clone)]
 pub enum ActionCost {
-    /// A fixed cost, independent of bindings or state.
+    /// A fixed cost, independent of arguments and state.
     Static(Cost),
-    /// A host function computing cost from the accumulated bindings and the initial state,
-    /// evaluated under the two-phase contract documented on [`ActionCost`].
+    /// A host function computing cost from the step's arguments and the start state, called as
+    /// documented on [`ActionCost`].
     Computed(CostFn),
 }
 
 impl ActionCost {
-    /// Resolves this cost against `bindings` and `state`.
+    /// Resolves this cost for a step with these `arguments` in a call that starts from `state`.
     ///
     /// [`ActionCost::Static`] ignores both and returns its fixed value; [`ActionCost::Computed`]
     /// invokes the host function with exactly these inputs. Performs no range checks of its own
     /// — the host function already returns a validated [`Cost`].
     #[must_use]
-    pub fn evaluate(&self, bindings: &Substitution, state: &State) -> Cost {
+    pub fn evaluate(&self, arguments: &StepArguments, state: &State) -> Cost {
         match self {
             Self::Static(value) => *value,
-            Self::Computed(compute) => compute(bindings, state),
+            Self::Computed(compute) => compute(arguments, state),
         }
     }
 }
@@ -198,6 +284,17 @@ impl OperatorSchema {
         &self.cost
     }
 
+    /// The price of this schema's step under `bindings`, which may leave an argument unknown. The
+    /// arguments are resolved only when a cost function will read them.
+    pub(crate) fn price(&self, bindings: &Substitution, state: &State) -> Cost {
+        match &self.cost {
+            ActionCost::Static(value) => *value,
+            ActionCost::Computed(compute) => {
+                compute(&StepArguments::resolve(&self.parameters, bindings), state)
+            }
+        }
+    }
+
     /// Returns a fresh-variable copy of this schema: one [`Renaming`] instance applied across
     /// [`Self::parameters`], [`Self::preconditions`], [`Self::add_list`], and
     /// [`Self::delete_list`], so a variable shared between a precondition and an effect in this
@@ -205,8 +302,8 @@ impl OperatorSchema {
     /// this schema or with any other copy.
     ///
     /// [`Self::cost`] transfers untouched — the same [`ActionCost`] instance (for
-    /// [`ActionCost::Computed`], the same `Arc`), since a computed cost receives the accumulated
-    /// substitution at evaluation time, which by then binds the renamed variables.
+    /// [`ActionCost::Computed`], the same `Arc`). A computed cost finds its arguments by parameter
+    /// name, and a renamed parameter keeps its name.
     #[must_use]
     pub fn standardize_apart(&self) -> Self {
         let mut renaming = Renaming::fresh();
@@ -367,18 +464,67 @@ mod tests {
     fn static_cost_evaluate_ignores_inputs_and_returns_its_value() {
         let cost = ActionCost::Static(Cost::new(4.0).unwrap());
 
-        let evaluated = cost.evaluate(&Substitution::EMPTY, &State::empty());
+        let evaluated = cost.evaluate(&StepArguments::new([]), &State::empty());
 
         assert_eq!(evaluated, Cost::new(4.0).unwrap());
     }
 
     #[test]
     fn computed_cost_evaluate_invokes_the_closure_with_the_given_inputs() {
-        let cost = ActionCost::Computed(Arc::new(|_bindings, _state| Cost::new(9.0).unwrap()));
+        let oak3 = Constant::str("oak3").unwrap();
+        let expected = oak3.clone();
+        let cost = ActionCost::Computed(Arc::new(move |arguments, state| {
+            assert_eq!(arguments.get("tree"), StepArgument::Known(&expected));
+            assert!(state.is_empty());
+            Cost::new(9.0).unwrap()
+        }));
 
-        let evaluated = cost.evaluate(&Substitution::EMPTY, &State::empty());
+        let evaluated = cost.evaluate(
+            &StepArguments::new([(var("tree"), Some(oak3))]),
+            &State::empty(),
+        );
 
         assert_eq!(evaluated, Cost::new(9.0).unwrap());
+    }
+
+    #[test]
+    fn an_argument_is_found_by_name_and_by_position() {
+        let oak3 = Constant::str("oak3").unwrap();
+        let arguments =
+            StepArguments::new([(var("tree"), Some(oak3.clone())), (var("yard"), None)]);
+
+        assert_eq!(arguments.len(), 2);
+        assert_eq!(arguments.get("tree"), StepArgument::Known(&oak3));
+        assert_eq!(arguments.at(0), StepArgument::Known(&oak3));
+        assert_eq!(arguments.get("yard"), StepArgument::NotYetKnown);
+        assert_eq!(arguments.at(1), StepArgument::NotYetKnown);
+        // A typing mistake does not look like an argument that is still to be found.
+        assert_eq!(arguments.get("tre"), StepArgument::NoSuchParameter);
+        assert_eq!(arguments.get("?tree"), StepArgument::NoSuchParameter);
+        assert_eq!(arguments.at(2), StepArgument::NoSuchParameter);
+    }
+
+    #[test]
+    fn price_resolves_renamed_parameters_by_their_authored_names() {
+        let schema = chop_log().with_cost(ActionCost::Computed(Arc::new(|arguments, _| {
+            Cost::new(match arguments.get("tree") {
+                StepArgument::Known(_) => 2.0,
+                StepArgument::NotYetKnown => 1.0,
+                StepArgument::NoSuchParameter => 99.0,
+            })
+            .unwrap()
+        })));
+        let copy = schema.standardize_apart();
+        let bound = plant_unification::unify_facts(
+            &fact("mature", [copy.parameters()[0].clone()]),
+            &Fact::new("mature", [Term::Constant(Constant::str("oak3").unwrap())]).unwrap(),
+            &Substitution::EMPTY,
+        )
+        .unwrap();
+
+        let price = |bindings| copy.price(bindings, &State::empty());
+        assert_eq!(price(&Substitution::EMPTY), Cost::new(1.0).unwrap());
+        assert_eq!(price(&bound), Cost::new(2.0).unwrap());
     }
 
     #[test]

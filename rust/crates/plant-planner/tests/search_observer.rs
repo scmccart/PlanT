@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use corpus::backward::{backward, with_settings};
 use corpus::files::{collect_scenario_files, corpus_root};
 use corpus::model::{Expectation, Scenario};
 use corpus::ordering::compare_canonical;
@@ -59,11 +60,10 @@ fn scenario(name: &str) -> Scenario {
 /// The scenario's own options, made deterministic: the canonical candidate order, and a clock that
 /// stands still.
 fn options_for(scenario: &Scenario) -> PlannerOptions {
-    scenario
-        .options
-        .clone()
-        .with_candidate_ordering(Some(CandidateOrdering::new(compare_canonical)))
-        .with_clock(FakeClock::new())
+    with_settings(scenario.options.clone(), |s| {
+        s.with_candidate_ordering(Some(CandidateOrdering::new(compare_canonical)))
+    })
+    .with_clock(FakeClock::new())
 }
 
 fn run(scenario: &Scenario, options: &PlannerOptions) -> Outcome {
@@ -330,8 +330,7 @@ fn build_two_parts(
     let token = CancellationToken::new();
     let events = Arc::new(Mutex::new(Vec::new()));
     let (cancel, recorder) = (token.clone(), Arc::clone(&events));
-    let options = PlannerOptions::default()
-        .with_max_selection_revisits(Some(0))
+    let options = with_settings(backward(), |s| s.with_max_selection_revisits(Some(0)))
         .with_cancellation(token)
         .with_observer(Some(Arc::new(move |event: &SearchEvent| {
             recorder.lock().unwrap().push(event.clone());

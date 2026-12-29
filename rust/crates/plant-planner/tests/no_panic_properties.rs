@@ -42,7 +42,8 @@ use std::collections::HashMap;
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind, SchemaSet, plan,
+    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningFailureKind, PlanningStrategy,
+    SchemaSet, plan,
 };
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 use proptest::prelude::*;
@@ -256,7 +257,7 @@ fn run_case(case: &DomainCase) -> RunOutcome {
         SchemaSet::create(case.schemas.clone()).expect("every blueprint subset must register");
     let state = State::from_facts(case.facts.clone());
     let goal = Goal::of(case.goal_conditions.clone());
-    let options = PlannerOptions::default();
+    let options = PlannerOptions::default().with_strategy(PlanningStrategy::backward());
 
     match plan(&state, &schemas, &goal, &options) {
         Ok(_) => RunOutcome::Success,

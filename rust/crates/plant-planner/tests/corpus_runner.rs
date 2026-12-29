@@ -13,6 +13,7 @@ mod corpus;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use corpus::backward::with_settings;
 use corpus::files::{collect_scenario_files, corpus_root};
 use corpus::model::{Expectation, Scenario};
 use corpus::ordering::{check_all_orderings, ordering_cases};
@@ -361,10 +362,9 @@ fn check_nodes_expanded_invariant(
             return default_nodes_expanded;
         }
 
-        let options = scenario
-            .options
-            .clone()
-            .with_candidate_ordering(case.ordering.clone());
+        let options = with_settings(scenario.options.clone(), |s| {
+            s.with_candidate_ordering(case.ordering.clone())
+        });
         let result =
             plant_planner::plan(&scenario.initial_state, schemas, &scenario.goal, &options);
         match &result {

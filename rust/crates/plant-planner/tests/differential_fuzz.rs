@@ -51,8 +51,8 @@ use std::collections::HashMap;
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, Goal, OperatorSchema, PlanValidity, PlannerOptions, PlanningFailureKind,
-    SchemaSet,
+    ActionCost, BackwardSettings, Cost, Goal, OperatorSchema, PlanValidity, PlannerOptions,
+    PlanningFailureKind, SchemaSet,
 };
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
@@ -482,9 +482,9 @@ fn run(
     branch: bool,
 ) -> Outcome {
     let opts = PlannerOptions::default()
+        .with_strategy(BackwardSettings::default().with_branch_over_tied_conditions(branch))
         .with_max_iterations(Some(20_000))
-        .with_max_plan_length(Some(5))
-        .with_branch_over_tied_conditions(branch);
+        .with_max_plan_length(Some(5));
     match plant_planner::plan(state, set, goal, &opts) {
         Ok(solution) => {
             let plan = solution.plan();

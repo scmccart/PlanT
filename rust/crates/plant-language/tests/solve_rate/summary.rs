@@ -132,6 +132,10 @@ impl Failures {
             PlanningFailureKind::TimeoutReached => self.timeout_reached += 1,
             PlanningFailureKind::UngroundPlanStep => self.unground_plan_step += 1,
             PlanningFailureKind::Cancelled => panic!("runner bug: a call cancelled"),
+            PlanningFailureKind::StrategyCannotHandleModel
+            | PlanningFailureKind::GroundStepLimitReached => {
+                panic!("runner bug: no configuration names a forward strategy")
+            }
         }
     }
 }
@@ -246,8 +250,11 @@ fn problem_summary(models: &[Measured<'_>]) -> ProblemSummary {
                     PlanningFailureKind::SearchExhausted => summary.impossible_exhausted += 1,
                     PlanningFailureKind::IterationLimitReached
                     | PlanningFailureKind::NodeLimitReached
+                    | PlanningFailureKind::GroundStepLimitReached
                     | PlanningFailureKind::TimeoutReached => summary.impossible_at_bound += 1,
-                    PlanningFailureKind::Cancelled | PlanningFailureKind::UngroundPlanStep => {}
+                    PlanningFailureKind::Cancelled
+                    | PlanningFailureKind::StrategyCannotHandleModel
+                    | PlanningFailureKind::UngroundPlanStep => {}
                 },
                 _ => {}
             }

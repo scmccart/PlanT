@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use plant_language::load;
-use plant_planner::{Goal, PlannerOptions, PlanningFailureKind, plan};
+use plant_planner::{BackwardSettings, Goal, PlannerOptions, PlanningFailureKind, plan};
 use plant_unification::Fact;
 
 use crate::fixture::{Bounds, GoalNames, Options};
@@ -35,15 +35,17 @@ pub struct Task {
 }
 
 fn planner_options(bounds: Bounds, options: Options) -> PlannerOptions {
+    let mut settings = BackwardSettings::default();
+    if let Some(flag) = options.branch_over_tied_conditions {
+        settings = settings.with_branch_over_tied_conditions(flag);
+    }
     let mut found = PlannerOptions::default()
+        .with_strategy(settings)
         .with_max_iterations(Some(bounds.max_iterations))
         .with_max_nodes_created(Some(bounds.max_nodes_created));
     if let Some(length) = options.max_plan_length {
         let length = usize::try_from(length).unwrap_or(usize::MAX);
         found = found.with_max_plan_length(Some(length));
-    }
-    if let Some(flag) = options.branch_over_tied_conditions {
-        found = found.with_branch_over_tied_conditions(flag);
     }
     found
 }

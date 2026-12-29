@@ -21,6 +21,8 @@ pub fn kind_name(kind: PlanningFailureKind) -> &'static str {
         PlanningFailureKind::TimeoutReached => "timeoutReached",
         PlanningFailureKind::Cancelled => "cancelled",
         PlanningFailureKind::UngroundPlanStep => "ungroundPlanStep",
+        PlanningFailureKind::StrategyCannotHandleModel => "strategyCannotHandleModel",
+        PlanningFailureKind::GroundStepLimitReached => "groundStepLimitReached",
     }
 }
 
