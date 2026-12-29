@@ -7,6 +7,9 @@ using PlanT.Terms;
 
 namespace PlanT.Language;
 
+/// <summary>A limit clause's limit and the position of its word <c>limit</c>, where registration errors point.</summary>
+internal sealed record LimitClause(Limit Limit, Position Position);
+
 /// <summary>An operator clause's schema and the position of its name, where registration errors point.</summary>
 internal sealed record OperatorClause(OperatorSchema Schema, Position NamePosition);
 
@@ -16,6 +19,7 @@ internal sealed record GoalClause(string? Name, Goal Goal, Position Position);
 /// <summary>Everything a syntactically valid text holds, in clause order.</summary>
 internal sealed record ParsedText(
     ImmutableArray<GroundFact> Facts,
+    ImmutableArray<LimitClause> Limits,
     ImmutableArray<OperatorClause> Operators,
     ImmutableArray<GoalClause> Goals);
 
@@ -105,6 +109,7 @@ internal sealed class Parser
     {
         parsed = null;
         var facts = ImmutableArray.CreateBuilder<GroundFact>();
+        var limits = ImmutableArray.CreateBuilder<LimitClause>();
         var operators = ImmutableArray.CreateBuilder<OperatorClause>();
         var goals = ImmutableArray.CreateBuilder<GoalClause>();
 
@@ -118,8 +123,18 @@ internal sealed class Parser
             switch (token.Kind)
             {
                 case TokenKind.End:
-                    parsed = new ParsedText(facts.ToImmutable(), operators.ToImmutable(), goals.ToImmutable());
+                    parsed = new ParsedText(
+                        facts.ToImmutable(), limits.ToImmutable(), operators.ToImmutable(), goals.ToImmutable());
                     return true;
+
+                case TokenKind.Keyword when token.Keyword == Keyword.Limit:
+                    if (!TryLimit(token.Position, out var limit))
+                    {
+                        return false;
+                    }
+
+                    limits.Add(limit);
+                    break;
 
                 case TokenKind.Keyword when token.Keyword == Keyword.Operator:
                     if (!TryOperator(out var clause))
@@ -170,7 +185,7 @@ internal sealed class Parser
                     return Fail(ReservedWord(token, "start a clause"));
 
                 default:
-                    return Fail(Unexpected(token, "a fact, an operator, or a goal"));
+                    return Fail(Unexpected(token, "a fact, a limit, an operator, or a goal"));
             }
         }
     }
@@ -367,6 +382,98 @@ internal sealed class Parser
 
         TryNext(out var token);
         return Fail(new LoadError(LoadErrorKind.EmptyArguments, token.Position, $"'()' is not allowed: {advice}."));
+    }
+
+    // --- Limits --------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A limit clause after the word <c>limit</c>: the count, <c>per</c> and the key variables if
+    /// there is a key, then the patterns and the period.
+    /// </summary>
+    private bool TryLimit(Position position, [NotNullWhen(true)] out LimitClause? clause)
+    {
+        clause = null;
+        if (!TryLimitCount(out var count))
+        {
+            return false;
+        }
+
+        var key = new List<Variable>();
+        if (!TryPeek(out var peeked))
+        {
+            return false;
+        }
+
+        if (peeked is { Kind: TokenKind.Keyword, Keyword: Keyword.Per })
+        {
+            TryNext(out _);
+            while (true)
+            {
+                if (!TryNext(out var variable))
+                {
+                    return false;
+                }
+
+                if (variable.Kind != TokenKind.Variable)
+                {
+                    return Fail(Unexpected(variable, "a key variable"));
+                }
+
+                key.Add(new Variable(variable.Text));
+                switch (PeekIs(TokenKind.Comma))
+                {
+                    case null:
+                        return false;
+                    case true:
+                        TryNext(out _);
+                        continue;
+                }
+
+                break;
+            }
+        }
+
+        if (!TryTerms(out var patterns) || !TryNext(out var token))
+        {
+            return false;
+        }
+
+        if (token.Kind != TokenKind.Period)
+        {
+            return Fail(Unexpected(token, "',' or '.'"));
+        }
+
+        clause = new LimitClause(new Limit(count, key, patterns), position);
+        return true;
+    }
+
+    /// <summary>
+    /// The number after <c>limit</c>, judged by form as well as value: an integer literal from 1 to
+    /// <see cref="Limit.MaxCount"/>.
+    /// </summary>
+    private bool TryLimitCount(out int count)
+    {
+        count = 0;
+        if (!TryNext(out var token))
+        {
+            return false;
+        }
+
+        if (token.Kind is not (TokenKind.Integer or TokenKind.Double))
+        {
+            return Fail(Unexpected(token, "a limit's count"));
+        }
+
+        if (token.Kind != TokenKind.Integer || token.Integer < 1 || token.Integer > Limit.MaxCount)
+        {
+            return Fail(new LoadError(
+                LoadErrorKind.InvalidLimit,
+                token.Position,
+                $"A limit's count is a whole number from 1 to {Limit.MaxCount}."));
+        }
+
+        count = (int)token.Integer;
+        return true;
     }
 
     // --- Operators -----------------------------------------------------------------------------

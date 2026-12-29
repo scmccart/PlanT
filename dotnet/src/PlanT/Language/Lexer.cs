@@ -6,7 +6,7 @@ using PlanT.Terms;
 
 namespace PlanT.Language;
 
-/// <summary>One reserved word: <c>operator</c>, <c>cost</c>, <c>needs</c>, <c>adds</c>, <c>drops</c>, <c>true</c>, or <c>false</c>.</summary>
+/// <summary>One reserved word: <c>operator</c>, <c>cost</c>, <c>needs</c>, <c>adds</c>, <c>drops</c>, <c>limit</c>, <c>per</c>, <c>true</c>, or <c>false</c>.</summary>
 internal enum Keyword
 {
     Operator,
@@ -14,6 +14,8 @@ internal enum Keyword
     Needs,
     Adds,
     Drops,
+    Limit,
+    Per,
     True,
     False,
 }
@@ -83,7 +85,7 @@ internal static class Lexicon
 {
     /// <summary>The reserved words, matched exactly and case-sensitively.</summary>
     public static IReadOnlyList<string> ReservedWords { get; } =
-        ["operator", "cost", "needs", "adds", "drops", "true", "false"];
+        ["operator", "cost", "needs", "adds", "drops", "limit", "per", "true", "false"];
 
     public static string Word(Keyword keyword) => ReservedWords[(int)keyword];
 

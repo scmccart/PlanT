@@ -240,7 +240,7 @@ internal static class ConformanceRunner
 
     private static void RunDocumentExpectation(JsonElement expect, string source, string? canonical)
     {
-        var fields = Fields(expect, "expect", ["kind", "facts", "operators", "goals"]);
+        var fields = Fields(expect, "expect", ["kind", "facts", "operators", "goals"], ["limits"]);
         if (canonical == source)
         {
             throw Malformed("the .canonical.plant matches the source byte for byte; delete it");
@@ -248,6 +248,7 @@ internal static class ConformanceRunner
 
         var terms = new CaseTerms(writeCase: false);
         var facts = GroundFacts(fields["facts"], "expect.facts", terms);
+        var limits = Limits(fields, "expect.limits", terms);
         var operators = Items(fields["operators"], "expect.operators")
             .Select(item => Operator(item.Element, item.Where, terms, writeCase: false))
             .ToList();
@@ -262,7 +263,7 @@ internal static class ConformanceRunner
         }
 
         var document = loaded.Value;
-        CheckDocument(document, facts, operators, goals);
+        CheckDocument(document, facts, limits, operators, goals);
 
         var written = DocumentWriter.Write(document);
         if (!written.IsSuccess)
@@ -368,6 +369,7 @@ internal static class ConformanceRunner
     private static void CheckDocument(
         Document document,
         IReadOnlyList<GroundFact> facts,
+        IReadOnlyList<Limit> limits,
         IReadOnlyList<ExpectedOperator> operators,
         IReadOnlyList<ExpectedGoal> goals)
     {
@@ -378,6 +380,13 @@ internal static class ConformanceRunner
             var missing = facts.Where(fact => !document.State.Contains(fact));
             var extra = document.State.Facts.Where(fact => !expectedState.Contains(fact));
             throw Fail($"the initial state differs: missing [{string.Join(", ", missing)}], unexpected [{string.Join(", ", extra)}]");
+        }
+
+        // Limits compare in order.
+        if (!document.Schemas.Limits.SequenceEqual(limits))
+        {
+            throw Fail(
+                $"the limits differ\nexpected: [{string.Join("; ", limits)}]\n     got: [{string.Join("; ", document.Schemas.Limits)}]");
         }
 
         // Operators compare in order, field by field: schema equality excludes the cost.
@@ -487,7 +496,7 @@ internal static class ConformanceRunner
     // A write case's document, built through the public API; a document it rejects is malformed.
     private static Document BuildDocument(JsonElement element, CaseTerms terms)
     {
-        var fields = Fields(element, "document", ["facts", "operators", "goals"]);
+        var fields = Fields(element, "document", ["facts", "operators", "goals"], ["limits"]);
         var facts = GroundFacts(fields["facts"], "document.facts", terms);
         var schemas = Items(fields["operators"], "document.operators")
             .Select(item =>
@@ -498,7 +507,7 @@ internal static class ConformanceRunner
                     item.Where);
             })
             .ToList();
-        var schemaSet = SchemaSet.Create(schemas);
+        var schemaSet = SchemaSet.Create(schemas, Limits(fields, "document.limits", terms));
         if (!schemaSet.IsSuccess)
         {
             throw Malformed($"the API rejects the schemas: {string.Join("; ", schemaSet.Error)}");
@@ -649,6 +658,32 @@ internal static class ConformanceRunner
         var fields = Fields(element, where, ["name", "conditions"]);
         var name = fields["name"].ValueKind == JsonValueKind.Null ? null : String(fields["name"], where + ".name");
         return new ExpectedGoal(name, Goal.Of([.. terms.Facts(fields["conditions"], where + ".conditions")]));
+    }
+
+    // The optional `limits` of a document: none when left out.
+    private static List<Limit> Limits(Dictionary<string, JsonElement> document, string where, CaseTerms terms)
+    {
+        if (!document.TryGetValue("limits", out var element))
+        {
+            return [];
+        }
+
+        return Items(element, where)
+            .Select(item =>
+            {
+                var fields = Fields(item.Element, item.Where, ["count", "key", "patterns"]);
+                var count = fields["count"];
+                if (count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out var value))
+                {
+                    throw Malformed($"{item.Where}.count must be an integer, got {Describe(count)}");
+                }
+
+                var key = Items(fields["key"], item.Where + ".key")
+                    .Select(name => Construct(() => new Variable(String(name.Element, name.Where)), name.Where))
+                    .ToList();
+                return new Limit(value, key, terms.Facts(fields["patterns"], item.Where + ".patterns"));
+            })
+            .ToList();
     }
 
     // The facts of an initial state: ground, and none listed twice.

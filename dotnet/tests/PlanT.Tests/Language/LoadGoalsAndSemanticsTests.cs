@@ -235,10 +235,11 @@ public class LoadGoalsAndSemanticsTests
         [
             "unnamedGoal", "duplicateGoalName", "unboundEffectVariable",
             "duplicateSchemaSignature", "unusedParameter", "unbindableParameter",
+            "limitKeyNotInPattern", "limitVariableShared",
         ];
         var kinds = Enum.GetValues<LoadErrorKind>();
 
-        Assert.Equal(23, kinds.Length);
+        Assert.Equal(26, kinds.Length);
         Assert.Equal(kinds.Length, kinds.Select(static kind => kind.Name()).Distinct(StringComparer.Ordinal).Count());
         Assert.All(kinds, static kind => Assert.Equal(char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..], kind.Name()));
         Assert.Equal(semantic, kinds.Where(static kind => kind.Phase() == LoadPhase.Semantic).Select(static kind => kind.Name()));

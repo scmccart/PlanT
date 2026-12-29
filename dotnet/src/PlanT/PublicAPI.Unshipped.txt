@@ -1,4 +1,7 @@
 #nullable enable
+PlanT.Language.LoadErrorKind.InvalidLimit = 23 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitKeyNotInPattern = 24 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitVariableShared = 25 -> PlanT.Language.LoadErrorKind
 const PlanT.Operators.Limit.MaxCount = 2147483647 -> int
 override PlanT.Operators.Limit.Equals(object? obj) -> bool
 override PlanT.Operators.Limit.GetHashCode() -> int

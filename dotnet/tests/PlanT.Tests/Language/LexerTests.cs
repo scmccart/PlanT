@@ -245,9 +245,9 @@ public class LexerTests
         Assert.Equal(
             [
                 "Keyword:operator", "Keyword:cost", "Keyword:needs", "Keyword:adds",
-                "Keyword:drops", "Keyword:true", "Keyword:false", "End",
+                "Keyword:drops", "Keyword:limit", "Keyword:per", "Keyword:true", "Keyword:false", "End",
             ],
-            Kinds("operator cost needs adds drops true false"));
+            Kinds("operator cost needs adds drops limit per true false"));
         Assert.Equal(
             ["Identifier:Cost", "Identifier:costs", "Identifier:TRUE", "Identifier:operators", "End"],
             Kinds("Cost costs TRUE operators"));

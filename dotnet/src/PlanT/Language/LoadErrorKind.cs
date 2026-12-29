@@ -8,7 +8,7 @@ public enum LoadPhase
     /// <summary>The syntax phase: lexing and parsing, which stops at the first error.</summary>
     Syntax,
 
-    /// <summary>The semantic phase: goal naming and schema registration, which collects every error.</summary>
+    /// <summary>The semantic phase: goal naming and the registration of operators and limits, which collects every error.</summary>
     Semantic,
 }
 
@@ -100,6 +100,15 @@ public enum LoadErrorKind
 
     /// <summary>A parameter in no precondition and no add effect (schema registration).</summary>
     UnbindableParameter,
+
+    /// <summary>A limit's count that is not an integer literal from 1 to 2147483647.</summary>
+    InvalidLimit,
+
+    /// <summary>A key variable missing from one of its limit's patterns (registration).</summary>
+    LimitKeyNotInPattern,
+
+    /// <summary>A variable outside the key in two of a limit's patterns (registration).</summary>
+    LimitVariableShared,
 }
 
 /// <summary>
@@ -140,6 +149,9 @@ public static class LoadErrorKindExtensions
         LoadErrorKind.DuplicateSchemaSignature => "duplicateSchemaSignature",
         LoadErrorKind.UnusedParameter => "unusedParameter",
         LoadErrorKind.UnbindableParameter => "unbindableParameter",
+        LoadErrorKind.InvalidLimit => "invalidLimit",
+        LoadErrorKind.LimitKeyNotInPattern => "limitKeyNotInPattern",
+        LoadErrorKind.LimitVariableShared => "limitVariableShared",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a defined load error kind."),
     };
 
@@ -152,7 +164,9 @@ public static class LoadErrorKindExtensions
             or LoadErrorKind.UnboundEffectVariable
             or LoadErrorKind.DuplicateSchemaSignature
             or LoadErrorKind.UnusedParameter
-            or LoadErrorKind.UnbindableParameter => LoadPhase.Semantic,
+            or LoadErrorKind.UnbindableParameter
+            or LoadErrorKind.LimitKeyNotInPattern
+            or LoadErrorKind.LimitVariableShared => LoadPhase.Semantic,
         _ => LoadPhase.Syntax,
     };
 }

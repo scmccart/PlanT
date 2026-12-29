@@ -21,7 +21,8 @@ public class LoadPropertyTests
     // byte order mark, CR LF, a non-BMP character, and lone surrogates).
     private static readonly string[] Fragments =
     [
-        "operator", "cost", "needs", "adds", "drops", "true", "false", "?-", "?", "?x", "?cost", ":-", ":",
+        "operator", "cost", "needs", "adds", "drops", "limit", "limit 1 per ?x a(?x)", "limit 2 a(?x), x_1(?x)",
+        "per", "true", "false", "?-", "?", "?x", "?cost", ":-", ":",
         "//", "/", "(", ")", "()", ",", ".", "-", "\"", "\\", "\\n", "\\\"", "\"a b\"", "\"\"", "\" \"",
         "0", "-0", "-0.0", "4", "4.", "4.5", "4.5.", "1E", "1e+", "1E-400", "1E309", "9223372036854775807",
         "9223372036854775808", "-9223372036854775808", "2.5e-3", "007", "x1", "_a", "Chop", "mature", "oak3",
@@ -30,12 +31,15 @@ public class LoadPropertyTests
 
     private static readonly string[] Names = ["a", "b", "mature", "log", "hasAxe", "at", "Chop", "warm", "x_1"];
 
+    private static readonly string[] KeyNames = ["?k", "?l"];
+
     [Fact]
     public void LoadingArbitraryText_NeverThrows_AndObeysTheErrorPolicies()
     {
         var random = new Random(20261113);
         var loaded = 0;
         var failed = 0;
+        var limited = 0;
 
         for (var run = 0; run < Runs; run++)
         {
@@ -47,6 +51,7 @@ public class LoadPropertyTests
             if (result.IsSuccess)
             {
                 loaded++;
+                limited += result.Value.Schemas.Limits.Count > 0 ? 1 : 0;
                 AssertWritesAndReloads(text, result.Value);
             }
             else
@@ -59,6 +64,7 @@ public class LoadPropertyTests
         // The generator reaches both outcomes often enough for the properties to mean something.
         Assert.True(loaded > Runs / 20, $"only {loaded} of {Runs} generated texts loaded");
         Assert.True(failed > Runs / 20, $"only {failed} of {Runs} generated texts failed to load");
+        Assert.True(limited > Runs / 50, $"only {limited} of {Runs} generated texts loaded with a limit");
     }
 
     // A loaded document is always writable, and its canonical text loads back to it.
@@ -141,13 +147,30 @@ public class LoadPropertyTests
         }
     }
 
-    private static string Clause(Random random) => random.Next(4) switch
+    private static string Clause(Random random) => random.Next(5) switch
     {
         0 => Fact(random, ground: true) + ".",
         1 => Operator(random),
         2 => (random.Next(2) == 0 ? "" : Pick(random, Names) + " ") + "?- " + Facts(random, random.Next(0, 3)) + ".",
+        3 => Limit(random),
         _ => $"// {Pick(random, Fragments)}",
     };
+
+    // Every pattern holds the whole key, and any other variable is one pattern's own, so the
+    // limit registers.
+    private static string Limit(Random random)
+    {
+        var count = Pick(random, ["1", "2", "007", "2147483647"]);
+        var key = KeyNames.Take(random.Next(0, 3)).ToArray();
+        var patterns = Enumerable.Range(0, random.Next(1, 4)).Select(index =>
+        {
+            var arguments = (random.Next(2) == 0 ? key.Reverse() : key)
+                .Append(random.Next(2) == 0 ? $"?v{index}" : Term(random, ground: true));
+            return $"{Pick(random, Names)}({string.Join(", ", arguments)})";
+        });
+        var per = key.Length == 0 ? "" : " per " + string.Join(", ", random.Next(2) == 0 ? key.Reverse() : key);
+        return $"limit {count}{per} {string.Join(", ", patterns.ToList())}.";
+    }
 
     private static string Operator(Random random)
     {

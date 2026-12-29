@@ -51,8 +51,8 @@ public sealed record DocumentError
 /// <remarks>
 /// <para>
 /// An immutable value with structural equality: two documents are equal when their states are
-/// equal, their operator schemas are pairwise equal in order <b>with equal costs</b>, and their
-/// goals are pairwise equal in order with equal names. <see cref="OperatorSchema"/>'s own equality
+/// equal, their limits are pairwise equal in order, their operator schemas are pairwise equal in
+/// order <b>with equal costs</b>, and their goals are pairwise equal in order with equal names. <see cref="OperatorSchema"/>'s own equality
 /// ignores the cost, so the document compares costs itself: two static costs are equal when their
 /// values are equal (so a cost of <c>-0</c> equals a cost of <c>0</c>), and a host-computed cost is
 /// equal only to a <see cref="ComputedCost"/> wrapping an equal delegate.
@@ -75,7 +75,7 @@ public sealed class Document : IEquatable<Document>
     /// <summary>The initial state: the text's facts.</summary>
     public State State { get; }
 
-    /// <summary>The validated operator schemas, in clause order.</summary>
+    /// <summary>The validated operator schemas and limits, each in clause order.</summary>
     public SchemaSet Schemas { get; }
 
     /// <summary>The goals, in clause order.</summary>
@@ -148,7 +148,7 @@ public sealed class Document : IEquatable<Document>
     }
 
     /// <summary>
-    /// Structural equality: equal states, pairwise-equal operator schemas with equal costs, and
+    /// Structural equality: equal states, pairwise-equal limits, pairwise-equal operator schemas with equal costs, and
     /// pairwise-equal goals with equal names. See the type remarks.
     /// </summary>
     public bool Equals(Document? other)
@@ -163,7 +163,9 @@ public sealed class Document : IEquatable<Document>
             return true;
         }
 
-        if (!State.Equals(other.State) || Schemas.Schemas.Count != other.Schemas.Schemas.Count)
+        if (!State.Equals(other.State)
+            || !Schemas.Limits.SequenceEqual(other.Schemas.Limits)
+            || Schemas.Schemas.Count != other.Schemas.Schemas.Count)
         {
             return false;
         }
@@ -189,6 +191,11 @@ public sealed class Document : IEquatable<Document>
     {
         var hash = new HashCode();
         hash.Add(State);
+        foreach (var limit in Schemas.Limits)
+        {
+            hash.Add(limit);
+        }
+
         foreach (var schema in Schemas.Schemas)
         {
             hash.Add(schema);
