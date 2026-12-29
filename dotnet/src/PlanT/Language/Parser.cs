@@ -1,7 +1,8 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
-using PlanT.Goals;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.Terms;
 
@@ -13,8 +14,15 @@ internal sealed record LimitClause(Limit Limit, Position Position);
 /// <summary>An operator clause's schema and the position of its name, where registration errors point.</summary>
 internal sealed record OperatorClause(OperatorSchema Schema, Position NamePosition);
 
-/// <summary>A goal clause, and the position of its name, or of its <c>?-</c> when it is anonymous.</summary>
-internal sealed record GoalClause(string? Name, Goal Goal, Position Position);
+/// <summary>
+/// A goal clause, and the position of its name, or of its <c>?-</c> when it is anonymous. Whether a
+/// condition binds every variable of the comparisons is for the semantic phase to check.
+/// </summary>
+internal sealed record GoalClause(
+    string? Name,
+    IReadOnlyList<Fact> Conditions,
+    IReadOnlyList<Comparison> Comparisons,
+    Position Position);
 
 /// <summary>Everything a syntactically valid text holds, in clause order.</summary>
 internal sealed record ParsedText(
@@ -199,7 +207,7 @@ internal sealed class Parser
     private bool TryFact(string functor, [NotNullWhen(true)] out GroundFact? fact)
     {
         fact = null;
-        if (!TryArguments(out var arguments) || !TryNext(out var token))
+        if (!TryArguments<Term>(TryPlainArgument, out var arguments) || !TryNext(out var token))
         {
             return false;
         }
@@ -228,10 +236,43 @@ internal sealed class Parser
         return true;
     }
 
-    /// <summary>One term in a section or a goal: a functor, then its optional argument list.</summary>
+    /// <summary>Reads one item of a list, or records the error.</summary>
+    private delegate bool ItemReader<T>([NotNullWhen(true)] out T? item)
+        where T : class;
+
+    /// <summary>Reads the argument that <paramref name="token"/>, just taken, begins, or records the error.</summary>
+    private delegate bool ArgumentReader<T>(Token token, [NotNullWhen(true)] out T? argument)
+        where T : class;
+
+    /// <summary>One term in a section, a goal or a limit: a functor, then its optional argument list.</summary>
     private bool TryTerm([NotNullWhen(true)] out Fact? term)
     {
         term = null;
+        if (!TryFunctor(out var functor) || !TryArguments<Term>(TryPlainArgument, out var arguments))
+        {
+            return false;
+        }
+
+        term = new Fact(functor, [.. arguments.Select(static argument => argument.Argument)]);
+        return true;
+    }
+
+    /// <summary>One term in <c>adds</c>, whose arguments may be sums.</summary>
+    private bool TryEffect([NotNullWhen(true)] out Effect? effect)
+    {
+        effect = null;
+        if (!TryFunctor(out var functor) || !TryArguments<EffectArgument>(TryEffectArgument, out var arguments))
+        {
+            return false;
+        }
+
+        effect = Effect.Of(functor, [.. arguments.Select(static argument => argument.Argument)]);
+        return true;
+    }
+
+    private bool TryFunctor([NotNullWhen(true)] out string? functor)
+    {
+        functor = null;
         if (!TryNext(out var token))
         {
             return false;
@@ -240,61 +281,270 @@ internal sealed class Parser
         switch (token.Kind)
         {
             case TokenKind.Identifier:
-                break;
+                functor = token.Text;
+                return true;
             case TokenKind.Keyword:
                 return Fail(ReservedWord(token, "be a functor"));
             default:
                 return Fail(Unexpected(token, "a term"));
         }
-
-        if (!TryArguments(out var arguments))
-        {
-            return false;
-        }
-
-        var terms = new Term[arguments.Count];
-        for (var index = 0; index < arguments.Count; index++)
-        {
-            terms[index] = arguments[index].Term;
-        }
-
-        term = new Fact(token.Text, terms);
-        return true;
     }
 
-    /// <summary><c>term { "," term }</c>: a section's terms. The token after the last term is left for the caller.</summary>
-    private bool TryTerms([NotNullWhen(true)] out List<Fact>? terms)
+    /// <summary><c>item { "," item }</c>. The token after the last item is left for the caller.</summary>
+    private bool TryList<T>(ItemReader<T> tryItem, [NotNullWhen(true)] out List<T>? items)
+        where T : class
     {
-        terms = null;
-        if (!TryTerm(out var first))
-        {
-            return false;
-        }
-
-        var list = new List<Fact> { first };
+        items = null;
+        var list = new List<T>();
         while (true)
         {
+            if (!tryItem(out var item))
+            {
+                return false;
+            }
+
+            list.Add(item);
             switch (PeekIs(TokenKind.Comma))
             {
                 case null:
                     return false;
                 case false:
-                    terms = list;
+                    items = list;
                     return true;
             }
 
             TryNext(out _);
-            if (!TryTerm(out var next))
+        }
+    }
+
+    /// <summary><c>term { "," term }</c>, without sums.</summary>
+    private bool TryTerms([NotNullWhen(true)] out List<Fact>? terms) => TryList(TryTerm, out terms);
+
+    /// <summary>
+    /// The items of <c>needs</c> or of a goal. One that starts with a variable or a number is a
+    /// comparison, and any other a term.
+    /// </summary>
+    private bool TryConditions(
+        [NotNullWhen(true)] out List<Fact>? terms, [NotNullWhen(true)] out List<Comparison>? comparisons)
+    {
+        terms = null;
+        comparisons = null;
+        if (!TryList<object>(TryCondition, out var items))
+        {
+            return false;
+        }
+
+        terms = [.. items.OfType<Fact>()];
+        comparisons = [.. items.OfType<Comparison>()];
+        return true;
+    }
+
+    private bool TryCondition([NotNullWhen(true)] out object? condition)
+    {
+        condition = null;
+        if (!TryPeek(out var first))
+        {
+            return false;
+        }
+
+        if (IsOperand(first))
+        {
+            if (!TryComparison(out var comparison))
             {
                 return false;
             }
 
-            list.Add(next);
+            condition = comparison;
+            return true;
+        }
+
+        if (!TryTerm(out var term))
+        {
+            return false;
+        }
+
+        condition = term;
+        return true;
+    }
+
+    // --- Comparisons and sums ------------------------------------------------------------------
+
+    /// <summary>Whether a token can be an operand: a variable or a number.</summary>
+    private static bool IsOperand(Token token) =>
+        token.Kind is TokenKind.Variable or TokenKind.Integer or TokenKind.Double;
+
+    private bool TryComparison([NotNullWhen(true)] out Comparison? comparison)
+    {
+        comparison = null;
+        if (!TryExpression(out var left) || !TryNext(out var token))
+        {
+            return false;
+        }
+
+        if (token.Kind != TokenKind.Relation)
+        {
+            return Fail(Unexpected(token, "a sign: '+', '-', '<', '<=', '>' or '>='"));
+        }
+
+        if (!TryExpression(out var right))
+        {
+            return false;
+        }
+
+        comparison = new Comparison(left, token.Relation, right);
+        return true;
+    }
+
+    /// <summary><c>operand { sign operand }</c>. The token after it is left for the caller.</summary>
+    private bool TryExpression([NotNullWhen(true)] out Expression? expression)
+    {
+        expression = null;
+        return TryOperand(out var first) && TrySigns(first, out expression);
+    }
+
+    /// <summary>The signs and operands after <paramref name="first"/>, which the lexer knows is an operand.</summary>
+    private bool TrySigns(Operand first, [NotNullWhen(true)] out Expression? expression)
+    {
+        expression = null;
+        var sum = Expression.Of(first);
+        while (true)
+        {
+            if (!TryPeek(out var token))
+            {
+                return false;
+            }
+
+            if (token.Kind != TokenKind.Sign)
+            {
+                expression = sum;
+                return true;
+            }
+
+            TryNext(out _);
+            if (!TryOperand(out var operand))
+            {
+                return false;
+            }
+
+            sum = sum.Then(token.Sign, operand);
         }
     }
 
+    /// <summary>Takes an operand, and tells the lexer that a sign may follow it.</summary>
+    private bool TryOperand([NotNullWhen(true)] out Operand? operand)
+    {
+        operand = null;
+        if (!TryNext(out var token))
+        {
+            return false;
+        }
+
+        if (!IsOperand(token))
+        {
+            return Fail(Unexpected(token, "a variable or a number"));
+        }
+
+        _lexer.ReadOperand();
+        operand = OperandOf(token);
+        return true;
+    }
+
+    private static Operand OperandOf(Token token) => token.Kind switch
+    {
+        TokenKind.Variable => Operand.Of(new Variable(token.Text)),
+        TokenKind.Integer => Operand.Of(Number.Of(token.Integer)),
+        _ => Operand.Of(Number.Of(token.Double)),
+    };
+
+    // --- Arguments -----------------------------------------------------------------------------
+
+    /// <summary>An argument outside <c>adds</c>, where a sum is an <c>expressionNotAllowed</c> at its first sign.</summary>
+    private bool TryPlainArgument(Token token, [NotNullWhen(true)] out Term? argument)
+    {
+        if (!TryArgument(token, out argument))
+        {
+            return false;
+        }
+
+        if (!IsOperand(token))
+        {
+            return true;
+        }
+
+        return PeekIs(TokenKind.Sign) switch
+        {
+            null => false,
+            false => true,
+            true => Fail(new LoadError(
+                LoadErrorKind.ExpressionNotAllowed,
+                _lookahead!.Value.Position,
+                "A sum may stand only in 'adds' and in a comparison.")),
+        };
+    }
+
+    /// <summary>An argument in <c>adds</c>.</summary>
+    private bool TryEffectArgument(Token token, [NotNullWhen(true)] out EffectArgument? argument)
+    {
+        argument = null;
+        if (!TryArgument(token, out var term))
+        {
+            return false;
+        }
+
+        if (!IsOperand(token))
+        {
+            argument = EffectArgument.Of(term);
+            return true;
+        }
+
+        if (!TrySigns(OperandOf(token), out var expression))
+        {
+            return false;
+        }
+
+        argument = EffectArgument.Of(expression);
+        return true;
+    }
+
+    /// <summary>The variable or constant that <paramref name="token"/> is. After an operand, a sign may follow.</summary>
+    private bool TryArgument(Token token, [NotNullWhen(true)] out Term? term)
+    {
+        term = null;
+        switch (token.Kind)
+        {
+            case TokenKind.Variable:
+                term = new Variable(token.Text);
+                break;
+            case TokenKind.Identifier or TokenKind.String:
+                term = new StringConstant(token.Text);
+                break;
+            case TokenKind.Integer:
+                term = new LongConstant(token.Integer);
+                break;
+            case TokenKind.Double:
+                term = new DoubleConstant(token.Double);
+                break;
+            case TokenKind.Keyword when token.Keyword is Keyword.True or Keyword.False:
+                term = new BoolConstant(token.Keyword == Keyword.True);
+                break;
+            case TokenKind.Keyword:
+                return Fail(ReservedWord(token, "be an argument (quote it to make it a string)"));
+            default:
+                return Fail(Unexpected(token, "an argument"));
+        }
+
+        if (IsOperand(token))
+        {
+            _lexer.ReadOperand();
+        }
+
+        return true;
+    }
+
     /// <summary>The parenthesized argument list after a functor, or no arguments when no <c>(</c> follows.</summary>
-    private bool TryArguments([NotNullWhen(true)] out List<(Term Term, Position Position)>? arguments)
+    private bool TryArguments<T>(
+        ArgumentReader<T> tryArgument, [NotNullWhen(true)] out List<(T Argument, Position Position)>? arguments)
+        where T : class
     {
         arguments = null;
         switch (PeekIs(TokenKind.LeftParen))
@@ -312,39 +562,15 @@ internal sealed class Parser
             return false;
         }
 
-        var list = new List<(Term, Position)>();
+        var list = new List<(T, Position)>();
         while (true)
         {
-            if (!TryNext(out var token))
+            if (!TryNext(out var token) || !tryArgument(token, out var argument))
             {
                 return false;
             }
 
-            Term term;
-            switch (token.Kind)
-            {
-                case TokenKind.Variable:
-                    term = new Variable(token.Text);
-                    break;
-                case TokenKind.Identifier or TokenKind.String:
-                    term = new StringConstant(token.Text);
-                    break;
-                case TokenKind.Integer:
-                    term = new LongConstant(token.Integer);
-                    break;
-                case TokenKind.Double:
-                    term = new DoubleConstant(token.Double);
-                    break;
-                case TokenKind.Keyword when token.Keyword is Keyword.True or Keyword.False:
-                    term = new BoolConstant(token.Keyword == Keyword.True);
-                    break;
-                case TokenKind.Keyword:
-                    return Fail(ReservedWord(token, "be an argument (quote it to make it a string)"));
-                default:
-                    return Fail(Unexpected(token, "an argument"));
-            }
-
-            list.Add((term, token.Position));
+            list.Add((argument, token.Position));
 
             if (!TryNext(out var after))
             {
@@ -515,7 +741,8 @@ internal sealed class Parser
 
         Cost? cost = null;
         List<Fact>? needs = null;
-        List<Fact>? adds = null;
+        List<Comparison>? comparisons = null;
+        List<Effect>? adds = null;
         List<Fact>? drops = null;
         while (true)
         {
@@ -561,14 +788,14 @@ internal sealed class Parser
                     cost = parsedCost;
                     break;
                 case Keyword.Needs:
-                    if (!TryTerms(out needs))
+                    if (!TryConditions(out needs, out comparisons))
                     {
                         return false;
                     }
 
                     break;
                 case Keyword.Adds:
-                    if (!TryTerms(out adds))
+                    if (!TryList(TryEffect, out adds))
                     {
                         return false;
                     }
@@ -585,12 +812,14 @@ internal sealed class Parser
         }
 
         var schema = new OperatorSchema(
-            nameToken.Text,
-            parameters,
-            needs ?? [],
-            adds ?? [],
-            drops ?? [],
-            cost is { } value ? new StaticCost(value) : null);
+                nameToken.Text,
+                parameters,
+                needs ?? [],
+                [],
+                drops ?? [],
+                cost is { } value ? new StaticCost(value) : null)
+            .WithComparisons(comparisons ?? [])
+            .WithAddList(adds ?? []);
         clause = new OperatorClause(schema, nameToken.Position);
         return true;
     }
@@ -682,54 +911,31 @@ internal sealed class Parser
 
     // --- Goals ---------------------------------------------------------------------------------
 
-    /// <summary>A goal clause after its <c>?-</c>: <c>.</c> for the empty goal, or terms and then <c>.</c>.</summary>
+    /// <summary>A goal clause after its <c>?-</c>: <c>.</c> for the empty goal, or conditions and then <c>.</c>.</summary>
     private bool TryGoal(string? name, Position position, [NotNullWhen(true)] out GoalClause? clause)
     {
         clause = null;
-        var conditions = new List<Fact>();
+        List<Fact>? conditions = [];
+        List<Comparison>? comparisons = [];
         switch (PeekIs(TokenKind.Period))
         {
             case null:
                 return false;
-            case true:
-                TryNext(out _);
-                break;
-            case false:
-                if (!TryTerm(out var first))
-                {
-                    return false;
-                }
-
-                conditions.Add(first);
-                while (true)
-                {
-                    if (!TryNext(out var token))
-                    {
-                        return false;
-                    }
-
-                    if (token.Kind == TokenKind.Period)
-                    {
-                        break;
-                    }
-
-                    if (token.Kind != TokenKind.Comma)
-                    {
-                        return Fail(Unexpected(token, "',' or '.'"));
-                    }
-
-                    if (!TryTerm(out var next))
-                    {
-                        return false;
-                    }
-
-                    conditions.Add(next);
-                }
-
-                break;
+            case false when !TryConditions(out conditions, out comparisons):
+                return false;
         }
 
-        clause = new GoalClause(name, Goal.Of([.. conditions]), position);
+        if (!TryNext(out var token))
+        {
+            return false;
+        }
+
+        if (token.Kind != TokenKind.Period)
+        {
+            return Fail(Unexpected(token, "',' or '.'"));
+        }
+
+        clause = new GoalClause(name, conditions, comparisons, position);
         return true;
     }
 

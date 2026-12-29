@@ -30,6 +30,8 @@ public class LexerTests
         TokenKind.Integer => $"Integer:{token.Integer.ToString(CultureInfo.InvariantCulture)}",
         TokenKind.Double => $"Double:{(token.Double == 0 ? "0" : token.Double.ToString("R", CultureInfo.InvariantCulture))}",
         TokenKind.String => $"String:{token.Text}",
+        TokenKind.Sign => $"Sign:{Lexicon.Symbol(token.Sign)}",
+        TokenKind.Relation => $"Relation:{Lexicon.Symbol(token.Relation)}",
         _ => token.Kind.ToString(),
     };
 
@@ -65,6 +67,34 @@ public class LexerTests
         var (tokens, error) = Lex(text);
         Assert.True(error is not null, $"'{text}' lexed without error: {string.Join(", ", tokens ?? [])}");
         return (error.Kind, error.Line, error.Column);
+    }
+
+    // --- Relations and signs -------------------------------------------------------------------
+
+    [Fact]
+    public void Relations_AreTheLongestMatch_WhereverTheyStand()
+    {
+        Assert.Equal(
+            ["Relation:<", "Relation:<=", "Relation:>", "Relation:>=", "Variable:x", "Relation:<=", "Integer:-1", "End"],
+            Kinds("< <= > >= ?x<=-1"));
+        Assert.Equal((LoadErrorKind.UnexpectedCharacter, 1, 1), Error("="));
+        Assert.Equal((LoadErrorKind.UnexpectedCharacter, 1, 3), Error("< ="));
+    }
+
+    [Fact]
+    public void PlusAndMinus_AreSignsOnlyInTheTokenAfterAnOperand()
+    {
+        Assert.Equal(["Variable:x", "Integer:-1", "End"], Kinds("?x -1"));
+        Assert.Equal((LoadErrorKind.UnexpectedCharacter, 1, 4), Error("?x + 1"));
+
+        var lexer = new Lexer("?x // why\n -1 -2");
+        string Next() => lexer.TryNext(out var token, out var error) ? Render(token) : error.Kind.Name();
+        Assert.Equal("Variable:x", Next());
+        lexer.ReadOperand();
+        Assert.Equal("Sign:-", Next());
+        Assert.Equal("Integer:1", Next());
+        Assert.Equal("Integer:-2", Next());
+        Assert.Equal("End", Next());
     }
 
     // --- The period-versus-decimal rule --------------------------------------------------------

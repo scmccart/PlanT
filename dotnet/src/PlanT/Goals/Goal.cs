@@ -106,18 +106,19 @@ public sealed record Goal
             throw new ArgumentException("Goal comparisons must not contain null.", nameof(comparisons));
         }
 
-        var unbound = compared.SelectMany(static comparison => comparison.Variables)
-            .FirstOrDefault(variable => !facts.Any(fact => fact.Arguments.Contains(variable)));
-        if (unbound is not null)
-        {
-            throw new ArgumentException(
-                $"The goal compares '{unbound}', which appears in none of its facts; add a condition that "
-                + $"holds '{unbound}', or correct the name.",
-                nameof(comparisons));
-        }
-
-        return new Goal(facts, compared);
+        return FirstUnbound(facts, compared) is { } unbound
+            ? throw new ArgumentException(UnboundMessage(unbound), nameof(comparisons))
+            : new Goal(facts, compared);
     }
+
+    // The first variable of the comparisons that no condition holds.
+    internal static Variable? FirstUnbound(IReadOnlyList<Fact> conditions, IReadOnlyList<Comparison> comparisons) =>
+        comparisons.SelectMany(static comparison => comparison.Variables)
+            .FirstOrDefault(variable => !conditions.Any(fact => fact.Arguments.Contains(variable)));
+
+    internal static string UnboundMessage(Variable unbound) =>
+        $"The goal compares '{unbound}', which appears in none of its facts; add a condition that "
+        + $"holds '{unbound}', or correct the name.";
 
     // The conditions that no fact of the state meets, each taken on its own, in order. A fact meets a
     // condition when it matches it and makes true every comparison whose variables all occur in it.

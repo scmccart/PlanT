@@ -47,7 +47,24 @@ public class ConformanceRunnerTests
         { "a limit without a key", Limited("""[ { "count": 1, "patterns": [] } ]"""), "", null },
         { "a limit with an unknown property", Limited("""[ { "count": 1, "key": [], "patterns": [], "per": [] } ]"""), "", null },
         { "a limit's count that is not an integer", Limited("""[ { "count": 1.5, "key": [], "patterns": [] } ]"""), "", null },
+        { "an unknown relation", Compared(One, "="), "?- 1 < 1.\n", null },
+        { "an operand that is not a number", Compared("""{ "string": "a" }"""), "?- 1 < 1.\n", null },
+        { "a comparison of a variable no condition binds", Compared("""{ "variable": "x" }"""), "?- 1 < 1.\n", null },
+        { "a sum of one operand", Compared(Sum("")), "?- 1 < 1.\n", null },
+        { "an unknown sign", Compared(Sum("""{ "sign": "*", "operand": { "long": "1" } }""")), "?- 1 < 1.\n", null },
+        { "a sum in a sum", Compared(Sum($$"""{ "sign": "+", "operand": {{Sum(PlusOne)}} }""")), "?- 1 < 1.\n", null },
+        { "a sum in a fact", Doc($$"""[ { "functor": "n", "args": [ {{Sum(PlusOne)}} ] } ]"""), "n(2).\n", null },
     };
+
+    private const string One = """{ "long": "1" }""";
+
+    private const string PlusOne = """{ "sign": "+", "operand": { "long": "1" } }""";
+
+    private static string Sum(string rest) => $$"""{ "sum": { "first": { "long": "1" }, "rest": [ {{rest}} ] } }""";
+
+    // A load case whose one goal is the comparison left relation 1.
+    private static string Compared(string left, string relation = "<") =>
+        Doc(goals: $$"""[ { "name": null, "conditions": [], "comparisons": [ { "left": {{left}}, "relation": "{{relation}}", "right": { "long": "1" } } ] } ]""");
 
     private static string Limited(string limits) =>
         $$"""{ "name": "t", "expect": { "kind": "document", "facts": [], "limits": {{limits}}, "operators": [], "goals": [] } }""";
@@ -85,6 +102,7 @@ public class ConformanceRunnerTests
         ConformanceRunner.RunLoadCase("t", Errors("semantic", """{ "kind": "unnamedGoal", "line": 1, "column": 1 }, { "kind": "unnamedGoal", "line": 2, "column": 1 }"""), "?- a.\n?- b.\n", null);
         ConformanceRunner.RunWriteCase("t", Write("""[ { "name": "home", "conditions": [ { "functor": "m", "args": [ { "renamedVariable": "x" } ] } ] } ]""", """{ "kind": "writeError", "errorKind": "unwritableVariable" }"""));
         ConformanceRunner.RunWriteCase("t", Write("[]", """{ "kind": "text", "text": "" }"""));
+        ConformanceRunner.RunLoadCase("t", Compared(Sum(PlusOne)), "?- 1 + 1 < 1.\n", null);
 
         // Every string constant is writable; a line feed is written as \n.
         ConformanceRunner.RunWriteCase("t", Label("a\\nb", """{ "kind": "text", "text": "label(\"a\\nb\").\n" }"""));

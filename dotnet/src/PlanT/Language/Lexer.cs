@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
+using PlanT.Numbers;
 using PlanT.Terms;
 
 namespace PlanT.Language;
@@ -41,6 +42,12 @@ internal enum TokenKind
     /// <summary>A quoted string, non-blank by construction; <see cref="Token.Text"/> holds its value.</summary>
     String,
 
+    /// <summary><c>+</c> or <c>-</c> directly after an operand (<see cref="Lexer.ReadOperand"/>); <see cref="Token.Sign"/> holds it.</summary>
+    Sign,
+
+    /// <summary><c>&lt;</c>, <c>&lt;=</c>, <c>&gt;</c> or <c>&gt;=</c>; <see cref="Token.Relation"/> holds it.</summary>
+    Relation,
+
     /// <summary><c>?-</c>.</summary>
     Query,
 
@@ -60,7 +67,9 @@ internal readonly record struct Token(
     string Text = "",
     Keyword Keyword = default,
     long Integer = 0,
-    double Double = 0)
+    double Double = 0,
+    Sign Sign = default,
+    Relation Relation = default)
 {
     /// <summary>How the token reads in an error message.</summary>
     public string Describe() => Kind switch
@@ -71,6 +80,8 @@ internal readonly record struct Token(
         TokenKind.Integer => $"number '{Integer.ToString(CultureInfo.InvariantCulture)}'",
         TokenKind.Double => $"number '{Double.ToString(CultureInfo.InvariantCulture)}'",
         TokenKind.String => $"string \"{Text}\"",
+        TokenKind.Sign => $"'{Lexicon.Symbol(Sign)}'",
+        TokenKind.Relation => $"'{Lexicon.Symbol(Relation)}'",
         TokenKind.Query => "'?-'",
         TokenKind.LeftParen => "'('",
         TokenKind.RightParen => "')'",
@@ -105,6 +116,16 @@ internal static class Lexicon
     }
 
     public static bool IsReserved(string word) => TryKeyword(word, out _);
+
+    public static string Symbol(Sign sign) => sign == Sign.Plus ? "+" : "-";
+
+    public static string Symbol(Relation relation) => relation switch
+    {
+        Relation.Less => "<",
+        Relation.AtMost => "<=",
+        Relation.Greater => ">",
+        _ => ">=",
+    };
 
     /// <summary>An ASCII letter followed by ASCII letters, ASCII digits, or <c>_</c>.</summary>
     public static bool IsIdentifier(string text)
@@ -151,6 +172,7 @@ internal sealed class Lexer
     private int _index;
     private int _line = 1;
     private int _column = 1;
+    private bool _afterOperand;
 
     /// <summary>Starts lexing <paramref name="text"/>. A single leading U+FEFF is skipped and occupies no column.</summary>
     public Lexer(string text)
@@ -177,6 +199,13 @@ internal sealed class Lexer
     private Position CurrentPosition => new(_line, _column);
 
     /// <summary>
+    /// Says that the token just read is an operand: a variable or a number that stands as an
+    /// argument or in a comparison. A <c>+</c> or <c>-</c> that begins the next token is then a
+    /// sign. Only the parser knows this, because a parameter or a cost is written the same way.
+    /// </summary>
+    public void ReadOperand() => _afterOperand = true;
+
+    /// <summary>
     /// Lexes the next token, or the first lexical error at or after the current point. After the
     /// end of the text every call returns an <see cref="TokenKind.End"/> token.
     /// </summary>
@@ -186,9 +215,31 @@ internal sealed class Lexer
         var position = CurrentPosition;
         var c = Peek(0);
         error = null;
+        var afterOperand = _afterOperand;
+        _afterOperand = false;
 
         switch (c)
         {
+            case '+' or '-' when afterOperand:
+                Bump();
+                token = new Token(TokenKind.Sign, position, Sign: c == '+' ? Sign.Plus : Sign.Minus);
+                return true;
+            case '<' or '>':
+                Bump();
+                var orEqual = Peek(0) == '=';
+                if (orEqual)
+                {
+                    Bump();
+                }
+
+                token = new Token(TokenKind.Relation, position, Relation: (c, orEqual) switch
+                {
+                    ('<', false) => Relation.Less,
+                    ('<', true) => Relation.AtMost,
+                    (_, false) => Relation.Greater,
+                    _ => Relation.AtLeast,
+                });
+                return true;
             case EndOfText:
                 token = new Token(TokenKind.End, position);
                 return true;
