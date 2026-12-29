@@ -16,7 +16,8 @@ a parameter that no precondition binds), and
 in). It supersedes none.
 
 It does not rely on [ADR-0016](0016-planning-strategies.md) or
-[ADR-0017](0017-trusted-model-declarations.md). Both are proposed and not accepted.
+[ADR-0017](0017-trusted-model-declarations.md). Both were proposed and not accepted when this
+record was written.
 
 ## Context
 
@@ -128,7 +129,8 @@ The file shapes and the rules for worlds are in
 - No time is recorded. Work a search does outside its node counts is not measured here. Time and
   memory belong to the benchmarks.
 - Every port's normal test run grows. The budget is 60 seconds for each port, for all
-  configurations together. The bounds are 500 iterations and 100,000 created nodes for each call,
+  configurations together. (Raised to 120 seconds on 2026-12-29, when ADR-0016's strategies made it
+  three configurations; the fixture's README has the measured times.) The bounds are 500 iterations and 100,000 created nodes for each call,
   set from each port's time on the CI runner, and the fixture's recorded bounds are the record.
   Changing them changes the yardstick, so it regenerates every baseline in the same change.
 - `tools/` gains a fourth tool. It runs the TypeScript port from source, as the plugin's example

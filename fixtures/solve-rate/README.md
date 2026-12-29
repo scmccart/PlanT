@@ -298,8 +298,10 @@ no timeout, no cancellation, and no candidate ordering, and leaves every other o
 default. The bounds are the same for every configuration. No outcome depends on the clock, so every
 outcome is the same in every run and every implementation.
 
-The measurement may add at most 60 seconds to each implementation's normal test command, for all
-configurations together.
+The measurement may add at most 120 seconds to each implementation's normal test command, for all
+configurations together. On the CI runner the three configurations took 23 seconds in Rust, 65 in
+.NET and 78 in TypeScript on 2026-12-29. The one configuration before them took 20, 41 and 64
+seconds the day before, against a budget of 60, so most of the time is the backward search's.
 
 ## Configurations
 

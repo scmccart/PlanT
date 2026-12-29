@@ -44,7 +44,7 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 - [x] 6.1 Make `forward` the default in all three ports. Verify: each port has a test that default options and `forward` give equal results, and no test outside the ones about the default changes.
 - [x] 6.2 Add `forward-fast` and `backward` to `fixtures/solve-rate/configurations.json`, let a configuration name a strategy, and check the guarantees in every port's run and in `tools/solve-rate/`. Regenerate the baselines. Verify: each world's `backward` set equals its earlier `default` set, `default` and `forward-fast` hold every solvable goal of every plain world, and a scratch baseline with a dearer plan fails the run.
 - [x] 6.3 Report the 623 and 356 figures in each port's summary. Verify: all three ports print 623 of 623 and 356 of 356 for `default`, and the four figures per type replace the ones in proposal.md where they differ.
-- [ ] 6.4 Time the fixture run in each port on CI. Verify: each is under the stated budget, or the budget is raised in `fixtures/solve-rate/README.md` with the measured time.
+- [x] 6.4 Time the fixture run in each port on CI. Verify: each is under the stated budget, or the budget is raised in `fixtures/solve-rate/README.md` with the measured time.
 - [x] 6.5 Mark ADR-0016 Accepted with the restated table, amend ADR-0001's title, status and decisions 2 and 4 as it says, and update the documentation map in the root `CLAUDE.md`. Verify: no document calls PlanT a backward planner, found by searching `docs/`, the READMEs, the package descriptions, `plugins/src/` and `CLAUDE.md`; archived changes and investigations are left alone.
 
 ## 7. Tools
