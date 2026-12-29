@@ -7,6 +7,7 @@ use std::fmt;
 use plant_unification::{Fact, Term, Variable};
 
 use crate::limit::Limit;
+use crate::numbers::{Comparison, Effect};
 use crate::schema::OperatorSchema;
 
 /// The registration-time semantic rules [`SchemaSet::create`] checks across a whole collection of
@@ -26,6 +27,9 @@ pub enum SchemaValidationErrorKind {
     /// A declared parameter appears in no precondition and no add-list fact, so regression can
     /// never bind it a value.
     UnbindableParameter,
+    /// A variable of a comparison or a sum appears in no precondition, so it has no value to work
+    /// with. Being a parameter is not enough.
+    UnboundNumericVariable,
     /// A limit's count is not from 1 to [`Limit::MAX_COUNT`].
     LimitCountOutOfRange,
     /// A limit has no pattern, so it speaks of no fact.
@@ -187,7 +191,8 @@ impl SchemaSet {
     /// Walks every schema in `schemas`, collecting **every** violation of
     /// [`SchemaValidationErrorKind::UnboundEffectVariable`],
     /// [`SchemaValidationErrorKind::UnusedParameter`],
-    /// [`SchemaValidationErrorKind::UnbindableParameter`], and
+    /// [`SchemaValidationErrorKind::UnbindableParameter`],
+    /// [`SchemaValidationErrorKind::UnboundNumericVariable`], and
     /// [`SchemaValidationErrorKind::DuplicateSchemaSignature`] before returning — never failing
     /// fast — so the host can report every modeling mistake from one call. An empty `schemas` is
     /// valid and produces an empty `SchemaSet`.
@@ -224,9 +229,11 @@ impl SchemaSet {
         let mut errors = Vec::new();
 
         for schema in &schemas {
-            validate_unbound_effect_variables(schema, &mut errors);
-            validate_unused_parameters(schema, &mut errors);
-            validate_unbindable_parameters(schema, &mut errors);
+            // One mistake, one finding: the other rules on variables pass these over.
+            let numeric = validate_numeric_variables(schema, &mut errors);
+            validate_unbound_effect_variables(schema, &numeric, &mut errors);
+            validate_unused_parameters(schema, &numeric, &mut errors);
+            validate_unbindable_parameters(schema, &numeric, &mut errors);
         }
 
         validate_duplicate_signatures(&schemas, &mut errors);
@@ -278,11 +285,49 @@ impl SchemaSet {
     }
 }
 
+// Finds each variable of a comparison or a sum that no precondition binds, and returns them.
+fn validate_numeric_variables(
+    schema: &OperatorSchema,
+    errors: &mut Vec<SchemaValidationError>,
+) -> HashSet<Variable> {
+    let bound: HashSet<&Variable> = schema
+        .preconditions()
+        .iter()
+        .flat_map(plant_unification::Fact::args)
+        .filter_map(|term| match term {
+            Term::Variable(v) => Some(v),
+            Term::Constant(_) => None,
+        })
+        .collect();
+    let mut unbound = HashSet::new();
+    let numeric = schema
+        .comparisons()
+        .iter()
+        .flat_map(Comparison::variables)
+        .chain(schema.add_list().iter().flat_map(Effect::sum_variables));
+    for variable in numeric {
+        if !bound.contains(variable) && unbound.insert(variable.clone()) {
+            errors.push(SchemaValidationError::new(
+                schema.name(),
+                SchemaValidationErrorKind::UnboundNumericVariable,
+                variable.to_string(),
+                format!(
+                    "Schema '{}': '{variable}' is compared or computed with, and appears in no \
+                     precondition that is a fact; add one that holds it, or correct the name.",
+                    schema.name()
+                ),
+            ));
+        }
+    }
+    unbound
+}
+
 // Bound-set = parameters ∪ variables appearing in preconditions. Any variable in the add list or
 // delete list outside that set can never be given a value before the effect fires. Each unbound
 // variable is reported once per schema even if it recurs across both effect lists.
 fn validate_unbound_effect_variables(
     schema: &OperatorSchema,
+    numeric: &HashSet<Variable>,
     errors: &mut Vec<SchemaValidationError>,
 ) {
     let mut bound: HashSet<Variable> = schema.parameters().iter().cloned().collect();
@@ -297,47 +342,66 @@ fn validate_unbound_effect_variables(
     }
 
     let mut reported: HashSet<Variable> = HashSet::new();
+    let deleted = schema
+        .delete_list()
+        .iter()
+        .flat_map(plant_unification::Fact::args)
+        .filter_map(|term| match term {
+            Term::Variable(v) => Some(v),
+            Term::Constant(_) => None,
+        });
     let effect_variables = schema
         .add_list()
         .iter()
-        .chain(schema.delete_list().iter())
-        .flat_map(plant_unification::Fact::args);
+        .flat_map(Effect::plain_variables)
+        .chain(deleted);
 
-    for term in effect_variables {
-        if let Term::Variable(variable) = term {
-            if !bound.contains(variable) && reported.insert(variable.clone()) {
-                errors.push(SchemaValidationError::new(
-                    schema.name(),
-                    SchemaValidationErrorKind::UnboundEffectVariable,
-                    variable.to_string(),
-                    format!(
-                        "Schema '{}': effect variable '{variable}' appears in no parameter or precondition; \
-                         add it to the parameters or constrain it in a precondition.",
-                        schema.name()
-                    ),
-                ));
-            }
+    for variable in effect_variables {
+        let known = bound.contains(variable) || numeric.contains(variable);
+        if !known && reported.insert(variable.clone()) {
+            errors.push(SchemaValidationError::new(
+                schema.name(),
+                SchemaValidationErrorKind::UnboundEffectVariable,
+                variable.to_string(),
+                format!(
+                    "Schema '{}': effect variable '{variable}' appears in no parameter or precondition; \
+                     add it to the parameters or constrain it in a precondition.",
+                    schema.name()
+                ),
+            ));
         }
     }
 }
 
+fn added_variables(schema: &OperatorSchema) -> impl Iterator<Item = Variable> {
+    schema
+        .add_list()
+        .iter()
+        .flat_map(Effect::plain_variables)
+        .cloned()
+}
+
 // A parameter that never appears in a precondition or either effect list can only ever reach a
 // plan step unbound — it contributes nothing and is very likely a modeling mistake.
-fn validate_unused_parameters(schema: &OperatorSchema, errors: &mut Vec<SchemaValidationError>) {
+fn validate_unused_parameters(
+    schema: &OperatorSchema,
+    numeric: &HashSet<Variable>,
+    errors: &mut Vec<SchemaValidationError>,
+) {
     let used: HashSet<Variable> = schema
         .preconditions()
         .iter()
-        .chain(schema.add_list().iter())
         .chain(schema.delete_list().iter())
         .flat_map(plant_unification::Fact::args)
         .filter_map(|term| match term {
             Term::Variable(v) => Some(v.clone()),
             Term::Constant(_) => None,
         })
+        .chain(added_variables(schema))
         .collect();
 
     for parameter in schema.parameters() {
-        if !used.contains(parameter) {
+        if !used.contains(parameter) && !numeric.contains(parameter) {
             errors.push(SchemaValidationError::new(
                 schema.name(),
                 SchemaValidationErrorKind::UnusedParameter,
@@ -361,21 +425,22 @@ fn validate_unused_parameters(schema: &OperatorSchema, errors: &mut Vec<SchemaVa
 // there kills the branch and commits no bindings, so it cannot bind a parameter either.
 fn validate_unbindable_parameters(
     schema: &OperatorSchema,
+    numeric: &HashSet<Variable>,
     errors: &mut Vec<SchemaValidationError>,
 ) {
     let bindable: HashSet<Variable> = schema
         .preconditions()
         .iter()
-        .chain(schema.add_list().iter())
         .flat_map(plant_unification::Fact::args)
         .filter_map(|term| match term {
             Term::Variable(v) => Some(v.clone()),
             Term::Constant(_) => None,
         })
+        .chain(added_variables(schema))
         .collect();
 
     for parameter in schema.parameters() {
-        if !bindable.contains(parameter) {
+        if !bindable.contains(parameter) && !numeric.contains(parameter) {
             errors.push(SchemaValidationError::new(
                 schema.name(),
                 SchemaValidationErrorKind::UnbindableParameter,

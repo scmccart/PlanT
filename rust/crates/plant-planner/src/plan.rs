@@ -11,7 +11,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use plant_fact_store::State;
-use plant_unification::{Constant, Fact, GroundFact, Substitution, Symbol, TermError};
+use plant_unification::{Constant, Fact, GroundFact, Symbol, TermError};
 
 use crate::cost::Cost;
 use crate::goal::Goal;
@@ -252,21 +252,10 @@ impl Plan {
 
         // Report every goal condition with no match at all in the final state. If every
         // condition individually matches but the conjunction still fails — only possible when
-        // conditions share a variable and no single binding satisfies all of them at once — no
-        // individual condition is "the" culprit, so every goal condition is reported instead of
-        // guessing which one to blame.
-        let unmatched: Vec<Fact> = self
-            .goal
-            .conditions()
-            .iter()
-            .filter(|condition| {
-                state
-                    .matches(condition, &Substitution::EMPTY, None)
-                    .next()
-                    .is_none()
-            })
-            .cloned()
-            .collect();
+        // conditions share a variable, or a comparison spans them, and no single binding satisfies
+        // all of them at once — no individual condition is "the" culprit, so every goal condition is
+        // reported instead of guessing which one to blame.
+        let unmatched: Vec<Fact> = self.goal.unmet_conditions(&state).cloned().collect();
 
         let missing = if unmatched.is_empty() {
             self.goal.conditions().to_vec()
@@ -385,7 +374,8 @@ pub enum PlanValidity {
     GoalNotSatisfied {
         /// The goal conditions the invalidity is about: every condition with no individual match
         /// in the final state, or — when every condition individually matches but the conjunction
-        /// still fails — every goal condition. Never empty.
+        /// still fails — every goal condition. Empty only for a goal that has no condition and
+        /// compares two numbers falsely.
         missing: Vec<Fact>,
     },
 }

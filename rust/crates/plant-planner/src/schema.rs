@@ -7,6 +7,7 @@ use plant_fact_store::State;
 use plant_unification::{Constant, Fact, Renaming, Substitution, Symbol, Term, Variable};
 
 use crate::cost::Cost;
+use crate::numbers::{Comparison, Effect};
 
 /// The host-function signature behind [`ActionCost::Computed`], named to keep the enum's
 /// definition (and every call site that mentions it) readable.
@@ -193,7 +194,11 @@ pub struct OperatorSchema {
     name: Symbol,
     parameters: Arc<[Variable]>,
     preconditions: Arc<[Fact]>,
-    add_list: Arc<[Fact]>,
+    comparisons: Arc<[Comparison]>,
+    add_list: Arc<[Effect]>,
+    // The effects of `add_list` without a sum, as the facts that backward regression unifies. It
+    // refuses a model with a sum, so there these are all of them.
+    plain_adds: Arc<[Fact]>,
     delete_list: Arc<[Fact]>,
     cost: ActionCost,
 }
@@ -221,14 +226,40 @@ impl OperatorSchema {
             value: name.to_string(),
         })?;
 
+        let plain_adds: Arc<[Fact]> = add_list.into_iter().collect();
         Ok(Self {
             name,
             parameters: parameters.into_iter().collect(),
             preconditions: preconditions.into_iter().collect(),
-            add_list: add_list.into_iter().collect(),
+            comparisons: Arc::default(),
+            add_list: plain_adds.iter().cloned().map(Effect::Fact).collect(),
+            plain_adds,
             delete_list: delete_list.into_iter().collect(),
             cost: ActionCost::Static(Cost::new(1.0).expect("1.0 is a valid cost")),
         })
+    }
+
+    /// Returns a copy of this schema with `comparisons` beside its preconditions. A step applies
+    /// only when every one of them is true. Each variable they use must occur in a precondition,
+    /// which registration checks ([`crate::SchemaSet::create`]).
+    ///
+    /// Only the forward strategies plan with a schema that compares numbers.
+    #[must_use]
+    pub fn with_comparisons(mut self, comparisons: impl IntoIterator<Item = Comparison>) -> Self {
+        self.comparisons = comparisons.into_iter().collect();
+        self
+    }
+
+    /// Returns a copy of this schema with `add_list` in place of its current one. Unlike
+    /// [`Self::new`], this can add facts with computed numbers, such as `hp(?e, ?h - 3)`. Each
+    /// variable of a sum must occur in a precondition, which registration checks.
+    ///
+    /// Only the forward strategies plan with a schema that computes numbers.
+    #[must_use]
+    pub fn with_add_list(mut self, add_list: impl IntoIterator<Item = Effect>) -> Self {
+        self.add_list = add_list.into_iter().collect();
+        self.plain_adds = plain(&self.add_list);
+        self
     }
 
     /// Returns a copy of this schema with `cost` in place of its current cost.
@@ -258,10 +289,28 @@ impl OperatorSchema {
         &self.preconditions
     }
 
-    /// The facts this operator asserts true when applied.
+    /// The comparisons that must be true for this operator to apply, beside
+    /// [`Self::preconditions`].
     #[must_use]
-    pub fn add_list(&self) -> &[Fact] {
+    pub fn comparisons(&self) -> &[Comparison] {
+        &self.comparisons
+    }
+
+    /// The facts this operator asserts true when applied, some of them perhaps with a number that
+    /// is computed when the step is made.
+    #[must_use]
+    pub fn add_list(&self) -> &[Effect] {
         &self.add_list
+    }
+
+    /// The effects of [`Self::add_list`] that hold no sum.
+    pub(crate) fn plain_adds(&self) -> &[Fact] {
+        &self.plain_adds
+    }
+
+    /// Whether an effect holds a sum.
+    pub(crate) fn computes(&self) -> bool {
+        self.plain_adds.len() < self.add_list.len()
     }
 
     /// The facts this operator asserts false when applied.
@@ -300,6 +349,11 @@ impl OperatorSchema {
     #[must_use]
     pub fn standardize_apart(&self) -> Self {
         let mut renaming = Renaming::fresh();
+        let add_list: Arc<[Effect]> = self
+            .add_list
+            .iter()
+            .map(|effect| effect.renamed(&mut renaming))
+            .collect();
         Self {
             name: self.name.clone(),
             parameters: self.parameters.iter().map(|p| renaming.rename(p)).collect(),
@@ -308,11 +362,13 @@ impl OperatorSchema {
                 .iter()
                 .map(|f| renaming.apply_fact(f))
                 .collect(),
-            add_list: self
-                .add_list
+            comparisons: self
+                .comparisons
                 .iter()
-                .map(|f| renaming.apply_fact(f))
+                .map(|comparison| comparison.renamed(&mut renaming))
                 .collect(),
+            plain_adds: plain(&add_list),
+            add_list,
             delete_list: self
                 .delete_list
                 .iter()
@@ -321,6 +377,14 @@ impl OperatorSchema {
             cost: self.cost.clone(),
         }
     }
+}
+
+fn plain(add_list: &[Effect]) -> Arc<[Fact]> {
+    add_list
+        .iter()
+        .filter_map(Effect::as_fact)
+        .cloned()
+        .collect()
 }
 
 // `Arc<[T]>`'s equality is element-wise (unlike C#'s `ImmutableArray<T>`, whose default equality
@@ -335,6 +399,7 @@ impl PartialEq for OperatorSchema {
         self.name == other.name
             && self.parameters == other.parameters
             && self.preconditions == other.preconditions
+            && self.comparisons == other.comparisons
             && self.add_list == other.add_list
             && self.delete_list == other.delete_list
     }
@@ -348,10 +413,12 @@ impl fmt::Debug for OperatorSchema {
             .field("name", &self.name)
             .field("parameters", &self.parameters)
             .field("preconditions", &self.preconditions)
+            .field("comparisons", &self.comparisons)
             .field("add_list", &self.add_list)
             .field("delete_list", &self.delete_list)
             .field("cost", &self.cost)
-            .finish()
+            // What is left out, `plain_adds`, is the facts of `add_list` again.
+            .finish_non_exhaustive()
     }
 }
 
@@ -634,8 +701,8 @@ mod tests {
         let copy = schema.standardize_apart();
 
         let precondition_tree = variable_arg(&copy.preconditions()[0]);
-        let add_tree = variable_arg(&copy.add_list()[0]);
-        let felled_tree = variable_arg(&copy.add_list()[1]);
+        let add_tree = variable_arg(&copy.plain_adds()[0]);
+        let felled_tree = variable_arg(&copy.plain_adds()[1]);
         let delete_tree = variable_arg(&copy.delete_list()[0]);
         let parameter_tree = &copy.parameters()[0];
 

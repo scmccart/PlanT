@@ -12,8 +12,8 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 ## 2. Comparisons and sums in the model
 
-- [ ] 2.1 Rust: add expressions, comparisons and the evaluator, with the schema's and the goal's new lists and the registration rule. Verify: unit tests cover every scenario on arithmetic and binding in `numeric-conditions`, and a property test checks integer sums and mixed comparisons against wider arithmetic.
-- [ ] 2.2 Rust: apply comparisons and sums in simulation and in goal satisfaction and validation, and refuse such a model under `backward`. Verify: unit tests cover the scenarios of `plan-values` and the three on refusal.
+- [x] 2.1 Rust: add expressions, comparisons and the evaluator, with the schema's and the goal's new lists and the registration rule. Verify: unit tests cover every scenario on arithmetic and binding in `numeric-conditions`, and a property test checks integer sums and mixed comparisons against wider arithmetic.
+- [x] 2.2 Rust: apply comparisons and sums in simulation and in goal satisfaction and validation, and refuse such a model under `backward`. Verify: unit tests cover the scenarios of `plan-values` and the three on refusal.
 - [ ] 2.3 .NET: the same as 2.1 and 2.2, with `PublicAPI.Unshipped.txt`. Verify: the same tests pass, and the layering rules still hold.
 - [ ] 2.4 TypeScript: the same as 2.1 and 2.2, with the surface test. Verify: the same tests pass, with integers held exactly up to 64 bits.
 - [ ] 2.5 Until group 3 reaches a port, its forward strategies refuse a model with comparisons or sums. Verify: a test in each port shows the refusal, and 3.1 to 3.3 remove it.

@@ -193,6 +193,7 @@ fn registration_kind(kind: SchemaValidationErrorKind) -> LoadErrorKind {
         }
         SchemaValidationErrorKind::UnusedParameter => LoadErrorKind::UnusedParameter,
         SchemaValidationErrorKind::UnbindableParameter => LoadErrorKind::UnbindableParameter,
+        SchemaValidationErrorKind::UnboundNumericVariable => LoadErrorKind::UnboundNumericVariable,
         SchemaValidationErrorKind::LimitKeyNotInPattern => LoadErrorKind::LimitKeyNotInPattern,
         SchemaValidationErrorKind::LimitVariableShared => LoadErrorKind::LimitVariableShared,
         // The syntax phase lets neither through. They are still mapped, so loading cannot panic.

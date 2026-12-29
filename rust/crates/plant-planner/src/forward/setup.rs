@@ -261,7 +261,7 @@ impl Facts {
                 .collect()
         };
         let needs = patterns(schema.preconditions());
-        let adds = patterns(schema.add_list());
+        let adds = patterns(schema.plain_adds());
         let deletes = patterns(schema.delete_list());
         Operator {
             slots,
@@ -873,7 +873,7 @@ impl Problem {
         GroundLists {
             arguments,
             preconditions: ground(schema.preconditions()),
-            adds: ground(schema.add_list()),
+            adds: ground(schema.plain_adds()),
             deletes: ground(schema.delete_list()),
             cost: Cost::new(step.cost).expect("the value of a valid cost is valid"),
         }

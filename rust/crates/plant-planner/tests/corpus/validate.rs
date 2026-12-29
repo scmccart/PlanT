@@ -704,6 +704,7 @@ fn parse_error_kind(
         Some("duplicateSchemaSignature") => Ok(SchemaValidationErrorKind::DuplicateSchemaSignature),
         Some("unusedParameter") => Ok(SchemaValidationErrorKind::UnusedParameter),
         Some("unbindableParameter") => Ok(SchemaValidationErrorKind::UnbindableParameter),
+        Some("unboundNumericVariable") => Ok(SchemaValidationErrorKind::UnboundNumericVariable),
         Some("limitCountOutOfRange") => Ok(SchemaValidationErrorKind::LimitCountOutOfRange),
         Some("limitWithoutPattern") => Ok(SchemaValidationErrorKind::LimitWithoutPattern),
         Some("limitKeyNotInPattern") => Ok(SchemaValidationErrorKind::LimitKeyNotInPattern),

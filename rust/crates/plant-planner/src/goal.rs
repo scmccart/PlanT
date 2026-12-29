@@ -3,12 +3,44 @@
 //! `goal` sits beside `schema`/`schema_set` in `plant-planner` and must not depend on either —
 //! the .NET `PlanT.Operators` ↮ `PlanT.Goals` peer-tier rule, preserved here as module
 //! discipline (see the design's Architecture Overview). `Goal` consumes only
-//! [`plant_fact_store::State::matches`] and `plant_unification` values.
+//! [`plant_fact_store::State::matches`], `plant_unification` values, and the comparisons of
+//! `numbers`.
 
+use std::fmt;
 use std::sync::Arc;
 
 use plant_fact_store::State;
-use plant_unification::{Fact, Substitution};
+use plant_unification::{Fact, Substitution, Term, Variable};
+
+use crate::numbers::Comparison;
+
+/// A goal compares a variable that none of its conditions binds, so the comparison could never be
+/// tested.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnboundNumericVariable {
+    variable: Variable,
+}
+
+impl UnboundNumericVariable {
+    /// The variable.
+    #[must_use]
+    pub fn variable(&self) -> &Variable {
+        &self.variable
+    }
+}
+
+impl fmt::Display for UnboundNumericVariable {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "the goal compares '{0}', which appears in none of its facts; add a condition that \
+             holds '{0}', or correct the name",
+            self.variable
+        )
+    }
+}
+
+impl std::error::Error for UnboundNumericVariable {}
 
 /// An existential conjunction of facts: `log(?x) ∧ felled(?x)` asks whether some object satisfies
 /// both conditions simultaneously — a variable shared across conditions is forced to the same
@@ -18,12 +50,16 @@ use plant_unification::{Fact, Substitution};
 /// bindings", never producing or consuming a plan (the planner's concern, built on top of this
 /// type).
 ///
-/// Structural equality: same conditions, in the same order — a goal with its conditions permuted
-/// is a different `Goal` (matching the C# reference: order is conjunct identity, not merely
-/// membership).
+/// A goal can also hold comparisons, such as `?h <= 0` in `hp(goblin, ?h), ?h <= 0`. The same
+/// binding has to make every condition a fact and every comparison true.
+///
+/// Structural equality: same conditions and comparisons, in the same order — a goal with its
+/// conditions permuted is a different `Goal` (matching the C# reference: order is conjunct
+/// identity, not merely membership).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Goal {
     conditions: Arc<[Fact]>,
+    comparisons: Arc<[Comparison]>,
 }
 
 impl Goal {
@@ -34,6 +70,34 @@ impl Goal {
     pub fn of(conditions: impl IntoIterator<Item = Fact>) -> Self {
         Self {
             conditions: conditions.into_iter().collect(),
+            comparisons: Arc::default(),
+        }
+    }
+
+    /// Builds a goal from conditions and comparisons. Only the forward strategies plan for a goal
+    /// with a comparison.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`UnboundNumericVariable`], naming the first such variable, when a comparison uses a
+    /// variable that occurs in no condition.
+    pub fn with_comparisons(
+        conditions: impl IntoIterator<Item = Fact>,
+        comparisons: impl IntoIterator<Item = Comparison>,
+    ) -> Result<Self, UnboundNumericVariable> {
+        let goal = Self {
+            conditions: conditions.into_iter().collect(),
+            comparisons: comparisons.into_iter().collect(),
+        };
+        let unbound = goal
+            .comparisons
+            .iter()
+            .flat_map(Comparison::variables)
+            .find(|&variable| !goal.conditions.iter().any(|fact| mentions(fact, variable)))
+            .cloned();
+        match unbound {
+            None => Ok(goal),
+            Some(variable) => Err(UnboundNumericVariable { variable }),
         }
     }
 
@@ -41,6 +105,39 @@ impl Goal {
     #[must_use]
     pub fn conditions(&self) -> &[Fact] {
         &self.conditions
+    }
+
+    /// The comparisons that must be true under the binding that satisfies the conditions.
+    #[must_use]
+    pub fn comparisons(&self) -> &[Comparison] {
+        &self.comparisons
+    }
+
+    /// The conditions that no fact of `state` meets, each taken on its own, in order. A fact meets a
+    /// condition when it matches it and makes true every comparison whose variables all occur in it.
+    pub(crate) fn unmet_conditions<'a>(
+        &'a self,
+        state: &'a State,
+    ) -> impl Iterator<Item = &'a Fact> {
+        self.conditions.iter().filter(move |condition| {
+            !state
+                .matches_unordered(condition, &Substitution::EMPTY)
+                .any(|found| {
+                    self.comparisons_of(condition)
+                        .all(|comparison| comparison.holds_under(&found.bindings))
+                })
+        })
+    }
+
+    /// The comparisons with a variable or more, all of which occur in `condition`.
+    pub(crate) fn comparisons_of<'a>(
+        &'a self,
+        condition: &'a Fact,
+    ) -> impl Iterator<Item = &'a Comparison> {
+        self.comparisons.iter().filter(move |comparison| {
+            let mut variables = comparison.variables().peekable();
+            variables.peek().is_some() && variables.all(|variable| mentions(condition, variable))
+        })
     }
 
     /// Lazily enumerates every solution to the conjunctive query: a backtracking, left-to-right
@@ -54,6 +151,11 @@ impl Goal {
     /// solution never enumerates the full cross-product.
     pub fn satisfy<'a>(&'a self, state: &'a State) -> impl Iterator<Item = Substitution> + 'a {
         self.satisfy_from(state, 0, Substitution::EMPTY)
+            .filter(|bindings| {
+                self.comparisons
+                    .iter()
+                    .all(|comparison| comparison.holds_under(bindings))
+            })
     }
 
     /// Takes the first solution from [`Self::satisfy`], if any.
@@ -90,6 +192,12 @@ impl Goal {
                 }),
         )
     }
+}
+
+fn mentions(fact: &Fact, variable: &Variable) -> bool {
+    fact.args()
+        .iter()
+        .any(|term| matches!(term, Term::Variable(v) if v == variable))
 }
 
 #[cfg(test)]

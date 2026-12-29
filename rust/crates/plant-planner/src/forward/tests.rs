@@ -266,7 +266,7 @@ fn a_parameter_no_precondition_binds_is_refused_naming_the_first() {
         );
         let refusal = failure.refusal().expect("a refusal says why");
         assert_eq!(refusal.strategy(), strategy);
-        assert_eq!(refusal.operator(), "Send");
+        assert_eq!(refusal.operator(), Some("Send"));
         assert_eq!(
             refusal.reason(),
             &RefusalReason::UnboundParameter {
@@ -938,7 +938,7 @@ fn all_moves(world: &World, from: &State) -> Vec<(State, f64)> {
                     .map(|fact| binding.apply_fact(fact).to_ground().unwrap())
                     .collect()
             };
-            let to = from.apply(ground(schema.delete_list()), ground(schema.add_list()));
+            let to = from.apply(ground(schema.delete_list()), ground(schema.plain_adds()));
             moves.push((to, schema.price(&binding, &world.start).value()));
         }
     }

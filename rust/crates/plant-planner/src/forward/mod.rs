@@ -30,7 +30,7 @@ use crate::options::PlannerOptions;
 use crate::plan::{Plan, PlanStep};
 use crate::planner::{
     PlanningDiagnostics, PlanningFailure, PlanningFailureKind, PlanningSuccess, RefusalReason,
-    StrategyRefusal, compare_conditions,
+    StrategyRefusal, compare_conditions, refuse_numbers,
 };
 use crate::schema::OperatorSchema;
 use crate::schema_set::SchemaSet;
@@ -103,7 +103,10 @@ fn plan_with(
         PlanningFailure::before_search(kind, initial_state, goal, ground_steps, options, start)
     };
 
-    if let Some(refusal) = refuse(schemas, options) {
+    // Until this search can compare and compute, it turns such a model down.
+    let refusal = refuse(schemas, options)
+        .or_else(|| refuse_numbers(schemas, goal, options.strategy().name()));
+    if let Some(refusal) = refusal {
         let mut failure = before_search(PlanningFailureKind::StrategyCannotHandleModel, 0);
         failure.refusal = Some(Box::new(refusal));
         return Err(failure);
@@ -148,7 +151,7 @@ fn refuse(schemas: &[OperatorSchema], options: &PlannerOptions) -> Option<Strate
         })?;
         Some(StrategyRefusal {
             strategy: options.strategy().name(),
-            operator: schema.name().to_string(),
+            operator: Some(schema.name().to_string()),
             reason: RefusalReason::UnboundParameter {
                 parameter: parameter.clone(),
             },

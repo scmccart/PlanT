@@ -23,7 +23,8 @@ use plant_fact_store::State;
 use plant_planner::{
     Cost, Limit, LimitBreach, OperatorSchema, Plan, PlannerOptions, PlanningFailure,
     PlanningFailureKind, PlanningStrategy, PlanningSuccess, RefusalReason, SchemaSet,
-    SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors, UngroundedStep,
+    SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors, StrategyRefusal,
+    UngroundedStep,
 };
 use plant_unification::{Fact, GroundFact, Term};
 
@@ -682,12 +683,14 @@ fn check_planning_failure(
         ));
     }
 
+    let operator_of =
+        |refusal: &StrategyRefusal| refusal.operator().unwrap_or("the goal").to_string();
     if let Some((operator, parameter)) = expected_refusal {
         let actual = failure.refusal().map(|refusal| match refusal.reason() {
             RefusalReason::UnboundParameter { parameter } => {
-                (refusal.operator().to_string(), parameter.to_string())
+                (operator_of(refusal), parameter.to_string())
             }
-            other => (refusal.operator().to_string(), format!("{other:?}")),
+            other => (operator_of(refusal), format!("{other:?}")),
         });
         if actual.as_ref() != Some(&(operator.clone(), parameter.clone())) {
             return Err(format!(

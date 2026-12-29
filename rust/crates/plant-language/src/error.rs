@@ -125,6 +125,9 @@ pub enum LoadErrorKind {
     UnusedParameter,
     /// A parameter in no precondition and no add effect (schema registration).
     UnbindableParameter,
+    /// A variable of a comparison or a sum that no term of the operator's `needs`, or of the goal,
+    /// holds.
+    UnboundNumericVariable,
     /// A key variable missing from one of its limit's patterns (registration).
     LimitKeyNotInPattern,
     /// A variable outside the key in two of a limit's patterns (registration).
@@ -133,7 +136,7 @@ pub enum LoadErrorKind {
 
 impl LoadErrorKind {
     /// Every kind, in the order of `docs/designs/language.md`'s "Error kinds" table.
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::UnexpectedCharacter,
         Self::UnexpectedToken,
         Self::UnexpectedEndOfText,
@@ -158,6 +161,7 @@ impl LoadErrorKind {
         Self::DuplicateSchemaSignature,
         Self::UnusedParameter,
         Self::UnbindableParameter,
+        Self::UnboundNumericVariable,
         Self::LimitKeyNotInPattern,
         Self::LimitVariableShared,
     ];
@@ -191,6 +195,7 @@ impl LoadErrorKind {
             Self::DuplicateSchemaSignature => "duplicateSchemaSignature",
             Self::UnusedParameter => "unusedParameter",
             Self::UnbindableParameter => "unbindableParameter",
+            Self::UnboundNumericVariable => "unboundNumericVariable",
             Self::LimitKeyNotInPattern => "limitKeyNotInPattern",
             Self::LimitVariableShared => "limitVariableShared",
         }
@@ -212,6 +217,7 @@ impl LoadErrorKind {
             | Self::DuplicateSchemaSignature
             | Self::UnusedParameter
             | Self::UnbindableParameter
+            | Self::UnboundNumericVariable
             | Self::LimitKeyNotInPattern
             | Self::LimitVariableShared => LoadPhase::Semantic,
             _ => LoadPhase::Syntax,
@@ -370,7 +376,7 @@ mod tests {
     }
 
     #[test]
-    fn eight_kinds_are_semantic_and_the_rest_syntax() {
+    fn nine_kinds_are_semantic_and_the_rest_syntax() {
         let semantic: Vec<&str> = LoadErrorKind::ALL
             .into_iter()
             .filter(|kind| kind.phase() == LoadPhase::Semantic)
@@ -385,6 +391,7 @@ mod tests {
                 "duplicateSchemaSignature",
                 "unusedParameter",
                 "unbindableParameter",
+                "unboundNumericVariable",
                 "limitKeyNotInPattern",
                 "limitVariableShared",
             ]

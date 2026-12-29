@@ -14,6 +14,8 @@
 //!   registration of [`schema::OperatorSchema`]s, plus its collect-all validation error types.
 //! - [`limit`] — [`limit::Limit`], what a model states about its own world, registered with the
 //!   schemas, and [`limit::LimitBreach`], how one turned out to be false.
+//! - [`numbers`] — [`numbers::Comparison`] and [`numbers::Effect`], what operators and goals can
+//!   compare and what operators can compute, with the arithmetic they share.
 //! - [`goal`] — [`goal::Goal`], an existential conjunction of facts checked against a fact-store
 //!   state (lazy backtracking enumeration of satisfying substitutions).
 //! - [`plan`] — [`plan::PlanStep`]/[`plan::Plan`] (plan values), [`plan::SimulationTrace`]/
@@ -36,6 +38,7 @@ mod forward;
 pub mod goal;
 pub mod heuristics;
 pub mod limit;
+pub mod numbers;
 pub mod options;
 pub mod plan;
 pub mod planner;
@@ -45,8 +48,11 @@ pub mod search_event;
 pub mod strategy;
 
 pub use cost::{Cost, CostError};
-pub use goal::Goal;
+pub use goal::{Goal, UnboundNumericVariable};
 pub use limit::{Limit, LimitBreach};
+pub use numbers::{
+    Comparison, ComputedFact, Effect, EffectArgument, Expression, Number, Operand, Relation, Sign,
+};
 pub use options::{CancellationToken, Clock, PlannerOptions, SystemClock};
 pub use plan::{Plan, PlanStep, PlanValidity, SimulationFailure, SimulationTrace};
 pub use planner::{
@@ -86,6 +92,9 @@ mod send_sync_tests {
         assert_send_sync::<Limit>();
         assert_send_sync::<LimitBreach>();
         assert_send_sync::<Goal>();
+        assert_send_sync::<UnboundNumericVariable>();
+        assert_send_sync::<Comparison>();
+        assert_send_sync::<Effect>();
         assert_send_sync::<Plan>();
         assert_send_sync::<PlanStep>();
         assert_send_sync::<PlanValidity>();
