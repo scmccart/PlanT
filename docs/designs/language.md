@@ -1,7 +1,7 @@
 # PlanT Language Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-11-13  
+**Last Updated**: 2026-12-28  
 **Decision Record**: [ADR-0011](../adr/0011-plant-language-is-a-shared-contract.md)
 
 ## Overview
@@ -43,9 +43,10 @@ legal.
 
 ```text
 text        := { clause }
-clause      := ( fact | operator | goal ) "."
+clause      := ( fact | limit | operator | goal ) "."
 
 fact        := term                                   // must be ground
+limit       := "limit" NUMBER [ "per" VARIABLE { "," VARIABLE } ] terms
 operator    := "operator" IDENT [ "(" VARIABLE { "," VARIABLE } ")" ] { section }
 section     := "cost" NUMBER
              | "needs" terms
@@ -63,7 +64,7 @@ NUMBER      := [ "-" ] digits [ "." digits ] [ ( "E" | "e" ) [ "+" | "-" ] digit
 STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' | '\n' } '"'
 ```
 
-Clauses of the three kinds may appear in any order. Whitespace and comments may appear between
+Clauses of the four kinds may appear in any order. Whitespace and comments may appear between
 any two tokens and carry no meaning. Whitespace is needed only where two tokens would otherwise
 read as one (`operator Wait`, not `operatorWait`). In particular, no whitespace is required
 after a clause's period: `at(agent,camp).at(agent,lobby).` is two clauses.
@@ -72,6 +73,11 @@ after a clause's period: `at(agent,camp).at(agent,lobby).` is two clauses.
 
 - A **fact** is a ground term. The facts of a text form the document's initial state, a set, so a
   repeated fact is legal and appears in the state once.
+- A **limit** states how many facts can hold together: the count, then optionally `per` and the key
+  variables, then one or more patterns. `limit 1 per ?item in(?item, ?room), holding(?item).` says
+  that an item is in one room or in the hand. [planner.md](planner.md#limits) defines what it means.
+  The planner trusts a limit and does not check it against the operators. Naming a key variable twice
+  is the same as naming it once.
 - An **operator** defines one operator schema: its name, its parameters (one or more variables,
   or no parenthesized list at all), and its sections. `needs` gives the preconditions, `adds` the
   add list, and `drops` the delete list, each a comma-separated list of one or more terms. An
@@ -96,7 +102,9 @@ constant, and a quoted string and a bare identifier with the same text are the s
 different constants.
 
 **One token of lookahead decides every production.** A clause that starts with `operator` is an
-operator. One that starts with `?-` is an anonymous goal. One that starts with an identifier is a
+operator, and one that starts with `limit` is a limit. After a limit's count comes `per` or the first
+pattern. After a key variable, a comma means another key variable and an identifier starts the first
+pattern. A clause that starts with `?-` is an anonymous goal. One that starts with an identifier is a
 named goal if the next token is `?-`, and otherwise a fact whose functor is that identifier.
 
 ## Lexical Rules
@@ -155,8 +163,8 @@ syntax error earlier in it.
 - **An identifier is an ASCII letter followed by ASCII letters, ASCII digits, or `_`.** It ends at
   the first other code point. In `café`, the identifier `caf` ends before `é`, which is then an
   `unexpectedCharacter`.
-- **The reserved words** are `operator`, `cost`, `needs`, `adds`, `drops`, `true`, and `false`,
-  matched exactly and case-sensitively: `Cost` and `costs` are ordinary identifiers. A reserved
+- **The reserved words** are `operator`, `cost`, `needs`, `adds`, `drops`, `limit`, `per`, `true`, and
+  `false`, matched exactly and case-sensitively: `Cost` and `costs` are ordinary identifiers. A reserved
   word is never an identifier. Where a functor, an operator name, or a goal name is required and
   a reserved word appears, the error is `reservedWord`, positioned at the word.
 - **An argument may not be a reserved word** other than `true` and `false`. `label(item, cost)`
@@ -236,11 +244,11 @@ Loading runs in two phases with two error policies.
 
 The syntax phase lexes and parses the whole text in one left-to-right pass, building clause
 values that carry the position of each clause's **name token**: the operator's name, the goal's
-name, or, for an anonymous goal, its `?-`. **The first error ends the load with that single
+name, for an anonymous goal its `?-`, or for a limit the word `limit`. **The first error ends the load with that single
 error.** Error recovery is where three parsers would diverge, so there is none.
 
 The checks that need only a clause's own text happen in this phase: `nonGroundFact`,
-`parameterNotVariable`, `duplicateSection`, and `invalidCost`.
+`parameterNotVariable`, `duplicateSection`, `invalidCost`, and `invalidLimit`.
 
 The table below fixes, for every place in a clause, which tokens are accepted and which error any
 other token raises. Wherever a token is required and the text has ended, the error is
@@ -248,9 +256,14 @@ other token raises. Wherever a token is required and the text has ended, the err
 
 | Where | Accepted | Any other token |
 |---|---|---|
-| Start of a clause | `operator`; `?-`; an identifier; the end of the text (the load is complete) | A reserved word other than `operator`: `reservedWord`. Otherwise `unexpectedToken`. |
+| Start of a clause | `operator`; `limit`; `?-`; an identifier; the end of the text (the load is complete) | A reserved word other than `operator` or `limit`: `reservedWord`. Otherwise `unexpectedToken`. |
+| After `limit` | An integer from 1 to 2147483647 | Any other number: `invalidLimit` at the number. Any other token: `unexpectedToken`. |
+| After a limit's count | `per`, or a term | A reserved word other than `per`: `reservedWord`. Otherwise `unexpectedToken`. |
+| After `per`, and after `,` among the key variables | A variable | `unexpectedToken` |
+| After a key variable | `,` (another key variable follows), or a term | As for a term's functor |
+| After a pattern | `,` (another pattern follows) or `.` | `unexpectedToken` |
 | After a clause-start identifier | `?-` makes a named goal. Anything else continues a fact whose functor is the identifier. | — |
-| A term's functor (in a section or a goal) | An identifier | A reserved word: `reservedWord`. Otherwise `unexpectedToken`. |
+| A term's functor (in a section, a goal, or a limit) | An identifier | A reserved word: `reservedWord`. Otherwise `unexpectedToken`. |
 | After a functor | `(` opens an argument list. Anything else ends a term with no arguments. | — |
 | After an argument list's `(` | An argument | `)`: `emptyArguments` at the `)`. A reserved word other than `true` or `false`: `reservedWord`. Otherwise `unexpectedToken`. |
 | After `,` in an argument list | An argument | A reserved word other than `true` or `false`: `reservedWord`. Otherwise `unexpectedToken`. |
@@ -280,6 +293,10 @@ Some rules need a sentence more than the table gives them:
   negative zero (step 6 of Numbers), so it is a cost of 0 and is written `cost 0`. An infinite
   literal has already failed as `numberOutOfRange`, and the grammar cannot express NaN. An integer
   cost becomes the double of the same value.
+- **`invalidLimit` is judged by the token's form as well as its value.** A count is an integer
+  literal, so `1.0` and `1E0` are an `invalidLimit`, and so are `0`, `-1` and `2147483648`. A literal
+  outside 64 signed bits has already failed as `integerOutOfRange`. A count followed directly by the
+  period, as in `limit 1.`, is a clause without a pattern: an `unexpectedToken` at the period.
 - **`duplicateSection` is raised when the repeated word is read,** before its contents are
   parsed.
 
@@ -303,8 +320,10 @@ the table below), and removes exact duplicates (the same kind at the same line a
   `duplicateSchemaSignature` at the name of each operator clause after the first with the same
   name and parameter count. Operators with the same name and different parameter counts are
   legal overloads.
-- **Building the schema set.** If no error was found, all schemas are registered together, in
-  clause order, to build the document's schema set.
+- **Limits.** Each limit is registered alone too, and its errors (`limitKeyNotInPattern`,
+  `limitVariableShared`) are positioned at its word `limit`.
+- **Building the schema set.** If no error was found, all schemas and all limits are registered
+  together, each in clause order, to build the document's schema set.
 
 ### Error kinds
 
@@ -330,12 +349,15 @@ identically in every implementation. Message wording is not part of the contract
 | `parameterNotVariable` | Syntax | A parameter that is an identifier, reserved word, number, or string | That token |
 | `duplicateSection` | Syntax | A section word used twice in one operator clause | The second occurrence |
 | `invalidCost` | Syntax | A negative cost literal | The literal's first code point |
+| `invalidLimit` | Syntax | A limit's count that is not an integer literal from 1 to 2147483647 | The number's first code point |
 | `unnamedGoal` | Semantic | An anonymous goal in a text with two or more goals | The goal's `?-` |
 | `duplicateGoalName` | Semantic | A goal name already used by an earlier goal | The later goal's name |
 | `unboundEffectVariable` | Semantic | An effect variable in no parameter or precondition (registration) | The operator's name |
 | `duplicateSchemaSignature` | Semantic | An operator with the name and parameter count of an earlier one | The later operator's name |
 | `unusedParameter` | Semantic | A parameter in no precondition and no effect (registration) | The operator's name |
 | `unbindableParameter` | Semantic | A parameter in no precondition and no add effect (registration) | The operator's name |
+| `limitKeyNotInPattern` | Semantic | A key variable missing from one of the limit's patterns (registration) | The word `limit` |
+| `limitVariableShared` | Semantic | A variable outside the key in two of the limit's patterns (registration) | The word `limit` |
 
 Writing has its own three kinds (`unwritableName`, `unwritableVariable`, `unwritableCost`),
 described under Writing below.
@@ -345,7 +367,7 @@ described under Writing below.
 A **document** is an immutable value with structural equality, holding:
 
 - the **initial state**, a fact-store state built from the text's facts;
-- the **schema set**, validated, with the operator schemas in clause order;
+- the **schema set**, validated, with the operator schemas and the limits, each in clause order;
 - the **goals**, an ordered list of pairs of an optional name and a goal.
 
 Constructing a document enforces the goal-naming rule (with two or more goals, every goal is named
@@ -353,8 +375,9 @@ and the names are distinct), so a document that violates it cannot exist and the
 re-checks it. Hosts may construct a document from values as well as load one. That is how a
 write-only host, and the conformance suite's write cases, reach the writer.
 
-Two documents are **equal** when their states are equal, their operator schemas are pairwise equal
-in order **with equal costs**, and their goals are pairwise equal in order with equal names.
+Two documents are **equal** when their states are equal, their limits are pairwise equal in order,
+their operator schemas are pairwise equal in order **with equal costs**, and their goals are
+pairwise equal in order with equal names.
 Operator schema equality ignores the cost in every implementation, so document equality compares
 costs itself. Two static costs are equal when their values are equal, so a cost of `-0` equals a
 cost of `0`. A host-computed cost is equal only to the same function, and never to a static cost.
@@ -374,6 +397,8 @@ The writer emits exactly this, with line feeds only and no other whitespace than
 ```text
 <fact>.                         one per line, in planner.md's canonical condition order
 
+limit <n> per <?k>, <?l> <term>, <term>.      limits in schema-set order, one per line
+
 operator <Name>(<?p>, <?q>) cost <n>
     needs <term>, <term>
     adds <term>
@@ -382,13 +407,16 @@ operator <Name>(<?p>, <?q>) cost <n>
 <name> ?- <term>, <term>.       goals in document order, one per line
 ```
 
-- **Groups.** The facts, the operators, and the goals appear in that order, separated by one blank
-  line. An empty group is omitted along with its separator. A non-empty text ends with exactly one
+- **Groups.** The facts, the limits, the operators, and the goals appear in that order, separated by
+  one blank line. An empty group is omitted along with its separator. A non-empty text ends with exactly one
   line feed. An empty document writes the empty text.
 - **Fact order.** The facts are written in the canonical condition order of
   [planner.md](planner.md#the-canonical-condition-order): functor by code point, then arity, then
   arguments left to right, constants by kind (string, integer, double, boolean) and then by value.
   The order never depends on how a fact renders.
+- **Limits.** The word `limit`, the count, then `per` and the key variables only if there is a key,
+  then the patterns, on one line however long it is. The key is a set, and is written in the order in
+  which its variables first occur in the first pattern.
 - **Operators.** The head is `operator` and the name, then `(` with the parameters separated by
   `, ` and then `)` only if there is at least one parameter, then ` cost <n>` unless the cost is 1.
   The sections follow in the order `needs`, `adds`, `drops`, each on its own line indented by four
@@ -421,13 +449,14 @@ the language cannot express:
 
 | Kind | When |
 |---|---|
-| `unwritableName` | A functor, operator name, or goal name that is not an identifier or is a reserved word |
+| `unwritableName` | A functor, in a limit as elsewhere, an operator name, or a goal name that is not an identifier or is a reserved word |
 | `unwritableVariable` | A variable whose name is not an identifier or is a reserved word, or that carries a standardize-apart generation |
 | `unwritableCost` | An operator whose cost is computed by the host |
 
 The writer reports the **first** failure in writing order: the facts in canonical order, then the
-operators in schema-set order (name, parameters, cost, `needs`, `adds`, `drops`), then the goals in
-document order (name, then conditions), each left to right.
+limits in schema-set order (key, patterns), then the operators in schema-set order (name,
+parameters, cost, `needs`, `adds`, `drops`), then the goals in document order (name, then
+conditions), each left to right.
 ## Display Form and Language Form
 
 A fact or term now has two text forms. The **display form** is the existing rendering used by plan
@@ -457,7 +486,9 @@ The clause shape leaves room to grow without changing the meaning of any existin
   and nested terms each need their own ADR.
 - **New clause forms start with a new leading word.** A word added at the start of a clause can
   collide only with a zero-argument fact or a goal name of the same spelling, and such a change is
-  called out as breaking.
+  called out as breaking. `limit` was added this way. It and `per` became reserved words, which
+  excludes them everywhere a bare name or constant can stand, and not only at the start of a clause.
+  A constant can be quoted: `price(apples, "per").`
 - **Widening identifiers beyond ASCII** would be backward compatible, since every file valid today
   stays valid with the same meaning.
 

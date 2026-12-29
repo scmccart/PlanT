@@ -43,7 +43,7 @@ A limit goes on one line in the canonical layout, however long it is, as goals d
 
 Given a set of conditions that must all hold in one state, under the bindings made so far:
 
-1. For each limit, take the conditions in the canonical condition order. Keep the ones that are an instance of one of its patterns, so that every fact the condition can become matches the pattern.
+1. For each limit, take the conditions, with the bindings applied, in the canonical condition order. Keep the ones that are an instance of one of its patterns, so that every fact the condition can become matches the pattern.
 2. Sort them into groups by the terms in the key positions. Two unbound variables are the same key only if they are the same variable.
 3. In each group, build a list: add a condition if it is certain to be a different fact from every one already in the list, which means a different predicate, or two different constants in one position.
 4. The limit is broken when a list grows longer than the count.
