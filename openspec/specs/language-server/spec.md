@@ -43,10 +43,10 @@ The server SHALL report, as error diagnostics, every syntax error the language l
 - **THEN** it reports `nonGroundFact` at the variable and an error at the `3`, and no error for `tree(oak).`
 
 ### Requirement: Lints report likely mistakes as configurable diagnostics
-When a document has no syntax error, the server SHALL evaluate the lints `PLANT001` through `PLANT005`, keyed on predicate name and arity, and report each finding as a diagnostic whose code is the lint's ID, with default severity warning. Lints SHALL NOT be reported for a document with a syntax error, and SHALL NOT alter any load error.
+When a document has no syntax error, the server SHALL evaluate the lints `PLANT001` through `PLANT006`, keyed on predicate name and arity, and report each finding as a diagnostic whose code is the lint's ID, with default severity warning. Lints SHALL NOT be reported for a document with a syntax error, and SHALL NOT alter any load error.
 
 #### Scenario: A clean domain has no lints
-- **WHEN** every needed or queried predicate is supplied, every added predicate is read, every dropped predicate is supplied, each name has one arity, and every initial fact is read
+- **WHEN** every needed or queried predicate is supplied, every added predicate is read, every dropped predicate is supplied, each name has one arity, every initial fact is read, and every limit is on a supplied predicate
 - **THEN** no lint diagnostic is reported
 
 #### Scenario: Lints stay silent on a broken document
@@ -118,11 +118,11 @@ When an `.editorconfig` that applies to an open document changes, the server SHA
 - **THEN** the document's diagnostics are republished without `PLANT005`
 
 ### Requirement: The outline lists facts, operators, and goals
-The server SHALL provide document symbols for every fact, operator, and goal in the document, each spanning its clause, in source order. A goal's symbol SHALL be named after the goal, or shown as anonymous when it has no name.
+The server SHALL provide document symbols for every fact, limit, operator, and goal in the document, each spanning its clause, in source order. A goal's symbol SHALL be named after the goal, or shown as anonymous when it has no name.
 
 #### Scenario: Outline of a small domain
-- **WHEN** a document holds two facts, the operators `GetAxe` and `ChopLog`, and the goal `warm`
-- **THEN** the outline lists the two facts, `GetAxe`, `ChopLog`, and `warm` in that order
+- **WHEN** a document holds two facts, the limit `limit 1 at(?place)`, the operators `GetAxe` and `ChopLog`, and the goal `warm`
+- **THEN** the outline lists the two facts, `limit 1 at(?place)`, `GetAxe`, `ChopLog`, and `warm` in that order
 
 ### Requirement: Predicates navigate by name and arity
 For a predicate occurrence, go-to-definition SHALL return every place that supplies the predicate (initial facts and `adds` occurrences), and find-references SHALL return every occurrence of the same name and arity in the document.
@@ -136,7 +136,7 @@ For a predicate occurrence, go-to-definition SHALL return every place that suppl
 - **THEN** every `mature/1` occurrence is returned and no `mature/0` occurrence
 
 ### Requirement: Variables navigate within their clause
-For a `?variable` occurrence, go-to-definition SHALL return its first occurrence in the enclosing operator or goal clause, and find-references SHALL return every occurrence of that name in that clause only.
+For a `?variable` occurrence, go-to-definition SHALL return its first occurrence in the enclosing limit, operator, or goal clause, and find-references SHALL return every occurrence of that name in that clause only.
 
 #### Scenario: Same name in two operators
 - **WHEN** find-references is requested on `?tree` in `ChopLog`, and `Plant` also uses `?tree`
@@ -150,11 +150,15 @@ Hover SHALL show, for an operator name, its signature, cost, and sections; for a
 - **THEN** the hover shows `ChopLog(?tree)`, cost 4, and its `needs`, `adds`, and `drops` terms
 
 ### Requirement: Completion offers what may come next
-Completion SHALL offer the reserved words valid at the cursor's place in a clause, the predicates the document already uses (shown with their arity), and, after `?` inside an operator or goal, the variables already used in that clause.
+Completion SHALL offer the reserved words valid at the cursor's place in a clause, the predicates the document already uses (shown with their arity), and, after `?` inside a limit, operator, or goal, the variables already used in that clause.
 
 #### Scenario: Completing a precondition
 - **WHEN** completion is requested after `needs ` in an operator, in a document whose other clauses use `hasAxe` and `mature/1`
 - **THEN** the items include `hasAxe` and `mature`, and do not include `operator`
+
+#### Scenario: Completing a limit
+- **WHEN** completion is requested after `limit 1 `
+- **THEN** the items include `per` and the predicates the document uses
 
 #### Scenario: Completing a variable
 - **WHEN** completion is requested after `?` in an operator whose parameters are `?tree` and `?axe`
@@ -210,3 +214,25 @@ The server SHALL report its version, the Rust workspace version, both from `--ve
 #### Scenario: Version flag
 - **WHEN** the installed server is run with `--version`
 - **THEN** it prints `plant-language-server` and the Rust release version it was built from, and exits with status 0
+
+### Requirement: PLANT006 flags a limit on a predicate nothing supplies
+`PLANT006` SHALL report each pattern of a limit whose predicate no initial fact holds and no operator adds, because such a limit never does anything. A limit SHALL NOT count as a reader or a supplier for any other lint.
+
+#### Scenario: A misspelled limit
+- **WHEN** a document supplies `holding/1` and states `limit 2 hoding(?item)`
+- **THEN** `PLANT006` is reported at `hoding(?item)`
+
+#### Scenario: A limit does not read an effect
+- **WHEN** an operator adds `felled(?tree)` and only a limit mentions `felled/1`
+- **THEN** `PLANT002` is still reported at the effect
+
+### Requirement: Limits are explained and formatted
+Hover on the word `limit` SHALL state the limit in a plain sentence with its count and key. Whole-document formatting SHALL lay out a limit clause on one line as the canonical writer does.
+
+#### Scenario: Hover on a limit
+- **WHEN** the cursor is on `limit` in `limit 1 per ?item in(?item, ?room), holding(?item).`
+- **THEN** the hover says that for each `?item` at most 1 fact matches `in(?item, ?room)` or `holding(?item)`
+
+#### Scenario: A limit spread over lines
+- **WHEN** a document whose limit is spread over three lines is formatted
+- **THEN** the limit is on one line, and its comments keep their place

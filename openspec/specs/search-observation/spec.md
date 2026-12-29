@@ -66,7 +66,7 @@ The planner SHALL report each node it expands, and then each condition it select
 - **THEN** both selections are reported, each followed by its own candidates
 
 ### Requirement: Rejected candidates are reported with a reason
-A candidate is a fact or operator that matches the selected condition. When the planner discards one, or one way of applying it, before creating a node, it SHALL report the candidate and exactly one reason: it deletes a fact the plan still needs, it violates a constraint recorded earlier, or it exceeds the plan-length limit.
+A candidate is a fact or operator that matches the selected condition. When the planner discards one, or one way of applying it, before creating a node, it SHALL report the candidate and exactly one reason: it deletes a fact the plan still needs, it violates a constraint recorded earlier, its conditions break a limit the model states, or it exceeds the plan-length limit.
 
 #### Scenario: Needed fact deleted
 - **WHEN** applying an operator would delete a fact the plan still needs
@@ -209,3 +209,14 @@ A call that uses `forward` or `forwardFast` SHALL deliver no search event, becau
 #### Scenario: An observer under backward
 - **WHEN** the same call names `backward`
 - **THEN** the observer receives the events of the search in order
+
+### Requirement: A candidate dropped for a limit is reported with that reason
+When backward regression rejects a candidate because its conditions break a limit, the observer SHALL receive a rejection whose reason names the limit and the conditions that break it. When a candidate also fails an earlier check, the earlier reason SHALL be reported.
+
+#### Scenario: Two places at once
+- **WHEN** regressing `Move` would leave the conditions `at(robot, hall)` and `at(robot, depot)` under `limit 1 at(robot, ?place)`
+- **THEN** the observer receives a rejection naming that limit and those two conditions, and no node-created event for the candidate
+
+#### Scenario: A goal that breaks a limit
+- **WHEN** the goal itself breaks a limit
+- **THEN** the observer receives no event, because no search ran
