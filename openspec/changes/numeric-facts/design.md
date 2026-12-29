@@ -59,7 +59,12 @@ The rule for effects stays: a variable in an add or a delete must occur in a par
 2. **Steps are made when a state or an estimate first needs them**, and kept in a table for the call. `maxGroundSteps` limits the table. The order in which the table grows follows from D5 and from the search, so the limit trips at the same place in every port.
 3. **Fixed predicates**, which no operator adds or deletes, are matched once as before.
 
-Interchangeable objects work as they did, because the test looks only at the state in hand. The objects that no operator or goal names are found from the start facts.
+An expansion also makes steps, because the estimate can stop before it has made every step that applies in its state.
+
+**Interchangeable objects need two new rules.** The test looks at the state in hand and the start facts, as before, but the first draft of this design was wrong to say that nothing changes:
+
+- A number is not a candidate once anything compares or computes, in both kinds of setup. `slot(3)` and `slot(5)` look alike, and `?n >= 4` tells them apart.
+- The old test asks which objects are parameters of kept steps with a cost function. With a sum the steps are not known yet, so a useful operator with both a cost function and a parameter turns the groups off.
 
 *Alternative: always make steps on demand, also without sums.* It would give up the early answer for a goal that cannot be reached, and change node counts that the first change has just pinned.
 
@@ -71,9 +76,11 @@ It ends in one of three ways:
 
 - **Every goal condition has a price.** The estimate is the dearest, or for `forwardFast` the sum. A goal condition's price is the first matching fact that passes the comparisons that use only that condition's variables. Comparisons across conditions are ignored, which can only lower the estimate.
 - **No fact is left.** The goal cannot be reached from this state.
-- **A fixed number of facts beyond the state's own has been priced.** The price of the next fact is then a lower bound for every condition still without one, because prices only grow. Under `forward` the estimate is the largest of that price and the prices found.
+- **A fixed number of facts beyond the state's own has been priced.** The price of the next fact is then a lower bound for every condition still without one, because prices only grow. Under `forward` the estimate is that price, which no price found before it exceeds.
 
 The third way is what makes a world without a last fact workable, and it keeps the estimate from being too high. In the spike, stopping after 15, 60 or 200 facts gave the same least costs. Stopping early only made the search look at more states (16 expansions at 60 facts, 120 at 15).
+
+It also costs the promise that no state is expanded twice. Each state looks at its own first facts, so the estimate can fall by more than a step's cost. The search already takes up a state again when a cheaper route to it appears, so the plan is still the cheapest.
 
 **The number is a constant, 1,000, and not an option.** It changes node counts, so every port must share it. Task 1.3 measures it on the new world and sets the final value.
 
