@@ -100,10 +100,16 @@ that each item is in one room or in the hand.
 
 **What it gives you.** A goal that breaks a limit is turned down at once, under every strategy and
 however large the world is, and the failure names the limit. `backward` also gives up branches that
-break one. Limits were not measured to find a single plan more. The tables under
+break one.
+
+How much that is worth depends on the size of your world. The tables under
 [moving and carrying](#moving-and-carrying-movement-and-carrying) and
-[moving past locks](#moving-past-locks-movement-with-locks) compare the same problem with and without
-them.
+[moving past locks](#moving-past-locks-movement-with-locks) compare two small worlds with and without
+limits. There they find no plan more, and `forward` proves every impossible goal without them. In a
+warehouse of 300 items, planned at the default bounds, `forward` without limits runs out of iterations
+on most goals that ask for something impossible, such as one item in two rooms, and with them it
+answers at once. There `backward` also found the plan for one delivery with a way back, which it did
+not find without limits. `forward` finds that plan either way.
 
 **What it asks of you.** The planner believes a limit. It does not check it against the operators, and
 a false limit can hide a plan that exists. Check each one by hand:

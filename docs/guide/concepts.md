@@ -120,6 +120,54 @@ acceptable. PlanT decides *how* to reach a goal; deciding *which* goal to pursue
 concern (standard GOAP layering — see
 [GOAP § Goals](../reference/goap.md#goals)).
 
+## Limits: what you promise the planner
+
+You know things that the operators only imply: a robot stands in one place, an item is in one room or in
+the hand. A **limit** states one. Each says how many matching facts can be true together, in total or
+for each value of a key:
+
+```plant
+at(robot, depot).
+path(depot, hall). path(hall, depot).
+in(badge, depot).
+handEmpty.
+
+limit 1 at(robot, ?place).
+limit 1 per ?item in(?item, ?room), holding(?item).
+
+operator Move(?from, ?to)
+    needs at(robot, ?from), path(?from, ?to)
+    adds at(robot, ?to)
+    drops at(robot, ?from).
+
+operator PickUp(?i, ?p)
+    needs at(robot, ?p), in(?i, ?p), handEmpty
+    adds holding(?i)
+    drops in(?i, ?p), handEmpty.
+
+?- at(robot, depot), at(robot, hall).
+```
+
+This goal asks for a robot in two places. The planner answers without a search, whatever the strategy,
+and the failure names the limit. In the TypeScript port it reads:
+
+```text
+searchExhausted (nodes expanded: 0) [the goal breaks 'limit 1 at(robot, ?place)']
+```
+
+**The planner trusts a limit** ([ADR-0017](../adr/0017-trusted-model-declarations.md)). It does not
+check one against your operators, and a false limit can hide a plan that exists. It reports a false limit
+only where it happens to see one: in the start facts, or in a state that the plan it found passes through.
+Take the `drops` out of `Move`, ask for `at(robot, hall)`, and the call fails with `LimitBroken`:
+
+```text
+limitBroken (nodes expanded: 1) ['limit 1 at(robot, ?place)' is broken by at(robot, depot), at(robot, hall) after step 1, Move(depot, hall)]
+```
+
+Limits are optional, and most models need none. Add them when your host asks for goals that may make no
+sense. The modelling guide says
+[how to check one by hand](modelling.md#state-what-is-already-true) and what they were measured to do.
+
 ## Watching a search
 
 A plan says what to do, and a failure says how the search ended. To see what happened in between,
@@ -138,8 +186,9 @@ the default strategy delivers none. Name `backward` to watch one.
 | Candidate rejected | A fact or operator matched the condition but was discarded, and why |
 | Solution accepted, solution skipped | A node with no open conditions became the plan, or was passed over because a step was not ground |
 
-There are three reasons for a rejection: the operator would delete a fact the plan still needs, a
-constraint left by an earlier delete is now violated, or the plan would exceed the length limit. One
+There are four reasons for a rejection: the operator would delete a fact the plan still needs, a
+constraint left by an earlier delete is now violated, the open conditions would break a
+[limit](#limits-what-you-promise-the-planner), or the plan would exceed the length limit. One
 rejection can stand for several ways of applying an operator that were ruled out together, so the
 number of rejections is not a count of the ways tried. A selected condition with no node and no
 rejection after it is one that nothing can supply, often because of a misspelled predicate.
@@ -164,7 +213,8 @@ content are in
 
 | Failure | It means | What to do |
 |---|---|---|
-| `SearchExhausted` | No plan exists within `MaxPlanLength`. The exception is `backward` with `MaxSelectionRevisits` set, where it means only that this search found none | Check the facts and the operators. A misspelled predicate is the usual cause |
+| `SearchExhausted` | No plan exists within `MaxPlanLength`. The exception is `backward` with `MaxSelectionRevisits` set, where it means only that this search found none | Check the facts and the operators. A misspelled predicate is the usual cause. If the failure names a limit in `ImpossibleBy`, the goal itself breaks that limit |
+| `LimitBroken` | A limit your model states is false. `Breach` names the limit, the facts that break it, and the step if a plan led there | Fix the limit, the operator or the start facts. If in doubt, remove the limit |
 | `IterationLimitReached`, `NodeLimitReached`, `TimeoutReached` | The search ran out of budget. The goal may or may not have a plan | Raise the limit, or model with fewer facts that change |
 | `GroundStepLimitReached` | Forward found more than `MaxGroundSteps` steps that could apply (500,000 by default), and stopped before searching | Give an operator with many parameters a precondition that narrows them, raise the limit, or name `backward` |
 | `StrategyCannotHandleModel` | An operator has a parameter that no precondition names. The failure says which | Add a precondition that binds it, or name `backward` |
@@ -172,9 +222,9 @@ content are in
 
 The first line is proved: by [ADR-0016](../adr/0016-planning-strategies.md) for the forward strategies
 and by [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) for
-`backward`.
+`backward`. If your model states limits, the proof needs them to be true.
 
-**The limits do not bound time.** `MaxIterations` counts the nodes the search takes up,
+**The search bounds do not bound time.** `MaxIterations` counts the nodes the search takes up,
 `MaxNodesCreated` the nodes it holds, and `MaxGroundSteps` the steps forward lists before it starts.
 Each keeps memory in check and none of them knows how long a node takes, so set a `Timeout` when you
 need one. See [Tutorial 04](tutorials/04-performance-controls.md).

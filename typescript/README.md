@@ -137,6 +137,10 @@ switch (outcome.kind) {
       case "groundStepLimitReached":
         console.log("The model and the state give too many ground steps.");
         break;
+      // Only a model that states limits ends in this one.
+      case "limitBroken":
+        console.log(String(outcome.breach));
+        break;
     }
     break;
   }
@@ -196,6 +200,10 @@ maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tr
 it out can take that search several passes, and a goal with no plan may trip a bound first. For a
 faster "no" from it, set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
 search found no plan.
+
+A model may state [limits](../docs/guide/concepts.md#limits-what-you-promise-the-planner), which the
+planner trusts. A goal that breaks one fails with `"searchExhausted"` at once, and `impossibleBy` names
+the limit. `"limitBroken"` means that a limit is false, and `breach` says where.
 
 Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
 expands. `maxNodesCreated` (default 200 000) caps the nodes it creates, which is the nodes it

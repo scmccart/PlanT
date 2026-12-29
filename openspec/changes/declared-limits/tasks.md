@@ -37,18 +37,18 @@ Start only when `forward-progression` is archived. Build, test and format comman
 - [x] 5.1 Check limits in every state the reference search reaches, and reject a world with a false one. Verify: a test world with a false limit fails with the world, the limit and the state.
 - [x] 5.2 Add `courier.with-limits` and `keys.with-limits`, with their reference answers and baselines, and fail the run in every port when a limit costs a goal. Verify: the reference answers equal the plain models', and all three ports report the figures of proposal.md for `backward`, or the proposal is corrected.
 - [ ] 5.3 Add a Rust benchmark for the warehouse rows of ADR-0017: one delivery and return with and without limits, and the impossible goals, at 300 items. Verify: it runs, and its figures are in the ADR's note. Run it only on a quiet machine.
-- [ ] 5.4 Mark ADR-0017 Accepted, and update the documentation map in the root `CLAUDE.md`. Verify: the ADR's restated condition is met by the figures of 5.2.
+- [x] 5.4 Mark ADR-0017 Accepted, and update the documentation map in the root `CLAUDE.md`. Verify: the ADR's restated condition is met by the figures of 5.2.
 
 ## 6. Guides and plugin
 
 - [x] 6.1 Add limits to the modelling guide, with the figures of the two models and the way to check a limit by hand. Verify: `check-guide` passes.
-- [ ] 6.2 Update `docs/guide/concepts.md`, `docs/guide/language-server.md` and the READMEs. Verify: every sample loads, and each failure text quoted comes from a run.
-- [ ] 6.3 Update both plugin skills and rebuild. Verify: `build_plugins.py check` and the example check pass, with at least one example that must fail with `limitVariableShared`.
+- [x] 6.2 Update `docs/guide/concepts.md`, `docs/guide/language-server.md` and the READMEs. Verify: every sample loads, and each failure text quoted comes from a run.
+- [x] 6.3 Update both plugin skills and rebuild. Verify: `build_plugins.py check` and the example check pass, with at least one example that must fail with `limitVariableShared`.
 
 ## 7. Integration
 
 - [ ] 7.1 Run the benchmark comparison for models without limits. Verify: no breach of the regression threshold.
-- [ ] 7.2 Write the release note: the clause, the two reserved words and how to quote them, the new failure, and what limits did and did not improve. Verify: the figures match those of 5.2.
+- [x] 7.2 Write the release note: the clause, the two reserved words and how to quote them, the new failure, and what limits did and did not improve. Verify: the figures match those of 5.2.
 
 ## Workflow follow-up
 

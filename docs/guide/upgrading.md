@@ -72,3 +72,34 @@ An exhaustive `match` in Rust and an exhaustive `switch` in TypeScript need the 
 compiles without them, so add them by hand.
 
 The diagnostics gain the number of ground steps found, which is zero under `backward`.
+
+### A model can state limits, and two words are now reserved
+
+A `.plant` file, or a schema set built in code, can state a
+[limit](concepts.md#limits-what-you-promise-the-planner): how many matching facts can be true together.
+
+```plant
+limit 1 at(robot, ?place).
+limit 1 per ?item in(?item, ?room), holding(?item).
+```
+
+**`limit` and `per` are reserved words.** A file that uses one as a bare name no longer loads: the error
+is `reservedWord`, or `unexpectedToken` where a clause starts with `limit`. Where it is an argument, put
+it in quotes: `label(sign, limit)` becomes `label(sign, "limit")`, which is the same constant. Where it
+is the name of a predicate, an operator or a goal, or a variable such as `?limit`, choose another name.
+
+**There is one more failure kind, `LimitBroken`.** Only a model that states limits can end in it. It
+means that a limit is false, and names the limit and the facts that break it. As above, an exhaustive
+`match` or `switch` needs the case. A goal that breaks a limit ends in `SearchExhausted` with no node
+expanded, and the failure names the limit.
+
+What to expect from limits, as measured:
+
+- **They answer an impossible goal at once.** Without limits, `backward` proved none of 92 impossible
+  goals in a small world of moving and carrying, and 1 of 74 in one of keys and doors. With limits it
+  proves 92 and 68. `forward` proves all of them either way, but in a warehouse of 300 items it needs the
+  limits for four of five.
+- **They seldom find a plan that was missed.** On those two small worlds, no strategy solved a goal
+  more. In the warehouse `backward` solved one more goal.
+- **The planner trusts them.** A false limit can hide a plan.
+  [How to check one by hand](modelling.md#state-what-is-already-true).

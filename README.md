@@ -155,7 +155,8 @@ See [Watching a search](docs/guide/concepts.md#watching-a-search) for the events
 ### The PlanT language
 
 The `PlanT.Language` namespace loads a domain and problem from the PlanT language
-([`docs/designs/language.md`](docs/designs/language.md)): facts, operators, and goals as text. It
+([`docs/designs/language.md`](docs/designs/language.md)): facts, optional
+[limits](docs/guide/concepts.md#limits-what-you-promise-the-planner), operators, and goals as text. It
 also writes a document back as canonical text:
 
 ```csharp

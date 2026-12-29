@@ -92,6 +92,10 @@ many nodes, or trip a bound first. For a faster "no" from it, set
 `with_max_selection_revisits(Some(0))`; `SearchExhausted` then means only that this search found no
 plan. See [Selection commitment](../docs/guide/concepts.md#selection-commitment).
 
+A model may state [limits](../docs/guide/concepts.md#limits-what-you-promise-the-planner), which the
+planner trusts. A goal that breaks one fails with `SearchExhausted` at once, and `impossible_by()` names
+the limit. `LimitBroken` means that a limit is false, and `breach()` says where.
+
 When the planner misses plans you expect, look at the strategy first and then at the way the problem
 is written. The [modelling guide](../docs/guide/modelling.md) has both for each type of problem.
 
@@ -149,7 +153,7 @@ match load("mature(?tree).") {
 The public surface is small:
 
 - `load(&str) -> Result<Document, LoadErrors>`. A syntax failure holds the single first error; a
-  semantic failure holds every goal-naming and schema-registration error, sorted by position.
+  semantic failure holds every goal-naming, schema-registration and limit error, sorted by position.
   Each `LoadError` has a `LoadErrorKind` from the design's fixed list and a 1-based line and
   column, the column counted in Unicode code points.
 - `write(&Document) -> Result<String, WriteError>`. A `WriteError` is `unwritableName`,
