@@ -24,9 +24,25 @@ The strategies pay for different things
   the solve-rate fixture, with a limit of 500 iterations, it solves 388 of the 623 solvable goals of
   the audit's six worlds, and `forward` solves all 623.
 
-Neither is always the faster one. In the Rust port's `strategies` benchmark, `backward` is faster at a
-goal about a forest of 300 trees that are all alike, and far slower at one delivery in a store of 300
-items. Run it from `rust/` with `cargo bench -p plant-language --bench strategies`.
+Neither is always the faster one. The Rust port's `strategies` benchmark times worlds from
+[ADR-0016](../adr/0016-planning-strategies.md) that the fixture does not hold. These are the times on the
+sandbox reference machine on 2026-12-29, at the default bounds and a timeout of 5 s. The last two columns
+are the ADR's own figures, from the spike:
+
+| World and goal | `forward` | `forwardFast` | `backward` | Spike, backward repaired | Spike, forward |
+|---|---|---|---|---|---|
+| Tactics map, 100 positions, two objectives | 6.5 ms median, 17 ms worst | 6.1 ms median, 9.8 ms worst | 23 ms median, 60 ms worst | 4.4 ms median, 123 ms worst | 7.3 ms median, 17 ms worst |
+| Same map, three objectives | 35 of 35 solved, 19 ms median, 51 ms worst | 35 of 35 solved, 8.6 ms median, 14 ms worst | 22 of 35 solved, 41 ms median, 103 ms worst | 28 of 35 solved, 176 ms median | 35 of 35 solved, 21 ms median, 60 ms worst |
+| 300 trees that are all alike, three-part goal | 0.87 ms | 0.70 ms | 0.05 ms | 0.1 ms | 6 ms |
+| Store of 300 items, one delivery | 2.9 ms | 2.6 ms | 386 ms | 0.3 ms | 16 ms |
+| Store of 300 items, two deliveries | 56 ms | 4.8 ms | iteration limit, after 1.7 s | 5,000-node limit | 96 ms |
+
+The spike's backward search had an estimate and a queue order that no release has, so compare it with
+`backward` only to see what those would be worth. The spike's forward figures for the trees and the store
+are the ones that detect interchangeable objects, as `forward` does. A median and a worst time are over
+the goals that were solved.
+
+Run it from `rust/` with `cargo bench -p plant-language --bench strategies`.
 
 So leave the default alone unless a measurement on your own world says otherwise. The levers below
 that belong to `backward` alone are candidate ordering, `BranchOverTiedConditions` and

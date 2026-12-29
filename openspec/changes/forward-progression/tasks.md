@@ -61,8 +61,8 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 ## 9. Integration
 
-- [ ] 9.1 Add Rust benchmarks for the rows of ADR-0016 that the fixture cannot reproduce: the 100-position map with two and three objectives, 300 alike trees, and the 300-item store with an easy delivery and a double one. Verify: they run, and their figures stand beside the ADR's in `docs/guide/performance.md`. Run them only on a quiet machine.
-- [ ] 9.2 Run the benchmark comparison against the pinned reference for problems that name `backward`. Verify: no breach, or the breach is handled as the `benchmarking` spec requires.
+- [x] 9.1 Add Rust benchmarks for the rows of ADR-0016 that the fixture cannot reproduce: the 100-position map with two and three objectives, 300 alike trees, and the 300-item store with an easy delivery and a double one. Verify: they run, and their figures stand beside the ADR's in `docs/guide/performance.md`. Run them only on a quiet machine.
+- [x] 9.2 Run the benchmark comparison against the pinned reference for problems that name `backward`. Verify: no breach, or the breach is handled as the `benchmarking` spec requires.
 - [x] 9.3 Rerun the audit's soundness sweep against the Rust port under `forward` and `forwardFast`, with the memory cap. Verify: no returned plan fails validation, and none under `forward` costs more than the sweep's oracle says.
 - [x] 9.4 Write the release note: the new default, the line that names `backward`, the moved settings, the cost-function signature and the two failures. Verify: a reader can port the quick-start of 0.4.0 from the note alone.
 
