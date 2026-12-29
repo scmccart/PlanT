@@ -82,7 +82,19 @@ The third way is what makes a world without a last fact workable, and it keeps t
 
 It also costs the promise that no state is expanded twice. Each state looks at its own first facts, so the estimate can fall by more than a step's cost. The search already takes up a state again when a cheaper route to it appears, so the plan is still the cheapest.
 
-**The number is a constant, 1,000, and not an option.** It changes node counts, so every port must share it. Task 1.3 measures it on the new world and sets the final value.
+**The number is a constant, 1,000, and not an option.** It changes node counts, so every port must share it. Task 1.3 measured it on 2026-12-29, with a standalone Rust program that follows the contract, because the port itself cannot hold a comparison before groups 2 to 4. An exhaustive search checked every answer it could finish, and none was wrong. `skirmish` itself reaches about 30 facts, so larger variants had to decide it. Each call stopped at 500 expansions:
+
+| Variant | 200 facts | 1,000 facts | 5,000 facts |
+|---|---|---|---|
+| Solvable goals, all variants | cut off only on the 400-position map | never cut off | never cut off |
+| Impossible, energy limited to 300 | runs to the iteration limit, 0.25 s | exhausted at once, 11 ms | the same |
+| Impossible, 400-position map, supplies limited to 8 | runs to the limit, 0.12 s | exhausted at once, 14 ms | the same |
+| Impossible, energy limited to 1,500 | runs to the limit, 0.25 s | runs to the limit, 4 s | exhausted at once, 60 ms |
+| Impossible, 100-position map, no limits | runs to the limit, 0.6 s | runs to the limit, 21 s, 449,584 steps | trips `maxGroundSteps` at the first estimate |
+
+So 200 misses dead ends in worlds of a plausible size, and 5,000 fills the step table with one estimate. The price of 1,000 is the last row: an impossible goal in a world without limits is slow, and a host that may ask for one needs a `timeout`. The guide says so.
+
+**The step table grows by known facts.** Steps are made for all facts known so far in the call, not only for those one estimate has priced. The largest excess was a quarter more steps on a goal that was solved, and in return each combination of facts is matched once in a call.
 
 `forwardFast` uses the sum of the prices found, and the bound once for each condition without a price. It promises nothing about cost, so it needs no more.
 
@@ -113,6 +125,8 @@ There are no brackets. `a - (b + c)` is written `a - b - c`.
 ### D9. The fixture
 
 `skirmish` has two enemies, two attacks and two supplies, each with an upper limit, over a few places. It is written so that every goal of up to three conditions is solved or exhausted within 500 expansions. The spike's skirmish was not: its three-part goal took 1,200. If a useful world cannot be made that small, the world stays, the goals that miss are named in the proposal, and the condition in ADR-0021 is taken back to the owner. The bound is not raised for one world.
+
+Task 1.3 found such a world: a goblin with 8 health and an ogre with 10, ammunition up to 2 and energy up to 3, three places, and six pool goals, two of them impossible. All 41 measured goals are settled within 500 expansions, 437 at most, at the least cost or by exhaustion. With 11 health for the ogre two goals missed the bound. `levels-as-facts` gives the same answers, and the TypeScript port as it is today confirms them under `forward`, also with 437 at most. `backward` settles 3 of the 41 there. The two files wait outside the repository until the loaders can read a comparison (task 5.2). Every impossible goal here is found by the first estimate, so the corpus scenario `numbers-impossible-bounded` has to be one that needs a search.
 
 `down(?e)` is added by an operator of cost 0 when health is at or below zero. So both models have the same goals, as the fixture demands, and the threshold is tested in an operator.
 

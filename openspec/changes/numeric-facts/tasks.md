@@ -8,7 +8,7 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 - [x] 1.1 Write comparisons, sums, evaluation, the two kinds of setup and the estimate into `docs/designs/planner.md`, and move numeric fluents out of its "Deferred" section as far as ADR-0021 decides. Write the grammar, tokens, error kinds and layout into `docs/designs/language.md`. Verify: every requirement of `numeric-conditions` and of the `domain-language` and `forward-planning` deltas has its rule in one of the two.
 - [ ] 1.2 Have three claims reviewed formally (the `logician` agent): the estimate of design D5 is never too high when it stops early, a dead end is a dead end, and leaving out operators by predicate changes neither cost nor outcome. Verify: the argument is added to ADR-0021, or the review returns a counterexample as a runnable world, and work stops until the design is revised.
-- [ ] 1.3 Write `skirmish.plain` and `skirmish.levels-as-facts`, and run both with a scratch copy of the Rust port that has forward progression with numbers. Measure how many facts the estimate should look at (200, 1,000 and 5,000) and set the constant. Verify: design.md holds the figures and the constant, and says for each goal that is not settled within 500 expansions what was done about it (design D9).
+- [x] 1.3 Write `skirmish.plain` and `skirmish.levels-as-facts`, and run both with a scratch copy of the Rust port that has forward progression with numbers. Measure how many facts the estimate should look at (200, 1,000 and 5,000) and set the constant. Verify: design.md holds the figures and the constant, and says for each goal that is not settled within 500 expansions what was done about it (design D9).
 
 ## 2. Comparisons and sums in the model
 

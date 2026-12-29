@@ -364,16 +364,16 @@ When some operator adds a sum, the facts that can be reached may have no end, an
 2. **Changeable facts** are those of a predicate that some useful operator adds or deletes. All others are fixed.
 3. **Interchangeable objects** are found from the start facts as above. The kept steps are not known yet, so when a useful operator has both a cost function and a parameter there are no groups at all.
 
-**Steps are made when they are first needed**, and kept in a table for the whole call. A step is priced once, when it is made. Two things make steps: the estimate, below, and an expansion. An expansion first finds every step of a useful operator that applies in the state, after the state is counted in `nodesExpanded` and before it makes any child. **`maxGroundSteps` limits the table.** Before a new step is made, compare the number held with the limit. If they are equal, return `GroundStepLimitReached` with the counts reached. Steps that a comparison or a sum rules out are not made and do not count.
+**Steps are made as facts become known**, and kept in a table for the whole call. A step is priced once, when it is made. A fact becomes *known* when an estimate goes on past it, below, or when a state that holds it is expanded: after the state is counted in `nodesExpanded` and before it makes any child. It stays known for the rest of the call. When facts become known, every step of a useful operator whose preconditions are all known is made, unless it is in the table already. So the table depends only on which facts are known, and not on the order in which they became so. **`maxGroundSteps` limits the table.** Before a new step is made, compare the number held with the limit. If they are equal, return `GroundStepLimitReached` with the counts reached. Steps that a comparison or a sum rules out are not made and do not count.
 
 Making steps checks cancellation and then the timeout before each candidate fact for a precondition and before each call of a cost function, as setup does.
 
 **The estimate prices facts in order, and can stop early.** For a state:
 
 1. Give every fact of the state the price 0. If every goal condition is met by a priced fact, stop: *all priced*.
-2. Make every step of a useful operator whose preconditions all have a price, and offer each of its adds at the price of the step. A step's price is what [The Estimates](#the-estimates) says for the strategy. An unpriced fact keeps the lowest price it has been offered.
+2. The facts of the state become known. Take every step in the table whose preconditions all have a price, and offer each of its adds at the price of the step. A step's price is what [The Estimates](#the-estimates) says for the strategy. An unpriced fact keeps the lowest price it has been offered.
 3. Take the unpriced fact with the lowest offer, ties in the canonical condition order. If there is none, stop: *none left*. If this estimate has already priced 1,000 facts beyond the state's own, stop: *cut off*, with this offer as the **bound**.
-4. Give the fact its price. If every goal condition is now met by a priced fact, stop: *all priced*. Otherwise make each step for which this fact was the last precondition without a price, offer its adds, and go back to 3.
+4. Give the fact its price. If every goal condition is now met by a priced fact, stop: *all priced*. Otherwise the fact becomes known. Take each step for which it was the last precondition without a price, offer its adds, and go back to 3.
 
 | The estimate stopped | `forward` | `forwardFast` |
 |---|---|---|
