@@ -106,11 +106,14 @@ The warehouse of 300 items is planned by the Rust benchmark `strategies`, at the
 bounds, with three limits: the robot is in one place, an item is in one room or held, and at most one
 item is held and then the hand is not empty.
 
-| Goal | `forward` and `forwardFast`, without and with limits | `backward`, without and with limits |
+| Goal | `forward`, without and with limits | `backward`, without and with limits |
 |---|---|---|
-| Deliver one item and return | solved, and solved | iteration limit, and solved |
-| The robot in two rooms | proved impossible, and the same with no search | iteration limit, and proved with no search |
-| The four other impossible goals | iteration limit, and proved with no search | iteration or created-node limit, and proved with no search |
+| Deliver one item and return | solved in 4.2 ms, and in 4.5 ms | iteration limit after 1.2 s, and solved in 678 ms |
+| The robot in two rooms | proved impossible in 1.2 ms, and in 0.12 ms with no search | iteration limit after 2.0 s, and proved in 0.10 ms with no search |
+| The four other impossible goals | iteration limit after 1.1 to 2.5 s, and proved in 0.12 to 0.13 ms with no search | iteration or created-node limit after 1.3 to 3.0 s, and proved in 0.09 to 0.10 ms with no search |
+
+`forwardFast` solves and proves the same goals as `forward`. The times are from an AMD Ryzen 7 8745HS,
+the median of 11 runs, or of one run where a call ends at a limit.
 
 So the fixture's small worlds understate what limits do. In a large world the default strategy cannot
 exhaust most impossible goals within its bounds, and a limit answers them at once. The unrepaired
