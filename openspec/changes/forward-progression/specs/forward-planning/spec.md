@@ -1,0 +1,102 @@
+# Spec Delta
+
+## Purpose
+
+How forward progression, the search behind the `forward` and `forwardFast` strategies, behaves: which steps it considers, how it treats states reached twice and objects that are alike, how its setup is limited, and what its counts and diagnostics mean.
+
+## ADDED Requirements
+
+### Requirement: Forward progression searches states from the start state
+Forward progression SHALL apply ground steps to the start state and to the states they lead to, until a state satisfies the goal. A step SHALL apply in a state that holds all of its preconditions, and SHALL lead to `(state − deletes) ∪ adds`.
+
+#### Scenario: Goal conditions that share a variable
+- **WHEN** the goal is `log(?x), felled(?x)` and a state holds `log(oak3)` and `felled(birch7)` only
+- **THEN** that state does not satisfy the goal, and the search goes on
+
+#### Scenario: Two parameters bound to one object
+- **WHEN** `Pair(?a, ?b)` needs `loose(?a)` and `loose(?b)`, and one fact `loose(rope)` holds
+- **THEN** the step `Pair(rope, rope)` applies
+
+### Requirement: A state reached twice is searched once
+Forward progression SHALL treat two routes to the same set of facts as one node, and SHALL keep the cheaper route. When `maxPlanLength` is set, it SHALL drop a route only when a known route to the same state is neither costlier nor longer.
+
+#### Scenario: A cycle ends
+- **WHEN** a world lets an agent walk between two rooms for ever and an impossible goal is planned with `forward`
+- **THEN** the search ends with `SearchExhausted` after expanding each reachable state at most once
+
+#### Scenario: The cheap route is too long
+- **WHEN** a state can be reached by three steps of cost 1 or by one step of cost 5, one more step reaches the goal, and `maxPlanLength` is 2
+- **THEN** the planner returns the two-step plan rather than `SearchExhausted`
+
+### Requirement: Work that cannot matter may be skipped without changing the cost
+Forward progression SHALL be free to leave out a step that cannot contribute to the goal. Leaving steps out SHALL NOT change the cost of the plan that `forward` returns, or whether a plan is found.
+
+#### Scenario: Irrelevant steps
+- **WHEN** forty items that no goal condition or useful step mentions can be picked up
+- **THEN** the plan `forward` returns costs the same as in the world without those items
+
+### Requirement: Interchangeable objects are searched once
+Objects that no operator and no goal names, and that can be swapped without changing the start facts, SHALL count as interchangeable. In a state where several of them are in the same situation, forward progression SHALL apply only the steps of the first. This SHALL NOT change the cost of the plan `forward` returns or whether a plan is found.
+
+#### Scenario: Many trees
+- **WHEN** a goal needs one log and the start state holds 10, then 300, trees that differ in name only
+- **THEN** both calls return a plan of the same cost with the same number of nodes expanded
+
+#### Scenario: Impossible goals of the use-up world
+- **WHEN** the 50 impossible goals of `lumberjack.plain` are planned with `forward` at the fixture's bounds
+- **THEN** all 50 return `SearchExhausted`
+
+#### Scenario: An object the goal names
+- **WHEN** the goal is `log(tree7)` among 20 trees that otherwise differ in name only
+- **THEN** `tree7` is not treated as interchangeable with the others, and the plan chops `tree7`
+
+### Requirement: An object that reaches a cost function stays distinct
+An object that is an argument of a step priced by a host cost function SHALL NOT be treated as interchangeable with any other.
+
+#### Scenario: Trees at different distances
+- **WHEN** the cost function of `Chop(?tree)` returns 9 for `oak1` and 2 for `oak2`, and no fact tells the two apart
+- **THEN** the plan `forward` returns chops `oak2`
+
+### Requirement: Setup is limited by a count of steps
+Before it searches, forward progression SHALL find the ground steps that can ever apply when deletes are ignored. A call SHALL NOT hold more than `maxGroundSteps` of them, 500,000 by default. A host SHALL be able to set another limit or remove it. A model that needs more SHALL fail with `GroundStepLimitReached`, with zero nodes expanded and zero nodes created.
+
+#### Scenario: Too many steps
+- **WHEN** an operator with three free choices among 100 objects is planned with default options and all 1,000,000 combinations can apply
+- **THEN** the call returns `GroundStepLimitReached`
+
+#### Scenario: Exactly enough
+- **WHEN** a model has 347 ground steps and the limit is 347
+- **THEN** the call searches, and with a limit of 346 it returns `GroundStepLimitReached`
+
+#### Scenario: Backward regression has no such setup
+- **WHEN** the same model is planned with `backward` and a limit of 0
+- **THEN** the limit has no effect
+
+### Requirement: Setup honours cancellation and the timeout
+Forward progression SHALL check cancellation and then the timeout during setup, before it examines each candidate fact for a precondition, and before each expansion and each candidate step of the search. Once either has tripped it SHALL return that failure and create no further node.
+
+#### Scenario: Cancelled during setup
+- **WHEN** the host's cancellation signal is set while setup is matching preconditions
+- **THEN** the call returns the cancelled failure with zero nodes expanded
+
+### Requirement: Node counts are defined for forward progression
+Nodes expanded SHALL be the number of states whose steps were tried. Nodes created SHALL be the number of nodes pushed, the start state included. A state found to be a dead end when its estimate is worked out, and a node overtaken by a cheaper route, SHALL count as created and not as expanded. `maxIterations` SHALL limit the first count and `maxNodesCreated` the second.
+
+#### Scenario: A goal no step can reach
+- **WHEN** the goal asks for a fact that no step can add, even when deletes are ignored
+- **THEN** the call returns `SearchExhausted` with zero nodes expanded and zero nodes created
+
+#### Scenario: The goal state is not expanded
+- **WHEN** one step from the start state reaches the goal
+- **THEN** the plan's diagnostics report one node expanded
+
+### Requirement: Forward progression has its own diagnostics
+Every outcome of forward progression SHALL report the ground steps held after setup. A failure's closest goal set SHALL be the goal conditions that no fact of the closest state matches, in the canonical condition order. The closest state is the expanded state with the fewest such conditions, the earliest expanded on a tie, or the start state when none was expanded.
+
+#### Scenario: One condition missing
+- **WHEN** the goal `[hasFirewood, mature(tree7)]` fails and some expanded state held `hasFirewood` but not `mature(tree7)`
+- **THEN** the closest goal set is `mature(tree7)`, with the number of steps that reach that state
+
+#### Scenario: Failed during setup
+- **WHEN** a call fails with `GroundStepLimitReached`
+- **THEN** the closest goal set holds the goal conditions the start state does not match
