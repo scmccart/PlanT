@@ -1,0 +1,9 @@
+{
+  "world": "courier.with-limits",
+  "configurations": {
+    "default": { "solved": 80, "leastCost": 80, "impossibleExhausted": 92, "nodesExpanded": 1565 },
+    "forward-fast": { "solved": 80, "leastCost": 75, "impossibleExhausted": 92, "nodesExpanded": 873 },
+    "backward": { "solved": 8, "leastCost": 8, "impossibleExhausted": 92, "nodesExpanded": 36158 }
+  },
+  "solved": {}
+}

@@ -22,6 +22,7 @@ fixtures/solve-rate/
     <problem>.<model>.reference.json   generated: one answer per measured goal
     <problem>.<model>.baseline.json    the goals each configuration solves under the bounds
     <problem>.plain.strategies.json    generated: the goals each host strategy solves
+    <problem>.with-limits.strategies.json   generated: each configuration's figures
 ```
 
 - `<type>`, `<problem>`, and `<model>` are each words of lowercase letters and digits joined by
@@ -30,8 +31,8 @@ fixtures/solve-rate/
   in. No other file says what a world's type, problem, or model is.
 - A type folder holds worlds and their references, baselines, and host-strategy results, and nothing
   else. A `.plant` file whose name is not of that form is an error. So is any other file that is not
-  a world's reference or baseline or a `plain` world's host-strategy result, and any folder inside a
-  type folder.
+  a world's reference or baseline or the host-strategy result of a `plain` or a `with-limits` world,
+  and any folder inside a type folder.
 - A world's files have different owners. The `.plant` file is written by hand. The reference is
   written by the tool and changes only when the world does. The baseline is written by the tool and
   changes only when the world, the search, the bounds, or the configurations do. The host-strategy
@@ -390,7 +391,10 @@ one implementation measures it. The corpus tests the options it sets in every im
 runners accept the result files beside the worlds and do not read them.
 
 `<problem>.plain.strategies.json` holds the results of one world. The tool's `strategies` command
-writes it, and `check-guide` measures again and fails when a file is missing or differs.
+writes it, and `check-guide` measures again and fails when a file is missing or differs. A
+`with-limits` model has such a file too, with the figures of each configuration and an empty
+`solved`: the guide compares it with the plain model by those figures, and no host strategy is
+measured on it.
 
 ```json
 {

@@ -41,7 +41,7 @@ Start only when `forward-progression` is archived. Build, test and format comman
 
 ## 6. Guides and plugin
 
-- [ ] 6.1 Add limits to the modelling guide, with the figures of the two models and the way to check a limit by hand. Verify: `check-guide` passes.
+- [x] 6.1 Add limits to the modelling guide, with the figures of the two models and the way to check a limit by hand. Verify: `check-guide` passes.
 - [ ] 6.2 Update `docs/guide/concepts.md`, `docs/guide/language-server.md` and the READMEs. Verify: every sample loads, and each failure text quoted comes from a run.
 - [ ] 6.3 Update both plugin skills and rebuild. Verify: `build_plugins.py check` and the example check pass, with at least one example that must fail with `limitVariableShared`.
 

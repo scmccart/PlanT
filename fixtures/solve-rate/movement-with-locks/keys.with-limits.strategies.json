@@ -1,0 +1,9 @@
+{
+  "world": "keys.with-limits",
+  "configurations": {
+    "default": { "solved": 94, "leastCost": 94, "impossibleExhausted": 74, "nodesExpanded": 1084 },
+    "forward-fast": { "solved": 94, "leastCost": 91, "impossibleExhausted": 74, "nodesExpanded": 909 },
+    "backward": { "solved": 8, "leastCost": 8, "impossibleExhausted": 68, "nodesExpanded": 46061 }
+  },
+  "solved": {}
+}

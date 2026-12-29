@@ -176,7 +176,21 @@ test("a plan above the least cost counts as solved and not as cheapest", () => {
   assert.deepEqual(pick("short"), [1, 0]);
 });
 
-test("only plain worlds are measured, and a result file of another model is a stray file", () => {
+test("a model with limits gets each configuration's figures and no host strategy", () => {
+  const limited = withType(world("spend", SPEND), "some-type", (files: Files) => ({
+    "spend.with-limits.plant": files["spend.plain.plant"],
+  }));
+  const { writes, runs } = measureStrategies(snapshotOf(limited));
+  const text = new TextDecoder().decode(writes[0].bytes);
+  assert.equal(writes[0].path, "some-type/spend.with-limits.strategies.json");
+  assert.deepEqual(runs, []);
+  const result = JSON.parse(text) as { configurations: object; solved: object };
+  assert.deepEqual(result.solved, {});
+  assert.ok("default" in result.configurations, text);
+  assert.ok(parseStrategies(writes[0].bytes) !== undefined);
+});
+
+test("only plain worlds and ones with limits are measured, and a result file of another model is a stray file", () => {
   const layout = withType(world("spend", SPEND), "some-type", (files: Files) => ({
     ...files,
     "spend.other.plant": SPEND,

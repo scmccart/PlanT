@@ -21,7 +21,8 @@ node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/s
   tools/solve-rate/main.ts baseline
 
 # strategies: try every measured goal of every plain world with each host strategy, and rewrite the
-# <problem>.plain.strategies.json files. Takes a few minutes.
+# <problem>.plain.strategies.json files, and the figures of each configuration on every with-limits
+# world in <problem>.with-limits.strategies.json. Takes a few minutes.
 node --permission --allow-fs-read=tools/solve-rate/ --allow-fs-read=typescript/src/ \
   --allow-fs-read=fixtures/solve-rate/ --allow-fs-write=fixtures/solve-rate/ \
   tools/solve-rate/main.ts strategies

@@ -97,10 +97,14 @@ const WORLD_FILE = new RegExp(`^(${WORDS})\\.(${WORDS})\\.plant$`);
 const REFERENCE_SUFFIX = ".reference.json";
 /** The suffix of a world's baseline file. */
 export const BASELINE_SUFFIX = ".baseline.json";
-/** The suffix of a plain world's file of host-strategy results. */
+/** The suffix of a file of host-strategy results, which a world of {@link REPORTED_MODELS} has. */
 export const STRATEGIES_SUFFIX = ".strategies.json";
 /** The model every problem has: the problem written the direct way. */
 export const PLAIN = "plain";
+/** The model that is the plain one with limits stated, and differs from it in nothing else. */
+export const WITH_LIMITS = "with-limits";
+/** The models whose figures under every configuration are recorded for the modelling guide. */
+export const REPORTED_MODELS: readonly string[] = [PLAIN, WITH_LIMITS];
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -340,8 +344,10 @@ export function analyse(snapshot: FixtureSnapshot, limit: number = MAX_REACHABLE
         const baselineOf = file.name.endsWith(BASELINE_SUFFIX)
           ? file.name.slice(0, -BASELINE_SUFFIX.length)
           : undefined;
-        // Host strategies are measured on plain models only, so no other world has a result file.
-        const strategiesOf = file.name.endsWith(`.${PLAIN}${STRATEGIES_SUFFIX}`)
+        // Only these models are measured for the guide, so no other world has a result file.
+        const strategiesOf = REPORTED_MODELS.some((model) =>
+          file.name.endsWith(`.${model}${STRATEGIES_SUFFIX}`),
+        )
           ? file.name.slice(0, -STRATEGIES_SUFFIX.length)
           : undefined;
         if (!names.has(baselineOf ?? strategiesOf ?? "")) {
