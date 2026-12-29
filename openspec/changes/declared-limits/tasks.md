@@ -20,16 +20,16 @@ Start only when `forward-progression` is archived. Build, test and format comman
 
 ## 3. Limits in the language
 
-- [ ] 3.1 Add conformance cases under `fixtures/language/` for the clause with and without a key, layout and comments, each syntax error, each semantic error, both new reserved words in every place, equality, and canonical writing. Mark them as not yet supported in ports that have not reached 3.2 to 3.4. Verify: the suite reads every case.
-- [ ] 3.2 Rust: load and write limits. Verify: every conformance case passes, and the round-trip property test generates limits.
+- [x] 3.1 Add conformance cases under `fixtures/language/` for the clause with and without a key, layout and comments, each syntax error, each semantic error, both new reserved words in every place, equality, and canonical writing. Mark them as not yet supported in ports that have not reached 3.2 to 3.4. Verify: the suite reads every case.
+- [x] 3.2 Rust: load and write limits. Verify: every conformance case passes, and the round-trip property test generates limits.
 - [ ] 3.3 .NET: the same. Verify: the same.
 - [ ] 3.4 TypeScript: the same. Verify: the same, and no case is marked as not yet supported.
 - [ ] 3.5 Search every `.plant` text in the repository for `limit` and `per` used as names, and quote or rename them. Verify: the fixture check, the visualizer's presets and the plugin examples load.
 
 ## 4. Language server and visualizer
 
-- [ ] 4.1 Teach the recovering parser, outline, hover, completion, navigation and formatter the clause, and update `docs/designs/language-server.md`. Verify: a test covers each scenario of the `language-server` delta, and the formatter's property tests generate limits.
-- [ ] 4.2 Add `PLANT006`, with its `.editorconfig` key. Verify: tests cover a misspelled limit, a correct one, and that a limit is no reader for `PLANT002` and `PLANT005`.
+- [x] 4.1 Teach the recovering parser, outline, hover, completion, navigation and formatter the clause, and update `docs/designs/language-server.md`. Verify: a test covers each scenario of the `language-server` delta, and the formatter's property tests generate limits.
+- [x] 4.2 Add `PLANT006`, with its `.editorconfig` key. Verify: tests cover a misspelled limit, a correct one, and that a limit is no reader for `PLANT002` and `PLANT005`.
 - [ ] 4.3 Show limits in the visualizer: the new failure in words, and the new rejection reason among the dead ends. Verify: the visualizer's tests pass with a preset that has a limit.
 
 ## 5. The fixture and the acceptance of ADR-0017
