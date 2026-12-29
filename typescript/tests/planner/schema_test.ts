@@ -201,6 +201,13 @@ test("standardizeApart keeps shared variables shared within one copy", () => {
   assert.ok(onlyVariable(copy.deleteList[0]).equals(param));
 });
 
+test("standardizeApart without numbers renames its add list once", () => {
+  const copy = chopLog().standardizeApart();
+  assert.equal(plainAdds(copy), copy.addList);
+  assert.equal(copy.addList.length, 2);
+  assert.ok(Object.isFrozen(copy.addList));
+});
+
 test("standardizeApart is fresh against the original and across copies", () => {
   const original = chopLog();
   const a = original.standardizeApart();

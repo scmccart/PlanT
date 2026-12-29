@@ -190,6 +190,12 @@ function unitCost(): Cost {
 
 let readPlainAdds: (schema: OperatorSchema) => ReadonlyArray<Fact>;
 
+// The effects without a sum: `addList` itself when none holds one, so that a copy can share it.
+function plainOf(addList: ReadonlyArray<Effect>): ReadonlyArray<Fact> {
+  const plain = addList.filter((effect) => effect instanceof Fact);
+  return plain.length === addList.length ? (addList as ReadonlyArray<Fact>) : Object.freeze(plain);
+}
+
 /**
  * The effects of `schema`'s add list that hold no sum, as the facts that `backward` unifies. It
  * refuses a model with a sum, so there these are all of them.
@@ -248,6 +254,7 @@ export class OperatorSchema {
     preconditions: ReadonlyArray<Fact>,
     comparisons: ReadonlyArray<Comparison>,
     addList: ReadonlyArray<Effect>,
+    plainAdds: ReadonlyArray<Fact>,
     deleteList: ReadonlyArray<Fact>,
     cost: ActionCost,
   ) {
@@ -258,20 +265,22 @@ export class OperatorSchema {
     this.addList = addList;
     this.deleteList = deleteList;
     this.cost = cost;
-    this.#plainAdds = Object.freeze(addList.filter((effect) => effect instanceof Fact));
+    this.#plainAdds = plainAdds;
     Object.freeze(this);
   }
 
   /** Builds a schema, validating local shape only; copies and freezes every sequence. */
   static create(options: OperatorSchemaOptions): Result<OperatorSchema, SchemaShapeError> {
     if (isBlank(options.name)) return err(new SchemaShapeError(options.name));
+    const addList = Object.freeze([...(options.addList ?? [])]);
     return ok(
       new OperatorSchema(
         options.name,
         Object.freeze([...(options.parameters ?? [])]),
         Object.freeze([...(options.preconditions ?? [])]),
         Object.freeze([...(options.comparisons ?? [])]),
-        Object.freeze([...(options.addList ?? [])]),
+        addList,
+        plainOf(addList),
         Object.freeze([...(options.deleteList ?? [])]),
         options.cost ?? DEFAULT_COST,
       ),
@@ -289,12 +298,24 @@ export class OperatorSchema {
     const renaming = Renaming.fresh();
     const facts = (list: ReadonlyArray<Fact>): readonly Fact[] =>
       Object.freeze(list.map((f) => renaming.applyFact(f)));
+    const parameters = Object.freeze(this.parameters.map((p) => renaming.rename(p)));
+    const preconditions = facts(this.preconditions);
+    // Backward search makes a copy for every operator it tries, so one without numbers does no work
+    // for them.
+    const comparisons =
+      this.comparisons.length === 0
+        ? this.comparisons
+        : Object.freeze(this.comparisons.map((c) => renameComparison(c, renaming)));
+    const plain = this.#plainAdds === this.addList ? facts(this.#plainAdds) : undefined;
+    const addList =
+      plain ?? Object.freeze(this.addList.map((effect) => renameEffect(effect, renaming)));
     return new OperatorSchema(
       this.name,
-      Object.freeze(this.parameters.map((p) => renaming.rename(p))),
-      facts(this.preconditions),
-      Object.freeze(this.comparisons.map((c) => renameComparison(c, renaming))),
-      Object.freeze(this.addList.map((effect) => renameEffect(effect, renaming))),
+      parameters,
+      preconditions,
+      comparisons,
+      addList,
+      plain ?? plainOf(addList),
       facts(this.deleteList),
       this.cost,
     );
