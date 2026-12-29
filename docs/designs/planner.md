@@ -1,8 +1,8 @@
-# PlanT Hybrid Planner Design
+# PlanT Planner Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-12-26  
-**Decision Record**: [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0008](../adr/0008-step-reuse-in-regression.md), [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md)
+**Last Updated**: 2026-12-28  
+**Decision Record**: [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0016](../adr/0016-planning-strategies.md); for backward regression also [ADR-0008](../adr/0008-step-reuse-in-regression.md), [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md), [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)
 
 ## Overview
 
@@ -10,9 +10,11 @@ PlanT's planner is a hybrid of three lineages, each contributing the layer it do
 
 - **STRIPS** provides the representation: states as sets of ground facts under the closed-world assumption; operators as parameterized schemas with preconditions, an add list, and a delete list.
 - **Prolog** provides the state engine: an indexed fact store whose query mechanism is unification, serving both application queries and the planner's precondition matching.
-- **GOAP** provides the search discipline: backward (regressive) A\* with per-action numeric costs, bounded by per-session performance controls.
+- **GOAP** provides the search discipline: A\* with per-action numeric costs, bounded by per-session performance controls.
 
-The unifying idea is **one engine**: the unification machinery the fact store needs anyway *is* the planner's inner loop. Matching a precondition, regressing a goal through an operator's effects, and answering an application query are all the same operation.
+The host chooses the search for each call ([ADR-0016](../adr/0016-planning-strategies.md)). **Forward progression**, the default, searches states from the start state. **Backward regression** searches goal sets from the goal. See [Planning Strategies](#planning-strategies).
+
+The unifying idea is **one engine**: the unification machinery the fact store needs anyway *is* the planner's inner loop. Matching a precondition against a state, regressing a goal through an operator's effects, and answering an application query are all the same operation.
 
 Theory background: [GOAP](../reference/goap.md) · [STRIPS](../reference/strips.md) · [Unification](../reference/unification.md).
 
@@ -23,14 +25,14 @@ graph TB
     App[Application / Agent]
 
     subgraph "PlanT"
-        Planner["Planner<br/>(regressive A*)"]
+        Planner["Planner<br/>(A*, forward or backward)"]
         Operators["Operator Schemas<br/>(validation, instantiation)"]
         Unify["Unification Engine<br/>(terms, substitutions, MGU)"]
         Store["Fact Store<br/>(indexed ground facts,<br/>immutable states)"]
-        Controls["Performance Controls<br/>(timeout, iteration caps)"]
+        Controls["Performance Controls<br/>(timeout, limits)"]
     end
 
-    App -->|"goal + options"| Planner
+    App -->|"goal + strategy + limits"| Planner
     App -->|"queries / assert / retract"| Store
     Planner --> Operators
     Planner --> Controls
@@ -108,11 +110,14 @@ Schemas are validated at registration, not at plan time:
 1. **Bound effects**: every variable in the add/delete lists must appear in a parameter or precondition. An unconstrained effect variable would reach execution unbound — this is a definition error, rejected eagerly.
 2. **Flat terms only**, per the term model above.
 
-At each use during planning, a schema is **standardized apart** — its variables renamed with a fresh suffix (`?tree_17`) — so two instantiations of the same schema in one plan cannot cross-contaminate bindings.
+At each use during backward regression, a schema is **standardized apart** — its variables renamed with a fresh suffix (`?tree_17`) — so two instantiations of the same schema in one plan cannot cross-contaminate bindings. Forward progression uses ground steps, which have no variables to rename.
 
-**Cost** is either a static number or a host-supplied function receiving the candidate binding and current facts (so "cost = distance to `?tree`" is expressible). Cost functions are evaluated in two phases: once at instantiation time — when regression may not yet have bound every parameter, so the host should return a lower-bound estimate for unbound variables — to guide the search as the step's `g` contribution, and once more under the final ground bindings when a solution is extracted, so the plan reports the true cost of the steps it contains. Costs must be non-negative; the search assumes it.
+**Cost** is either a static number or a host-supplied function of the step's **arguments** and the **start state**, so "cost = distance to `?tree`" is expressible. Costs must be non-negative; the search assumes it.
 
-Note for cost-function authors: standardize-apart renames a schema's variables per use but transfers the authored delegate unchanged, so a cost function cannot look up its own parameters by variable identity — the renamed identity does not exist when the delegate is written. It observes bindings through variables it *can* name, such as the goal's variables, which are never renamed: unification links goal variable → renamed schema variable → constant, and the substitution's chain-following `Walk` resolves the whole path (a constant once ground, still a variable during the estimate phase). Composing the renaming into the transferred delegate — so cost functions see their authored parameter names directly — is a candidate refinement to take up if real hosts hit this limit.
+- **Finding an argument.** The function asks for an argument by the operator's own parameter name, as the schema's author wrote it, or by position. The answer is a constant, or "not yet known". Asking for a name or position the operator does not have gives a third answer, "no such parameter", so that a typing mistake does not look like an unknown argument.
+- **The state** is always the start state of the call, never a state the search has reached. So a ground step has one price for the whole call. A cost function must give the same answer whenever it is asked about the same arguments and state.
+- **Forward progression** asks once for each ground step it keeps, before it searches. Every argument is a constant.
+- **Backward regression** asks twice. When a step enters a partial plan it asks for a price to steer by, and an argument the search has not yet bound is "not yet known"; the function should then return the least the step could cost. When a solution is found it asks again with every argument known, and the plan reports that price.
 
 ### Goals
 
@@ -139,12 +144,155 @@ Every implementation renders a finite double — whether a constant or a cost va
 
 This is .NET's invariant-culture `double.ToString()` form, adopted as the rule for every port so that the output existing hosts already see is unchanged.
 
-## The Planning Algorithm
+## Planning Strategies
+
+A **strategy** is a value in the planner options that names the search a call runs ([ADR-0016](../adr/0016-planning-strategies.md)). There are three, a closed set with the same names in every implementation. `forward` is the default.
+
+| Strategy | Search | Estimate | Returns the cheapest plan | Finds a plan when one exists and no limit trips | `SearchExhausted` proves there is no plan within `maxPlanLength` |
+|---|---|---|---|---|---|
+| `forward` | [Forward progression](#forward-progression) | dearest member, never too high | yes | yes | yes |
+| `forwardFast` | [Forward progression](#forward-progression) | sum of members, can be too high | no | yes | yes |
+| `backward` | [Backward regression](#backward-regression) | count of unmet conditions, or the host's own | no | no: it can end in `UngroundPlanStep` | yes, with `maxSelectionRevisits` unbounded |
+
+- **The choice is the host's.** The planner never replaces the strategy, runs two for one call, or picks one by looking at the model. A strategy that does badly returns its failure.
+- **A strategy carries its own settings.** The heuristic, the candidate ordering, `branchOverTiedConditions` and `maxSelectionRevisits` belong to `backward`, and cannot be set for a call that runs another strategy. The limits, the clock, the cancellation signal and the observer apply to a call whatever its strategy, except `maxGroundSteps`, which `backward` does not read.
+- **Soundness is not a strategy's to vary.** Every strategy returns only plans that validate, in the same plan type, and fails with a value of the same failure type.
+- **"Cheapest" is as exact as the arithmetic.** Costs are added as doubles. Where rounding makes two totals differ that would be equal, or the reverse, the comparison is of the rounded totals. In forward progression **a sum that passes the largest double is the largest double**: this covers a route's cost, a price, `g + h`, and the total of the returned plan. So a call never fails on a sum, and plans whose totals pass that point are not told apart.
+
+Every call takes these steps before its strategy searches:
+
+1. **A goal that already holds** returns the empty plan at cost zero, with zero nodes expanded and created. No other check comes first.
+2. **A model the strategy cannot handle** returns `StrategyCannotHandleModel`, with zero nodes expanded and created. The failure names the strategy, the operator and a reason. The forward strategies refuse an operator with a parameter that appears in none of its preconditions, as `?to` in `Move(?from, ?to)` with the one precondition `at(?from)`: nothing would say which constants to try. The failure names the first such operator in registration order, and its first such parameter. A host can bind the parameter with a precondition, or name `backward`, which refuses no model.
+
+## Forward Progression
+
+The search behind `forward` and `forwardFast`. It lists the ground steps that could ever matter, then runs A\* over states, from the start state, by applying them. The two strategies differ only in the [estimate](#the-estimates).
+
+### Setup
+
+1. **Reach.** Begin with the start facts. Match every operator's preconditions against the facts reached so far, add the add effects of every match, and repeat until nothing new appears. Deletes are ignored. Each match is one **ground step**: an operator and the values of *all* its variables. Two matches that differ only in a variable that is not a parameter are two steps, because their effects can differ. The result does not depend on the order of the work.
+2. **Limit.** Before a new ground step is kept, compare the number held with `maxGroundSteps`. If they are equal, return `GroundStepLimitReached`. So a model with exactly as many steps as the limit does not trip it.
+3. **Reject early.** If some goal condition, taken on its own, matches no reached fact, return `SearchExhausted`. No node is created.
+4. **Drop steps that cannot contribute.** Call a reached fact *wanted* when it matches a goal condition, taken on its own. Keep each step that adds a wanted fact, and count its preconditions as wanted too. Repeat until nothing changes, and drop every step not kept.
+5. **Price.** Work out the cost of each kept step once, in step order. A cost function is therefore called for steps that the plan does not use. One that throws or panics is a host fault, and propagates out of the call as it does under `backward`.
+6. **Group** the interchangeable objects ([below](#interchangeable-objects)).
+
+A strategy's setup checks cancellation and then the timeout before it examines each candidate fact for a precondition, and before each call of a cost function.
+
+**Step order** is a total order over ground steps, compared in turn by:
+
+1. the operator's registration order;
+2. the values of its parameters, left to right, in the canonical order of constants (see [The Canonical Condition Order](#the-canonical-condition-order));
+3. the values of its other variables, in the order in which its preconditions, read left to right, first use them, by the same order of constants.
+
+**Changeable facts.** A reached fact is *changeable* when some kept step adds or deletes it, and *fixed* otherwise. A fixed fact has the same truth in every state of the search, so an implementation may leave it out when it compares two states.
+
+### The search over states
+
+```plaintext
+Node:
+  state, g (cost so far), h (estimate), settled (whether h is worked out for this state),
+  length, parent, step, number (creation order)
+
+search(s0, steps, goal, options):
+  push(Node(s0, g: 0, h: 0, settled: false, length: 0))        // the push checkpoint, then the push
+  loop:
+    if cancelled | timed out:                    return Failure(kind, diagnostics)
+    if the queue is empty:                       return Failure(SearchExhausted, diagnostics)
+    n ← pop the first node in queue order
+    if a known route to n.state beats n's:       continue
+    if not n.settled:
+      e ← estimate(n.state)
+      if e is CANNOT BE REACHED:                 continue                  // a dead end
+      raised ← e > n.h
+      n.h ← max(n.h, e) under forward, e under forwardFast
+      n.settled ← true
+      if raised: put n back with its number;     continue
+    if n.state satisfies the goal:               return the plan, by the parent links
+    if n.length = options.maxPlanLength:         flag planLengthBoundPruned;  continue
+    if nodesExpanded = options.maxIterations:    return Failure(IterationLimitReached, diagnostics)
+    nodesExpanded ← nodesExpanded + 1
+    for each kept step o, in step order, that applies in n.state
+                          and that Interchangeable Objects does not skip:
+      if cancelled | timed out:                  return Failure(kind, diagnostics)
+      s′ ← (n.state − deletes(o)) ∪ adds(o);  g′ ← n.g + cost(o)
+      if a known route to s′ is as good as (g′, n.length + 1):  continue
+      if nodesCreated = options.maxNodesCreated:  return Failure(NodeLimitReached, diagnostics)
+      record the route to s′
+      push(Node(s′, g′, h: max(0, n.h − cost(o)), settled: false, n.length + 1, n, o))
+```
+
+A step **applies** in a state that holds all its preconditions. A state **satisfies** the goal when one binding of the goal's variables makes every condition a fact of the state.
+
+**Queue order**, a total order: smallest `g + h`; then smallest `h`; then the most recently created node, which prefers to go on with the route in hand. A node put back keeps its creation number.
+
+**The estimate is worked out when a node is first popped**, not when it is pushed, because many pushed nodes are never popped. Until then the node carries what is left of its parent's.
+
+**The plan** is read back through the parent links. A link belongs to the node, not to the state: a later route to the parent's state does not change it.
+
+**Known routes.** Two routes to one state are compared, and the worse is dropped.
+
+- *Without `maxPlanLength`*, one cost is kept for each state, the least so far. A known route is *as good as* a new one when it costs no more, and *beats* a queued one when it costs less.
+- *With `maxPlanLength`*, a state keeps every route that no other known route matches or betters on both cost and length. A known route is as good as a new one when it is neither costlier nor longer. It beats a queued one when it is a different route, and is neither costlier nor longer. With cost alone, a cheap long route could hide a dearer short one that is the only one within the limit, and exhaustion would prove nothing.
+
+The start state's route, of cost and length zero, is known from the beginning.
+
+### The estimates
+
+Both estimates price facts with deletes ignored, over the kept steps:
+
+- a fact in the state costs 0;
+- any other fact costs the least, over the kept steps that add it, of the step's own cost plus the price of the step's preconditions;
+- a fact that no chain of kept steps reaches from the state **cannot be reached**.
+
+A price is that of a finite chain of steps starting from facts in the state. A fact never supports its own price, so a ring of steps that cost nothing does not make the facts on it free.
+
+They differ in the price of several facts together:
+
+| Strategy | Price of a step's preconditions, and of the goal | Effect |
+|---|---|---|
+| `forward` | the **dearest** member | Never more than the true cost, and falls by at most the cost of a step when that step is taken. The first goal state popped is cheapest, and no state is expanded twice, unless `maxPlanLength` keeps several routes to it or rounding makes a later route look cheaper. |
+| `forwardFast` | the **sum** of the members | Counts shared work twice, so it can be too high. A state can be reached more cheaply after it was expanded, and is then expanded again. |
+
+- A goal condition costs the least over the reached facts that match it. Conditions that share a variable are priced separately, which can only lower the price.
+- A step's preconditions are a set: two that are the same fact in this step count once, at the first position. The goal's conditions each count.
+- Sums are taken in declared order, starting from zero, and a step's own cost is added last. Floating-point addition is not associative, and the implementations must agree.
+- The estimate cannot be reached when a member of the goal cannot. That is its own answer and not an infinite number, so that adding very large costs cannot turn a reachable goal into a dead end.
+
+Only the value is part of the contract. How it is computed, and whether it is remembered for a state, is each implementation's choice.
+
+### Interchangeable objects
+
+A hundred trees that differ only in name give a hundred copies of one search. **Setup finds the groups:**
+
+- A constant is a *candidate* when it occurs in a start fact, no operator's preconditions or effects name it, no goal condition names it, and it is not the value of a parameter of a kept step whose operator has a cost function. A cost function can tell two objects apart in a way that no fact shows. It never sees the values of variables that are not parameters.
+- Two candidates are *alike* when swapping them in every start fact gives the same set of facts. Being alike carries over from pair to pair, so the candidates fall into groups. A group of one is ignored.
+
+**Each expansion uses them.** For each group, in the state being expanded:
+
+1. A member's *situation* is the set of changeable facts of the state that name it, with the member replaced by a blank everywhere it occurs. The blank equals only another blank, never a constant. Other members in those facts stay as they are. Members with equal situations are the same but for their names.
+2. Take the distinct constants among the values of *all* a step's variables. A step in which exactly one of them is a member of any group is skipped when a member of the same group that comes earlier in the canonical order of constants has the same situation.
+
+A skipped step leads to a copy of a state that a step not skipped leads to, at the same cost. A step with two or more distinct members is always tried. Two members that one changeable fact names together never have equal situations, because each is a blank only in its own, so nothing more has to be said about such facts.
+
+### Counts and diagnostics
+
+- **`NodesExpanded`** counts the states whose steps were tried. A dead end, a node overtaken by a better route, a node put back, a goal state and a node at the plan-length limit are not counted.
+- **`NodesCreated`** counts the nodes pushed, the start state's included. Putting a node back creates none.
+- **`GroundSteps`** is the number `maxGroundSteps` is compared with: the steps found by reaching, before any is dropped. For `GroundStepLimitReached` it equals the limit. It is zero for a goal that already holds, for a refused model, and under `backward`.
+- **The closest goal set** of a failure holds the goal conditions that match no fact of the closest state, each taken on its own, in the canonical condition order. The closest state is the expanded state with the fewest such conditions, the earliest expanded on a tie, or the start state when none was expanded. The closest partial plan length is the length of the route to it. The set can be empty on a failure, when every condition matches a fact and no one binding serves them all.
+- An observer receives no event ([Search Observation](#search-observation)).
+
+A result is a function of the set of start facts, the schemas in their registration order, the goal, and the options, and is the same in every run, every process and every implementation, down to the counts. A result decided by the clock or by cancellation is excepted.
+
+## Backward Regression
+
+The search behind `backward`. In this section, in the backward part of [Performance Controls](#performance-controls) and in [Completeness Boundary](#completeness-boundary), "default options" means `backward` with every other option at its default.
 
 ### What This Document Does Not Yet Specify
 
 This section is not the algorithm — it exists so a reader building a port from this document alone
-does not discover the gap only after building the wrong thing. Three areas the existing
+does not discover the gap only after building the wrong thing. Two areas the existing
 implementations already handle are not written down here, and a port that follows only what is
 below will fail specific corpus scenarios as a result:
 
@@ -162,14 +310,10 @@ below will fail specific corpus scenarios as a result:
   and arity (`DuplicateSchemaSignature`). A port implementing only the two rules stated above fails
   `corpus/Validation/unused-parameter.json`, `corpus/Validation/duplicate-schema-signature.json`,
   and `corpus/Validation/multi-error.json`.
-- **The already-satisfied fast path.** Nothing here states that a goal already true in the initial
-  state returns a plan without expanding any search node at all — zero, not one — which both corpus
-  runners assert literally. A port following the pseudocode below pops at least one node and fails
-  `corpus/Failures/already-satisfied.json`.
 
 The `corpus/` scenarios named above are themselves the authoritative behavioral contract for these
-three areas until a design documents them; ADR-0005 is the authority for the first. Closing this
-gap is future scope, not an oversight nobody noticed — these three gaps predate, and are unrelated
+two areas until a design documents them; ADR-0005 is the authority for the first. Closing this
+gap is future scope, not an oversight nobody noticed — these gaps predate, and are unrelated
 to, the step-reuse and clobber-check material this document does specify below.
 
 ### Search Space
@@ -434,7 +578,7 @@ expand(n):
               protected: n.protected − dischargedProtected,
               θ:         θ'',
               plan:      [o] ++ n.plan,            // prepend ⇒ execution order
-              g:         n.g + cost(o, θ'', s0),
+              g:         n.g + cost(arguments(o, θ''), s0),
               nogoods:   pending,
               revisits:  n.revisits + (1 if c ∈ A, else 0)))
 ```
@@ -463,7 +607,7 @@ expand(n):
 
 ### The Canonical Condition Order
 
-Four things need a deterministic order over conditions: condition selection, the Step Reuse walk, the order in which resolve candidates are tried, and diagnostics. A resolve candidate is a ground fact, which is a condition with no variables, so the same order covers it. The order depends only on a condition's structure and is identical in every implementation. It never depends on how a term happens to render as text — a rendering-based comparison would diverge, because .NET's ordinal string comparison is UTF-16 code-unit order while Rust's is Unicode code-point order, and the two disagree above the Basic Multilingual Plane (the class of divergence [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md) and Epic 13 exist to prevent). The order:
+Backward regression needs a deterministic order over conditions for four things: condition selection, the Step Reuse walk, the order in which resolve candidates are tried, and diagnostics. Forward progression uses it for diagnostics, and takes its **canonical order of constants** from rule 3. A resolve candidate is a ground fact, which is a condition with no variables, so the same order covers it. The order depends only on a condition's structure and is identical in every implementation. It never depends on how a term happens to render as text — a rendering-based comparison would diverge, because .NET's ordinal string comparison is UTF-16 code-unit order while Rust's is Unicode code-point order, and the two disagree above the Basic Multilingual Plane (the class of divergence [ADR-0006](../adr/0006-substitution-equality-is-walked-resolution.md) and Epic 13 exist to prevent). The order:
 
 1. functor, compared by Unicode scalar value (code point), not UTF-16 code unit;
 2. arity, ascending;
@@ -508,20 +652,34 @@ Planning is bounded per invocation via options supplied by the host:
 
 ```plaintext
 PlannerOptions:
-  maxIterations           — cap on node expansions: nodes popped from the open list (default 20,000)
+  strategy                — the search to run (default forward; see Planning Strategies)
+  maxIterations           — cap on node expansions (default 20,000)
   maxNodesCreated         — cap on nodes pushed onto the open list, the root included (default 200,000)
+  maxGroundSteps          — cap on the ground steps forward progression lists in setup (default 500,000)
   timeout                 — wall-clock budget (default none)
-  maxPlanLength           — cap on operators per plan (prunes runaway regressions; default none)
-  maxSelectionRevisits    — cap on moves for alternatives along a path (0 or more; default none; see Preferred Conditions and Alternatives)
+  maxPlanLength           — cap on operators per plan (default none)
+  observer                — receives an event for each thing a backward search does (default none; see Search Observation)
+
+Settings of the backward strategy:
+  heuristic               — the host's own estimate (default: count of unmet conditions)
+  candidateOrdering       — the order in which matching facts are tried (default: the canonical condition order)
   branchOverTiedConditions — prefer every tied-best condition instead of one (default false)
-  observer                — receives an event for each thing the search does (default none; see Search Observation)
+  maxSelectionRevisits    — cap on moves for alternatives along a path (0 or more; default none; see Preferred Conditions and Alternatives)
 ```
 
-A host can remove `maxIterations` or `maxNodesCreated` for a call.
+A host can remove `maxIterations`, `maxNodesCreated` or `maxGroundSteps` for a call. An expansion is a node popped from the open list under `backward`, and a state whose steps were tried under the forward strategies.
 
-Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, nodes created, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoints and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). An unsolvable goal ends in exhaustion or in a tripped bound. A tripped bound never shows that a goal is unsolvable; exhaustion does only when `maxSelectionRevisits` is unbounded (see What a failure means below). The planner has no analytic unreachability detection (accepted in [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)).
+Exceeding any bound is **graceful**: the planner returns a failure result carrying diagnostics (nodes expanded, nodes created, deepest goal set reached — reported in the canonical condition order regardless of goal order — elapsed time, which bound tripped) rather than throwing. Cooperative cancellation takes the same exit: a host-supplied cancellation token is polled at the bound checkpoints and reports as a distinct failure kind with the same diagnostics, never as an exception ([ADR-0002](../adr/0002-bounded-search-exits-are-failure-values.md)). An unsolvable goal ends in exhaustion or in a tripped bound. A tripped bound never shows that a goal is unsolvable. Exhaustion does, except under `backward` with `maxSelectionRevisits` set (see What a failure means below). Backward regression has no analytic unreachability detection (accepted in [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)). Forward progression has two forms of it: the early rejection of its setup, and the dead ends its estimate finds.
 
-**The checkpoints.** Bounds are checked at three places ([ADR-0019](../adr/0019-a-created-node-limit-bounds-a-planning-call.md)):
+**Bounds under the forward strategies.** The places are shown in [The search over states](#the-search-over-states), and the created-node limit is as exact there as below. Three things differ from the checkpoints of a backward search:
+
+- The iteration cap is compared just before a state is expanded, not before each pop, because many pops expand nothing. A goal state popped when the cap has been reached is still returned, and a queue that empties then is still exhaustion.
+- A candidate is a kept step that applies in the state and is not skipped.
+- `maxGroundSteps` is checked in setup, before the start state is pushed. What it bounds is the memory setup can take: a folded map with a move for every pair of 400 positions has 160,000 steps.
+
+Because a route that is no better than a known one is dropped, a world with finitely many states is exhausted, however long an agent could walk in circles. The number of states can still be far larger than any limit.
+
+**The checkpoints of a backward search.** Bounds are checked at three places ([ADR-0019](../adr/0019-a-created-node-limit-bounds-a-planning-call.md)). The rest of this section describes backward regression:
 
 | Checkpoint | When | Checks, in order | Failure kind |
 |---|---|---|---|
@@ -554,7 +712,9 @@ domain where operators can regress without bound should set a `timeout` or `maxP
 
 ## Search Observation
 
-A host may supply an **observer** with the options. `plan` calls it with one event for each thing the search does, synchronously and in order, before returning. It exists so that a tool can show or debug the real search instead of keeping a copy of the loop ([ADR-0014](../adr/0014-search-observer-reports-the-real-search.md)). The requirements are in the [`search-observation` spec](../../openspec/specs/search-observation/spec.md).
+The events describe backward regression. A call that uses `forward` or `forwardFast` delivers none, so a host that wants to watch a search names `backward`.
+
+A host may supply an **observer** with the options. Under `backward`, `plan` calls it with one event for each thing the search does, synchronously and in order, before returning. It exists so that a tool can show or debug the real search instead of keeping a copy of the loop ([ADR-0014](../adr/0014-search-observer-reports-the-real-search.md)). The requirements are in the [`search-observation` spec](../../openspec/specs/search-observation/spec.md).
 
 ```plaintext
 SearchEvent =
@@ -598,6 +758,8 @@ Every implementation gives the same events for the same problem, options, and ca
 
 ## Completeness Boundary
 
+This section describes backward regression. `forward` and `forwardFast` miss no goal that has a plan unless a limit, the timeout or cancellation stops them, and they refuse a model they cannot handle before they search.
+
 Step reuse, reuse-aware selection, and the complete clobber check (see "Step Reuse", "Heuristic and Ordering", and "The Clobber Check" above) and the passes that revisit selection recover plans the planner used to lose, but a call can still miss a goal that has a plan. The known causes are below. This is not a complete list. None of them is the clobber check. Under default options two apply: unground solutions, which are diagnosed, and movement and carrying, which is only measured and which runs to a bound. The selection cause, also diagnosed, applies only when a host sets `maxSelectionRevisits`. Figures credited to the December 2026 audit are from [its report](../investigations/2026-12-planner-audit/report.md) and were measured on the Rust port.
 
 ### Unground solutions
@@ -636,7 +798,7 @@ The [modelling guide](../guide/modelling.md) says, for each world type of the so
 
 ### Movement and carrying
 
-**Measured, not fully diagnosed.** Goals where an agent moves between places and carries things are commonly missed, and no fix is chosen. Goals solved in two such worlds of the solve-rate fixture, on the Rust port:
+**Measured, not fully diagnosed.** Goals where an agent moves between places and carries things are commonly missed under `backward`, and no fix to that search is chosen. A host with such a world should use `forward`. Goals `backward` solved in two such worlds of the solve-rate fixture, on the Rust port:
 
 | World | Solvable goals | December 2026 audit, before selection was revisited, 20,000 iterations | Now, 20,000 iterations | Now, the fixture's 500 iterations |
 |---|---|---|---|---|
@@ -652,11 +814,13 @@ This is listed as its own cause because revisiting selection does not recover mo
 
 ### What a failure means
 
-| Result | `maxSelectionRevisits` unbounded, the default | `maxSelectionRevisits` set |
-|---|---|---|
-| `SearchExhausted` | No plan exists within `maxPlanLength`. [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) states and proves this. | This search found no plan. One may exist. |
-| A tripped bound | The search ran out of budget. A plan may exist. | The same |
-| `UngroundPlanStep` | Every solution found leaves a parameter unbound. A plan may exist. | The same |
+| Result | `forward`, `forwardFast` | `backward`, `maxSelectionRevisits` unbounded | `backward`, `maxSelectionRevisits` set |
+|---|---|---|---|
+| `SearchExhausted` | No plan exists within `maxPlanLength` ([ADR-0016](../adr/0016-planning-strategies.md)). | No plan exists within `maxPlanLength`. [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) states and proves this. | This search found no plan. One may exist. |
+| A tripped bound | The search ran out of budget. A plan may exist. | The same | The same |
+| `GroundStepLimitReached` | Setup ran out of budget before any search. A plan may exist. | Never returned | Never returned |
+| `StrategyCannotHandleModel` | The strategy cannot search this model. A plan may exist, and `backward` may find it. | Never returned | Never returned |
+| `UngroundPlanStep` | Never returned | Every solution found leaves a parameter unbound. A plan may exist. | The same |
 
 A goal with no plan does not always exhaust. It can trip a bound first (see The cost of an unsolvable goal under Performance Controls).
 
@@ -671,7 +835,7 @@ A plan is a value: an ordered list of **ground operator instances** (name + bind
 
 ## Cross-Language Strategy
 
-The conceptual model — terms, unification, store, regression — is identical across .NET, TypeScript, and Rust; APIs are idiomatic per ecosystem. Consistency is enforced by a **shared conformance corpus**: planning problems (facts, schemas, goal, options) and expected outcomes expressed as language-neutral data files, run by every implementation's test suite. A behavioral divergence between implementations is a failing test, not a documentation footnote.
+The conceptual model — terms, unification, store, progression, regression — is identical across .NET, TypeScript, and Rust; APIs are idiomatic per ecosystem. Consistency is enforced by a **shared conformance corpus**: planning problems (facts, schemas, goal, options) and expected outcomes expressed as language-neutral data files, run by every implementation's test suite. A behavioral divergence between implementations is a failing test, not a documentation footnote.
 
 The PlanT language, the text format in which a document holds a domain's facts, operator schemas, and goals, is held to the same standard. [language.md](language.md) states its grammar, error kinds, and canonical written layout, and the conformance cases under [`fixtures/language/`](../../fixtures/language/README.md) pin them for every implementation ([ADR-0011](../adr/0011-plant-language-is-a-shared-contract.md)).
 

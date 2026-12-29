@@ -82,7 +82,7 @@ for `hasAxe`, and resolving `axeAvailable` and `mature(?tree)` directly against 
 The plan is built goal-first and
 prepended as it goes, so by the time the open conditions are all satisfied, the accumulated plan
 is already in execution order. The full worked trace, move-by-move, is in
-[`docs/designs/planner.md` § The Planning Algorithm](../designs/planner.md#the-planning-algorithm).
+[`docs/designs/planner.md` § Backward Regression](../designs/planner.md#backward-regression).
 
 ## Goals as existential conjunctions
 

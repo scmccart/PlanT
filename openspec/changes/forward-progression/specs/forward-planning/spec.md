@@ -17,16 +17,23 @@ Forward progression SHALL apply ground steps to the start state and to the state
 - **WHEN** `Pair(?a, ?b)` needs `loose(?a)` and `loose(?b)`, and one fact `loose(rope)` holds
 - **THEN** the step `Pair(rope, rope)` applies
 
-### Requirement: A state reached twice is searched once
-Forward progression SHALL treat two routes to the same set of facts as one node, and SHALL keep the cheaper route. When `maxPlanLength` is set, it SHALL drop a route only when a known route to the same state is neither costlier nor longer.
+### Requirement: Routes to one state are merged
+Forward progression SHALL compare the routes to the same set of facts, and SHALL keep the cheaper route. When `maxPlanLength` is set, it SHALL drop a route only when a known route to the same state is neither costlier nor longer.
 
 #### Scenario: A cycle ends
 - **WHEN** a world lets an agent walk between two rooms for ever and an impossible goal is planned with `forward`
 - **THEN** the search ends with `SearchExhausted` after expanding each reachable state at most once
 
 #### Scenario: The cheap route is too long
-- **WHEN** a state can be reached by three steps of cost 1 or by one step of cost 5, one more step reaches the goal, and `maxPlanLength` is 2
+- **WHEN** a state can be reached by two steps of cost 1 or by one step of cost 5, one more step reaches the goal, and `maxPlanLength` is 2
 - **THEN** the planner returns the two-step plan rather than `SearchExhausted`
+
+### Requirement: Very large costs do not end a call
+In forward progression a sum of costs that passes the largest double SHALL be the largest double. Such a sum SHALL NOT end the call, and SHALL NOT make a goal that has a plan count as one that cannot be reached.
+
+#### Scenario: Two steps of the largest cost
+- **WHEN** the only plan takes two steps that each cost the largest double, and it is planned with `forward`
+- **THEN** the planner returns that plan, with the largest double as its total cost
 
 ### Requirement: Work that cannot matter may be skipped without changing the cost
 Forward progression SHALL be free to leave out a step that cannot contribute to the goal. Leaving steps out SHALL NOT change the cost of the plan that `forward` returns, or whether a plan is found.
@@ -36,7 +43,7 @@ Forward progression SHALL be free to leave out a step that cannot contribute to 
 - **THEN** the plan `forward` returns costs the same as in the world without those items
 
 ### Requirement: Interchangeable objects are searched once
-Objects that no operator and no goal names, and that can be swapped without changing the start facts, SHALL count as interchangeable. In a state where several of them are in the same situation, forward progression SHALL apply only the steps of the first. This SHALL NOT change the cost of the plan `forward` returns or whether a plan is found.
+Objects that no operator and no goal names, and that can be swapped without changing the start facts, SHALL count as interchangeable. In a state where several of them are in the same situation, forward progression SHALL apply a step that names exactly one interchangeable object only for the first of them. A step that names two or more interchangeable objects SHALL always be tried. This SHALL NOT change the cost of the plan `forward` returns or whether a plan is found.
 
 #### Scenario: Many trees
 - **WHEN** a goal needs one log and the start state holds 10, then 300, trees that differ in name only
@@ -51,7 +58,7 @@ Objects that no operator and no goal names, and that can be swapped without chan
 - **THEN** `tree7` is not treated as interchangeable with the others, and the plan chops `tree7`
 
 ### Requirement: An object that reaches a cost function stays distinct
-An object that is an argument of a step priced by a host cost function SHALL NOT be treated as interchangeable with any other.
+An object that is the value of a parameter of a step priced by a host cost function SHALL NOT be treated as interchangeable with any other.
 
 #### Scenario: Trees at different distances
 - **WHEN** the cost function of `Chop(?tree)` returns 9 for `oak1` and 2 for `oak2`, and no fact tells the two apart

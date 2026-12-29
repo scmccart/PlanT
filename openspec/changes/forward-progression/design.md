@@ -53,7 +53,7 @@ node = (state, cost so far g, estimate h, whether h is worked out, length, paren
 
 push start with g = 0, h = 0, not worked out
 loop:
-  check cancellation, iteration cap, timeout                      // the expansion checkpoint
+  check cancellation, timeout                                     // the expansion checkpoint
   n = pop the first node in queue order                           // none left: SearchExhausted
   if a better route to n.state is known:  continue
   if n.h is not worked out:
@@ -63,7 +63,8 @@ loop:
       n.h = e, or max(n.h, e) under forward
       if raised: put n back;              continue
   if n.state satisfies the goal:          return the plan
-  count one expansion
+  if n is at maxPlanLength:               continue
+  check the iteration cap;  count one expansion
   for each step in step order that applies in n.state and is not skipped by D6:
       check cancellation, timeout                                 // the candidate checkpoint
       s = (n.state − deletes) ∪ adds;  g′ = n.g + cost
@@ -84,12 +85,16 @@ The estimate is worked out when a node is first popped, not when it is pushed, b
 
 Both price facts by ignoring deletes, from the state in hand. A fact in the state costs 0. A step costs its own price plus the price of its preconditions. Any other fact costs the least over the steps that add it.
 
-- `forward` prices a set of preconditions, and the goal, by its **dearest** member. That is never too high, and it falls by at most the cost of a step when a step is taken. So the first goal state popped is cheapest, and a state is never expanded twice.
+- `forward` prices a set of preconditions, and the goal, by its **dearest** member. That is never too high, and it falls by at most the cost of a step when a step is taken. So the first goal state popped is cheapest, and a state is never expanded twice, unless `maxPlanLength` keeps several routes to it or rounding makes a later route look cheaper.
 - `forwardFast` prices them by the **sum**, which counts shared work twice. A state can then be reached more cheaply after it was expanded, and is expanded again.
 
 A goal condition with variables costs the least over the reached facts that match it. Conditions that share a variable are priced separately. That can only lower the estimate, so the guarantee holds. The preconditions of one step are a set: two that become the same fact count once. Sums are taken in declared order, because floating-point addition is not associative and the ports must agree.
 
 "Cannot be reached" is its own answer and not an infinite number, so that adding very large costs cannot turn a reachable goal into a dead end.
+
+A price is that of a finite chain of steps from facts in the state. The equations above alone would also let a ring of free steps support itself, and the ports would then count different nodes.
+
+**A sum that passes the largest double is the largest double**, in every sum of forward progression. The review found that infinite totals let `forward` prefer an infinitely dear plan to a finite one, and that the ports' cost types fail on such a sum, which could end a call because of a step no plan uses. *Alternative: keep infinity inside the search and fail when the plan's total is infinite.* It needs one more failure kind, for costs no model has.
 
 *Alternative: `h` from joining goal conditions.* It is tighter when conditions share a variable, and its work grows with every pair of matching facts. The measured worlds do not need it.
 
@@ -100,9 +105,9 @@ A goal condition with variables costs the least over the reached facts that matc
 
 ### D6. Interchangeable objects
 
-**Found once, in setup.** Take the constants of the start facts that no operator and no goal condition names, and that are not an argument of a step with a computed cost. Two of them are alike when swapping them maps the start facts to themselves. Being alike carries over from pair to pair, so the constants fall into groups.
+**Found once, in setup.** Take the constants of the start facts that no operator and no goal condition names, and that are not the value of a parameter of a kept step with a computed cost. Two of them are alike when swapping them maps the start facts to themselves. Being alike carries over from pair to pair, so the constants fall into groups.
 
-**Used at each expansion.** A member's situation is the set of changeable facts of the state that name it, with the member blanked out. Among members in the same situation, a step whose values name exactly one group member is tried only for the first member in the canonical order of constants. If a changeable fact of the state names two members of a group, that group is left alone in that state. Otherwise, swapping two such members leaves the state as it is, so the steps skipped lead to states that are copies of ones that are tried.
+**Used at each expansion.** A fact is changeable when a kept step adds or deletes it. A member's situation is the set of changeable facts of the state that name it, with the member blanked out. Among members in the same situation, a step whose values name exactly one distinct group member is tried only for the first member in the canonical order of constants. Two members that one fact names together never have equal situations, so such facts need no rule of their own. Swapping two members with equal situations leaves the state as it is, so the steps skipped lead to states that are copies of ones that are tried.
 
 This was needed and not only fast. On the 50 impossible goals of `lumberjack.plain`, the search expands up to 238 states with it and more than 500 without it, which is above the yardstick's bound.
 

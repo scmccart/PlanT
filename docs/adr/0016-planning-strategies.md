@@ -150,6 +150,153 @@ Not decided here: numeric facts, the cost function's contract, and search observ
 forward progression. Declarations by the modeller that let a strategy prune are
 [ADR-0017](0017-trusted-model-declarations.md).
 
+## The argument for the forward guarantees (2026-12-28)
+
+The algorithm is in the planner design under
+[Forward Progression](../designs/planner.md#forward-progression). This section argues the three
+guarantees claimed there for `forward`, and the last two for `forwardFast`.
+
+Let `s0` be the start state, `G` the goal, and `L` the value of `maxPlanLength`, or infinity. A
+*plan* is a sequence of ground steps, each applicable where it stands, that starts at `s0` and ends
+in a state that satisfies `G`. A *completion* of `s` is the same thing starting at `s`.
+
+> **Claim.** Suppose no limit, timeout or cancellation stops the call, and the model is not refused.
+> Under both strategies the call ends, and it returns a plan of at most `L` steps if there is one and
+> `SearchExhausted` if there is none. Under `forward`, in exact arithmetic, that plan costs least
+> among the plans of at most `L` steps.
+
+**What it relies on.** Matching finds every binding under which a step's preconditions are facts of
+a given set. A cost function gives one answer for the same arguments and start state. Costs are
+finite and not negative.
+
+**1. Reached facts and steps are enough.** By induction along any sequence of steps from `s0`, every
+fact of every state is reached, and every step taken is one of the reached steps: ignoring deletes
+only adds facts. Every variable of a step is bound by its preconditions, because a model with a
+parameter that no precondition binds is refused, and an effect variable must be a parameter or occur
+in a precondition (the bound-effects rule of `SchemaSet`). So a goal condition that matches no reached fact holds in no state, and rejecting
+early is right.
+
+**2. Dropped steps are not needed.** Let `π` be a completion of `s`, and take out every step that was
+not kept. Run both sequences. At corresponding points, every wanted fact of the first state is in
+the second. It holds at the start. A dropped step adds no wanted fact, and leaving out its deletes
+removes nothing. A kept step applies in the second state, because its preconditions are wanted, and
+then removes and adds the same facts in both. In the last state the facts that satisfy `G` are
+wanted. So the shorter sequence is a completion, of kept steps only, no longer and no dearer.
+
+**3. A dead end has no completion.** If `s` has a completion, by 2 it has one of kept steps. Ignoring
+deletes, the same steps reach the facts that satisfy `G`, so the estimate can be reached.
+
+**4. The estimate of `forward`.** Write `h(s)` for the value of the estimate and `price(p, s)` for the
+price of a fact, which is that of the cheapest finite chain of steps from facts of `s`. Let kept step `o` lead from `s` to `s′`. Then `price(p, s) ≤ cost(o) + price(p, s′)` for
+every fact `p`. If `p` is in `s′`, either it is in `s` and costs 0, or `o` adds it and it costs at
+most `cost(o)`, since the preconditions of `o` hold in `s`. Otherwise use induction along the
+cheapest way to reach `p` from `s′`: the dearest precondition, each at most `cost(o)` more, is at most
+`cost(o)` more. The same step from facts to the goal gives `h(s) ≤ cost(o) + h(s′)`. In a goal state
+`h` is 0, so `h(s)` is at most the cost of any completion of kept steps, and by 2 of any completion.
+
+So the value a node inherits, `max(0, h(s) − cost(o))`, is at most `h(s′)`. The larger of the two is
+therefore `h(s′)`, and a settled node carries exactly `h` of its state.
+
+**5. A skipped step has a copy that is tried.** Let `m` and `m′` be alike and `τ` the renaming that
+swaps them. `τ` leaves `s0`, every operator and `G` as they are. So it maps the reached facts, the
+reached steps, the wanted facts, the kept steps, the changeable facts and the fixed facts each onto
+themselves. It keeps the cost of a kept step: the operator is the same, and if its cost is computed,
+no parameter of the step has the value `m` or `m′`, so the function is asked the same question. So `s` and `τ(s)` have completions of the same lengths and
+costs, step by step renamed.
+
+Now let `s` be a state in which a step `o` is skipped. It names one group member, `m′`, and some
+earlier member of the group has the same situation in `s`. Let `m` be the earliest such member. No
+changeable fact of `s` names both `m` and `m′`: the situation of `m` would then hold a fact with `m′`
+written out, and the situation of `m′` holds none, because there `m′` is always the blank. So putting
+`m` for the blanks in the situation of `m′` gives exactly the changeable facts of `s` that name `m`, and
+the other way round. A changeable fact that names neither is not moved. The fixed facts of `s` are the
+fixed facts of `s0`, and `τ` maps them onto themselves. So `τ(s) = s`. Then `τ(o)` applies in `s`, is
+kept, costs the same, and leads to `τ(s′)` where `o` leads to `s′`. It names exactly one group member,
+`m`, which no earlier member matches, so it is not skipped.
+
+**6. The call ends.** There are finitely many states. A route that returns to a state it has already
+passed is neither cheaper nor shorter than the known one, so it is not recorded. So every recorded
+route passes each state at most once, there are finitely many of them, and each is pushed once and
+put back at most once.
+
+**7. A plan is found, and exhaustion is proof.** Of costs and the estimate this part
+uses only 3 and 6, so it holds for both strategies. It also holds in rounded and capped arithmetic,
+where adding a cost never lowers a total, and where 3 holds because "cannot be reached" is not a
+number. Suppose a plan of at most
+`L` steps exists. For a known route to `s` of length `l`, let `j` be the fewest steps of a completion
+of `s` that has at most `L − l` steps, if there is one, and call the route *live* then. The route of
+`s0` is live. Call a route *current* when no other known route beats it. A live route that is beaten
+is beaten by a current one to the same state that is no longer (with `L` infinite, length does not
+matter), so that one is live with a `j` no larger.
+
+Suppose the queue is empty. Take a current live route with the least `j`. Its node was pushed and has
+been popped, and it was not dropped as beaten. By 3 it was not a dead end. If `j = 0` the state
+satisfies `G` and the call returned a plan. Otherwise `l < L`, and the node was expanded. By 2 the
+fewest steps can be had with kept steps only; let `o` be the first of them. By 5 either `o` or its copy
+was tried, and the state it leads to has a completion of `j − 1` steps. So that state has a known route
+of length at most `l + 1`: the new one, or one that was as good. Some current route to it is live with
+at most `j − 1`. That contradicts the choice. So the queue is not empty while no plan has been
+returned, and by 6 the call ends, so it returns a plan.
+
+If no plan exists the call returns none, because every route is a real sequence of applicable steps
+and a returned one ends in a goal state within `L` steps. That is also why every returned plan is
+valid.
+
+**8. `forward` returns a cheapest plan.** Let `C` be the least cost of a plan of at most `L` steps. For
+a known route to `s` with cost `g` and length `l`, let `d` be the least cost of a completion of `s` with
+at most `L − l` steps. Then `g + d ≥ C` always, because the route and the completion together are a
+plan. Call the route *best* when `g + d = C`, and give it as `j` the fewest steps of a completion that
+has cost `d`. A best route that is beaten is beaten by a best one with a `j` no larger, since the
+beating route has no larger `g` and no larger `d`, and the sum cannot be below `C`. The argument of 7,
+with "best" for "live", shows that until a plan is returned the queue holds the node of a current
+best route: the first step of the completion keeps the sum at `C`, and so does a route that is as good.
+
+Suppose a goal state is returned with cost `g`. It was popped settled, with estimate 0. At that moment
+the queue held a node of a best route, or this node is one. That node's `h` is at most `h` of its
+state, so at most `d`, and its `g + h` is at most `C`. The popped node is first in queue order, so
+`g ≤ C`. ∎
+
+**No state is expanded twice under `forward` without `maxPlanLength`.** Let `s` be expanded with cost
+`g`, and suppose a route of cost `g′ < g` to `s` is recorded later. That route does not pass `s`
+earlier, since it would then be no cheaper than the known one. When `s` was popped, the queue held the
+last node of that route created so far, whose remaining steps to `s` cost `r`. By 4 its `h` is at most `r + h(s)`, so its
+`g + h` is at most `g′ + h(s) < g + h(s)`, and it would have been popped first.
+
+**Rounding.** Totals are sums of doubles, and a sum that passes the largest double is the largest
+double. With whole-number costs whose totals stay below 2^53 the arithmetic is exact. With others,
+"cheapest" holds up to the rounding of the totals, as long as no sum reaches the cap; plans whose
+totals do are not told apart. A state can be expanded again when rounding makes a later route look
+cheaper. Part 7 does not depend on any of this.
+
+### Review
+
+The argument and the design text were reviewed on 2026-12-28 by the `logician` agent, separately from
+their author, in two rounds. The first **accepted them with corrections**; the second **accepted** the
+corrected text. The corrections are made above and in the planner design:
+
+- Two statements about rounding were false, each with a counterexample. The text did not say what a sum
+  past the largest double is, and exactness needs *totals* below 2^53, not costs.
+- A rule that left a group of interchangeable objects alone, in a state where a changeable fact names
+  two of its members, was not needed. Such members never have equal situations. The rule is gone.
+- Six places could be read two ways, so that ports would disagree on a node count, fail, or return a
+  wrong plan. Each now has one reading.
+
+The reviewer wrote the planner from the design text and compared it with a separate exhaustive forward
+search, under both strategies, on random worlds of two to five constants:
+
+- First round: 652,040 worlds with whole, decimal and very large costs. No plan was missed,
+  invalid or too long, no goal with a plan was called impossible, and with whole costs `forward` always
+  returned the least cost.
+- Second round, on the corrected text: 525,756 worlds and no failure. Steps were skipped in 126,989 of
+  them, and in 4,678 of those a `maxPlanLength` also made the cheapest plan dearer. The least cost was
+  not checked where costs reach the largest double, because totals at the cap tie.
+- Broken variants were caught, among them one cost per state under `maxPlanLength`, constants that reach
+  a cost function treated as interchangeable, and a sum for the estimate of `forward`. Some mistakes
+  change node counts and never an answer, so only pinned counts in the corpus can catch them.
+
+The worlds are tiny, so the runs support the argument and do not replace it. The limits, diagnostics,
+cancellation and the refusal of a model were read and not run.
+
 ## Consequences
 
 - A host can match the search to its world. At 100 positions the tactics autobattler gets the
