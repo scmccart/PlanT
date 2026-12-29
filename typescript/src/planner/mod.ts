@@ -21,7 +21,17 @@ export type {
 } from "./strategy.ts";
 export { SchemaSet, SchemaValidationError, SchemaValidationErrors } from "./schema_set.ts";
 export type { SchemaValidationErrorKind } from "./schema_set.ts";
-export { Goal } from "./goal.ts";
+export { Goal, GoalShapeError } from "./goal.ts";
+export { Comparison, ComputedFact, Effect, Expression } from "./numbers.ts";
+export type {
+  EffectArgument,
+  NumberConstant,
+  Operand,
+  Relation,
+  Sign,
+  SignedOperand,
+  ValueOf,
+} from "./numbers.ts";
 export { Limit, LimitBreach } from "./limit.ts";
 export { unsatisfiedConditionCount } from "./heuristics.ts";
 export type { PlanningHeuristic } from "./heuristics.ts";

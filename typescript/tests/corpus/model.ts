@@ -558,6 +558,7 @@ export type ExpectedSchemaErrorKind =
   | "duplicateSchemaSignature"
   | "unusedParameter"
   | "unbindableParameter"
+  | "unboundNumericVariable"
   | "limitCountOutOfRange"
   | "limitWithoutPattern"
   | "limitKeyNotInPattern"

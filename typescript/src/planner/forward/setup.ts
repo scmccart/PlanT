@@ -9,7 +9,7 @@ import { checkCandidate, type CheckpointOptions } from "../checkpoint.ts";
 import { Cost } from "../cost.ts";
 import type { Goal } from "../goal.ts";
 import { PlanStep } from "../plan.ts";
-import { type OperatorSchema, StepArguments } from "../schema.ts";
+import { type OperatorSchema, plainAdds, StepArguments } from "../schema.ts";
 import { Alike } from "./alike.ts";
 
 /** The number standing for a slot that has no value yet. No constant has it. */
@@ -148,7 +148,7 @@ export class Facts {
     const patterns = (facts: ReadonlyArray<Fact>): Pattern[] =>
       facts.map((fact) => this.pattern(fact, slots));
     const needs = patterns(schema.preconditions);
-    const adds = patterns(schema.addList);
+    const adds = patterns(plainAdds(schema));
     const deletes = patterns(schema.deleteList);
     return { slots, parameters, needs, adds, deletes };
   }

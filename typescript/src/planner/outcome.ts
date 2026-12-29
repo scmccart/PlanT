@@ -24,10 +24,11 @@ import type { PlanningStrategyName } from "./strategy.ts";
  *   facts. The plan is not returned, and the search does not go on. Remedy: correct the limit, the
  *   start facts or the operators.
  * - `strategyCannotHandleModel`: the strategy cannot search this model;
- *   `PlanningFailure.refusal` names the strategy, the operator and the reason. No node was created,
- *   and a plan may exist. A forward strategy refuses an operator with a parameter that none of its
- *   preconditions mentions. Remedy: bind the parameter with a precondition, or name `backward`,
- *   which refuses no model.
+ *   `PlanningFailure.refusal` names the strategy, the operator or the goal, and the reason. No
+ *   node was created, and a plan may exist. A forward strategy refuses an operator with a
+ *   parameter that none of its preconditions mentions. Remedy: bind the parameter with a
+ *   precondition, or name `backward`, which takes such an operator if the model holds no
+ *   comparison or sum. Every strategy also refuses a model that holds a comparison or a sum.
  * - `groundStepLimitReached`: a forward strategy needed to list one more ground step than
  *   `maxGroundSteps` allows. No node was created, and a plan may exist. Remedy: raise the limit,
  *   model with fewer objects, or name `backward`, which lists no steps.
@@ -84,32 +85,38 @@ export class UngroundedStep {
 }
 
 /**
- * What about an operator a strategy cannot handle. Later versions may add reasons.
+ * What about an operator or a goal a strategy cannot handle. Later versions may add reasons.
  *
- * `unboundParameter`: no precondition mentions this parameter, so nothing says which constants a
- * forward search should try for it. It is the operator's first such parameter.
+ * - `unboundParameter`: no precondition mentions this parameter, so nothing says which constants a
+ *   forward search should try for it. It is the operator's first such parameter.
+ * - `numbers`: it compares or computes numbers, which the strategy cannot do.
  */
-export type RefusalReason = {
-  /** Discriminant. */
-  readonly kind: "unboundParameter";
-  /** The parameter. */
-  readonly parameter: Variable;
-};
+export type RefusalReason =
+  | {
+      /** Discriminant. */
+      readonly kind: "unboundParameter";
+      /** The parameter. */
+      readonly parameter: Variable;
+    }
+  | {
+      /** Discriminant. */
+      readonly kind: "numbers";
+    };
 
 /**
  * Why a strategy refused a model (`strategyCannotHandleModel`): the strategy, the first operator
- * in registration order that it cannot handle, and the reason.
+ * in registration order that it cannot handle, or else the goal, and the reason.
  */
 export class StrategyRefusal {
   /** The strategy that refused the model. */
   readonly strategy: PlanningStrategyName;
-  /** The name of the operator the strategy cannot handle. */
-  readonly operator: string;
-  /** What about the operator the strategy cannot handle. */
+  /** The name of the operator the strategy cannot handle, or `undefined` when it is the goal. */
+  readonly operator: string | undefined;
+  /** What about the operator or the goal the strategy cannot handle. */
   readonly reason: RefusalReason;
 
   /** Builds the payload from its parts. */
-  constructor(strategy: PlanningStrategyName, operator: string, reason: RefusalReason) {
+  constructor(strategy: PlanningStrategyName, operator: string | undefined, reason: RefusalReason) {
     this.strategy = strategy;
     this.operator = operator;
     this.reason = Object.freeze(reason);
@@ -118,10 +125,12 @@ export class StrategyRefusal {
 
   /** `strategy 'forward', operator 'Send': no precondition binds parameter '?to'`. */
   toString(): string {
-    return (
-      `strategy '${this.strategy}', operator '${this.operator}': ` +
-      `no precondition binds parameter '${this.reason.parameter}'`
-    );
+    const what = this.operator === undefined ? "the goal" : `operator '${this.operator}'`;
+    const why =
+      this.reason.kind === "numbers"
+        ? "it compares or computes numbers"
+        : `no precondition binds parameter '${this.reason.parameter}'`;
+    return `strategy '${this.strategy}', ${what}: ${why}`;
   }
 }
 

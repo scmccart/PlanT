@@ -1,9 +1,10 @@
 import type { State } from "../fact_store/state.ts";
-import type { Fact } from "../unification/fact.ts";
+import { Fact } from "../unification/fact.ts";
 import { Renaming } from "../unification/rename.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { type Constant, isBlank, type Variable } from "../unification/term.ts";
 import { Cost } from "./cost.ts";
+import { type Comparison, Effect, renameComparison, renameEffect } from "./numbers.ts";
 
 /**
  * What a {@link StepArguments} lookup finds.
@@ -161,8 +162,18 @@ export interface OperatorSchemaOptions {
   readonly parameters?: ReadonlyArray<Variable>;
   /** Conditions that must hold for the operator to apply. Defaults to none. */
   readonly preconditions?: ReadonlyArray<Fact>;
-  /** Facts the operator asserts true when applied. Defaults to none. */
-  readonly addList?: ReadonlyArray<Fact>;
+  /**
+   * Comparisons that must also be true for the operator to apply. Every variable they use must
+   * occur in a precondition, which registration checks. Defaults to none. Only the forward
+   * strategies plan with a schema that compares numbers.
+   */
+  readonly comparisons?: ReadonlyArray<Comparison>;
+  /**
+   * Facts the operator asserts true when applied, some of them perhaps with a computed number,
+   * such as `hp(?e, ?h - 3)`. Each variable of a sum must occur in a precondition, which
+   * registration checks. Defaults to none.
+   */
+  readonly addList?: ReadonlyArray<Effect>;
   /** Facts the operator asserts false when applied. Defaults to none. */
   readonly deleteList?: ReadonlyArray<Fact>;
   /** The cost of applying the operator. Defaults to a static cost of 1. */
@@ -177,9 +188,31 @@ function unitCost(): Cost {
   return one.value;
 }
 
+let readPlainAdds: (schema: OperatorSchema) => ReadonlyArray<Fact>;
+
+/**
+ * The effects of `schema`'s add list that hold no sum, as the facts that a search unifies. A
+ * strategy refuses a model with a sum, so there these are all of them.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function plainAdds(schema: OperatorSchema): ReadonlyArray<Fact> {
+  return readPlainAdds(schema);
+}
+
+/**
+ * Whether an effect of `schema` holds a sum.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function computes(schema: OperatorSchema): boolean {
+  return readPlainAdds(schema).length < schema.addList.length;
+}
+
 /**
  * One lifted STRIPS action definition: a name, its parameters, the preconditions and add/delete
- * lists over those parameters (and any other variables), and the cost of applying it.
+ * lists over those parameters (and any other variables), its comparisons, and the cost of
+ * applying it.
  *
  * {@link OperatorSchema.create} validates only local shape (a non-empty name); the cross-schema
  * semantic checks belong to `SchemaSet`.
@@ -191,28 +224,41 @@ export class OperatorSchema {
   readonly parameters: ReadonlyArray<Variable>;
   /** The conditions that must hold for the operator to apply. */
   readonly preconditions: ReadonlyArray<Fact>;
-  /** The facts the operator asserts true when applied. */
-  readonly addList: ReadonlyArray<Fact>;
+  /** The comparisons that must be true for the operator to apply, beside the preconditions. */
+  readonly comparisons: ReadonlyArray<Comparison>;
+  /**
+   * What the operator asserts true when applied, some of it perhaps with a number that is
+   * computed when the step is made.
+   */
+  readonly addList: ReadonlyArray<Effect>;
   /** The facts the operator asserts false when applied. */
   readonly deleteList: ReadonlyArray<Fact>;
   /** The cost of applying the operator; excluded from {@link OperatorSchema.equals}. */
   readonly cost: ActionCost;
+  readonly #plainAdds: ReadonlyArray<Fact>;
+
+  static {
+    readPlainAdds = (schema: OperatorSchema): ReadonlyArray<Fact> => schema.#plainAdds;
+  }
 
   /** Takes already-frozen arrays as given. */
   private constructor(
     name: string,
     parameters: ReadonlyArray<Variable>,
     preconditions: ReadonlyArray<Fact>,
-    addList: ReadonlyArray<Fact>,
+    comparisons: ReadonlyArray<Comparison>,
+    addList: ReadonlyArray<Effect>,
     deleteList: ReadonlyArray<Fact>,
     cost: ActionCost,
   ) {
     this.name = name;
     this.parameters = parameters;
     this.preconditions = preconditions;
+    this.comparisons = comparisons;
     this.addList = addList;
     this.deleteList = deleteList;
     this.cost = cost;
+    this.#plainAdds = Object.freeze(addList.filter((effect) => effect instanceof Fact));
     Object.freeze(this);
   }
 
@@ -224,6 +270,7 @@ export class OperatorSchema {
         options.name,
         Object.freeze([...(options.parameters ?? [])]),
         Object.freeze([...(options.preconditions ?? [])]),
+        Object.freeze([...(options.comparisons ?? [])]),
         Object.freeze([...(options.addList ?? [])]),
         Object.freeze([...(options.deleteList ?? [])]),
         options.cost ?? DEFAULT_COST,
@@ -232,8 +279,8 @@ export class OperatorSchema {
   }
 
   /**
-   * A fresh-variable copy: one {@link Renaming} applied across the parameters and all three
-   * lists, so a variable shared between a precondition and an effect renames to the same fresh
+   * A fresh-variable copy: one {@link Renaming} applied across the parameters, the three lists
+   * and the comparisons, so a variable shared between a precondition and an effect renames to the same fresh
    * variable within the copy, while nothing is shared with this schema or any other copy. The
    * cost transfers unchanged: a renamed parameter keeps its name, by which a computed cost finds
    * its argument.
@@ -246,19 +293,22 @@ export class OperatorSchema {
       this.name,
       Object.freeze(this.parameters.map((p) => renaming.rename(p))),
       facts(this.preconditions),
-      facts(this.addList),
+      Object.freeze(this.comparisons.map((c) => renameComparison(c, renaming))),
+      Object.freeze(this.addList.map((effect) => renameEffect(effect, renaming))),
       facts(this.deleteList),
       this.cost,
     );
   }
 
-  /** Structural equality over the name and the four sequences, in order; cost is excluded. */
+  /** Structural equality over the name and the five sequences, in order; cost is excluded. */
   equals(other: OperatorSchema): boolean {
     return (
       this.name === other.name &&
       sameSequence(this.parameters, other.parameters) &&
       sameSequence(this.preconditions, other.preconditions) &&
-      sameSequence(this.addList, other.addList) &&
+      sameSequence(this.comparisons, other.comparisons) &&
+      this.addList.length === other.addList.length &&
+      this.addList.every((effect, i) => Effect.equals(effect, other.addList[i])) &&
       sameSequence(this.deleteList, other.deleteList)
     );
   }

@@ -68,6 +68,7 @@ const LOAD_ERROR_KINDS: Readonly<Record<LoadErrorKind, true>> = {
   duplicateSchemaSignature: true,
   unusedParameter: true,
   unbindableParameter: true,
+  unboundNumericVariable: true,
   limitKeyNotInPattern: true,
   limitVariableShared: true,
 };

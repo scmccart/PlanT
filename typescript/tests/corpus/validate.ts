@@ -55,6 +55,7 @@ const SCHEMA_ERROR_KINDS: ReadonlyArray<ExpectedSchemaErrorKind> = [
   "duplicateSchemaSignature",
   "unusedParameter",
   "unbindableParameter",
+  "unboundNumericVariable",
   "limitCountOutOfRange",
   "limitWithoutPattern",
   "limitKeyNotInPattern",

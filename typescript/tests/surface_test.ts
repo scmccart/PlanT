@@ -56,6 +56,14 @@
 //   SearchCandidate, RejectionReason,  `kind`)                           design decisions 1 and 2
 //   SearchObserver
 //   (none: rejected by u64/usize)      PlannerOptionsError               "PlannerOptionsError" row
+//   Comparison, ComputedFact,          same (Effect: the union Fact |    numeric-facts change
+//   Effect, Expression, Relation,      ComputedFact, with a value of
+//   Sign, Operand, EffectArgument      create and equals; Relation and
+//                                      Sign: string-literal types)
+//   Number                             NumberConstant: the long and       "Constant" row
+//                                      double constants
+//   UnboundNumericVariable             GoalShapeError                     the SchemaShapeError idiom
+//   (none)                             SignedOperand, ValueOf             supporting types
 //   (none: Rust returns the enum)      PlanningOutcome                   "PlanningSuccess /
 //                                                                         PlanningFailure" row
 //   (none)                             BoundOption, ConstantFactories,   supporting types of the
@@ -127,9 +135,14 @@ test("planner exports exactly the design's runtime values", () => {
     sorted(Object.keys(planner)),
     sorted([
       "ActionCost",
+      "Comparison",
+      "ComputedFact",
       "Cost",
       "CostError",
+      "Effect",
+      "Expression",
       "Goal",
+      "GoalShapeError",
       "Limit",
       "LimitBreach",
       "OperatorSchema",
@@ -294,12 +307,30 @@ test("every public class freezes its instances (and the arrays they hold)", () =
   const shapeError = OperatorSchema.create({ name: "" });
   assert.ok(!shapeError.ok);
 
+  const { Comparison, Effect, Expression } = planner;
+  const sum = Expression.of(x).plus(1n);
+  const comparison = Comparison.of(sum, ">=", Expression.of(0n));
+  const computed = must(Effect.create("q", [sum]));
+  const computing = must(
+    OperatorSchema.create({ name: "Count", comparisons: [comparison], addList: [computed] }),
+  );
+  const compared = must(Goal.withComparisons([must(Fact.create("p", [x]))], [comparison]));
+  const unbound = Goal.withComparisons([], [comparison]);
+  assert.ok(!unbound.ok);
+  assert.ok(computed instanceof planner.ComputedFact);
+
   const limit = planner.Limit.of(1, [], [must(Fact.create("p", [x]))]);
   const breach = new planner.LimitBreach(limit, [groundFact]);
 
   const instances: Array<[string, object]> = [
     ["Limit", limit],
     ["LimitBreach", breach],
+    ["Expression", sum],
+    ["Expression.rest[0]", sum.rest[0]],
+    ["Comparison", comparison],
+    ["ComputedFact", computed],
+    ["Effect", Effect],
+    ["GoalShapeError", unbound.error],
     ["Variable", x],
     ["StringConstant", one],
     ["LongConstant", Constant.long(1n)],
@@ -364,6 +395,10 @@ test("every public class freezes its instances (and the arrays they hold)", () =
     ["LimitBreach.facts", breach.facts],
     ["SchemaValidationErrors.errors", badSchemas.error.errors],
     ["Goal.conditions", goal.conditions],
+    ["Goal.comparisons", compared.comparisons],
+    ["OperatorSchema.comparisons", computing.comparisons],
+    ["Expression.rest", sum.rest],
+    ["ComputedFact.args", computed.args],
     ["Plan.steps", outcome.plan.steps],
     ["SimulationTrace.states", trace.states],
     ["PlanningDiagnostics.closestGoalSet", outcome.diagnostics.closestGoalSet],

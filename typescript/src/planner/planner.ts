@@ -21,7 +21,8 @@ import {
   UngroundedStep,
 } from "./outcome.ts";
 import { Plan, PlanStep } from "./plan.ts";
-import { type OperatorSchema, StepArguments } from "./schema.ts";
+import { refuseNumbers } from "./refusal.ts";
+import { type OperatorSchema, plainAdds, StepArguments } from "./schema.ts";
 import type { SchemaSet } from "./schema_set.ts";
 import type {
   RejectionReason,
@@ -352,6 +353,16 @@ function planBackward(
   options: BackwardOptions,
   start: number,
 ): PlanningOutcome {
+  const refusal = refuseNumbers(schemas.schemas, goal, "backward");
+  if (refusal !== undefined) {
+    return new PlanningFailure(
+      "strategyCannotHandleModel",
+      unsearchedDiagnostics(initial, goal, 0, options, start),
+      undefined,
+      refusal,
+    );
+  }
+
   const tables = buildSelectionTables(initial, schemas);
   const search = newSearch(goal);
   // The first solution node that failed to ground, reported only if the search exhausts.
@@ -800,7 +811,7 @@ export function regressMove(
     // Standardize apart once per (node, schema); every add effect below shares the copy.
     const standardized = schema.standardizeApart();
 
-    for (const effect of standardized.addList) {
+    for (const effect of plainAdds(standardized)) {
       const thetaPrime = unifyFacts(condition, effect, node.theta);
       if (thetaPrime === undefined) continue;
 
@@ -1077,7 +1088,7 @@ export function* enumerateDischarges(
 ): Generator<DischargeBranch | AbandonedBranch, void, undefined> {
   // The add effects that may discharge the condition at `index`: none when it is keep-only.
   const suppliers = (index: number): ReadonlyArray<Fact> =>
-    keepOnly.includes(index) ? [] : standardized.addList;
+    keepOnly.includes(index) ? [] : plainAdds(standardized);
   // A stack: the last entry is the next partial branch to extend. `walked` is how many of the
   // conditions in `canonicalOrder` the branch has been past.
   const pending: PartialBranch[] = [
@@ -1252,7 +1263,7 @@ function buildRelations(schemas: SchemaSet): Relations {
   };
   for (const schema of schemas.schemas) {
     const preconditionKeys = schema.preconditions.map(conditionKey);
-    const addKeys = schema.addList.map(conditionKey);
+    const addKeys = plainAdds(schema).map(conditionKey);
     const deleteKeys = schema.deleteList.map(conditionKey);
     for (const key of new Set(addKeys)) {
       extend(needs, key, preconditionKeys);
@@ -1274,7 +1285,7 @@ export function buildSelectionTables(initial: State, schemas: SchemaSet): Select
   for (const fact of initial.facts()) bump(conditionKey(fact));
   const added = new Set<string>();
   for (const schema of schemas.schemas) {
-    for (const add of schema.addList) {
+    for (const add of plainAdds(schema)) {
       bump(conditionKey(add));
       added.add(conditionKey(add));
     }
@@ -1389,7 +1400,7 @@ export function extractSolution(
     }
     const preconditions = groundFacts(schema, schema.preconditions, node.theta);
     if (!preconditions.ok) return preconditions;
-    const addList = groundFacts(schema, schema.addList, node.theta);
+    const addList = groundFacts(schema, plainAdds(schema), node.theta);
     if (!addList.ok) return addList;
     const deleteList = groundFacts(schema, schema.deleteList, node.theta);
     if (!deleteList.ok) return deleteList;

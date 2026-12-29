@@ -1,10 +1,9 @@
 import type { State } from "../fact_store/state.ts";
 import type { Fact, GroundFact } from "../unification/fact.ts";
 import { err, ok, type Result } from "../unification/result.ts";
-import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isBlank, TermError } from "../unification/term.ts";
 import type { Cost } from "./cost.ts";
-import type { Goal } from "./goal.ts";
+import { type Goal, unmetConditions } from "./goal.ts";
 
 /** The inputs to {@link PlanStep.create}; every field but `schemaName` and `cost` is optional. */
 export interface PlanStepOptions {
@@ -190,7 +189,8 @@ export type PlanValidity =
       readonly kind: "goalNotSatisfied";
       /**
        * Every goal condition with no individual match in the final state, or, when each matches
-       * but the conjunction still fails, every goal condition; never empty.
+       * but the conjunction still fails, every goal condition. Empty only for a goal that has no
+       * condition and compares two numbers falsely.
        */
       readonly missing: ReadonlyArray<Fact>;
     };
@@ -269,11 +269,9 @@ export class Plan {
     if (this.goal.isSatisfiedBy(state) !== undefined) return VALID;
 
     // Report every condition with no match at all; if each matches individually but the
-    // conjunction fails (shared variables), no condition is the culprit, so report them all.
-    const final = state;
-    const unmatched = this.goal.conditions.filter(
-      (condition) => final.matches(condition, Substitution.EMPTY).next().done === true,
-    );
+    // conjunction fails (a shared variable, or a comparison over several conditions), no
+    // condition is the culprit, so report them all.
+    const unmatched = unmetConditions(this.goal, state);
     return Object.freeze({
       kind: "goalNotSatisfied",
       missing: Object.freeze(unmatched.length === 0 ? [...this.goal.conditions] : unmatched),

@@ -428,7 +428,11 @@ function checkFailure(
     const actual =
       refusal === undefined
         ? undefined
-        : `'${refusal.operator}' for '${String(refusal.reason.parameter)}'`;
+        : `'${refusal.operator ?? "the goal"}' for '${
+            refusal.reason.kind === "unboundParameter"
+              ? String(refusal.reason.parameter)
+              : refusal.reason.kind
+          }'`;
     const wanted = `'${expected.refusal.operator}' for '${expected.refusal.parameter}'`;
     if (actual !== wanted) {
       return `scenario '${label}': expected a refusal of ${wanted} but got ${String(actual)}.`;

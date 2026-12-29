@@ -186,7 +186,11 @@ function operatorsOf(
     operators.push({
       name: schema.name,
       preconditions: schema.preconditions,
-      adds: schema.addList,
+      adds: schema.addList.map((effect) => {
+        // The loader reads no sum yet.
+        if (!(effect instanceof unification.Fact)) throw new Error(`${schema.name} adds a sum`);
+        return effect;
+      }),
       deletes: schema.deleteList,
       cost,
     });

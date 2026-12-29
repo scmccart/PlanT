@@ -1,6 +1,7 @@
 import type { Limit } from "../planner/limit.ts";
+import { type Comparison, type Effect, Expression, type Operand } from "../planner/numbers.ts";
 import type { OperatorSchema } from "../planner/schema.ts";
-import { compareCanonical, type Fact, type GroundFact } from "../unification/fact.ts";
+import { compareCanonical, Fact, type GroundFact } from "../unification/fact.ts";
 import { renderDouble } from "../unification/render.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { type Constant, isVariable, type Term, type Variable } from "../unification/term.ts";
@@ -146,18 +147,61 @@ function operator(schema: OperatorSchema): string | WriteError {
     );
   }
   if (schema.cost.cost.value !== 1) text += ` cost ${schema.cost.cost}`;
-  const sections: ReadonlyArray<[string, ReadonlyArray<Fact>]> = [
-    ["needs", schema.preconditions],
-    ["adds", schema.addList],
-    ["drops", schema.deleteList],
+  const sections: ReadonlyArray<[string, () => string | WriteError]> = [
+    ["needs", (): string | WriteError => conditions(schema.preconditions, schema.comparisons)],
+    ["adds", (): string | WriteError => list(schema.addList, effect)],
+    ["drops", (): string | WriteError => list(schema.deleteList, term)],
   ];
-  for (const [word, terms] of sections) {
-    if (terms.length === 0) continue;
-    const written = list(terms, term);
+  for (const [word, section] of sections) {
+    const written = section();
     if (written instanceof WriteError) return written;
-    text += `\n    ${word} ${written}`;
+    if (written !== "") text += `\n    ${word} ${written}`;
   }
   return `${text}.\n`;
+}
+
+/** The terms, then the comparisons. */
+function conditions(
+  terms: ReadonlyArray<Fact>,
+  comparisons: ReadonlyArray<Comparison>,
+): string | WriteError {
+  return list<Fact | Comparison>([...terms, ...comparisons], (item) =>
+    item instanceof Fact ? term(item) : comparison(item),
+  );
+}
+
+function comparison(held: Comparison): string | WriteError {
+  const left = expression(held.left);
+  if (left instanceof WriteError) return left;
+  const right = expression(held.right);
+  if (right instanceof WriteError) return right;
+  return `${left} ${held.relation} ${right}`;
+}
+
+function expression(held: Expression): string | WriteError {
+  let text = operand(held.first);
+  for (const next of held.rest) {
+    if (text instanceof WriteError) return text;
+    const written = operand(next.operand);
+    if (written instanceof WriteError) return written;
+    text = `${text} ${next.sign} ${written}`;
+  }
+  return text;
+}
+
+function operand(held: Operand): string | WriteError {
+  return isVariable(held) ? variable(held) : constant(held);
+}
+
+function effect(held: Effect): string | WriteError {
+  if (held instanceof Fact) return term(held);
+  const functor = name(held.functor, "functor");
+  if (functor instanceof WriteError) return functor;
+  const args = list(held.args, (arg) =>
+    arg instanceof Expression ? expression(arg) : argument(arg),
+  );
+  if (args instanceof WriteError) return args;
+  return `${functor}(${args})`;
 }
 
 function goal(named: NamedGoal): string | WriteError {
@@ -167,9 +211,9 @@ function goal(named: NamedGoal): string | WriteError {
     if (written instanceof WriteError) return written;
     text = `${written} `;
   }
-  const conditions = list(named.goal.conditions, term);
-  if (conditions instanceof WriteError) return conditions;
-  return `${text}?- ${conditions}.\n`;
+  const written = conditions(named.goal.conditions, named.goal.comparisons);
+  if (written instanceof WriteError) return written;
+  return `${text}?- ${written}.\n`;
 }
 
 /** The items written and separated by a comma and one space, or the first failure. */

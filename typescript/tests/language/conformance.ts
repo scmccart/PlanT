@@ -20,6 +20,7 @@ import {
   write,
 } from "../../src/language/mod.ts";
 import { ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
+import { computes, plainAdds } from "../../src/planner/schema.ts";
 import {
   Constant,
   Fact,
@@ -58,6 +59,7 @@ const LOAD_KIND_PHASES: ReadonlyMap<string, LoadPhase> = new Map<LoadErrorKind, 
   ["duplicateSchemaSignature", "semantic"],
   ["unusedParameter", "semantic"],
   ["unbindableParameter", "semantic"],
+  ["unboundNumericVariable", "semantic"],
   ["limitKeyNotInPattern", "semantic"],
   ["limitVariableShared", "semantic"],
 ]);
@@ -528,7 +530,7 @@ function describeOperator(schema: OperatorSchema): string {
   const facts = (list: ReadonlyArray<Fact>): string => `[${list.map(renderExact).join(", ")}]`;
   return (
     `${schema.name} params [${schema.parameters.map(String).join(", ")}] cost ${cost} ` +
-    `needs ${facts(schema.preconditions)} adds ${facts(schema.addList)} ` +
+    `needs ${facts(schema.preconditions)} adds ${facts(plainAdds(schema))} ` +
     `drops ${facts(schema.deleteList)}`
   );
 }
@@ -675,7 +677,8 @@ function runDocumentCase(
       schema.cost.kind === "static" &&
       schema.cost.cost.equals(expected.cost) &&
       sameList(schema.preconditions, expected.needs) &&
-      sameList(schema.addList, expected.adds) &&
+      !computes(schema) &&
+      sameList(plainAdds(schema), expected.adds) &&
       sameList(schema.deleteList, expected.drops);
     if (!matches) {
       const want = must(

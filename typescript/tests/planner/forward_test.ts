@@ -22,6 +22,7 @@ import {
   SchemaSet,
   StepArguments,
 } from "../../src/planner/mod.ts";
+import { plainAdds } from "../../src/planner/schema.ts";
 import {
   type Fact,
   type GroundFact,
@@ -676,7 +677,7 @@ function allMoves(w: World, from: State): Array<[State, number]> {
     for (const binding of bindings) {
       const apply = (list: ReadonlyArray<Fact>): GroundFact[] =>
         list.map((f) => ground(binding.applyFact(f)));
-      const to = from.apply(apply(schema.deleteList), apply(schema.addList));
+      const to = from.apply(apply(schema.deleteList), apply(plainAdds(schema)));
       moves.push([to, priceOf(schema, binding, w.start)]);
     }
   }

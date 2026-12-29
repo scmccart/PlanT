@@ -22,6 +22,7 @@ import {
   StrategyRefusal,
 } from "../outcome.ts";
 import { Plan, type PlanStep } from "../plan.ts";
+import { refuseNumbers } from "../refusal.ts";
 import type { OperatorSchema } from "../schema.ts";
 import type { SchemaSet } from "../schema_set.ts";
 import { unsearchedDiagnostics } from "../unsearched.ts";
@@ -105,7 +106,9 @@ export function planForward(
       refusal,
     );
 
-  const refusal = refuse(schemas.schemas, options);
+  // Until this search can compare and compute, it turns such a model down.
+  const refusal =
+    refuse(schemas.schemas, options) ?? refuseNumbers(schemas.schemas, goal, options.strategy.kind);
   if (refusal !== undefined) return beforeSearch("strategyCannotHandleModel", 0, refusal);
   const prepared = prepare(initial, schemas.schemas, goal, guard, detectAlike);
   if ("failure" in prepared) {

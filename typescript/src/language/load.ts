@@ -161,6 +161,7 @@ function registrationKind(kind: SchemaValidationErrorKind): LoadErrorKind {
     case "duplicateSchemaSignature":
     case "unusedParameter":
     case "unbindableParameter":
+    case "unboundNumericVariable":
     case "limitKeyNotInPattern":
     case "limitVariableShared":
       return kind;
