@@ -1,3 +1,4 @@
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.States;
 using PlanT.Terms;
@@ -108,6 +109,17 @@ public class OperatorSchemaTests
         Assert.Equal(preconditionTree, felledTree);
         Assert.Equal(preconditionTree, deleteTree);
         Assert.Equal(preconditionTree, parameterTree);
+    }
+
+    [Fact]
+    public void StandardizeApart_WithoutNumbers_AddListHoldsTheRenamedFacts()
+    {
+        var copy = ChopLog().StandardizeApart();
+
+        Assert.False(copy.Computes);
+        Assert.Equal(copy.PlainAdds.Select(Effect.Of), copy.AddList);
+        Assert.Equal(copy.AddList, copy.WithComparisons([]).AddList);
+        Assert.Equal(2, copy.AddList.Length);
     }
 
     [Fact]

@@ -49,8 +49,8 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 ## 7. Integration
 
-- [ ] 7.1 Add a Rust benchmark: the 100-position map with health and ammunition, one call with two objectives. Verify: it runs, and its figures are in `docs/guide/performance.md` with what they mean for a budget of a few milliseconds. Run it only on a quiet machine.
-- [ ] 7.2 Run the benchmark comparison for models without numbers. Verify: no breach of the regression threshold.
+- [x] 7.1 Add a Rust benchmark: the 100-position map with health and ammunition, one call with two objectives. Verify: it runs, and its figures are in `docs/guide/performance.md` with what they mean for a budget of a few milliseconds. Run it only on a quiet machine.
+- [x] 7.2 Run the benchmark comparison for models without numbers. Verify: no breach of the regression threshold.
 - [x] 7.3 Write the release note. Verify: it says which strategies plan with numbers, and names the error kinds that changed.
 
 ## Workflow follow-up

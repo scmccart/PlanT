@@ -35,14 +35,29 @@ public sealed record OperatorSchema
     /// The facts this operator asserts true when applied, some of them perhaps with a number that is
     /// computed when the step is made.
     /// </summary>
-    public ImmutableArray<Effect> AddList { get; }
+    public ImmutableArray<Effect> AddList
+    {
+        get
+        {
+            if (_addList.IsDefault)
+            {
+                ImmutableInterlocked.InterlockedInitialize(ref _addList, [.. PlainAdds.Select(Effect.Of)]);
+            }
+
+            return _addList;
+        }
+    }
+
+    // Unset until it is first read in a copy from StandardizeApart that holds no numbers: backward
+    // search makes one for every operator it tries, and reads only PlainAdds.
+    private ImmutableArray<Effect> _addList;
 
     // The effects of AddList without a sum, as the facts that backward regression unifies. It refuses
     // a model with a sum, so there these are all of them.
     internal ImmutableArray<Fact> PlainAdds { get; }
 
-    // Whether an effect holds a sum.
-    internal bool Computes => PlainAdds.Length < AddList.Length;
+    // Whether an effect holds a sum. An unset AddList is all plain.
+    internal bool Computes => !_addList.IsDefault && PlainAdds.Length < _addList.Length;
 
     /// <summary>The facts this operator asserts false when applied.</summary>
     public ImmutableArray<Fact> DeleteList { get; }
@@ -82,7 +97,7 @@ public sealed record OperatorSchema
         Preconditions = preconditions.ToImmutableArray();
         Comparisons = [];
         PlainAdds = addList.ToImmutableArray();
-        AddList = [.. PlainAdds.Select(Effect.Of)];
+        _addList = [.. PlainAdds.Select(Effect.Of)];
         DeleteList = deleteList.ToImmutableArray();
         Cost = cost ?? new StaticCost(new Cost(1));
     }
@@ -147,6 +162,7 @@ public sealed record OperatorSchema
         ImmutableArray<Variable> parameters,
         ImmutableArray<Fact> preconditions,
         ImmutableArray<Comparison> comparisons,
+        ImmutableArray<Fact> plainAdds,
         ImmutableArray<Effect> addList,
         ImmutableArray<Fact> deleteList,
         ActionCost cost)
@@ -155,8 +171,8 @@ public sealed record OperatorSchema
         Parameters = parameters;
         Preconditions = preconditions;
         Comparisons = comparisons;
-        AddList = addList;
-        PlainAdds = [.. addList.OfType<FactEffect>().Select(static effect => effect.Fact)];
+        PlainAdds = plainAdds;
+        _addList = addList;
         DeleteList = deleteList;
         Cost = cost;
     }
@@ -178,7 +194,7 @@ public sealed record OperatorSchema
             throw new ArgumentException("Comparisons must not contain null.", nameof(comparisons));
         }
 
-        return new OperatorSchema(Name, Parameters, Preconditions, array, AddList, DeleteList, Cost);
+        return new OperatorSchema(Name, Parameters, Preconditions, array, PlainAdds, AddList, DeleteList, Cost);
     }
 
     /// <summary>
@@ -198,8 +214,11 @@ public sealed record OperatorSchema
             throw new ArgumentException("Effects must not contain null.", nameof(addList));
         }
 
-        return new OperatorSchema(Name, Parameters, Preconditions, Comparisons, array, DeleteList, Cost);
+        return new OperatorSchema(Name, Parameters, Preconditions, Comparisons, PlainOf(array), array, DeleteList, Cost);
     }
+
+    private static ImmutableArray<Fact> PlainOf(ImmutableArray<Effect> addList) =>
+        [.. addList.OfType<FactEffect>().Select(static effect => effect.Fact)];
 
     /// <summary>
     /// Returns a fresh-variable copy of this schema: one <see cref="Renaming"/> instance applied
@@ -213,12 +232,30 @@ public sealed record OperatorSchema
     public OperatorSchema StandardizeApart()
     {
         var renaming = Renaming.CreateFresh();
+        return Comparisons.IsEmpty && !Computes
+            ? new OperatorSchema(
+                Name,
+                Parameters.Select(renaming.Rename).ToImmutableArray(),
+                Preconditions.Select(renaming.Apply).ToImmutableArray(),
+                Comparisons,
+                PlainAdds.Select(renaming.Apply).ToImmutableArray(),
+                default,
+                DeleteList.Select(renaming.Apply).ToImmutableArray(),
+                Cost)
+            : RenamedWithNumbers(renaming);
+    }
+
+    // Apart from StandardizeApart, so that a schema without numbers does not pay for these closures.
+    private OperatorSchema RenamedWithNumbers(Renaming renaming)
+    {
+        ImmutableArray<Effect> addList = [.. AddList.Select(effect => effect.Renamed(renaming))];
         return new OperatorSchema(
             Name,
             Parameters.Select(renaming.Rename).ToImmutableArray(),
             Preconditions.Select(renaming.Apply).ToImmutableArray(),
             Comparisons.Select(comparison => comparison.Renamed(renaming)).ToImmutableArray(),
-            AddList.Select(effect => effect.Renamed(renaming)).ToImmutableArray(),
+            PlainOf(addList),
+            addList,
             DeleteList.Select(renaming.Apply).ToImmutableArray(),
             Cost);
     }
