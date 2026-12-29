@@ -1,0 +1,9 @@
+{
+  "name": "minus-after-cost",
+  "description": "A cost is not an operand, so -2 after it is a negative number, which is an unexpectedToken there.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 18 } ]
+  }
+}

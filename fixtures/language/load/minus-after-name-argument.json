@@ -1,0 +1,9 @@
+{
+  "name": "minus-after-name-argument",
+  "description": "A name is not an operand, so -1 after it is a negative number and the error is not an expressionNotAllowed.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 7 } ]
+  }
+}

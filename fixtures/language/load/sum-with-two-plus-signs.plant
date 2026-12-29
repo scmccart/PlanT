@@ -1,0 +1,3 @@
+operator A
+    needs n(?x)
+    adds n(?x + +1).

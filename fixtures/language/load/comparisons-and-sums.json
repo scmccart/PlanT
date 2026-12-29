@@ -1,0 +1,62 @@
+{
+  "name": "comparisons-and-sums",
+  "description": "Health and ammunition as numbers: comparisons after the terms in needs and in a goal, sums in adds, and plain variables in drops. The source is canonical.",
+  "expect": {
+    "kind": "document",
+    "facts": [
+      { "functor": "hp", "args": [ { "string": "goblin" }, { "long": "7" } ] },
+      { "functor": "ammo", "args": [ { "long": "5" } ] }
+    ],
+    "operators": [
+      {
+        "name": "Shoot",
+        "parameters": [ "e" ],
+        "cost": 1,
+        "needs": [
+          { "functor": "hp", "args": [ { "variable": "e" }, { "variable": "h" } ] },
+          { "functor": "ammo", "args": [ { "variable": "a" } ] }
+        ],
+        "comparisons": [
+          { "left": { "variable": "h" }, "relation": ">", "right": { "long": "0" } },
+          { "left": { "variable": "a" }, "relation": ">=", "right": { "long": "1" } }
+        ],
+        "adds": [
+          {
+            "functor": "hp",
+            "args": [
+              { "variable": "e" },
+              {
+                "sum": {
+                  "first": { "variable": "h" },
+                  "rest": [ { "sign": "-", "operand": { "long": "3" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          }
+        ],
+        "drops": [
+          { "functor": "hp", "args": [ { "variable": "e" }, { "variable": "h" } ] },
+          { "functor": "ammo", "args": [ { "variable": "a" } ] }
+        ]
+      }
+    ],
+    "goals": [
+      {
+        "name": "down",
+        "conditions": [ { "functor": "hp", "args": [ { "string": "goblin" }, { "variable": "h" } ] } ],
+        "comparisons": [ { "left": { "variable": "h" }, "relation": "<=", "right": { "long": "0" } } ]
+      }
+    ]
+  }
+}

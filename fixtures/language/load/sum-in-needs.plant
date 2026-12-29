@@ -1,0 +1,2 @@
+operator A
+    needs slot(?n + 1).

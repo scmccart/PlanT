@@ -1,0 +1,9 @@
+{
+  "name": "comparison-variable-alone",
+  "description": "An item that starts with a variable is a comparison, so a sign must follow the variable. The error is at the comma.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 2, "column": 13 } ]
+  }
+}

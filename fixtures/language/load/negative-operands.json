@@ -1,0 +1,50 @@
+{
+  "name": "negative-operands",
+  "description": "Where an operand is expected, a - directly before a digit begins a negative number: at the start of a comparison, after a comparison sign, and after a sign. Doubles keep their spelling rules as operands.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [],
+    "goals": [
+      {
+        "name": null,
+        "conditions": [ { "functor": "hp", "args": [ { "variable": "h" } ] } ],
+        "comparisons": [
+          { "left": { "variable": "h" }, "relation": "<=", "right": { "long": "-5" } },
+          {
+            "left": {
+              "sum": {
+                "first": { "variable": "h" },
+                "rest": [ { "sign": "-", "operand": { "long": "-5" } } ]
+              }
+            },
+            "relation": "<=",
+            "right": { "long": "0" }
+          },
+          {
+            "left": {
+              "sum": {
+                "first": { "variable": "h" },
+                "rest": [ { "sign": "-", "operand": { "long": "-5" } } ]
+              }
+            },
+            "relation": "<",
+            "right": { "long": "0" }
+          },
+          { "left": { "long": "-1" }, "relation": "<", "right": { "variable": "h" } },
+          {
+            "left": {
+              "sum": {
+                "first": { "variable": "h" },
+                "rest": [ { "sign": "+", "operand": { "double": -0.5 } } ]
+              }
+            },
+            "relation": ">",
+            "right": { "long": "-9223372036854775808" }
+          },
+          { "left": { "double": 100.0 }, "relation": ">", "right": { "variable": "h" } }
+        ]
+      }
+    ]
+  }
+}

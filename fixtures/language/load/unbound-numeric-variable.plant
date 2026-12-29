@@ -1,0 +1,8 @@
+operator Use(?n)
+    needs ready, ?n > 1
+    adds used.
+operator Count
+    needs hp(?h)
+    adds hp(?x + 1).
+down ?- hp(goblin, ?h), ?y <= 0.
+up ?- hp(goblin, ?h), ?h > 0.

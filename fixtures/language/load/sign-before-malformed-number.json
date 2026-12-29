@@ -1,0 +1,9 @@
+{
+  "name": "sign-before-malformed-number",
+  "description": "The - is a sign, so the malformed number begins at its first digit.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "malformedNumber", "line": 3, "column": 16 } ]
+  }
+}

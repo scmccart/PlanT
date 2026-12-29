@@ -1,0 +1,9 @@
+{
+  "name": "plus-before-number",
+  "description": "A + is a sign only after an operand. An argument list's ( is none.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 3 } ]
+  }
+}

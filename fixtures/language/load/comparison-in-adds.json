@@ -1,0 +1,9 @@
+{
+  "name": "comparison-in-adds",
+  "description": "Only needs and goals hold comparisons, so a variable that begins an item of adds is an unexpectedToken.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 3, "column": 10 } ]
+  }
+}

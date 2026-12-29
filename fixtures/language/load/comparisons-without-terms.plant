@@ -1,0 +1,5 @@
+operator Start
+    needs 1 < 2, 1 < 2
+    adds started.
+
+?- 4 >= 4.0.

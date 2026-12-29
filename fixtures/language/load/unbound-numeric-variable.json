@@ -1,0 +1,13 @@
+{
+  "name": "unbound-numeric-variable",
+  "description": "Every variable of a comparison or a sum must stand in a term of the same needs or goal. ?n is a parameter in no term, which is one error and not also an unusedParameter or unbindableParameter. The errors stand at the names and are all collected.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [
+      { "kind": "unboundNumericVariable", "line": 1, "column": 10 },
+      { "kind": "unboundNumericVariable", "line": 4, "column": 10 },
+      { "kind": "unboundNumericVariable", "line": 7, "column": 1 }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+operator A
+    needs ammo(?a)
+    adds ammo(?a-1), ammo(?a -1), ammo(?a - 1), ammo(?a- 1), ammo(?a // left
+        -1), ammo(?a	-
+1), ammo(?a+1), ammo(2-1).

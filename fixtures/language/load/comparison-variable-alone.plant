@@ -1,0 +1,2 @@
+operator A
+    needs ?a, ammo(?a).

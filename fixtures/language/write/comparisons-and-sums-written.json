@@ -1,0 +1,65 @@
+{
+  "name": "comparisons-and-sums-written",
+  "description": "Comparisons follow the terms, and every sign has one space on either side. An operand is written as an argument is, so a double keeps its .0 and a negative number its -.",
+  "document": {
+    "facts": [],
+    "operators": [
+      {
+        "name": "Drink",
+        "parameters": [ "who" ],
+        "cost": 1,
+        "needs": [ { "functor": "hp", "args": [ { "variable": "who" }, { "variable": "h" } ] } ],
+        "comparisons": [
+          {
+            "left": {
+              "sum": {
+                "first": { "variable": "h" },
+                "rest": [ { "sign": "+", "operand": { "double": 5.0 } } ]
+              }
+            },
+            "relation": "<=",
+            "right": { "long": "20" }
+          },
+          { "left": { "long": "-3" }, "relation": "<", "right": { "variable": "h" } }
+        ],
+        "adds": [
+          {
+            "functor": "hp",
+            "args": [
+              { "variable": "who" },
+              {
+                "sum": {
+                  "first": { "variable": "h" },
+                  "rest": [
+                    { "sign": "-", "operand": { "long": "-5" } },
+                    { "sign": "+", "operand": { "double": -0.0 } }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "drops": [ { "functor": "hp", "args": [ { "variable": "who" }, { "variable": "h" } ] } ]
+      }
+    ],
+    "goals": [
+      {
+        "name": "well",
+        "conditions": [ { "functor": "hp", "args": [ { "string": "Old Tom" }, { "variable": "h" } ] } ],
+        "comparisons": [
+          {
+            "left": { "variable": "h" },
+            "relation": ">",
+            "right": {
+              "sum": { "first": { "long": "1" }, "rest": [ { "sign": "+", "operand": { "long": "1" } } ] }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "kind": "text",
+    "text": "operator Drink(?who)\n    needs hp(?who, ?h), ?h + 5.0 <= 20, -3 < ?h\n    adds hp(?who, ?h - -5 + 0.0)\n    drops hp(?who, ?h).\n\nwell ?- hp(\"Old Tom\", ?h), ?h > 1 + 1.\n"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "sum-in-fact",
+  "description": "A sum is not allowed in a fact, even when it holds numbers only.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "expressionNotAllowed", "line": 1, "column": 15 } ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "comparisons-without-terms",
+  "description": "A needs section and a goal may hold comparisons only, when no variable stands in them. A comparison may be written twice, and is then held twice.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "Start",
+        "parameters": [],
+        "cost": 1,
+        "needs": [],
+        "comparisons": [
+          { "left": { "long": "1" }, "relation": "<", "right": { "long": "2" } },
+          { "left": { "long": "1" }, "relation": "<", "right": { "long": "2" } }
+        ],
+        "adds": [ { "functor": "started", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": [
+      {
+        "name": null,
+        "conditions": [],
+        "comparisons": [ { "left": { "long": "4" }, "relation": ">=", "right": { "double": 4.0 } } ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "comparison-ends-early",
+  "description": "The text ends where the right side of a comparison should begin.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedEndOfText", "line": 1, "column": 15 } ]
+  }
+}

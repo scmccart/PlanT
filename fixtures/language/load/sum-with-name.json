@@ -1,0 +1,9 @@
+{
+  "name": "sum-with-name",
+  "description": "After a sign in adds only a variable or a number is accepted.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 3, "column": 17 } ]
+  }
+}
