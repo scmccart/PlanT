@@ -81,7 +81,7 @@ public sealed record Goal
 
     /// <summary>
     /// Builds a goal from conditions and comparisons. The <c>backward</c> strategy refuses a goal with
-    /// a comparison, and so do the forward strategies for now.
+    /// a comparison.
     /// </summary>
     /// <param name="conditions">The facts to achieve, in order.</param>
     /// <param name="comparisons">The comparisons on their variables, in order.</param>

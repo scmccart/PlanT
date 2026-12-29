@@ -1,0 +1,16 @@
+{
+  "name": "numbers-operand-not-a-number",
+  "description": "An operand that is not a number makes a comparison false, and leaves out a step that would add its sum. The statue's health is 'none'. Shoot compares it and Push subtracts from it, so neither applies to the statue, and both apply to the goblin. Only Topple is left.",
+  "facts": ["hp(statue, none)", "hp(goblin, 3)"],
+  "schemas": [
+    { "name": "Shoot", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)", "?h > 0"], "add": ["hit(?e)"], "cost": 1 },
+    { "name": "Push", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)"], "add": ["hit(?e)", "hp(?e, ?h - 1)"], "delete": ["hp(?e, ?h)"], "cost": 2 },
+    { "name": "Topple", "parameters": ["?e"],
+      "preconditions": ["hp(?e, none)"], "add": ["hit(?e)"], "cost": 9 }
+  ],
+  "goal": ["hit(statue)", "hit(goblin)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "length": 2, "totalCost": 10, "nodesExpanded": 2 }
+}

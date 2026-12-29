@@ -1,0 +1,16 @@
+{
+  "name": "numbers-large-integer-beside-double",
+  "description": "An integer that no double holds exactly. A comparison uses the exact values, so 9007199254740993 is greater than 9007199254740992.0 and only 'late' may win. A sum converts the integer to the nearest double, and of the two that are equally near it takes the even one, so adding 0.0 gives 9007199254740992.0.",
+  "facts": ["score(early, 9007199254740992)", "score(late, 9007199254740993)"],
+  "schemas": [
+    { "name": "Win", "parameters": ["?who"],
+      "preconditions": ["score(?who, ?n)", "?n > 9007199254740992.0"],
+      "add": ["won(?who)"] },
+    { "name": "Round", "parameters": ["?who"],
+      "preconditions": ["score(?who, ?n)", "won(?who)"],
+      "add": ["rounded(?who, ?n + 0.0)"], "cost": 2 }
+  ],
+  "goal": ["won(?who)", "rounded(?who, 9007199254740992.0)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Win(late)", "Round(late)"], "totalCost": 3, "nodesExpanded": 2 }
+}

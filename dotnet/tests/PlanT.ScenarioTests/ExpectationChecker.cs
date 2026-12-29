@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.Plans;
@@ -64,7 +65,7 @@ internal static class ExpectationChecker
                 break;
             case ExpectPlanningFailure expectFailure:
                 CheckLimit(scenarioLabel, scenario.Limits, expectFailure, planResult);
-                CheckPlanningFailure(scenarioLabel, expectFailure, scenario.Options, planResult);
+                CheckPlanningFailure(scenarioLabel, expectFailure, scenario, planResult);
                 CheckOptionalNodesExpandedInvariant(
                     scenarioLabel, scenario, schemaResult.Value, expectFailure.NodesExpanded, defaultNodesExpanded);
                 break;
@@ -328,9 +329,10 @@ internal static class ExpectationChecker
     private static void CheckPlanningFailure(
         string scenarioLabel,
         ExpectPlanningFailure expected,
-        PlannerOptions options,
+        Scenario scenario,
         Result<PlanningSuccess, PlanningFailure> planResult)
     {
+        var options = scenario.Options;
         if (planResult.IsSuccess)
         {
             Assert.Fail(
@@ -351,18 +353,24 @@ internal static class ExpectationChecker
 
         if (actualKind is PlanningFailureKind.StrategyCannotHandleModel)
         {
-            var refusal = planResult.Error.Refusal;
-            var parameter = (refusal?.Reason as UnboundParameter)?.Parameter.ToString();
-            if (refusal?.Operator != expected.RefusedOperator || parameter != expected.RefusedParameter)
+            var actual = planResult.Error.Refusal is { } refusal ? Describe(refusal) : null;
+            if (actual != expected.Refusal)
             {
                 Assert.Fail(
-                    $"Scenario '{scenarioLabel}': expected the refusal of operator '{expected.RefusedOperator}', "
-                    + $"parameter '{expected.RefusedParameter}', but got '{refusal?.Operator}', '{parameter}'.");
+                    $"Scenario '{scenarioLabel}': expected the refusal {expected.Refusal} but got {actual}.");
             }
         }
 
-        if (actualKind is PlanningFailureKind.StrategyCannotHandleModel or PlanningFailureKind.GroundStepLimitReached
-            && (diagnostics.NodesExpanded != 0 || diagnostics.NodesCreated != 0))
+        // No refusal comes after a node, and neither does the ground-step limit when setup makes
+        // every step, which it does unless some schema adds a sum.
+        var beforeAnyNode = actualKind switch
+        {
+            PlanningFailureKind.StrategyCannotHandleModel => true,
+            PlanningFailureKind.GroundStepLimitReached =>
+                scenario.Schemas.All(static schema => schema.AddList.All(static effect => effect is FactEffect)),
+            _ => false,
+        };
+        if (beforeAnyNode && (diagnostics.NodesExpanded != 0 || diagnostics.NodesCreated != 0))
         {
             Assert.Fail(
                 $"Scenario '{scenarioLabel}': '{actualKind}' comes before the search, but the planner reported "
@@ -398,6 +406,16 @@ internal static class ExpectationChecker
             }
         }
     }
+
+    // The refusal in the form a scenario writes it.
+    private static ExpectedRefusal Describe(StrategyRefusal refusal) => refusal.Reason switch
+    {
+        UnboundParameter unbound => new ParameterRefusal(
+            refusal.Operator ?? throw new InvalidOperationException("A parameter belongs to an operator."),
+            unbound.Parameter.ToString()),
+        UsesNumbers => new NumbersRefusal(refusal.Operator),
+        _ => throw new NotSupportedException($"The corpus format has no form for the refusal '{refusal}'."),
+    };
 
     private static void CheckPlan(
         string scenarioLabel, ExpectPlan expected, Result<PlanningSuccess, PlanningFailure> planResult, Scenario scenario)

@@ -12,6 +12,17 @@ export function addCapped(a: number, b: number): number {
   return Math.min(a + b, Number.MAX_VALUE);
 }
 
+/** The price of several facts together, given in declared order. */
+export function together(estimate: Estimate, prices: ReadonlyArray<number>): number {
+  let so = 0;
+  for (const price of prices) so = join(estimate, so, price);
+  return so;
+}
+
+function join(estimate: Estimate, so: number, price: number): number {
+  return estimate === "max" ? Math.max(so, price) : addCapped(so, price);
+}
+
 interface Priced {
   readonly price: number;
   readonly fact: number;
@@ -75,19 +86,13 @@ export class Estimator {
         if (--this.#missing[step] === 0) this.#apply(steps[step]);
       }
     }
-    let together = 0;
-    for (const price of goal) together = this.#join(together, price);
-    return together;
-  }
-
-  #join(so: number, price: number): number {
-    return this.#estimate === "max" ? Math.max(so, price) : addCapped(so, price);
+    return together(this.#estimate, goal);
   }
 
   // Offers the effects of a step whose preconditions all have their prices.
   #apply(step: Step): void {
     let needs = 0;
-    for (const fact of step.needs) needs = this.#join(needs, this.#prices[fact]);
+    for (const fact of step.needs) needs = join(this.#estimate, needs, this.#prices[fact]);
     const price = addCapped(needs, step.cost);
     for (const fact of step.adds) this.#offer(fact, price);
   }

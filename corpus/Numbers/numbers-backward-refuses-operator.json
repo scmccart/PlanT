@@ -1,0 +1,12 @@
+{
+  "name": "numbers-backward-refuses-operator",
+  "description": "'backward' refuses a model with an operator that computes. Look only matches a number, so the failure names Shoot.",
+  "facts": ["ammo(3)"],
+  "schemas": [
+    { "name": "Look", "preconditions": ["ammo(?a)"], "add": ["seen(?a)"] },
+    { "name": "Shoot", "preconditions": ["ammo(?a)"], "add": ["ammo(?a - 1)"], "delete": ["ammo(?a)"] }
+  ],
+  "goal": ["ammo(2)"],
+  "options": { "strategy": "backward" },
+  "expect": { "kind": "failure", "failureKind": "strategyCannotHandleModel", "refusedOperator": "Shoot", "nodesExpanded": 0 }
+}

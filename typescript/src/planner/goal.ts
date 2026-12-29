@@ -141,8 +141,12 @@ function mentions(fact: Fact, variable: Variable): boolean {
   return fact.args.some((term) => isVariable(term) && term.equals(variable));
 }
 
-// The comparisons of `goal` with a variable or more, all of which occur in `condition`.
-function comparisonsOf(goal: Goal, condition: Fact): ReadonlyArray<Comparison> {
+/**
+ * The comparisons of `goal` with a variable or more, all of which occur in `condition`.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function comparisonsOf(goal: Goal, condition: Fact): ReadonlyArray<Comparison> {
   return goal.comparisons.filter((comparison) => {
     const variables = comparison.variables();
     return variables.length > 0 && variables.every((variable) => mentions(condition, variable));

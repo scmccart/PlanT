@@ -2,8 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace PlanT.Planning.Forward;
 
-// The ground steps found by reaching, before any is dropped. The lists lie end to end: step i has
-// its values from ValuesAt[i], one for each slot of its operator, and so on.
+// The ground steps found by joins, before any is dropped. The lists lie end to end: step i has its
+// values from ValuesAt[i], one for each slot of its operator, and so on.
 internal sealed class FoundSteps(Operator[] operators)
 {
     private readonly List<int> _operator = [];
@@ -11,6 +11,8 @@ internal sealed class FoundSteps(Operator[] operators)
     private readonly List<int> _values = [];
     private readonly List<int> _needsAt = [];
     private readonly List<int> _needs = [];
+
+    // Filled by AddEffects.
     private readonly List<int> _addsAt = [];
     private readonly List<int> _adds = [];
 
@@ -42,26 +44,25 @@ internal sealed class FoundSteps(Operator[] operators)
         for (var step = _addsAt.Count; step < Count; step++)
         {
             _addsAt.Add(_adds.Count);
-            foreach (var add in operators[_operator[step]].Adds)
+            var op = operators[_operator[step]];
+            foreach (var add in op.Adds)
             {
-                _adds.Add(facts.Add(FactTable.Instantiate(add, Values(step))));
+                _adds.Add(facts.AddEffect(add, op, Values(step)));
             }
         }
     }
 }
 
-// Steps 1 and 2 of setup: every ground step that applies when deletes are ignored.
+// Finds steps by matching one operator's preconditions against the published facts, and tests each
+// match's comparisons and sums before it is counted.
 //
-// A join finds the matches of one operator whose newest fact is _newest, matched by the
-// precondition at _position. Every other precondition is matched by an older fact, or by _newest
-// itself when it comes after _position. So a match is found once, at the first precondition that
-// its newest fact matches, and no step is found twice.
-internal sealed class Reaching
+// A join finds the matches of one operator whose newest fact is _newest, the fact published last,
+// matched by the precondition at _position. Every other precondition is matched by a fact published
+// earlier, or by _newest itself when it comes after _position. So a match is found once, at the
+// first precondition that its newest fact matches, and no step is found twice.
+internal sealed class Join(
+    FactTable facts, Operator[] operators, FoundSteps found, int? limit, Planner.SearchBounds bounds)
 {
-    private readonly FactTable _facts;
-    private readonly FoundSteps _found;
-    private readonly int? _limit;
-    private readonly Planner.SearchBounds _bounds;
     private readonly List<int> _trail = [];
     private readonly Stack<Frame> _frames = [];
     private Operator _operator = null!;
@@ -71,20 +72,10 @@ internal sealed class Reaching
     private int[] _values = [];
     private int[] _matched = [];
 
-    private Reaching(FactTable facts, FoundSteps found, int? limit, Planner.SearchBounds bounds)
+    // The preconditions that each functor's facts can match, of the operators that isKept accepts.
+    public static List<(int Operator, int Position)>[] Users(
+        FactTable facts, Operator[] operators, Func<int, bool> isKept)
     {
-        _facts = facts;
-        _found = found;
-        _limit = limit;
-        _bounds = bounds;
-    }
-
-    public static PlanningFailureKind? Run(
-        FactTable facts, Operator[] operators, FoundSteps found, int? limit, Planner.SearchBounds bounds)
-    {
-        var reaching = new Reaching(facts, found, limit, bounds);
-
-        // The preconditions that each functor's facts can match.
         var users = new List<(int Operator, int Position)>[facts.FunctorCount];
         for (var i = 0; i < users.Length; i++)
         {
@@ -93,53 +84,24 @@ internal sealed class Reaching
 
         for (var id = 0; id < operators.Length; id++)
         {
+            if (!isKept(id))
+            {
+                continue;
+            }
+
             for (var position = 0; position < operators[id].Needs.Length; position++)
             {
                 users[operators[id].Needs[position].Functor].Add((id, position));
             }
         }
 
-        // An operator with no precondition has no variable either, since the strategy refuses a
-        // parameter that no precondition binds. It is one step, which always applies.
-        for (var id = 0; id < operators.Length; id++)
-        {
-            if (operators[id].Needs.Length == 0)
-            {
-                if (bounds.CheckCandidate() is PlanningFailureKind stop)
-                {
-                    return stop;
-                }
-
-                reaching._operatorId = id;
-                reaching._values = [];
-                reaching._matched = [];
-                if (reaching.Keep() is PlanningFailureKind full)
-                {
-                    return full;
-                }
-            }
-        }
-
-        found.AddEffects(facts);
-
-        for (var newest = 0; newest < facts.Count; newest++)
-        {
-            foreach (var (id, position) in users[facts.Fact(newest)[0]])
-            {
-                if (reaching.Join(operators[id], id, newest, position) is PlanningFailureKind stop)
-                {
-                    return stop;
-                }
-            }
-
-            found.AddEffects(facts);
-        }
-
-        return null;
+        return users;
     }
 
-    private PlanningFailureKind? Join(Operator op, int operatorId, int newest, int position)
+    // Finds the steps in which the precondition at position is the first that newest matches.
+    public PlanningFailureKind? Run(int operatorId, int newest, int position)
     {
+        var op = operators[operatorId];
         _operator = op;
         _operatorId = operatorId;
         _newest = newest;
@@ -151,18 +113,34 @@ internal sealed class Reaching
         _trail.Clear();
         _frames.Clear();
 
-        if (_bounds.CheckCandidate() is PlanningFailureKind stop)
+        if (bounds.CheckCandidate() is PlanningFailureKind stop)
         {
             return stop;
         }
 
-        if (FactTable.Bind(op.Needs[position].Args, _facts.ArgsOf(newest), _values, _trail))
+        if (FactTable.Bind(op.Needs[position].Args, facts.ArgsOf(newest), _values, _trail))
         {
             _matched[position] = newest;
             return Extend();
         }
 
         return null;
+    }
+
+    // Finds the one step of an operator with no precondition. It has no variable either, since the
+    // strategy refuses a parameter that no precondition binds.
+    public PlanningFailureKind? RunWithoutNeeds(int operatorId)
+    {
+        if (bounds.CheckCandidate() is PlanningFailureKind stop)
+        {
+            return stop;
+        }
+
+        _operator = operators[operatorId];
+        _operatorId = operatorId;
+        _values = [];
+        _matched = [];
+        return Keep();
     }
 
     // One precondition of a join in progress: the facts to try for it, the next of them, and the
@@ -187,20 +165,20 @@ internal sealed class Reaching
                 continue;
             }
 
-            // Ascending, so the rest are too new as well.
+            // The newest fact is the last of them.
             var fact = frame.Candidates[frame.Next];
-            if (fact > _newest || (fact == _newest && frame.Need < _position))
+            if (fact == _newest && frame.Need < _position)
             {
                 continue;
             }
 
             _frames.Push(frame with { Next = frame.Next + 1 });
-            if (_bounds.CheckCandidate() is PlanningFailureKind stop)
+            if (bounds.CheckCandidate() is PlanningFailureKind stop)
             {
                 return stop;
             }
 
-            if (FactTable.Bind(_operator.Needs[frame.Need].Args, _facts.ArgsOf(fact), _values, _trail))
+            if (FactTable.Bind(_operator.Needs[frame.Need].Args, facts.ArgsOf(fact), _values, _trail))
             {
                 _matched[frame.Need] = fact;
                 if (Descend() is PlanningFailureKind deeper)
@@ -226,7 +204,7 @@ internal sealed class Reaching
                 continue;
             }
 
-            var these = _facts.Candidates(_operator.Needs[need], _values);
+            var these = facts.Candidates(_operator.Needs[need], _values);
             if (candidates is null || these.Count < candidates.Count)
             {
                 next = need;
@@ -245,12 +223,53 @@ internal sealed class Reaching
 
     private PlanningFailureKind? Keep()
     {
-        if (_limit is int limit && _found.Count >= limit)
+        if (!_operator.MakesStep(_values, facts.Constants))
+        {
+            return null;
+        }
+
+        if (limit is int most && found.Count >= most)
         {
             return PlanningFailureKind.GroundStepLimitReached;
         }
 
-        _found.Keep(_operatorId, _values, _matched);
+        found.Keep(_operatorId, _values, _matched);
+        return null;
+    }
+}
+
+// Steps 1 and 2 of setup: every ground step that applies when deletes are ignored.
+internal static class Reaching
+{
+    public static PlanningFailureKind? Run(
+        FactTable facts, Operator[] operators, FoundSteps found, int? limit, Planner.SearchBounds bounds)
+    {
+        var join = new Join(facts, operators, found, limit, bounds);
+        var users = Join.Users(facts, operators, static _ => true);
+        for (var id = 0; id < operators.Length; id++)
+        {
+            if (operators[id].Needs.Length == 0 && join.RunWithoutNeeds(id) is PlanningFailureKind stop)
+            {
+                return stop;
+            }
+        }
+
+        found.AddEffects(facts);
+
+        for (var newest = 0; newest < facts.Count; newest++)
+        {
+            facts.Publish(newest);
+            foreach (var (id, position) in users[facts.FunctorOf(newest)])
+            {
+                if (join.Run(id, newest, position) is PlanningFailureKind stop)
+                {
+                    return stop;
+                }
+            }
+
+            found.AddEffects(facts);
+        }
+
         return null;
     }
 }

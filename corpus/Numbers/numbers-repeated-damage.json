@@ -1,0 +1,16 @@
+{
+  "name": "numbers-repeated-damage",
+  "description": "A goal reached by the same step more than once. The goblin has 11 health. A shot takes 3 and a blast takes 5, and there is energy for one blast, so the least cost is one blast and two shots. Four shots cost more. The order of the three is free, so only the cost and the length are pinned.",
+  "facts": ["hp(goblin, 11)", "energy(1)"],
+  "schemas": [
+    { "name": "Shoot", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)"],
+      "add": ["hp(?e, ?h - 3)"], "delete": ["hp(?e, ?h)"] },
+    { "name": "Blast", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)", "energy(?n)", "?n >= 1"],
+      "add": ["hp(?e, ?h - 5)", "energy(?n - 1)"], "delete": ["hp(?e, ?h)", "energy(?n)"] }
+  ],
+  "goal": ["hp(goblin, ?h)", "?h <= 0"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "length": 3, "totalCost": 3, "nodesExpanded": 3 }
+}

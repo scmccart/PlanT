@@ -17,10 +17,11 @@ public class CorpusTests
 
     /// <summary>
     /// Every area the corpus's coverage plan calls for (openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md's
-    /// Corpus Coverage Plan) and Forward, which holds the forward progression scenarios.
+    /// Corpus Coverage Plan), Forward, which holds the forward progression scenarios, and Numbers,
+    /// which holds those that compare and compute numbers.
     /// </summary>
     private static readonly ImmutableArray<string> RequiredAreas =
-        ["Domains", "Bindings", "Soundness", "Failures", "Forward", "Limits", "Validation"];
+        ["Domains", "Bindings", "Soundness", "Failures", "Forward", "Limits", "Numbers", "Validation"];
 
     /// <summary>Enumerates every scenario file's path relative to <see cref="CorpusRoot"/>, sorted for stable test ordering.</summary>
     public static TheoryData<string> ScenarioFiles()

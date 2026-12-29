@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use corpus::backward::with_settings;
 use corpus::files::{collect_scenario_files, corpus_root};
-use corpus::model::{Expectation, Scenario};
+use corpus::model::{Expectation, Refusal, Scenario};
 use corpus::ordering::{check_all_orderings, ordering_cases};
 use corpus::validate::load_scenario_file;
 use libtest_mimic::{Arguments, Failed, Trial};
@@ -37,6 +37,7 @@ const REQUIRED_AREAS: &[&str] = &[
     "Failures",
     "Forward",
     "Limits",
+    "Numbers",
     "Soundness",
     "Validation",
 ];
@@ -308,6 +309,11 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
                 ungrounded_symbol.as_deref(),
                 refusal.as_ref(),
                 &scenario.options,
+                scenario
+                    .schemas
+                    .iter()
+                    .flat_map(OperatorSchema::add_list)
+                    .any(|effect| effect.as_fact().is_none()),
                 plan_result,
             )?;
             check_optional_nodes_expanded_invariant(
@@ -615,13 +621,27 @@ fn check_limit(
     Ok(())
 }
 
+fn refusal_of(refusal: &StrategyRefusal) -> Refusal {
+    let operator = refusal.operator().map(str::to_string);
+    match refusal.reason() {
+        RefusalReason::UnboundParameter { parameter } => Refusal::Parameter {
+            operator: operator.expect("a parameter belongs to an operator"),
+            parameter: parameter.to_string(),
+        },
+        RefusalReason::Numbers => Refusal::Numbers { operator },
+        other => panic!("the corpus format has no form for the refusal {other:?}"),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn check_planning_failure(
     label: &str,
     expected: PlanningFailureKind,
     expected_ungrounded_schema: Option<&str>,
     expected_ungrounded_symbol: Option<&str>,
-    expected_refusal: Option<&(String, String)>,
+    expected_refusal: Option<&Refusal>,
     options: &PlannerOptions,
+    makes_steps_in_search: bool,
     plan_result: Result<PlanningSuccess, PlanningFailure>,
 ) -> Result<(), String> {
     let failure = match plan_result {
@@ -655,7 +675,8 @@ fn check_planning_failure(
         }
     }
 
-    // The same for the ground-step limit. Neither it nor a refusal comes after a node.
+    // The same for the ground-step limit. No refusal comes after a node, and neither does this
+    // limit when setup makes every step.
     if expected == PlanningFailureKind::GroundStepLimitReached {
         let held = failure.diagnostics().ground_steps();
         if Some(held) != options.max_ground_steps() {
@@ -670,12 +691,12 @@ fn check_planning_failure(
         failure.diagnostics().nodes_expanded(),
         failure.diagnostics().nodes_created(),
     );
-    if matches!(
-        expected,
-        PlanningFailureKind::GroundStepLimitReached
-            | PlanningFailureKind::StrategyCannotHandleModel
-    ) && counts != (0, 0)
-    {
+    let before_any_node = match expected {
+        PlanningFailureKind::GroundStepLimitReached => !makes_steps_in_search,
+        PlanningFailureKind::StrategyCannotHandleModel => true,
+        _ => false,
+    };
+    if before_any_node && counts != (0, 0) {
         return Err(format!(
             "scenario '{label}': expected no node before '{expected:?}' but {} were expanded and \
              {} created.",
@@ -683,19 +704,11 @@ fn check_planning_failure(
         ));
     }
 
-    let operator_of =
-        |refusal: &StrategyRefusal| refusal.operator().unwrap_or("the goal").to_string();
-    if let Some((operator, parameter)) = expected_refusal {
-        let actual = failure.refusal().map(|refusal| match refusal.reason() {
-            RefusalReason::UnboundParameter { parameter } => {
-                (operator_of(refusal), parameter.to_string())
-            }
-            other => (operator_of(refusal), format!("{other:?}")),
-        });
-        if actual.as_ref() != Some(&(operator.clone(), parameter.clone())) {
+    if let Some(expected) = expected_refusal {
+        let actual = failure.refusal();
+        if actual.map(refusal_of).as_ref() != Some(expected) {
             return Err(format!(
-                "scenario '{label}': expected a refusal of '{operator}' for '{parameter}' but got \
-                 {actual:?}."
+                "scenario '{label}': expected the refusal {expected:?} but got {actual:?}."
             ));
         }
     }

@@ -1047,25 +1047,32 @@ public class ScenarioLoaderTests
         }
         """;
 
-    [Fact]
-    public void Parse_Refusal_NamesItsOperatorAndParameter()
+    [Theory]
+    [InlineData(""", "refusedOperator": "Teleport", "refusedParameter": "?to" """, "Teleport", "?to")]
+    [InlineData(""", "refusedOperator": "Teleport" """, "Teleport", null)]
+    [InlineData(""", "refusedGoal": true """, null, null)]
+    public void Parse_Refusal_NamesAnOperatorAParameterOrTheGoal(string fields, string? name, string? parameter)
     {
-        var json = ScenarioExpectingFailure(
-            "strategyCannotHandleModel", """, "refusedOperator": "Teleport", "refusedParameter": "?to" """);
+        var json = ScenarioExpectingFailure("strategyCannotHandleModel", fields);
 
         var scenario = ScenarioLoader.Parse("t.json", "t", json);
 
         var expectation = Assert.IsType<ExpectPlanningFailure>(scenario.Expectation);
         Assert.Equal(PlanningFailureKind.StrategyCannotHandleModel, expectation.FailureKind);
-        Assert.Equal("Teleport", expectation.RefusedOperator);
-        Assert.Equal("?to", expectation.RefusedParameter);
+        ExpectedRefusal expected = parameter is null
+            ? new NumbersRefusal(name)
+            : new ParameterRefusal(name!, parameter);
+        Assert.Equal(expected, expectation.Refusal);
     }
 
     [Theory]
     [InlineData("strategyCannotHandleModel", "")]
-    [InlineData("strategyCannotHandleModel", """, "refusedOperator": "Teleport" """)]
     [InlineData("strategyCannotHandleModel", """, "refusedParameter": "?to" """)]
+    [InlineData("strategyCannotHandleModel", """, "refusedOperator": "Teleport", "refusedGoal": true """)]
+    [InlineData("strategyCannotHandleModel", """, "refusedParameter": "?to", "refusedGoal": true """)]
+    [InlineData("strategyCannotHandleModel", """, "refusedGoal": false """)]
     [InlineData("searchExhausted", """, "refusedOperator": "Teleport", "refusedParameter": "?to" """)]
+    [InlineData("searchExhausted", """, "refusedGoal": true """)]
     [InlineData("groundStepLimitReached", """, "refusedOperator": "Teleport" """)]
     public void Parse_RefusalFieldsMissingOrMisplaced_AreRejected(string failureKind, string extra)
     {
@@ -1259,5 +1266,81 @@ public class ScenarioLoaderTests
             () => ScenarioLoader.ApplyOptions("case.json", scenario.Options, new ScenarioLoader.OptionsDto { MaxNodesCreated = -4 }));
         Assert.Contains("case.json", exception.Message, StringComparison.Ordinal);
         Assert.Contains("options.maxNodesCreated", exception.Message, StringComparison.Ordinal);
+    }
+
+    // --- Comparisons and sums -------------------------------------------------------------------
+
+    // A scenario with one operator, whose lists and the goal are given as JSON arrays.
+    private static string NumericScenario(string preconditions, string add, string delete, string goal) =>
+        $$"""
+        {
+          "name": "t",
+          "facts": ["hp(goblin, 7)"],
+          "schemas": [{ "name": "Shoot", "parameters": ["?e"], "preconditions": {{preconditions}},
+                        "add": {{add}}, "delete": {{delete}} }],
+          "goal": {{goal}},
+          "options": { "strategy": "forward" },
+          "expect": { "kind": "failure", "failureKind": "searchExhausted" }
+        }
+        """;
+
+    private static string[] Written<T>(IEnumerable<T> items) => [.. items.Select(static item => item!.ToString()!)];
+
+    [Fact]
+    public void Parse_ComparisonsAndSums_AreReadAsTheyAreWritten()
+    {
+        var json = NumericScenario(
+            """["?a >= 1", "hp(?e, ?h)", "?h+2.5<?a - -1", "ammo(?a)"]""",
+            """["hp(?e, ?h - 3)", "ammo(?a-1)", "seen(?e, -3)", "log( ?a +1 , 2 - 3 -4 )"]""",
+            """["hp(?e, ?h)"]""",
+            """["?h <= -5", "hp(goblin, ?h)", " ?h>-9 "]""");
+
+        var scenario = ScenarioLoader.Parse("t.json", "t", json);
+
+        var shoot = scenario.Schemas[0];
+        Assert.Equal(["hp(?e, ?h)", "ammo(?a)"], Written(shoot.Preconditions));
+        Assert.Equal(["?a >= 1", "?h + 2.5 < ?a - -1"], Written(shoot.Comparisons));
+        Assert.Equal(
+            ["hp(?e, ?h - 3)", "ammo(?a - 1)", "seen(?e, -3)", "log(?a + 1, 2 - 3 - 4)"],
+            Written(shoot.AddList));
+        Assert.Equal(["hp(goblin, ?h)"], Written(scenario.Goal.Conditions));
+        Assert.Equal(["?h <= -5", "?h > -9"], Written(scenario.Goal.Comparisons));
+    }
+
+    private const string Needs = """["hp(?e, ?h)"]""";
+
+    [Theory]
+    [InlineData("""["hp(?e, ?h - 1)"]""", "[]", "[]", "[]", "hp(?e, ?h - 1)")]
+    [InlineData(Needs, """["?h > 1"]""", "[]", "[]", "?h > 1")]
+    [InlineData(Needs, """["hp(?e, ?h > 1)"]""", "[]", "[]", "?h > 1")]
+    [InlineData(Needs, "[]", """["hp(?e, ?h - 1)"]""", "[]", "hp(?e, ?h - 1)")]
+    [InlineData(Needs, "[]", """["?h > 1"]""", "[]", "?h > 1")]
+    [InlineData(Needs, "[]", "[]", """["hp(goblin, 7 - 1)"]""", "7 - 1")]
+    // Malformed.
+    [InlineData(Needs, """["hp(?e, ?h - )"]""", "[]", "[]", "?h - ")]
+    [InlineData(Needs, """["hp(?e, ?h - none)"]""", "[]", "[]", "none")]
+    [InlineData(Needs, """["hp(?e, none - 1)"]""", "[]", "[]", "none - 1")]
+    [InlineData("""["?h"]""", "[]", "[]", "[]", "?h")]
+    [InlineData("""["?h = 1"]""", "[]", "[]", "[]", "?h = 1")]
+    [InlineData("""["?h > 1 > 0"]""", "[]", "[]", "[]", "?h > 1 > 0")]
+    [InlineData("""["?h > none"]""", "[]", "[]", "[]", "?h > none")]
+    // Nothing gives the variable a value.
+    [InlineData(Needs, "[]", "[]", """["hp(goblin, ?h)", "?x > 1"]""", "?x")]
+    public void Parse_AComparisonOrASumInTheWrongPlace_IsRejected(
+        string preconditions, string add, string delete, string goal, string named)
+    {
+        var json = NumericScenario(preconditions, add, delete, goal);
+
+        var exception = Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
+
+        Assert.Contains(named, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "t", "facts": ["hp(goblin, 10 - 3)"] }""")]
+    [InlineData("""{ "name": "t", "limits": [{ "count": 1, "patterns": ["hp(?u, 1 + 1)"] }] }""")]
+    public void Parse_ASumInAFactOrALimit_IsRejected(string json)
+    {
+        Assert.Throws<ScenarioLoadException>(() => ScenarioLoader.Parse("t.json", "t", json));
     }
 }

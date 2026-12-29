@@ -58,13 +58,15 @@ internal sealed record ForwardWorld(State Start, SchemaSet Schemas, Goal Goal)
     }
 
     public static OperatorSchema Priced(OperatorSchema schema, Func<StepArguments, State, double> price) =>
-        new(
+        new OperatorSchema(
             schema.Name,
             schema.Parameters,
             schema.Preconditions,
-            schema.PlainAdds,
+            [],
             schema.DeleteList,
-            new ComputedCost((arguments, state) => new Cost(price(arguments, state))));
+            new ComputedCost((arguments, state) => new Cost(price(arguments, state))))
+            .WithComparisons(schema.Comparisons)
+            .WithAddList(schema.AddList);
 
     public static ForwardWorld Of(string start, IEnumerable<OperatorSchema> operators, string goal)
     {
@@ -79,6 +81,11 @@ internal sealed record ForwardWorld(State Start, SchemaSet Schemas, Goal Goal)
 
     /// <summary>Plans with the detection of interchangeable objects turned off.</summary>
     public Result<PlanningSuccess, PlanningFailure> PlanWithoutAlike(PlannerOptions options, Estimate estimate) =>
+        PlanTuned(options, estimate, Tuning.Default with { DetectAlike = false });
+
+    /// <summary>Calls forward progression directly, for a goal that does not already hold.</summary>
+    public Result<PlanningSuccess, PlanningFailure> PlanTuned(
+        PlannerOptions options, Estimate estimate, Tuning tuning) =>
         ForwardSearch.Plan(
             Start,
             Schemas,
@@ -87,7 +94,7 @@ internal sealed record ForwardWorld(State Start, SchemaSet Schemas, Goal Goal)
             estimate,
             options.TimeProvider.GetTimestamp(),
             TestContext.Current.CancellationToken,
-            detectAlike: false);
+            tuning);
 }
 
 internal static class OutcomeExtensions

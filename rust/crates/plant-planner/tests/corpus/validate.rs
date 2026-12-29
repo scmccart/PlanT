@@ -9,7 +9,7 @@ use std::path::Path;
 
 use plant_fact_store::State;
 use plant_planner::{
-    ActionCost, Cost, Goal, Limit, OperatorSchema, PlannerOptions, PlanningFailureKind,
+    ActionCost, Comparison, Cost, Goal, Limit, OperatorSchema, PlannerOptions, PlanningFailureKind,
     PlanningStrategy, SchemaValidationErrorKind,
 };
 use plant_unification::{Fact, GroundFact, Term, Variable};
@@ -18,10 +18,12 @@ use serde_json;
 use super::backward::with_settings;
 use super::costs::build_cost_function;
 pub use super::error::ScenarioLoadError;
+use super::error::TermParseError;
 use super::model::{
-    CostDto, ExpectDto, Expectation, LimitDto, OptionsDto, Scenario, ScenarioDto, SchemaDto,
+    CostDto, ExpectDto, Expectation, LimitDto, OptionsDto, Refusal, Scenario, ScenarioDto,
+    SchemaDto,
 };
-use super::terms;
+use super::terms::{self, Condition};
 
 /// Reads and parses the scenario at `path`. The scenario's declared `name` must equal the file's
 /// name without extension (`corpus/FORMAT.md`: "`name` not matching the file's name").
@@ -133,11 +135,25 @@ fn build_facts(path: &str, raw: &[Option<String>]) -> Result<Vec<GroundFact>, Sc
 }
 
 fn build_goal(path: &str, raw: &[Option<String>]) -> Result<Goal, ScenarioLoadError> {
-    let conditions: Vec<Fact> = raw
-        .iter()
-        .map(|text| parse_fact_or_throw(path, "goal condition", text.as_ref()))
-        .collect::<Result<_, _>>()?;
-    Ok(Goal::of(conditions))
+    let (conditions, comparisons) = build_conditions(path, "goal condition", raw)?;
+    Goal::with_comparisons(conditions, comparisons)
+        .map_err(|err| ScenarioLoadError::new(path, format!("goal: {err}")))
+}
+
+/// The terms of `raw`, and its comparisons, each in the order written.
+fn build_conditions(
+    path: &str,
+    context: &str,
+    raw: &[Option<String>],
+) -> Result<(Vec<Fact>, Vec<Comparison>), ScenarioLoadError> {
+    let (mut facts, mut comparisons) = (Vec::new(), Vec::new());
+    for text in raw {
+        match parse_or_throw(path, context, text.as_ref(), terms::parse_condition)? {
+            Condition::Fact(fact) => facts.push(fact),
+            Condition::Comparison(comparison) => comparisons.push(comparison),
+        }
+    }
+    Ok((facts, comparisons))
 }
 
 fn build_schemas(
@@ -167,13 +183,29 @@ fn build_schema(path: &str, dto: Option<&SchemaDto>) -> Result<OperatorSchema, S
         .iter()
         .map(|token| parse_parameter(path, &format!("schema '{name}'"), token.as_ref()))
         .collect::<Result<_, _>>()?;
-    let preconditions = build_fact_list(path, &name, "precondition", &dto.preconditions)?;
-    let add_list = build_fact_list(path, &name, "add", &dto.add)?;
-    let delete_list = build_fact_list(path, &name, "delete", &dto.delete)?;
+    let (preconditions, comparisons) = build_conditions(
+        path,
+        &format!("schema '{name}' precondition"),
+        &dto.preconditions,
+    )?;
+    let context = format!("schema '{name}' add");
+    let add_list = dto
+        .add
+        .iter()
+        .map(|text| parse_or_throw(path, &context, text.as_ref(), terms::parse_effect))
+        .collect::<Result<Vec<_>, _>>()?;
+    let context = format!("schema '{name}' delete");
+    let delete_list = dto
+        .delete
+        .iter()
+        .map(|text| parse_fact_or_throw(path, &context, text.as_ref()))
+        .collect::<Result<Vec<_>, _>>()?;
     let cost = parse_schema_cost(path, &name, dto.cost.clone(), &parameters)?;
 
-    let schema = OperatorSchema::new(&name, parameters, preconditions, add_list, delete_list)
-        .map_err(|err| ScenarioLoadError::new(path, format!("schema '{name}': {err}")))?;
+    let schema = OperatorSchema::new(&name, parameters, preconditions, [], delete_list)
+        .map_err(|err| ScenarioLoadError::new(path, format!("schema '{name}': {err}")))?
+        .with_comparisons(comparisons)
+        .with_add_list(add_list);
 
     Ok(match cost {
         Some(cost) => schema.with_cost(cost),
@@ -246,23 +278,6 @@ fn parse_parameter(
     }
 }
 
-fn build_fact_list(
-    path: &str,
-    schema_name: &str,
-    list_kind: &str,
-    raw: &[Option<String>],
-) -> Result<Vec<Fact>, ScenarioLoadError> {
-    raw.iter()
-        .map(|text| {
-            parse_fact_or_throw(
-                path,
-                &format!("schema '{schema_name}' {list_kind}"),
-                text.as_ref(),
-            )
-        })
-        .collect()
-}
-
 /// Parses a schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): a plain number becomes
 /// [`ActionCost::Static`]; a `{ "fn": ... }` object is resolved against the fixed registry into
 /// [`ActionCost::Computed`].
@@ -293,15 +308,7 @@ fn parse_ground_fact_or_throw(
     context: &str,
     text: Option<&String>,
 ) -> Result<GroundFact, ScenarioLoadError> {
-    let text = text.ok_or_else(|| {
-        ScenarioLoadError::new(
-            path,
-            format!("a {context} entry is null; expected a term string"),
-        )
-    })?;
-
-    terms::parse_ground_fact(text)
-        .map_err(|err| ScenarioLoadError::new(path, format!("{context} '{text}': {err}")))
+    parse_or_throw(path, context, text, terms::parse_ground_fact)
 }
 
 fn parse_fact_or_throw(
@@ -309,6 +316,15 @@ fn parse_fact_or_throw(
     context: &str,
     text: Option<&String>,
 ) -> Result<Fact, ScenarioLoadError> {
+    parse_or_throw(path, context, text, terms::parse_fact)
+}
+
+fn parse_or_throw<T>(
+    path: &str,
+    context: &str,
+    text: Option<&String>,
+    parse: impl Fn(&str) -> Result<T, TermParseError>,
+) -> Result<T, ScenarioLoadError> {
     let text = text.ok_or_else(|| {
         ScenarioLoadError::new(
             path,
@@ -316,8 +332,7 @@ fn parse_fact_or_throw(
         )
     })?;
 
-    terms::parse_fact(text)
-        .map_err(|err| ScenarioLoadError::new(path, format!("{context} '{text}': {err}")))
+    parse(text).map_err(|err| ScenarioLoadError::new(path, format!("{context} '{text}': {err}")))
 }
 
 fn parse_optional_cost(
@@ -566,6 +581,26 @@ fn build_expect_plan(path: &str, dto: ExpectDto) -> Result<Expectation, Scenario
     })
 }
 
+fn build_refusal(path: &str, dto: &ExpectDto) -> Result<Option<Refusal>, ScenarioLoadError> {
+    let operator = dto.refused_operator.clone();
+    match (operator, &dto.refused_parameter, dto.refused_goal) {
+        (Some(operator), Some(parameter), None) => Ok(Some(Refusal::Parameter {
+            operator,
+            parameter: parameter.clone(),
+        })),
+        (Some(operator), None, None) => Ok(Some(Refusal::Numbers {
+            operator: Some(operator),
+        })),
+        (None, None, Some(true)) => Ok(Some(Refusal::Numbers { operator: None })),
+        (None, None, None) => Ok(None),
+        _ => Err(ScenarioLoadError::new(
+            path,
+            "a refusal is 'refusedOperator', alone or with 'refusedParameter', or \
+             'refusedGoal': true",
+        )),
+    }
+}
+
 fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, ScenarioLoadError> {
     let failure_kind = match dto.failure_kind.as_deref() {
         Some(kind) if !kind.trim().is_empty() => kind,
@@ -608,20 +643,11 @@ fn build_expect_failure(path: &str, dto: &ExpectDto) -> Result<Expectation, Scen
         ));
     }
 
-    let refusal = match (&dto.refused_operator, &dto.refused_parameter) {
-        (Some(operator), Some(parameter)) => Some((operator.clone(), parameter.clone())),
-        (None, None) => None,
-        _ => {
-            return Err(ScenarioLoadError::new(
-                path,
-                "'refusedOperator' and 'refusedParameter' come together",
-            ));
-        }
-    };
+    let refusal = build_refusal(path, dto)?;
     if refusal.is_some() != (failure_kind == PlanningFailureKind::StrategyCannotHandleModel) {
         return Err(ScenarioLoadError::new(
             path,
-            "'refusedOperator'/'refusedParameter' are required alongside failureKind \
+            "'refusedOperator' or 'refusedGoal' is required alongside failureKind \
              'strategyCannotHandleModel', and meaningful only there",
         ));
     }

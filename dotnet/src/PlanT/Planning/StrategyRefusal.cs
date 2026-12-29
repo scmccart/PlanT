@@ -31,7 +31,7 @@ public abstract record RefusalReason
 
 /// <summary>
 /// It compares or computes numbers. A backward search would have to do that before it knows them, so
-/// <see cref="PlanningStrategy.Backward"/> refuses such a model, and the forward strategies do for now.
+/// <see cref="PlanningStrategy.Backward"/> refuses such a model.
 /// </summary>
 public sealed record UsesNumbers : RefusalReason
 {

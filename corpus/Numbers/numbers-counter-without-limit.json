@@ -1,0 +1,11 @@
+{
+  "name": "numbers-counter-without-limit",
+  "description": "A counter that nothing limits. Its steps cannot be listed before the search, so they are found as needed, and the goal is reached with the default limits.",
+  "facts": ["coins(0)"],
+  "schemas": [
+    { "name": "Collect", "preconditions": ["coins(?n)"], "add": ["coins(?n + 1)"], "delete": ["coins(?n)"] }
+  ],
+  "goal": ["coins(?n)", "?n >= 3"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Collect", "Collect", "Collect"], "totalCost": 3, "nodesExpanded": 3 }
+}

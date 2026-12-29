@@ -13,10 +13,11 @@
 // is preserved as `null` so validation can reject it.
 
 import type { Cost } from "../../src/planner/cost.ts";
+import type { Goal } from "../../src/planner/goal.ts";
 import type { Limit } from "../../src/planner/limit.ts";
 import type { OperatorSchema } from "../../src/planner/schema.ts";
 import type { PlanningStrategyName } from "../../src/planner/strategy.ts";
-import type { Fact, GroundFact } from "../../src/unification/mod.ts";
+import type { GroundFact } from "../../src/unification/mod.ts";
 import { err, ok, type Result } from "../../src/unification/mod.ts";
 
 // ---------------------------------------------------------------------------------------------
@@ -276,6 +277,7 @@ export interface ExpectDto {
   readonly ungroundedSymbol: string | undefined;
   readonly refusedOperator: string | undefined;
   readonly refusedParameter: string | undefined;
+  readonly refusedGoal: boolean | undefined;
   readonly brokenLimit: number | undefined;
   readonly brokenAtStep: number | undefined;
   readonly errorKinds: ReadonlyArray<string | null> | undefined;
@@ -460,6 +462,7 @@ function decodeExpect(v: Json): ExpectDto {
     "ungroundedSymbol",
     "refusedOperator",
     "refusedParameter",
+    "refusedGoal",
     "brokenLimit",
     "brokenAtStep",
     "errorKinds",
@@ -476,6 +479,7 @@ function decodeExpect(v: Json): ExpectDto {
     ungroundedSymbol: str(f, "ungroundedSymbol", "expect"),
     refusedOperator: str(f, "refusedOperator", "expect"),
     refusedParameter: str(f, "refusedParameter", "expect"),
+    refusedGoal: bool(f, "refusedGoal", "expect"),
     brokenLimit: integer(f, "brokenLimit", "expect"),
     brokenAtStep: integer(f, "brokenAtStep", "expect"),
     errorKinds: optionalStrings(f, "errorKinds", "expect"),
@@ -581,6 +585,16 @@ export interface ScenarioOptions {
   readonly branchOverTiedConditions: boolean | undefined;
 }
 
+/**
+ * What a refusal must name (`corpus/FORMAT.md`, "Expectation kinds"). With a `parameter`, the
+ * operator and its parameter that no precondition binds. Without one, a model with numbers: the
+ * operator, or with no `operator` the goal.
+ */
+export interface Refusal {
+  readonly operator: string | undefined;
+  readonly parameter: string | undefined;
+}
+
 /** A scenario's expected outcome, discriminated on `kind`. */
 export type Expectation =
   | {
@@ -599,7 +613,7 @@ export type Expectation =
       readonly ungroundedSchema: string | undefined;
       readonly ungroundedSymbol: string | undefined;
       /** Present exactly alongside `strategyCannotHandleModel`. */
-      readonly refusal: { readonly operator: string; readonly parameter: string } | undefined;
+      readonly refusal: Refusal | undefined;
       /**
        * The position in the scenario's `limits` of the limit that the failure must name;
        * `undefined` says that it must name none.
@@ -631,8 +645,8 @@ export interface Scenario {
   readonly schemas: ReadonlyArray<OperatorSchema>;
   /** As raw as `schemas`: a malformed limit is a `schemaRejection` too. */
   readonly limits: ReadonlyArray<Limit>;
-  /** The goal conditions, in file order; variables allowed. */
-  readonly goal: ReadonlyArray<Fact>;
+  /** The goal: its conditions and its comparisons, each in file order. */
+  readonly goal: Goal;
   readonly options: ScenarioOptions;
   readonly expectation: Expectation;
 }

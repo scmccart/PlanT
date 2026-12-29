@@ -252,16 +252,99 @@ test("validate/a refusal names its operator and parameter", () => {
   assert.deepEqual(s.expectation.refusal, { operator: "Teleport", parameter: "?to" });
 });
 
+const REFUSED_GOAL = ', "refusedGoal": true';
+
+test("validate/a refusal of numbers names an operator or the goal", () => {
+  for (const [extra, operator] of [
+    [REFUSED_OPERATOR, "Teleport"],
+    [REFUSED_GOAL, undefined],
+  ]) {
+    const s = load(expectingFailure("strategyCannotHandleModel", extra));
+    assert.ok(s.expectation.kind === "failure");
+    assert.deepEqual(s.expectation.refusal, { operator, parameter: undefined });
+  }
+});
+
 test("validate/refusal fields that are missing or misplaced are rejected", () => {
   for (const [kind, extra] of [
     ["strategyCannotHandleModel", ""],
-    ["strategyCannotHandleModel", REFUSED_OPERATOR],
     ["strategyCannotHandleModel", REFUSED_PARAMETER],
+    ["strategyCannotHandleModel", REFUSED_OPERATOR + REFUSED_GOAL],
+    ["strategyCannotHandleModel", REFUSED_PARAMETER + REFUSED_GOAL],
+    ["strategyCannotHandleModel", ', "refusedGoal": false'],
     ["searchExhausted", REFUSED_OPERATOR + REFUSED_PARAMETER],
+    ["searchExhausted", REFUSED_GOAL],
     ["groundStepLimitReached", REFUSED_OPERATOR],
   ]) {
     const { detail } = rejected(expectingFailure(kind, extra));
-    assert.ok(detail.includes("refusedOperator"), `${kind}: ${detail}`);
+    assert.ok(detail.includes("refusedOperator"), `${kind}${extra}: ${detail}`);
+  }
+});
+
+// --- comparisons and sums ---
+
+/** A scenario with one operator, whose lists and the goal are given as JSON arrays. */
+function numericScenario(pre: string, add: string, del: string, goal: string): string {
+  return `{ "name": "t", "facts": ["hp(goblin, 7)"],
+    "schemas": [{ "name": "Shoot", "parameters": ["?e"], "preconditions": ${pre},
+                  "add": ${add}, "delete": ${del} }],
+    "goal": ${goal}, "options": { "strategy": "forward" },
+    "expect": { "kind": "failure", "failureKind": "searchExhausted" } }`;
+}
+
+test("validate/comparisons and sums are read as they are written", () => {
+  const s = load(
+    numericScenario(
+      '["?a >= 1", "hp(?e, ?h)", "?h+2.5<?a - -1", "ammo(?a)"]',
+      '["hp(?e, ?h - 3)", "ammo(?a-1)", "seen(?e, -3)", "log( ?a +1 , 2 - 3 -4 )"]',
+      '["hp(?e, ?h)"]',
+      '["?h <= -5", "hp(goblin, ?h)", " ?h>-9 "]',
+    ),
+  );
+
+  const [shoot] = s.schemas;
+  assert.deepEqual(shoot.preconditions.map(String), ["hp(?e, ?h)", "ammo(?a)"]);
+  assert.deepEqual(shoot.comparisons.map(String), ["?a >= 1", "?h + 2.5 < ?a - -1"]);
+  assert.deepEqual(shoot.addList.map(String), [
+    "hp(?e, ?h - 3)",
+    "ammo(?a - 1)",
+    "seen(?e, -3)",
+    "log(?a + 1, 2 - 3 - 4)",
+  ]);
+  assert.deepEqual(s.goal.conditions.map(String), ["hp(goblin, ?h)"]);
+  assert.deepEqual(s.goal.comparisons.map(String), ["?h <= -5", "?h > -9"]);
+});
+
+test("validate/a comparison or a sum in the wrong place is rejected", () => {
+  const needs = '["hp(?e, ?h)"]';
+  const cases: ReadonlyArray<[string, string, string, string, string]> = [
+    ['["hp(?e, ?h - 1)"]', "[]", "[]", "[]", "hp(?e, ?h - 1)"],
+    [needs, '["?h > 1"]', "[]", "[]", "?h > 1"],
+    [needs, '["hp(?e, ?h > 1)"]', "[]", "[]", "?h > 1"],
+    [needs, "[]", '["hp(?e, ?h - 1)"]', "[]", "hp(?e, ?h - 1)"],
+    [needs, "[]", '["?h > 1"]', "[]", "?h > 1"],
+    [needs, "[]", "[]", '["hp(goblin, 7 - 1)"]', "7 - 1"],
+    // Malformed.
+    [needs, '["hp(?e, ?h - )"]', "[]", "[]", "?h - "],
+    [needs, '["hp(?e, ?h - none)"]', "[]", "[]", "none"],
+    [needs, '["hp(?e, none - 1)"]', "[]", "[]", "none - 1"],
+    ['["?h"]', "[]", "[]", "[]", "?h"],
+    ['["?h = 1"]', "[]", "[]", "[]", "?h = 1"],
+    ['["?h > 1 > 0"]', "[]", "[]", "[]", "?h > 1 > 0"],
+    ['["?h > none"]', "[]", "[]", "[]", "?h > none"],
+    // Nothing gives the variable a value.
+    [needs, "[]", "[]", '["hp(goblin, ?h)", "?x > 1"]', "?x"],
+  ];
+  for (const [pre, add, del, goal, named] of cases) {
+    const json = numericScenario(pre, add, del, goal);
+    const { detail } = rejected(json);
+    assert.ok(detail.includes(named), `${json}: ${detail}`);
+  }
+  for (const json of [
+    '{ "name": "t", "facts": ["hp(goblin, 10 - 3)"] }',
+    '{ "name": "t", "limits": [{ "count": 1, "patterns": ["hp(?u, 1 + 1)"] }] }',
+  ]) {
+    rejected(json);
   }
 });
 
@@ -862,7 +945,7 @@ test("validate/full example maps facts, schemas, goal, options and expectation",
   assert.deepEqual(s.schemas[1].parameters.map(String), ["?tree"]);
   assert.deepEqual(s.schemas[1].deleteList.map(String), ["mature(?tree)"]);
   assert.ok(s.schemas[1].cost.kind === "static" && s.schemas[1].cost.cost.value === 4);
-  assert.deepEqual(s.goal.map(String), ["hasFirewood"]);
+  assert.deepEqual(s.goal.conditions.map(String), ["hasFirewood"]);
   assert.equal(s.options.maxIterations, 10000);
   assert.equal(s.options.timeoutMs, undefined);
   assert.ok(s.expectation.kind === "plan");

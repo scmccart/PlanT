@@ -43,6 +43,8 @@ internal sealed record ExpectAlreadySatisfied : Expectation;
 /// <see cref="UngroundedSchema"/>/<see cref="UngroundedSymbol"/>, when present, are asserted
 /// against the failure's <see cref="PlanningFailure.Ungrounded"/> payload — meaningful, and only
 /// ever populated by the loader, alongside <see cref="PlanningFailureKind.UngroundPlanStep"/>.
+/// <see cref="Refusal"/> is present exactly alongside
+/// <see cref="PlanningFailureKind.StrategyCannotHandleModel"/>.
 /// <see cref="BrokenLimit"/> is the position in the scenario's limits of the one the failure must
 /// name, and <see langword="null"/> says that it must name none. <see cref="BrokenAtStep"/> is the
 /// position in the plan of the step after which it broke; <see langword="null"/> alongside
@@ -53,10 +55,26 @@ internal sealed record ExpectPlanningFailure(
     string? UngroundedSchema = null,
     string? UngroundedSymbol = null,
     int? NodesExpanded = null,
-    string? RefusedOperator = null,
-    string? RefusedParameter = null,
+    ExpectedRefusal? Refusal = null,
     int? BrokenLimit = null,
     int? BrokenAtStep = null) : Expectation;
+
+/// <summary>What a refusal must name (corpus/FORMAT.md, "Expectation kinds").</summary>
+internal abstract record ExpectedRefusal
+{
+    private protected ExpectedRefusal()
+    {
+    }
+}
+
+/// <summary>An operator, and its parameter that no precondition binds.</summary>
+internal sealed record ParameterRefusal(string Operator, string Parameter) : ExpectedRefusal;
+
+/// <summary>
+/// An operator that compares or computes numbers, or with no <see cref="Operator"/> a goal that
+/// compares them.
+/// </summary>
+internal sealed record NumbersRefusal(string? Operator) : ExpectedRefusal;
 
 /// <summary>
 /// <see cref="SchemaSet.Create"/> must fail, its errors carrying at least these

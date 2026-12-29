@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading;
 
 using PlanT.Goals;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.Plans;
 using PlanT.States;
@@ -10,14 +11,24 @@ using PlanT.Unification;
 
 namespace PlanT.Planning.Forward;
 
+// What tests change. Planning calls use the default.
+internal readonly record struct Tuning(bool DetectAlike, int CutOff)
+{
+    // Interchangeable objects are grouped, and an estimate in a model that computes looks as far as
+    // the implementations agree.
+    public static Tuning Default => new(DetectAlike: true, ComputingModel.DefaultCutOff);
+}
+
 // Forward progression, the search behind the forward and forwardFast strategies, as "Forward
 // Progression" in docs/designs/planner.md specifies it. Problem lists the ground steps, Estimator
 // prices what is still to be done, AlikeObjects finds the interchangeable objects, and this class
-// runs A* over the states. Every order in which something is tried is part of the contract that the
-// implementations share, because it decides node counts.
+// runs A* over the states. It knows the steps and the estimates through a StepModel: ListedModel
+// when setup has listed every step, or ComputingModel when some operator adds a sum and steps are
+// made as the search needs them. Every order in which something is tried is part of the contract
+// that the implementations share, because it decides node counts.
 internal sealed class ForwardSearch
 {
-    private readonly Problem _problem;
+    private readonly StepModel _model;
     private readonly PlannerOptions _options;
     private readonly Planner.SearchBounds _bounds;
     private readonly List<Node> _nodes = [];
@@ -30,28 +41,24 @@ internal sealed class ForwardSearch
     // The routes to each state that no other known route is as good as.
     private readonly List<List<Route>> _routes = [];
 
-    // The facts of the state being looked at.
-    private readonly bool[] _holds;
-
     private int _nodesExpanded;
     private bool _planLengthBoundPruned;
 
-    // The expanded state with the fewest goal conditions that no fact matches, or the start state.
+    // The expanded state with the fewest goal conditions that no fact meets, or the start state.
     private List<int> _closestMissing = [];
     private int _closestLength;
 
-    private ForwardSearch(Problem problem, PlannerOptions options, Planner.SearchBounds bounds)
+    private ForwardSearch(StepModel model, PlannerOptions options, Planner.SearchBounds bounds)
     {
-        _problem = problem;
+        _model = model;
         _options = options;
         _bounds = bounds;
-        _holds = new bool[problem.FactCount];
     }
 
     // A queued node. A link belongs to the node: a later route to the parent's state does not
     // change it. Settled says whether H has been worked out for this state, rather than carried over
     // from the parent.
-    private record struct Node(int State, double G, double H, bool Settled, int Length, (int Parent, int Step)? From);
+    private record struct Node(int State, double G, double H, bool Settled, int Length, (int Parent, Step Step)? From);
 
     // Queue order: smallest g + h, then smallest h, then the most recently created node.
     // Internal so that a test can pin the queue's order.
@@ -76,8 +83,8 @@ internal sealed class ForwardSearch
     // Strategies"), so no call fails on a step that no plan uses.
     public static double AddCapped(double a, double b) => Math.Min(a + b, double.MaxValue);
 
-    // Plans with forward progression, for a goal that does not already hold. detectAlike is false
-    // only in tests.
+    // Plans with forward progression, for a goal that does not already hold. Only tests pass a
+    // tuning.
     public static Result<PlanningSuccess, PlanningFailure> Plan(
         State initialState,
         SchemaSet schemas,
@@ -86,28 +93,53 @@ internal sealed class ForwardSearch
         Estimate estimate,
         long startTimestamp,
         CancellationToken cancellationToken,
-        bool detectAlike = true)
+        Tuning? tuning = null)
     {
+        var tuned = tuning ?? Tuning.Default;
         var bounds = new Planner.SearchBounds(options, startTimestamp, cancellationToken);
 
         PlanningDiagnostics BeforeSearch(int groundSteps) =>
             Planner.BeforeSearch(initialState, goal, options, startTimestamp, groundSteps);
 
-        // Until this search can compare and compute, it turns such a model down.
-        if ((Refuse(schemas, options) ?? Planner.RefuseNumbers(schemas, goal, options.Strategy)) is { } refusal)
+        Result<PlanningSuccess, PlanningFailure> Fail(PlanningFailureKind kind, int groundSteps) =>
+            Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.Of(kind, BeforeSearch(groundSteps)));
+
+        if (Refuse(schemas, options) is { } refusal)
         {
             return Result.Failure<PlanningSuccess, PlanningFailure>(
                 PlanningFailure.StrategyCannotHandleModel(BeforeSearch(0), refusal));
         }
 
-        var prepared = Problem.Prepare(initialState, schemas, goal, options, bounds, detectAlike);
-        if (!prepared.IsSuccess)
+        // No binding can make such a comparison true.
+        if (goal.Comparisons.Any(
+            static comparison => !comparison.Variables.Any() && !comparison.Holds(static _ => null)))
         {
-            return Result.Failure<PlanningSuccess, PlanningFailure>(
-                PlanningFailure.Of(prepared.Error.Kind, BeforeSearch(prepared.Error.GroundSteps)));
+            return Fail(PlanningFailureKind.SearchExhausted, 0);
         }
 
-        var search = new ForwardSearch(prepared.Value, options, bounds);
+        StepModel model;
+        if (schemas.Schemas.Any(static schema => schema.Computes))
+        {
+            var computing = ComputingModel.Create(initialState, schemas, goal, options, bounds, estimate, tuned);
+            if (!computing.IsSuccess)
+            {
+                return Fail(computing.Error, 0);
+            }
+
+            model = computing.Value;
+        }
+        else
+        {
+            var prepared = Problem.Prepare(initialState, schemas, goal, options, bounds, tuned.DetectAlike);
+            if (!prepared.IsSuccess)
+            {
+                return Fail(prepared.Error.Kind, prepared.Error.GroundSteps);
+            }
+
+            model = new ListedModel(prepared.Value, estimate, bounds);
+        }
+
+        var search = new ForwardSearch(model, options, bounds);
         var outcome = search.Run(estimate);
         var elapsed = options.TimeProvider.GetElapsedTime(startTimestamp);
         if (outcome.IsSuccess)
@@ -152,9 +184,8 @@ internal sealed class ForwardSearch
         static Result<int, PlanningFailureKind> Stop(PlanningFailureKind kind) =>
             Result.Failure<int, PlanningFailureKind>(kind);
 
-        var estimator = new Estimator(_problem, estimate);
-        var start = StateId(_problem.Start);
-        _closestMissing = MissingConditions(start);
+        var start = StateId(_model.Start);
+        _closestMissing = _model.MissingConditions(_states[start]);
         if (Push(new Node(start, G: 0, H: 0, Settled: false, Length: 0, From: null)) is PlanningFailureKind rootStop)
         {
             return Stop(rootStop);
@@ -180,7 +211,12 @@ internal sealed class ForwardSearch
 
             if (!node.Settled)
             {
-                if (estimator.Of(_states[node.State]) is not double workedOut)
+                if (_model.Estimate(_states[node.State], out var found) is PlanningFailureKind estimateStop)
+                {
+                    return Stop(estimateStop);
+                }
+
+                if (found is not double workedOut)
                 {
                     continue; // a dead end
                 }
@@ -196,10 +232,10 @@ internal sealed class ForwardSearch
                 }
             }
 
-            var missing = MissingConditions(node.State);
+            var missing = _model.MissingConditions(_states[node.State]);
             if (missing.Count == 0)
             {
-                var isGoal = IsGoal(node.State);
+                var isGoal = _model.IsGoal(_states[node.State]);
                 if (!isGoal.IsSuccess)
                 {
                     return Stop(isGoal.Error);
@@ -240,11 +276,15 @@ internal sealed class ForwardSearch
     {
         var node = _nodes[id];
         var state = _states[node.State];
-        var first = _problem.Alike.FirstInSituation(state);
-
-        foreach (var position in Applicable(state))
+        if (_model.Open(state) is PlanningFailureKind openStop)
         {
-            var step = _problem.Steps[position];
+            return openStop;
+        }
+
+        var first = _model.Alike.FirstInSituation(state);
+
+        foreach (var step in _model.Applicable(state))
+        {
             if (step.Member is int member && !first[member])
             {
                 continue;
@@ -261,7 +301,7 @@ internal sealed class ForwardSearch
                 H: Math.Max(node.H - step.Cost, 0),
                 Settled: false,
                 Length: node.Length + 1,
-                From: (id, position));
+                From: (id, step));
             if (HasRouteAsGoodAs(child))
             {
                 continue;
@@ -274,79 +314,6 @@ internal sealed class ForwardSearch
         }
 
         return null;
-    }
-
-    // The steps whose preconditions all hold in the state, in step order.
-    private List<int> Applicable(int[] state)
-    {
-        Mark(state, true);
-        var applicable = new List<int>();
-        for (var position = 0; position < _problem.Steps.Length; position++)
-        {
-            var applies = true;
-            foreach (var fact in _problem.Steps[position].Needs)
-            {
-                if (!_holds[fact])
-                {
-                    applies = false;
-                    break;
-                }
-            }
-
-            if (applies)
-            {
-                applicable.Add(position);
-            }
-        }
-
-        Mark(state, false);
-        return applicable;
-    }
-
-    private void Mark(int[] state, bool value)
-    {
-        foreach (var fact in state)
-        {
-            _holds[fact] = value;
-        }
-    }
-
-    // The positions of the goal conditions that no fact of the state matches, each on its own.
-    private List<int> MissingConditions(int state)
-    {
-        var matched = new bool[_problem.Conditions.Length];
-        for (var condition = 0; condition < matched.Length; condition++)
-        {
-            matched[condition] = _problem.Conditions[condition].Always;
-        }
-
-        foreach (var fact in _states[state])
-        {
-            foreach (var condition in _problem.ConditionsOf[fact])
-            {
-                matched[condition] = true;
-            }
-        }
-
-        var missing = new List<int>();
-        for (var condition = 0; condition < matched.Length; condition++)
-        {
-            if (!matched[condition])
-            {
-                missing.Add(condition);
-            }
-        }
-
-        return missing;
-    }
-
-    private Result<bool, PlanningFailureKind> IsGoal(int state)
-    {
-        var facts = _states[state];
-        Mark(facts, true);
-        var satisfied = _problem.IsSatisfied(_holds, _bounds);
-        Mark(facts, false);
-        return satisfied;
     }
 
     private int StateId(int[] state)
@@ -414,16 +381,16 @@ internal sealed class ForwardSearch
             closestGoalSet,
             closestLength,
             _planLengthBoundPruned,
-            _problem.GroundSteps);
+            _model.GroundSteps);
 
     // Reads the plan back through the parent links.
     private Plan Extract(int node, SchemaSet schemas, Goal goal)
     {
         var steps = new List<PlanStep>(_nodes[node].Length);
         var link = _nodes[node].From;
-        while (link is (int parent, int position))
+        while (link is (int parent, Step step))
         {
-            steps.Add(Ground(_problem.Steps[position], schemas));
+            steps.Add(Ground(step, schemas));
             link = _nodes[parent].From;
         }
 
@@ -434,19 +401,28 @@ internal sealed class ForwardSearch
     private PlanStep Ground(Step step, SchemaSet schemas)
     {
         var schema = schemas.Schemas[step.Schema];
-        var slots = _problem.Operators[step.Schema].Slots;
+        var slots = _model.Operators[step.Schema].Slots;
 
-        Constant Value(Variable variable) => _problem.Constants[step.Values[slots.IndexOf(variable)]];
+        Constant Value(Variable variable) => _model.Constants[step.Values[slots.IndexOf(variable)]];
 
-        GroundFact Fact(Fact fact) => new(
-            fact.Functor,
-            [.. fact.Arguments.Select(term => term as Constant ?? Value((Variable)term))]);
+        Constant Constant(Term term) => term as Constant ?? Value((Variable)term);
+
+        GroundFact Fact(Fact fact) => new(fact.Functor, [.. fact.Arguments.Select(Constant)]);
+
+        Constant Argument(EffectArgument argument) => argument is TermArgument term
+            ? Constant(term.Term)
+            : (((SumArgument)argument).Sum.Evaluate(Value)
+                ?? throw new InvalidOperationException("A step is made only when its sums give numbers.")).Constant;
+
+        GroundFact Effect(Effect effect) => effect is FactEffect plain
+            ? Fact(plain.Fact)
+            : new(effect.Functor, [.. ((ComputedFact)effect).Arguments.Select(Argument)]);
 
         return new PlanStep(
             schema.Name,
             schema.Parameters.Select(Value),
             schema.Preconditions.Select(Fact),
-            schema.PlainAdds.Select(Fact),
+            schema.AddList.Select(Effect),
             schema.DeleteList.Select(Fact),
             new Cost(step.Cost));
     }

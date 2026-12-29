@@ -165,7 +165,7 @@ public sealed record OperatorSchema
     /// Returns a copy of this schema with <paramref name="comparisons"/> beside its preconditions. A
     /// step applies only when every one of them is true. Each variable they use must occur in a
     /// precondition, which registration checks. The <c>backward</c> strategy refuses a schema that
-    /// compares numbers, and so do the forward strategies for now.
+    /// compares numbers.
     /// </summary>
     /// <param name="comparisons">The comparisons, in the order they are written.</param>
     public OperatorSchema WithComparisons(IEnumerable<Comparison> comparisons)
@@ -185,8 +185,7 @@ public sealed record OperatorSchema
     /// Returns a copy of this schema with <paramref name="addList"/> in place of its current one.
     /// Unlike the constructor, this can add facts with computed numbers, such as
     /// <c>hp(?e, ?h - 3)</c>. Each variable of a sum must occur in a precondition, which registration
-    /// checks. The <c>backward</c> strategy refuses a schema that computes numbers, and so do the
-    /// forward strategies for now.
+    /// checks. The <c>backward</c> strategy refuses a schema that computes numbers.
     /// </summary>
     /// <param name="addList">The effects, in the order they are written.</param>
     public OperatorSchema WithAddList(IEnumerable<Effect> addList)

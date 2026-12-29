@@ -1,0 +1,11 @@
+{
+  "name": "numbers-goal-false-without-variables",
+  "description": "A goal with a comparison of two numbers that is false. No state can satisfy it, whatever the facts say, so the call ends before any search, although the rest of the goal could be reached.",
+  "facts": ["coins(0)"],
+  "schemas": [
+    { "name": "Collect", "preconditions": ["coins(?n)"], "add": ["coins(?n + 1)"], "delete": ["coins(?n)"] }
+  ],
+  "goal": ["coins(?n)", "?n >= 3", "1 > 2"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 0 }
+}

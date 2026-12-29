@@ -1,0 +1,11 @@
+{
+  "name": "numbers-goal-nothing-changes",
+  "description": "A goal that no operator can change, beside a counter with no limit. Collect adds nothing that the goal could use, so it is left out, and the first estimate shows that the goal is impossible. A planner that keeps Collect counts coins until a limit ends it.",
+  "facts": ["hpMe(10)", "coins(0)"],
+  "schemas": [
+    { "name": "Collect", "preconditions": ["coins(?n)"], "add": ["coins(?n + 1)"], "delete": ["coins(?n)"] }
+  ],
+  "goal": ["hpMe(?h)", "?h < 5"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 0 }
+}

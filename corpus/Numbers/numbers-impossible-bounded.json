@@ -1,0 +1,16 @@
+{
+  "name": "numbers-impossible-bounded",
+  "description": "An impossible goal with bounded counters. Two shots cannot take 10 health, and healing does not help. The estimate ignores that a shot uses up ammunition, so it takes the goal for possible and only a search shows that it is not. Conditions keep both numbers between limits, so the states are finite and the search ends. 'numbers-impossible-unbounded' is the same world without the limit on healing.",
+  "facts": ["hp(goblin, 10)", "ammo(2)"],
+  "schemas": [
+    { "name": "Shoot", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)", "ammo(?a)", "?a >= 1"],
+      "add": ["hp(?e, ?h - 4)", "ammo(?a - 1)"], "delete": ["hp(?e, ?h)", "ammo(?a)"] },
+    { "name": "Heal", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)", "?h < 10"],
+      "add": ["hp(?e, ?h + 1)"], "delete": ["hp(?e, ?h)"] }
+  ],
+  "goal": ["hp(goblin, ?h)", "?h <= 0"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 6 }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "numbers-step-limit-in-search",
+  "description": "The limit on ground steps, reached while steps are found. The goal is 100 steps away, and each needs a ground step of its own. The 51st ends the call, during the estimate of the start state.",
+  "facts": ["coins(0)"],
+  "schemas": [
+    { "name": "Collect", "preconditions": ["coins(?n)"], "add": ["coins(?n + 1)"], "delete": ["coins(?n)"] }
+  ],
+  "goal": ["coins(?n)", "?n >= 100"],
+  "options": { "strategy": "forward", "maxGroundSteps": 50 },
+  "expect": { "kind": "failure", "failureKind": "groundStepLimitReached", "nodesExpanded": 0 }
+}

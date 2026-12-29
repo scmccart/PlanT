@@ -41,15 +41,16 @@ public sealed record PlannerOptions
     public int? MaxNodesCreated { get; init; } = 200_000;
 
     /// <summary>
-    /// The most ground steps a forward strategy may find before it searches;
+    /// The most ground steps a forward strategy may hold in one call;
     /// <see langword="null"/> means no limit. Defaults to 500,000. The backward strategy does not
     /// read it.
     /// </summary>
     /// <remarks>
     /// A ground step is an operator with a value for each of its variables. A forward strategy lists
-    /// every one that could ever apply, so a model with operators that pair many objects needs many.
-    /// The limit is exact: a model with as many steps as the limit is searched, and one more fails
-    /// with <see cref="PlanningFailureKind.GroundStepLimitReached"/> before any node is created.
+    /// every one that could ever apply before it searches, so a model with operators that pair many
+    /// objects needs many. When some operator computes a number, steps are instead made during the
+    /// search, as facts are reached. The limit is exact: as many steps as the limit are allowed, and
+    /// one more fails with <see cref="PlanningFailureKind.GroundStepLimitReached"/>.
     /// <see cref="PlanningDiagnostics.GroundSteps"/> reports the count.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>

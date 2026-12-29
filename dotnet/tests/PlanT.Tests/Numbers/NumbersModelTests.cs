@@ -252,14 +252,10 @@ public class NumbersModelTests
         _ => PlanningStrategy.ForwardFast,
     };
 
-    // The forward strategies refuse such a model until they can plan with numbers.
-    [Theory]
-    [InlineData("backward")]
-    [InlineData("forward")]
-    [InlineData("forwardFast")]
-    public void AStrategyRefusesAModelThatComparesOrComputes(string name)
+    [Fact]
+    public void BackwardRefusesAModelThatComparesOrComputes()
     {
-        var strategy = Named(name);
+        var strategy = PlanningStrategy.Backward;
         var atHill = Goal.Of(Make("at", "hill"));
         var compares = new OperatorSchema("Finish", [], [Make("hp", "?e", "?h")], [Make("won")], [])
             .WithComparisons([Compare(H, Relation.AtMost, 0)]);
@@ -272,14 +268,14 @@ public class NumbersModelTests
                  })
         {
             var refusal = Refused(schemas, goal, strategy).Refusal!;
-            Assert.Equal(name, refusal.Strategy.Name);
+            Assert.Equal("backward", refusal.Strategy.Name);
             Assert.Equal(operatorName, refusal.Operator);
             Assert.IsType<UsesNumbers>(refusal.Reason);
         }
 
         var ofGoal = Refused([Walk()], Dead("goblin"), strategy).Refusal!;
         Assert.Null(ofGoal.Operator);
-        Assert.Equal($"strategy '{name}', the goal: it compares or computes numbers", ofGoal.ToString());
+        Assert.Equal("strategy 'backward', the goal: it compares or computes numbers", ofGoal.ToString());
     }
 
     [Theory]
@@ -313,7 +309,7 @@ public class NumbersModelTests
         var goal = Goal.WithComparisons(
             [Make("hp", "goblin", "?h"), Make("place", "?p")], [Compare(H, Relation.AtMost, 0)]);
 
-        var failure = Refused([Walk()], goal, PlanningStrategy.Forward);
+        var failure = Refused([Walk()], goal, PlanningStrategy.Backward);
 
         Assert.Equal([Make("hp", "goblin", "?h")], failure.Diagnostics.ClosestGoalSet);
     }

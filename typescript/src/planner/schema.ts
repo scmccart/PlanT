@@ -191,8 +191,8 @@ function unitCost(): Cost {
 let readPlainAdds: (schema: OperatorSchema) => ReadonlyArray<Fact>;
 
 /**
- * The effects of `schema`'s add list that hold no sum, as the facts that a search unifies. A
- * strategy refuses a model with a sum, so there these are all of them.
+ * The effects of `schema`'s add list that hold no sum, as the facts that `backward` unifies. It
+ * refuses a model with a sum, so there these are all of them.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */

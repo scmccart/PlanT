@@ -41,6 +41,39 @@ produces a validation error naming the offending variable. Where variables are a
 preconditions, effects, `goal` — they carry the usual meaning: existential quantification, shared
 across a schema or a goal's conjunction wherever the same name repeats.
 
+### Comparisons and sums
+
+An item of a schema's `preconditions` or of the `goal` may be a comparison instead of a term, and an
+argument in a schema's `add` list may be a sum. They are written as in the PlanT language, and
+[`planner.md`, "Numbers"](../docs/designs/planner.md#numbers) says what they mean:
+
+```text
+condition  := term | comparison                      // in "preconditions" and "goal"
+comparison := expression ( "<" | "<=" | ">" | ">=" ) expression
+expression := operand { ( "+" | "-" ) operand }
+operand    := variable | integer | decimal
+effect     := functor [ "(" effectArg { "," effectArg } ")" ]    // in "add"
+effectArg  := constant | expression
+```
+
+```json
+{ "name": "Shoot", "parameters": ["?e"],
+  "preconditions": ["hp(?e, ?h)", "ammo(?a)", "?a >= 1"],
+  "add": ["hp(?e, ?h - 3)", "ammo(?a - 1)"], "delete": ["hp(?e, ?h)", "ammo(?a)"] }
+```
+
+- An item that starts with `?`, `-` or a digit is a comparison.
+- Directly after an operand, `+` and `-` are signs, whatever follows: `?a-1`, `?a -1` and `?a - 1`
+  are the same sum. Where an operand is expected, a `-` before a digit begins a negative number:
+  `?h - -5`.
+- The terms and the comparisons of a list may stand in any order. The loader keeps each group in the
+  order written.
+- A comparison or a sum anywhere else is a validation failure: in `facts`, `delete`, a limit's
+  `patterns` or a plan step.
+- A variable of a comparison or a sum must occur in a term of the schema's `preconditions`, or of the
+  `goal`. In a schema, registration says so, so it is a `schemaRejection` scenario. In the `goal` it
+  is a validation failure of the file.
+
 ## Scenario shape
 
 ```json
@@ -69,7 +102,7 @@ across a schema or a goal's conjunction wherever the same name repeats.
 | `facts` | string[] | no (default `[]`) | Ground term strings — the initial `State`. |
 | `schemas` | object[] | no (default `[]`) | Operator definitions; see "Schema shape" below. |
 | `limits` | object[] | no (default `[]`) | Limits the model states; see "Limit shape" below. |
-| `goal` | string[] | no (default `[]`) | Term strings, variables allowed — an existential conjunction. An empty goal is trivially satisfied. |
+| `goal` | string[] | no (default `[]`) | Term strings, variables allowed, and comparisons — an existential conjunction. An empty goal is trivially satisfied. |
 | `options` | object | yes, unless `expect.kind` is `schemaRejection` | A subset of `PlannerOptions`; see "Options" below. It must name a `strategy`. Every other omitted field uses the library default. |
 | `expect` | object | **yes** | The expected outcome; `kind` discriminates the shape — see "Expectation kinds" below. |
 
@@ -91,14 +124,14 @@ validation failure.
 |---|---|---|---|
 | `name` | string | yes | The schema's name; plan steps are identified by name/arity. |
 | `parameters` | string[] | no (default `[]`) | Bare `?variable` tokens — no plain-constant or nested-term parameters. |
-| `preconditions` | string[] | no (default `[]`) | Term strings, variables allowed. |
-| `add` | string[] | no (default `[]`) | The add list. |
+| `preconditions` | string[] | no (default `[]`) | Term strings, variables allowed, and comparisons. |
+| `add` | string[] | no (default `[]`) | The add list. An argument may be a sum. |
 | `delete` | string[] | no (default `[]`) | The delete list. |
 | `cost` | number \| object | no (default `1`) | Either a **static** cost (a plain number, finite and non-negative), or a `{ "fn": ... }` object naming a function from the fixed cost function registry below. |
 
 The loader constructs each schema's local shape only (non-empty name); it does **not** call
 `SchemaSet.Create` — cross-schema checks (unbound effect variables, duplicate signatures, unused
-parameters, unbindable parameters) are the runner's job, at plan-time, so that a `schemaRejection`
+parameters, unbindable parameters, unbound variables in comparisons and sums) are the runner's job, at plan-time, so that a `schemaRejection`
 scenario's broken schemas still load successfully as data.
 
 ### Limit shape
@@ -158,7 +191,7 @@ that the named strategy does not read is a validation failure.
 | Field | Type | Default | Maps to |
 |---|---|---|---|
 | `strategy` | string | none | `PlannerOptions.Strategy` |
-| `maxGroundSteps` | integer, 0 or more | `500000` | **`forward` and `forwardFast` only.** `PlannerOptions.MaxGroundSteps`: how many ground steps setup may hold. |
+| `maxGroundSteps` | integer, 0 or more | `500000` | **`forward` and `forwardFast` only.** `PlannerOptions.MaxGroundSteps`: how many ground steps a call may hold. |
 | `maxIterations` | integer | `20000` | `PlannerOptions.MaxIterations` |
 | `maxNodesCreated` | integer, 0 or more | `200000` | `PlannerOptions.MaxNodesCreated` (`max_nodes_created` in Rust, `maxNodesCreated` in TypeScript) — the cap on nodes pushed onto the open list, the root included; see ADR-0019. |
 | `timeoutMs` | integer | unbounded | `PlannerOptions.Timeout` (milliseconds) |
@@ -178,8 +211,8 @@ pins default behavior. `timeoutMs` scenarios are discouraged (see
 |---|---|---|
 | `plan` | `steps` (exact, ordered, ground plan-step strings, e.g. `"ChopLog(oak3)"`) and/or `length`, `totalCost`, `maxTotalCost` | The planner must return a plan. When `steps` is present it is matched exactly. Independently, any of `length` / `totalCost` / `maxTotalCost` present are checked as properties — several plans may be equally acceptable, so property assertions avoid brittle exact matches where the domain has more than one best plan. At least one of the four fields must be present. **Every `plan` expectation is also checked for soundness**: the runner simulates the returned plan from the scenario's facts (`Plan.Simulate`) and asserts the goal holds, regardless of which fields you specified — a property-based expectation cannot pass with an unsound plan. |
 | `alreadySatisfied` | — | The goal already holds in the initial state; the planner must return the empty plan (zero steps, cost 0) and must report zero nodes expanded. |
-| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"nodeLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"` \| `"strategyCannotHandleModel"` \| `"groundStepLimitReached"` \| `"limitBroken"`; optionally `ungroundedSchema`, `ungroundedSymbol`; `refusedOperator` and `refusedParameter` with `"strategyCannotHandleModel"`; `brokenLimit` with `"limitBroken"` or `"searchExhausted"`, and `brokenAtStep` with `"limitBroken"` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) When the kind is `"nodeLimitReached"`, the runner also requires the nodes-created diagnostic to equal the created-node limit the scenario ran under: its own `maxNodesCreated`, or `200000` when it sets none. When the kind is `"groundStepLimitReached"`, the runner requires the ground-steps diagnostic to equal the limit in force in the same way, and zero nodes expanded and created. |
-| `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` \| `"unbindableParameter"` \| `"limitCountOutOfRange"` \| `"limitWithoutPattern"` \| `"limitKeyNotInPattern"` \| `"limitVariableShared"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
+| `failure` | `failureKind`: `"searchExhausted"` \| `"iterationLimitReached"` \| `"nodeLimitReached"` \| `"timeoutReached"` \| `"ungroundPlanStep"` \| `"strategyCannotHandleModel"` \| `"groundStepLimitReached"` \| `"limitBroken"`; optionally `ungroundedSchema`, `ungroundedSymbol`; `refusedOperator`, `refusedParameter` and `refusedGoal` with `"strategyCannotHandleModel"`; `brokenLimit` with `"limitBroken"` or `"searchExhausted"`, and `brokenAtStep` with `"limitBroken"` | Planning must fail with exactly that `PlanningFailureKind`. (`"cancelled"` has no corpus mapping — cancellation is a host-driven concern, not a data-driven one, and never appears here.) When the kind is `"nodeLimitReached"`, the runner also requires the nodes-created diagnostic to equal the created-node limit the scenario ran under: its own `maxNodesCreated`, or `200000` when it sets none. When the kind is `"groundStepLimitReached"`, the runner requires the ground-steps diagnostic to equal the limit in force in the same way, and zero nodes expanded and created unless some schema adds a sum: steps are then made during the search. |
+| `schemaRejection` | `errorKinds`: array of `"unboundEffectVariable"` \| `"duplicateSchemaSignature"` \| `"unusedParameter"` \| `"unbindableParameter"` \| `"unboundNumericVariable"` \| `"limitCountOutOfRange"` \| `"limitWithoutPattern"` \| `"limitKeyNotInPattern"` \| `"limitVariableShared"` | `SchemaSet.Create` must fail, and its errors must carry at least these kinds. |
 
 A plan step string (e.g. `"ChopLog(oak3)"`) parses exactly like a ground fact: the functor is the
 schema name, the arguments are the ground arguments in schema-parameter order.
@@ -198,10 +231,16 @@ Either may be omitted independently — an omitted field is simply not asserted.
 field alongside any `failureKind` other than `"ungroundPlanStep"` is a scenario-validation failure
 (see "Malformed files always fail," below) — the fields have no meaning for any other kind.
 
-`refusedOperator` and `refusedParameter` are both **required** strings with
-`"failureKind": "strategyCannotHandleModel"`, and a validation failure with any other kind. They are
-asserted against the failure's refusal: the operator's name, and the display form of the parameter
-that no precondition binds (e.g. `?to`). The runner also requires zero nodes expanded and created.
+With `"failureKind": "strategyCannotHandleModel"`, a scenario says what was refused, in one of three
+ways. The fields are a validation failure in any other combination, and with any other kind:
+
+| Fields | The refusal must name |
+|---|---|
+| `refusedOperator` (string) and `refusedParameter` (string) | That operator, and the parameter that no precondition binds, in its display form (e.g. `?to`) |
+| `refusedOperator` alone | That operator, because it compares or computes numbers |
+| `refusedGoal`: `true` | The goal and no operator, because the goal compares numbers |
+
+The runner also requires zero nodes expanded and created.
 
 `brokenLimit` and `brokenAtStep` are integers of 0 or more. `brokenLimit` is a position in the
 scenario's `limits`, counted from 0, and must be the position of one. It is **required** with
@@ -344,8 +383,11 @@ one — a contributor's typo cannot silently drop coverage. This includes:
 - An option that the scenario's strategy does not read: `maxGroundSteps` under `backward`, or
   `maxSelectionRevisits` or `branchOverTiedConditions` under a forward strategy. The error names the
   option and the strategy.
-- `refusedOperator` or `refusedParameter` missing from a `"strategyCannotHandleModel"` failure, or
-  present with any other kind.
+- A comparison or a sum where none may stand, or a variable in a comparison of the `goal` that no
+  term of the `goal` holds.
+- A `"strategyCannotHandleModel"` failure that has neither `refusedOperator` nor `refusedGoal`, or
+  both; `refusedParameter` without `refusedOperator`; a `refusedGoal` other than `true`; or any of
+  the three with another kind.
 - A limit with no `count`, or with one that isn't an integer from 0 to 2147483647, or whose `key`
   holds something that isn't a `?variable`.
 - `brokenLimit` missing from a `"limitBroken"` failure, present with a kind other than

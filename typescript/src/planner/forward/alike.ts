@@ -2,8 +2,9 @@
 // objects that differ in name only, so that a step on one of them stands for the same step on the
 // others.
 
+import { compareConstants } from "../../unification/fact.ts";
 import { checkCandidate } from "../checkpoint.ts";
-import { type Facts, type Guard, isSlot, type Operator, type Pattern, type Step } from "./setup.ts";
+import { type Facts, type Guard, namedConstants, type Operator, type Pattern } from "./setup.ts";
 
 // Stands for the member itself in a fact that names it. No constant has either number.
 const BLANK = -1;
@@ -16,59 +17,51 @@ type Stop = "cancelled" | "timeoutReached";
 export class Alike {
   // Each group's members are `[from, to)`, in the canonical order of constants.
   readonly #groups: ReadonlyArray<readonly [from: number, to: number]>;
-  readonly #memberCount: number;
-  // For each changeable fact, the members it names. With each comes a number for the fact with that
-  // member blanked out everywhere it occurs: two members' numbers are equal exactly when the
-  // blanked facts are.
-  readonly #mentions: ReadonlyArray<ReadonlyArray<readonly [member: number, blanked: number]>>;
+  // The number of each member, by its constant.
+  readonly #memberOf: ReadonlyMap<number, number>;
+  // A number for each fact with a member blanked out everywhere it occurs.
+  readonly #blanked = new Map<string, number>();
+  // For each fact that was listed, the members it names. With each comes the number of the fact
+  // with that member blanked out: two members' numbers are equal exactly when the blanked facts
+  // are.
+  readonly #mentions: Array<ReadonlyArray<readonly [member: number, blanked: number]>> = [];
 
   private constructor(
     groups: ReadonlyArray<readonly [number, number]>,
-    memberCount: number,
-    mentions: ReadonlyArray<ReadonlyArray<readonly [number, number]>>,
+    memberOf: ReadonlyMap<number, number>,
   ) {
     this.#groups = groups;
-    this.#memberCount = memberCount;
-    this.#mentions = mentions;
+    this.#memberOf = memberOf;
   }
 
   static none(): Alike {
-    return new Alike([], 0, []);
+    return new Alike([], new Map());
   }
 
-  /** Finds the groups, and sets `member` on the steps. */
+  /**
+   * Finds the groups. `priced` lists the constants that a cost function is given. `numeric` says
+   * whether anything compares or computes numbers.
+   */
   static detect(
     facts: Facts,
     operators: ReadonlyArray<Operator>,
     goal: ReadonlyArray<Pattern>,
-    isComputed: (schema: number) => boolean,
-    steps: ReadonlyArray<Step>,
-    changeable: ReadonlyArray<number>,
-    rank: ReadonlyArray<number>,
+    priced: Iterable<number>,
+    numeric: boolean,
     guard: Guard,
   ): Alike | Stop {
     const candidate = new Array<boolean>(facts.constants.length).fill(false);
     for (let fact = 0; fact < facts.startCount; fact++) {
-      for (const constant of facts.argsOf(fact)) candidate[constant] = true;
-    }
-    const exclude = (patterns: ReadonlyArray<Pattern>): void => {
-      for (const pattern of patterns) {
-        for (const arg of pattern.args) if (!isSlot(arg)) candidate[arg] = false;
+      for (const constant of facts.argsOf(fact)) {
+        const { kind } = facts.constants[constant];
+        candidate[constant] = !(numeric && (kind === "long" || kind === "double"));
       }
-    };
-    for (const operator of operators) {
-      exclude(operator.needs);
-      exclude(operator.adds);
-      exclude(operator.deletes);
     }
-    exclude(goal);
+    for (const constant of namedConstants(operators, goal)) candidate[constant] = false;
     // A cost function can tell two objects apart in a way that no fact shows.
-    for (const step of steps) {
-      if (!isComputed(step.schema)) continue;
-      for (const slot of operators[step.schema].parameters) candidate[step.values[slot]] = false;
-    }
+    for (const constant of priced) candidate[constant] = false;
 
-    const groups = group(facts, candidate, rank, guard);
+    const groups = group(facts, candidate, guard);
     if (typeof groups === "string") return groups;
     const memberOf = new Map<number, number>();
     const ranges: Array<readonly [number, number]> = [];
@@ -77,41 +70,37 @@ export class Alike {
       for (const constant of members) memberOf.set(constant, memberOf.size);
       ranges.push([first, memberOf.size]);
     }
+    return new Alike(ranges, memberOf);
+  }
 
-    for (const step of steps) {
-      let only = -1;
-      for (const constant of step.values) {
-        const member = memberOf.get(constant);
-        if (member === undefined || member === only) continue;
-        if (only >= 0) {
-          only = -1;
-          break;
-        }
-        only = member;
-      }
-      step.member = only;
+  /** The member among a step's values when they hold exactly one distinct member, else -1. */
+  memberOf(values: ReadonlyArray<number>): number {
+    let only = -1;
+    for (const constant of values) {
+      const member = this.#memberOf.get(constant);
+      if (member === undefined || member === only) continue;
+      if (only >= 0) return -1;
+      only = member;
     }
+    return only;
+  }
 
-    const blanked = new Map<string, number>();
-    const mentions = changeable.map((fact) => {
-      const args = facts.argsOf(fact);
-      const named: Array<readonly [number, number]> = [];
-      for (const constant of args) {
-        const member = memberOf.get(constant);
-        if (member === undefined || named.some(([known]) => known === member)) continue;
-        const rest = args.map((other) => (other === constant ? BLANK : other));
-        const key = `${facts.functorOf(fact)}:${rest.join(",")}`;
-        let id = blanked.get(key);
-        if (id === undefined) {
-          id = blanked.size;
-          blanked.set(key, id);
-        }
-        named.push([member, id]);
+  /** Takes in the next fact of the search. Facts are listed in the order of their numbers there. */
+  list(functor: number, args: ReadonlyArray<number>): void {
+    const named: Array<readonly [number, number]> = [];
+    for (const constant of args) {
+      const member = this.#memberOf.get(constant);
+      if (member === undefined || named.some(([known]) => known === member)) continue;
+      const rest = args.map((other) => (other === constant ? BLANK : other));
+      const key = `${functor}:${rest.join(",")}`;
+      let id = this.#blanked.get(key);
+      if (id === undefined) {
+        id = this.#blanked.size;
+        this.#blanked.set(key, id);
       }
-      return named;
-    });
-
-    return new Alike(ranges, memberOf.size, mentions);
+      named.push([member, id]);
+    }
+    this.#mentions.push(named);
   }
 
   /**
@@ -120,13 +109,14 @@ export class Alike {
    * member blanked out.
    */
   firstInSituation(state: ReadonlyArray<number>): boolean[] {
-    const situations: number[][] = Array.from({ length: this.#memberCount }, () => []);
-    if (this.#memberCount > 0) {
+    const count = this.#memberOf.size;
+    const situations: number[][] = Array.from({ length: count }, () => []);
+    if (count > 0) {
       for (const fact of state) {
         for (const [member, blanked] of this.#mentions[fact]) situations[member].push(blanked);
       }
     }
-    const first = new Array<boolean>(this.#memberCount).fill(false);
+    const first = new Array<boolean>(count).fill(false);
     for (const [from, to] of this.#groups) {
       const seen = new Set<string>();
       for (let member = from; member < to; member++) {
@@ -141,12 +131,7 @@ export class Alike {
 
 // Groups of two or more candidates that are alike, each in the canonical order of constants. Being
 // alike carries over from pair to pair, so a candidate is compared with one member of a group.
-function group(
-  facts: Facts,
-  candidate: ReadonlyArray<boolean>,
-  rank: ReadonlyArray<number>,
-  guard: Guard,
-): number[][] | Stop {
+function group(facts: Facts, candidate: ReadonlyArray<boolean>, guard: Guard): number[][] | Stop {
   const namedIn: number[][] = candidate.map(() => []);
   for (let fact = 0; fact < facts.startCount; fact++) {
     for (const constant of facts.argsOf(fact)) {
@@ -158,7 +143,7 @@ function group(
   for (let constant = 0; constant < candidate.length; constant++) {
     if (candidate[constant]) candidates.push(constant);
   }
-  candidates.sort((a, b) => rank[a] - rank[b]);
+  candidates.sort((a, b) => compareConstants(facts.constants[a], facts.constants[b]));
 
   const groups: number[][] = [];
   // Two alike candidates have equal signatures, so only the groups with a candidate's own

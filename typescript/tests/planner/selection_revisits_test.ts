@@ -6,7 +6,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/mod.ts";
 import {
-  Goal,
   PlannerOptions,
   type PlanningOutcome,
   type SearchEvent,
@@ -82,7 +81,7 @@ function observe(
   const outcome = plan(
     State.fromFacts(world.initialFacts),
     unwrap(SchemaSet.create(world.schemas, world.limits)),
-    Goal.of(world.goal),
+    world.goal,
     options,
   );
   return { events, outcome };

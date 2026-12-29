@@ -28,10 +28,12 @@ import type { PlanningStrategyName } from "./strategy.ts";
  *   node was created, and a plan may exist. A forward strategy refuses an operator with a
  *   parameter that none of its preconditions mentions. Remedy: bind the parameter with a
  *   precondition, or name `backward`, which takes such an operator if the model holds no
- *   comparison or sum. Every strategy also refuses a model that holds a comparison or a sum.
- * - `groundStepLimitReached`: a forward strategy needed to list one more ground step than
- *   `maxGroundSteps` allows. No node was created, and a plan may exist. Remedy: raise the limit,
- *   model with fewer objects, or name `backward`, which lists no steps.
+ *   comparison or sum. `backward` also refuses a model that holds a comparison or a sum.
+ * - `groundStepLimitReached`: a forward strategy needed to hold one more ground step than
+ *   `maxGroundSteps` allows, and a plan may exist. No node was created, unless an operator adds a
+ *   sum: the steps of such a model are made during the search. Remedy: raise the limit, model
+ *   with fewer objects or smaller numbers, or, for a model without comparisons or sums, name
+ *   `backward`, which lists no steps.
  * - `iterationLimitReached`: `maxIterations` expansions happened before a solution was found.
  * - `nodeLimitReached`: the search needed to create one more node than `maxNodesCreated` allows.
  *   The iteration limit caps the nodes popped and this caps the nodes pushed: a node that had
@@ -171,9 +173,10 @@ export class PlanningDiagnostics {
   /** Whether any branch was cut short by `maxPlanLength`. */
   readonly planLengthBoundPruned: boolean;
   /**
-   * How many ground steps a forward strategy found that could ever apply, which is the number
-   * `maxGroundSteps` limits. The search then leaves out those that cannot contribute to the goal.
-   * Zero under `backward`, when the goal already held, and when the strategy refused the model.
+   * How many ground steps a forward strategy found, which is the number `maxGroundSteps` limits:
+   * those that could ever apply, of which the search then leaves out the ones that cannot
+   * contribute to the goal, or in a model with a sum the steps made so far. Zero under `backward`,
+   * when the goal already held, and when the strategy refused the model.
    */
   readonly groundSteps: number;
 

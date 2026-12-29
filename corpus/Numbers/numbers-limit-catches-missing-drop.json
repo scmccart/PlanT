@@ -1,0 +1,13 @@
+{
+  "name": "numbers-limit-catches-missing-drop",
+  "description": "A limit that catches a forgotten delete. Shoot adds the new health and does not drop the old one, so the goblin would have two. The limit says that a unit has one, and the call fails after the first step instead of returning a plan that rests on the mistake.",
+  "facts": ["hp(goblin, 7)"],
+  "schemas": [
+    { "name": "Shoot", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)"], "add": ["hp(?e, ?h - 3)"] }
+  ],
+  "limits": [{ "count": 1, "key": ["?u"], "patterns": ["hp(?u, ?h)"] }],
+  "goal": ["hp(goblin, ?h)", "?h <= 0"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "limitBroken", "brokenLimit": 0, "brokenAtStep": 0 }
+}

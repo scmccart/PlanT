@@ -1,7 +1,9 @@
 // Forward progression: the search behind the `forward` and `forwardFast` strategies, as "Forward
 // Progression" in `docs/designs/planner.md` specifies it. `setup.ts` lists the ground steps,
 // `estimate.ts` prices what is still to be done, `alike.ts` finds the interchangeable objects, and
-// this module runs A* over the states.
+// this module runs A* over the states. It knows the steps and the estimates through a `Model`:
+// `listed.ts` when setup has listed every step, or `computing.ts` when some operator adds a sum and
+// steps are made as the search needs them.
 //
 // Every order in which something is tried is part of the contract that the ports share, because it
 // decides node counts.
@@ -22,13 +24,15 @@ import {
   StrategyRefusal,
 } from "../outcome.ts";
 import { Plan, type PlanStep } from "../plan.ts";
-import { refuseNumbers } from "../refusal.ts";
-import type { OperatorSchema } from "../schema.ts";
+import { computes, type OperatorSchema } from "../schema.ts";
 import type { SchemaSet } from "../schema_set.ts";
 import { unsearchedDiagnostics } from "../unsearched.ts";
-import { addCapped, type Estimate, Estimator } from "./estimate.ts";
+import { Computing, CUT_OFF } from "./computing.ts";
+import { addCapped, type Estimate } from "./estimate.ts";
 import { MinHeap } from "./heap.ts";
-import { groundStep, isSatisfied, prepare, type Problem, type Step, UNBOUND } from "./setup.ts";
+import { Listed } from "./listed.ts";
+import type { Model } from "./model.ts";
+import { type Guard, groundStep, prepare, type Step, UNBOUND } from "./setup.ts";
 
 interface Node {
   readonly state: number;
@@ -76,8 +80,21 @@ interface Closest {
 }
 
 /**
- * Plans with forward progression, for a goal that does not already hold. `detectAlike` is false
- * only in tests.
+ * What tests change. Planning calls use the default.
+ *
+ * @internal Exported for tests only.
+ */
+export interface Tuning {
+  /** Whether interchangeable objects are grouped. */
+  readonly detectAlike: boolean;
+  /** How far an estimate looks in a model that computes. */
+  readonly cutOff: number;
+}
+
+const DEFAULT_TUNING: Tuning = Object.freeze({ detectAlike: true, cutOff: CUT_OFF });
+
+/**
+ * Plans with forward progression, for a goal that does not already hold.
  *
  * @internal Not re-exported from the package barrel; for use inside the library only.
  */
@@ -88,7 +105,7 @@ export function planForward(
   options: PlannerOptions,
   estimate: Estimate,
   start: number,
-  detectAlike = true,
+  tuning: Tuning = DEFAULT_TUNING,
 ): PlanningOutcome {
   const guard = { options, start };
   const sorted = (conditions: ReadonlyArray<Fact>): Fact[] =>
@@ -106,17 +123,37 @@ export function planForward(
       refusal,
     );
 
-  // Until this search can compare and compute, it turns such a model down.
-  const refusal =
-    refuse(schemas.schemas, options) ?? refuseNumbers(schemas.schemas, goal, options.strategy.kind);
+  const refusal = refuse(schemas.schemas, options);
   if (refusal !== undefined) return beforeSearch("strategyCannotHandleModel", 0, refusal);
-  const prepared = prepare(initial, schemas.schemas, goal, guard, detectAlike);
-  if ("failure" in prepared) {
-    return beforeSearch(prepared.failure.kind, prepared.failure.groundSteps);
+  // No binding can make such a comparison true.
+  const isFalse = goal.comparisons.some(
+    (comparison) => comparison.variables().length === 0 && !comparison.holds(() => undefined),
+  );
+  if (isFalse) return beforeSearch("searchExhausted", 0);
+
+  let model: Model;
+  if (schemas.schemas.some(computes)) {
+    const computing = Computing.create(
+      initial,
+      schemas.schemas,
+      goal,
+      guard,
+      estimate,
+      tuning.detectAlike,
+      tuning.cutOff,
+    );
+    if (typeof computing === "string") return beforeSearch(computing, 0);
+    model = computing;
+  } else {
+    const prepared = prepare(initial, schemas.schemas, goal, guard, tuning.detectAlike);
+    if ("failure" in prepared) {
+      return beforeSearch(prepared.failure.kind, prepared.failure.groundSteps);
+    }
+    model = new Listed(prepared.problem, estimate);
   }
 
-  const search = new ForwardSearch(prepared.problem, options);
-  const outcome = search.run(estimate, start);
+  const search = new ForwardSearch(model, options);
+  const outcome = search.run(estimate, guard);
   const elapsed = elapsedSince(options, start);
   if (typeof outcome === "number") {
     return new PlanningSuccess(
@@ -159,7 +196,7 @@ function keyOfState(state: ReadonlyArray<number>): string {
 }
 
 class ForwardSearch {
-  readonly #problem: Problem;
+  readonly #model: Model;
   readonly #options: PlannerOptions;
   readonly #nodes: Node[] = [];
   readonly #queue = new MinHeap<Entry>(compareEntries);
@@ -171,15 +208,13 @@ class ForwardSearch {
   #nodesExpanded = 0;
   #planLengthBoundPruned = false;
   closest: Closest;
-  // The facts of the state being looked at.
-  readonly #holds: Uint8Array;
 
-  constructor(problem: Problem, options: PlannerOptions) {
-    this.#problem = problem;
+  constructor(model: Model, options: PlannerOptions) {
+    this.#model = model;
     this.#options = options;
-    this.#holds = new Uint8Array(problem.factCount);
-    const start = this.#stateId(problem.start);
-    this.closest = { missing: this.#missingConditions(start), length: 0 };
+    const start = model.start();
+    this.#stateId(start);
+    this.closest = { missing: model.missingConditions(start), length: 0 };
   }
 
   lengthOf(node: number): number {
@@ -187,11 +222,12 @@ class ForwardSearch {
   }
 
   // Runs until a goal state is popped, and gives its node, or until something stops it.
-  run(estimate: Estimate, startedAt: number): number | PlanningFailureKind {
+  run(estimate: Estimate, guard: Guard): number | PlanningFailureKind {
     const options = this.#options;
-    const estimator = new Estimator(this.#problem, estimate);
+    const model = this.#model;
+    const startedAt = guard.start;
     const blocked = this.#push({
-      state: this.#stateId(this.#problem.start),
+      state: this.#stateId(model.start()),
       g: 0,
       h: 0,
       settled: false,
@@ -209,8 +245,9 @@ class ForwardSearch {
       const node = this.#nodes[id];
       if (this.#isBeaten(node)) continue;
       if (!node.settled) {
-        const workedOut = estimator.of(this.#states[node.state]);
+        const workedOut = model.estimate(this.#states[node.state], guard);
         if (workedOut === undefined) continue; // a dead end
+        if (typeof workedOut === "string") return workedOut;
         const raised = workedOut > node.h;
         node.settled = true;
         node.h = estimate === "max" ? Math.max(node.h, workedOut) : workedOut;
@@ -220,9 +257,9 @@ class ForwardSearch {
         }
       }
 
-      const missing = this.#missingConditions(node.state);
+      const missing = model.missingConditions(this.#states[node.state]);
       if (missing.length === 0) {
-        const goal = this.#isGoal(node.state, startedAt);
+        const goal = model.isGoal(this.#states[node.state], guard);
         if (goal === true) return id;
         if (goal !== false) return goal;
       }
@@ -235,19 +272,22 @@ class ForwardSearch {
         this.closest = { missing, length: node.length };
       }
       this.#nodesExpanded++;
-      const tripped = this.#expand(id, startedAt);
+      const tripped = this.#expand(id, guard);
       if (tripped !== undefined) return tripped;
     }
   }
 
-  #expand(id: number, startedAt: number): PlanningFailureKind | undefined {
-    const problem = this.#problem;
+  #expand(id: number, guard: Guard): PlanningFailureKind | undefined {
+    const model = this.#model;
+    const startedAt = guard.start;
     const { state: stateId, g, h, length } = this.#nodes[id];
     const state = this.#states[stateId];
-    const first = problem.alike.firstInSituation(state);
+    const stopped = model.open(state, guard);
+    if (stopped !== undefined) return stopped;
+    const first = model.firstInSituation(state);
 
-    for (const position of this.#applicable(state)) {
-      const step = problem.steps[position];
+    for (const position of model.applicable(state)) {
+      const step = model.step(position);
       if (step.member !== UNBOUND && !first[step.member]) continue;
       const stop = checkCandidate(this.#options, startedAt);
       if (stop !== undefined) return stop;
@@ -264,43 +304,6 @@ class ForwardSearch {
       if (full !== undefined) return full;
     }
     return undefined;
-  }
-
-  // The steps whose preconditions all hold in `state`, in step order.
-  #applicable(state: ReadonlyArray<number>): number[] {
-    this.#mark(state, 1);
-    const holds = this.#holds;
-    const found: number[] = [];
-    const { steps } = this.#problem;
-    for (let position = 0; position < steps.length; position++) {
-      if (steps[position].needs.every((fact) => holds[fact] === 1)) found.push(position);
-    }
-    this.#mark(state, 0);
-    return found;
-  }
-
-  #mark(state: ReadonlyArray<number>, value: 0 | 1): void {
-    for (const fact of state) this.#holds[fact] = value;
-  }
-
-  // The positions of the goal conditions that no fact of the state matches, each on its own.
-  #missingConditions(state: number): number[] {
-    const { conditions, conditionsOf } = this.#problem;
-    const matched = conditions.map((condition) => condition.always);
-    for (const fact of this.#states[state]) {
-      for (const condition of conditionsOf[fact]) matched[condition] = true;
-    }
-    const missing: number[] = [];
-    for (let i = 0; i < matched.length; i++) if (!matched[i]) missing.push(i);
-    return missing;
-  }
-
-  #isGoal(state: number, startedAt: number): ReturnType<typeof isSatisfied> {
-    const facts = this.#states[state];
-    this.#mark(facts, 1);
-    const satisfied = isSatisfied(this.#problem, this.#holds, this.#options, startedAt);
-    this.#mark(facts, 0);
-    return satisfied;
   }
 
   #stateId(state: ReadonlyArray<number>): number {
@@ -362,7 +365,7 @@ class ForwardSearch {
       closestGoalSet,
       closestPartialPlanLength,
       this.#planLengthBoundPruned,
-      this.#problem.groundSteps,
+      this.#model.groundSteps,
     );
   }
 
@@ -370,8 +373,9 @@ class ForwardSearch {
   extract(node: number, schemas: ReadonlyArray<OperatorSchema>, goal: Goal): Plan {
     const steps: PlanStep[] = [];
     for (let link = this.#nodes[node].from; link !== undefined; ) {
-      const step = this.#problem.steps[link.step];
-      steps.push(groundStep(this.#problem, step, schemas[step.schema]));
+      const step = this.#model.step(link.step);
+      const operator = this.#model.operator(step.schema);
+      steps.push(groundStep(operator, this.#model.constants, step, schemas[step.schema]));
       link = this.#nodes[link.parent].from;
     }
     steps.reverse();

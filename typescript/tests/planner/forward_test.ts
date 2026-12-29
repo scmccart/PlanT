@@ -737,7 +737,8 @@ function exhaustive(w: World, maxLength: number | undefined): number | "unreacha
 
 /** As `plan` does with a forward strategy, with interchangeable objects not looked for. */
 function planWithoutAlike(w: World, o: PlannerOptions, estimate: Estimate): PlanningOutcome {
-  return planForward(w.start, w.schemas, w.goal, o, estimate, o.clock(), false);
+  const tuning = { detectAlike: false, cutOff: 1_000 };
+  return planForward(w.start, w.schemas, w.goal, o, estimate, o.clock(), tuning);
 }
 
 test("forward/generated worlds agree with an exhaustive search", () => {

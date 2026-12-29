@@ -21,9 +21,9 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 ## 3. Forward progression with numbers
 
 - [x] 3.1 Rust: test comparisons while listing steps, and add the setup and estimate of design D4 and D5 for models with sums. Verify: every node count pinned before this change is unchanged; unit tests cover each scenario of the `forward-planning` delta; and a property test on small generated worlds with bounded counters agrees with an exhaustive search on least cost and on impossibility, also with the estimate stopped after 1, 5 and 50 facts.
-- [ ] 3.2 .NET: the same. Verify: the same.
-- [ ] 3.3 TypeScript: the same. Verify: the same.
-- [ ] 3.4 Extend `corpus/FORMAT.md` and the three loaders, and add the scenarios `numbers-repeated-damage`, `numbers-comparison-rules-out-step`, `numbers-goal-one-binding`, `numbers-integer-plus-double`, `numbers-large-integer-beside-double`, `numbers-overflow-leaves-step-out`, `numbers-operand-not-a-number`, `numbers-unbound-variable`, `numbers-counter-without-limit`, `numbers-impossible-bounded` and its twin `numbers-impossible-unbounded`, `numbers-goal-nothing-changes`, `numbers-nothing-at-the-start`, `numbers-goal-false-without-variables`, `numbers-state-expanded-again`, `numbers-step-limit-in-search`, `numbers-backward-refuses-operator`, `numbers-backward-refuses-goal`, and `numbers-limit-catches-missing-drop`. Verify: all three runners pass with the same counts.
+- [x] 3.2 .NET: the same. Verify: the same.
+- [x] 3.3 TypeScript: the same. Verify: the same.
+- [x] 3.4 Extend `corpus/FORMAT.md` and the three loaders, and add the scenarios `numbers-repeated-damage`, `numbers-comparison-rules-out-step`, `numbers-goal-one-binding`, `numbers-integer-plus-double`, `numbers-large-integer-beside-double`, `numbers-overflow-leaves-step-out`, `numbers-operand-not-a-number`, `numbers-unbound-variable`, `numbers-counter-without-limit`, `numbers-impossible-bounded` and its twin `numbers-impossible-unbounded`, `numbers-goal-nothing-changes`, `numbers-nothing-at-the-start`, `numbers-goal-false-without-variables`, `numbers-state-expanded-again`, `numbers-step-limit-in-search`, `numbers-backward-refuses-operator`, `numbers-backward-refuses-goal`, and `numbers-limit-catches-missing-drop`. Verify: all three runners pass with the same counts.
 
 ## 4. The language
 

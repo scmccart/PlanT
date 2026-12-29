@@ -17,7 +17,6 @@ import {
   OperatorSchema,
   Plan,
   PlanningStrategy,
-  type PlanningStrategyName,
   PlanStep,
   plan,
   PlannerOptions,
@@ -447,7 +446,8 @@ function refused(
   return outcome;
 }
 
-function assertRefusedForNumbers(strategy: PlanningStrategy, name: PlanningStrategyName): void {
+test("numbers/backward refuses a model that compares or computes", () => {
+  const backward = PlanningStrategy.backward();
   const atHill = Goal.of([fact("at", "hill")]);
   const compares = operator({
     name: "Finish",
@@ -462,26 +462,16 @@ function assertRefusedForNumbers(strategy: PlanningStrategy, name: PlanningStrat
     [[walk(), shoot()], dead("goblin"), "Shoot"],
   ];
   for (const [schemas, goal, named] of cases) {
-    const { refusal } = refused(schemas, goal, strategy);
-    assert.equal(refusal?.strategy, name);
+    const { refusal } = refused(schemas, goal, backward);
+    assert.equal(refusal?.strategy, "backward");
     assert.equal(refusal?.operator, named);
     assert.deepEqual(refusal?.reason, { kind: "numbers" });
   }
 
-  const { refusal } = refused([walk()], dead("goblin"), strategy);
+  const { refusal } = refused([walk()], dead("goblin"), backward);
   assert.ok(refusal !== undefined);
   assert.equal(refusal.operator, undefined);
-  assert.equal(String(refusal), `strategy '${name}', the goal: it compares or computes numbers`);
-}
-
-test("numbers/backward refuses a model that compares or computes", () => {
-  assertRefusedForNumbers(PlanningStrategy.backward(), "backward");
-});
-
-// Until these strategies can plan with numbers.
-test("numbers/the forward strategies refuse such a model for now", () => {
-  assertRefusedForNumbers(PlanningStrategy.forward, "forward");
-  assertRefusedForNumbers(PlanningStrategy.forwardFast, "forwardFast");
+  assert.equal(String(refusal), "strategy 'backward', the goal: it compares or computes numbers");
 });
 
 test("numbers/an unbound parameter is refused before the numbers", () => {

@@ -1,0 +1,13 @@
+{
+  "name": "numbers-goal-one-binding",
+  "description": "One binding must satisfy the goal's facts and its comparison together. The crate has no health and the goblin is an enemy, and that does not satisfy a goal that asks for an enemy with no health. The goblin has to be shot.",
+  "facts": ["hp(crate, 0)", "hp(goblin, 3)", "enemy(goblin)"],
+  "schemas": [
+    { "name": "Shoot", "parameters": ["?e"],
+      "preconditions": ["hp(?e, ?h)", "?h > 0"],
+      "add": ["hp(?e, ?h - 3)"], "delete": ["hp(?e, ?h)"] }
+  ],
+  "goal": ["hp(?e, ?h)", "?h <= 0", "enemy(?e)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Shoot(goblin)"], "totalCost": 1, "nodesExpanded": 1 }
+}

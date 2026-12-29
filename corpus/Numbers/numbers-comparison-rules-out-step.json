@@ -1,0 +1,16 @@
+{
+  "name": "numbers-comparison-rules-out-step",
+  "description": "A step that a comparison rules out. The near door is cheaper to reach, and it is 2 wide where the cart needs 3. Nothing here computes a number, so setup lists the steps, and entering by the near door is not among them.",
+  "facts": ["at(yard)", "path(yard, near)", "path(yard, bridge)", "path(bridge, far)", "width(near, 2)", "width(far, 3)"],
+  "schemas": [
+    { "name": "Walk", "parameters": ["?from", "?to"],
+      "preconditions": ["at(?from)", "path(?from, ?to)"],
+      "add": ["at(?to)"], "delete": ["at(?from)"] },
+    { "name": "Enter", "parameters": ["?door"],
+      "preconditions": ["at(?door)", "width(?door, ?w)", "?w >= 3"],
+      "add": ["inside"] }
+  ],
+  "goal": ["inside"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Walk(yard, bridge)", "Walk(bridge, far)", "Enter(far)"], "totalCost": 3, "nodesExpanded": 3 }
+}
