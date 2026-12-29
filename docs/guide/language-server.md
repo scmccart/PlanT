@@ -177,31 +177,32 @@ same command and file extension in their own configuration format.
   each later broken clause, so you can fix several at once.
 - **Lints.** Warnings for likely mistakes, described below. They never change whether a file
   loads.
-- **Outline.** Every fact, operator, and goal, in file order. An operator's sections are its
-  children.
+- **Outline.** Every fact, limit, operator, and goal, in file order. An operator's sections are
+  its children.
 - **Go to definition.** On a predicate, this jumps to the facts and `adds` terms that supply it.
-  On a `?variable`, it jumps to the variable's first use in its operator or goal.
+  On a `?variable`, it jumps to the variable's first use in its limit, operator, or goal.
 - **Find references.** On a predicate, this finds every use with the same name and arity:
   `mature(oak)` finds `mature/1` and never `mature/0`. On a variable, it finds every use inside
-  the same operator or goal only.
-- **Hover.** On an operator's name: its signature, cost, and sections. On a predicate: how many
-  places supply, read, and drop it. On a variable: where it first occurs.
-- **Completion.** Section keywords after an operator head (only the ones not written yet), the
-  file's predicates in sections and goals, and the clause's variables after `?`. Completion keeps
-  working while the file has errors.
+  the same limit, operator, or goal only.
+- **Hover.** On an operator's name: its signature, cost, and sections. On the word `limit`: what
+  the limit means, in a sentence. On a predicate: how many places supply, read, and drop it. On a
+  variable: where it first occurs.
+- **Completion.** Section keywords after an operator head (only the ones not written yet), `per`
+  after a limit's count, the file's predicates in sections, limits, and goals, and the clause's
+  variables after `?`. Completion keeps working while the file has errors.
 - **Formatting.** Lays out each clause the way the PlanT writer does, while keeping your clause
   order and every comment. See [Formatting](#formatting).
 
 ## Lints
 
 The server reads a predicate by its name **and arity**: `mature/1` and `mature/0` are different
-predicates. Each use of a predicate does one of three things:
+predicates. Each use of a predicate in a fact, an operator, or a goal does one of three things:
 
 - **supplies** it: an initial fact, or a term in an `adds` section;
 - **reads** it: a term in a `needs` section, or a goal condition;
 - **drops** it: a term in a `drops` section.
 
-The lints compare these roles across the whole file. They run only when the file has no syntax
+A limit's pattern does none of these. The lints compare these roles across the whole file. They run only when the file has no syntax
 error, and each one is a warning unless you configure it otherwise. Their IDs are stable: an ID
 always means the same check, and a retired ID is never reused.
 
@@ -212,6 +213,7 @@ always means the same check, and a retired ID is never reused.
 | `PLANT003` | An operator drops a predicate that is never true. |
 | `PLANT004` | One predicate name is used with different numbers of arguments. |
 | `PLANT005` | An initial fact's predicate is never needed or queried. |
+| `PLANT006` | A limit counts a predicate that no fact or operator supplies. |
 
 ### `PLANT001`: unsupplied predicate
 
@@ -297,6 +299,25 @@ operator GetAxe
 
 `raining` is reported: no operator needs it and no goal asks for it, so it cannot affect a plan.
 That is fine for a world file the host keeps for its own use. Turn the lint off for those files.
+
+### `PLANT006`: pointless limit
+
+```text
+onTable(cup).
+
+limit 2 hoding(?item).
+
+operator Take(?item)
+    needs onTable(?item)
+    adds holding(?item)
+    drops onTable(?item).
+
+?- holding(cup).
+```
+
+`hoding(?item)` is reported: no fact holds `hoding/1` and no operator adds it, so the limit never
+does anything. The name is misspelled, and the limit you meant to state is missing. When a limit has
+several patterns, each one that nothing supplies is reported.
 
 ## Configuring lints
 

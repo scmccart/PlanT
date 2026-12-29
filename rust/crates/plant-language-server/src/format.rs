@@ -386,6 +386,12 @@ fn rewrites(tree: &SyntaxTree, clause: &Clause) -> Vec<(usize, String)> {
     match clause {
         Clause::Fact(fact) => lists.push(fact.arguments()),
         Clause::Goal(goal) => lists.extend(goal.conditions().iter().map(Term::arguments)),
+        Clause::Limit(clause) => {
+            if let (Some(count), Some(limit)) = (clause.count(), clause.limit()) {
+                rewrites.push((token_at(tree, count), limit.count().to_string()));
+            }
+            lists.extend(clause.patterns().iter().map(Term::arguments));
+        }
         Clause::Operator(operator) => {
             for section in operator.sections() {
                 if let SectionBody::Cost(Some(cost)) = section.body() {
@@ -494,6 +500,23 @@ mod tests {
         formats(
             "at(a,\n // own line\n b).",
             "at(a,\n        // own line\n        b).\n",
+        );
+    }
+
+    #[test]
+    fn lays_out_a_limit_on_one_line() {
+        formats(
+            "limit 007\n per ?a ,?b\n in( ?a,?b, \"oak\" ) , holding(?a,?b).",
+            "limit 7 per ?a, ?b in(?a, ?b, oak), holding(?a, ?b).\n",
+        );
+        formats("limit 1  at(?x) .", "limit 1 at(?x).\n");
+    }
+
+    #[test]
+    fn a_limits_comments_keep_their_place() {
+        formats(
+            "// one place each\nlimit 1 // tight\n per ?a\n // both ways\n in(?a, ?b), holding(?a).",
+            "// one place each\nlimit 1 // tight\n        per ?a\n        // both ways\n        in(?a, ?b), holding(?a).\n",
         );
     }
 

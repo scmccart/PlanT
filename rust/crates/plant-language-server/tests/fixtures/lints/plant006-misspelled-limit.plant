@@ -1,0 +1,12 @@
+// The limit was meant for `holding`, so it never does anything.
+onTable(cup).
+onTable(plate).
+
+limit 2 hoding(?item).
+
+operator Take(?item)
+    needs onTable(?item)
+    adds holding(?item)
+    drops onTable(?item).
+
+?- holding(cup).

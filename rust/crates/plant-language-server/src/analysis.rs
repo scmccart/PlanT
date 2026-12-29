@@ -10,13 +10,13 @@
 //!
 //! Lints are defined by predicate roles. A predicate is a functor with an arity; an occurrence
 //! **supplies** it (an initial fact or an `adds` term), **reads** it (a `needs` term or a goal
-//! condition), or **drops** it (a `drops` term).
+//! condition), or **drops** it (a `drops` term). An occurrence in a limit does none of these.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use plant_language::syntax::{
-    Clause, Keyword, OperatorClause, SectionBody, Span, SyntaxTree, TokenKind, parse,
+    Clause, Keyword, LimitClause, OperatorClause, SectionBody, Span, SyntaxTree, TokenKind, parse,
 };
 use plant_language::{LoadError, Position, load};
 use plant_planner::Cost;
@@ -92,6 +92,8 @@ pub struct Diagnostic {
 pub enum SymbolKind {
     /// An initial fact.
     Fact,
+    /// A limit.
+    Limit,
     /// An operator.
     Operator,
     /// An operator's section (a child of its operator).
@@ -155,6 +157,8 @@ enum Role {
     Adds,
     Drops,
     Goal,
+    /// A limit's pattern: it neither supplies nor reads the predicate.
+    Limit,
 }
 
 impl Role {
@@ -190,6 +194,8 @@ impl Occurrence {
 #[derive(Clone, Copy, Debug)]
 enum Target<'a> {
     Operator(usize),
+    /// The word `limit` of the limit clause with this index.
+    Limit(usize),
     Predicate(&'a str, usize),
     Variable(usize, &'a str),
 }
@@ -386,13 +392,22 @@ impl Analysis {
                     ),
                 ));
             }
+            if occurrence.role == Role::Limit && !supplied.contains(&key) {
+                findings.push((
+                    Lint::PointlessLimit,
+                    occurrence,
+                    format!(
+                        "{predicate} is limited here, but no initial fact holds it and no operator adds it, so the limit has no effect on it"
+                    ),
+                ));
+            }
         }
         findings
     }
 
     // ----- symbols -----
 
-    /// The outline: one symbol per fact, operator, and goal clause, in source order. A clause the
+    /// The outline: one symbol per fact, limit, operator, and goal clause, in source order. A clause the
     /// parser could not classify has none.
     #[must_use]
     pub fn symbols(&self) -> Vec<Symbol> {
@@ -420,6 +435,14 @@ impl Analysis {
                     children: Vec::new(),
                 })
             }
+            Clause::Limit(limit) => Some(Symbol {
+                name: self.limit_text(limit),
+                detail: None,
+                kind: SymbolKind::Limit,
+                range,
+                selection: limit.keyword().into(),
+                children: Vec::new(),
+            }),
             Clause::Operator(operator) => {
                 let (name, selection) = operator.name().map_or_else(
                     || ("operator".to_owned(), operator.keyword().into()),
@@ -478,6 +501,27 @@ impl Analysis {
             .join(", ")
     }
 
+    /// A limit on one line, without its period: `limit 1 per ?item in(?item, ?room)`. A limit with
+    /// a syntax error shows the parts that were read.
+    fn limit_text(&self, limit: &LimitClause) -> String {
+        let mut text = self.source(limit.keyword()).to_owned();
+        if let Some(count) = limit.count() {
+            let _ = write!(text, " {}", self.source(count));
+        }
+        if !limit.key().is_empty() {
+            let key: Vec<_> = limit
+                .key()
+                .iter()
+                .map(|variable| self.source(variable.span()))
+                .collect();
+            let _ = write!(text, " per {}", key.join(", "));
+        }
+        if !limit.patterns().is_empty() {
+            let _ = write!(text, " {}", self.term_list(limit.patterns()));
+        }
+        text
+    }
+
     /// `Name(?a, ?b)`, or `Name` without parameters.
     fn signature(&self, operator: &OperatorClause) -> String {
         let mut signature = operator
@@ -507,6 +551,12 @@ impl Analysis {
                 .find(|&(_, span)| TextRange::from(span).contains(at))
             {
                 return Some((Target::Variable(index, variable.name()), span.into()));
+            }
+            if let Clause::Limit(limit) = clause {
+                let keyword = TextRange::from(limit.keyword());
+                if keyword.contains(at) {
+                    return Some((Target::Limit(index), keyword));
+                }
             }
             let operator_name = match clause {
                 Clause::Operator(operator) => operator.name(),
@@ -558,7 +608,7 @@ impl Analysis {
                 .take(1)
                 .collect(),
             Some((Target::Operator(_), range)) => vec![range],
-            None => Vec::new(),
+            Some((Target::Limit(_), _)) | None => Vec::new(),
         }
     }
 
@@ -576,7 +626,7 @@ impl Analysis {
                 .collect(),
             Some((Target::Variable(clause, name), _)) => self.variable_ranges(clause, name),
             Some((Target::Operator(_), range)) => vec![range],
-            None => Vec::new(),
+            Some((Target::Limit(_), _)) | None => Vec::new(),
         }
     }
 
@@ -586,8 +636,8 @@ impl Analysis {
     // through `code_span`.
 
     /// Hover content for the symbol at `at`, as Markdown: an operator's signature, cost, and
-    /// sections; a predicate's name, arity, and supplier, reader, and dropper counts; a
-    /// variable's clause and first occurrence.
+    /// sections; a limit in a plain sentence, on the word `limit`; a predicate's name, arity, and
+    /// supplier, reader, and dropper counts; a variable's clause and first occurrence.
     #[must_use]
     pub fn hover(&self, at: Position) -> Option<Hover> {
         let (target, range) = self.target_at(at)?;
@@ -597,6 +647,12 @@ impl Analysis {
                     return None;
                 };
                 self.operator_hover(operator)
+            }
+            Target::Limit(index) => {
+                let Clause::Limit(limit) = &self.tree.clauses()[index] else {
+                    return None;
+                };
+                self.limit_hover(limit)?
             }
             Target::Predicate(name, arity) => self.predicate_hover(name, arity),
             Target::Variable(index, name) => {
@@ -653,6 +709,37 @@ impl Analysis {
         markdown
     }
 
+    /// What a limit means, or `None` when the clause has a syntax error: a partly read limit
+    /// would be explained wrongly.
+    fn limit_hover(&self, clause: &LimitClause) -> Option<String> {
+        let limit = clause.limit()?;
+        let key: Vec<_> = limit
+            .key()
+            .iter()
+            .map(|variable| format!("`?{}`", variable.name()))
+            .collect();
+        let scope = match key.as_slice() {
+            [] => String::new(),
+            [variable] => format!("for each {variable} "),
+            _ => format!("for each combination of {} ", listed(&key, "and")),
+        };
+        let patterns: Vec<_> = clause
+            .patterns()
+            .iter()
+            .map(|term| code_span(self.source(term.span())))
+            .collect();
+        let count = limit.count();
+        let matches = if count == 1 {
+            "fact matches"
+        } else {
+            "facts match"
+        };
+        Some(format!(
+            "**limit**: {scope}at most {count} {matches} {}\n",
+            listed(&patterns, "or")
+        ))
+    }
+
     fn predicate_hover(&self, name: &str, arity: usize) -> String {
         let matching = || {
             self.occurrences
@@ -687,6 +774,7 @@ impl Analysis {
                 || "the anonymous goal".to_owned(),
                 |name| format!("goal `{}`", name.text()),
             ),
+            Clause::Limit(limit) => format!("the limit on line {}", limit.span().start().line()),
             Clause::Fact(fact) => format!("the fact `{}`", fact.functor().text()),
             Clause::Unparsed(unparsed) => {
                 format!("the clause at {}", unparsed.span().start())
@@ -697,10 +785,11 @@ impl Analysis {
     // ----- completion -----
 
     /// What may come next at `at`, decided by the token before the cursor: at a clause start,
-    /// `operator`, `?-`, and the known predicates; after an operator's head or one of its
-    /// sections, the section words the operator has not used; after a section word, `?-`, or a
-    /// comma between terms, the known predicates; and after `?`, the clause's variables. Works on
-    /// a text with syntax errors.
+    /// `operator`, `?-`, `limit`, and the known predicates; after an operator's head or one of its
+    /// sections, the section words the operator has not used; after a limit's count, `per` and the
+    /// known predicates; after a section word, `?-`, a limit's key, or a comma between terms, the
+    /// known predicates; and after `?`, the clause's variables. Works on a text with syntax
+    /// errors.
     #[must_use]
     pub fn completions(&self, at: Position) -> Vec<Completion> {
         let tokens = self.tree.tokens();
@@ -762,12 +851,13 @@ impl Analysis {
         if depth > 0 {
             return Vec::new();
         }
-        let is_operator = matches!(
-            clause_tokens
-                .first()
-                .map(plant_language::syntax::Token::kind),
-            Some(TokenKind::Keyword(Keyword::Operator))
-        );
+        let first = clause_tokens
+            .first()
+            .map(plant_language::syntax::Token::kind);
+        if matches!(first, Some(TokenKind::Keyword(Keyword::Limit))) {
+            return self.limit_completions(before, typed_span);
+        }
+        let is_operator = matches!(first, Some(TokenKind::Keyword(Keyword::Operator)));
         let is_goal = before
             .iter()
             .any(|token| matches!(token.kind(), TokenKind::Query));
@@ -794,9 +884,32 @@ impl Analysis {
     }
 
     fn clause_start_completions(&self, typed: Option<TextRange>) -> Vec<Completion> {
-        let mut items = vec![keyword("operator"), keyword("?-")];
+        let mut items = vec![keyword("operator"), keyword("?-"), keyword("limit")];
         items.extend(self.predicate_completions(typed));
         items
+    }
+
+    /// What may follow `before`, a limit's tokens up to the cursor, outside any parentheses.
+    fn limit_completions(
+        &self,
+        before: &[plant_language::syntax::Token],
+        typed: Option<TextRange>,
+    ) -> Vec<Completion> {
+        let mut kinds = before.iter().rev().map(plant_language::syntax::Token::kind);
+        match (kinds.next(), kinds.next()) {
+            // The count.
+            (Some(TokenKind::Integer(_)), _) => {
+                let mut items = vec![keyword("per")];
+                items.extend(self.predicate_completions(typed));
+                items
+            }
+            // A comma after a key variable: another variable follows, which starts with `?`.
+            (Some(TokenKind::Comma), Some(TokenKind::Variable(_))) => Vec::new(),
+            (Some(TokenKind::Variable(_) | TokenKind::Comma), _) => {
+                self.predicate_completions(typed)
+            }
+            _ => Vec::new(),
+        }
     }
 
     fn predicate_completions(&self, typed: Option<TextRange>) -> Vec<Completion> {
@@ -908,6 +1021,15 @@ fn code_span(text: &str) -> String {
     format!("{fence}{pad}{text}{pad}{fence}")
 }
 
+/// `a`, `a or b`, or `a, b or c`, with `word` before the last item.
+fn listed(items: &[String], word: &str) -> String {
+    match items {
+        [] => String::new(),
+        [only] => only.clone(),
+        [first @ .., last] => format!("{} {word} {last}", first.join(", ")),
+    }
+}
+
 fn plural<'a>(count: usize, one: &'a str, many: &'a str) -> &'a str {
     if count == 1 { one } else { many }
 }
@@ -933,6 +1055,11 @@ fn occurrences(tree: &SyntaxTree) -> Vec<Occurrence> {
         };
         match clause {
             Clause::Fact(fact) => push(fact.functor(), fact.argument_list(), Role::Fact),
+            Clause::Limit(limit) => {
+                for term in limit.patterns() {
+                    push(term.functor(), term.argument_list(), Role::Limit);
+                }
+            }
             Clause::Operator(operator) => {
                 for section in operator.sections() {
                     let Some(role) = section_role(section.body()) else {

@@ -1,7 +1,7 @@
 # PlanT Language Server Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-12-21  
+**Last Updated**: 2026-12-28  
 **Decision Record**: [ADR-0012](../adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md)
 
 ## Overview
@@ -73,8 +73,9 @@ provide it, `language.md` does not describe it, and the conformance suite does n
   range), and the whitespace and comments before it as leading trivia. The text after the last
   token is the tree's trailing trivia. Concatenating every token's trivia and text reproduces the
   input byte for byte, including comments and line endings.
-- **Clauses in source order.** A clause is a fact, an operator, a goal, or an unparsed run of
-  tokens for a clause the parser could not classify. An operator holds its name, its optional
+- **Clauses in source order.** A clause is a fact, a limit, an operator, a goal, or an unparsed run
+  of tokens for a clause the parser could not classify. A limit holds its count, its key variables,
+  and its patterns. An operator holds its name, its optional
   parameter list, and its sections in source order, each with its keyword token and terms.
 - **Spans everywhere.** Every node has a span. Every term has its functor, its arguments, and
   each argument's span. Every variable occurrence has its span.
@@ -103,7 +104,7 @@ records `nonGroundFact` at `?x`, the second records nothing, and the third recor
 `load(text)` parses into a tree. If any clause records an error, loading fails with the **first**
 clause error, and that error alone. This matches `language.md`'s rule that the syntax phase stops
 at the first error: the recovery exists for tooling and never reaches a load result. Otherwise
-the tree is lowered to facts, operator schemas, and goals, and the semantic phase runs unchanged.
+the tree is lowered to facts, limits, operator schemas, and goals, and the semantic phase runs unchanged.
 Every load and write result is the same as before the tree existed.
 
 ## Positions
@@ -155,6 +156,10 @@ appears:
 | **supplied** | an initial fact; a term in an `adds` section |
 | **read** | a term in a `needs` section; a goal condition |
 | **dropped** | a term in a `drops` section |
+| **limited** | a pattern of a limit |
+
+A limited occurrence neither supplies nor reads its predicate: a limit says what cannot be true
+together, and nothing in a plan depends on the limit itself.
 
 ### The lint table
 
@@ -165,6 +170,7 @@ appears:
 | `PLANT003` | pointless drop | each `drops` occurrence | the predicate is never supplied |
 | `PLANT004` | arity mismatch | each occurrence of a minority arity | the functor is used with two or more arities |
 | `PLANT005` | unread fact | each initial fact | the predicate is never read |
+| `PLANT006` | pointless limit | each limited occurrence | the predicate is never supplied |
 
 - **`PLANT004`'s majority.** For each functor used with more than one arity, the arity with the
   most occurrences in the document is the majority. A tie goes to the arity that occurs first.
@@ -258,29 +264,34 @@ The resolved configuration is cached per document.
 All of these work on the syntax tree, so they keep working on a document with errors.
 
 - **Outline.** One document symbol per clause, spanning the clause, in source order. Facts are
-  `Constant`, operators `Function`, and goals `Event`. A goal is named after its name, or shown as
-  anonymous. An operator's sections are its children.
+  `Constant`, limits `Number`, operators `Function`, and goals `Event`. A limit is named by its
+  text, such as `limit 1 at(?place)`. A goal is named after its name, or shown as anonymous. An
+  operator's sections are its children.
 - **Definition.**
   - For a predicate occurrence: every place that supplies the predicate (initial facts and
     `adds` occurrences).
-  - For a `?variable`: its first occurrence in the enclosing operator or goal. An operator's
-    parameter list counts first when it lists the variable.
+  - For a `?variable`: its first occurrence in the enclosing limit, operator, or goal. An
+    operator's parameter list, or a limit's key, counts first when it lists the variable.
 - **References.**
   - For a predicate: every occurrence with the same name and arity, in any role.
   - For a variable: every occurrence of that name in the enclosing clause only. Variables are
-    scoped to their operator or goal.
+    scoped to their limit, operator, or goal.
 - **Hover**, rendered as Markdown:
   - an operator name: its signature (`ChopLog(?tree)`), its cost, and its `needs`, `adds`, and
     `drops` terms, read from the syntax tree, so hover works on a document with semantic errors
     and shows the terms as written;
+  - the word `limit`: the limit in a plain sentence, such as "for each `?item` at most 1 fact
+    matches `in(?item, ?room)` or `holding(?item)`". A limit with a syntax error has no hover;
   - a predicate: its name and arity, with the number of suppliers, readers, and droppers;
   - a variable: the clause it belongs to and where it first occurs.
 - **Completion** is decided by the token before the cursor:
-  - at the start of a clause: `operator`, `?-`, and the document's predicates;
+  - at the start of a clause: `operator`, `?-`, `limit`, and the document's predicates;
   - after an operator head: whichever of `cost`, `needs`, `adds`, and `drops` the operator has
     not used yet;
-  - inside a section or a goal: the document's predicates, shown with their arity;
-  - after `?` inside an operator or goal: the variables already used in that clause.
+  - after a limit's count: `per` and the document's predicates;
+  - inside a section or a goal, or among a limit's patterns: the document's predicates, shown with
+    their arity;
+  - after `?` inside a limit, operator, or goal: the variables already used in that clause.
 
 ## Formatting
 
@@ -299,12 +310,13 @@ Each clause is emitted as the canonical writer emits a clause of its kind
 
 - the operator head on one line, then its sections in the order `needs`, `adds`, `drops`, each
   on its own line indented four spaces;
+- a limit on one line, its count respelled without leading zeros;
 - the items of every list separated by `, `;
 - constants re-spelled as the writer spells them: `"oak"` becomes `oak`, and `4.50` becomes
   `4.5`. A spelling may change, a value never does.
 
-**Clauses keep their source order.** The formatter does not group facts, operators, and goals
-or sort facts, as the writer does.
+**Clauses keep their source order.** The formatter does not group facts, limits, operators, and
+goals or sort facts, as the writer does.
 
 **Sections are the one reordering.** They are emitted in canonical order even when the author
 wrote them in another order, which is legal. The loader does not distinguish section orders, so
