@@ -8,8 +8,6 @@ import { State } from "../../src/fact_store/mod.ts";
 import { load } from "../../src/language/mod.ts";
 import {
   Goal,
-  plan,
-  type PlannerOptionsInit,
   type PlanningOutcome,
   PlannerOptions,
   type SearchEvent,
@@ -18,7 +16,7 @@ import {
 import { compareCanonical } from "../../src/unification/mod.ts";
 import { collectScenarioFiles } from "../corpus/check.ts";
 import { loadScenarioFile } from "../corpus/validate.ts";
-import { unwrap } from "../helpers.ts";
+import { unwrap, planBackward as plan, backwardInit, type BackwardInit } from "../helpers.ts";
 
 const WOODCUTTER = `
   mature(oak3). mature(birch7). axeAvailable.
@@ -27,13 +25,15 @@ const WOODCUTTER = `
   operator Split(?l) cost 1 needs log(?l) adds hasFirewood.
 `;
 
-function run(text: string, init: PlannerOptionsInit = {}): PlanningOutcome {
+function run(text: string, init: BackwardInit = {}): PlanningOutcome {
   const document = unwrap(load(text));
-  const options = unwrap(PlannerOptions.create({ candidateOrdering: compareCanonical, ...init }));
+  const options = unwrap(
+    PlannerOptions.create(backwardInit({ candidateOrdering: compareCanonical, ...init })),
+  );
   return plan(document.state, document.schemas, document.goals[0].goal, options);
 }
 
-function observe(text: string, init: PlannerOptionsInit = {}): [SearchEvent[], PlanningOutcome] {
+function observe(text: string, init: BackwardInit = {}): [SearchEvent[], PlanningOutcome] {
   const events: SearchEvent[] = [];
   const outcome = run(text, { ...init, observer: (event: SearchEvent) => events.push(event) });
   return [events, outcome];
@@ -71,18 +71,27 @@ test("observer/every corpus scenario has the same outcome observed and unobserve
     // which observes searches that the limit stops.
     const expected = scenario.expectation;
     if (expected.kind === "failure" && expected.failureKind === "nodeLimitReached") continue;
+    // Only the `backward` search reports to an observer.
+    if (scenario.options.strategy !== "backward") continue;
     const initial = State.fromFacts(scenario.initialFacts);
     const goal = Goal.of(scenario.goal);
     const init = { ...scenario.options, candidateOrdering: compareCanonical };
 
-    const plain = plan(initial, schemas.value, goal, unwrap(PlannerOptions.create(init)));
+    const plain = plan(
+      initial,
+      schemas.value,
+      goal,
+      unwrap(PlannerOptions.create(backwardInit(init))),
+    );
     const events: SearchEvent[] = [];
     const observed = plan(
       initial,
       schemas.value,
       goal,
       unwrap(
-        PlannerOptions.create({ ...init, observer: (event: SearchEvent) => events.push(event) }),
+        PlannerOptions.create(
+          backwardInit({ ...init, observer: (event: SearchEvent) => events.push(event) }),
+        ),
       ),
     );
 

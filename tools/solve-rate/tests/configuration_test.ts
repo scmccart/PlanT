@@ -73,7 +73,7 @@ test("the configurations are read in the recorded order with their options", () 
     encoder.encode(
       configurationsText(
         entry("default"),
-        entry("zed-2", '{ "branchOverTiedConditions": true }'),
+        entry("zed-2", '{ "branchOverTiedConditions": true, "strategy": "backward" }'),
         entry("a", '{ "maxPlanLength": 0 }'),
       ),
     ),
@@ -82,7 +82,7 @@ test("the configurations are read in the recorded order with their options", () 
     ok: true,
     value: [
       { name: "default", options: {} },
-      { name: "zed-2", options: { branchOverTiedConditions: true } },
+      { name: "zed-2", options: { strategy: "backward", branchOverTiedConditions: true } },
       { name: "a", options: { maxPlanLength: 0 } },
     ],
   });
@@ -175,6 +175,7 @@ test("each broken configuration rule names the configuration, and the option", a
     ],
     ["maxIterations", other('{ "maxIterations": 5 }'), [sets("other", "maxIterations")]],
     ["maxNodesCreated", other('{ "maxNodesCreated": 5 }'), [sets("other", "maxNodesCreated")]],
+    ["maxGroundSteps", other('{ "maxGroundSteps": 5 }'), [sets("other", "maxGroundSteps")]],
     ["timeoutMs", other('{ "timeoutMs": 5 }'), [sets("other", "timeoutMs")]],
     [
       "candidateOrdering",
@@ -183,11 +184,27 @@ test("each broken configuration rule names the configuration, and the option", a
     ],
     [
       "unknown options",
-      other('{ "strategy": 1, "heuristic": 1, "observer": 1, "signal": 1, "__proto__": 1 }'),
-      ["strategy", "heuristic", "observer", "signal", "__proto__"].map(
+      other('{ "heuristic": 1, "observer": 1, "signal": 1, "__proto__": 1 }'),
+      ["heuristic", "observer", "signal", "__proto__"].map(
         (option) => `${sets("other", option)}, which the port does not have`,
       ),
     ],
+    ...['"sideways"', '"forward-fast"', "1", "null"].map(
+      (value) =>
+        [
+          `strategy ${value}`,
+          other(`{ "strategy": ${value} }`),
+          [`${sets("other", "strategy")}: it takes forward, forwardFast, backward`],
+        ] as const,
+    ),
+    ...["", ', "strategy": "forward"', ', "strategy": "forwardFast"'].map(
+      (rest) =>
+        [
+          `branchOverTiedConditions without backward${rest}`,
+          other(`{ "branchOverTiedConditions": true${rest} }`),
+          [`${sets("other", "branchOverTiedConditions")}: only the strategy 'backward' reads it`],
+        ] as const,
+    ),
     ...['"3"', "-1", "1.5", "null", "true"].map(
       (value) =>
         [

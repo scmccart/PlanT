@@ -10,8 +10,8 @@ here follow the
 A **state** is a set of ground, flat facts. Anything not in it is false (closed world). An
 **operator** is a step: if every `needs` term matches the state, applying it gives
 `(state - drops) + adds`, at its `cost`. A **goal** is a set of conditions to make true at once;
-its variables can match anything. The planner searches backwards from the goal for the cheapest
-sequence of steps. It does not run code, derive facts, or do arithmetic: everything it knows is a
+its variables can match anything. The planner searches for a cheap sequence of steps from the state
+to the goal. It does not run code, derive facts, or do arithmetic: everything it knows is a
 fact or an operator effect.
 
 ## Start from the goal
@@ -114,7 +114,12 @@ yours. Each entry lists the strategies that were measured and found plans for mo
 direct way. The [modelling guide](https://github.com/scmccart/PlanT/blob/main/docs/guide/modelling.md)
 uses the same names. Read it for the figures, for what each strategy costs the host, and for what was
 tried and did not help. The measurements are of one or two small worlds for each type, under small
-limits, with the planner of release 0.4.0.
+limits.
+
+**These strategies help the backward search, which is the only one in release 0.4.0.** Later releases
+search forward by default, and there the direct way already solves every measured goal of every type.
+With such a release, write the problem the direct way first, leave the planner's strategy at its
+default, and come back here only for calls that name `backward`.
 
 "One condition at a time" means: plan for the first condition only, apply the plan, then plan for the
 next condition from the state you are now in. A later plan can undo an earlier condition, so check
@@ -154,8 +159,9 @@ Reaching one part of the goal can undo another, as in stacking blocks.
 ### Moving and carrying (`movement-and-carrying`)
 
 An agent walks between places and carries things. Written the direct way, with a step for each walk,
-such goals commonly fail in every release, even with one condition and a small map. The search
-usually ends at a limit, and raising the limit is not the fix.
+such goals commonly fail under the backward search, even with one condition and a small map. It
+usually ends at a limit, and raising the limit is not the fix. A release that searches forward solves
+them as written.
 
 - **Keep movement out of the planner** (`courier.host-moves`): do not model where the agent is. The
   host walks it to the place of each step. No goal can ask where the agent ends up.
@@ -179,6 +185,9 @@ A unit picks where to stand, what to do, and to whom.
 
 ## When a goal with a plan is not found
 
+This section is about the backward search. A forward search finds a plan whenever there is one and no
+limit trips.
+
 **Fetch-and-return.** Some goals need a plan whose last step is not for the condition the planner
 prefers. The usual one is a goal like `has(item), at(home)` where the pickup needs the agent
 somewhere else, and moving deletes the place it left. The planner first searches without
@@ -192,7 +201,8 @@ searches off and misses these plans. See
 **A parameter that `adds` mentions and no `needs` does** can be left without a value. The planner
 does not pick one, and the search can end in `ungroundPlanStep`. It happens when the goal has a
 variable in that place, or when the operator is chosen for another of its effects. Bind the
-parameter with a `needs` fact, or plan for a goal with a constant there.
+parameter with a `needs` fact, or plan for a goal with a constant there. A forward search refuses the
+whole model (`strategyCannotHandleModel`), so there the `needs` fact is required.
 
 A planner failure means "this search found no plan". Only `searchExhausted` can say more: with
 `maxSelectionRevisits` left unset, it means that no plan exists within the plan-length limit.

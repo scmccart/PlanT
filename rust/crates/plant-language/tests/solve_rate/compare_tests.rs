@@ -4,8 +4,75 @@ use plant_planner::PlanningFailureKind::{
     IterationLimitReached, NodeLimitReached, SearchExhausted,
 };
 
-use crate::compare::compare;
+use crate::compare::compare as compare_under;
+use crate::fixture::{GoalNames, Options, ReferenceGoal, Strategy};
+use crate::planning::{Guarantees, Observation, guarantees};
 use crate::support::{at_start, can, cannot, failed, invalid_in, names, solved};
+
+/// Compares under a configuration that promises nothing.
+fn compare(
+    goals: &[ReferenceGoal],
+    baseline: Option<&[GoalNames]>,
+    outcomes: &[Option<Observation>],
+) -> Vec<String> {
+    let nothing = Guarantees {
+        cheapest: false,
+        exhaustion_is_proof: false,
+    };
+    compare_under(nothing, goals, baseline, outcomes)
+}
+
+fn promised(strategy: Strategy, max_plan_length: Option<u64>) -> Guarantees {
+    guarantees(Options {
+        strategy: Some(strategy),
+        max_plan_length,
+        ..Options::default()
+    })
+}
+
+#[test]
+fn a_costlier_plan_fails_only_a_strategy_that_promises_the_cheapest() {
+    let run = |strategy, limit| {
+        compare_under(
+            promised(strategy, limit),
+            &[can(&["a"], 6)],
+            Some(&[names(&["a"])]),
+            &[solved(8)],
+        )
+    };
+    assert_eq!(
+        run(Strategy::Forward, None),
+        [
+            r#"plan for ["a"] costs 8, above the least cost 6: the strategy promises the cheapest plan"#
+        ]
+    );
+    assert_eq!(run(Strategy::Forward, Some(4)), [""; 0]);
+    assert_eq!(run(Strategy::ForwardFast, None), [""; 0]);
+    assert_eq!(run(Strategy::Backward, None), [""; 0]);
+}
+
+#[test]
+fn a_solvable_goal_reported_as_exhausted_fails_every_strategy() {
+    for strategy in [Strategy::Forward, Strategy::ForwardFast, Strategy::Backward] {
+        let run = |limit, kind| {
+            compare_under(
+                promised(strategy, limit),
+                &[can(&["a"], 6), cannot(&["b"])],
+                Some(&[]),
+                &[failed(kind), failed(SearchExhausted)],
+            )
+        };
+        assert_eq!(
+            run(None, SearchExhausted),
+            [
+                r#"the solvable goal ["a"] is reported as exhausted: the strategy promises that exhaustion is proof"#
+            ]
+        );
+        assert_eq!(run(None, IterationLimitReached), [""; 0]);
+        // Within a length limit the goal can have no plan, which the reference does not say.
+        assert_eq!(run(Some(2), SearchExhausted), [""; 0]);
+    }
+}
 
 #[test]
 fn the_baselines_goals_solved_passes() {

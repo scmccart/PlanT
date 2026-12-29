@@ -1,6 +1,10 @@
 {
   "world": "smith.plain",
-  "impossibleExhausted": 8,
+  "configurations": {
+    "default": { "solved": 110, "leastCost": 110, "impossibleExhausted": 18, "nodesExpanded": 7925 },
+    "forward-fast": { "solved": 110, "leastCost": 110, "impossibleExhausted": 18, "nodesExpanded": 4245 },
+    "backward": { "solved": 97, "leastCost": 97, "impossibleExhausted": 8, "nodesExpanded": 14118 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["sword"],

@@ -8,6 +8,6 @@
     { "name": "PrepB", "add": ["ready"], "cost": 1 }
   ],
   "goal": ["marked(a)", "ready"],
-  "options": { "maxIterations": 10000, "maxSelectionRevisits": 0,"branchOverTiedConditions": true },
+  "options": { "strategy": "backward", "maxIterations": 10000, "maxSelectionRevisits": 0,"branchOverTiedConditions": true },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 1 }
 }

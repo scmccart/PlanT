@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Linq;
 
+using PlanT.Planning;
+
 namespace PlanT.Tests.Language.SolveRate;
 
 /// <summary>
@@ -12,9 +14,11 @@ internal static class Comparison
     /// <summary>
     /// Every way one world's outcomes under one configuration fail the run, each as a sentence naming
     /// the goal by its pool names. A goal is solved when a valid plan was returned for it. A plan that
-    /// costs more than the least cost passes, and so does a solvable goal reported as exhausted. With
-    /// no baseline the solved set is not compared; the missing file is a fault of its own.
+    /// costs more than the least cost fails the run only when the configuration promises the cheapest
+    /// plan, and a solvable goal reported as exhausted only when it promises that exhaustion is proof.
+    /// With no baseline the solved set is not compared; the missing file is a fault of its own.
     /// </summary>
+    /// <param name="guarantees">What the configuration's strategy promises.</param>
     /// <param name="goals">The world's reference.</param>
     /// <param name="baseline">The goals the configuration's baseline lists, if it has one.</param>
     /// <param name="outcomes">
@@ -22,6 +26,7 @@ internal static class Comparison
     /// holds at the start, which is not planned.
     /// </param>
     public static ImmutableArray<string> Failures(
+        Guarantees guarantees,
         ImmutableArray<ReferenceGoal> goals,
         ImmutableArray<ImmutableArray<string>>? baseline,
         ImmutableArray<Observation?> outcomes)
@@ -62,6 +67,17 @@ internal static class Comparison
                     wrong.Add(FormattableString.Invariant(
                         $"plan for {goal} costs {plan.Cost}, below the least cost {entry.LeastCost}: the reference is contradicted"));
                 }
+                else if (guarantees.Cheapest && plan.Cost > entry.LeastCost)
+                {
+                    wrong.Add(FormattableString.Invariant(
+                        $"plan for {goal} costs {plan.Cost}, above the least cost {entry.LeastCost}: the strategy promises the cheapest plan"));
+                }
+            }
+            else if (guarantees.ExhaustionIsProof
+                && entry.Answer == Answer.Solvable
+                && observation is Failed { Kind: PlanningFailureKind.SearchExhausted })
+            {
+                wrong.Add($"the solvable goal {goal} is reported as exhausted: the strategy promises that exhaustion is proof");
             }
         }
 

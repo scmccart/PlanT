@@ -115,6 +115,7 @@ test("app/an exhausted search is not called impossible and explains the limits",
   expect(await screen.findByText("This search found no plan")).toBeVisible();
   expect(outcome()).toHaveTextContent("searchExhausted");
   expect(outcome().textContent).not.toMatch(/impossible|unreachable|cannot be reached/i);
+  expect(outcome()).not.toHaveTextContent(/Another strategy/);
   await user.click(screen.getByRole("button", { name: /Why the planner can miss one/ }));
   expect(screen.getByText(/works backward from the goal/)).toBeVisible();
 });
@@ -132,6 +133,7 @@ test("app/a search stopped by the created-node limit names the limit and shows n
   expect(outcome()).toHaveTextContent("nodeLimitReached");
   expect(outcome()).toHaveTextContent(/limit on the nodes a search may create/);
   expect(outcome()).toHaveTextContent(/expanded 1 node and created 200,000 in/);
+  expect(outcome()).toHaveTextContent(/Another strategy.* may find a plan for this goal/);
   expect(outcome().textContent).not.toMatch(/impossible|unreachable|cannot be reached/i);
 }, 60_000);
 

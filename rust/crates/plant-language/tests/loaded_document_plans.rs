@@ -3,7 +3,9 @@
 
 use plant_fact_store::{CandidateOrdering, State};
 use plant_language::load;
-use plant_planner::{ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan};
+use plant_planner::{
+    ActionCost, BackwardSettings, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan,
+};
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 /// The firewood domain in the language (the text of the `firewood` conformance case).
@@ -91,10 +93,9 @@ fn a_loaded_document_plans_like_the_api_built_domain() {
     // Without a candidate ordering the planner tries matching facts in the canonical condition
     // order, so both runs would chop `birch7` anyway. Ordering candidates by their rendering
     // states that choice in the test and gives the same tree.
-    let options =
-        PlannerOptions::default().with_candidate_ordering(Some(CandidateOrdering::new(|a, b| {
-            a.to_string().cmp(&b.to_string())
-        })));
+    let by_rendering = CandidateOrdering::new(|a, b| a.to_string().cmp(&b.to_string()));
+    let options = PlannerOptions::default()
+        .with_strategy(BackwardSettings::default().with_candidate_ordering(Some(by_rendering)));
     let loaded = plan(
         document.state(),
         document.schemas(),

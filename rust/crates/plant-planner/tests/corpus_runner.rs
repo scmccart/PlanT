@@ -13,21 +13,31 @@ mod corpus;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use corpus::backward::with_settings;
 use corpus::files::{collect_scenario_files, corpus_root};
 use corpus::model::{Expectation, Scenario};
 use corpus::ordering::{check_all_orderings, ordering_cases};
 use corpus::validate::load_scenario_file;
 use libtest_mimic::{Arguments, Failed, Trial};
+use plant_fact_store::State;
 use plant_planner::{
-    Cost, Plan, PlanningFailure, PlanningFailureKind, PlanningSuccess, SchemaSet,
-    SchemaValidationError, SchemaValidationErrorKind, SchemaValidationErrors, UngroundedStep,
+    Cost, OperatorSchema, Plan, PlannerOptions, PlanningFailure, PlanningFailureKind,
+    PlanningStrategy, PlanningSuccess, RefusalReason, SchemaSet, SchemaValidationError,
+    SchemaValidationErrorKind, SchemaValidationErrors, UngroundedStep,
 };
-use plant_unification::GroundFact;
+use plant_unification::{Fact, GroundFact, Term};
 
 /// The areas the corpus's coverage plan calls for
 /// (`openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md`'s Corpus Coverage Plan) — mirrors
 /// `dotnet/tests/PlanT.ScenarioTests/CorpusTests.cs`'s `RequiredAreas`.
-const REQUIRED_AREAS: &[&str] = &["Bindings", "Domains", "Failures", "Soundness", "Validation"];
+const REQUIRED_AREAS: &[&str] = &[
+    "Bindings",
+    "Domains",
+    "Failures",
+    "Forward",
+    "Soundness",
+    "Validation",
+];
 
 fn main() {
     let args = Arguments::from_args();
@@ -118,6 +128,11 @@ fn required_areas_populated_trial(corpus_root: &Path, files: Vec<(String, PathBu
 /// adding `done`, `p(a)` and `p(b)`, goal `done` plus `n` conditions `p(?v1)` to `p(?vn)`, so one
 /// expansion has `3^n` children.
 fn fill_scenario_json(n: usize, options: &str, expect: &str) -> String {
+    let options = [r#""strategy": "backward""#, options]
+        .into_iter()
+        .filter(|option| !option.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ");
     let mut goal = vec!["\"done\"".to_string()];
     goal.extend((1..=n).map(|index| format!("\"p(?v{index})\"")));
     format!(
@@ -272,6 +287,7 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
             failure_kind,
             ungrounded_schema,
             ungrounded_symbol,
+            refusal,
             nodes_expanded,
         } => {
             check_planning_failure(
@@ -279,7 +295,8 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
                 *failure_kind,
                 ungrounded_schema.as_deref(),
                 ungrounded_symbol.as_deref(),
-                scenario.options.max_nodes_created(),
+                refusal.as_ref(),
+                &scenario.options,
                 plan_result,
             )?;
             check_optional_nodes_expanded_invariant(
@@ -297,6 +314,7 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
             max_total_cost,
             nodes_expanded,
         } => {
+            compare_with_forward(label, scenario, &schemas, &plan_result)?;
             check_plan(
                 label,
                 scenario,
@@ -320,8 +338,91 @@ fn check_scenario(label: &str, scenario: &Scenario) -> Result<(), String> {
     }
 }
 
-/// Runs [`check_nodes_expanded_invariant`] when a `nodesExpanded` pin is present, otherwise
-/// succeeds trivially. Shared by the `Failure` and `Plan` expectation arms of `check_scenario`,
+/// Plans a `backward` scenario that found a plan once more with `forward`, whose plan must cost no
+/// more (`corpus/FORMAT.md`, "Every backward plan is planned forward too").
+fn compare_with_forward(
+    label: &str,
+    scenario: &Scenario,
+    schemas: &SchemaSet,
+    backward: &Result<PlanningSuccess, PlanningFailure>,
+) -> Result<(), String> {
+    let (PlanningStrategy::Backward(_), Ok(backward)) = (scenario.options.strategy(), backward)
+    else {
+        return Ok(());
+    };
+    let options = scenario
+        .options
+        .clone()
+        .with_strategy(PlanningStrategy::Forward);
+    let forward = plant_planner::plan(&scenario.initial_state, schemas, &scenario.goal, &options);
+    match forward {
+        Ok(forward) => {
+            let (cost, limit) = (forward.plan().total_cost(), backward.plan().total_cost());
+            if cost.value() > limit.value() {
+                return Err(format!(
+                    "scenario '{label}': the plan of 'forward' costs {}, and that of 'backward' \
+                     costs {}: [{}].",
+                    cost.value(),
+                    limit.value(),
+                    forward.plan()
+                ));
+            }
+            Ok(())
+        }
+        Err(failure)
+            if failure.kind() == PlanningFailureKind::StrategyCannotHandleModel
+                && schemas.schemas().iter().any(has_unbound_parameter) =>
+        {
+            Ok(())
+        }
+        Err(failure) => Err(format!(
+            "scenario '{label}': 'backward' returned a plan and 'forward' failed with '{:?}'.",
+            failure.kind()
+        )),
+    }
+}
+
+fn has_unbound_parameter(schema: &OperatorSchema) -> bool {
+    schema.parameters().iter().any(|parameter| {
+        !schema
+            .preconditions()
+            .iter()
+            .flat_map(Fact::args)
+            .any(|term| matches!(term, Term::Variable(variable) if variable == parameter))
+    })
+}
+
+/// Checks a forward scenario's `nodesExpanded` pin from the facts as written, which
+/// `check_scenario` has already planned, and from the same facts in reverse order.
+fn check_nodes_expanded_from_both_fact_orders(
+    label: &str,
+    scenario: &Scenario,
+    schemas: &SchemaSet,
+    expected: u64,
+    as_written: u64,
+) -> Result<(), String> {
+    let reversed = State::from_facts(scenario.facts.iter().rev().cloned());
+    let result = plant_planner::plan(&reversed, schemas, &scenario.goal, &scenario.options);
+    let reversed = match &result {
+        Ok(success) => success.diagnostics().nodes_expanded(),
+        Err(failure) => failure.diagnostics().nodes_expanded(),
+    };
+    for (run, actual) in [
+        ("the facts as written", as_written),
+        ("the facts reversed", reversed),
+    ] {
+        if actual != expected {
+            return Err(format!(
+                "scenario '{label}': expected nodesExpanded {expected} but got {actual} from \
+                 {run}."
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Runs the invariance check of the scenario's strategy when a `nodesExpanded` pin is present,
+/// otherwise succeeds trivially. Shared by the `Failure` and `Plan` expectation arms of `check_scenario`,
 /// which both carry an optional pin checked the same way.
 fn check_optional_nodes_expanded_invariant(
     label: &str,
@@ -330,7 +431,15 @@ fn check_optional_nodes_expanded_invariant(
     nodes_expanded: Option<u64>,
     default_nodes_expanded: u64,
 ) -> Result<(), String> {
+    let forward = !matches!(scenario.options.strategy(), PlanningStrategy::Backward(_));
     match nodes_expanded {
+        Some(expected) if forward => check_nodes_expanded_from_both_fact_orders(
+            label,
+            scenario,
+            schemas,
+            expected,
+            default_nodes_expanded,
+        ),
         Some(expected) => check_nodes_expanded_invariant(
             label,
             scenario,
@@ -361,10 +470,9 @@ fn check_nodes_expanded_invariant(
             return default_nodes_expanded;
         }
 
-        let options = scenario
-            .options
-            .clone()
-            .with_candidate_ordering(case.ordering.clone());
+        let options = with_settings(scenario.options.clone(), |s| {
+            s.with_candidate_ordering(case.ordering.clone())
+        });
         let result =
             plant_planner::plan(&scenario.initial_state, schemas, &scenario.goal, &options);
         match &result {
@@ -461,7 +569,8 @@ fn check_planning_failure(
     expected: PlanningFailureKind,
     expected_ungrounded_schema: Option<&str>,
     expected_ungrounded_symbol: Option<&str>,
-    node_limit_in_force: Option<u64>,
+    expected_refusal: Option<&(String, String)>,
+    options: &PlannerOptions,
     plan_result: Result<PlanningSuccess, PlanningFailure>,
 ) -> Result<(), String> {
     let failure = match plan_result {
@@ -486,10 +595,54 @@ fn check_planning_failure(
     // exactly as many nodes as the limit the scenario ran under, its own or the library default.
     if expected == PlanningFailureKind::NodeLimitReached {
         let created = failure.diagnostics().nodes_created();
+        let node_limit_in_force = options.max_nodes_created();
         if Some(created) != node_limit_in_force {
             return Err(format!(
                 "scenario '{label}': expected nodesCreated to equal the created-node limit in \
                  force ({node_limit_in_force:?}) but got {created}."
+            ));
+        }
+    }
+
+    // The same for the ground-step limit. Neither it nor a refusal comes after a node.
+    if expected == PlanningFailureKind::GroundStepLimitReached {
+        let held = failure.diagnostics().ground_steps();
+        if Some(held) != options.max_ground_steps() {
+            return Err(format!(
+                "scenario '{label}': expected groundSteps to equal the limit in force ({:?}) but \
+                 got {held}.",
+                options.max_ground_steps()
+            ));
+        }
+    }
+    let counts = (
+        failure.diagnostics().nodes_expanded(),
+        failure.diagnostics().nodes_created(),
+    );
+    if matches!(
+        expected,
+        PlanningFailureKind::GroundStepLimitReached
+            | PlanningFailureKind::StrategyCannotHandleModel
+    ) && counts != (0, 0)
+    {
+        return Err(format!(
+            "scenario '{label}': expected no node before '{expected:?}' but {} were expanded and \
+             {} created.",
+            counts.0, counts.1
+        ));
+    }
+
+    if let Some((operator, parameter)) = expected_refusal {
+        let actual = failure.refusal().map(|refusal| match refusal.reason() {
+            RefusalReason::UnboundParameter { parameter } => {
+                (refusal.operator().to_string(), parameter.to_string())
+            }
+            other => (refusal.operator().to_string(), format!("{other:?}")),
+        });
+        if actual.as_ref() != Some(&(operator.clone(), parameter.clone())) {
+            return Err(format!(
+                "scenario '{label}': expected a refusal of '{operator}' for '{parameter}' but got \
+                 {actual:?}."
             ));
         }
     }

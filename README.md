@@ -1,11 +1,11 @@
 # PlanT
 
-A **lifted backward (regressive) A\* planner over a Prolog-style fact store**: STRIPS operators,
-unification-based object binding, and GOAP-style costs and performance bounds — one engine, not
-three bolted together. States are immutable fact sets; goals are conjunctive queries; operators
-are lifted (parameterized) actions with preconditions and add/delete effects; the planner searches
-backward from the goal, unifying against operator schemas exactly the way the fact store itself
-resolves queries.
+An **A\* planner over a Prolog-style fact store**: STRIPS operators, unification-based object
+binding, and GOAP-style costs and performance bounds — one engine, not three bolted together.
+States are immutable fact sets; goals are conjunctive queries; operators are lifted (parameterized)
+actions with preconditions and add/delete effects. The host picks the search for each call: forward
+from the state it has, which is the default and finds the cheapest plan, or backward from the goal.
+Both match operator schemas by the same unification the fact store resolves its queries with.
 
 PlanT is a multi-language library: one design, implemented per language. See
 [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md) for why.
@@ -280,6 +280,8 @@ Start to finish, from installing the package to a full simulate/validate executi
   watching the plan, and seeing the planner's limits.
   [ADR-0015](docs/adr/0015-visualizer-is-an-unpublished-tool-over-the-typescript-port.md) records
   why it is an unpublished tool.
+- [`docs/guide/upgrading.md`](docs/guide/upgrading.md) — what a host changes to move from one release
+  to the next.
 - [`docs/guide/versioning.md`](docs/guide/versioning.md) — the versioning policy: per-language
   versions on a shared MAJOR.MINOR.
 - [`docs/guide/releasing.md`](docs/guide/releasing.md) — how a release is cut, and how to recover

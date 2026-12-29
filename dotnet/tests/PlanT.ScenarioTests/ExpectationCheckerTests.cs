@@ -34,7 +34,7 @@ public class ExpectationCheckerTests
               "facts": [],
               "schemas": [ { "name": "Fill", "add": ["done", "p(a)", "p(b)"], "cost": 1 } ],
               "goal": [{{goal}}],
-              "options": { {{options}} },
+              "options": { "strategy": "backward"{{(options.Length == 0 ? "" : ", ")}}{{options}} },
               "expect": {{expect}}
             }
             """;

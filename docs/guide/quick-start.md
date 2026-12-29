@@ -99,14 +99,15 @@ if (!schemaResult.IsSuccess)
 
 ## The goal and the plan
 
-A goal is a fact you want to become true. `Planner.Plan` searches backward from the goal toward
-the world above (the mechanics are in [Concepts § Why search backward](concepts.md#why-search-backward)
-and, in full, [`docs/designs/planner.md`](../designs/planner.md)). Planning failure is a returned
+A goal is a fact you want to become true. By default `Planner.Plan` searches forward from the world
+above until the goal holds, and returns the cheapest plan. You can choose another search for a call:
+see [Concepts § Choosing the search](concepts.md#choosing-the-search) and, in full,
+[`docs/designs/planner.md`](../designs/planner.md). Planning failure is a returned
 value, never an exception — see [Tutorial 04](tutorials/04-performance-controls.md) and the
 `FailurePaths` example for the full catalog:
 
 ```csharp
-// The goal: some fact should hold. Planner.Plan searches backward from here toward the world above.
+// The goal: some fact should hold. Planner.Plan searches from the world above toward it.
 var goal = Goal.Of(new Fact("hasFirewood"));
 
 // The default iteration cap counts nodes, not time, so set a timeout as well.
@@ -139,10 +140,9 @@ Total cost: 3
 ```
 
 Three steps, cost 3 (every operator above defaults to cost 1 — see
-[Tutorial 02: Costs](tutorials/02-costs.md) for static vs. computed costs). The planner found
-`GetAxe` and `ChopLog(oak)` by regressing backward from `hasFirewood` through each operator's add
-list, binding `?tree` to `oak` along the way — the same unification the fact store uses to answer
-queries.
+[Tutorial 02: Costs](tutorials/02-costs.md) for static vs. computed costs). The planner matched
+each operator's preconditions against the facts that can hold, binding `?tree` to `oak` along the
+way — the same unification the fact store uses to answer queries.
 
 The example itself asserts this exact outcome, so CI fails the moment this page's promise and the
 library's actual behavior drift apart:
@@ -167,7 +167,7 @@ return 0;
 ## Where to go next
 
 - [Concepts](concepts.md) — the modeling mental model: facts, states, operators, unification,
-  and why the search runs backward.
+  and how to choose the search.
 - [Tutorial 01: First Plan](tutorials/01-first-plan.md) — walks this exact example end to end.
 - [Tutorial 02: Costs](tutorials/02-costs.md) → [03: Candidate Ordering](tutorials/03-candidate-ordering.md)
   → [04: Performance Controls](tutorials/04-performance-controls.md) →

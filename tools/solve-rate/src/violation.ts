@@ -119,7 +119,10 @@ export type FixtureFault =
   | { readonly rule: "duplicateConfiguration"; readonly configuration: string }
   /** A configuration's name is not words of lowercase letters and digits joined by `-`. */
   | { readonly rule: "malformedConfigurationName"; readonly configuration: string }
-  /** A configuration sets a bound, `timeoutMs`, or a candidate ordering, which are never its to set. */
+  /**
+   * A configuration sets a bound, `maxGroundSteps`, `timeoutMs`, or a candidate ordering, which are
+   * never its to set.
+   */
   | {
       readonly rule: "configurationSetsFixedOption";
       readonly configuration: string;
@@ -161,6 +164,22 @@ export type FixtureFault =
       readonly goal: readonly string[];
       readonly cost: number;
       readonly leastCost: number;
+    }
+  /** A strategy that promises the cheapest plan returned one above the reference's least cost. */
+  | {
+      readonly rule: "planAboveLeastCost";
+      readonly world: WorldId;
+      readonly configuration: string;
+      readonly goal: readonly string[];
+      readonly cost: number;
+      readonly leastCost: number;
+    }
+  /** A solvable goal was reported as exhausted by a strategy whose exhaustion is proof. */
+  | {
+      readonly rule: "solvableGoalExhausted";
+      readonly world: WorldId;
+      readonly configuration: string;
+      readonly goal: readonly string[];
     };
 
 /** One broken rule, with what broke it. */
@@ -214,12 +233,16 @@ export const RULE_TEXT: Readonly<Record<Rule, string>> = {
   malformedConfigurationName:
     "a configuration's name is words of lowercase letters and digits joined by -",
   configurationSetsFixedOption:
-    "a configuration sets no bound, no timeoutMs, and no candidate ordering: the bounds are shared and the clock and the ordering are never set",
+    "a configuration sets no bound, no maxGroundSteps, no timeoutMs, and no candidate ordering: the bounds are shared and the others are never set",
   unknownConfigurationOption: "a configuration sets only options the port has",
   invalidConfigurationOption: "a configuration gives each option a value of the kind it takes",
   invalidPlanReturned: "every returned plan validates against the world's start state",
   planForImpossibleGoal: "no plan is returned for a goal the reference says is impossible",
   planBelowLeastCost: "no plan costs less than the reference's least cost",
+  planAboveLeastCost:
+    "no plan of the strategy forward costs more than the reference's least cost, unless a plan-length limit is set",
+  solvableGoalExhausted:
+    "no solvable goal is reported as exhausted, unless a plan-length limit is set",
 };
 
 /** What the violation names first: the world, the problem, the type, or the file. */
@@ -331,6 +354,10 @@ function detail(violation: Violation): string {
       return `configuration '${violation.configuration}' returned a valid plan for goal ${goalList(violation.goal)}, which the reference says is impossible: the reference is contradicted`;
     case "planBelowLeastCost":
       return `configuration '${violation.configuration}' returned a plan of cost ${violation.cost} for goal ${goalList(violation.goal)}, below the reference's least cost ${violation.leastCost}: the reference is contradicted`;
+    case "planAboveLeastCost":
+      return `configuration '${violation.configuration}' returned a plan of cost ${violation.cost} for goal ${goalList(violation.goal)}, above the reference's least cost ${violation.leastCost}`;
+    case "solvableGoalExhausted":
+      return `configuration '${violation.configuration}' reported goal ${goalList(violation.goal)} as exhausted, and the reference says it is solvable`;
   }
 }
 

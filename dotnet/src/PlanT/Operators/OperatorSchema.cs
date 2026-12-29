@@ -138,8 +138,8 @@ public sealed record OperatorSchema
     /// <see cref="DeleteList"/>, so a variable shared between a precondition and an effect in this
     /// schema is renamed to the same fresh variable in the copy, while nothing is shared with this
     /// schema or with any other copy. <see cref="Cost"/> transfers untouched — the same
-    /// <see cref="ActionCost"/> instance, since a <see cref="ComputedCost"/> receives the
-    /// accumulated substitution at evaluation time, which by then binds the renamed variables.
+    /// <see cref="ActionCost"/> instance, since a <see cref="ComputedCost"/> finds its arguments by
+    /// parameter name, and a renamed parameter keeps its name.
     /// </summary>
     public OperatorSchema StandardizeApart()
     {

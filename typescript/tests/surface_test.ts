@@ -42,6 +42,10 @@
 //   UngroundedStep, PlanningSuccess,
 //   PlanningFailure, plan,
 //   PlannerOptions
+//   PlanningStrategy,                  same (a tagged union, with a     "Planning Strategies" row
+//   BackwardSettings                   value of factories)
+//   StepArguments, StepArgument,       same
+//   StrategyRefusal, RefusalReason
 //   Clock, SystemClock                 Clock only (type alias; default   "Clock" row
 //                                      is performance.now)
 //   CancellationToken                  CancellationSignal (structural    "cancellation" row and
@@ -129,6 +133,9 @@ test("planner exports exactly the design's runtime values", () => {
       "PlanStep",
       "PlannerOptions",
       "PlannerOptionsError",
+      "PlanningStrategy",
+      "StepArguments",
+      "StrategyRefusal",
       "PlanningDiagnostics",
       "PlanningFailure",
       "PlanningSuccess",
@@ -244,7 +251,10 @@ test("every public class freezes its instances (and the arrays they hold)", () =
   ]);
   assert.ok(!badSchemas.ok);
 
-  const outcome = planner.plan(state, schemas, goal);
+  const backward = must(
+    planner.PlannerOptions.create({ strategy: planner.PlanningStrategy.backward() }),
+  );
+  const outcome = planner.plan(state, schemas, goal, backward);
   assert.equal(outcome.kind, "success");
   if (outcome.kind !== "success") return;
   const trace = must(outcome.plan.simulate(state));
@@ -312,6 +322,13 @@ test("every public class freezes its instances (and the arrays they hold)", () =
     ["PlanningSuccess", outcome],
     ["PlanningFailure", new planner.PlanningFailure("searchExhausted", outcome.diagnostics)],
     ["UngroundedStep", new planner.UngroundedStep("Explore", "?to")],
+    ["PlanningStrategy.backward", backward.strategy],
+    ["PlanningStrategy.forward", planner.PlanningStrategy.forward],
+    ["StepArguments", planner.StepArguments.of([[x, one]])],
+    [
+      "StrategyRefusal",
+      new planner.StrategyRefusal("forward", "Send", { kind: "unboundParameter", parameter: x }),
+    ],
   ];
   for (const [label, instance] of instances) {
     assert.ok(Object.isFrozen(instance), `${label} instance is not frozen`);

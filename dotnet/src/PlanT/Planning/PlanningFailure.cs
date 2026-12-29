@@ -3,10 +3,10 @@ namespace PlanT.Planning;
 /// <summary>
 /// The failure side of a planning call: which <see cref="PlanningFailureKind"/> ended the search
 /// without a plan, plus <see cref="PlanningDiagnostics"/> describing how far it got. Constructed
-/// only through <see cref="Of"/> or <see cref="UngroundPlanStep"/>, and every property is get-only
-/// (so a <see langword="with"/> expression cannot rewrite one), which is what makes the illegal
-/// pairings — an <see cref="PlanningFailureKind.UngroundPlanStep"/> failure with no
-/// <see cref="Ungrounded"/> payload, or any other kind carrying one — unrepresentable.
+/// only through <see cref="Of"/>, <see cref="UngroundPlanStep"/> or
+/// <see cref="StrategyCannotHandleModel"/>, and every property is get-only (so a
+/// <see langword="with"/> expression cannot rewrite one), which is what makes the illegal pairings —
+/// a kind without its payload, or a payload on another kind — unrepresentable.
 /// </summary>
 public sealed record PlanningFailure
 {
@@ -23,16 +23,30 @@ public sealed record PlanningFailure
     /// </summary>
     public UngroundedStep? Ungrounded { get; }
 
-    private PlanningFailure(PlanningFailureKind kind, PlanningDiagnostics diagnostics, UngroundedStep? ungrounded)
+    /// <summary>
+    /// What the strategy could not handle, when <see cref="Kind"/> is
+    /// <see cref="PlanningFailureKind.StrategyCannotHandleModel"/>. <see langword="null"/> for every
+    /// other kind.
+    /// </summary>
+    public StrategyRefusal? Refusal { get; }
+
+    private PlanningFailure(
+        PlanningFailureKind kind,
+        PlanningDiagnostics diagnostics,
+        UngroundedStep? ungrounded,
+        StrategyRefusal? refusal = null)
     {
         Kind = kind;
         Diagnostics = diagnostics;
         Ungrounded = ungrounded;
+        Refusal = refusal;
     }
 
     /// <summary>
     /// A failure of any kind that carries no payload. <see cref="PlanningFailureKind.UngroundPlanStep"/>
-    /// is rejected here — it must name what failed to ground, via <see cref="UngroundPlanStep"/>.
+    /// and <see cref="PlanningFailureKind.StrategyCannotHandleModel"/> are rejected here — they must
+    /// carry their payload, via <see cref="UngroundPlanStep"/> and
+    /// <see cref="StrategyCannotHandleModel"/>.
     /// </summary>
     public static PlanningFailure Of(PlanningFailureKind kind, PlanningDiagnostics diagnostics)
     {
@@ -45,7 +59,25 @@ public sealed record PlanningFailure
                 nameof(kind));
         }
 
+        if (kind == PlanningFailureKind.StrategyCannotHandleModel)
+        {
+            throw new ArgumentException(
+                $"{kind} must carry its refusal; use {nameof(StrategyCannotHandleModel)}.", nameof(kind));
+        }
+
         return new PlanningFailure(kind, diagnostics, null);
+    }
+
+    /// <summary>
+    /// A <see cref="PlanningFailureKind.StrategyCannotHandleModel"/> failure naming the strategy,
+    /// the operator and the reason.
+    /// </summary>
+    public static PlanningFailure StrategyCannotHandleModel(PlanningDiagnostics diagnostics, StrategyRefusal refusal)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostics);
+        ArgumentNullException.ThrowIfNull(refusal);
+
+        return new PlanningFailure(PlanningFailureKind.StrategyCannotHandleModel, diagnostics, null, refusal);
     }
 
     /// <summary>

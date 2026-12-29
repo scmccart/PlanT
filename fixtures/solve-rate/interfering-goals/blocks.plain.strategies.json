@@ -1,6 +1,10 @@
 {
   "world": "blocks.plain",
-  "impossibleExhausted": 0,
+  "configurations": {
+    "default": { "solved": 73, "leastCost": 73, "impossibleExhausted": 99, "nodesExpanded": 2484 },
+    "forward-fast": { "solved": 73, "leastCost": 73, "impossibleExhausted": 99, "nodesExpanded": 2491 },
+    "backward": { "solved": 68, "leastCost": 68, "impossibleExhausted": 0, "nodesExpanded": 53437 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["aOnB"],

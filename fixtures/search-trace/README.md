@@ -11,7 +11,8 @@ search. A trace states how the search got there.
 
 1. Load the scenario named by `scenario` from [`corpus/`](../../corpus/FORMAT.md). Names are unique
    across the corpus.
-2. Apply `options` over the scenario's own options, when present.
+2. Apply `options` over the scenario's own options, when present. The strategy stays the scenario's,
+   which must be `backward`: the forward strategies report no events.
 3. Plan with an observer twice. Both runs are required:
    - once using the **canonical order, ascending** as the candidate ordering (`corpus/FORMAT.md`,
      "Optional node-count pin");
@@ -33,7 +34,7 @@ count that differs must name the case, the run, and both numbers.
 |---|---|---|---|
 | `scenario` | string | yes | The corpus scenario to plan. |
 | `description` | string | yes | What the case pins. |
-| `options` | object | no | Overrides, with the field names of `corpus/FORMAT.md`. |
+| `options` | object | no | Overrides, with the field names of `corpus/FORMAT.md`. `strategy` is not one of them. |
 | `events` | object[] | yes | The expected events, in order. |
 
 The file's name is free, and unknown fields are rejected.

@@ -10,10 +10,10 @@ import { State } from "../../src/fact_store/state.ts";
 import { Goal } from "../../src/planner/goal.ts";
 import { PlannerOptions } from "../../src/planner/options.ts";
 import {
+  backwardOptions,
   enumerateDischarges,
   newSearch,
   type Nogood,
-  plan,
   regressMove,
   type Search,
   type SearchNode,
@@ -25,7 +25,7 @@ import { compareCanonical, type Fact, GroundFact } from "../../src/unification/f
 import { Substitution } from "../../src/unification/substitution.ts";
 import type { Term, Variable } from "../../src/unification/term.ts";
 import { unifyFacts } from "../../src/unification/unify.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import { c, fact, unwrap, v, planBackward as plan, backwardInit } from "../helpers.ts";
 
 const schema = (spec: {
   name?: string;
@@ -82,13 +82,15 @@ function regress(
   const signal: Signal = { aborted: false };
   const events: SearchEvent[] = [];
   const options = unwrap(
-    PlannerOptions.create({
-      signal,
-      observer: (event: SearchEvent) => {
-        events.push(event);
-        onEvent?.(event, signal);
-      },
-    }),
+    PlannerOptions.create(
+      backwardInit({
+        signal,
+        observer: (event: SearchEvent) => {
+          events.push(event);
+          onEvent?.(event, signal);
+        },
+      }),
+    ),
   );
   const [condition, ...openWithout] = node.open;
   const search = newSearch(Goal.of(input.open));
@@ -98,7 +100,7 @@ function regress(
     openWithout,
     State.empty(),
     unwrap(SchemaSet.create([schema(input.spec)])),
-    options,
+    backwardOptions(options),
     search,
     options.clock(),
   );
@@ -240,10 +242,12 @@ test("early discharge/the two-part Build world gives exactly one rejection", () 
     unwrap(SchemaSet.create([schema({ name: "Build", add: parts, del: [fact("site")] })])),
     Goal.of([fact("site"), ...parts]),
     unwrap(
-      PlannerOptions.create({
-        maxSelectionRevisits: 0,
-        observer: (event: SearchEvent) => events.push(event),
-      }),
+      PlannerOptions.create(
+        backwardInit({
+          maxSelectionRevisits: 0,
+          observer: (event: SearchEvent) => events.push(event),
+        }),
+      ),
     ),
   );
   assert.ok(outcome.kind === "failure" && outcome.failureKind === "searchExhausted");

@@ -31,7 +31,7 @@ public class PlanRenderingTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferOak3 },
+            new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = PreferOak3 } },
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);

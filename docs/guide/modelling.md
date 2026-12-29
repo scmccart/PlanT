@@ -1,9 +1,9 @@
 # Modelling guide by type of problem
 
-How you write a problem decides whether the planner can solve it, often more than any option you
-set. This guide has one section for each type of problem PlanT measures. Find the one that looks
-like yours. It shows the direct way to write it, how often the planner finds a plan for it, and what
-was tried to do better.
+Write your problem the direct way, and leave the planning strategy at its default. On every problem
+measured here, that finds every plan there is to find. This guide has one section for each type of
+problem PlanT measures. Find the one that looks like yours. It shows how the three strategies do on
+it, the direct way to write it, and what was tried to get more out of the `backward` strategy.
 
 ## Find your type
 
@@ -17,6 +17,26 @@ was tried to do better.
 | The same, but some places are locked. | [Moving past locks](#moving-past-locks-movement-with-locks) |
 | A unit picks where to stand, what to do, and to whom. | [Choosing a position and a target](#choosing-a-position-and-a-target-position-and-target-choice) |
 
+## Which strategy to choose
+
+A strategy is the search a planning call runs, and you name it in the options.
+[Choosing the search](concepts.md#choosing-the-search) explains the three.
+
+- **`forward` is the default, and the one to start with.** It returns the cheapest plan, and a
+  `SearchExhausted` from it proves that there is none.
+- **Name `forwardFast` when time matters more than cost.** It finds a plan whenever there is one, but
+  not always the cheapest. The fixture measures this: across most types it expands fewer nodes and
+  returns some dearer plans, and the tables below show how many.
+- **Try `backward` when the store is large and a few steps reach the goal without moving about.** The
+  forward strategies first list every step that could matter, and pay for that on each call. The
+  Rust port's `strategies` benchmark has a case for and a case against: with 300 trees to choose from
+  `backward` is the faster one, and for a single delivery in a store of 300 items it is far slower,
+  because the robot has to walk. The fixture does not measure this, so time both on your own world.
+- **Name `backward` when an operator has a parameter that none of its preconditions binds.** The
+  forward strategies refuse such a model with `StrategyCannotHandleModel`, naming the operator and
+  the parameter. That is a rule, not a measurement. You can often bind the parameter with one more
+  precondition instead, as in `pos(?to)`, and keep the default.
+
 ## How to read the figures
 
 - Each figure counts goals of one small, hand-written problem. Every combination of up to three of
@@ -25,18 +45,24 @@ was tried to do better.
   shape of a problem, not as a promise about yours.
 - The planner ran under small limits, so that the measurement can run in every build. The defaults
   are larger, and find more.
-- "Helps" means that a strategy found plans for more goals than the direct way did. It says nothing
-  about how good the plans are, or what the strategy costs you. Each strategy says that in words.
+- A node is a state whose steps were tried under `forward` and `forwardFast`, and a set of open
+  conditions under `backward`. Compare the first two with each other. Neither count is a time.
+- "Measured: helps" and "Measured: did not help" are about `backward`. "Helps" means that `backward`
+  found plans for more goals this way than it did the direct way. It says nothing about how good the
+  plans are, or what the change costs you. Each entry says that in words. The last column shows what
+  the default finds with no change at all.
 - The tables are written by a tool from recorded results, on the TypeScript port. A check fails when
   they are out of date.
 
 A name such as `courier.travel-folded-in` is a model: one way to write the problem `courier`. All
 the models are in [`fixtures/solve-rate`](../../fixtures/solve-rate/README.md).
 
-## Ways to call the planner
+## Ways to call `backward`
 
-Three strategies change how you call the planner, not how you write the problem. Every section
-measures all three.
+These three change how you call the planner, not how you write the problem. Each is a way to get more
+out of `backward`, and was measured with that strategy named. The default finds every measured plan
+without them, so read on only if you have a reason to name `backward`. Every section measures all
+three.
 
 - **`one-condition-at-a-time`.** Plan for the first condition of the goal only. Apply the plan, then
   plan for the next condition from the state you are now in. Do this in the order you wrote the
@@ -48,7 +74,7 @@ measures all three.
   at 10. Choose a number a little above your longest useful plan: any plan longer than the limit is
   lost. With a limit set, `SearchExhausted` means only that no plan of that length exists.
 - **`branch-over-tied-conditions`.** Turn on `BranchOverTiedConditions`
-  (`branch_over_tied_conditions`, `branchOverTiedConditions`). The planner then tries more orders at
+  (`branch_over_tied_conditions`, `branchOverTiedConditions`), a setting of `backward`. The planner then tries more orders at
   each step, and so gets less far within the same limits.
 
 ## Using things up (`use-up-chains`)
@@ -58,6 +84,22 @@ measures all three.
 You make something from something else, and the first thing is gone afterwards. There are several
 steps between what you have and what you want, and more than one way to get there. Crafting in a
 survival game is like this: chop a tree, split the log, light a fire.
+
+### Which strategy to use
+
+Leave the strategy at its default.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `lumberjack` | `forward` (the default) | 174 of 174 | 174 | 50 of 50 | 2,492 |
+| `lumberjack` | `forwardFast` | 174 of 174 | 167 | 50 of 50 | 1,858 |
+| `lumberjack` | `backward` | 166 of 174 | 111 | 40 of 50 | 15,293 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
+
+`backward` also does well here at finding plans, and often returns a dearer one than it had to.
 
 ### The direct way to write it
 
@@ -77,18 +119,6 @@ operator Split(?t) cost 2
     drops log(?t).
 ```
 
-### What to expect
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `lumberjack` | 174 | 166 | 50 | 40 | 10 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
-The planner does well here. The goals it misses ask for three things at once.
-
 ### Measured: helps
 
 No strategy is known to help. The direct way is already the best one measured.
@@ -101,9 +131,9 @@ A log can also be dragged up from the beach, at twice the cost of chopping a tre
 a second way to get a log gives the planner more freedom.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `lumberjack` | 174 | 166 | 140 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `lumberjack` | 174 | 166 | 140 | 174 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -114,9 +144,9 @@ ways to do one thing also mean more for the planner to look through.
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `lumberjack` | 174 | 166 | 157 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `lumberjack` | 174 | 166 | 157 | 174 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -127,9 +157,9 @@ use up what an earlier one made.
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `lumberjack` | 174 | 166 | 166 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `lumberjack` | 174 | 166 | 166 | 174 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -139,9 +169,9 @@ Limits for each planning call: 500 iterations and 100,000 created nodes.
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `lumberjack` | 174 | 166 | 144 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `lumberjack` | 174 | 166 | 144 | 174 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -157,7 +187,7 @@ Nothing here has been measured, and it may not help.
 
 ### If nothing helps
 
-Split the goal yourself. Give each product its own share of the scarce input, and plan for each
+If a call ends at a limit, split the goal yourself. Give each product its own share of the scarce input, and plan for each
 product alone. Planning one condition at a time does not do this for you: it does not know what the
 next condition will need. Splitting by share has not been measured.
 
@@ -168,6 +198,20 @@ next condition will need. Splitting by share has not been measured.
 You use something more than once, and it must be put right between uses: a dirty pan, an empty
 magazine, a door that must be shut again. Or something has two settings, and different steps need
 different ones.
+
+### Which strategy to use
+
+Leave the strategy at its default. `backward` misses more than half of these goals.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `kitchen` | `forward` (the default) | 92 of 92 | 92 | 23 of 23 | 1,482 |
+| `kitchen` | `forwardFast` | 92 of 92 | 92 | 23 of 23 | 1,168 |
+| `kitchen` | `backward` | 41 of 92 | 41 | 7 of 23 | 34,051 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
 
 ### The direct way to write it
 
@@ -186,24 +230,16 @@ operator Wash(?x) cost 2
     drops dirty(?x).
 ```
 
-### What to expect
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `kitchen` | 92 | 41 | 23 | 7 | 16 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
 ### Measured: helps
+
+These help only under `backward`. The default finds every plan without them.
 
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `kitchen` | 92 | 41 | 72 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `kitchen` | 92 | 41 | 72 | 92 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -214,9 +250,9 @@ dirty the pan again after an earlier one washed it.
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `kitchen` | 92 | 41 | 62 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `kitchen` | 92 | 41 | 62 | 92 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -227,9 +263,9 @@ ever, and the limit is what stops the planner from following it.
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `kitchen` | 92 | 41 | 45 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `kitchen` | 92 | 41 | 45 | 92 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -241,9 +277,9 @@ Limits for each planning call: 500 iterations and 100,000 created nodes.
 The stove has one fact, `stoveOn`. It is off when that fact is absent.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `kitchen` | 72 | 38 | 58 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `kitchen` | 72 | 38 | 58 | 72 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -258,9 +294,9 @@ which the stove is off, and no step can need it to be off.
 Frying washes the pan first when it is dirty, so it does not need a clean one.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `kitchen` | 72 | 38 | 38 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `kitchen` | 72 | 38 | 38 | 72 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -288,6 +324,21 @@ measured.
 Someone takes a shared tool, works with it, and may have to put it back. Two things you could make
 compete for the same input.
 
+### Which strategy to use
+
+Leave the strategy at its default. `backward` finds most of these plans, and seldom proves that a goal
+has none.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `smith` | `forward` (the default) | 110 of 110 | 110 | 18 of 18 | 7,925 |
+| `smith` | `forwardFast` | 110 of 110 | 110 | 18 of 18 | 4,245 |
+| `smith` | `backward` | 97 of 110 | 97 | 8 of 18 | 14,118 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
+
 ### The direct way to write it
 
 Write one operator that takes the tool and one that returns it. The steps in between need the tool
@@ -311,28 +362,18 @@ operator ForgeBlade(?i) cost 4
     drops ingot(?i).
 ```
 
-### What to expect
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `smith` | 110 | 97 | 18 | 8 | 10 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
-The planner does well here.
-
 ### Measured: helps
+
+This helps only under `backward`. The default finds every plan without it.
 
 #### Leave the tool out (`smith.tool-kept`)
 
 The model does not say where the hammer is. The smith is taken to have it.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `smith` | 53 | 47 | 52 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `smith` | 53 | 47 | 52 | 53 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -345,9 +386,9 @@ yourself. You cannot ask where the tool should end up.
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `smith` | 110 | 97 | 81 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `smith` | 110 | 97 | 81 | 110 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -358,9 +399,9 @@ product can use up the input the second one needed.
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `smith` | 110 | 97 | 97 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `smith` | 110 | 97 | 97 | 110 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -371,9 +412,9 @@ careful with a low number.
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `smith` | 110 | 97 | 37 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `smith` | 110 | 97 | 37 | 110 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -401,6 +442,21 @@ You want several things to be true at once, and the steps for one can break anot
 in a given order is the classic case. So is any puzzle in which you must move something out of the
 way first.
 
+### Which strategy to use
+
+Leave the strategy at its default. `backward` finds most of these plans, and never proves that a goal
+has none: it runs to a limit instead.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `blocks` | `forward` (the default) | 73 of 73 | 73 | 99 of 99 | 2,484 |
+| `blocks` | `forwardFast` | 73 of 73 | 73 | 99 of 99 | 2,491 |
+| `blocks` | `backward` | 68 of 73 | 68 | 0 of 99 | 53,437 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
+
 ### The direct way to write it
 
 <!-- excerpt: interfering-goals/blocks.plain.plant -->
@@ -416,24 +472,16 @@ operator Stack(?x, ?y)
     drops holding(?x), clear(?y).
 ```
 
-### What to expect
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `blocks` | 73 | 68 | 99 | 0 | 99 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
 ### Measured: helps
+
+This helps only under `backward`. The default finds every plan without it.
 
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `blocks` | 73 | 68 | 70 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `blocks` | 73 | 68 | 70 | 73 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -447,9 +495,9 @@ Limits for each planning call: 500 iterations and 100,000 created nodes.
 There is no hand. A block goes from where it is to where it should be in one step.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `blocks` | 38 | 35 | 34 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `blocks` | 38 | 35 | 34 | 38 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -461,9 +509,9 @@ put on itself.
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `blocks` | 73 | 68 | 56 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `blocks` | 73 | 68 | 56 | 73 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -474,9 +522,9 @@ plan easily undoes an earlier condition.
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `blocks` | 73 | 68 | 68 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `blocks` | 73 | 68 | 68 | 73 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -502,6 +550,23 @@ the conditions in the order they are written, so its figures do not cover this.
 An agent walks between places, picks things up in one and puts them down in another. A courier, a
 warehouse robot, or a character on a fetch quest.
 
+### Which strategy to use
+
+Leave the strategy at its default, and write the problem the direct way. Do not name `backward` for it.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `courier` | `forward` (the default) | 80 of 80 | 80 | 92 of 92 | 10,029 |
+| `courier` | `forwardFast` | 80 of 80 | 75 | 92 of 92 | 9,621 |
+| `courier` | `backward` | 8 of 80 | 8 | 0 of 92 | 82,163 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
+
+`backward` misses nearly every goal. It works back from the goal and cannot tell that the agent is in
+only one place at a time, so it follows walks that make no sense.
+
 ### The direct way to write it
 
 Write one operator for a step along a path, and make picking up and putting down need the agent to
@@ -515,21 +580,9 @@ operator PickUp(?i, ?p)
     drops in(?i, ?p), handEmpty.
 ```
 
-### What to expect
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `courier` | 80 | 8 | 92 | 0 | 92 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
-**Do not write it this way.** The planner misses nearly every goal. It works backwards from the goal
-and cannot tell that the agent is in only one place at a time, so it follows walks that make no
-sense.
-
 ### Measured: helps
+
+These help only under `backward`. The default finds every plan without them.
 
 #### Fold the travel into the actions (`courier.travel-folded-in`)
 
@@ -545,9 +598,9 @@ operator Fetch(?i, ?p, ?from) cost 3
 ```
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `courier` | 22 | 2 | 18 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `courier` | 22 | 2 | 18 | 22 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -560,9 +613,9 @@ has to go, unless you compute the cost in code. You can still ask where the agen
 The model does not say where the agent is.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `courier` | 22 | 2 | 22 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `courier` | 22 | 2 | 22 | 22 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -579,9 +632,9 @@ The paths are gone, and one step reaches any place. Picking up and putting down 
 to be there.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `courier` | 22 | 2 | 2 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `courier` | 22 | 2 | 2 | 22 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -592,22 +645,23 @@ the planner still has to put the moves in the right order itself.
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `courier` | 80 | 8 | 8 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `courier` | 80 | 8 | 8 | 80 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
 
 **What it costs you:** several calls, and a check of the whole goal at the end. It cannot help much
-here, because even one delivery on its own is too hard when it is written the direct way.
+here, because even one delivery on its own is too hard for `backward` when it is written the direct
+way.
 
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `courier` | 80 | 8 | 8 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `courier` | 80 | 8 | 8 | 80 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -617,9 +671,9 @@ Limits for each planning call: 500 iterations and 100,000 created nodes.
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `courier` | 80 | 8 | 6 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `courier` | 80 | 8 | 6 | 80 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -635,7 +689,7 @@ Nothing here has been measured, and it may not help.
 
 ### If nothing helps
 
-Keep movement out of the planner, as measured above. Let the planner decide what to do, and let your
+If a call ends at a limit, keep movement out of the planner, as measured above. Let the planner decide what to do, and let your
 path-finding decide how to get there. If you must plan the walking too, do it as a separate call
 after the planner has fixed the order of the errands.
 
@@ -645,6 +699,22 @@ after the planner has fixed the order of the errands.
 
 An agent walks between places, and one of them is closed until it has fetched something: a key, a
 badge, a rope. So one errand has to be finished before the real one can start.
+
+### Which strategy to use
+
+Leave the strategy at its default, and write the problem the direct way. Do not name `backward` for it:
+it has the trouble of [moving and carrying](#moving-and-carrying-movement-and-carrying), and a lock on
+top.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `keys` | `forward` (the default) | 94 of 94 | 94 | 74 of 74 | 3,550 |
+| `keys` | `forwardFast` | 94 of 94 | 91 | 74 of 74 | 3,388 |
+| `keys` | `backward` | 8 of 94 | 8 | 1 of 74 | 79,565 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
 
 ### The direct way to write it
 
@@ -661,20 +731,9 @@ operator Unlock(?r, ?k, ?a)
     drops locked(?r).
 ```
 
-### What to expect
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `keys` | 94 | 8 | 74 | 1 | 73 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
-**Do not write it this way.** It has the trouble of [moving and
-carrying](#moving-and-carrying-movement-and-carrying), and a lock on top.
-
 ### Measured: helps
+
+These help only under `backward`. The default finds every plan without them.
 
 #### Fold the travel into the actions (`keys.travel-folded-in`)
 
@@ -690,9 +749,9 @@ operator Take(?o, ?r, ?from) cost 2
 ```
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `keys` | 94 | 8 | 25 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `keys` | 94 | 8 | 25 | 94 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -704,9 +763,9 @@ that for your map.
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `keys` | 94 | 8 | 14 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `keys` | 94 | 8 | 14 | 94 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -719,9 +778,9 @@ away from where an earlier one left the agent.
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `keys` | 94 | 8 | 8 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `keys` | 94 | 8 | 8 | 94 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -731,9 +790,9 @@ Limits for each planning call: 500 iterations and 100,000 created nodes.
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `keys` | 94 | 8 | 8 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `keys` | 94 | 8 | 8 | 94 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -749,7 +808,7 @@ Nothing here has been measured, and it may not help.
 
 ### If nothing helps
 
-Take the lock apart yourself. Ask first for the key, then for the door to be open, then for what is
+If a call ends at a limit, take the lock apart yourself. Ask first for the key, then for the door to be open, then for what is
 behind it, each in its own call. Your path-finding does the walking. That order is one you choose,
 and it has not been measured.
 
@@ -760,6 +819,27 @@ and it has not been measured.
 One unit decides where to stand, which skill to use, and on whom. Your game works out what is in
 range and what is safe, and gives that to the planner as facts. An autobattler or a tactics game is
 like this.
+
+### Which strategy to use
+
+Leave the strategy at its default when you want the cheapest plan. This is the type where
+`forwardFast` saves the most work, and also where it gives up the most: many of its plans are dearer.
+
+<!-- generated by tools/solve-rate, do not edit -->
+| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |
+|---|---|---|---|---|---|
+| `tactics-l` | `forward` (the default) | 62 of 62 | 62 | 0 of 0 | 2,119 |
+| `tactics-l` | `forwardFast` | 62 of 62 | 34 | 0 of 0 | 492 |
+| `tactics-l` | `backward` | 21 of 62 | 21 | 0 of 0 | 21,121 |
+| `tactics-m` | `forward` (the default) | 40 of 40 | 40 | 0 of 0 | 340 |
+| `tactics-m` | `forwardFast` | 40 of 40 | 32 | 0 of 0 | 172 |
+| `tactics-m` | `backward` | 21 of 40 | 21 | 0 of 0 | 9,980 |
+
+Limits for each planning call: 500 iterations and 100,000 created nodes.
+<!-- end of generated part -->
+
+Every goal of these two problems has a plan, so they show nothing about how a goal with no plan is
+reported. `backward` finds plans for a single objective, and has trouble with several at once.
 
 ### The direct way to write it
 
@@ -776,31 +856,17 @@ operator Shoot(?e, ?p)
     drops alive(?e), loaded(rifle).
 ```
 
-### What to expect
-
-Every goal of these two problems has a plan, so they show nothing about how a goal with no plan is
-reported.
-
-<!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |
-|---|---|---|---|---|---|
-| `tactics-l` | 62 | 21 | 0 | 0 | 0 |
-| `tactics-m` | 40 | 21 | 0 | 0 | 0 |
-
-Limits for each planning call: 500 iterations and 100,000 created nodes.
-<!-- end of generated part -->
-
-The planner finds plans for a single objective. It has trouble with several at once.
-
 ### Measured: helps
+
+This helps only under `backward`. The default finds every plan without it.
 
 #### Plan one condition at a time (`one-condition-at-a-time`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `tactics-l` | 62 | 21 | 56 |
-| `tactics-m` | 40 | 21 | 35 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `tactics-l` | 62 | 21 | 56 | 62 |
+| `tactics-m` | 40 | 21 | 35 | 40 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -816,10 +882,10 @@ objective that a move would undo, such as being in cover, last.
 A move uses up a `rested` fact, and every other action gives it back.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `tactics-m` | 40 | 21 | 21 |
-| `tactics-l` | 62 | 21 | 21 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `tactics-m` | 40 | 21 | 21 | 40 |
+| `tactics-l` | 62 | 21 | 21 | 62 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -834,9 +900,9 @@ nearly every position is useful, so the list hardly gets shorter. On the smaller
 left out, so it was not measured there.
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |
-|---|---|---|---|
-| `tactics-l` | 62 | 21 | 21 |
+| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |
+|---|---|---|---|---|
+| `tactics-l` | 62 | 21 | 21 | 62 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -847,10 +913,10 @@ position you left out.
 #### Limit the plan length (`plan-length-limit`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `tactics-l` | 62 | 21 | 21 |
-| `tactics-m` | 40 | 21 | 21 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `tactics-l` | 62 | 21 | 21 | 62 |
+| `tactics-m` | 40 | 21 | 21 | 40 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -860,10 +926,10 @@ Limits for each planning call: 500 iterations and 100,000 created nodes.
 #### Branch over tied conditions (`branch-over-tied-conditions`)
 
 <!-- generated by tools/solve-rate, do not edit -->
-| Problem | Goals with a plan | Found, default call | Found, this way |
-|---|---|---|---|
-| `tactics-l` | 62 | 21 | 20 |
-| `tactics-m` | 40 | 21 | 16 |
+| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |
+|---|---|---|---|---|
+| `tactics-l` | 62 | 21 | 20 | 62 |
+| `tactics-m` | 40 | 21 | 16 | 40 |
 
 Limits for each planning call: 500 iterations and 100,000 created nodes.
 <!-- end of generated part -->
@@ -883,6 +949,5 @@ Nothing here has been measured, and it may not help.
 
 ### If nothing helps
 
-Choose the objective outside the planner, with whatever scoring your game uses, and ask the planner
-for that objective alone. Plan again when the situation changes. A single objective is what the
-planner is good at here.
+If a call ends at a limit, choose the objective outside the planner, with whatever scoring your game
+uses, and ask the planner for that objective alone. Plan again when the situation changes.

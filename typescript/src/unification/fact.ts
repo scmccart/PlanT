@@ -153,7 +153,13 @@ function compareNumbers(a: number | bigint, b: number | bigint): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function compareConstants(a: Constant, b: Constant): number {
+/**
+ * The canonical order of constants: by kind (string, long, double, bool), then by value, strings by
+ * code point.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function compareConstants(a: Constant, b: Constant): number {
   if (a.kind !== b.kind) return KIND_RANK[a.kind] - KIND_RANK[b.kind];
   switch (a.kind) {
     case "string":

@@ -40,6 +40,11 @@ public class SearchObserverTests
                 continue; // such a scenario never plans
             }
 
+            if (scenario.Options.Strategy is not BackwardStrategy)
+            {
+                continue; // a forward search has no events
+            }
+
             // A scenario stopped by the created-node limit delivers up to 200,000 node-creation
             // events. Recording them all here costs seconds and tells nothing more than
             // PlannerNodeLimitTests, which observes searches that the limit stops.
@@ -206,7 +211,7 @@ public class SearchObserverTests
     // no ordering the planner tries matching facts in that order anyway.
     private static PlannerOptions OptionsFor(Scenario scenario) => scenario.Options with
     {
-        CandidateOrdering = CanonicalFactComparer.Ascending,
+        Strategy = PlanningStrategy.Backward with { CandidateOrdering = CanonicalFactComparer.Ascending },
         TimeProvider = new ManualTimeProvider(),
     };
 

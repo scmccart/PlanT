@@ -8,6 +8,6 @@
     { "name": "Op2", "preconditions": ["item", "key"], "add": ["done"], "cost": 1 }
   ],
   "goal": ["done"],
-  "options": { "maxIterations": 10000, "maxSelectionRevisits": 0 },
+  "options": { "strategy": "backward", "maxIterations": 10000, "maxSelectionRevisits": 0 },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 2 }
 }

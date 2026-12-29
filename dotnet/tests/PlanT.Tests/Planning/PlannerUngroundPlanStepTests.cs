@@ -5,6 +5,7 @@ using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.States;
 using PlanT.Terms;
+using PlanT.Tests.Fixtures;
 
 using Xunit;
 
@@ -47,7 +48,7 @@ public class PlannerUngroundPlanStepTests
         var schemas = CreateSchemas(ExploreSchema());
         var goal = Goal.Of(new Fact("visited", new Variable("somewhere")));
 
-        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.UngroundPlanStep, result.Error.Kind);
@@ -64,7 +65,7 @@ public class PlannerUngroundPlanStepTests
         var schemas = CreateSchemas(ExploreSchema());
         var goal = Goal.Of(new Fact("visited", new Variable("somewhere")));
 
-        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         // The solution node was reached, so at least one node was expanded and the diagnostics
@@ -94,7 +95,7 @@ public class PlannerUngroundPlanStepTests
         var schemas = CreateSchemas(ExploreSchema(), VisitKnownSchema());
         var goal = Goal.Of(new Fact("visited", new Variable("s")));
 
-        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var step = Assert.Single(result.Value.Plan.Steps);
@@ -112,7 +113,7 @@ public class PlannerUngroundPlanStepTests
 
         // Three expansions: the root, the Explore regress child, and the unground Explore
         // solution node, which is skipped. The limit then trips before VisitKnown is reached.
-        var options = new PlannerOptions { MaxIterations = 3 };
+        var options = TestOptions.Backward with { MaxIterations = 3 };
 
         var result = Planner.Plan(state, schemas, goal, options, TestContext.Current.CancellationToken);
 
@@ -131,7 +132,7 @@ public class PlannerUngroundPlanStepTests
         var state = State.From([new GroundFact("axeAvailable")]);
         var goal = Goal.Of(new Fact("hasAxe"));
 
-        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.False(result.Value.Plan.IsEmpty);
@@ -144,7 +145,7 @@ public class PlannerUngroundPlanStepTests
         var state = State.Empty;
         var goal = Goal.Of(new Fact("hasFirewood"));
 
-        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);

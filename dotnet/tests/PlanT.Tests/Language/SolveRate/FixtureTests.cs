@@ -69,6 +69,19 @@ public class FixtureTests
             @"^configurations\.json: configuration 'default' is listed twice"),
         ["a configuration that sets maxIterations"] = Fixed("maxIterations"),
         ["a configuration that sets maxNodesCreated"] = Fixed("maxNodesCreated"),
+        ["a configuration that sets maxGroundSteps"] = Fixed("maxGroundSteps"),
+        ["a strategy the port does not have"] = new(
+            () => Options("""{ "strategy": "sideways" }"""),
+            @"^configurations\.json: configuration 'other', option 'strategy': there is no strategy 'sideways'"),
+        ["a strategy that is not a string"] = new(
+            () => Options("""{ "strategy": 1 }"""),
+            @"^configurations\.json: configuration 'other', option 'strategy' is not a string"),
+        ["tied conditions beside forward"] = new(
+            () => Options("""{ "strategy": "forward", "branchOverTiedConditions": true }"""),
+            @"^configurations\.json: configuration 'other', option 'branchOverTiedConditions': only"),
+        ["tied conditions with no strategy"] = new(
+            () => Options("""{ "branchOverTiedConditions": true }"""),
+            @"^configurations\.json: configuration 'other', option 'branchOverTiedConditions': only"),
         ["a configuration that sets timeoutMs"] = Fixed("timeoutMs"),
         ["a configuration that sets candidateOrdering"] = Fixed("candidateOrdering"),
         ["an option the port does not have"] = new(

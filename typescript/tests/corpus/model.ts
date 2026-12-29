@@ -14,6 +14,7 @@
 
 import type { Cost } from "../../src/planner/cost.ts";
 import type { OperatorSchema } from "../../src/planner/schema.ts";
+import type { PlanningStrategyName } from "../../src/planner/strategy.ts";
 import type { Fact, GroundFact } from "../../src/unification/mod.ts";
 import { err, ok, type Result } from "../../src/unification/mod.ts";
 
@@ -232,16 +233,20 @@ export type CostDto =
   | { readonly kind: "number"; readonly value: number }
   | { readonly kind: "function"; readonly function: CostFunctionDto };
 
-/** The `cost` object shape naming a registry function; all four fields are required later. */
+/** The `cost` object shape naming a registry function: the fields of both functions together. */
 export interface CostFunctionDto {
   readonly fn: string | undefined;
-  readonly variable: string | undefined;
-  readonly unbound: number | undefined;
-  readonly bound: number | undefined;
+  readonly parameter: string | undefined;
+  readonly unknown: number | undefined;
+  readonly known: number | undefined;
+  readonly prices: ReadonlyArray<readonly [string, number]> | undefined;
+  readonly otherwise: number | undefined;
 }
 
 /** The `options` object (`corpus/FORMAT.md`, "Options"). Integers may still be negative here. */
 export interface OptionsDto {
+  readonly strategy: string | undefined;
+  readonly maxGroundSteps: number | undefined;
   readonly maxIterations: number | undefined;
   readonly maxNodesCreated: number | undefined;
   readonly timeoutMs: number | undefined;
@@ -260,6 +265,8 @@ export interface ExpectDto {
   readonly failureKind: string | undefined;
   readonly ungroundedSchema: string | undefined;
   readonly ungroundedSymbol: string | undefined;
+  readonly refusedOperator: string | undefined;
+  readonly refusedParameter: string | undefined;
   readonly errorKinds: ReadonlyArray<string | null> | undefined;
   readonly nodesExpanded: number | undefined;
 }
@@ -354,16 +361,35 @@ function decodeCost(v: Json, where: string): CostDto {
       )}`,
     );
   }
-  const f = fields(v, where, ["fn", "variable", "unbound", "bound"]);
+  const f = fields(v, where, ["fn", "parameter", "unknown", "known", "prices", "otherwise"]);
   return {
     kind: "function",
     function: {
       fn: str(f, "fn", where),
-      variable: str(f, "variable", where),
-      unbound: float(f, "unbound", where),
-      bound: float(f, "bound", where),
+      parameter: str(f, "parameter", where),
+      unknown: float(f, "unknown", where),
+      known: float(f, "known", where),
+      prices: prices(f, where),
+      otherwise: float(f, "otherwise", where),
     },
   };
+}
+
+/** The `prices` list: each entry is a term string and its cost. */
+function prices(f: Fields, where: string): Array<[string, number]> | undefined {
+  const v = f.get("prices");
+  if (v === undefined) return undefined;
+  const label = `${where}.prices`;
+  if (v.kind !== "array") fail(`${label}: expected an array, found ${describe(v)}`);
+  return v.items.map((item, i) => {
+    const at = `${label}[${i}]`;
+    if (item.kind !== "array" || item.items.length !== 2) {
+      fail(`${at}: expected a term string and a cost`);
+    }
+    const [token, price] = item.items;
+    if (token.kind !== "string") fail(`${at}[0]: expected a string, found ${describe(token)}`);
+    return [token.value, floatValue(price, `${at}[1]`)];
+  });
 }
 
 function decodeSchema(v: Json, where: string): SchemaDto {
@@ -381,6 +407,8 @@ function decodeSchema(v: Json, where: string): SchemaDto {
 
 function decodeOptions(v: Json): OptionsDto {
   const f = fields(v, "options", [
+    "strategy",
+    "maxGroundSteps",
     "maxIterations",
     "maxNodesCreated",
     "timeoutMs",
@@ -389,6 +417,8 @@ function decodeOptions(v: Json): OptionsDto {
     "branchOverTiedConditions",
   ]);
   return {
+    strategy: str(f, "strategy", "options"),
+    maxGroundSteps: integer(f, "maxGroundSteps", "options"),
     maxIterations: integer(f, "maxIterations", "options"),
     maxNodesCreated: integer(f, "maxNodesCreated", "options"),
     timeoutMs: integer(f, "timeoutMs", "options"),
@@ -408,6 +438,8 @@ function decodeExpect(v: Json): ExpectDto {
     "failureKind",
     "ungroundedSchema",
     "ungroundedSymbol",
+    "refusedOperator",
+    "refusedParameter",
     "errorKinds",
     "nodesExpanded",
   ]);
@@ -420,6 +452,8 @@ function decodeExpect(v: Json): ExpectDto {
     failureKind: str(f, "failureKind", "expect"),
     ungroundedSchema: str(f, "ungroundedSchema", "expect"),
     ungroundedSymbol: str(f, "ungroundedSymbol", "expect"),
+    refusedOperator: str(f, "refusedOperator", "expect"),
+    refusedParameter: str(f, "refusedParameter", "expect"),
     errorKinds: optionalStrings(f, "errorKinds", "expect"),
     nodesExpanded: integer(f, "nodesExpanded", "expect"),
   };
@@ -478,7 +512,9 @@ export type ExpectedFailureKind =
   | "iterationLimitReached"
   | "nodeLimitReached"
   | "timeoutReached"
-  | "ungroundPlanStep";
+  | "ungroundPlanStep"
+  | "strategyCannotHandleModel"
+  | "groundStepLimitReached";
 
 /** The schema-validation error kinds a `schemaRejection` expectation can name. */
 export type ExpectedSchemaErrorKind =
@@ -490,9 +526,12 @@ export type ExpectedSchemaErrorKind =
 /**
  * The scenario's planner options as plain data; `undefined` means "use the library default".
  * `timeoutMs`, `maxIterations`, `maxNodesCreated`, `maxPlanLength` and `maxSelectionRevisits` are
- * non-negative safe integers.
+ * non-negative safe integers. `strategy` is `"backward"` when a `schemaRejection` scenario, which
+ * calls no planner, names none.
  */
 export interface ScenarioOptions {
+  readonly strategy: PlanningStrategyName;
+  readonly maxGroundSteps: number | undefined;
   readonly maxIterations: number | undefined;
   readonly maxNodesCreated: number | undefined;
   readonly timeoutMs: number | undefined;
@@ -518,6 +557,8 @@ export type Expectation =
       readonly failureKind: ExpectedFailureKind;
       readonly ungroundedSchema: string | undefined;
       readonly ungroundedSymbol: string | undefined;
+      /** Present exactly alongside `strategyCannotHandleModel`. */
+      readonly refusal: { readonly operator: string; readonly parameter: string } | undefined;
       readonly nodesExpanded: number | undefined;
     }
   | {

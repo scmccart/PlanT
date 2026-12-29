@@ -1,0 +1,13 @@
+{
+  "name": "forward-alike-twice-in-one-fact",
+  "description": "Pins by count that an object is blanked at every place it takes in a fact (docs/designs/planner.md, 'Interchangeable objects'). Each rope is tied to itself, so one fact names it twice. The goal is impossible, and the search expands one state for each number of loosened ropes from 0 to 3. An implementation that blanks only the first place still sees the rope's name in the second, finds no two ropes alike, and expands 15 states.",
+  "facts": ["tied(rope1, rope1)", "tied(rope2, rope2)", "tied(rope3, rope3)", "tied(rope4, rope4)"],
+  "schemas": [
+    { "name": "Loosen", "parameters": ["?rope"],
+      "preconditions": ["tied(?rope, ?rope)"],
+      "add": ["loose(?rope)"], "delete": ["tied(?rope, ?rope)"] }
+  ],
+  "goal": ["tied(?r, ?r)", "loose(?r)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
+}

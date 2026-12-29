@@ -1,7 +1,10 @@
-import type { CandidateOrdering } from "../fact_store/ordering.ts";
 import { err, ok, type Result } from "../unification/result.ts";
-import { type PlanningHeuristic, unsatisfiedConditionCount } from "./heuristics.ts";
 import type { SearchObserver } from "./search_event.ts";
+import {
+  type PlanningStrategy,
+  type ResolvedPlanningStrategy,
+  resolveStrategy,
+} from "./strategy.ts";
 
 /**
  * A source of time in milliseconds on a monotonic scale, abstracted so tests can drive
@@ -27,6 +30,7 @@ declare const performance: { now(): number };
 export type BoundOption =
   | "maxIterations"
   | "maxNodesCreated"
+  | "maxGroundSteps"
   | "timeoutMs"
   | "maxPlanLength"
   | "maxSelectionRevisits";
@@ -66,6 +70,17 @@ export class PlannerOptionsError {
 
 /** The inputs to {@link PlannerOptions.create}; every field is optional. */
 export interface PlannerOptionsInit {
+  /**
+   * Which search the call runs, with that search's own settings. Defaults to `forward`, which
+   * returns the cheapest plan. See `PlanningStrategy`.
+   */
+  readonly strategy?: PlanningStrategy;
+  /**
+   * Cap on the ground steps a forward strategy may list before it searches. Defaults to 500 000;
+   * `null` removes the limit. The limit is exact: a model with exactly as many steps does not trip
+   * it. `backward` does not read it.
+   */
+  readonly maxGroundSteps?: number | null;
   /** Node-expansion cap. Defaults to 20 000; `null` means unbounded. */
   readonly maxIterations?: number | null;
   /**
@@ -88,42 +103,6 @@ export interface PlannerOptionsInit {
   readonly timeoutMs?: number;
   /** Cap on operators per plan; longer branches are pruned. Defaults to unbounded. */
   readonly maxPlanLength?: number;
-  /**
-   * How many moves on a path may be made for a condition other than the preferred one; `null`
-   * means no limit, which is the default.
-   *
-   * At each node the planner prefers one open condition. The achiever of the condition it works on
-   * becomes the last step of the remaining plan, so a search that never tries another condition
-   * misses every plan that ends differently. The planner therefore searches in passes that allow
-   * 0, 1, 2 and then any number of such revisits, and that share `maxIterations`
-   * (`docs/designs/planner.md`, "Preferred Conditions and Alternatives").
-   *
-   * With no limit, `"searchExhausted"` means that the goal has no plan within `maxPlanLength`. The
-   * price is that a goal with no plan takes longer to report, and can trip a bound instead. `0`
-   * runs the first pass alone, under the whole iteration cap: a faster "no" that means only that
-   * this search found no plan.
-   */
-  readonly maxSelectionRevisits?: number | null;
-  /**
-   * Prefer every tied-best condition instead of one. Defaults to `false`.
-   *
-   * It changes the order of the search, not whether a plan can be reached: that is what
-   * `maxSelectionRevisits` decides (ADR-0020). It can find a cheaper plan in the first pass, at a
-   * cost the host chooses to pay. Measured on the shared corpus, turning it on moves
-   * `survival-agent` from 164 to 6,653 nodes expanded and `blocks-world-sussman` from 17 to 730,
-   * so do not enable it on a hot path without measuring.
-   */
-  readonly branchOverTiedConditions?: boolean;
-  /** The search-ordering heuristic. Defaults to {@link unsatisfiedConditionCount}. */
-  readonly heuristic?: PlanningHeuristic;
-  /**
-   * Per-call candidate ordering: the order in which the planner tries the facts that match a
-   * condition. Defaults to the initial state's default ordering (`State.defaultOrdering`).
-   * Facts the ordering ranks equal, and all facts when there is no ordering at all, are tried in
-   * the canonical condition order, ascending, so the result never depends on how the state was
-   * built.
-   */
-  readonly candidateOrdering?: CandidateOrdering;
   /** The time source. Defaults to `performance.now`. */
   readonly clock?: Clock;
   /**
@@ -137,6 +116,7 @@ export interface PlannerOptionsInit {
 
 const DEFAULT_MAX_ITERATIONS = 20_000;
 const DEFAULT_MAX_NODES_CREATED = 200_000;
+const DEFAULT_MAX_GROUND_STEPS = 500_000;
 const systemClock: Clock = () => performance.now();
 
 function checkBound(
@@ -150,8 +130,7 @@ function checkBound(
 }
 
 /**
- * Per-call planner configuration: bounds, heuristic, candidate ordering, clock, and
- * cancellation. Built only through {@link PlannerOptions.create}, which rejects a negative or
+ * Per-call planner configuration: strategy, bounds, clock, cancellation and observer. Built only through {@link PlannerOptions.create}, which rejects a negative or
  * non-integer bound as a value; `undefined` on a bound means unbounded.
  */
 export class PlannerOptions {
@@ -172,25 +151,10 @@ export class PlannerOptions {
   readonly timeoutMs: number | undefined;
   /** Maximum steps a candidate plan may reach before its branch is pruned. */
   readonly maxPlanLength: number | undefined;
-  /**
-   * How many moves on a path may be made for a condition other than the preferred one;
-   * `undefined` is no limit, the default. With no limit, `"searchExhausted"` means that the goal
-   * has no plan within `maxPlanLength`; `0` runs the first pass alone.
-   */
-  readonly maxSelectionRevisits: number | undefined;
-  /**
-   * Whether the planner prefers every tied-best condition instead of one. It changes the order of
-   * the search, not whether a plan can be reached.
-   */
-  readonly branchOverTiedConditions: boolean;
-  /** The search-ordering heuristic. */
-  readonly heuristic: PlanningHeuristic;
-  /**
-   * Per-call candidate ordering, or `undefined` for the initial state's default ordering. Either
-   * way the canonical condition order, ascending, places the facts the ordering ranks equal, and
-   * is the whole order when there is no ordering at all.
-   */
-  readonly candidateOrdering: CandidateOrdering | undefined;
+  /** Which search the call runs, with every setting of that search filled in. */
+  readonly strategy: ResolvedPlanningStrategy;
+  /** Cap on the ground steps a forward strategy may list; `undefined` is unbounded. */
+  readonly maxGroundSteps: number | undefined;
   /** The time source. */
   readonly clock: Clock;
   /** The cancellation signal, polled wherever {@link PlannerOptions.timeoutMs} is checked, if any. */
@@ -207,10 +171,9 @@ export class PlannerOptions {
         : (init.maxNodesCreated ?? DEFAULT_MAX_NODES_CREATED);
     this.timeoutMs = init.timeoutMs;
     this.maxPlanLength = init.maxPlanLength;
-    this.maxSelectionRevisits = init.maxSelectionRevisits ?? undefined;
-    this.branchOverTiedConditions = init.branchOverTiedConditions ?? false;
-    this.heuristic = init.heuristic ?? unsatisfiedConditionCount;
-    this.candidateOrdering = init.candidateOrdering;
+    this.strategy = resolveStrategy(init.strategy ?? { kind: "forward" });
+    this.maxGroundSteps =
+      init.maxGroundSteps === null ? undefined : (init.maxGroundSteps ?? DEFAULT_MAX_GROUND_STEPS);
     this.clock = init.clock ?? systemClock;
     this.signal = init.signal;
     this.observer = init.observer;
@@ -224,7 +187,8 @@ export class PlannerOptions {
       checkBound("maxNodesCreated", init.maxNodesCreated ?? undefined) ??
       checkBound("timeoutMs", init.timeoutMs) ??
       checkBound("maxPlanLength", init.maxPlanLength) ??
-      checkBound("maxSelectionRevisits", init.maxSelectionRevisits ?? undefined);
+      checkBound("maxGroundSteps", init.maxGroundSteps ?? undefined) ??
+      checkBound("maxSelectionRevisits", init.strategy?.maxSelectionRevisits ?? undefined);
     return error === undefined ? ok(new PlannerOptions(init)) : err(error);
   }
 }

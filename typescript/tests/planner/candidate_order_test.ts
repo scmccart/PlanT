@@ -20,15 +20,21 @@ import {
   Cost,
   Goal,
   OperatorSchema,
-  plan,
   PlannerOptions,
-  type PlannerOptionsInit,
   type PlanningOutcome,
   type SearchEvent,
   SchemaSet,
 } from "../../src/planner/mod.ts";
 import { compareCanonical, Constant, type Fact, GroundFact } from "../../src/unification/mod.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import {
+  c,
+  fact,
+  unwrap,
+  v,
+  planBackward as plan,
+  backwardInit,
+  type BackwardInit,
+} from "../helpers.ts";
 
 const has = (name: string): GroundFact => unwrap(GroundFact.create("has", [c(name)]));
 const hasA = has("a");
@@ -55,8 +61,8 @@ const rankAllFactsEqual: CandidateOrdering = () => 0;
 const preferHasB: CandidateOrdering = (x: GroundFact, y: GroundFact) =>
   Number(!x.equals(hasB)) - Number(!y.equals(hasB));
 
-function planUse(state: State, init: PlannerOptionsInit = {}): PlanningOutcome {
-  return plan(state, useSchemas(), useGoal(), unwrap(PlannerOptions.create(init)));
+function planUse(state: State, init: BackwardInit = {}): PlanningOutcome {
+  return plan(state, useSchemas(), useGoal(), unwrap(PlannerOptions.create(backwardInit(init))));
 }
 
 /** What one planning call returned, without the elapsed time. */
@@ -78,7 +84,7 @@ function outcomeOf(outcome: PlanningOutcome): Outcome {
 }
 
 /** The facts the resolve move tried, in the order it pushed them. */
-function resolveOrder(state: State, init: PlannerOptionsInit = {}): string[] {
+function resolveOrder(state: State, init: BackwardInit = {}): string[] {
   const events: SearchEvent[] = [];
   planUse(state, { ...init, observer: (event: SearchEvent) => events.push(event) });
   return events.flatMap((event) =>
@@ -103,7 +109,7 @@ const INSERTION_ORDERS: ReadonlyArray<readonly [string, ReadonlyArray<GroundFact
  */
 function assertEveryBuildPlans(
   expectedStep: string,
-  init: PlannerOptionsInit = {},
+  init: BackwardInit = {},
   defaultOrdering?: CandidateOrdering,
 ): void {
   const planned = INSERTION_ORDERS.map(([label, facts]) => {
@@ -246,15 +252,12 @@ const NODE_COUNT_FACT_ORDERS: ReadonlyArray<readonly [string, ReadonlyArray<Grou
   ["p0(c), p0(b), p2(a)", [p0C, ground("p0", "b"), ground("p2", "a")]],
 ];
 
-function planNodeCount(
-  facts: ReadonlyArray<GroundFact>,
-  init: PlannerOptionsInit = {},
-): PlanningOutcome {
+function planNodeCount(facts: ReadonlyArray<GroundFact>, init: BackwardInit = {}): PlanningOutcome {
   return plan(
     State.fromFacts(facts),
     nodeCountSchemas(),
     nodeCountGoal(),
-    unwrap(PlannerOptions.create(init)),
+    unwrap(PlannerOptions.create(backwardInit(init))),
   );
 }
 
@@ -351,15 +354,12 @@ interface FailureReport {
   readonly closestPartialPlanLength: number;
 }
 
-function planDiagnostics(
-  facts: ReadonlyArray<GroundFact>,
-  init: PlannerOptionsInit = {},
-): FailureReport {
+function planDiagnostics(facts: ReadonlyArray<GroundFact>, init: BackwardInit = {}): FailureReport {
   const outcome = plan(
     State.fromFacts(facts),
     diagnosticsSchemas(),
     diagnosticsGoal(),
-    unwrap(PlannerOptions.create({ maxIterations: 2, ...init })),
+    unwrap(PlannerOptions.create(backwardInit({ maxIterations: 2, ...init }))),
   );
   if (outcome.kind !== "failure") {
     const steps = outcome.plan.steps.map(String).join(", ");
@@ -465,7 +465,7 @@ test("candidate-order/resolve order is the host's ordering, then canonical order
       const facts = ranked.map(({ fact: f }) => f);
 
       const state = State.fromFacts(facts, source === "stateDefault" ? byRank : undefined);
-      const init: PlannerOptionsInit = source === "call" ? { candidateOrdering: byRank } : {};
+      const init: BackwardInit = source === "call" ? { candidateOrdering: byRank } : {};
       const expected = [...facts]
         .sort((x, y) => (source === "none" ? 0 : byRank(x, y)) || compareCanonical(x, y))
         .map(String);

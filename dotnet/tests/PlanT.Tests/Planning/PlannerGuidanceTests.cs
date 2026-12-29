@@ -6,7 +6,6 @@ using PlanT.Planning;
 using PlanT.States;
 using PlanT.Terms;
 using PlanT.Tests.Fixtures;
-using PlanT.Unification;
 
 using Xunit;
 
@@ -14,8 +13,8 @@ namespace PlanT.Tests.Planning;
 
 /// <summary>
 /// Epic 04 Task 6: the three search-guidance seams end to end — the pluggable
-/// <see cref="PlannerOptions.Heuristic"/>, candidate ordering (per-call
-/// <see cref="PlannerOptions.CandidateOrdering"/> and <see cref="State"/>'s own default), and
+/// <see cref="BackwardStrategy.Heuristic"/>, candidate ordering (per-call
+/// <see cref="BackwardStrategy.CandidateOrdering"/> and <see cref="State"/>'s own default), and
 /// <see cref="ActionCost"/> (static and computed, two-phase). These seams are all implemented by
 /// Tasks 2–5; this file pins their observable behavior rather than adding new planner code.
 /// </summary>
@@ -41,14 +40,21 @@ public class PlannerGuidanceTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferOak3 },
+            TestOptions.Ordered(PreferOak3),
             TestContext.Current.CancellationToken);
 
         var dijkstraResult = Planner.Plan(
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferOak3, Heuristic = static (_, _, _) => 0 },
+            TestOptions.Backward with
+            {
+                Strategy = PlanningStrategy.Backward with
+                {
+                    CandidateOrdering = PreferOak3,
+                    Heuristic = static (_, _, _) => 0,
+                },
+            },
             TestContext.Current.CancellationToken);
 
         Assert.True(defaultResult.IsSuccess);
@@ -75,7 +81,7 @@ public class PlannerGuidanceTests
         var schemas = PlanAssertions.CreateSchemas(achieveBoth);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
-        var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(State.Empty, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -96,7 +102,7 @@ public class PlannerGuidanceTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferOak3 },
+            TestOptions.Ordered(PreferOak3),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -118,7 +124,7 @@ public class PlannerGuidanceTests
             FirewoodDomain.InitialState.WithDefaultOrdering(PreferOak3),
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferBirch7 },
+            TestOptions.Ordered(PreferBirch7),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -129,7 +135,7 @@ public class PlannerGuidanceTests
     [Fact]
     public void Plan_CandidateOrdering_StateDefault_FlipsTheCommittedBindingWithNoPerCallOrdering()
     {
-        // No PlannerOptions.CandidateOrdering at all here — the state's own default is the only
+        // No BackwardStrategy.CandidateOrdering at all here — the state's own default is the only
         // ordering in play, proving the Match fall-through (Epic 02's seam) observed end to end
         // through the planner rather than directly against State.Match. The default prefers oak3
         // because the planner chops birch7 when nothing is ordered, so a default that preferred
@@ -138,7 +144,11 @@ public class PlannerGuidanceTests
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var result = Planner.Plan(
-            stateWithDefaultOrdering, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            stateWithDefaultOrdering,
+            FirewoodDomain.Schemas,
+            goal,
+            TestOptions.Backward,
+            TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -160,7 +170,7 @@ public class PlannerGuidanceTests
         var schemas = PlanAssertions.CreateSchemas(cheap, expensive);
         var goal = Goal.Of(new Fact("X"));
 
-        var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(State.Empty, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var step = Assert.Single(result.Value.Plan.Steps);
@@ -171,26 +181,22 @@ public class PlannerGuidanceTests
     [Fact]
     public void Plan_ComputedCost_TwoPhaseEvaluation_RegressTimeEstimateVsGroundReEvaluation()
     {
-        // A ComputedCost's Func is reused verbatim across every standardize-apart copy of its
-        // schema (OperatorSchema.StandardizeApart transfers Cost untouched), so it cannot close
-        // over the schema's OWN renamed parameter — that identity does not exist yet when the
-        // delegate is authored. It CAN close over a variable that never gets renamed at all: the
-        // goal's own `g`, unified directly against Chop's add effect at regress time. Substitution
-        // is a persistent chain (Task 1), so Walk(g) follows g -> tree(renamed) -> (eventually) a
-        // constant, once the schema's own precondition resolves against a specific fact — letting
-        // one delegate observe "my chosen tree" despite never seeing its renamed identity directly.
+        // A ComputedCost gets the step's arguments under the operator's own parameter names, so one
+        // delegate serves every standardize-apart copy of its schema. At regress time the tree is
+        // not yet known; once the precondition resolves against a fact, it is.
         var g = new Variable("g");
         var tree = new Variable("tree");
-        var calls = new List<(Substitution Bindings, State State)>();
+        var calls = new List<(StepArgument Tree, State State)>();
 
-        var computedCost = new ComputedCost((bindings, state) =>
+        var computedCost = new ComputedCost((arguments, state) =>
         {
-            calls.Add((bindings, state));
-            return bindings.Walk(g) switch
+            var argument = arguments.Get("tree");
+            calls.Add((argument, state));
+            return argument.KnownValue switch
             {
                 Constant c when c.Equals(Constant.Of("oak3")) => new Cost(5),
                 Constant c when c.Equals(Constant.Of("birch7")) => new Cost(2),
-                _ => new Cost(1), // still a Variable: unbound at this evaluation — the lower-bound estimate.
+                _ => new Cost(1), // not yet known: the lower-bound estimate.
             };
         });
         var chop = new OperatorSchema(
@@ -202,18 +208,18 @@ public class PlannerGuidanceTests
         var goal = Goal.Of(new Fact("log", g));
 
         var result = Planner.Plan(
-            initialState, schemas, goal, new PlannerOptions { CandidateOrdering = PreferOak3 }, TestContext.Current.CancellationToken);
+            initialState, schemas, goal, TestOptions.Ordered(PreferOak3), TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
         var step = Assert.Single(plan.Steps);
         Assert.Equal(Constant.Of("oak3"), Assert.Single(step.Arguments));
 
-        // The two-phase scheme, pinned observably: the regress-time call saw tree unbound (a
-        // Variable) and returned the lower-bound estimate 1 — that value guided g, and is NOT
-        // what the reported plan carries. The re-evaluation under the final ground substitution
-        // sees oak3 and returns 5, and THAT is what PlanStep.Cost/TotalCost report.
-        Assert.Contains(calls, call => call.Bindings.Walk(g) is Variable);
+        // The two-phase scheme, pinned observably: the regress-time call saw the tree not yet known
+        // and returned the lower-bound estimate 1. That value guided g, and is not what the
+        // reported plan carries. The re-evaluation on the final arguments sees oak3 and returns 5,
+        // and that is what PlanStep.Cost and TotalCost report.
+        Assert.Contains(calls, call => call.Tree is NotYetKnownArgument);
         Assert.Equal(new Cost(5), step.Cost);
         Assert.Equal(new Cost(5), plan.TotalCost);
         Assert.All(calls, call => Assert.Same(initialState, call.State));
@@ -227,7 +233,7 @@ public class PlannerGuidanceTests
         var schemas = PlanAssertions.CreateSchemas(schemaA, schemaB);
         var goal = Goal.Of(new Fact("A"), new Fact("B"));
 
-        var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(State.Empty, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(result.Value.Plan.Steps.Length, result.Value.Plan.TotalCost.Value);

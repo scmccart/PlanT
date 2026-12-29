@@ -97,7 +97,11 @@ fn the_summary_does_not_depend_on_completion_order() {
         run_measurement(&snapshot, &backwards, &mut reversed),
         [""; 0]
     );
-    assert_eq!(*completed.lock().expect("unpoisoned"), [2, 1, 0]);
+    // Three worlds under three configurations.
+    assert_eq!(
+        *completed.lock().expect("unpoisoned"),
+        [8, 7, 6, 5, 4, 3, 2, 1, 0]
+    );
     assert_eq!(reversed.text, forwards.text);
 }
 
@@ -128,12 +132,28 @@ fn lanes_are_limited_and_results_keep_the_order_of_the_items() {
 #[test]
 fn the_tasks_expected_to_run_longest_are_planned_first() {
     let measured = sound(&scratch(&["smith.plain", "lumberjack.plain"]));
-    // Smith leaves 78 planned goals out of its baseline and lumberjack 82.
-    let order: Vec<&str> = schedule(&measured)
+    let tasks = schedule(&measured);
+    let order: Vec<(&str, &str)> = tasks
         .iter()
-        .map(|task| measured.worlds[task.world].world.as_str())
+        .map(|task| {
+            let configuration = &measured.configurations[task.configuration];
+            let world = &measured.worlds[task.world];
+            (world.world.as_str(), configuration.name.as_str())
+        })
         .collect();
-    assert_eq!(order, ["lumberjack.plain", "smith.plain"]);
+    // The planned goals each baseline leaves out: lumberjack 58 under `backward` and 50 under the
+    // other two, smith 31 and 18.
+    assert_eq!(
+        order,
+        [
+            ("lumberjack.plain", "backward"),
+            ("lumberjack.plain", "default"),
+            ("lumberjack.plain", "forward-fast"),
+            ("smith.plain", "backward"),
+            ("smith.plain", "default"),
+            ("smith.plain", "forward-fast"),
+        ]
+    );
 }
 
 #[test]
@@ -196,7 +216,7 @@ fn two_configurations() -> (
         Some(
             r#"{ "configurations": [
               { "name": "default", "options": {} },
-              { "name": "branch-over-ties", "options": { "branchOverTiedConditions": true } }
+              { "name": "branch-over-ties", "options": { "strategy": "backward", "branchOverTiedConditions": true } }
             ] }"#,
         ),
     );
@@ -257,7 +277,7 @@ fn two_configurations_are_measured_and_pinned_apart() {
     assert_eq!(sections[1]["configuration"], "branch-over-ties");
     assert_eq!(
         sections[1]["options"],
-        json!({ "branchOverTiedConditions": true })
+        json!({ "strategy": "backward", "branchOverTiedConditions": true })
     );
     for (c, section) in sections.iter().enumerate() {
         for world in section["worlds"].as_array().expect("a list") {

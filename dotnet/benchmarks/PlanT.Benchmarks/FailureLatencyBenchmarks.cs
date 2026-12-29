@@ -69,7 +69,11 @@ public class FailureLatencyBenchmarks
         var (initialState, schemas, goal) = BuildDomain();
         _initialState = initialState;
         _goal = goal;
-        _options = new PlannerOptions { MaxIterations = Budgeted ? BudgetedMaxIterations : UnboundedMaxIterations };
+        _options = new PlannerOptions
+        {
+            Strategy = PlanningStrategy.Backward,
+            MaxIterations = Budgeted ? BudgetedMaxIterations : UnboundedMaxIterations,
+        };
 
         var schemaSetResult = SchemaSet.Create(schemas);
         if (!schemaSetResult.IsSuccess)

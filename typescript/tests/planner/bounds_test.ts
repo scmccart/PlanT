@@ -4,12 +4,20 @@ import { State } from "../../src/fact_store/state.ts";
 import { Cost } from "../../src/planner/cost.ts";
 import { Goal } from "../../src/planner/goal.ts";
 import { PlannerOptions } from "../../src/planner/options.ts";
-import { plan, type PlanningFailure, type PlanningOutcome } from "../../src/planner/planner.ts";
+import type { PlanningFailure, PlanningOutcome } from "../../src/planner/planner.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
 import { type Fact, GroundFact } from "../../src/unification/fact.ts";
 import type { Variable } from "../../src/unification/term.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import {
+  c,
+  fact,
+  unwrap,
+  v,
+  planBackward as plan,
+  backwardInit,
+  type BackwardInit,
+} from "../helpers.ts";
 
 const gfact = (functor: string, ...args: string[]): GroundFact =>
   unwrap(GroundFact.create(functor, args.map(c)));
@@ -27,8 +35,8 @@ const schema = (
       cost: ActionCost.static(unwrap(Cost.create(spec.cost ?? 1))),
     }),
   );
-const options = (init: Parameters<typeof PlannerOptions.create>[0]): PlannerOptions =>
-  unwrap(PlannerOptions.create(init));
+const options = (init: BackwardInit): PlannerOptions =>
+  unwrap(PlannerOptions.create(backwardInit(init)));
 
 const firewoodSchemas = (): SchemaSet =>
   unwrap(

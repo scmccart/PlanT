@@ -7,7 +7,6 @@ import { PlannerOptions } from "../../src/planner/options.ts";
 import {
   buildSelectionTables,
   enumerateDischarges,
-  plan,
   type PlanningFailure,
   type PlanningOutcome,
   type PlanningSuccess,
@@ -57,8 +56,8 @@ function failure(outcome: PlanningOutcome): PlanningFailure {
   return outcome;
 }
 const names = (s: PlanningSuccess): string[] => s.plan.steps.map((step) => step.schemaName);
-const options = (init: Parameters<typeof PlannerOptions.create>[0]): PlannerOptions =>
-  unwrap(PlannerOptions.create(init));
+const options = (init: BackwardInit): PlannerOptions =>
+  unwrap(PlannerOptions.create(backwardInit(init)));
 
 // --- the firewood domain (docs/designs/planner.md's worked trace) ---
 
@@ -465,7 +464,15 @@ function discharges(
   ].filter((branch) => branch.kind === "complete");
 }
 import { unifyFacts } from "../../src/unification/unify.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import {
+  c,
+  fact,
+  unwrap,
+  v,
+  planBackward as plan,
+  backwardInit,
+  type BackwardInit,
+} from "../helpers.ts";
 const unifyOrUndefined: typeof unifyFacts = unifyFacts;
 
 const makeSpec: SchemaSpec = {

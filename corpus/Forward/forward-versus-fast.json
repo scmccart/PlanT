@@ -1,0 +1,16 @@
+{
+  "name": "forward-versus-fast",
+  "description": "A problem that the two forward strategies answer differently. Buying the table and the chair costs 7. Making both costs 6, because the ore and the tool are paid for once. This file pins 'forward', which returns the cheapest plan. forward-versus-fast-dearer-plan pins 'forwardFast', which counts the tool once for each thing made with it, so making looks dearer than buying.",
+  "facts": ["mineOpen"],
+  "schemas": [
+    { "name": "DigOre", "preconditions": ["mineOpen"], "add": ["hasOre"], "cost": 2 },
+    { "name": "ForgeTool", "preconditions": ["hasOre"], "add": ["hasTool"], "cost": 2 },
+    { "name": "MakeTable", "preconditions": ["hasTool"], "add": ["hasTable"], "cost": 1 },
+    { "name": "MakeChair", "preconditions": ["hasTool"], "add": ["hasChair"], "cost": 1 },
+    { "name": "BuyTable", "add": ["hasTable"], "cost": 3 },
+    { "name": "BuyChair", "add": ["hasChair"], "cost": 4 }
+  ],
+  "goal": ["hasTable", "hasChair"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "length": 4, "totalCost": 6, "nodesExpanded": 4 }
+}

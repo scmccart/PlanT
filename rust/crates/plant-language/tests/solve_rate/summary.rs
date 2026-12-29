@@ -20,6 +20,8 @@ pub struct Failures {
     pub node_limit_reached: u64,
     pub timeout_reached: u64,
     pub unground_plan_step: u64,
+    pub strategy_cannot_handle_model: u64,
+    pub ground_step_limit_reached: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -86,7 +88,18 @@ pub struct ConfigurationSummary {
     pub worlds: Vec<WorldSummary>,
     pub types: Vec<TypeSummary>,
     pub problems: Vec<ProblemSummary>,
+    pub acceptance: Acceptance,
     pub totals: Counts,
+}
+
+/// The figures ADR-0016 was accepted on: the plain models of [`ACCEPTANCE_PROBLEMS`], summed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Acceptance {
+    pub solvable: u64,
+    pub solved: u64,
+    pub impossible: u64,
+    pub impossible_exhausted: u64,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -119,6 +132,19 @@ pub type Observed = Vec<Vec<Outcomes>>;
 
 const PLAIN: &str = "plain";
 
+/// The configuration that sets no option.
+const DEFAULT: &str = "default";
+
+/// The six problems of the December 2026 audit.
+const ACCEPTANCE_PROBLEMS: [&str; 6] = [
+    "lumberjack",
+    "kitchen",
+    "smith",
+    "blocks",
+    "courier",
+    "keys",
+];
+
 fn length(count: usize) -> u64 {
     u64::try_from(count).expect("a count fits in 64 bits")
 }
@@ -132,6 +158,10 @@ impl Failures {
             PlanningFailureKind::TimeoutReached => self.timeout_reached += 1,
             PlanningFailureKind::UngroundPlanStep => self.unground_plan_step += 1,
             PlanningFailureKind::Cancelled => panic!("runner bug: a call cancelled"),
+            PlanningFailureKind::StrategyCannotHandleModel => {
+                self.strategy_cannot_handle_model += 1;
+            }
+            PlanningFailureKind::GroundStepLimitReached => self.ground_step_limit_reached += 1,
         }
     }
 }
@@ -193,6 +223,8 @@ fn sum<'a>(all: impl Iterator<Item = &'a Counts>) -> Counts {
         total.failures.node_limit_reached += counts.failures.node_limit_reached;
         total.failures.timeout_reached += counts.failures.timeout_reached;
         total.failures.unground_plan_step += counts.failures.unground_plan_step;
+        total.failures.strategy_cannot_handle_model += counts.failures.strategy_cannot_handle_model;
+        total.failures.ground_step_limit_reached += counts.failures.ground_step_limit_reached;
         total.nodes_expanded += counts.nodes_expanded;
         total.nodes_created += counts.nodes_created;
         total
@@ -246,8 +278,11 @@ fn problem_summary(models: &[Measured<'_>]) -> ProblemSummary {
                     PlanningFailureKind::SearchExhausted => summary.impossible_exhausted += 1,
                     PlanningFailureKind::IterationLimitReached
                     | PlanningFailureKind::NodeLimitReached
+                    | PlanningFailureKind::GroundStepLimitReached
                     | PlanningFailureKind::TimeoutReached => summary.impossible_at_bound += 1,
-                    PlanningFailureKind::Cancelled | PlanningFailureKind::UngroundPlanStep => {}
+                    PlanningFailureKind::Cancelled
+                    | PlanningFailureKind::StrategyCannotHandleModel
+                    | PlanningFailureKind::UngroundPlanStep => {}
                 },
                 _ => {}
             }
@@ -314,6 +349,15 @@ fn configuration_summary(
         })
         .collect();
 
+    let accepted = sum(plain()
+        .filter(|world| ACCEPTANCE_PROBLEMS.contains(&world.problem.as_str()))
+        .map(|world| &world.counts));
+    let acceptance = Acceptance {
+        solvable: accepted.solvable,
+        solved: accepted.solved,
+        impossible: accepted.impossible,
+        impossible_exhausted: accepted.impossible_exhausted,
+    };
     let totals = sum(plain().map(|world| &world.counts));
     ConfigurationSummary {
         configuration: configuration.name.clone(),
@@ -321,8 +365,31 @@ fn configuration_summary(
         worlds,
         types,
         problems: several,
+        acceptance,
         totals,
     }
+}
+
+/// How `default` falls short of the figures ADR-0016 was accepted on: every solvable goal solved,
+/// and every impossible goal reported as exhausted.
+pub fn broken_acceptance(summary: &Summary) -> Option<String> {
+    let default = summary
+        .configurations
+        .iter()
+        .find(|entry| entry.configuration == DEFAULT)?;
+    let found = default.acceptance;
+    let holds = found.solved == found.solvable && found.impossible_exhausted == found.impossible;
+    (!holds).then(|| {
+        format!(
+            "configuration {DEFAULT} solves {} of {} solvable goals and reports {} of {} \
+             impossible goals as exhausted in the plain worlds of {}: it has to do so for all",
+            found.solved,
+            found.solvable,
+            found.impossible_exhausted,
+            found.impossible,
+            ACCEPTANCE_PROBLEMS.join(", ")
+        )
+    })
 }
 
 /// The configurations compared on the solvable goals of plain models that every one of them

@@ -19,7 +19,7 @@ public class PlannerTests
     // order, so it chops birch7 (Plan_MultipleMatureTrees_... below pins that). The worked-trace
     // test names oak3 specifically, so this comparer, which sorts facts by their display form in
     // descending order, puts oak3 first the same way a host would
-    // (PlannerOptions.CandidateOrdering).
+    // (BackwardStrategy.CandidateOrdering).
     private static readonly IComparer<GroundFact> PreferOak3 =
         Comparer<GroundFact>.Create((a, b) => string.CompareOrdinal(b.ToString(), a.ToString()));
 
@@ -32,7 +32,7 @@ public class PlannerTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { CandidateOrdering = PreferOak3 },
+            TestOptions.Ordered(PreferOak3),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -72,7 +72,7 @@ public class PlannerTests
         var goal = Goal.Of(FirewoodDomain.AxeAvailable);
 
         var result = Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.True(result.Value.Plan.IsEmpty);
@@ -87,7 +87,7 @@ public class PlannerTests
         var goal = Goal.Of(new Fact("hasFirewood"));
 
         var result = Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -110,7 +110,7 @@ public class PlannerTests
         var goal = Goal.Of(new Fact("hasCabin"));
 
         var result = Planner.Plan(
-            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(PlanningFailureKind.SearchExhausted, result.Error.Kind);
@@ -126,7 +126,7 @@ public class PlannerTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { MaxIterations = 0 },
+            TestOptions.Backward with { MaxIterations = 0 },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
@@ -143,7 +143,7 @@ public class PlannerTests
             FirewoodDomain.InitialState,
             FirewoodDomain.Schemas,
             goal,
-            new PlannerOptions { MaxIterations = 1 },
+            TestOptions.Backward with { MaxIterations = 1 },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
@@ -156,7 +156,7 @@ public class PlannerTests
     {
         Assert.Throws<ArgumentNullException>(
             () => Planner.Plan(
-                null!, FirewoodDomain.Schemas, Goal.Of(new Fact("hasFirewood")), cancellationToken: TestContext.Current.CancellationToken));
+                null!, FirewoodDomain.Schemas, Goal.Of(new Fact("hasFirewood")), TestOptions.Backward, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class PlannerTests
     {
         Assert.Throws<ArgumentNullException>(
             () => Planner.Plan(
-                FirewoodDomain.InitialState, null!, Goal.Of(new Fact("hasFirewood")), cancellationToken: TestContext.Current.CancellationToken));
+                FirewoodDomain.InitialState, null!, Goal.Of(new Fact("hasFirewood")), TestOptions.Backward, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -172,6 +172,6 @@ public class PlannerTests
     {
         Assert.Throws<ArgumentNullException>(
             () => Planner.Plan(
-                FirewoodDomain.InitialState, FirewoodDomain.Schemas, null!, cancellationToken: TestContext.Current.CancellationToken));
+                FirewoodDomain.InitialState, FirewoodDomain.Schemas, null!, TestOptions.Backward, TestContext.Current.CancellationToken));
     }
 }

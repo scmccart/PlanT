@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "node:path";
 import { Cost } from "../../src/planner/cost.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
+import type { PlanningStrategyName } from "../../src/planner/strategy.ts";
 import {
   err,
   type Fact,
@@ -17,10 +18,10 @@ import {
   type Result,
   type Variable,
 } from "../../src/unification/mod.ts";
+import { buildCostFunction } from "./costs.ts";
 import { ScenarioLoadError } from "./error.ts";
 import {
   type CostDto,
-  type CostFunctionDto,
   decodeScenario,
   type Expectation,
   type ExpectDto,
@@ -34,8 +35,7 @@ import {
 } from "./model.ts";
 import { parseFact, parseGroundFact } from "./terms.ts";
 
-/** The fixed cost-function registry: exactly one function. */
-const COST_FUNCTION_GOAL_VARIABLE_BOUND = "goalVariableBound";
+const STRATEGIES: ReadonlyArray<PlanningStrategyName> = ["forward", "forwardFast", "backward"];
 
 const FAILURE_KINDS: ReadonlyArray<ExpectedFailureKind> = [
   "searchExhausted",
@@ -43,6 +43,8 @@ const FAILURE_KINDS: ReadonlyArray<ExpectedFailureKind> = [
   "nodeLimitReached",
   "timeoutReached",
   "ungroundPlanStep",
+  "strategyCannotHandleModel",
+  "groundStepLimitReached",
 ];
 
 const SCHEMA_ERROR_KINDS: ReadonlyArray<ExpectedSchemaErrorKind> = [
@@ -102,15 +104,17 @@ function build(expectedName: string, dto: ScenarioDto): Step<Scenario> {
 
   const facts = all(dto.facts, (text) => groundFact("fact", text));
   if (!facts.ok) return facts;
-  // The goal is built before the schemas: a `goalVariableBound` cost must name a goal variable.
   const goal = all(dto.goal, (text) => fact("goal condition", text));
   if (!goal.ok) return goal;
-  const schemas = all(dto.schemas, (s) => buildSchema(s, goal.value));
+  const schemas = all(dto.schemas, buildSchema);
   if (!schemas.ok) return schemas;
   const options = buildOptions(dto.options);
   if (!options.ok) return options;
   const expectation = buildExpectation(dto.expect);
   if (!expectation.ok) return expectation;
+  if (dto.options?.strategy === undefined && expectation.value.kind !== "schemaRejection") {
+    return err("'options.strategy' is required: 'forward', 'forwardFast' or 'backward'");
+  }
 
   return ok(
     Object.freeze({
@@ -137,7 +141,7 @@ function fact(context: string, text: string | null): Step<Fact> {
   return parsed.ok ? parsed : err(`${context} '${text}': ${parsed.error}`);
 }
 
-function buildSchema(dto: SchemaDto | null, goal: ReadonlyArray<Fact>): Step<OperatorSchema> {
+function buildSchema(dto: SchemaDto | null): Step<OperatorSchema> {
   if (dto === null) return err("a schema entry is null");
   const name = dto.name;
   if (name === undefined || name.trim() === "") return err("a schema is missing its 'name'");
@@ -150,7 +154,7 @@ function buildSchema(dto: SchemaDto | null, goal: ReadonlyArray<Fact>): Step<Ope
   if (!addList.ok) return addList;
   const deleteList = all(dto.delete, (t) => fact(`schema '${name}' delete`, t));
   if (!deleteList.ok) return deleteList;
-  const cost = schemaCost(name, dto.cost, goal);
+  const cost = schemaCost(name, dto.cost, parameters.value);
   if (!cost.ok) return cost;
 
   const schema = OperatorSchema.create({
@@ -190,71 +194,29 @@ function cost(context: string, value: number): Step<Cost> {
 function schemaCost(
   schemaName: string,
   dto: CostDto | undefined,
-  goal: ReadonlyArray<Fact>,
+  parameters: ReadonlyArray<Variable>,
 ): Step<ActionCost | undefined> {
   if (dto === undefined) return ok(undefined);
   if (dto.kind === "number") {
     const c = cost(`schema '${schemaName}'`, dto.value);
     return c.ok ? ok(ActionCost.static(c.value)) : c;
   }
-  return costFunction(schemaName, dto.function, goal);
+  return buildCostFunction(schemaName, dto.function, parameters);
 }
 
-/**
- * Resolves a `cost` object against the fixed registry (`corpus/FORMAT.md`, "The cost function
- * registry"). `goalVariableBound` resolves `variable` through the substitution the planner
- * supplies and returns `bound` when that walks to a constant, `unbound` otherwise.
- */
-function costFunction(
-  schemaName: string,
-  dto: CostFunctionDto,
-  goal: ReadonlyArray<Fact>,
-): Step<ActionCost> {
-  const context = `schema '${schemaName}' cost`;
-  if (dto.fn === undefined || dto.fn.trim() === "") return err(`${context}: 'fn' is required`);
-  if (dto.fn !== COST_FUNCTION_GOAL_VARIABLE_BOUND) {
-    return err(
-      `${context}: unknown cost function '${dto.fn}'; the registry contains only '${COST_FUNCTION_GOAL_VARIABLE_BOUND}'`,
-    );
-  }
-  if (dto.variable === undefined || dto.variable.trim() === "") {
-    return err(`${context}: 'variable' is required for '${COST_FUNCTION_GOAL_VARIABLE_BOUND}'`);
-  }
-  const token = dto.variable;
-  const variable = variableToken(context, token, "variable");
-  if (!variable.ok) return variable;
-
-  // Only goal variables survive standardize-apart unrenamed (FORMAT.md, "Why `variable` must
-  // name a goal variable"); a token absent from the goal would silently stay unbound.
-  const watched = variable.value;
-  const occursInGoal = goal.some((condition) =>
-    condition.args.some((term) => isVariable(term) && term.equals(watched)),
-  );
-  if (!occursInGoal) {
-    return err(
-      `${context}: variable '${token}' does not occur in any goal condition; '${COST_FUNCTION_GOAL_VARIABLE_BOUND}' must name a goal variable`,
-    );
-  }
-
-  if (dto.unbound === undefined) {
-    return err(`${context}: 'unbound' is required for '${COST_FUNCTION_GOAL_VARIABLE_BOUND}'`);
-  }
-  const unbound = Cost.create(dto.unbound);
-  if (!unbound.ok) {
-    return err(`${context}: unbound cost ${dto.unbound} is invalid (${unbound.error})`);
-  }
-  if (dto.bound === undefined) {
-    return err(`${context}: 'bound' is required for '${COST_FUNCTION_GOAL_VARIABLE_BOUND}'`);
-  }
-  const bound = Cost.create(dto.bound);
-  if (!bound.ok) return err(`${context}: bound cost ${dto.bound} is invalid (${bound.error})`);
-
-  const [unboundCost, boundCost] = [unbound.value, bound.value];
-  return ok(
-    ActionCost.computed((bindings) =>
-      isVariable(bindings.walk(watched)) ? unboundCost : boundCost,
-    ),
-  );
+/** Fails when the options set one that the named strategy does not read. */
+function rejectUnread(strategy: PlanningStrategyName, dto: OptionsDto | undefined): Step<void> {
+  const backward = strategy === "backward";
+  const unread = (
+    [
+      ["maxGroundSteps", dto?.maxGroundSteps !== undefined && backward],
+      ["maxSelectionRevisits", dto?.maxSelectionRevisits !== undefined && !backward],
+      ["branchOverTiedConditions", dto?.branchOverTiedConditions !== undefined && !backward],
+    ] as const
+  ).find(([, set]) => set);
+  return unread === undefined
+    ? ok(undefined)
+    : err(`options.${unread[0]}: the strategy '${strategy}' does not read this option`);
 }
 
 /** Rejects a negative integer loudly rather than clamping it (which would rewrite its meaning). */
@@ -264,6 +226,17 @@ function nonNegative(field: string, value: number | undefined): Step<number | un
 }
 
 function buildOptions(dto: OptionsDto | undefined): Step<ScenarioOptions> {
+  const named = dto?.strategy;
+  const strategy = named === undefined ? "backward" : STRATEGIES.find((s) => s === named);
+  if (strategy === undefined) {
+    return err(
+      `options.strategy: unknown strategy '${named}'; expected 'forward', 'forwardFast' or 'backward'`,
+    );
+  }
+  const unread = rejectUnread(strategy, dto);
+  if (!unread.ok) return unread;
+  const maxGroundSteps = nonNegative("options.maxGroundSteps", dto?.maxGroundSteps);
+  if (!maxGroundSteps.ok) return maxGroundSteps;
   const maxIterations = nonNegative("options.maxIterations", dto?.maxIterations);
   if (!maxIterations.ok) return maxIterations;
   const maxNodesCreated = nonNegative("options.maxNodesCreated", dto?.maxNodesCreated);
@@ -279,6 +252,8 @@ function buildOptions(dto: OptionsDto | undefined): Step<ScenarioOptions> {
   if (!maxSelectionRevisits.ok) return maxSelectionRevisits;
   return ok(
     Object.freeze({
+      strategy,
+      maxGroundSteps: maxGroundSteps.value,
       maxIterations: maxIterations.value,
       maxNodesCreated: maxNodesCreated.value,
       timeoutMs: timeoutMs.value,
@@ -381,6 +356,19 @@ function expectFailure(dto: ExpectDto): Step<Expectation> {
       "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside failureKind 'ungroundPlanStep'",
     );
   }
+  const { refusedOperator: operator, refusedParameter: parameter } = dto;
+  if ((operator === undefined) !== (parameter === undefined)) {
+    return err("'refusedOperator' and 'refusedParameter' come together");
+  }
+  const refusal =
+    operator === undefined || parameter === undefined
+      ? undefined
+      : Object.freeze({ operator, parameter });
+  if ((refusal !== undefined) !== (failureKind === "strategyCannotHandleModel")) {
+    return err(
+      "'refusedOperator'/'refusedParameter' are required alongside failureKind 'strategyCannotHandleModel', and meaningful only there",
+    );
+  }
   const nodesExpanded = nonNegative("expect.nodesExpanded", dto.nodesExpanded);
   if (!nodesExpanded.ok) return nodesExpanded;
   return ok(
@@ -389,6 +377,7 @@ function expectFailure(dto: ExpectDto): Step<Expectation> {
       failureKind,
       ungroundedSchema: dto.ungroundedSchema,
       ungroundedSymbol: dto.ungroundedSymbol,
+      refusal,
       nodesExpanded: nodesExpanded.value,
     }),
   );

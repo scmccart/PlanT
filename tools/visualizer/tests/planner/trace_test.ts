@@ -108,7 +108,10 @@ test("trace/leaving nodes out keeps the path to the plan and reports the total",
   const goal = readGoal("fed");
   if (!world.ok || !goal.ok) throw new Error("does not load");
   const recorder = createRecorder();
-  const options = planner.PlannerOptions.create({ observer: recorder.observe });
+  const options = planner.PlannerOptions.create({
+    strategy: planner.PlanningStrategy.backward(),
+    observer: recorder.observe,
+  });
   if (!options.ok) throw new Error("bad options");
   planner.plan(world.document.state, world.document.schemas, goal.goal, options.value);
   const whole = recorder.trace();

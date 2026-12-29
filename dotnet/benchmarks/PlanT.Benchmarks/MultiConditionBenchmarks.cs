@@ -52,7 +52,7 @@ public class MultiConditionBenchmarks
         var (initialState, schemas, goal) = BuildDomain();
         _initialState = initialState;
         _goal = goal;
-        _options = new PlannerOptions { MaxIterations = ProbeMaxIterations };
+        _options = new PlannerOptions { Strategy = PlanningStrategy.Backward, MaxIterations = ProbeMaxIterations };
 
         var schemaSetResult = SchemaSet.Create(schemas);
         if (!schemaSetResult.IsSuccess)

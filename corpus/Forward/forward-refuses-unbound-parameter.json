@@ -1,0 +1,25 @@
+{
+  "name": "forward-refuses-unbound-parameter",
+  "description": "A model that the forward strategies cannot handle. No precondition of Move says which places ?to can be, so nothing says which ones to try. The call is refused before any node is created. Jump has the same fault and is registered later, so the failure names Move. 'backward' refuses no model.",
+  "facts": ["at(depot)", "path(depot, lab)"],
+  "schemas": [
+    { "name": "Walk", "parameters": ["?from", "?to"],
+      "preconditions": ["at(?from)", "path(?from, ?to)"],
+      "add": ["at(?to)"], "delete": ["at(?from)"] },
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(?from)"],
+      "add": ["at(?to)"], "delete": ["at(?from)"] },
+    { "name": "Jump", "parameters": ["?over", "?from"],
+      "preconditions": ["at(?from)"],
+      "add": ["jumped(?over)"] }
+  ],
+  "goal": ["at(lab)"],
+  "options": { "strategy": "forward" },
+  "expect": {
+    "kind": "failure",
+    "failureKind": "strategyCannotHandleModel",
+    "refusedOperator": "Move",
+    "refusedParameter": "?to",
+    "nodesExpanded": 0
+  }
+}

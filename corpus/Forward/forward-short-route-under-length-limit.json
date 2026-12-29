@@ -1,0 +1,14 @@
+{
+  "name": "forward-short-route-under-length-limit",
+  "description": "A cheap route that maxPlanLength rules out. The pass can be reached by two steps that cost 1 each, or by one step that costs 5, and one more step reaches the summit. Within two steps only the dear route gets there, at cost 6. A search that keeps one cost for each state keeps the cheap route to the pass, drops the dear one, and reports that there is no plan. Under maxPlanLength a state keeps every route that is not both costlier and longer (docs/designs/planner.md, 'Known routes').",
+  "facts": ["atCamp"],
+  "schemas": [
+    { "name": "WalkToRiver", "preconditions": ["atCamp"], "add": ["atRiver"], "delete": ["atCamp"], "cost": 1 },
+    { "name": "WalkToPass", "preconditions": ["atRiver"], "add": ["atPass"], "delete": ["atRiver"], "cost": 1 },
+    { "name": "RideToPass", "preconditions": ["atCamp"], "add": ["atPass"], "delete": ["atCamp"], "cost": 5 },
+    { "name": "Climb", "preconditions": ["atPass"], "add": ["atSummit"], "cost": 1 }
+  ],
+  "goal": ["atSummit"],
+  "options": { "strategy": "forward", "maxPlanLength": 2 },
+  "expect": { "kind": "plan", "steps": ["RideToPass", "Climb"], "totalCost": 6, "nodesExpanded": 3 }
+}

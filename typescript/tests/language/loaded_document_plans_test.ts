@@ -14,11 +14,10 @@ import {
   OperatorSchema,
   type Plan,
   PlannerOptions,
-  plan,
   SchemaSet,
 } from "../../src/planner/mod.ts";
 import { GroundFact } from "../../src/unification/mod.ts";
-import { c, fact, unwrap, v } from "../helpers.ts";
+import { c, fact, unwrap, v, planBackward as plan, backwardInit } from "../helpers.ts";
 import { readPlant } from "./conformance.ts";
 
 /** The firewood domain in the language: the `firewood` conformance case's text. */
@@ -117,10 +116,12 @@ test("loaded-document-plans/a loaded document plans like the API-built domain", 
   // facts in the canonical condition order, so both runs would chop `birch7` anyway. Ordering
   // candidates by their rendering states that choice in the test and gives the same tree.
   const options = unwrap(
-    PlannerOptions.create({
-      candidateOrdering: (a: GroundFact, b: GroundFact): number =>
-        String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
-    }),
+    PlannerOptions.create(
+      backwardInit({
+        candidateOrdering: (a: GroundFact, b: GroundFact): number =>
+          String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
+      }),
+    ),
   );
   const fromText = planned(plan(document.state, document.schemas, document.goals[0].goal, options));
   const fromApi = planned(plan(state, schemas, goal, options));

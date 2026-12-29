@@ -46,7 +46,7 @@ function fillScenarioJson(n: number, options: string, expect: string): string {
     "facts": [],
     "schemas": [ { "name": "Fill", "add": ["done", "p(a)", "p(b)"], "cost": 1 } ],
     "goal": [${goal.join(", ")}],
-    "options": { ${options} },
+    "options": { "strategy": "backward"${options === "" ? "" : `, ${options}`} },
     "expect": ${expect}
   }`;
 }

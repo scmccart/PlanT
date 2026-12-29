@@ -37,7 +37,7 @@ public class PlannerStepReuseTests
         var goal = Goal.Of(new Fact("hasFirewood"), new Fact("felled", Constant.Of("tree7")));
 
         var result = Planner.Plan(
-            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -61,7 +61,7 @@ public class PlannerStepReuseTests
         var goal = Goal.Of(new Fact("log", Constant.Of("tree7")), new Fact("felled", Constant.Of("tree7")));
 
         var result = Planner.Plan(
-            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -78,7 +78,7 @@ public class PlannerStepReuseTests
         var goal = Goal.Of(new Fact("hasFirewood"), new Fact("felled", Constant.Of("tree0")));
 
         var result = Planner.Plan(
-            WoodcutterDomain.SingleTreeInitialState, WoodcutterDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.SingleTreeInitialState, WoodcutterDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -98,7 +98,7 @@ public class PlannerStepReuseTests
         var goal = Goal.Of(new Fact("felled", Constant.Of("tree1")), new Fact("felled", Constant.Of("tree2")));
 
         var result = Planner.Plan(
-            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+            WoodcutterDomain.InitialState, WoodcutterDomain.Schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -134,7 +134,7 @@ public class PlannerStepReuseTests
         var schemas = PlanAssertions.CreateSchemas(MakeSchema());
         var goal = Goal.Of(new Fact("p", new Variable("x")), new Fact("q", Constant.Of("a")));
 
-        var result = Planner.Plan(state, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(state, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -161,7 +161,7 @@ public class PlannerStepReuseTests
         var schemas = PlanAssertions.CreateSchemas(RefreshSchema());
         var goal = Goal.Of(new Fact("q", Constant.Of("a")), new Fact("p", Constant.Of("a")));
 
-        var result = Planner.Plan(State.Empty, schemas, goal, cancellationToken: TestContext.Current.CancellationToken);
+        var result = Planner.Plan(State.Empty, schemas, goal, TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         var plan = result.Value.Plan;
@@ -191,7 +191,7 @@ public class PlannerStepReuseTests
             openWithoutCondition,
             initialState,
             schemas,
-            options ?? new PlannerOptions(),
+            options ?? TestOptions.Backward,
             reportPlanLengthBoundPruned: static () => { },
             children.Add);
         return children;
@@ -378,8 +378,11 @@ public class PlannerStepReuseTests
 
     private static IEnumerable<PlannerOptions> BothSelectionModes()
     {
-        yield return new PlannerOptions();
-        yield return new PlannerOptions { BranchOverTiedConditions = true };
+        yield return TestOptions.Backward;
+        yield return TestOptions.Backward with
+        {
+            Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = true },
+        };
     }
 
     private static string StepText(PlanT.Plans.PlanStep step) => step.ToString();

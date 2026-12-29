@@ -1,0 +1,25 @@
+{
+  "name": "forward-courier-parcel",
+  "description": "The four-step parcel goal of the courier world, whose backward pin is courier-carry-parcel-movement-limit. A robot moves between four rooms and carries one thing at a time. The least cost is 6, by PickUp(parcel, depot), Move(depot, hall), Move(hall, lab), PutDown(parcel, lab), and no other plan costs 6. An estimate that is ever too high can return a dearer plan or change the count.",
+  "facts": ["at(robot, depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)", "in(parcel, depot)", "in(badge, office)", "handEmpty"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "path(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 2 },
+    { "name": "PickUp", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "in(?i, ?p)", "handEmpty"],
+      "add": ["holding(?i)"], "delete": ["in(?i, ?p)", "handEmpty"], "cost": 1 },
+    { "name": "PutDown", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "holding(?i)"],
+      "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 }
+  ],
+  "goal": ["in(parcel, lab)"],
+  "options": { "strategy": "forward" },
+  "expect": {
+    "kind": "plan",
+    "steps": ["PickUp(parcel, depot)", "Move(depot, hall)", "Move(hall, lab)", "PutDown(parcel, lab)"],
+    "totalCost": 6,
+    "nodesExpanded": 5
+  }
+}

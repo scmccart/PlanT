@@ -80,14 +80,22 @@ public class CostFunctionBenchmarks
 
         _schemaSet = schemaSetResult.Value;
 
-        var probe = Planner.Plan(_initialState, _schemaSet, _goal, new PlannerOptions { MaxIterations = ProbeMaxIterations });
+        var probe = Planner.Plan(
+            _initialState,
+            _schemaSet,
+            _goal,
+            new PlannerOptions { Strategy = PlanningStrategy.Backward, MaxIterations = ProbeMaxIterations });
         if (!probe.IsSuccess)
         {
             throw new InvalidOperationException(
                 $"CostFunctionBenchmarks({UseInformativeCosts}): planning failed unexpectedly (failure kind: {probe.Error.Kind}).");
         }
 
-        _options = new PlannerOptions { MaxIterations = Math.Max(200, probe.Value.Diagnostics.NodesExpanded * 3) };
+        _options = new PlannerOptions
+        {
+            Strategy = PlanningStrategy.Backward,
+            MaxIterations = Math.Max(200, probe.Value.Diagnostics.NodesExpanded * 3),
+        };
 
         // typeof(CostFunctionBenchmarks), not GetType() - see FactCountBenchmarks.Setup's remark.
         NodesExpandedColumn.Record(typeof(CostFunctionBenchmarks), probe.Value.Diagnostics, UseInformativeCosts);

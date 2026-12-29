@@ -152,8 +152,8 @@ public class DocumentTests
     [Fact]
     public void Equality_AHostCostEqualsOnlyTheSameFunction()
     {
-        Func<PlanT.Unification.Substitution, State, Cost> compute = static (_, _) => new Cost(3);
-        Func<PlanT.Unification.Substitution, State, Cost> other = static (_, _) => new Cost(3);
+        Func<StepArguments, State, Cost> compute = static (_, _) => new Cost(3);
+        Func<StepArguments, State, Cost> other = static (_, _) => new Cost(3);
         var hosted = Build(State.Empty, Schemas(Rest(new ComputedCost(compute))));
         var sameFunction = Build(State.Empty, Schemas(Rest(new ComputedCost(compute))));
         var otherFunction = Build(State.Empty, Schemas(Rest(new ComputedCost(other))));

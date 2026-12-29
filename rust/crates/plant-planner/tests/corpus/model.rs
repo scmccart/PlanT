@@ -61,9 +61,9 @@ pub struct SchemaDto {
 
 /// A schema's `cost` field (`corpus/FORMAT.md`, "Schema shape"): either a plain number (a static
 /// cost, as before this task), or an object naming a registry function
-/// (`{ "fn": "goalVariableBound", ... }`). Deserialization is hand-written rather than
+/// (`{ "fn": "argumentKnown", ... }`). Deserialization is hand-written rather than
 /// `serde(untagged)`: a derived struct also accepts a JSON sequence, so an untagged enum would
-/// silently read `["goalVariableBound", "?g", 1, 5]` as a cost function. Anything that is neither
+/// silently read `["argumentKnown", "?x", 1, 5]` as a cost function. Anything that is neither
 /// a JSON number nor a JSON object is rejected (mirrors `CostDtoJsonConverter.Read` in
 /// `dotnet/tests/PlanT.ScenarioTests/ScenarioLoader.cs`).
 #[derive(Clone, Debug)]
@@ -113,31 +113,34 @@ impl<'de> Deserialize<'de> for CostDto {
     }
 }
 
-/// The `cost` object shape naming a registry function. `deny_unknown_fields` rejects any property
-/// beyond these four, per `corpus/FORMAT.md`'s "Malformed files always fail". Every field is
-/// `Option` at the DTO layer, even though all four are required for `goalVariableBound`, so
-/// [`crate::validate`] can report a precise "missing field" message rather than an opaque serde
-/// failure.
+/// The `cost` object shape naming a registry function: the fields of both functions together.
+/// `deny_unknown_fields` rejects any other property, per `corpus/FORMAT.md`'s "Malformed files
+/// always fail". Every field is `Option` at the DTO layer, so [`crate::costs`] can say which field
+/// the named function lacks or does not have.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CostFunctionDto {
-    /// The registry function's name. The registry currently contains exactly one:
-    /// `"goalVariableBound"`.
+    /// `argumentKnown` or `argumentPrice`.
     #[serde(rename = "fn")]
     pub function: Option<String>,
-    /// The goal variable token (e.g. `"?g"`) `goalVariableBound` resolves through the
-    /// substitution.
-    pub variable: Option<String>,
-    /// The cost returned when `variable` resolves to a variable, not a constant.
-    pub unbound: Option<f64>,
-    /// The cost returned when `variable` resolves to a constant.
-    pub bound: Option<f64>,
+    /// The schema's parameter (e.g. `"?tree"`) whose argument the function reads.
+    pub parameter: Option<String>,
+    /// `argumentKnown`: the cost while the argument is not known.
+    pub unknown: Option<f64>,
+    /// `argumentKnown`: the cost when the argument is a constant.
+    pub known: Option<f64>,
+    /// `argumentPrice`: constants, as term strings, each with its cost.
+    pub prices: Option<Vec<(String, f64)>>,
+    /// `argumentPrice`: the cost for any other argument, and while it is not known.
+    pub otherwise: Option<f64>,
 }
 
 /// The `options` object (`corpus/FORMAT.md`, "Options").
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct OptionsDto {
+    pub strategy: Option<String>,
+    pub max_ground_steps: Option<i64>,
     pub max_iterations: Option<i64>,
     pub max_nodes_created: Option<i64>,
     pub timeout_ms: Option<i64>,
@@ -159,6 +162,8 @@ pub struct ExpectDto {
     pub failure_kind: Option<String>,
     pub ungrounded_schema: Option<String>,
     pub ungrounded_symbol: Option<String>,
+    pub refused_operator: Option<String>,
+    pub refused_parameter: Option<String>,
     pub error_kinds: Option<Vec<Option<String>>>,
     /// The optional node-count pin (`corpus/FORMAT.md`, "Optional node-count pin"). Legal only on
     /// `plan` and `failure` expectations; [`crate::validate`] rejects it on `alreadySatisfied` and
@@ -177,6 +182,8 @@ pub struct ExpectDto {
 pub struct Scenario {
     pub name: String,
     pub description: Option<String>,
+    /// The facts of `initial_state`, in the order the file lists them.
+    pub facts: Vec<GroundFact>,
     pub initial_state: State,
     pub schemas: Vec<OperatorSchema>,
     pub goal: Goal,
@@ -218,6 +225,9 @@ pub enum Expectation {
         /// only meaningful (and only ever populated) alongside
         /// [`PlanningFailureKind::UngroundPlanStep`].
         ungrounded_symbol: Option<String>,
+        /// The operator and the parameter that the refusal must name. Present exactly alongside
+        /// [`PlanningFailureKind::StrategyCannotHandleModel`].
+        refusal: Option<(String, String)>,
         /// The optional node-count pin, checked under all eleven orderings
         /// `corpus/FORMAT.md`'s "Optional node-count pin" specifies.
         nodes_expanded: Option<u64>,

@@ -1,13 +1,24 @@
 /**
  * The planner layer: costs, operator schemas and their registration, goals, plan values, and the
- * bounded regressive A* search itself. It depends on the unification and fact store layers.
+ * bounded searches: forward progression and regressive A*. It depends on the unification and fact
+ * store layers.
  *
  * @module
  */
 
 export { Cost, CostError } from "./cost.ts";
-export { ActionCost, OperatorSchema, SchemaShapeError } from "./schema.ts";
-export type { OperatorSchemaOptions } from "./schema.ts";
+export { ActionCost, OperatorSchema, SchemaShapeError, StepArguments } from "./schema.ts";
+export type { OperatorSchemaOptions, StepArgument } from "./schema.ts";
+export { PlanningStrategy } from "./strategy.ts";
+export type {
+  BackwardSettings,
+  BackwardStrategy,
+  ForwardFastStrategy,
+  ForwardStrategy,
+  PlanningStrategyName,
+  ResolvedBackwardStrategy,
+  ResolvedPlanningStrategy,
+} from "./strategy.ts";
 export { SchemaSet, SchemaValidationError, SchemaValidationErrors } from "./schema_set.ts";
 export type { SchemaValidationErrorKind } from "./schema_set.ts";
 export { Goal } from "./goal.ts";
@@ -20,9 +31,10 @@ export {
   PlanningDiagnostics,
   PlanningFailure,
   PlanningSuccess,
+  StrategyRefusal,
   UngroundedStep,
 } from "./planner.ts";
-export type { PlanningFailureKind, PlanningOutcome } from "./planner.ts";
+export type { PlanningFailureKind, PlanningOutcome, RefusalReason } from "./planner.ts";
 export type {
   RejectionReason,
   SearchCandidate,

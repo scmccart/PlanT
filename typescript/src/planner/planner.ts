@@ -4,13 +4,23 @@ import { err, ok, type Result } from "../unification/result.ts";
 import { Substitution } from "../unification/substitution.ts";
 import { type Constant, isVariable, type Variable } from "../unification/term.ts";
 import { unifyFacts } from "../unification/unify.ts";
+import { checkCandidate, elapsedSince } from "./checkpoint.ts";
 import { Cost } from "./cost.ts";
 import { debugAssert } from "./debug_assert.ts";
+import { planForward } from "./forward/search.ts";
 import type { Goal } from "./goal.ts";
 import { type HeapKeyed, SearchHeap } from "./heap.ts";
 import { PlannerOptions } from "./options.ts";
+import {
+  type PlanningFailureKind,
+  PlanningDiagnostics,
+  PlanningFailure,
+  type PlanningOutcome,
+  PlanningSuccess,
+  UngroundedStep,
+} from "./outcome.ts";
 import { Plan, PlanStep } from "./plan.ts";
-import type { ActionCost, OperatorSchema } from "./schema.ts";
+import { type OperatorSchema, StepArguments } from "./schema.ts";
 import type { SchemaSet } from "./schema_set.ts";
 import type {
   RejectionReason,
@@ -18,160 +28,18 @@ import type {
   SearchMove,
   SearchObserver,
 } from "./search_event.ts";
+import type { ResolvedBackwardStrategy } from "./strategy.ts";
 
-/**
- * How a bounded planning call ended without producing a plan. Closed by design (ADR-0002,
- * ADR-0005): hosts match it completely.
- *
- * - `searchExhausted`: the search finished without reaching a solution node, not even an unground
- *   one. With `maxSelectionRevisits` unbounded, the default, the goal has no plan within
- *   `maxPlanLength`. ADR-0020 states this claim and proves it;
- *   `PlanningDiagnostics.planLengthBoundPruned` says whether the length limit cut anything. With
- *   `maxSelectionRevisits` set, it means only that this search found no plan: one may exist whose
- *   last step achieves a condition the search did not try (`docs/designs/planner.md`,
- *   "Completeness Boundary").
- * - `iterationLimitReached`: `maxIterations` expansions happened before a solution was found.
- * - `nodeLimitReached`: the search needed to create one more node than `maxNodesCreated` allows.
- *   The iteration limit caps the nodes popped and this caps the nodes pushed: a node that had
- *   passed every other check could not be pushed, so `PlanningDiagnostics.nodesCreated` equals the
- *   limit. The search stops there, inside the expansion, and does not look through the nodes
- *   already created for a solution. Remedy: raise `maxNodesCreated`, pass `null` to remove it for
- *   the call, or shrink the search.
- * - `timeoutReached`: `timeoutMs` elapsed before a solution was found.
- * - `cancelled`: the host's `AbortSignal` was aborted before a solution was found.
- * - `ungroundPlanStep`: the search exhausted having reached only solution nodes whose steps could
- *   not be fully grounded (ADR-0005); `PlanningFailure.ungrounded` names the first. Remedy: pass
- *   a ground goal, or give the schema a precondition that binds the parameter against a state fact.
- */
-export type PlanningFailureKind =
-  | "searchExhausted"
-  | "iterationLimitReached"
-  | "nodeLimitReached"
-  | "timeoutReached"
-  | "cancelled"
-  | "ungroundPlanStep";
-
-/**
- * Names the schema and the first offending symbol of an `ungroundPlanStep` failure: in practice a
- * parameter's display form without its standardize-apart generation, e.g. `?to`.
- */
-export class UngroundedStep {
-  /** The name of the schema whose step could not be fully grounded. */
-  readonly schemaName: string;
-  /** The display form of the first offending parameter or fact. */
-  readonly offendingSymbol: string;
-
-  /** Builds the payload for `schemaName` and `offendingSymbol`. */
-  constructor(schemaName: string, offendingSymbol: string) {
-    this.schemaName = schemaName;
-    this.offendingSymbol = offendingSymbol;
-    Object.freeze(this);
-  }
-
-  /** Structural equality. */
-  equals(other: UngroundedStep): boolean {
-    return this.schemaName === other.schemaName && this.offendingSymbol === other.offendingSymbol;
-  }
-
-  /** `schema 'Explore', symbol '?to'`. */
-  toString(): string {
-    return `schema '${this.schemaName}', symbol '${this.offendingSymbol}'`;
-  }
-}
-
-/**
- * Search effort and progress from one planning call, attached to both outcomes.
- * Diagnostics travel beside the plan rather than on it, keeping plan equality about the plan.
- */
-export class PlanningDiagnostics {
-  /** How many search nodes were popped from the open list and expanded. */
-  readonly nodesExpanded: number;
-  /**
-   * How many search nodes were pushed onto the open list, the root included. It is at least
-   * `nodesExpanded`, it equals the number of `nodeCreated` events an observer receives, and it
-   * never exceeds `maxNodesCreated`. Zero when the goal already held, because no search ran.
-   */
-  readonly nodesCreated: number;
-  /** Time spent in the search, in milliseconds on the call's configured clock. */
-  readonly elapsedMs: number;
-  /**
-   * The open condition set of the best node seen (lowest heuristic estimate, ties by lowest
-   * total cost), in the canonical condition order so goal order never leaks. Empty on success.
-   */
-  readonly closestGoalSet: ReadonlyArray<Fact>;
-  /** The step count of the partial plan `closestGoalSet` was taken from. */
-  readonly closestPartialPlanLength: number;
-  /** Whether any branch was cut short by `maxPlanLength`. */
-  readonly planLengthBoundPruned: boolean;
-
-  /** Builds diagnostics; copies and freezes `closestGoalSet`. */
-  constructor(
-    nodesExpanded: number,
-    nodesCreated: number,
-    elapsedMs: number,
-    closestGoalSet: Iterable<Fact>,
-    closestPartialPlanLength: number,
-    planLengthBoundPruned: boolean,
-  ) {
-    this.nodesExpanded = nodesExpanded;
-    this.nodesCreated = nodesCreated;
-    this.elapsedMs = elapsedMs;
-    this.closestGoalSet = Object.freeze([...closestGoalSet]);
-    this.closestPartialPlanLength = closestPartialPlanLength;
-    this.planLengthBoundPruned = planLengthBoundPruned;
-    Object.freeze(this);
-  }
-}
-
-/** The success side of a planning call: the ground plan plus how much search it took. */
-export class PlanningSuccess {
-  /** Discriminant. */
-  readonly kind = "success";
-  /** The ground plan found. */
-  readonly plan: Plan;
-  /** How much search it took. */
-  readonly diagnostics: PlanningDiagnostics;
-
-  /** Builds a success from its parts. */
-  constructor(plan: Plan, diagnostics: PlanningDiagnostics) {
-    this.plan = plan;
-    this.diagnostics = diagnostics;
-    Object.freeze(this);
-  }
-}
-
-/** The failure side of a planning call: which bound ended the search, and how far it got. */
-export class PlanningFailure {
-  /** Discriminant. */
-  readonly kind = "failure";
-  /** The ADR-governed reason the search ended without a plan. */
-  readonly failureKind: PlanningFailureKind;
-  /** How far the search got. */
-  readonly diagnostics: PlanningDiagnostics;
-  /** Present only when `failureKind` is `"ungroundPlanStep"`. */
-  readonly ungrounded: UngroundedStep | undefined;
-
-  /** Builds a failure; `ungrounded` is supplied only for `"ungroundPlanStep"`. */
-  constructor(
-    failureKind: PlanningFailureKind,
-    diagnostics: PlanningDiagnostics,
-    ungrounded?: UngroundedStep,
-  ) {
-    this.failureKind = failureKind;
-    this.diagnostics = diagnostics;
-    this.ungrounded = ungrounded;
-    Object.freeze(this);
-  }
-
-  /** `iterationLimitReached (nodes expanded: 3)`, plus the ungrounded payload when present. */
-  toString(): string {
-    const suffix = this.ungrounded === undefined ? "" : ` [${this.ungrounded}]`;
-    return `${this.failureKind} (nodes expanded: ${this.diagnostics.nodesExpanded})${suffix}`;
-  }
-}
-
-/** The result of a planning call; switch on `kind` (or on `failureKind` within a failure). */
-export type PlanningOutcome = PlanningSuccess | PlanningFailure;
+export {
+  PlanningDiagnostics,
+  PlanningFailure,
+  type PlanningFailureKind,
+  type PlanningOutcome,
+  PlanningSuccess,
+  type RefusalReason,
+  StrategyRefusal,
+  UngroundedStep,
+} from "./outcome.ts";
 
 // --- internal search machinery (openspec/changes/archive/2026-10-24-typescript-port/design.md) ---
 
@@ -259,8 +127,61 @@ function planLength(plan: PlanLink | undefined): number {
   return plan?.length ?? 0;
 }
 
-function evaluateCost(cost: ActionCost, theta: Substitution, initial: State): Cost {
-  return cost.kind === "static" ? cost.cost : cost.evaluate(theta, initial);
+// The price of `schema`'s step under `theta`. A parameter that `theta` does not bind is "not yet
+// known" to the cost function.
+function evaluateCost(schema: OperatorSchema, theta: Substitution, initial: State): Cost {
+  const cost = schema.cost;
+  if (cost.kind === "static") return cost.cost;
+  const args = StepArguments.of(
+    schema.parameters.map((parameter) => {
+      const value = theta.walk(parameter);
+      return [parameter, isVariable(value) ? undefined : value] as const;
+    }),
+  );
+  return cost.evaluate(args, initial);
+}
+
+/**
+ * What the backward search reads: the call's options together with the settings of its strategy.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export interface BackwardOptions
+  extends Omit<ResolvedBackwardStrategy, "kind">,
+    Pick<
+      PlannerOptions,
+      | "maxIterations"
+      | "maxNodesCreated"
+      | "timeoutMs"
+      | "maxPlanLength"
+      | "clock"
+      | "signal"
+      | "observer"
+    > {}
+
+/**
+ * The {@link BackwardOptions} of a call whose options name `backward`.
+ *
+ * @internal Not re-exported from the package barrel; for use inside the library only.
+ */
+export function backwardOptions(options: PlannerOptions): BackwardOptions {
+  const { strategy } = options;
+  if (strategy.kind !== "backward") {
+    throw new Error(`Planner bug: the backward search was given '${strategy.kind}'`);
+  }
+  return {
+    heuristic: strategy.heuristic,
+    candidateOrdering: strategy.candidateOrdering,
+    branchOverTiedConditions: strategy.branchOverTiedConditions,
+    maxSelectionRevisits: strategy.maxSelectionRevisits,
+    maxIterations: options.maxIterations,
+    maxNodesCreated: options.maxNodesCreated,
+    timeoutMs: options.timeoutMs,
+    maxPlanLength: options.maxPlanLength,
+    clock: options.clock,
+    signal: options.signal,
+    observer: options.observer,
+  };
 }
 
 /**
@@ -272,7 +193,7 @@ function evaluateCost(cost: ActionCost, theta: Substitution, initial: State): Co
  */
 export function pushNode(
   search: Search,
-  options: PlannerOptions,
+  options: BackwardOptions,
   initial: State,
   parts: Omit<SearchNode, "f" | "sequence">,
   origin?: { readonly parent: number; readonly move: SearchMove },
@@ -324,16 +245,9 @@ function reportRejection(
   );
 }
 
-// Milliseconds since `start` on the call's clock, saturating at zero like Rust's
-// `Instant::duration_since`: a host clock that runs backwards or returns NaN reads as no time.
-function elapsedSince(options: PlannerOptions, start: number): number {
-  const elapsed = options.clock() - start;
-  return Math.max(elapsed || 0, 0);
-}
-
 function diagnosticsOf(
   search: Search,
-  options: PlannerOptions,
+  options: BackwardOptions,
   start: number,
 ): PlanningDiagnostics {
   return new PlanningDiagnostics(
@@ -350,6 +264,9 @@ function diagnosticsOf(
  * Searches for a plan achieving `goal` from `initial` using `schemas`. Every expected outcome is
  * a returned value, never a throw: a plan, or a failure carrying the reason and diagnostics.
  * Pure; all search state is local to the call.
+ *
+ * A goal that already holds returns the empty plan. Otherwise the search is the one that
+ * `options.strategy` names, `backward` by default.
  */
 export function plan(
   initial: State,
@@ -367,6 +284,24 @@ export function plan(
     );
   }
 
+  switch (options.strategy.kind) {
+    case "forward":
+      return planForward(initial, schemas, goal, options, "max", start);
+    case "forwardFast":
+      return planForward(initial, schemas, goal, options, "sum", start);
+    case "backward":
+      return planBackward(initial, schemas, goal, backwardOptions(options), start);
+  }
+}
+
+// The search of the backward strategy, from the goal, for a goal that does not already hold.
+function planBackward(
+  initial: State,
+  schemas: SchemaSet,
+  goal: Goal,
+  options: BackwardOptions,
+  start: number,
+): PlanningOutcome {
   const tables = buildSelectionTables(initial, schemas);
   const search = newSearch(goal);
   // The first solution node that failed to ground, reported only if the search exhausts.
@@ -427,7 +362,7 @@ const FIRST_PASS_MINIMUM = 1_000;
 const SHARED_CAP_WHEN_UNBOUNDED = 20_000;
 
 // The passes of a call, in order.
-function passes(options: PlannerOptions): Pass[] {
+function passes(options: BackwardOptions): Pass[] {
   const cap = options.maxIterations ?? SHARED_CAP_WHEN_UNBOUNDED;
   const quarter = Math.floor(cap / 4);
   const last = options.maxSelectionRevisits;
@@ -463,7 +398,7 @@ function runPass(
   initial: State,
   schemas: SchemaSet,
   goal: Goal,
-  options: PlannerOptions,
+  options: BackwardOptions,
   tables: SelectionTables,
   search: Search,
   first: FirstUngrounded,
@@ -570,24 +505,16 @@ function runPass(
 // included, and only once the node has passed every other check. `search.sequence` is the number
 // of nodes created so far, so the count never exceeds the limit and a rejected candidate never
 // trips it.
-function checkNodeLimit(search: Search, options: PlannerOptions): PlanningFailureKind | undefined {
+function checkNodeLimit(search: Search, options: BackwardOptions): PlanningFailureKind | undefined {
   return options.maxNodesCreated !== undefined && search.sequence >= options.maxNodesCreated
     ? "nodeLimitReached"
     : undefined;
 }
 
-// The checkpoint inside an expansion: cancellation, then the timeout, with the clock read only
-// when a timeout is set. It runs before each condition is selected and before each candidate is
-// examined, so a tripped bound ends the call within the work of one candidate and no event follows
-// it. The iteration cap is not rechecked here, because the count of pops cannot change inside an
-// expansion.
-function checkCandidate(options: PlannerOptions, start: number): PlanningFailureKind | undefined {
-  if (options.signal?.aborted) return "cancelled";
-  if (options.timeoutMs !== undefined && elapsedSince(options, start) >= options.timeoutMs) {
-    return "timeoutReached";
-  }
-  return undefined;
-}
+// Inside an expansion, `checkCandidate` runs before each condition is selected and before each
+// candidate is examined, so a tripped bound ends the call within the work of one candidate and no
+// event follows it. The iteration cap is not rechecked there, because the count of pops cannot
+// change inside an expansion.
 
 // One node's expansion: select the preferred open condition(s), then branch each on RESOLVE
 // (against the initial state) and REGRESS (through every schema), pushing every legal child. Then,
@@ -602,7 +529,7 @@ export function expandNode(
   node: SearchNode,
   initial: State,
   schemas: SchemaSet,
-  options: PlannerOptions,
+  options: BackwardOptions,
   tables: SelectionTables,
   search: Search,
   start: number,
@@ -672,7 +599,7 @@ export function resolveMove(
   condition: Fact,
   openWithout: ReadonlyArray<Fact>,
   initial: State,
-  options: PlannerOptions,
+  options: BackwardOptions,
   search: Search,
   start: number,
 ): PlanningFailureKind | undefined {
@@ -761,7 +688,7 @@ export function regressMove(
   openWithout: ReadonlyArray<Fact>,
   initial: State,
   schemas: SchemaSet,
-  options: PlannerOptions,
+  options: BackwardOptions,
   search: Search,
   start: number,
   // The skip rule: positions in `openWithout` that no branch may discharge.
@@ -869,7 +796,7 @@ export function regressMove(
             protected: keptProtected,
             theta: branch.theta,
             plan: { schema: standardized, next: node.plan, length: planLength(node.plan) + 1 },
-            g: node.g + evaluateCost(standardized.cost, branch.theta, initial).value,
+            g: node.g + evaluateCost(standardized, branch.theta, initial).value,
             nogoods: pending,
             revisits: childRevisits,
           },
@@ -1377,7 +1304,7 @@ export function extractSolution(
 
     // Two-phase cost: `g` accumulated the regress-time estimate; the reported step cost is
     // re-evaluated under the final, fully ground substitution.
-    const cost = evaluateCost(schema.cost, node.theta, initial);
+    const cost = evaluateCost(schema, node.theta, initial);
     const step = PlanStep.create({
       schemaName: schema.name,
       arguments: args,

@@ -2,7 +2,9 @@
 
 The visualizer is a page that runs on your machine. You give it a world written in the PlanT
 language and a goal, and it plans with the real TypeScript planner, plays the plan out, and shows how
-the planner searched for it. The world it comes with is a lumberjack's clearing: Jack can fetch his axe, fell trees, split firewood, mend
+the planner searched for it. It always plans with the `backward`
+[strategy](concepts.md#choosing-the-search), the one that reports its search. A host's default call
+searches forward, and can return another plan for the same goal. The world it comes with is a lumberjack's clearing: Jack can fetch his axe, fell trees, split firewood, mend
 his cabin, and make toast.
 
 It is a tool for understanding PlanT, not part of any package.
@@ -134,12 +136,17 @@ This is more than tidiness. Choose **Firewood, with walking in the world** to pl
 world with places, paths, and a `Walk` operator. The search reaches its 20,000-node limit without a
 plan. Working backward, each way of arriving somewhere opens more ways of having got there first.
 
-In your own host, leave movement out of the operators and let the host move the agent to where each
-step happens. If distance should affect the plan, make it part of a step's cost.
+That is a limit of the `backward` strategy and not of the world. The default strategy, `forward`, plans
+the same goal in 13 steps after expanding 35 nodes. So a host can keep movement in its operators when
+the plan should say how to get somewhere. When it need not, leaving movement to the host keeps plans
+short under any strategy, and distance can still count as part of a step's cost. The
+[modelling guide](modelling.md) compares the ways of writing a world with movement in it.
 
 ## See the planner's limits
 
-Four of the goals under **Try a goal** show documented limits, and each says what to look for:
+Four of the goals under **Try a goal** show documented limits of the `backward` strategy, and each says
+what to look for. The default strategy has none of them: it finds the plans costing 19 and 25 and
+solves the walking goal.
 
 | Goal | What happens |
 |------|--------------|

@@ -1,0 +1,13 @@
+{
+  "name": "forward-alike-pairs",
+  "description": "Pins by count two rules about steps and facts that name several alike objects (docs/designs/planner.md, 'Interchangeable objects'). Tie joins two of four ropes, or one rope to itself. First, Tie(rope1, rope1) names one object and not two, so it is skipped for a rope with an earlier twin. An implementation that counts places and not objects never skips it, and expands 51 states. Second, two ropes that one fact names together do not stop the others from being compared: once rope1 and rope2 are tied, rope3 and rope4 are still twins. An implementation that gives up on the whole group expands 40. A step that names two objects is always tried: one that skipped it because of either object expands 4 states, and can lose plans. The goal is impossible, because a tied rope has no free end.",
+  "facts": ["free(rope1)", "free(rope2)", "free(rope3)", "free(rope4)"],
+  "schemas": [
+    { "name": "Tie", "parameters": ["?a", "?b"],
+      "preconditions": ["free(?a)", "free(?b)"],
+      "add": ["tied(?a, ?b)"], "delete": ["free(?a)", "free(?b)"] }
+  ],
+  "goal": ["free(?x)", "tied(?x, ?y)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 28 }
+}

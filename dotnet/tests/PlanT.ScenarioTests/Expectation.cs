@@ -48,7 +48,9 @@ internal sealed record ExpectPlanningFailure(
     PlanningFailureKind FailureKind,
     string? UngroundedSchema = null,
     string? UngroundedSymbol = null,
-    int? NodesExpanded = null) : Expectation;
+    int? NodesExpanded = null,
+    string? RefusedOperator = null,
+    string? RefusedParameter = null) : Expectation;
 
 /// <summary>
 /// <see cref="SchemaSet.Create"/> must fail, its errors carrying at least these

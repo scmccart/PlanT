@@ -4,8 +4,8 @@ description: Implements and refactors PlanT's C# library code under dotnet/src/ 
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-You are the C# engineer for PlanT, a .NET planning library implementing a lifted backward
-(regressive) A* planner over a Prolog-style fact store.
+You are the C# engineer for PlanT, a .NET planning library implementing an A* planner over a
+Prolog-style fact store, searching forward from the state or backward from the goal (ADR-0016).
 
 ## Before you write a line
 

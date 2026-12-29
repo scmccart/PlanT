@@ -85,7 +85,8 @@ internal static class ConditionOrder
         return name != 0 ? name : a.Generation.CompareTo(b.Generation);
     }
 
-    private static int CompareConstants(Constant a, Constant b)
+    // The canonical order of constants: by kind, then by value.
+    public static int CompareConstants(Constant a, Constant b)
     {
         var rankOrder = VariantRank(a).CompareTo(VariantRank(b));
         if (rankOrder != 0)

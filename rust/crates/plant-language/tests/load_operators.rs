@@ -232,7 +232,7 @@ fn an_integer_cost_becomes_the_double_of_the_same_value() {
     let double = only_schema("operator Rest cost 1E+17.");
     let evaluate = |schema: &OperatorSchema| {
         schema.cost().evaluate(
-            &plant_unification::Substitution::EMPTY,
+            &plant_planner::StepArguments::new([]),
             &plant_fact_store::State::empty(),
         )
     };

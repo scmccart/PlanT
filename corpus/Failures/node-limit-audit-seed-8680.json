@@ -7,6 +7,6 @@
     {"name": "S1", "parameters": ["?u", "?x", "?z"], "preconditions": ["p1(?z)", "p1(?u)", "p1(b)"], "add": ["p1(b)", "p0(c,?x,b)"], "delete": ["p0(c,?x,b)"], "cost": 2.5}
   ],
   "goal": ["p0(c,?y,?y)", "p1(c)", "p0(c,a,?y)"],
-  "options": {"branchOverTiedConditions": true, "maxPlanLength": 10},
+  "options": {"strategy": "backward", "branchOverTiedConditions": true, "maxPlanLength": 10},
   "expect": {"kind": "failure", "failureKind": "nodeLimitReached"}
 }

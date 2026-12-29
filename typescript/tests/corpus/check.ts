@@ -8,15 +8,17 @@ import { State } from "../../src/fact_store/mod.ts";
 import {
   Goal,
   plan as runPlanner,
+  type OperatorSchema,
   PlannerOptions,
   type PlanningOutcome,
+  PlanningStrategy,
   SchemaSet,
   type SchemaValidationErrors,
 } from "../../src/planner/mod.ts";
 import type { Plan } from "../../src/planner/mod.ts";
-import type { GroundFact, Result } from "../../src/unification/mod.ts";
+import { type GroundFact, isVariable, type Result } from "../../src/unification/mod.ts";
 import type { ScenarioLoadError } from "./error.ts";
-import type { ExpectedSchemaErrorKind, Scenario } from "./model.ts";
+import type { ExpectedSchemaErrorKind, Scenario, ScenarioOptions } from "./model.ts";
 import { checkAllOrderings, orderingCases } from "./ordering.ts";
 import { loadScenarioStr } from "./validate.ts";
 
@@ -25,6 +27,7 @@ export const REQUIRED_AREAS: ReadonlyArray<string> = [
   "Bindings",
   "Domains",
   "Failures",
+  "Forward",
   "Soundness",
   "Validation",
 ];
@@ -34,6 +37,9 @@ export const REQUIRED_AREAS: ReadonlyArray<string> = [
  * it is written out here rather than read back from the library under test.
  */
 const DEFAULT_NODE_LIMIT = 200_000;
+
+/** The same for the ground-step limit. */
+const DEFAULT_GROUND_STEP_LIMIT = 500_000;
 
 /** One scenario file: its path relative to the corpus root (`/`-separated) and absolute path. */
 export interface ScenarioFile {
@@ -152,13 +158,19 @@ function plannerOptions(
 ): Result<PlannerOptions, string> {
   const o = scenario.options;
   const made = PlannerOptions.create({
+    strategy:
+      o.strategy === "backward"
+        ? PlanningStrategy.backward({
+            maxSelectionRevisits: o.maxSelectionRevisits,
+            branchOverTiedConditions: o.branchOverTiedConditions,
+            candidateOrdering,
+          })
+        : PlanningStrategy[o.strategy],
+    maxGroundSteps: o.maxGroundSteps,
     maxIterations: o.maxIterations,
     maxNodesCreated: o.maxNodesCreated,
     timeoutMs: o.timeoutMs,
     maxPlanLength: o.maxPlanLength,
-    maxSelectionRevisits: o.maxSelectionRevisits,
-    branchOverTiedConditions: o.branchOverTiedConditions,
-    candidateOrdering,
   });
   return made.ok ? made : { ok: false, error: String(made.error) };
 }
@@ -193,11 +205,12 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
       return checkAlreadySatisfied(label, outcome);
     case "failure":
       return (
-        checkFailure(label, expectation, outcome, scenario.options.maxNodesCreated) ??
+        checkFailure(label, expectation, outcome, scenario.options) ??
         checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
       );
     case "plan":
       return (
+        compareWithForward(label, scenario, schemas, initial, goal, outcome) ??
         checkPlan(label, scenario, initial, goal, expectation, outcome) ??
         checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
       );
@@ -205,8 +218,60 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
 }
 
 /**
- * Checks a `nodesExpanded` pin under all eleven orderings. The default ordering is the run
- * already made (`defaultOutcome`); the other ten re-plan with a `candidateOrdering`.
+ * Plans a `backward` scenario that found a plan once more with `forward`, whose plan must cost no
+ * more (`corpus/FORMAT.md`, "Every backward plan is planned forward too").
+ */
+function compareWithForward(
+  label: string,
+  scenario: Scenario,
+  schemas: SchemaSet,
+  initial: State,
+  goal: Goal,
+  backward: PlanningOutcome,
+): string | undefined {
+  if (scenario.options.strategy !== "backward" || backward.kind === "failure") return undefined;
+  const options = plannerOptions({
+    ...scenario,
+    options: {
+      ...scenario.options,
+      strategy: "forward",
+      maxSelectionRevisits: undefined,
+      branchOverTiedConditions: undefined,
+    },
+  });
+  if (!options.ok) return `scenario '${label}': invalid planner options: ${options.error}`;
+  const forward = runPlanner(initial, schemas, goal, options.value);
+  if (forward.kind === "success") {
+    const [cost, limit] = [forward.plan.totalCost.value, backward.plan.totalCost.value];
+    return cost <= limit
+      ? undefined
+      : `scenario '${label}': the plan of 'forward' costs ${cost}, and that of 'backward' costs ${limit}: [${stepList(
+          forward.plan,
+        )}].`;
+  }
+  if (
+    forward.failureKind === "strategyCannotHandleModel" &&
+    scenario.schemas.some(hasUnboundParameter)
+  ) {
+    return undefined;
+  }
+  return `scenario '${label}': 'backward' returned a plan and 'forward' failed with '${forward.failureKind}'.`;
+}
+
+function hasUnboundParameter(schema: OperatorSchema): boolean {
+  return schema.parameters.some(
+    (parameter) =>
+      !schema.preconditions.some((p) =>
+        p.args.some((term) => isVariable(term) && term.equals(parameter)),
+      ),
+  );
+}
+
+/**
+ * Checks a `nodesExpanded` pin. A forward scenario is planned from the facts as written
+ * (`defaultOutcome`) and from the same facts in reverse order. A backward one is checked under all
+ * eleven orderings: the default one is `defaultOutcome`, and the other ten re-plan with a
+ * `candidateOrdering`.
  */
 function checkInvariance(
   label: string,
@@ -217,8 +282,24 @@ function checkInvariance(
   defaultOutcome: PlanningOutcome,
 ): string | undefined {
   if (expected === undefined) return undefined;
-  const cases = orderingCases(initial.facts(), scenario.name);
   const goal = Goal.of(scenario.goal);
+  if (scenario.options.strategy !== "backward") {
+    const options = plannerOptions(scenario);
+    if (!options.ok) return `scenario '${label}': invalid planner options: ${options.error}`;
+    const reversed = State.fromFacts([...scenario.initialFacts].reverse());
+    const runs = [
+      ["the facts as written", defaultOutcome],
+      ["the facts reversed", runPlanner(reversed, schemas, goal, options.value)],
+    ] as const;
+    for (const [run, outcome] of runs) {
+      const actual = outcome.diagnostics.nodesExpanded;
+      if (actual !== expected) {
+        return `scenario '${label}': expected nodesExpanded ${expected} but got ${actual} from ${run}.`;
+      }
+    }
+    return undefined;
+  }
+  const cases = orderingCases(initial.facts(), scenario.name);
   return checkAllOrderings(label, expected, cases, (c) => {
     if (c.ordering === undefined) return defaultOutcome.diagnostics.nodesExpanded;
     const options = plannerOptions(scenario, c.ordering);
@@ -267,7 +348,7 @@ function checkFailure(
   label: string,
   expected: Extract<Scenario["expectation"], { kind: "failure" }>,
   outcome: PlanningOutcome,
-  scenarioNodeLimit: number | undefined,
+  options: ScenarioOptions,
 ): string | undefined {
   if (outcome.kind === "success") {
     return `scenario '${label}': expected planning failure '${expected.failureKind}' but planner returned a plan: [${stepList(
@@ -280,12 +361,41 @@ function checkFailure(
   // `corpus/FORMAT.md`, "Expectation kinds": a `nodeLimitReached` failure must have created exactly
   // as many nodes as the limit the scenario ran under, its own or the library default.
   if (expected.failureKind === "nodeLimitReached") {
-    const limit = scenarioNodeLimit ?? DEFAULT_NODE_LIMIT;
+    const limit = options.maxNodesCreated ?? DEFAULT_NODE_LIMIT;
     const created = outcome.diagnostics.nodesCreated;
     if (created !== limit) {
       return `scenario '${label}': expected nodesCreated to equal the created-node limit in force (${String(
         limit,
       )}) but got ${created}.`;
+    }
+  }
+  // The same for the ground-step limit. Neither it nor a refusal comes after a node.
+  if (expected.failureKind === "groundStepLimitReached") {
+    const held = outcome.diagnostics.groundSteps;
+    const limit = options.maxGroundSteps ?? DEFAULT_GROUND_STEP_LIMIT;
+    if (held !== limit) {
+      return `scenario '${label}': expected groundSteps to equal the limit in force (${String(
+        limit,
+      )}) but got ${held}.`;
+    }
+  }
+  const { nodesExpanded, nodesCreated } = outcome.diagnostics;
+  if (
+    (expected.failureKind === "groundStepLimitReached" ||
+      expected.failureKind === "strategyCannotHandleModel") &&
+    (nodesExpanded !== 0 || nodesCreated !== 0)
+  ) {
+    return `scenario '${label}': expected no node before '${expected.failureKind}' but ${nodesExpanded} were expanded and ${nodesCreated} created.`;
+  }
+  if (expected.refusal !== undefined) {
+    const refusal = outcome.refusal;
+    const actual =
+      refusal === undefined
+        ? undefined
+        : `'${refusal.operator}' for '${String(refusal.reason.parameter)}'`;
+    const wanted = `'${expected.refusal.operator}' for '${expected.refusal.parameter}'`;
+    if (actual !== wanted) {
+      return `scenario '${label}': expected a refusal of ${wanted} but got ${String(actual)}.`;
     }
   }
   if (

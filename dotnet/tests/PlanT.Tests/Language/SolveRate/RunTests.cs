@@ -3,6 +3,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using PlanT.Planning;
+
 using Xunit;
 
 using static PlanT.Tests.Language.SolveRate.Support;
@@ -77,7 +79,8 @@ public class RunTests
 
         Assert.Empty(forwards.Failures);
         Assert.Empty(reversed.Failures);
-        Assert.Equal([2, 1, 0], completed);
+        // Three worlds under each of the three recorded configurations.
+        Assert.Equal(Enumerable.Range(0, 9).Reverse(), completed);
         Assert.Equal(forwards.Summary, reversed.Summary);
     }
 
@@ -125,9 +128,10 @@ public class RunTests
     [Fact]
     public void TheTasksExpectedToRunLongest_ArePlannedFirst()
     {
-        var measurement = Sound(Scratch("smith.plain", "lumberjack.plain"));
+        var all = Sound(Scratch("smith.plain", "lumberjack.plain"));
+        var measurement = all with { Configurations = [.. all.Configurations.Where(c => c.Name == "backward")] };
 
-        // Smith leaves 78 planned goals out of its baseline and lumberjack 82.
+        // Under `backward`, smith leaves 78 planned goals out of its baseline and lumberjack 82.
         Assert.Equal(
             ["lumberjack.plain", "smith.plain"],
             Run.Schedule(measurement).Select(task => measurement.Worlds[task.World].World));
@@ -156,6 +160,58 @@ public class RunTests
         Assert.Equal(passing.Summary, failing.Summary);
     }
 
+    /// <summary>
+    /// Plans in this process, then changes what <c>default</c> saw of the first goal that
+    /// <paramref name="of"/> picks.
+    /// </summary>
+    private static Execute Doctored(Func<Observation, bool> of, Func<Observation, Observation> change) => tasks =>
+    {
+        var done = false;
+        return Task.FromResult(tasks.Select(task =>
+        {
+            var calls = Planning.Plan(task);
+            var at = calls.ToList().FindIndex(call => of(call));
+            if (done || task.Options != new ConfigurationOptions() || at < 0)
+            {
+                return calls;
+            }
+
+            done = true;
+            return calls.SetItem(at, change(calls[at]));
+        }).ToImmutableArray());
+    };
+
+    [Fact]
+    public async Task ADearerPlanUnderDefault_FailsTheRun()
+    {
+        var dearer = Doctored(
+            call => call is Solved, call => (Solved)call with { Cost = ((Solved)call).Cost + 100 });
+
+        var (failures, summary) = await Measure(Scratch("smith.plain"), dearer);
+
+        Assert.Matches(
+            @"^borrow-and-return/smith\.plain, configuration default: plan for \[.*above the least cost",
+            Assert.Single(failures));
+        Assert.NotNull(summary);
+    }
+
+    [Fact]
+    public async Task AFalselyExhaustedGoal_FailsTheRun()
+    {
+        var exhausted = Doctored(
+            call => call is Solved,
+            call => new Failed(PlanningFailureKind.SearchExhausted, call.NodesExpanded, call.NodesCreated));
+
+        var (failures, _) = await Measure(Scratch("smith.plain"), exhausted);
+
+        const string At = @"^borrow-and-return/smith\.plain, configuration default: ";
+        Assert.Collection(
+            failures,
+            broken => Assert.StartsWith("configuration default solves ", broken, StringComparison.Ordinal),
+            lost => Assert.Matches(At + @"lost \[.*SearchExhausted", lost),
+            proof => Assert.Matches(At + @"the solvable goal \[.* is reported as exhausted", proof));
+    }
+
     [Fact]
     public async Task AFixtureThatCannotBeMeasured_LeavesNoSummary()
     {
@@ -177,7 +233,7 @@ public class RunTests
             """
             { "configurations": [
               { "name": "default", "options": {} },
-              { "name": "branch-over-ties", "options": { "branchOverTiedConditions": true } }
+              { "name": "branch-over-ties", "options": { "strategy": "backward", "branchOverTiedConditions": true } }
             ] }
             """);
 
@@ -237,7 +293,7 @@ public class RunTests
 
         // The summary has a section for each configuration.
         Assert.Equal(
-            ["default {}", "branch-over-ties {\"branchOverTiedConditions\":true}"],
+            ["default {}", "branch-over-ties {\"strategy\":\"backward\",\"branchOverTiedConditions\":true}"],
             sections.Select(section =>
                 $"{section.GetProperty("configuration").GetString()} {JsonSerializer.Serialize(section.GetProperty("options"))}"));
         for (var c = 0; c < sections.Count; c++)

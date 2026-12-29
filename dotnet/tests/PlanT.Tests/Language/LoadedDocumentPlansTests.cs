@@ -67,7 +67,7 @@ public class LoadedDocumentPlansTests
     {
         var document = Loading.Loaded(Firewood);
         var goal = Goal.Of(new Fact("hasFirewood"));
-        var options = new PlannerOptions { CandidateOrdering = ByDisplayForm };
+        var options = new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = ByDisplayForm } };
 
         var loaded = Planner.Plan(
             document.State, document.Schemas, document.Goals[0].Goal, options, TestContext.Current.CancellationToken);

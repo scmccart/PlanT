@@ -17,6 +17,7 @@ use plant_unification::{Fact, GroundFact, Term};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
+use crate::corpus::backward::with_settings;
 use crate::corpus::files::collect_scenario_files;
 use crate::corpus::model::{OptionsDto, Scenario};
 use crate::corpus::ordering::compare_canonical;
@@ -178,8 +179,10 @@ pub fn run_trace(
     let schemas = SchemaSet::create(scenario.schemas.clone())
         .map_err(|_| format!("{name}: schema registration failed"))?;
     let options = apply_options(name, scenario.options.clone(), overrides)
-        .map_err(|error| error.to_string())?
-        .with_candidate_ordering(run.candidate_ordering());
+        .map_err(|error| error.to_string())?;
+    let options = with_settings(options, |s| {
+        s.with_candidate_ordering(run.candidate_ordering())
+    });
     let (options, events) = recording(options);
     // The corpus runner checks the outcome. Here it supplies one number: the README requires the
     // node-creation events to equal the outcome's nodes created, however the call ended.

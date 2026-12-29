@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 
 using PlanT.Planning;
 
@@ -17,7 +18,8 @@ public class SummaryTests
 {
     private static readonly Bounds Limits = new(1000, 100_000);
     private static readonly Configuration ByDefault = new("default", new ConfigurationOptions());
-    private static readonly Configuration Other = new("other", new ConfigurationOptions(BranchOverTiedConditions: true));
+    private static readonly Configuration Other =
+        new("other", new ConfigurationOptions(PlanningStrategy.Backward, BranchOverTiedConditions: true));
 
     private const PlanningFailureKind Exhausted = PlanningFailureKind.SearchExhausted;
     private const PlanningFailureKind Iterations = PlanningFailureKind.IterationLimitReached;
@@ -79,6 +81,50 @@ public class SummaryTests
         Assert.Empty(only.Problems);
         Assert.Empty(summary.Comparisons);
         Assert.Equal(Limits, summary.Bounds);
+    }
+
+    [Fact]
+    public void EveryFailureKind_IsWrittenUnderItsName()
+    {
+        var summary = Summarise([World("t", "p", "plain", Can(1, "a"))], [Failed(Exhausted)]);
+
+        using var written = JsonDocument.Parse(Summaries.Serialize(summary));
+        var failures = written.RootElement.GetProperty("configurations")[0].GetProperty("totals").GetProperty("failures");
+
+        Assert.Equal(
+            [
+                "searchExhausted", "iterationLimitReached", "nodeLimitReached", "timeoutReached",
+                "ungroundPlanStep", "strategyCannotHandleModel", "groundStepLimitReached",
+            ],
+            failures.EnumerateObject().Select(property => property.Name));
+    }
+
+    [Fact]
+    public void TheAcceptanceFigures_CountTheAuditsPlainWorlds_AndMustBeComplete()
+    {
+        ReferenceGoal[] goals = [Can(1, "a"), Cannot("b")];
+        ImmutableArray<Observation?> all = [Solved(1), Failed(Exhausted)];
+        ImmutableArray<Observation?> none = [Failed(Nodes), Failed(Nodes)];
+        ImmutableArray<WorldCase> worlds =
+        [
+            World("t", "smith", "plain", goals),
+            World("t", "smith", "zeta", goals),
+            World("t", "keys", "plain", goals),
+            World("t", "tactics-m", "plain", goals),
+        ];
+
+        // The worlds that are not counted fail, and so does the other configuration.
+        var fine = Summarise([ByDefault, Other], worlds, [all, none, all, none], [none, none, none, none]);
+
+        Assert.Equal(new Acceptance(2, 2, 2, 2), fine.Configurations[0].Acceptance);
+        Assert.Null(Summaries.BrokenAcceptance(fine));
+
+        var shortfall = Summarise([ByDefault, Other], worlds, [all, all, none, all], [all, all, all, all]);
+
+        Assert.Contains(
+            "solves 1 of 2 solvable goals and reports 1 of 2 impossible",
+            Summaries.BrokenAcceptance(shortfall),
+            StringComparison.Ordinal);
     }
 
     [Fact]

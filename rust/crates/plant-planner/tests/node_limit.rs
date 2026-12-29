@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use corpus::backward::{backward, is_backward, with_settings};
 use corpus::files::{collect_scenario_files, corpus_root};
 use corpus::model::{Expectation, Scenario};
 use corpus::ordering::compare_canonical;
@@ -316,7 +317,7 @@ fn assert_limit_reached(failure: &PlanningFailure, created: u64) {
 }
 
 fn with_limit(limit: Option<u64>) -> PlannerOptions {
-    PlannerOptions::default().with_max_nodes_created(limit)
+    backward().with_max_nodes_created(limit)
 }
 
 // --- Requirement: The created-node limit is on by default --------------------------------------
@@ -325,13 +326,13 @@ fn with_limit(limit: Option<u64>) -> PlannerOptions {
 fn scenario_default_options_stop_a_531441_child_expansion_at_200000_nodes() {
     // `Fill` with twelve conditions: 3^12 = 531,441 children. Planned with no options set.
     let world = fill_world(12);
-    let failure = failure_of(world.plan(&PlannerOptions::default()));
+    let failure = failure_of(world.plan(&backward()));
     assert_limit_reached(&failure, 200_000);
 }
 
 #[test]
 fn the_library_default_is_200000_and_the_iteration_cap_is_unchanged() {
-    let options = PlannerOptions::default();
+    let options = backward();
     assert_eq!(options.max_nodes_created(), Some(200_000));
     assert_eq!(options.max_iterations(), Some(20_000));
 }
@@ -449,7 +450,9 @@ fn scenario_a_rejected_candidate_does_not_trip_the_limit() {
     // Limit 1: the root is the one node created and every candidate of its expansion is rejected,
     // so the limit is never needed again and the search is exhausted rather than limited. A second
     // pass would need a root of its own.
-    let (options, events) = recorded(with_limit(Some(1)).with_max_selection_revisits(Some(0)));
+    let (options, events) = recorded(with_settings(with_limit(Some(1)), |s| {
+        s.with_max_selection_revisits(Some(0))
+    }));
     let failure = failure_of(mark_ready_world().plan(&options));
 
     assert_eq!(failure.kind(), PlanningFailureKind::SearchExhausted);
@@ -492,16 +495,18 @@ fn scenario_goal_already_satisfied_reports_zero_nodes_created() {
 /// plans. A scenario that expects `nodeLimitReached` is decided by the limit: it has no outcome to
 /// compare once the limit is removed, two of them were written because they exhaust memory without
 /// it, and recording every event of the larger ones would cost a test more than it tells. The
-/// corpus runner checks those scenarios, and the `Fill` tests here count their events.
+/// corpus runner checks those scenarios, and the `Fill` tests here count their events. A forward
+/// strategy reports no events, and its limit is tested beside its own search.
 fn plans_within_the_limit(scenario: &Scenario) -> bool {
-    !matches!(
-        scenario.expectation,
-        Expectation::SchemaRejection { .. }
-            | Expectation::Failure {
-                failure_kind: PlanningFailureKind::NodeLimitReached,
-                ..
-            }
-    )
+    is_backward(&scenario.options)
+        && !matches!(
+            scenario.expectation,
+            Expectation::SchemaRejection { .. }
+                | Expectation::Failure {
+                    failure_kind: PlanningFailureKind::NodeLimitReached,
+                    ..
+                }
+        )
 }
 
 #[test]
@@ -558,11 +563,10 @@ fn summary(outcome: &Outcome) -> String {
 /// The scenario's own options, made deterministic: the canonical candidate order, and a clock that
 /// stands still.
 fn options_for(scenario: &Scenario) -> PlannerOptions {
-    scenario
-        .options
-        .clone()
-        .with_candidate_ordering(Some(CandidateOrdering::new(compare_canonical)))
-        .with_clock(FakeClock::new())
+    with_settings(scenario.options.clone(), |s| {
+        s.with_candidate_ordering(Some(CandidateOrdering::new(compare_canonical)))
+    })
+    .with_clock(FakeClock::new())
 }
 
 fn run(scenario: &Scenario, options: &PlannerOptions) -> Outcome {
@@ -608,7 +612,7 @@ fn scenario_existing_pins_hold_every_corpus_scenario_is_the_same_under_default_n
 #[test]
 fn a_limit_that_does_not_trip_changes_nothing_in_the_fill_world() {
     let world = fill_world(5);
-    let default = world.plan(&PlannerOptions::default());
+    let default = world.plan(&backward());
     let removed = world.plan(&with_limit(None));
     assert_eq!(summary(&removed), summary(&default));
     assert_eq!(diagnostics(&default).nodes_created(), 244);
@@ -746,7 +750,7 @@ fn scenario_an_unground_solution_was_skipped_earlier_and_the_limit_then_trips() 
     // Worked from the trace in `fixtures/search-trace/unground-solution-keeps-searching.json`:
     // nodes 0 to 3 are created and 3 (the cheap `Explore` solution) is skipped as unground. The
     // fifth node, the real plan, would be the one to create. A limit of 4 stops there.
-    let (options, events) = recorded(with_limit(Some(4)).with_candidate_ordering(None));
+    let (options, events) = recorded(with_limit(Some(4)));
     let failure = failure_of(unground_world().plan(&options));
 
     assert_eq!(failure.kind(), PlanningFailureKind::NodeLimitReached);
@@ -983,7 +987,11 @@ fn scenario_cancelled_from_inside_an_event_that_is_not_the_last_of_its_expansion
 #[test]
 fn scenario_cancelled_before_the_selection_of_a_second_tied_condition() {
     let world = tied_world();
-    let branching = || with_limit(None).with_branch_over_tied_conditions(true);
+    let branching = || {
+        with_settings(with_limit(None), |s| {
+            s.with_branch_over_tied_conditions(true)
+        })
+    };
 
     // The premise: the two conditions are tied, and the unbounded events run
     // selection, creation, selection, creation.

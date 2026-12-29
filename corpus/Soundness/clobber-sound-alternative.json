@@ -7,6 +7,6 @@
     { "name": "AchieveAGood", "preconditions": ["C"], "add": ["A"], "cost": 5 }
   ],
   "goal": ["A", "B"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["AchieveAGood"], "totalCost": 5, "nodesExpanded": 4 }
 }

@@ -8,6 +8,8 @@
 //! strictness as `src/`.
 #![allow(dead_code)] // some helpers here are consumed only by the Task 16 harness, not this crate's own tests.
 
+pub mod backward;
+pub mod costs;
 pub mod error;
 pub mod files;
 pub mod model;

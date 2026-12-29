@@ -12,10 +12,10 @@ public enum PlanningFailureKind
     /// <see cref="UngroundPlanStep"/>).
     /// </summary>
     /// <remarks>
-    /// With <see cref="PlannerOptions.MaxSelectionRevisits"/> unbounded, the default, the goal has
+    /// With <see cref="BackwardStrategy.MaxSelectionRevisits"/> unbounded, the default, the goal has
     /// no plan within <see cref="PlannerOptions.MaxPlanLength"/>. ADR-0020 states this claim and
     /// proves it. <see cref="PlanningDiagnostics.PlanLengthBoundPruned"/> says whether the length
-    /// limit cut anything. With <see cref="PlannerOptions.MaxSelectionRevisits"/> set, it means
+    /// limit cut anything. With <see cref="BackwardStrategy.MaxSelectionRevisits"/> set, it means
     /// only that this search found no plan: one may exist whose last step achieves a condition the
     /// search did not try (docs/designs/planner.md, "Completeness Boundary").
     /// </remarks>
@@ -74,8 +74,25 @@ public enum PlanningFailureKind
     /// the search (ADR-0019).
     /// </summary>
     /// <remarks>
-    /// This member comes last so the numeric values of the kinds before it do not change. A host
-    /// that matches on the kind needs a case for it.
+    /// It keeps its place so the numeric values of the kinds do not change. A host that matches on
+    /// the kind needs a case for it.
     /// </remarks>
     NodeLimitReached,
+
+    /// <summary>
+    /// The strategy cannot handle the model, so it did not search.
+    /// <see cref="PlanningFailure.Refusal"/> names the strategy, the operator and the reason. Today
+    /// the one reason is <see cref="UnboundParameter"/>, under a forward strategy.
+    /// <b>Remedy:</b> bind the parameter with a precondition, or name
+    /// <see cref="PlanningStrategy.Backward"/>.
+    /// </summary>
+    StrategyCannotHandleModel,
+
+    /// <summary>
+    /// A forward strategy found more ground steps than <see cref="PlannerOptions.MaxGroundSteps"/>
+    /// allows, so it did not search. <b>Remedy:</b> raise the limit or set it to
+    /// <see langword="null"/> for the call, shrink the model, or name
+    /// <see cref="PlanningStrategy.Backward"/>.
+    /// </summary>
+    GroundStepLimitReached,
 }

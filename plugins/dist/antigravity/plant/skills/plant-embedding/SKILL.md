@@ -1,6 +1,6 @@
 ---
 name: plant-embedding
-description: 'Invoke when embedding PlanT, the lifted backward A* planner, in a host application: a .NET/C# app or game (the PlanT NuGet package), a Rust program (the plant-planner and plant-language crates), or a TypeScript/Node app (@scmccart/plant). Also when asked to "embed the planner", "load a .plant domain from code", "plan for a named goal", read a Plan or a PlanningFailure and its diagnostics, bound a planning call, watch the search with an observer, simulate or validate a plan against the current state, replan when the world drifts, write a document back to .plant text, install PlanT from GitHub Packages or a git tag, or add GOAP-style planning to a game loop or agent host. Covers PlanT 0.4.0. Skip for writing .plant clauses themselves (plant-language) and for installing the language server (plant-lsp).'
+description: 'Invoke when embedding PlanT, the A* planner over a Prolog-style fact store, in a host application: a .NET/C# app or game (the PlanT NuGet package), a Rust program (the plant-planner and plant-language crates), or a TypeScript/Node app (@scmccart/plant). Also when asked to "embed the planner", "load a .plant domain from code", "plan for a named goal", read a Plan or a PlanningFailure and its diagnostics, bound a planning call, watch the search with an observer, simulate or validate a plan against the current state, replan when the world drifts, write a document back to .plant text, install PlanT from GitHub Packages or a git tag, or add GOAP-style planning to a game loop or agent host. Covers PlanT 0.4.0. Skip for writing .plant clauses themselves (plant-language) and for installing the language server (plant-lsp).'
 ---
 
 # Embedding the PlanT planner
@@ -96,6 +96,27 @@ Leave `maxSelectionRevisits` unset unless the host polls many goals and needs a 
 Set `maxPlanLength` a little above the longest useful plan whenever you know it. In a two-place world, fetching a key and coming back (three steps) took 5,027 expanded nodes without a limit and 43 with a limit of 4.
 
 Raising a limit is right for a search known to be large. For a goal that keeps hitting one, change the model first (see the `plant-language` skill's modeling reference).
+
+## Choosing the search (releases after 0.4.0)
+
+Release 0.4.0 has one search, backward from the goal, and everything else on this page describes it. In later releases the host names a **strategy** in the planner options. Check the installed version before using this section.
+
+| Strategy | Searches | Cheapest plan | Finds a plan if there is one | `searchExhausted` proves there is none |
+|---|---|---|---|---|
+| `forward`, the default | from the state | yes | yes | yes |
+| `forwardFast` | from the state | no | yes | yes |
+| `backward` | from the goal | no | not always | yes, unless selection revisits are limited |
+
+The answers hold when no limit trips. What changes for a host that upgrades:
+
+- **The default call searches forward.** To keep the search of 0.4.0, name it: `PlanningStrategy.Backward` (.NET), `PlanningStrategy::backward()` (Rust), `planner.PlanningStrategy.backward()` (TypeScript).
+- **Four settings move onto `backward`**: the heuristic, the candidate ordering, `branchOverTiedConditions`, and `maxSelectionRevisits`. A forward search has no use for them. State which object is better through costs.
+- **Two new failure kinds**, both only from a forward strategy. `strategyCannotHandleModel` names an operator with a parameter that none of its preconditions mentions: bind it with a `needs` fact, or name `backward`. `groundStepLimitReached` means that the model and state give more steps than `maxGroundSteps` (default 500,000): narrow an operator that has many parameters, raise the limit, or name `backward`.
+- **A cost function gets the step's arguments** and the start state, not a substitution. Ask for an argument by its parameter's name, without the `?`. Under `backward` an argument can be not yet known: return the least the step could cost.
+- **Only `backward` reports events** to an observer.
+- **Movement and fetch-and-carry goals** that end at a limit in 0.4.0 are what `forward` is best at. Try it before changing the model.
+
+`backward` can still be faster in a very large state when a few steps reach the goal and nothing has to move about, because a forward search lists every step that could apply on each call. Time both before choosing it. Set a timeout under every strategy.
 
 ## Watching the search
 

@@ -50,7 +50,10 @@ public class CandidateOrderingBenchmarks
         _schemaSet = schemaSetResult.Value;
 
         _options = UseNearestFirstOrdering
-            ? _domain.SuggestedOptions with { CandidateOrdering = BuildNearestFirstComparer(_domain) }
+            ? _domain.SuggestedOptions with
+            {
+                Strategy = PlanningStrategy.Backward with { CandidateOrdering = BuildNearestFirstComparer(_domain) },
+            }
             : _domain.SuggestedOptions;
 
         var probe = Planner.Plan(_domain.InitialState, _schemaSet, _domain.Goal, _options);

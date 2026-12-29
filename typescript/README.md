@@ -1,7 +1,7 @@
 # PlanT (TypeScript)
 
-This is the TypeScript implementation of PlanT: a lifted backward (regressive) A* planner over a
-Prolog-style fact store, complete for the shared design's current scope (epic 17). It mirrors the
+This is the TypeScript implementation of PlanT: an A* planner over a Prolog-style fact store. It
+searches forward from the state, which is the default, or backward from the goal. It mirrors the
 layering contract of the .NET implementation (`dotnet/`) and the Rust port (`rust/`): the
 unification engine has no dependencies, the fact store depends only on it, and the planner depends
 on both. It also implements the PlanT language
@@ -55,7 +55,8 @@ import { factStore, planner, unification } from "@scmccart/plant";
 
 const { Constant, Fact, GroundFact, Variable } = unification;
 const { State } = factStore;
-const { ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan } = planner;
+const { ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningStrategy, SchemaSet, plan } =
+  planner;
 
 // Unwrap a Result, failing loudly; fine for a script, handle `error` in a real host.
 function must<T, E>(result: unification.Result<T, E>): T {
@@ -118,7 +119,6 @@ switch (outcome.kind) {
   case "failure": {
     switch (outcome.failureKind) {
       case "searchExhausted":
-        // True while maxSelectionRevisits has no limit, which is the default (ADR-0020).
         console.log("No plan exists for this goal.");
         break;
       case "iterationLimitReached":
@@ -130,32 +130,71 @@ switch (outcome.kind) {
       case "ungroundPlanStep":
         console.log(`A plan step could not be grounded: ${outcome.ungrounded}`);
         break;
+      // Only a forward strategy ends in these two.
+      case "strategyCannotHandleModel":
+        console.log(String(outcome.refusal));
+        break;
+      case "groundStepLimitReached":
+        console.log("The model and the state give too many ground steps.");
+        break;
     }
     break;
   }
 }
 ```
 
-This prints a three-step, cost-7 plan (the two `ChopLog` choices cost the same, so the tree
-chosen may be either `oak3` or `birch7`):
+This prints a three-step, cost-7 plan. Chopping either tree costs the same, and nothing else tells the
+two apart, so the search tries only one of them. It is the same one on every run:
 
 ```
 Plan (cost 7):
   GetAxe
-  ChopLog(oak3)
-  MakeFirewood(oak3)
-Nodes expanded: 6
+  ChopLog(birch7)
+  MakeFirewood(birch7)
+Nodes expanded: 3
 ```
+
+### Choosing a search
+
+The `strategy` option names the search that a call runs:
+
+- `PlanningStrategy.forward`, the default, searches from the start state and returns the cheapest
+  plan.
+- `PlanningStrategy.forwardFast` also searches from the start state. It is often faster, and its
+  plan need not be the cheapest.
+- `PlanningStrategy.backward(settings)` searches from the goal. The `heuristic`,
+  `candidateOrdering`, `branchOverTiedConditions` and `maxSelectionRevisits` settings belong to it.
+
+Both forward searches first list the ground steps that could ever apply, at most `maxGroundSteps`
+of them (default 500 000, `null` for no limit). They refuse a model with an operator parameter that
+no precondition mentions, with `"strategyCannotHandleModel"`, and they report nothing to an
+observer. See "Planning Strategies" and "Forward Progression" in the
+[planner design](../docs/designs/planner.md).
+
+A cost function is given the step's arguments and the start state:
+
+```ts
+const price = ActionCost.computed((args) => {
+  const tree = args.get("tree"); // the parameter's name, without the `?`
+  return must(Cost.create(tree.kind === "known" && String(tree.value) === "oak3" ? 2 : 4));
+});
+```
+
+A forward search asks once for each step that could be useful, with every argument known. The
+backward search also asks while an argument is `"notYetKnown"`, when the function should return the
+least the step could cost.
+
+### Bounds
 
 Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.create({ maxIterations,
 maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
 
-`"searchExhausted"` means that no plan exists within `maxPlanLength`, as long as
-`maxSelectionRevisits` has no limit, which is the default
-([ADR-0020](../docs/adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)).
-Finding that out can take the search several passes, and a goal with no plan may trip a bound first.
-For a faster "no", set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
+`"searchExhausted"` means that no plan exists within `maxPlanLength`. Under `backward` that needs
+`maxSelectionRevisits` to have no limit, which is its default
+([ADR-0020](../docs/adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)). Finding
+it out can take that search several passes, and a goal with no plan may trip a bound first. For a
+faster "no" from it, set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
 search found no plan.
 
 Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
@@ -176,16 +215,17 @@ for that. The timeout and `signal` are checked before each node is expanded and,
 expansion, before each condition is selected and before each candidate is examined, so a call stops
 within the work of one candidate.
 
-When the planner misses plans you expect, the way the problem is written is the first thing to
-change. The [modelling guide](../docs/guide/modelling.md) says what helps for each type of problem.
+When the planner misses plans you expect, look at the strategy first and then at the way the problem
+is written. The [modelling guide](../docs/guide/modelling.md) has both for each type of problem.
 
 ### Watching the search
 
 Pass an `observer` to see what the search does as it runs. Each `SearchEvent` is a frozen value
-discriminated on `kind`.
+discriminated on `kind`. Only the backward search reports events, so name it.
 
 ```ts
 const watched = must(PlannerOptions.create({
+  strategy: PlanningStrategy.backward(),
   observer: (event) => {
     switch (event.kind) {
       case "conditionSelected":

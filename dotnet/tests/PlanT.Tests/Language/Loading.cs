@@ -4,7 +4,6 @@ using PlanT.Language;
 using PlanT.Operators;
 using PlanT.States;
 using PlanT.Terms;
-using PlanT.Unification;
 
 using Xunit;
 
@@ -55,5 +54,5 @@ internal static class Loading
     /// <summary>The bit pattern of a double, so <c>0.0</c> and <c>-0.0</c> are told apart.</summary>
     public static long Bits(double value) => BitConverter.DoubleToInt64Bits(value);
 
-    public static Cost Evaluate(OperatorSchema schema) => schema.Cost.Evaluate(Substitution.Empty, State.Empty);
+    public static Cost Evaluate(OperatorSchema schema) => schema.Cost.Evaluate(new StepArguments([]), State.Empty);
 }

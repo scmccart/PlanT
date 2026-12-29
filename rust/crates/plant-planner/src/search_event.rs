@@ -24,6 +24,8 @@ use crate::planner::UngroundedStep;
 /// - A panic in the observer is a host fault. It unwinds out of `plan` as it would from a
 ///   heuristic, and never becomes a [`PlanningFailure`](crate::planner::PlanningFailure).
 /// - Calls that share an observer call it concurrently. Synchronizing it is the host's job.
+/// - Only the [`Backward`](crate::strategy::PlanningStrategy::Backward) strategy reports events. A
+///   forward strategy gives none.
 /// - A goal that already holds is not searched for, so it gives no events.
 /// - Later versions may add event kinds and rejection reasons. Ignore those you do not know.
 ///
@@ -31,16 +33,18 @@ use crate::planner::UngroundedStep;
 /// use std::sync::{Arc, Mutex};
 ///
 /// use plant_fact_store::State;
-/// use plant_planner::{Goal, PlannerOptions, SchemaSet, SearchEvent, plan};
+/// use plant_planner::{Goal, PlannerOptions, PlanningStrategy, SchemaSet, SearchEvent, plan};
 /// use plant_unification::Fact;
 ///
 /// let expanded = Arc::new(Mutex::new(Vec::new()));
 /// let seen = Arc::clone(&expanded);
-/// let options = PlannerOptions::default().with_observer(Some(Arc::new(move |event| {
-///     if let SearchEvent::NodeExpanded { node } = event {
-///         seen.lock().unwrap().push(*node);
-///     }
-/// })));
+/// let options = PlannerOptions::default()
+///     .with_strategy(PlanningStrategy::backward())
+///     .with_observer(Some(Arc::new(move |event| {
+///         if let SearchEvent::NodeExpanded { node } = event {
+///             seen.lock().unwrap().push(*node);
+///         }
+///     })));
 ///
 /// let goal = Goal::of([Fact::new("hasFirewood", []).unwrap()]);
 /// let schemas = SchemaSet::create([]).unwrap();

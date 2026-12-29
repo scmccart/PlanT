@@ -1,0 +1,20 @@
+{
+  "name": "forward-ground-step-limit-one-short",
+  "description": "forward-ground-step-limit with a limit of 21, one below the 22 ground steps the world has. Setup stops when it would keep the 22nd, before any node is created. The steps that no plan could use count too, because the limit is compared before any are dropped.",
+  "facts": ["at(robot, depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)", "in(parcel, depot)", "in(badge, office)", "handEmpty"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "path(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 2 },
+    { "name": "PickUp", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "in(?i, ?p)", "handEmpty"],
+      "add": ["holding(?i)"], "delete": ["in(?i, ?p)", "handEmpty"], "cost": 1 },
+    { "name": "PutDown", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "holding(?i)"],
+      "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 }
+  ],
+  "goal": ["in(parcel, lab)"],
+  "options": { "strategy": "forward", "maxGroundSteps": 21 },
+  "expect": { "kind": "failure", "failureKind": "groundStepLimitReached", "nodesExpanded": 0 }
+}

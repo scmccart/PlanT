@@ -2,13 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { State } from "../../src/fact_store/mod.ts";
-import {
-  Constant,
-  GroundFact,
-  Substitution,
-  unifyTerms,
-  Variable,
-} from "../../src/unification/mod.ts";
+import { Constant, GroundFact, Variable } from "../../src/unification/mod.ts";
+import { StepArguments } from "../../src/planner/schema.ts";
 import type { ScenarioLoadError } from "./error.ts";
 import type { Scenario } from "./model.ts";
 import { loadScenarioFile, loadScenarioStr } from "./validate.ts";
@@ -26,9 +21,15 @@ function rejected(json: string, expectedName = "t"): ScenarioLoadError {
   return r.error;
 }
 
-/** A scenario with `body` spliced in after the name; `expect` defaults to alreadySatisfied. */
+/**
+ * A scenario with `body` spliced in after the name; `expect` defaults to alreadySatisfied. It
+ * names the `backward` strategy, among the options of `body` if it has any.
+ */
 function scenario(body = "", expect = '{ "kind": "alreadySatisfied" }'): string {
-  return `{ "name": "t", ${body} "expect": ${expect} }`;
+  const named = body.includes('"options": {')
+    ? body.replace('"options": {', '"options": { "strategy": "backward",')
+    : `${body} "options": { "strategy": "backward" },`;
+  return `{ "name": "t", ${named} "expect": ${expect} }`;
 }
 
 function ground(functor: string, ...args: string[]): GroundFact {
@@ -59,6 +60,211 @@ test("validate/malformed JSON syntax is rejected", () => {
   }
 });
 
+// ---- cost registry -----------------------------------------------------------------------------
+
+function costScenario(body: string): string {
+  return `{ "name": "t", "schemas": [ { "name": "Foo", "parameters": ["?t"], "preconditions": ["at(?t)"],
+    "add": ["done"], "cost": { ${body} } } ],
+    "goal": [], "options": { "strategy": "backward" }, "expect": { "kind": "alreadySatisfied" } }`;
+}
+
+/** The cost that the computed cost of `body` gives for the one argument `value`. */
+function priced(body: string): (value: string | number | undefined) => number {
+  const cost = load(costScenario(body)).schemas[0].cost;
+  assert.ok(cost.kind === "computed");
+  const t = Variable.create("t");
+  assert.ok(t.ok);
+  return (value: string | number | undefined): number => {
+    let constant: Constant | undefined;
+    if (value !== undefined) {
+      if (typeof value === "number") {
+        constant = Constant.long(BigInt(value));
+      } else {
+        const made = Constant.string(value);
+        assert.ok(made.ok);
+        constant = made.value;
+      }
+    }
+    return cost.evaluate(StepArguments.of([[t.value, constant]]), State.empty()).value;
+  };
+}
+
+const KNOWN = '"fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 5';
+
+test("validate/argumentKnown gives one cost for a known argument and another for an unknown one", () => {
+  const cost = priced(KNOWN);
+  assert.equal(cost(undefined), 1);
+  assert.equal(cost("oak3"), 5);
+});
+
+test("validate/argumentPrice gives a listed constant its price and any other the rest", () => {
+  const cost = priced(
+    '"fn": "argumentPrice", "parameter": "?t", "prices": [["oak3", 2], ["7", 3]], "otherwise": 9',
+  );
+  assert.equal(cost("oak3"), 2);
+  assert.equal(cost(7), 3);
+  // The string "7" is not the integer 7.
+  assert.equal(cost("7"), 9);
+  assert.equal(cost("birch7"), 9);
+  assert.equal(cost(undefined), 9);
+});
+
+test("validate/a cost object naming an unknown fn is rejected, naming the value", () => {
+  const e = rejected(costScenario('"fn": "boundParameterCount", "parameter": "?t"'));
+  assert.match(e.detail, /unknown cost function 'boundParameterCount'/);
+});
+
+test("validate/a missing cost function field is rejected, naming it", () => {
+  for (const [body, field] of [
+    ['"parameter": "?t", "unknown": 1, "known": 5', "fn"],
+    ['"fn": "argumentKnown", "unknown": 1, "known": 5', "parameter"],
+    ['"fn": "argumentKnown", "parameter": "?t", "known": 5', "unknown"],
+    ['"fn": "argumentKnown", "parameter": "?t", "unknown": 1', "known"],
+    ['"fn": "argumentPrice", "prices": [], "otherwise": 5', "parameter"],
+    ['"fn": "argumentPrice", "parameter": "?t", "otherwise": 5', "prices"],
+    ['"fn": "argumentPrice", "parameter": "?t", "prices": []', "otherwise"],
+  ]) {
+    const { detail } = rejected(costScenario(body));
+    assert.ok(detail.includes(`'${field}' is required`), detail);
+  }
+});
+
+test("validate/a field of the other cost function is rejected", () => {
+  for (const [body, field] of [
+    [`${KNOWN}, "prices": []`, "prices"],
+    [`${KNOWN}, "otherwise": 1`, "otherwise"],
+    ['"fn": "argumentPrice", "parameter": "?t", "unknown": 1', "unknown"],
+    ['"fn": "argumentPrice", "parameter": "?t", "known": 1', "known"],
+  ]) {
+    const { detail } = rejected(costScenario(body));
+    assert.ok(detail.includes(`'${field}' is not a field of`), detail);
+  }
+});
+
+test("validate/a cost function parameter must be a ?variable that the schema declares", () => {
+  const at = (parameter: string): string =>
+    rejected(
+      costScenario(`"fn": "argumentKnown", "parameter": "${parameter}", "unknown": 1, "known": 5`),
+    ).detail;
+  assert.ok(at("t").includes("'?variable'"));
+  assert.ok(at("?tt").includes("'?tt' is not one of the schema's parameters"));
+});
+
+test("validate/the costs of a cost function must be finite and non-negative", () => {
+  for (const [body, field] of [
+    ['"fn": "argumentKnown", "parameter": "?t", "unknown": -1, "known": 5', "unknown"],
+    ['"fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": -1', "known"],
+    ['"fn": "argumentPrice", "parameter": "?t", "prices": [], "otherwise": -1', "otherwise"],
+    ['"fn": "argumentPrice", "parameter": "?t", "prices": [["a", -1]], "otherwise": 1', "prices"],
+  ]) {
+    const { detail } = rejected(costScenario(body));
+    assert.ok(detail.includes(`'${field}' cost -1 is invalid`), detail);
+  }
+  const e = rejected(
+    costScenario('"fn": "argumentKnown", "parameter": "?t", "unknown": 1, "known": 1e400'),
+  );
+  assert.match(e.detail, /malformed JSON/);
+  assert.match(e.detail, /out of range/);
+});
+
+test("validate/a price list is pairs of one constant each, listed once", () => {
+  const at = (prices: string): string =>
+    rejected(
+      costScenario(`"fn": "argumentPrice", "parameter": "?t", "prices": ${prices}, "otherwise": 1`),
+    ).detail;
+  assert.match(at('[["oak", 1], ["oak", 2]]'), /lists 'oak' twice/);
+  assert.match(at('[["?x", 1]]'), /must be a constant/);
+  assert.match(at('[["a, b", 1]]'), /must be one term/);
+  assert.match(at('[["f(", 1]]'), /not a valid term/);
+  for (const malformed of ['[["oak"]]', '[["oak", 1, 2]]', "[[1, 1]]", '["oak"]', "{}"]) {
+    assert.match(at(malformed), /^malformed JSON:/, malformed);
+  }
+});
+
+// ---- strategies --------------------------------------------------------------------------------
+
+/** An `alreadySatisfied` scenario whose options are exactly the raw JSON `options`. */
+function withOptions(options: string): string {
+  return `{ "name": "t", "options": { ${options} }, "expect": { "kind": "alreadySatisfied" } }`;
+}
+
+test("validate/a scenario plans with the strategy it names", () => {
+  for (const strategy of ["forward", "forwardFast", "backward"]) {
+    assert.equal(load(withOptions(`"strategy": "${strategy}"`)).options.strategy, strategy);
+  }
+});
+
+test("validate/a scenario that plans must name a known strategy", () => {
+  for (const [options, expected] of [
+    ["", "'options.strategy' is required"],
+    ['"strategy": null', "'options.strategy' is required"],
+    ['"maxIterations": 5', "'options.strategy' is required"],
+    ['"strategy": "Forward"', "unknown strategy 'Forward'"],
+    ['"strategy": "sideways"', "unknown strategy 'sideways'"],
+    ['"strategy": 1', "malformed JSON"],
+  ]) {
+    const { detail } = rejected(withOptions(options));
+    assert.ok(detail.includes(expected), `${options}: ${detail}`);
+  }
+});
+
+test("validate/an option that the strategy does not read is rejected, naming both", () => {
+  for (const [strategy, option, value] of [
+    ["backward", "maxGroundSteps", "5"],
+    ["forward", "maxSelectionRevisits", "5"],
+    ["forward", "branchOverTiedConditions", "true"],
+    ["forwardFast", "maxSelectionRevisits", "5"],
+    ["forwardFast", "branchOverTiedConditions", "false"],
+  ]) {
+    const { detail } = rejected(withOptions(`"strategy": "${strategy}", "${option}": ${value}`));
+    assert.ok(detail.includes(option) && detail.includes(`'${strategy}'`), detail);
+  }
+});
+
+test("validate/maxGroundSteps is honoured and stays unset when omitted", () => {
+  const limit = (options: string): number | undefined =>
+    load(withOptions(`"strategy": "forward"${options}`)).options.maxGroundSteps;
+  assert.equal(limit(', "maxGroundSteps": 0'), 0);
+  assert.equal(limit(', "maxGroundSteps": 7'), 7);
+  assert.equal(limit(""), undefined);
+  const negative = rejected(withOptions('"strategy": "forward", "maxGroundSteps": -1'));
+  assert.ok(negative.detail.includes("options.maxGroundSteps"), negative.detail);
+  assert.match(
+    rejected(withOptions('"strategy": "forward", "maxGroundSteps": 1.5')).detail,
+    /integer/,
+  );
+});
+
+/** A `forward` scenario that expects `kind`, with the raw JSON `extra` after it. */
+function expectingFailure(kind: string, extra = ""): string {
+  return `{ "name": "t", "options": { "strategy": "forward" },
+    "expect": { "kind": "failure", "failureKind": "${kind}"${extra} } }`;
+}
+
+const REFUSED_OPERATOR = ', "refusedOperator": "Teleport"';
+const REFUSED_PARAMETER = ', "refusedParameter": "?to"';
+
+test("validate/a refusal names its operator and parameter", () => {
+  const s = load(
+    expectingFailure("strategyCannotHandleModel", REFUSED_OPERATOR + REFUSED_PARAMETER),
+  );
+  assert.ok(s.expectation.kind === "failure");
+  assert.deepEqual(s.expectation.refusal, { operator: "Teleport", parameter: "?to" });
+});
+
+test("validate/refusal fields that are missing or misplaced are rejected", () => {
+  for (const [kind, extra] of [
+    ["strategyCannotHandleModel", ""],
+    ["strategyCannotHandleModel", REFUSED_OPERATOR],
+    ["strategyCannotHandleModel", REFUSED_PARAMETER],
+    ["searchExhausted", REFUSED_OPERATOR + REFUSED_PARAMETER],
+    ["groundStepLimitReached", REFUSED_OPERATOR],
+  ]) {
+    const { detail } = rejected(expectingFailure(kind, extra));
+    assert.ok(detail.includes("refusedOperator"), `${kind}: ${detail}`);
+  }
+});
+
 test("validate/unknown property at the top level is rejected", () => {
   const e = rejected(scenario('"notAField": true,'));
   assert.match(e.detail, /malformed JSON/);
@@ -82,11 +288,7 @@ test("validate/unknown property in options is rejected (maxIteratons)", () => {
 });
 
 test("validate/unknown property in a cost object is rejected", () => {
-  const e = rejected(
-    costScenario(
-      '"fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5, "extra": true',
-    ),
-  );
+  const e = rejected(costScenario(`${KNOWN}, "extra": true`));
   assert.match(e.detail, /malformed JSON/);
   assert.ok(e.detail.includes("extra"));
 });
@@ -103,11 +305,9 @@ test("validate/duplicate properties are rejected, never last-wins", () => {
     ).detail.includes("duplicate field `facts`"),
   );
   assert.ok(
-    rejected(
-      costScenario(
-        '"fn": "goalVariableBound", "fn": "other", "variable": "?g", "unbound": 1, "bound": 5',
-      ),
-    ).detail.includes("duplicate field `fn`"),
+    rejected(costScenario(`"fn": "argumentKnown", ${KNOWN}`)).detail.includes(
+      "duplicate field `fn`",
+    ),
   );
 });
 
@@ -204,7 +404,7 @@ test("validate/null entries inside lists are rejected", () => {
 
 function oneSchema(extra: string): string {
   return `{ "name": "t", "schemas": [ { "name": "Foo", "add": ["done"] ${extra} } ],
-    "goal": ["done"], "expect": { "kind": "plan", "length": 1 } }`;
+    "goal": ["done"], "options": { "strategy": "backward" }, "expect": { "kind": "plan", "length": 1 } }`;
 }
 
 test("validate/explicit null for an optional field is treated as omitted", () => {
@@ -220,7 +420,7 @@ test("validate/explicit null for an optional field is treated as omitted", () =>
 
   const s = load(
     `{ "name": "t", "description": null, "facts": null, "schemas": null, "goal": null,
-       "options": { "maxIterations": null, "timeoutMs": null, "maxPlanLength": null, "branchOverTiedConditions": null },
+       "options": { "strategy": "backward", "maxGroundSteps": null, "maxIterations": null, "timeoutMs": null, "maxPlanLength": null, "branchOverTiedConditions": null },
        "expect": { "kind": "plan", "length": 0, "steps": null, "totalCost": null, "nodesExpanded": null } }`,
   );
   assert.equal(s.description, undefined);
@@ -278,7 +478,7 @@ test("validate/schema cost must be finite and non-negative", () => {
 });
 
 test("validate/schema cost of the wrong JSON type is rejected", () => {
-  for (const cost of ['"5"', "true", '["goalVariableBound", "?g", 1, 5]']) {
+  for (const cost of ['"5"', "true", '["argumentKnown", "?t", 1, 5]']) {
     const e = rejected(scenario(`"schemas": [ { "name": "Foo", "cost": ${cost} } ],`));
     assert.match(e.detail, /malformed JSON/, cost);
     assert.ok(e.detail.includes("cost"), cost);
@@ -290,99 +490,6 @@ test("validate/numeric cost is a static cost; a missing cost defaults to 1", () 
   const [foo, bar] = s.schemas;
   assert.ok(foo.cost.kind === "static" && foo.cost.cost.value === 3);
   assert.ok(bar.cost.kind === "static" && bar.cost.cost.value === 1);
-});
-
-// ---- cost registry -----------------------------------------------------------------------------
-
-function costScenario(body: string): string {
-  return `{ "name": "t", "schemas": [ { "name": "Foo", "add": ["done"], "cost": { ${body} } } ],
-    "goal": ["want(?g)"], "expect": { "kind": "alreadySatisfied" } }`;
-}
-
-test("validate/goalVariableBound resolves bound and unbound through the substitution", () => {
-  const s = load(
-    costScenario('"fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 5'),
-  );
-  const cost = s.schemas[0].cost;
-  assert.equal(cost.kind, "computed");
-  assert.ok(cost.kind === "computed");
-  const g = Variable.create("g");
-  assert.ok(g.ok);
-  const oak = Constant.string("oak3");
-  assert.ok(oak.ok);
-
-  assert.equal(cost.evaluate(Substitution.EMPTY, State.empty()).value, 1);
-  const bound = unifyTerms(g.value, oak.value, Substitution.EMPTY);
-  assert.ok(bound !== undefined);
-  assert.equal(cost.evaluate(bound, State.empty()).value, 5);
-
-  // Variable-to-variable chains stay "unbound" until a constant is reached.
-  const h = Variable.create("h");
-  assert.ok(h.ok);
-  const chained = unifyTerms(g.value, h.value, Substitution.EMPTY);
-  assert.ok(chained !== undefined);
-  assert.equal(cost.evaluate(chained, State.empty()).value, 1);
-});
-
-test("validate/cost object with a variable absent from the goal is rejected, naming it", () => {
-  const e = rejected(
-    costScenario('"fn": "goalVariableBound", "variable": "?gg", "unbound": 1, "bound": 5'),
-  );
-  assert.ok(e.detail.includes("'?gg'") && e.detail.includes("must name a goal variable"));
-});
-
-test("validate/cost object naming an unknown fn is rejected, naming the value", () => {
-  const e = rejected(
-    costScenario('"fn": "boundParameterCount", "variable": "?g", "unbound": 1, "bound": 5'),
-  );
-  assert.match(e.detail, /unknown/i);
-  assert.ok(e.detail.includes("boundParameterCount"));
-});
-
-test("validate/cost object missing fn, variable, unbound or bound is rejected", () => {
-  assert.ok(
-    rejected(costScenario('"variable": "?g", "unbound": 1, "bound": 5')).detail.includes("'fn'"),
-  );
-  assert.ok(
-    rejected(costScenario('"fn": "goalVariableBound", "unbound": 1, "bound": 5')).detail.includes(
-      "'variable'",
-    ),
-  );
-  assert.ok(
-    rejected(
-      costScenario('"fn": "goalVariableBound", "variable": "?g", "bound": 5'),
-    ).detail.includes("'unbound'"),
-  );
-  assert.ok(
-    rejected(
-      costScenario('"fn": "goalVariableBound", "variable": "?g", "unbound": 1'),
-    ).detail.includes("'bound'"),
-  );
-});
-
-test("validate/cost.variable that is not a ?variable token is rejected", () => {
-  const e = rejected(
-    costScenario('"fn": "goalVariableBound", "variable": "g", "unbound": 1, "bound": 5'),
-  );
-  assert.ok(e.detail.includes("'?variable'"));
-});
-
-test("validate/cost.unbound and cost.bound must be finite and non-negative", () => {
-  assert.match(
-    rejected(costScenario('"fn": "goalVariableBound", "variable": "?g", "unbound": -1, "bound": 5'))
-      .detail,
-    /unbound cost/,
-  );
-  assert.match(
-    rejected(costScenario('"fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": -5'))
-      .detail,
-    /bound cost/,
-  );
-  const e = rejected(
-    costScenario('"fn": "goalVariableBound", "variable": "?g", "unbound": 1, "bound": 1e400'),
-  );
-  assert.match(e.detail, /malformed JSON/);
-  assert.match(e.detail, /out of range/);
 });
 
 // ---- expectation shape -------------------------------------------------------------------------
@@ -444,6 +551,7 @@ test("validate/ungroundedSchema and ungroundedSymbol are parsed when present, ab
     failureKind: "ungroundPlanStep",
     ungroundedSchema: "Explore",
     ungroundedSymbol: "?to",
+    refusal: undefined,
     nodesExpanded: undefined,
   });
   const absent = load(scenario("", '{ "kind": "failure", "failureKind": "ungroundPlanStep" }'));
@@ -486,6 +594,7 @@ test("validate/schemaRejection keeps every kind in order; failure maps every fai
     "nodeLimitReached",
     "timeoutReached",
     "ungroundPlanStep",
+    "groundStepLimitReached",
   ]) {
     const f = load(scenario("", `{ "kind": "failure", "failureKind": "${k}" }`));
     assert.ok(f.expectation.kind === "failure" && f.expectation.failureKind === k);
@@ -555,6 +664,8 @@ test("validate/nodesExpanded alongside alreadySatisfied or schemaRejection is re
 test("validate/no options uses library defaults (all undefined)", () => {
   const s = load(scenario());
   assert.deepEqual(s.options, {
+    strategy: "backward",
+    maxGroundSteps: undefined,
     maxIterations: undefined,
     maxNodesCreated: undefined,
     timeoutMs: undefined,
@@ -734,7 +845,7 @@ test("validate/full example maps facts, schemas, goal, options and expectation",
           "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
       ],
       "goal": ["hasFirewood"],
-      "options": { "maxIterations": 10000 },
+      "options": { "strategy": "backward", "maxIterations": 10000 },
       "expect": { "kind": "plan", "steps": ["GetAxe", "ChopLog(oak3)", "MakeFirewood(oak3)"], "totalCost": 7 }
     }`,
     "full-example",
@@ -806,7 +917,7 @@ test("validate/a missing file is a load error naming the path", () => {
 // ---- JSON reader edge cases ----------------------------------------------------------------
 
 function withDescription(rawJsonString: string): string {
-  return `{ "name": "t", "description": ${rawJsonString}, "expect": { "kind": "alreadySatisfied" } }`;
+  return `{ "name": "t", "description": ${rawJsonString}, "options": { "strategy": "backward" }, "expect": { "kind": "alreadySatisfied" } }`;
 }
 
 test("reader/unicode escapes, a surrogate pair and simple escapes decode", () => {

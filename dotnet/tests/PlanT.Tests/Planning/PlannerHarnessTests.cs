@@ -30,7 +30,7 @@ public class PlannerHarnessTests
     public void Plan_ManyParallelCallsOverSharedStateAndSchemaSet_AllReturnTheIdenticalSoundPlan()
     {
         var goal = Goal.Of(new Fact("hasFirewood"));
-        var options = new PlannerOptions { CandidateOrdering = PreferOak3 };
+        var options = new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = PreferOak3 } };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var reference = Planner.Plan(FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, options, cancellationToken);
@@ -84,7 +84,7 @@ public class PlannerHarnessTests
     public void Plan_RepeatedIdenticalCalls_YieldStructurallyEqualPlansAndEqualNodesExpanded()
     {
         var goal = Goal.Of(new Fact("hasFirewood"));
-        var options = new PlannerOptions { CandidateOrdering = PreferOak3 };
+        var options = new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = PreferOak3 } };
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var first = Planner.Plan(FirewoodDomain.InitialState, FirewoodDomain.Schemas, goal, options, cancellationToken);

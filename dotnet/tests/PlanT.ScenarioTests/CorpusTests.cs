@@ -17,11 +17,10 @@ public class CorpusTests
 
     /// <summary>
     /// Every area the corpus's coverage plan calls for (openspec/changes/archive/2026-07-07-scenario-test-corpus/design.md's
-    /// Corpus Coverage Plan): Domains, Bindings, Soundness, Failures, Validation. Populated in full
-    /// as of Epic 06 Task 5 — the meta-test now runs at the design's full strength.
+    /// Corpus Coverage Plan) and Forward, which holds the forward progression scenarios.
     /// </summary>
     private static readonly ImmutableArray<string> RequiredAreas =
-        ["Domains", "Bindings", "Soundness", "Failures", "Validation"];
+        ["Domains", "Bindings", "Soundness", "Failures", "Forward", "Validation"];
 
     /// <summary>Enumerates every scenario file's path relative to <see cref="CorpusRoot"/>, sorted for stable test ordering.</summary>
     public static TheoryData<string> ScenarioFiles()

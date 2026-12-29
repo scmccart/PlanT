@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Lifted backward (regressive) A* planner over a Prolog-style fact store."
+description = "A* planner over a Prolog-style fact store, searching forward from the state or backward from the goal."
 
 [lints]
 workspace = true

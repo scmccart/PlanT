@@ -14,9 +14,11 @@ import { type factStore, planner } from "../../../typescript/src/mod.ts";
 import {
   BOUNDS_FILE,
   type Bounds,
+  CONFIGURATIONS_FILE,
   type ConfigurationOptions,
   DEFAULT_CONFIGURATION,
   parseBounds,
+  parseConfigurations,
 } from "./configuration.ts";
 import { optionsFor } from "./baseline.ts";
 import {
@@ -39,26 +41,56 @@ export type HostStrategy =
       readonly kind: "oneCall";
       readonly options: ConfigurationOptions;
     }
-  /** One default call for each condition, each from the state the plans before it leave. */
-  | { readonly name: string; readonly kind: "oneConditionAtATime" };
+  /** One call for each condition, each from the state the plans before it leave. */
+  | {
+      readonly name: string;
+      readonly kind: "oneConditionAtATime";
+      readonly options: ConfigurationOptions;
+    };
 
-/** The host strategies the fixture's README defines, in the order they are recorded. */
+/**
+ * The host strategies the fixture's README defines, in the order they are recorded. Each is a way of
+ * getting more out of the `backward` search, and names it.
+ */
 export const HOST_STRATEGIES: readonly HostStrategy[] = [
-  { name: "one-condition-at-a-time", kind: "oneConditionAtATime" },
-  { name: "plan-length-limit", kind: "oneCall", options: { maxPlanLength: 10 } },
+  {
+    name: "one-condition-at-a-time",
+    kind: "oneConditionAtATime",
+    options: { strategy: "backward" },
+  },
+  {
+    name: "plan-length-limit",
+    kind: "oneCall",
+    options: { strategy: "backward", maxPlanLength: 10 },
+  },
   {
     name: "branch-over-tied-conditions",
     kind: "oneCall",
-    options: { branchOverTiedConditions: true },
+    options: { strategy: "backward", branchOverTiedConditions: true },
   },
 ];
+
+/** What one call for each goal gives under a configuration, summed over a world's goals. */
+export interface Figures {
+  /** How many goals it found a plan for. */
+  readonly solved: number;
+  /** How many of those plans have the least cost. */
+  readonly leastCost: number;
+  /** How many impossible goals it reported as exhausted. */
+  readonly impossibleExhausted: number;
+  /** How many nodes it expanded, over every goal it planned. */
+  readonly nodesExpanded: number;
+}
+
+/** The figures in the order they are recorded. */
+const FIGURES = ["solved", "leastCost", "impossibleExhausted", "nodesExpanded"] as const;
 
 /** What the strategies did on one world. */
 export interface StrategyResult {
   /** The world's name. */
   readonly world: string;
-  /** How many impossible goals the default call reported as exhausted. */
-  readonly impossibleExhausted: number;
+  /** What each recorded configuration gives, by its name, in the recorded order. */
+  readonly configurations: Readonly<Record<string, Figures>>;
   /** The goals each strategy solved, by its name, in the reference's order. */
   readonly solved: Readonly<Record<string, readonly (readonly string[])[]>>;
 }
@@ -161,19 +193,31 @@ function measure(
   return { solved, violations };
 }
 
-/** How many of the impossible goals a call with `options` reports as exhausted. */
-function countExhausted(
+/**
+ * What one call with `options` for each goal gives. `baseline` is the command that holds the plans
+ * to the reference, so this only counts.
+ */
+function figuresOf(
   world: World,
   goals: readonly ReferenceGoal[],
   options: planner.PlannerOptions,
-): number {
+): Figures {
   const measured = world.measuredGoals();
-  return goals.filter((entry, position) => {
-    if (entry.answer !== "impossible") return false;
+  const sum = { solved: 0, leastCost: 0, impossibleExhausted: 0, nodesExpanded: 0 };
+  for (const [position, entry] of goals.entries()) {
+    if (entry.answer === "holdsAtStart") continue;
     const goal = planner.Goal.of(measured[position].conditions);
     const outcome = planner.plan(world.start, world.schemas, goal, options);
-    return outcome.kind === "failure" && outcome.failureKind === "searchExhausted";
-  }).length;
+    sum.nodesExpanded += outcome.diagnostics.nodesExpanded;
+    if (outcome.kind === "success") {
+      if (entry.answer !== "solvable") continue;
+      sum.solved += 1;
+      if (outcome.plan.totalCost.value === entry.leastCost) sum.leastCost += 1;
+    } else if (entry.answer === "impossible" && outcome.failureKind === "searchExhausted") {
+      sum.impossibleExhausted += 1;
+    }
+  }
+  return sum;
 }
 
 /** The text of a result file: one goal on each line, after the baseline file's layout. */
@@ -184,15 +228,32 @@ export function serializeStrategies(result: StrategyResult): string {
       .join(",\n");
     return `    ${JSON.stringify(name)}: ${goals.length === 0 ? "[]" : `[\n${body.replaceAll(/^/gm, "  ")}\n    ]`}`;
   });
+  const figures = Object.entries(result.configurations).map(
+    ([name, each]) =>
+      `    ${JSON.stringify(name)}: { ${FIGURES.map((key) => `"${key}": ${each[key]}`).join(", ")} }`,
+  );
   return (
     `{\n  "world": ${JSON.stringify(result.world)},\n` +
-    `  "impossibleExhausted": ${result.impossibleExhausted},\n` +
+    `  "configurations": {\n${figures.join(",\n")}\n  },\n` +
     `  "solved": {\n${blocks.join(",\n")}\n  }\n}\n`
   );
 }
 
 function isNames(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((name) => typeof name === "string");
+}
+
+function isFigures(value: unknown): value is Figures {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.keys(value).join() === FIGURES.join() &&
+    Object.values(value).every((count) => typeof count === "number")
+  );
+}
+
+function isFiguresByName(value: unknown): value is Readonly<Record<string, Figures>> {
+  return typeof value === "object" && value !== null && Object.values(value).every(isFigures);
 }
 
 /** Reads a result file, or gives `undefined` when it is not one. */
@@ -204,16 +265,16 @@ export function parseStrategies(bytes: Uint8Array): StrategyResult | undefined {
     return undefined;
   }
   if (typeof value !== "object" || value === null) return undefined;
-  if (Object.keys(value).join() !== "world,impossibleExhausted,solved") return undefined;
-  const { world, impossibleExhausted, solved } = value as Record<string, unknown>;
-  if (typeof world !== "string" || typeof impossibleExhausted !== "number") return undefined;
+  if (Object.keys(value).join() !== "world,configurations,solved") return undefined;
+  const { world, configurations, solved } = value as Record<string, unknown>;
+  if (typeof world !== "string" || !isFiguresByName(configurations)) return undefined;
   if (typeof solved !== "object" || solved === null) return undefined;
   const lists: Record<string, readonly (readonly string[])[]> = {};
   for (const [name, goals] of Object.entries(solved)) {
     if (!Array.isArray(goals) || !goals.every(isNames)) return undefined;
     lists[name] = goals;
   }
-  return { world, impossibleExhausted, solved: lists };
+  return { world, configurations, solved: lists };
 }
 
 /** The recorded result file of the world `id`, when there is one. */
@@ -231,15 +292,20 @@ function callOptions(bounds: Bounds, options: ConfigurationOptions): planner.Pla
 
 /**
  * The `strategies` command as a function: tries every measured goal of every plain world with each
- * host strategy, and gives the result files whose recorded bytes are missing or differ. A world
+ * host strategy and counts what each recorded configuration gives, for the modelling guide's tables.
+ * It gives the result files whose recorded bytes are missing or differ. A world
  * whose reference a plan contradicts gets no file.
  */
 export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasurement {
   const analysis = analyse(snapshot);
   const violations: Violation[] = [...analysis.violations];
   const bounds = parseBounds(snapshot.files.find((file) => file.name === BOUNDS_FILE)?.bytes);
-  if (!bounds.ok) {
-    violations.push(...bounds.error);
+  const configurations = parseConfigurations(
+    snapshot.files.find((file) => file.name === CONFIGURATIONS_FILE)?.bytes,
+  );
+  if (!bounds.ok || !configurations.ok) {
+    if (!bounds.ok) violations.push(...bounds.error);
+    if (!configurations.ok) violations.push(...configurations.error);
     return { worlds: 0, runs: [], writes: [], unchanged: 0, violations };
   }
 
@@ -254,10 +320,7 @@ export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasuremen
     const solved: Record<string, readonly (readonly string[])[]> = {};
     let contradicted = false;
     for (const strategy of HOST_STRATEGIES) {
-      const options = callOptions(
-        bounds.value,
-        strategy.kind === "oneCall" ? strategy.options : {},
-      );
+      const options = callOptions(bounds.value, strategy.options);
       const result = measure(id, world, reference.goals, strategy, options);
       solved[strategy.name] = result.solved;
       violations.push(...result.violations);
@@ -270,12 +333,14 @@ export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasuremen
       });
     }
     if (contradicted) continue;
+    const figures = Object.fromEntries(
+      configurations.value.map(({ name, options }) => [
+        name,
+        figuresOf(world, reference.goals, callOptions(bounds.value, options)),
+      ]),
+    );
     const bytes = encoder.encode(
-      serializeStrategies({
-        world: worldName(id),
-        impossibleExhausted: countExhausted(world, reference.goals, callOptions(bounds.value, {})),
-        solved,
-      }),
+      serializeStrategies({ world: worldName(id), configurations: figures, solved }),
     );
     const recorded = recordedStrategies(snapshot, id);
     if (recorded !== undefined && sameBytes(recorded, bytes)) unchanged += 1;

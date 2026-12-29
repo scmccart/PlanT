@@ -4,6 +4,7 @@ using System.Linq;
 using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.Plans;
+using PlanT.States;
 using PlanT.Terms;
 
 using Xunit;
@@ -62,11 +63,12 @@ internal static class ExpectationChecker
                 CheckAlreadySatisfied(scenarioLabel, planResult);
                 break;
             case ExpectPlanningFailure expectFailure:
-                CheckPlanningFailure(scenarioLabel, expectFailure, scenario.Options.MaxNodesCreated, planResult);
+                CheckPlanningFailure(scenarioLabel, expectFailure, scenario.Options, planResult);
                 CheckOptionalNodesExpandedInvariant(
                     scenarioLabel, scenario, schemaResult.Value, expectFailure.NodesExpanded, defaultNodesExpanded);
                 break;
             case ExpectPlan expectPlan:
+                CompareWithForward(scenarioLabel, scenario, schemaResult.Value, planResult);
                 CheckPlan(scenarioLabel, expectPlan, planResult, scenario);
                 CheckOptionalNodesExpandedInvariant(
                     scenarioLabel, scenario, schemaResult.Value, expectPlan.NodesExpanded, defaultNodesExpanded);
@@ -86,9 +88,80 @@ internal static class ExpectationChecker
     private static void CheckOptionalNodesExpandedInvariant(
         string scenarioLabel, Scenario scenario, SchemaSet schemas, int? nodesExpanded, int defaultNodesExpanded)
     {
-        if (nodesExpanded is int expected)
+        if (nodesExpanded is not int expected)
+        {
+            return;
+        }
+
+        if (scenario.Options.Strategy is BackwardStrategy)
         {
             CheckNodesExpandedInvariant(scenarioLabel, scenario, schemas, expected, defaultNodesExpanded);
+        }
+        else
+        {
+            CheckNodesExpandedFromBothFactOrders(scenarioLabel, scenario, schemas, expected, defaultNodesExpanded);
+        }
+    }
+
+    // A forward strategy reads no candidate ordering, and the order of the start facts must not
+    // matter to it (corpus/FORMAT.md, "Fact-order invariance under a forward strategy").
+    private static void CheckNodesExpandedFromBothFactOrders(
+        string scenarioLabel, Scenario scenario, SchemaSet schemas, int expected, int asWritten)
+    {
+        if (asWritten != expected)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected {expected} nodes expanded but got {asWritten} from the facts "
+                + "as written.");
+        }
+
+        var reversedState = State.From(scenario.FactsAsWritten.Reverse());
+        var result = Planner.Plan(reversedState, schemas, scenario.Goal, scenario.Options);
+        var reversed = result.IsSuccess
+            ? result.Value.Diagnostics.NodesExpanded
+            : result.Error.Diagnostics.NodesExpanded;
+        if (reversed != expected)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected {expected} nodes expanded but got {reversed} with the facts "
+                + "in reverse order.");
+        }
+    }
+
+    // A backward scenario that expects a plan is planned once more with forward, whose plan must
+    // cost no more (corpus/FORMAT.md, "Every backward plan is planned forward too").
+    private static void CompareWithForward(
+        string scenarioLabel, Scenario scenario, SchemaSet schemas, Result<PlanningSuccess, PlanningFailure> backward)
+    {
+        if (scenario.Options.Strategy is not BackwardStrategy || !backward.IsSuccess)
+        {
+            return;
+        }
+
+        var options = scenario.Options with { Strategy = PlanningStrategy.Forward };
+        var forward = Planner.Plan(scenario.InitialState, schemas, scenario.Goal, options);
+        if (forward.IsSuccess)
+        {
+            var cost = forward.Value.Plan.TotalCost.Value;
+            var limit = backward.Value.Plan.TotalCost.Value;
+            if (cost > limit)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': the plan of 'forward' costs {cost}, and that of 'backward' "
+                    + $"costs {limit}: [{forward.Value.Plan}].");
+            }
+
+            return;
+        }
+
+        var accepted = forward.Error.Kind == PlanningFailureKind.StrategyCannotHandleModel
+            && schemas.Schemas.Any(static schema => schema.Parameters.Any(parameter =>
+                !schema.Preconditions.Any(need => need.Arguments.Contains(parameter))));
+        if (!accepted)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': 'backward' returned a plan and 'forward' failed with "
+                + $"'{forward.Error.Kind}'.");
         }
     }
 
@@ -115,7 +188,10 @@ internal static class ExpectationChecker
                 return defaultNodesExpanded;
             }
 
-            var options = scenario.Options with { CandidateOrdering = @case.Ordering };
+            var options = scenario.Options with
+            {
+                Strategy = (BackwardStrategy)scenario.Options.Strategy with { CandidateOrdering = @case.Ordering },
+            };
             var result = Planner.Plan(scenario.InitialState, schemas, scenario.Goal, options);
             return result.IsSuccess ? result.Value.Diagnostics.NodesExpanded : result.Error.Diagnostics.NodesExpanded;
         });
@@ -212,7 +288,7 @@ internal static class ExpectationChecker
     private static void CheckPlanningFailure(
         string scenarioLabel,
         ExpectPlanningFailure expected,
-        int? nodeLimitInForce,
+        PlannerOptions options,
         Result<PlanningSuccess, PlanningFailure> planResult)
     {
         if (planResult.IsSuccess)
@@ -230,7 +306,35 @@ internal static class ExpectationChecker
                 + $"'{actualKind}'.");
         }
 
-        CheckNodesCreatedAtTheLimit(scenarioLabel, actualKind, nodeLimitInForce, planResult.Error.Diagnostics.NodesCreated);
+        var diagnostics = planResult.Error.Diagnostics;
+        CheckNodesCreatedAtTheLimit(scenarioLabel, actualKind, options.MaxNodesCreated, diagnostics.NodesCreated);
+
+        if (actualKind is PlanningFailureKind.StrategyCannotHandleModel)
+        {
+            var refusal = planResult.Error.Refusal;
+            var parameter = (refusal?.Reason as UnboundParameter)?.Parameter.ToString();
+            if (refusal?.Operator != expected.RefusedOperator || parameter != expected.RefusedParameter)
+            {
+                Assert.Fail(
+                    $"Scenario '{scenarioLabel}': expected the refusal of operator '{expected.RefusedOperator}', "
+                    + $"parameter '{expected.RefusedParameter}', but got '{refusal?.Operator}', '{parameter}'.");
+            }
+        }
+
+        if (actualKind is PlanningFailureKind.StrategyCannotHandleModel or PlanningFailureKind.GroundStepLimitReached
+            && (diagnostics.NodesExpanded != 0 || diagnostics.NodesCreated != 0))
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': '{actualKind}' comes before the search, but the planner reported "
+                + $"{diagnostics.NodesExpanded} nodes expanded and {diagnostics.NodesCreated} created.");
+        }
+
+        if (actualKind is PlanningFailureKind.GroundStepLimitReached && diagnostics.GroundSteps != options.MaxGroundSteps)
+        {
+            Assert.Fail(
+                $"Scenario '{scenarioLabel}': expected the ground-step count to equal the limit in force "
+                + $"({options.MaxGroundSteps}) but got {diagnostics.GroundSteps}.");
+        }
 
         if (expected.UngroundedSchema is { } expectedSchema)
         {

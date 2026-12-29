@@ -225,13 +225,18 @@ public class SelectionRevisitTests
     }
 
     private static PlannerOptions Options(int? maxIterations, int? maxSelectionRevisits) =>
-        new() { MaxIterations = maxIterations, MaxSelectionRevisits = maxSelectionRevisits };
+        new()
+        {
+            MaxIterations = maxIterations,
+            Strategy = PlanningStrategy.Backward with { MaxSelectionRevisits = maxSelectionRevisits },
+        };
 
     private static (List<SearchEvent> Events, Result<PlanningSuccess, PlanningFailure> Outcome) Observe(
         string body, PlannerOptions options)
     {
         var json = $$"""
-            { "name": "world", "description": "d", {{body}}, "expect": { "kind": "plan", "length": 1 } }
+            { "name": "world", "description": "d", {{body}}, "options": { "strategy": "backward" },
+              "expect": { "kind": "plan", "length": 1 } }
             """;
         var world = ScenarioLoader.Parse("world.json", "world", json);
         var events = new List<SearchEvent>();

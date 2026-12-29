@@ -1,10 +1,13 @@
-# 1. Lifted backward search over a Prolog-style fact store
+# 1. A\* planning over a Prolog-style fact store
 
 Date: 2026-07-04
 
 ## Status
 
-Accepted
+Accepted. Decisions 2 and 4 are amended by [ADR-0016](0016-planning-strategies.md) (2026-12-28): the
+host chooses the search for each call, and lifted backward search is one of the choices and no
+longer the default. The title was "Lifted backward search over a Prolog-style fact store" until then,
+and the file keeps its name so that links to it hold.
 
 ## Context
 
@@ -26,9 +29,9 @@ Theory references: [GOAP](../reference/goap.md), [STRIPS](../reference/strips.md
 PlanT's planner is a hybrid of STRIPS representation, Prolog-style storage, and GOAP-style search:
 
 1. **STRIPS representation**: world state is a set of ground facts under the closed-world assumption; operators are schemas with parameters, preconditions, an add list, and a delete list.
-2. **Lifted operators, no up-front grounding**: variables are bound at plan time via unification. A plan step is an instantiated operator (`ChopLog(oak3)`), so object choices are recorded in the plan itself.
+2. **Lifted operators, no up-front grounding**: variables are bound at plan time via unification. A plan step is an instantiated operator (`ChopLog(oak3)`), so object choices are recorded in the plan itself. *Amended by [ADR-0016](0016-planning-strategies.md): this holds for backward regression. Forward progression may list, once per call, the ground steps that can ever apply. Operators stay lifted in the model, and object choices are still recorded in the plan.*
 3. **The Prolog-style fact store is the single state and query engine**: precondition matching *is* a store query (unify against indexed facts, backtrack over candidate bindings). One unification engine serves both storage and planning.
-4. **Backward (regressive) A\* search with GOAP-style per-action costs**: goals regress through operator effects via unification; A\* with a goal-condition heuristic orders the search, and numeric costs express preference between valid plans.
+4. **Backward (regressive) A\* search with GOAP-style per-action costs**: goals regress through operator effects via unification; A\* with a goal-condition heuristic orders the search, and numeric costs express preference between valid plans. *Amended by [ADR-0016](0016-planning-strategies.md): this is one of two directions. The default is A\* forward over states, which returns the cheapest plan.*
 5. **No planning graph in the initial architecture.** GraphPlan-style expansion is explicitly deferred, treated as a possible future optimization layer. The representation and storage layers are unaffected if it is added later; doing so warrants a new ADR.
 
 ## Amendment (2026-12-25): measured reach of backward search on movement worlds
@@ -38,7 +41,7 @@ The December 2026 audit ([report](../investigations/2026-12-planner-audit/report
 1. **Exhaustion does not identify an unsolvable goal.** Consequences says that unsolvable goals "are discovered by search exhaustion". A solvable goal can also exhaust or run to a bound, and an unsolvable one can run to a bound. See the design's [Completeness Boundary](../designs/planner.md#completeness-boundary).
 2. **The recorded risk is smaller than what was measured.** It reads "long plans in large domains may search poorly". In a world of ten facts, a goal with a four-step plan runs to the default 20,000-iteration limit. The planner solved 8 of 80 solvable goals in that world, where a robot carries things between four rooms, and 8 of 94 in a world of keys and doors. The cause is measured, not fully diagnosed.
 
-The decision is unchanged. What to do about movement worlds is an open question.
+The decision is unchanged. What to do about movement worlds is an open question. (Answered on 2026-12-28 by [ADR-0016](0016-planning-strategies.md): forward progression solves every goal of those two worlds.)
 
 ## Consequences
 

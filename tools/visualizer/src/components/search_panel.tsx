@@ -93,9 +93,13 @@ function Search({
   return (
     <>
       <p className="max-w-prose">
-        The planner starts from the goal, at the top, and works backward. Each box shows the step or
-        fact that led to it, then what is still to be supplied. The number in its corner is the
-        order in which the planner took it up.
+        This is the <code className="font-mono">backward</code> strategy. The planner starts from
+        the goal, at the top, and works backward. Each box shows the step or fact that led to it,
+        then what is still to be supplied. The number in its corner is the order in which the
+        planner took it up.
+      </p>
+      <p className="max-w-prose text-muted-foreground">
+        A host’s default call searches forward from the world instead, and can return another plan.
       </p>
       {search.passes.length === 1 ? null : (
         <div className="space-y-2">

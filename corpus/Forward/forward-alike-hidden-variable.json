@@ -1,0 +1,13 @@
+{
+  "name": "forward-alike-hidden-variable",
+  "description": "Pins by count that a variable which is not a parameter names an object too (docs/designs/planner.md, 'Interchangeable objects'). FellOne has no parameter: ?tree stands only in its preconditions and effects. Each tree still gives a step of its own, and the steps for alike trees are copies. The goal is impossible, and the search expands one state for each number of felled trees from 0 to 3. An implementation that looks at parameters only sees no tree in these steps, tries them all, and expands 15 states.",
+  "facts": ["standing(oak1)", "standing(oak2)", "standing(oak3)", "standing(oak4)"],
+  "schemas": [
+    { "name": "FellOne",
+      "preconditions": ["standing(?tree)"],
+      "add": ["felled(?tree)"], "delete": ["standing(?tree)"] }
+  ],
+  "goal": ["standing(?t)", "felled(?t)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
+}

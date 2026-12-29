@@ -18,7 +18,9 @@
 
 use criterion::{Criterion, black_box, criterion_group, criterion_main};
 use plant_fact_store::State;
-use plant_planner::{ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan};
+use plant_planner::{
+    ActionCost, Cost, Goal, OperatorSchema, PlannerOptions, PlanningStrategy, SchemaSet, plan,
+};
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 fn var(name: &str) -> Variable {
@@ -83,7 +85,9 @@ fn forest_state(tree_count: usize) -> State {
 
 fn bench_multi_condition(c: &mut Criterion) {
     let schemas = woodcutter_schemas();
-    let options = PlannerOptions::default().with_max_iterations(Some(10_000));
+    let options = PlannerOptions::default()
+        .with_strategy(PlanningStrategy::backward())
+        .with_max_iterations(Some(10_000));
 
     // The design's motivating case: two open conditions, one operator instance (`ChopLog(tree7)`)
     // achieves both. Since Epic 14 Task 2/3 landed, a regress move discharges every open

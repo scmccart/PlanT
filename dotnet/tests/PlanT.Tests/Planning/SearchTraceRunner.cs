@@ -132,9 +132,15 @@ internal static class SearchTraceRunner
         }
 
         var events = new List<SearchEvent>();
-        var options = ScenarioLoader.ApplyOptions(traceCase.Name, scenario.Options, traceCase.Options) with
+        var applied = ScenarioLoader.ApplyOptions(traceCase.Name, scenario.Options, traceCase.Options);
+        if (applied.Strategy is not BackwardStrategy backward)
         {
-            CandidateOrdering = run.CandidateOrdering,
+            throw new SearchTraceFormatException($"{traceCase.Name}: a forward search has no events to trace");
+        }
+
+        var options = applied with
+        {
+            Strategy = backward with { CandidateOrdering = run.CandidateOrdering },
             Observer = events.Add,
         };
 

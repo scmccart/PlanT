@@ -24,5 +24,6 @@
     "part(p24)", "part(p25)", "part(p26)", "part(p27)", "part(p28)", "part(p29)",
     "part(p30)"
   ],
+  "options": { "strategy": "backward" },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 4 }
 }

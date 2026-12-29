@@ -27,7 +27,7 @@ public class PlanValidateTests
     private static Plan PlanFirewood(State initialState, Goal goal)
     {
         var result = Planner.Plan(
-            initialState, FirewoodDomain.Schemas, goal, new PlannerOptions { CandidateOrdering = PreferOak3 });
+            initialState, FirewoodDomain.Schemas, goal, new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = PreferOak3 } });
 
         Assert.True(result.IsSuccess);
         return result.Value.Plan;

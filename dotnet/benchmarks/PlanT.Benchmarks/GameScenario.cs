@@ -97,7 +97,10 @@ public static class GameScenario
         }
 
         var probe = Planner.Plan(
-            InitialState, schemaSetResult.Value, Goal, new PlannerOptions { MaxIterations = ProbeMaxIterations });
+            InitialState,
+            schemaSetResult.Value,
+            Goal,
+            new PlannerOptions { Strategy = PlanningStrategy.Backward, MaxIterations = ProbeMaxIterations });
         if (!probe.IsSuccess)
         {
             throw new InvalidOperationException(
@@ -107,6 +110,7 @@ public static class GameScenario
 
         SuggestedOptions = new PlannerOptions
         {
+            Strategy = PlanningStrategy.Backward,
             MaxIterations = Math.Max(200, probe.Value.Diagnostics.NodesExpanded * 3),
         };
     }

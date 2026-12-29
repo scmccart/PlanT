@@ -9,6 +9,6 @@
     { "name": "S2", "parameters": ["?x"], "preconditions": ["p2(?x)"], "add": ["p4(?x)"], "cost": 1 }
   ],
   "goal": ["p4(c)", "p3(?x)"],
-  "options": { "maxIterations": 5 },
+  "options": { "strategy": "backward", "maxIterations": 5 },
   "expect": { "kind": "failure", "failureKind": "iterationLimitReached" }
 }

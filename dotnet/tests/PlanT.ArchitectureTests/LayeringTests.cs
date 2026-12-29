@@ -159,9 +159,11 @@ public class LayeringTests
     [Fact]
     public void Planning_IsTheTopOfThePlanningStack_OnlyTheLanguageLayerDependsOnIt()
     {
-        var rule = Types().That().DoNotResideInNamespace("PlanT.Planning")
+        // The planner is PlanT.Planning and the namespaces under it.
+        const string planner = @"^PlanT\.Planning(\.|$)";
+        var rule = Types().That().DoNotResideInNamespaceMatching(planner)
             .And().DoNotResideInNamespace("PlanT.Language")
-            .Should().NotDependOnAnyTypesThat().ResideInNamespace("PlanT.Planning");
+            .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(planner);
 
         rule.Check(Architecture);
     }

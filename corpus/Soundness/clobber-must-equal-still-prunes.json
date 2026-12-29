@@ -11,6 +11,6 @@
       "preconditions": ["log(?log)"], "add": ["hasFirewood"], "cost": 1 }
   ],
   "goal": ["hasFirewood", "mature(tree0)"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "failure", "failureKind": "searchExhausted", "nodesExpanded": 12 }
 }

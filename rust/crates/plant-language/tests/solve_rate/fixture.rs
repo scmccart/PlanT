@@ -44,10 +44,21 @@ pub struct Bounds {
     pub max_nodes_created: u64,
 }
 
+/// The strategies a configuration may name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Strategy {
+    Forward,
+    ForwardFast,
+    Backward,
+}
+
 /// The planner options a configuration may set in this port.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Options {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strategy: Option<Strategy>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_plan_length: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -234,10 +245,12 @@ fn is_name(text: &str) -> bool {
 }
 
 const DEFAULT: &str = "default";
-/// The bounds are shared, and the clock and the candidate ordering are never set.
-const FIXED_OPTIONS: [&str; 4] = [
+/// The bounds are shared, and the ground-step limit, the clock and the candidate ordering are
+/// never set.
+const FIXED_OPTIONS: [&str; 5] = [
     "maxIterations",
     "maxNodesCreated",
+    "maxGroundSteps",
     "timeoutMs",
     "candidateOrdering",
 ];
@@ -253,6 +266,14 @@ fn read_options(name: &str, entries: &[(String, Json)]) -> Decoded<Options> {
             return Err(format!("{what}: no configuration may set it"));
         }
         match option.as_str() {
+            "strategy" => {
+                options.strategy = Some(match string(value, &what)? {
+                    "forward" => Strategy::Forward,
+                    "forwardFast" => Strategy::ForwardFast,
+                    "backward" => Strategy::Backward,
+                    other => return Err(format!("{what}: there is no strategy '{other}'")),
+                });
+            }
             "maxPlanLength" => options.max_plan_length = Some(count(value, &what)?),
             "branchOverTiedConditions" => {
                 let Json::Bool(flag) = value else {
@@ -262,6 +283,13 @@ fn read_options(name: &str, entries: &[(String, Json)]) -> Decoded<Options> {
             }
             _ => return Err(format!("{what}: this port does not have the option")),
         }
+    }
+    if options.branch_over_tied_conditions.is_some() && options.strategy != Some(Strategy::Backward)
+    {
+        return Err(format!(
+            "configuration '{name}', option 'branchOverTiedConditions': only the strategy \
+             'backward' reads it"
+        ));
     }
     Ok(options)
 }

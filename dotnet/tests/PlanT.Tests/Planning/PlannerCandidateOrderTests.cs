@@ -5,6 +5,7 @@ using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.States;
 using PlanT.Terms;
+using PlanT.Tests.Fixtures;
 
 using Xunit;
 
@@ -54,7 +55,8 @@ public class PlannerCandidateOrderTests
 
     private static PlanningSuccess PlanUse(State state, PlannerOptions? options = null)
     {
-        var result = Planner.Plan(state, UseSchemas, UseGoal, options, TestContext.Current.CancellationToken);
+        var result = Planner.Plan(
+            state, UseSchemas, UseGoal, options ?? TestOptions.Backward, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess, result.IsSuccess ? null : $"expected a plan, got {result.Error.Kind}");
         return result.Value;
@@ -75,7 +77,7 @@ public class PlannerCandidateOrderTests
     [Fact]
     public void Plan_CallOrderingRanksAllFactsEqual_FallsBackToCanonicalOrder()
     {
-        var success = PlanUse(HasBThenHasA(), new PlannerOptions { CandidateOrdering = RankAllFactsEqual });
+        var success = PlanUse(HasBThenHasA(), TestOptions.Ordered(RankAllFactsEqual));
 
         Assert.Equal("Use(a)", OnlyStepOf(success));
     }
@@ -84,7 +86,7 @@ public class PlannerCandidateOrderTests
     public void Plan_CallOrderingPrefersAFact_StillDecidesFirst()
     {
         // The canonical order alone would try has(a) first.
-        var options = new PlannerOptions { CandidateOrdering = Prefer(Has(Constant.Of("b"))) };
+        var options = TestOptions.Ordered(Prefer(Has(Constant.Of("b"))));
 
         var success = PlanUse(HasBThenHasA(), options);
 
@@ -146,7 +148,7 @@ public class PlannerCandidateOrderTests
 
         _ = asStateDefault
             ? PlanUse(HasBThenHasA().WithDefaultOrdering(counting))
-            : PlanUse(HasBThenHasA(), new PlannerOptions { CandidateOrdering = counting });
+            : PlanUse(HasBThenHasA(), TestOptions.Ordered(counting));
 
         Assert.Equal(1, calls);
     }
@@ -158,7 +160,7 @@ public class PlannerCandidateOrderTests
         // state's default, which prefers has(b), is not consulted as a second key.
         var state = HasBThenHasA().WithDefaultOrdering(Prefer(Has(Constant.Of("b"))));
 
-        var success = PlanUse(state, new PlannerOptions { CandidateOrdering = RankAllFactsEqual });
+        var success = PlanUse(state, TestOptions.Ordered(RankAllFactsEqual));
 
         Assert.Equal("Use(a)", OnlyStepOf(success));
     }
@@ -198,7 +200,7 @@ public class PlannerCandidateOrderTests
     private static List<GroundFact> ResolveOrder(State state, IComparer<GroundFact>? callOrdering)
     {
         var events = new List<SearchEvent>();
-        var options = new PlannerOptions { CandidateOrdering = callOrdering, Observer = events.Add };
+        var options = TestOptions.Ordered(callOrdering) with { Observer = events.Add };
 
         var success = PlanUse(state, options);
 
@@ -335,7 +337,8 @@ public class PlannerCandidateOrderTests
             NodeCountState(firstP0, secondP0),
             NodeCountSchemas,
             NodeCountGoal,
-            cancellationToken: TestContext.Current.CancellationToken);
+            TestOptions.Backward,
+            TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess, result.IsSuccess ? null : $"expected a plan, got {result.Error.Kind}");
         Assert.Equal("S0(c), S2(c), S1(c)", string.Join(", ", result.Value.Plan.Steps));
@@ -354,7 +357,7 @@ public class PlannerCandidateOrderTests
             NodeCountState(firstP0, secondP0),
             NodeCountSchemas,
             NodeCountGoal,
-            new PlannerOptions { MaxIterations = 5 },
+            TestOptions.Backward with { MaxIterations = 5 },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess, "expected the iteration cap to trip, got a plan");
@@ -397,7 +400,7 @@ public class PlannerCandidateOrderTests
             state,
             schemas,
             Goal.Of(new Fact("p0", X), new Fact("r", X)),
-            new PlannerOptions { MaxIterations = 2 },
+            TestOptions.Backward with { MaxIterations = 2 },
             TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess, "expected the iteration cap to trip, got a plan");

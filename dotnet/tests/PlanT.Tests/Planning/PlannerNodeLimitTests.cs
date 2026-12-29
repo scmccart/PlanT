@@ -8,6 +8,7 @@ using PlanT.Planning;
 using PlanT.ScenarioTests;
 using PlanT.States;
 using PlanT.Terms;
+using PlanT.Tests.Fixtures;
 
 using Xunit;
 
@@ -121,7 +122,7 @@ public class PlannerNodeLimitTests
 
     // --- helpers ---
 
-    private static PlannerOptions WithLimit(int? limit) => new() { MaxNodesCreated = limit };
+    private static PlannerOptions WithLimit(int? limit) => TestOptions.Backward with { MaxNodesCreated = limit };
 
     private static Result<PlanningSuccess, PlanningFailure> Run(
         World world, PlannerOptions options, CancellationToken? cancellationToken = null) =>
@@ -192,7 +193,7 @@ public class PlannerNodeLimitTests
     [Fact]
     public void Scenario_DefaultOptions_StopA531441ChildExpansionAt200000Nodes()
     {
-        var failure = FailureOf(Run(FillWorld(12), new PlannerOptions()));
+        var failure = FailureOf(Run(FillWorld(12), TestOptions.Backward));
 
         AssertLimitReached(failure, 200_000);
     }
@@ -200,7 +201,7 @@ public class PlannerNodeLimitTests
     [Fact]
     public void LibraryDefault_Is200000_AndTheIterationCapIsUnchanged()
     {
-        var options = new PlannerOptions();
+        var options = TestOptions.Backward;
 
         Assert.Equal(200_000, options.MaxNodesCreated);
         Assert.Equal(20_000, options.MaxIterations);
@@ -328,7 +329,7 @@ public class PlannerNodeLimitTests
     public void Scenario_ARejectedCandidateDoesNotTripTheLimit()
     {
         // A second pass would need a root of its own.
-        var (options, events) = Observed(WithLimit(1) with { MaxSelectionRevisits = 0 });
+        var (options, events) = Observed(WithLimit(1) with { Strategy = PlanningStrategy.Backward with { MaxSelectionRevisits = 0 } });
 
         var failure = FailureOf(Run(MarkReadyWorld(), options));
 
@@ -418,7 +419,7 @@ public class PlannerNodeLimitTests
     /// </summary>
     private static PlannerOptions OptionsFor(Scenario scenario) => scenario.Options with
     {
-        CandidateOrdering = CanonicalFactComparer.Ascending,
+        Strategy = PlanningStrategy.Backward with { CandidateOrdering = CanonicalFactComparer.Ascending },
         TimeProvider = new ManualTimeProvider(),
     };
 
@@ -431,7 +432,8 @@ public class PlannerNodeLimitTests
             TestContext.Current.CancellationToken);
 
     /// <summary>
-    /// Every corpus scenario that plans and is not decided by the created-node limit. A scenario
+    /// Every corpus scenario that plans backward, so that it has search events, and is not decided
+    /// by the created-node limit. A scenario
     /// that expects <c>nodeLimitReached</c> has no outcome to compare once the limit is removed,
     /// two of them were written because they exhaust memory without it, and recording every event
     /// of the larger ones would cost a test more than it tells. The corpus runner checks those
@@ -441,9 +443,10 @@ public class PlannerNodeLimitTests
         Directory.EnumerateFiles(SearchTraceRunner.CorpusRoot, "*.json", SearchOption.AllDirectories)
             .Order(StringComparer.Ordinal)
             .Select(ScenarioLoader.Load)
-            .Where(static scenario => scenario.Expectation
-                is not ExpectSchemaRejection
-                and not ExpectPlanningFailure { FailureKind: PlanningFailureKind.NodeLimitReached });
+            .Where(static scenario => scenario.Options.Strategy is BackwardStrategy
+                && scenario.Expectation
+                    is not ExpectSchemaRejection
+                    and not ExpectPlanningFailure { FailureKind: PlanningFailureKind.NodeLimitReached });
 
     /// <summary>Scenario "Existing pins hold": the outcome is the same under the default limit, no limit, and a limit equal to the nodes the call creates.</summary>
     [Fact]
@@ -472,7 +475,7 @@ public class PlannerNodeLimitTests
     {
         var world = FillWorld(5);
 
-        var defaulted = Run(world, new PlannerOptions());
+        var defaulted = Run(world, TestOptions.Backward);
         var removed = Run(world, WithLimit(null));
 
         Assert.Equal(Summary(defaulted), Summary(removed));
@@ -847,7 +850,10 @@ public class PlannerNodeLimitTests
     public void Cancelled_BeforeTheSelectionOfASecondTiedCondition()
     {
         var world = TiedWorld();
-        var branching = WithLimit(null) with { BranchOverTiedConditions = true };
+        var branching = WithLimit(null) with
+        {
+            Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = true },
+        };
 
         // The premise: the two conditions are tied, and the unbounded events run
         // selection, creation, selection, creation.

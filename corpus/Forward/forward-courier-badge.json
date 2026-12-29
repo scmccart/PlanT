@@ -1,0 +1,25 @@
+{
+  "name": "forward-courier-badge",
+  "description": "The six-step badge goal of the courier world, whose backward pin is courier-fetch-badge-movement-limit: the robot fetches the badge and brings it back to where it started. The least cost is 10. The plan goes through the start room twice, in two different states, so a search that compared rooms and not states would miss it.",
+  "facts": ["at(robot, depot)", "path(depot, hall)", "path(hall, depot)", "path(hall, lab)", "path(lab, hall)",
+            "path(hall, office)", "path(office, hall)", "in(parcel, depot)", "in(badge, office)", "handEmpty"],
+  "schemas": [
+    { "name": "Move", "parameters": ["?from", "?to"],
+      "preconditions": ["at(robot, ?from)", "path(?from, ?to)"],
+      "add": ["at(robot, ?to)"], "delete": ["at(robot, ?from)"], "cost": 2 },
+    { "name": "PickUp", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "in(?i, ?p)", "handEmpty"],
+      "add": ["holding(?i)"], "delete": ["in(?i, ?p)", "handEmpty"], "cost": 1 },
+    { "name": "PutDown", "parameters": ["?i", "?p"],
+      "preconditions": ["at(robot, ?p)", "holding(?i)"],
+      "add": ["in(?i, ?p)", "handEmpty"], "delete": ["holding(?i)"], "cost": 1 }
+  ],
+  "goal": ["in(badge, depot)"],
+  "options": { "strategy": "forward" },
+  "expect": {
+    "kind": "plan",
+    "steps": ["Move(depot, hall)", "Move(hall, office)", "PickUp(badge, office)", "Move(office, hall)", "Move(hall, depot)", "PutDown(badge, depot)"],
+    "totalCost": 10,
+    "nodesExpanded": 9
+  }
+}

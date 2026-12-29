@@ -7,6 +7,6 @@
     { "name": "Sx", "parameters": ["?x"], "add": ["h(?x)", "k"], "cost": 1 }
   ],
   "goal": ["g", "h(a)"],
-  "options": { "maxIterations": 10000 },
+  "options": { "strategy": "backward", "maxIterations": 10000 },
   "expect": { "kind": "plan", "steps": ["Sx(a)", "Mk"], "totalCost": 2, "nodesExpanded": 5 }
 }

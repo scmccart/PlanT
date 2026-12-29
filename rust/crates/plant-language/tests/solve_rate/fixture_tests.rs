@@ -140,6 +140,21 @@ fn malformed_configurations_fail_and_are_named() {
             vec!["configuration 'other', option 'searchDirection': this port".to_string()],
         ),
         (
+            options(r#"{ "strategy": "sideways" }"#),
+            vec![
+                "configuration 'other', option 'strategy': there is no strategy 'sideways'"
+                    .to_string(),
+            ],
+        ),
+        (
+            options(r#"{ "strategy": "forward", "branchOverTiedConditions": true }"#),
+            vec!["configuration 'other', option 'branchOverTiedConditions': only".to_string()],
+        ),
+        (
+            options(r#"{ "branchOverTiedConditions": true }"#),
+            vec!["configuration 'other', option 'branchOverTiedConditions': only".to_string()],
+        ),
+        (
             configurations(r#"{ "name": "default", "options": {}, "note": "x" }"#),
             vec!["'note'".to_string()],
         ),
@@ -150,6 +165,7 @@ fn malformed_configurations_fail_and_are_named() {
     for option in [
         "maxIterations",
         "maxNodesCreated",
+        "maxGroundSteps",
         "timeoutMs",
         "candidateOrdering",
     ] {

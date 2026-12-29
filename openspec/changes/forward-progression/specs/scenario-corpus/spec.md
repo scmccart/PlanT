@@ -33,7 +33,6 @@ Every runner SHALL plan each scenario that names `backward` and expects a plan o
 
 ### Requirement: Corpus pins forward progression
 The corpus SHALL hold scenarios that name a forward strategy and pin: the parcel and badge goals of the courier world at their least costs of 6 and 10; an impossible goal reported as exhausted in a world with a cycle; the same goal with 10 and with 50 interchangeable trees at one node count; a cheap route that `maxPlanLength` rules out; the refusal of an unbound parameter; the ground-step limit at its exact count and one below; and a move priced by its arguments.
-
 #### Scenario: Interchangeable trees pinned
 - **WHEN** the two tree scenarios run in every implementation
 - **THEN** both report the same `nodesExpanded`
@@ -41,6 +40,13 @@ The corpus SHALL hold scenarios that name a forward strategy and pin: the parcel
 #### Scenario: A plan that forwardFast gets wrong
 - **WHEN** the corpus is searched for the difference between the two forward strategies
 - **THEN** it holds one problem pinned under both names, where `forward` returns a cheaper plan than `forwardFast`
+
+### Requirement: Rules that change only counts are pinned
+The corpus SHALL hold a scenario that pins `nodesExpanded` for each rule of forward progression whose breach changes a node count and no plan: how alike objects are compared and skipped, how equal preconditions are merged, and how a ring of free steps is priced.
+
+#### Scenario: Objects compared without a blank
+- **WHEN** an implementation compares two alike objects by the facts that name them, without replacing each object by a blank
+- **THEN** a scenario fails on its count, although every plan is still the cheapest
 
 ### Requirement: A forward node-count pin holds for both fact orders
 A scenario that names a forward strategy and carries `nodesExpanded` SHALL be planned from its facts as written and from the same facts in reverse order, and SHALL fail unless both report exactly that count. No candidate ordering applies to it.

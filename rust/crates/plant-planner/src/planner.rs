@@ -1,7 +1,8 @@
-//! The regressive A* planner: [`plan`] is the single entry point, searching backward from a goal
-//! toward the initial state exactly as `docs/designs/planner.md`'s pseudocode describes — resolve
-//! against the initial state, regress through standardized-apart operator schemas, prepending
-//! each instantiated step so the final plan is already in execution order. A free function: every
+//! The planner: [`plan`] is the single entry point for every strategy, and this module holds its
+//! outcome types and the search behind [`PlanningStrategy::Backward`]. That search goes backward from
+//! a goal toward the initial state exactly as "Backward Regression" in `docs/designs/planner.md`
+//! describes — resolve against the initial state, regress through standardized-apart operator
+//! schemas, prepending each instantiated step so the final plan is already in execution order. Every
 //! piece of search state (the open list, the node sequence counter, the elapsed-time clock) is
 //! local to one call, so concurrent calls need no locking.
 
@@ -17,12 +18,14 @@ use plant_fact_store::State;
 use plant_unification::{Constant, Fact, GroundFact, Substitution, Term, Variable, unify_facts};
 
 use crate::cost::Cost;
+use crate::forward::{self, Estimate};
 use crate::goal::Goal;
 use crate::options::PlannerOptions;
 use crate::plan::{Plan, PlanStep};
 use crate::schema::OperatorSchema;
 use crate::schema_set::SchemaSet;
 use crate::search_event::{RejectionReason, SearchCandidate, SearchEvent, SearchMove};
+use crate::strategy::{BackwardSettings, PlanningStrategy, StrategyName};
 
 /// How a bounded planning call ended without producing a plan. Every kind is paired with
 /// [`PlanningDiagnostics`] in [`PlanningFailure`] describing how far the search got.
@@ -34,13 +37,27 @@ pub enum PlanningFailureKind {
     /// The search finished without reaching a solution node, not even an unground one (see
     /// [`Self::UngroundPlanStep`]).
     ///
-    /// With [`PlannerOptions::max_selection_revisits`] unbounded, the default, the goal has no
-    /// plan within [`PlannerOptions::max_plan_length`]. ADR-0020 states this claim and proves it.
+    /// Under [`PlanningStrategy::Forward`] and [`PlanningStrategy::ForwardFast`] (ADR-0016), and
+    /// under [`PlanningStrategy::Backward`] with
+    /// [`BackwardSettings::max_selection_revisits`] unbounded, its default (ADR-0020), the goal has
+    /// no plan within [`PlannerOptions::max_plan_length`]. Each record proves its claim.
     /// [`PlanningDiagnostics::plan_length_bound_pruned`] says whether the length limit cut
     /// anything. With `max_selection_revisits` set, it means only that this search found no plan:
     /// one may exist whose last step achieves a condition the search did not try
     /// (docs/designs/planner.md, "Completeness Boundary").
     SearchExhausted,
+    /// The strategy cannot search this model. [`PlanningFailure::refusal`] names the strategy, the
+    /// operator and the reason. No node was created, and a plan may exist.
+    ///
+    /// A forward strategy refuses an operator with a parameter that none of its preconditions
+    /// mentions. Remedy: bind the parameter with a precondition, or name
+    /// [`PlanningStrategy::Backward`], which refuses no model.
+    StrategyCannotHandleModel,
+    /// A forward strategy needed to list one more ground step than
+    /// [`PlannerOptions::max_ground_steps`] allows. No node was created, and a plan may exist.
+    /// Remedy: raise the limit, model with fewer objects, or name [`PlanningStrategy::Backward`],
+    /// which lists no steps.
+    GroundStepLimitReached,
     /// [`PlannerOptions::max_iterations`] was reached before a solution node was found.
     IterationLimitReached,
     /// The search needed to create one more node than [`PlannerOptions::max_nodes_created`]
@@ -84,6 +101,8 @@ impl fmt::Display for PlanningFailureKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let text = match self {
             Self::SearchExhausted => "search exhausted: no plan found within the given bounds",
+            Self::StrategyCannotHandleModel => "the strategy cannot handle this model",
+            Self::GroundStepLimitReached => "ground-step limit reached before the search began",
             Self::IterationLimitReached => "iteration limit reached before a plan was found",
             Self::NodeLimitReached => "created-node limit reached before a plan was found",
             Self::TimeoutReached => "timeout reached before a plan was found",
@@ -128,34 +147,107 @@ impl UngroundedStep {
     }
 }
 
+/// Why a strategy refused a model ([`PlanningFailureKind::StrategyCannotHandleModel`]): the
+/// strategy, the first operator in registration order that it cannot handle, and the reason.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StrategyRefusal {
+    pub(crate) strategy: StrategyName,
+    pub(crate) operator: String,
+    pub(crate) reason: RefusalReason,
+}
+
+impl StrategyRefusal {
+    /// The strategy that refused the model.
+    #[must_use]
+    pub fn strategy(&self) -> StrategyName {
+        self.strategy
+    }
+
+    /// The name of the operator the strategy cannot handle.
+    #[must_use]
+    pub fn operator(&self) -> &str {
+        &self.operator
+    }
+
+    /// What about the operator the strategy cannot handle.
+    #[must_use]
+    pub fn reason(&self) -> &RefusalReason {
+        &self.reason
+    }
+}
+
+impl fmt::Display for StrategyRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "strategy '{}', operator '{}': {}",
+            self.strategy, self.operator, self.reason
+        )
+    }
+}
+
+/// What about an operator a strategy cannot handle. Later versions may add reasons.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RefusalReason {
+    /// No precondition mentions this parameter, so nothing says which constants a forward search
+    /// should try for it. The operator's first such parameter.
+    UnboundParameter {
+        /// The parameter.
+        parameter: Variable,
+    },
+}
+
+impl fmt::Display for RefusalReason {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnboundParameter { parameter } => {
+                write!(f, "no precondition binds parameter '{parameter}'")
+            }
+        }
+    }
+}
+
 /// Search effort and progress from one planning call, attached to both [`PlanningSuccess`] and
 /// [`PlanningFailure`] — nodes-expanded is needed in machine-readable form for successful calls
 /// too, not only failed ones.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlanningDiagnostics {
-    nodes_expanded: u64,
-    nodes_created: u64,
-    elapsed: Duration,
-    closest_goal_set: Vec<Fact>,
-    closest_partial_plan_length: usize,
-    plan_length_bound_pruned: bool,
+    pub(crate) nodes_expanded: u64,
+    pub(crate) nodes_created: u64,
+    pub(crate) ground_steps: u64,
+    pub(crate) elapsed: Duration,
+    pub(crate) closest_goal_set: Vec<Fact>,
+    pub(crate) closest_partial_plan_length: usize,
+    pub(crate) plan_length_bound_pruned: bool,
 }
 
 impl PlanningDiagnostics {
-    /// How many search nodes were popped from the open list and expanded.
+    /// How many search nodes were expanded: popped from the open list under the backward strategy,
+    /// or had their steps tried under a forward one. A forward strategy does not count a dead end,
+    /// a goal state, or a state it reached by a better route.
     #[must_use]
     pub fn nodes_expanded(&self) -> u64 {
         self.nodes_expanded
     }
 
     /// How many search nodes were pushed onto the open list, the root included. It is at least
-    /// [`Self::nodes_expanded`], it equals the number of
+    /// [`Self::nodes_expanded`], under the backward strategy it equals the number of
     /// [`SearchEvent::NodeCreated`] events an observer receives, and it never exceeds
     /// [`PlannerOptions::max_nodes_created`]. Zero when the goal already held, because no search
-    /// ran.
+    /// ran, and when a forward strategy failed before it searched.
     #[must_use]
     pub fn nodes_created(&self) -> u64 {
         self.nodes_created
+    }
+
+    /// How many ground steps a forward strategy found that could ever apply, which is the number
+    /// [`PlannerOptions::max_ground_steps`] limits. The search then leaves out those that cannot
+    /// contribute to the goal. Zero under the backward strategy, when the goal already held, and
+    /// when the strategy refused the model.
+    #[must_use]
+    pub fn ground_steps(&self) -> u64 {
+        self.ground_steps
     }
 
     /// Wall-clock time spent in the search loop, measured via the call's configured
@@ -165,10 +257,15 @@ impl PlanningDiagnostics {
         self.elapsed
     }
 
-    /// The open (not-yet-accounted-for) condition set of the best node seen — lowest heuristic
-    /// estimate, ties broken by lowest total cost so far. Empty on success, since a solution
-    /// node's open set is empty by definition; on failure, the closer this is to the original
-    /// goal's conditions, the less progress the search made. Reported in the canonical condition
+    /// What was still missing where the search came closest. Empty on success; on failure, the
+    /// closer this is to the original goal's conditions, the less progress the search made.
+    ///
+    /// Under the backward strategy it is the open (not-yet-accounted-for) condition set of the best
+    /// node seen — lowest heuristic estimate, ties broken by lowest total cost so far. Under a
+    /// forward strategy it is the goal conditions that no fact of the closest state matches, each
+    /// taken on its own; it can then be empty on a failure, when every condition matches a fact and
+    /// no one binding serves them all. The closest state is the expanded one with the fewest such
+    /// conditions, the earliest on a tie, or the start state when none was expanded. Reported in the canonical condition
     /// order (see `compare_conditions`), so two goal orders' diagnostics compare identical even
     /// though the returned plan and cost already did.
     #[must_use]
@@ -198,12 +295,14 @@ impl PlanningDiagnostics {
 /// plan, plus [`PlanningDiagnostics`] describing how far it got.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlanningFailure {
-    kind: PlanningFailureKind,
-    diagnostics: PlanningDiagnostics,
+    pub(crate) kind: PlanningFailureKind,
+    pub(crate) diagnostics: PlanningDiagnostics,
     // Populated only for `PlanningFailureKind::UngroundPlanStep`; `None` for every other kind.
     // Boxed because it is present for one failure kind only, and unboxed it would make every
     // `Result` that `plan` returns as large as its largest failure.
-    ungrounded: Option<Box<UngroundedStep>>,
+    pub(crate) ungrounded: Option<Box<UngroundedStep>>,
+    // The same, for `PlanningFailureKind::StrategyCannotHandleModel`.
+    pub(crate) refusal: Option<Box<StrategyRefusal>>,
 }
 
 impl PlanningFailure {
@@ -225,6 +324,13 @@ impl PlanningFailure {
     pub fn ungrounded(&self) -> Option<&UngroundedStep> {
         self.ungrounded.as_deref()
     }
+
+    /// Why the strategy refused the model, when [`Self::kind`] is
+    /// [`PlanningFailureKind::StrategyCannotHandleModel`]. `None` for every other kind.
+    #[must_use]
+    pub fn refusal(&self) -> Option<&StrategyRefusal> {
+        self.refusal.as_deref()
+    }
 }
 
 impl fmt::Display for PlanningFailure {
@@ -242,6 +348,9 @@ impl fmt::Display for PlanningFailure {
                 ungrounded.offending_symbol()
             )?;
         }
+        if let Some(refusal) = &self.refusal {
+            write!(f, " [{refusal}]")?;
+        }
         Ok(())
     }
 }
@@ -254,8 +363,8 @@ impl std::error::Error for PlanningFailure {}
 /// goal, same cost — untainted by how hard the search worked to produce it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlanningSuccess {
-    plan: Plan,
-    diagnostics: PlanningDiagnostics,
+    pub(crate) plan: Plan,
+    pub(crate) diagnostics: PlanningDiagnostics,
 }
 
 impl PlanningSuccess {
@@ -273,6 +382,23 @@ impl PlanningSuccess {
 }
 
 // --- internal search machinery (openspec/changes/archive/2026-08-03-rust-port/design.md, "Internal search machinery") ---
+
+// The options of a call that runs the backward strategy, with that strategy's settings beside them.
+// Only `plan` builds one, from the strategy it matched on, so the search never has to ask which
+// strategy it is running. It stands in for the options wherever only those are needed.
+#[derive(Clone, Copy)]
+struct BackwardOptions<'a> {
+    call: &'a PlannerOptions,
+    settings: &'a BackwardSettings,
+}
+
+impl std::ops::Deref for BackwardOptions<'_> {
+    type Target = PlannerOptions;
+
+    fn deref(&self) -> &PlannerOptions {
+        self.call
+    }
+}
 
 // One node in the regressive A* search: the conditions not yet accounted for (`open`), the
 // conditions already resolved directly against the initial state (`protected`), the substitution
@@ -436,12 +562,12 @@ const FIRST_PASS_MINIMUM: u64 = 1_000;
 const SHARED_CAP_WHEN_UNBOUNDED: u64 = 20_000;
 
 // The passes of a call, in order.
-fn passes(options: &PlannerOptions) -> Vec<Pass> {
+fn passes(options: &BackwardOptions) -> Vec<Pass> {
     let cap = options
         .max_iterations()
         .unwrap_or(SHARED_CAP_WHEN_UNBOUNDED);
     let quarter = cap / 4;
-    let last = options.max_selection_revisits();
+    let last = options.settings.max_selection_revisits();
     let mut passes: Vec<Pass> = [
         (0, quarter.max(FIRST_PASS_MINIMUM.min(cap))),
         (1, quarter),
@@ -512,11 +638,11 @@ impl Search {
     fn consider(
         &mut self,
         node: SearchNode,
-        options: &PlannerOptions,
+        options: &BackwardOptions,
         initial_state: &State,
         origin: Option<Origin>,
     ) {
-        let h = options.heuristic()(&node.open, &node.theta, initial_state);
+        let h = options.settings.heuristic()(&node.open, &node.theta, initial_state);
         let f = node.g + h;
 
         if h < self.best_h || (h == self.best_h && f < self.best_f) {
@@ -560,6 +686,7 @@ impl Search {
         PlanningDiagnostics {
             nodes_expanded: self.nodes_expanded,
             nodes_created: self.sequence,
+            ground_steps: 0,
             elapsed,
             closest_goal_set,
             closest_partial_plan_length: self.best_plan_length,
@@ -615,6 +742,7 @@ pub fn plan(
         let diagnostics = PlanningDiagnostics {
             nodes_expanded: 0,
             nodes_created: 0,
+            ground_steps: 0,
             elapsed: options.clock().now().duration_since(start),
             closest_goal_set: Vec::new(),
             closest_partial_plan_length: 0,
@@ -626,6 +754,31 @@ pub fn plan(
         });
     }
 
+    match options.strategy() {
+        PlanningStrategy::Forward => {
+            forward::plan(initial_state, schemas, goal, options, Estimate::Max, start)
+        }
+        PlanningStrategy::ForwardFast => {
+            forward::plan(initial_state, schemas, goal, options, Estimate::Sum, start)
+        }
+        PlanningStrategy::Backward(settings) => {
+            let options = BackwardOptions {
+                call: options,
+                settings,
+            };
+            plan_backward(initial_state, schemas, goal, &options, start)
+        }
+    }
+}
+
+// The search of the backward strategy, from the goal, for a goal that does not already hold.
+fn plan_backward(
+    initial_state: &State,
+    schemas: &SchemaSet,
+    goal: &Goal,
+    options: &BackwardOptions,
+    start: Instant,
+) -> Result<PlanningSuccess, PlanningFailure> {
     // The candidate-count buckets are one O(n) pass each, computed once for the whole search:
     // fewest-candidates-first condition selection is an upper-bound estimate, not an exact
     // unification count. `SelectionTables` additionally carries the `needs`/`supplies`/
@@ -708,7 +861,7 @@ fn run_pass(
     initial_state: &State,
     schemas: &SchemaSet,
     goal: &Goal,
-    options: &PlannerOptions,
+    options: &BackwardOptions,
     tables: &SelectionTables,
     search: &mut Search,
     first_ungrounded: &mut Option<(UngroundedStep, usize)>,
@@ -783,6 +936,7 @@ fn run_pass(
                     let diagnostics = PlanningDiagnostics {
                         nodes_expanded: search.nodes_expanded,
                         nodes_created: search.sequence,
+                        ground_steps: 0,
                         elapsed: options.clock().now().duration_since(start),
                         closest_goal_set: Vec::new(),
                         closest_partial_plan_length: node.plan.len(),
@@ -830,7 +984,10 @@ fn run_pass(
 // selected and before each candidate is examined, so a tripped bound ends the call within the work
 // of one candidate and no event follows it. The iteration cap is not rechecked here, because the
 // count of pops cannot change inside an expansion.
-fn check_candidate(options: &PlannerOptions, start: Instant) -> Result<(), PlanningFailureKind> {
+pub(crate) fn check_candidate(
+    options: &PlannerOptions,
+    start: Instant,
+) -> Result<(), PlanningFailureKind> {
     if options.cancellation().is_cancelled() {
         return Err(PlanningFailureKind::Cancelled);
     }
@@ -893,11 +1050,12 @@ fn make_failure(
         kind,
         diagnostics: search.diagnostics(options.clock().now().duration_since(start)),
         ungrounded: None,
+        refusal: None,
     }
 }
 
 // One node's expansion: select the preferred open condition(s) — one by default (the
-// consumer-first rule), every tied-best one when `PlannerOptions::branch_over_tied_conditions` is
+// consumer-first rule), every tied-best one when `BackwardSettings::branch_over_tied_conditions` is
 // set — then branch each on both the RESOLVE move (against the initial state) and the REGRESS move
 // (through every schema), pushing every legal child onto `search`'s open list. Then, unless the
 // pass's revisit limit forbids it, regress every other open condition as an alternative, in
@@ -912,15 +1070,18 @@ fn expand_node(
     node: &SearchNode,
     initial_state: &State,
     schemas: &SchemaSet,
-    options: &PlannerOptions,
+    options: &BackwardOptions,
     tables: &SelectionTables,
     search: &mut Search,
     existing_nogoods: &[Nogood],
     start: Instant,
 ) -> Result<(), PlanningFailureKind> {
     // The conditions to work on, as positions in `node.open`: the preferred ones first.
-    let mut conditions =
-        select_conditions(&node.open, tables, options.branch_over_tied_conditions());
+    let mut conditions = select_conditions(
+        &node.open,
+        tables,
+        options.settings.branch_over_tied_conditions(),
+    );
     let preferred_count = conditions.len();
     if preferred_count < node.open.len() {
         if search
@@ -1017,12 +1178,13 @@ fn resolve_move(
     condition: &Fact,
     open_without_condition: &[Fact],
     initial_state: &State,
-    options: &PlannerOptions,
+    options: &BackwardOptions,
     search: &mut Search,
     existing_nogoods: &[Nogood],
     start: Instant,
 ) -> Result<(), PlanningFailureKind> {
     let host_ordering = options
+        .settings
         .candidate_ordering()
         .or_else(|| initial_state.default_ordering());
     // Read unordered and sorted once, here: asking the store for the host's order first would run
@@ -1123,7 +1285,7 @@ fn regress_move(
     open_without_condition: &[Fact],
     initial_state: &State,
     schemas: &SchemaSet,
-    options: &PlannerOptions,
+    options: &BackwardOptions,
     search: &mut Search,
     existing_nogoods: &[Nogood],
     start: Instant,
@@ -1281,11 +1443,7 @@ fn regress_move(
                 child_plan.push(standardized.clone());
                 child_plan.extend(node.plan.iter().cloned());
 
-                let g = node.g
-                    + standardized
-                        .cost()
-                        .evaluate(&branch.theta, initial_state)
-                        .value();
+                let g = node.g + standardized.price(&branch.theta, initial_state).value();
 
                 let origin = options.observer().map(|_| {
                     regress_origin(
@@ -1652,7 +1810,7 @@ impl<'a> Iterator for DischargeWalk<'a> {
 // This helper lives in the planner crate, not `plant_unification`: ordering is a planner concern
 // (the discharge enumeration, condition selection, and diagnostics reporting all need it), and
 // the unifier is a lower layer that must not gain a dependency on how its consumer orders things.
-fn compare_conditions(a: &Fact, b: &Fact) -> std::cmp::Ordering {
+pub(crate) fn compare_conditions(a: &Fact, b: &Fact) -> std::cmp::Ordering {
     a.functor()
         .cmp(b.functor())
         .then_with(|| a.arity().cmp(&b.arity()))
@@ -1698,7 +1856,7 @@ fn compare_terms(a: &Term, b: &Term) -> std::cmp::Ordering {
     }
 }
 
-fn compare_constants(a: &Constant, b: &Constant) -> std::cmp::Ordering {
+pub(crate) fn compare_constants(a: &Constant, b: &Constant) -> std::cmp::Ordering {
     use std::cmp::Ordering;
 
     // `Constant`'s own variant order: string, long, double, boolean.
@@ -2235,9 +2393,9 @@ fn extract_solution(
         let add_list = ground_facts(schema, schema.add_list(), &node.theta)?;
         let delete_list = ground_facts(schema, schema.delete_list(), &node.theta)?;
 
-        // Two-phase cost scheme: g accumulated the regress-time estimate; the reported step cost
-        // re-evaluates under the final, fully ground substitution.
-        let cost = schema.cost().evaluate(&node.theta, initial_state);
+        // g accumulated the price asked for when the step was regressed, when an argument could still
+        // be unknown. The reported cost is asked for again, with every argument known.
+        let cost = schema.price(&node.theta, initial_state);
 
         // `PlanStep::new` genuinely cannot fail here: every argument, precondition, add fact, and
         // delete fact above was just proven ground by the checks that produced it, which is
@@ -2347,6 +2505,30 @@ mod tests {
         children.into_iter().map(|(node, _)| node).collect()
     }
 
+    /// Default options that name `backward`, the strategy every test here is about.
+    fn backward() -> PlannerOptions {
+        backward_with(BackwardSettings::default())
+    }
+
+    fn backward_with(settings: BackwardSettings) -> PlannerOptions {
+        PlannerOptions::default().with_strategy(settings)
+    }
+
+    fn backward_ordered_by(ordering: plant_fact_store::CandidateOrdering) -> PlannerOptions {
+        backward_with(BackwardSettings::default().with_candidate_ordering(Some(ordering)))
+    }
+
+    /// What `plan` hands to the backward search for a call with these options.
+    fn split(options: &PlannerOptions) -> BackwardOptions<'_> {
+        let PlanningStrategy::Backward(settings) = options.strategy() else {
+            panic!("the options name another strategy");
+        };
+        BackwardOptions {
+            call: options,
+            settings,
+        }
+    }
+
     fn var(name: &str) -> Variable {
         Variable::new(name).unwrap()
     }
@@ -2433,7 +2615,7 @@ mod tests {
     // With no candidate ordering the planner tries a condition's matching facts in the canonical
     // condition order, ascending (design "Push order" step 2), so it tries `mature(birch7)` before
     // `mature(oak3)`. The worked trace names oak3, so this ordering puts oak3 first the way a host
-    // would (`PlannerOptions::candidate_ordering`): descending by rendering — mirrors the C#
+    // would (`BackwardSettings::candidate_ordering`): descending by rendering — mirrors the C#
     // `PlannerTests.PreferOak3` comparer exactly.
     fn prefer_oak3() -> plant_fact_store::CandidateOrdering {
         plant_fact_store::CandidateOrdering::new(|a, b| b.to_string().cmp(&a.to_string()))
@@ -2444,7 +2626,7 @@ mod tests {
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
-        let options = PlannerOptions::default().with_candidate_ordering(Some(prefer_oak3()));
+        let options = backward_ordered_by(prefer_oak3());
 
         let result = plan(&state, &schemas, &goal, &options);
 
@@ -2516,7 +2698,7 @@ mod tests {
         let state = State::from_facts([gfact("mature", &["oak3"])]);
         let schemas = clobber_schemas();
         let goal = Goal::of([fact("safe", vec![]), fact("mature", vec![cterm("oak3")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -2542,7 +2724,7 @@ mod tests {
         ]);
         let schemas = firewood_schemas();
         let goal = Goal::of([fact("log", vec![vterm("any")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -2565,7 +2747,7 @@ mod tests {
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let first = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let second = plan(&state, &schemas, &goal, &options).expect("expected a plan");
@@ -2657,7 +2839,7 @@ mod tests {
 
     #[test]
     fn with_no_candidate_ordering_resolve_tries_matches_in_canonical_order() {
-        let outcomes = use_outcomes_over_fresh_builds(&PlannerOptions::default());
+        let outcomes = use_outcomes_over_fresh_builds(&backward());
 
         assert_every_build_plans(&outcomes, "Use(a)");
     }
@@ -2665,7 +2847,7 @@ mod tests {
     #[test]
     fn a_candidate_ordering_that_ranks_all_facts_equal_falls_back_to_canonical_order() {
         let all_equal = plant_fact_store::CandidateOrdering::new(|_, _| std::cmp::Ordering::Equal);
-        let options = PlannerOptions::default().with_candidate_ordering(Some(all_equal));
+        let options = backward_ordered_by(all_equal);
 
         let outcomes = use_outcomes_over_fresh_builds(&options);
 
@@ -2685,7 +2867,7 @@ mod tests {
             std::cmp::Ordering::Equal
         });
 
-        let options = PlannerOptions::default().with_candidate_ordering(Some(counting.clone()));
+        let options = backward_ordered_by(counting.clone());
         plan(&has_b_then_has_a(), &use_schemas(), &use_goal(), &options).expect("expected a plan");
         assert_eq!(
             calls.swap(0, Ordering::Relaxed),
@@ -2694,13 +2876,7 @@ mod tests {
         );
 
         let state = has_b_then_has_a_with_default(counting);
-        plan(
-            &state,
-            &use_schemas(),
-            &use_goal(),
-            &PlannerOptions::default(),
-        )
-        .expect("expected a plan");
+        plan(&state, &use_schemas(), &use_goal(), &backward()).expect("expected a plan");
         assert_eq!(
             calls.load(Ordering::Relaxed),
             1,
@@ -2714,7 +2890,7 @@ mod tests {
         let has_b = gfact("has", &["b"]);
         let prefer_has_b =
             plant_fact_store::CandidateOrdering::new(move |x, y| (*x != has_b).cmp(&(*y != has_b)));
-        let options = PlannerOptions::default().with_candidate_ordering(Some(prefer_has_b));
+        let options = backward_ordered_by(prefer_has_b);
 
         let outcomes = use_outcomes_over_fresh_builds(&options);
 
@@ -2726,7 +2902,7 @@ mod tests {
         // Asserts agreement only, not which plan: this is the spec's "The same state built twice"
         // scenario, and it must fail whenever the order is left to the store, whatever order a
         // fix chooses. Twenty builds of two facts agree by chance about once in 100,000 runs.
-        let outcomes = use_outcomes_over_fresh_builds(&PlannerOptions::default());
+        let outcomes = use_outcomes_over_fresh_builds(&backward());
 
         assert_eq!(outcomes.len(), 20);
         let first = &outcomes[0];
@@ -2767,7 +2943,7 @@ mod tests {
         // hash order.
         let outcomes = use_outcomes_over_fresh_builds_of(
             || has_b_then_has_a_with_default(rank_all_facts_equal()),
-            &PlannerOptions::default(),
+            &backward(),
         );
 
         assert_every_build_plans(&outcomes, "Use(a)");
@@ -2779,7 +2955,7 @@ mod tests {
         // state's default and plan `Use(a)`.
         let outcomes = use_outcomes_over_fresh_builds_of(
             || has_b_then_has_a_with_default(prefer_has_b()),
-            &PlannerOptions::default(),
+            &backward(),
         );
 
         assert_every_build_plans(&outcomes, "Use(b)");
@@ -2789,8 +2965,7 @@ mod tests {
     fn an_ordering_for_the_call_replaces_the_state_default_ordering() {
         // The call's ordering ranks the two facts equal, so the canonical order decides. The
         // state's default, which prefers `has(b)`, is not consulted as a second key.
-        let options =
-            PlannerOptions::default().with_candidate_ordering(Some(rank_all_facts_equal()));
+        let options = backward_ordered_by(rank_all_facts_equal());
 
         let outcomes = use_outcomes_over_fresh_builds_of(
             || has_b_then_has_a_with_default(prefer_has_b()),
@@ -2853,8 +3028,7 @@ mod tests {
 
         for _ in 0..FRESH_BUILDS {
             for state in node_count_states() {
-                let success = plan(&state, &schemas, &goal, &PlannerOptions::default())
-                    .expect("expected a plan");
+                let success = plan(&state, &schemas, &goal, &backward()).expect("expected a plan");
 
                 assert_eq!(step_names(&success), ["S0(c)", "S2(c)", "S1(c)"]);
                 assert_eq!(success.plan().total_cost(), Cost::new(3.0).unwrap());
@@ -2867,7 +3041,7 @@ mod tests {
     fn an_iteration_cap_of_five_trips_in_the_node_count_world_from_either_fact_order() {
         let schemas = node_count_schemas();
         let goal = node_count_goal();
-        let options = PlannerOptions::default().with_max_iterations(Some(5));
+        let options = backward().with_max_iterations(Some(5));
 
         for _ in 0..FRESH_BUILDS {
             for state in node_count_states() {
@@ -2905,7 +3079,7 @@ mod tests {
         ])
         .unwrap();
         let goal = Goal::of([fact("p0", vec![vterm("x")]), fact("r", vec![vterm("x")])]);
-        let options = PlannerOptions::default().with_max_iterations(Some(2));
+        let options = backward().with_max_iterations(Some(2));
         let (b, c) = (gfact("p0", &["b"]), gfact("p0", &["c"]));
         let rest = [gfact("ub", &[]), gfact("wc", &[])];
 
@@ -2930,11 +3104,45 @@ mod tests {
     // --- goal-already-satisfied fast path ---
 
     #[test]
+    fn a_reported_cost_is_the_function_of_the_final_arguments() {
+        // `Chop` is regressed from `log(?any)`, so its first price comes before the tree is known.
+        let asked = Arc::new(AtomicU64::new(0));
+        let seen = Arc::clone(&asked);
+        let chop = OperatorSchema::new(
+            "Chop",
+            [var("tree")],
+            [fact("mature", vec![vterm("tree")])],
+            [fact("log", vec![vterm("tree")])],
+            [],
+        )
+        .unwrap()
+        .with_cost(ActionCost::Computed(Arc::new(
+            move |arguments, _| match arguments.get("tree").known() {
+                Some(tree) if *tree == Constant::str("oak3").unwrap() => cost(2.0),
+                Some(_) => cost(9.0),
+                None => {
+                    seen.fetch_add(1, AtomicOrdering::Relaxed);
+                    cost(1.0)
+                }
+            },
+        )));
+        let state = State::from_facts([gfact("mature", &["oak3"])]);
+        let goal = Goal::of([fact("log", vec![vterm("any")])]);
+        let schemas = SchemaSet::create([chop]).unwrap();
+
+        let success = plan(&state, &schemas, &goal, &backward()).expect("expected a plan");
+
+        assert!(asked.load(AtomicOrdering::Relaxed) > 0);
+        assert_eq!(success.plan().steps()[0].cost(), cost(2.0));
+        assert_eq!(success.plan().total_cost(), cost(2.0));
+    }
+
+    #[test]
     fn goal_already_satisfied_returns_an_empty_plan_at_zero_cost() {
         let state = State::from_facts([gfact("hasFirewood", &[])]);
         let schemas = SchemaSet::create([]).unwrap();
         let goal = firewood_goal();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -2950,7 +3158,7 @@ mod tests {
         let state = State::empty();
         let schemas = SchemaSet::create([]).unwrap();
         let goal = Goal::of([fact("hasFirewood", vec![])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -2962,7 +3170,7 @@ mod tests {
         let state = State::from_facts([gfact("mature", &["oak3"])]);
         let schemas = firewood_schemas();
         let goal = Goal::of([fact("hasWings", vec![])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -2978,7 +3186,7 @@ mod tests {
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = Goal::of([fact("hasCabin", vec![])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -2993,7 +3201,7 @@ mod tests {
         let state = State::empty();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
-        let options = PlannerOptions::default().with_max_iterations(Some(1));
+        let options = backward().with_max_iterations(Some(1));
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3016,7 +3224,7 @@ mod tests {
         let schemas = firewood_schemas();
         let goal = firewood_goal();
         let clock = Arc::new(FixedClock(AtomicU64::new(0), std::time::Instant::now()));
-        let options = PlannerOptions::default()
+        let options = backward()
             .with_timeout(Some(Duration::from_millis(1)))
             .with_clock(clock);
 
@@ -3051,7 +3259,7 @@ mod tests {
         let schemas = firewood_schemas();
         let goal = firewood_goal();
         let clock = Arc::new(SteppingClock(AtomicU64::new(0), std::time::Instant::now()));
-        let options = PlannerOptions::default()
+        let options = backward()
             .with_max_iterations(None)
             .with_timeout(Some(Duration::from_millis(3)))
             .with_clock(clock);
@@ -3072,7 +3280,7 @@ mod tests {
         let goal = firewood_goal();
         let token = CancellationToken::new();
         token.cancel();
-        let options = PlannerOptions::default().with_cancellation(token);
+        let options = backward().with_cancellation(token);
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3090,7 +3298,7 @@ mod tests {
         let goal = firewood_goal();
         let token = CancellationToken::new();
         token.cancel();
-        let options = PlannerOptions::default()
+        let options = backward()
             .with_max_iterations(Some(0))
             .with_cancellation(token);
 
@@ -3106,7 +3314,7 @@ mod tests {
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
-        let options = PlannerOptions::default().with_max_plan_length(Some(1));
+        let options = backward().with_max_plan_length(Some(1));
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3119,7 +3327,7 @@ mod tests {
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
-        let options = PlannerOptions::default().with_max_plan_length(Some(3));
+        let options = backward().with_max_plan_length(Some(3));
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -3151,7 +3359,7 @@ mod tests {
         let state = State::from_facts([gfact("hasMap", &[])]);
         let schemas = SchemaSet::create([explore_schema()]).unwrap();
         let goal = Goal::of([fact("visited", vec![vterm("somewhere")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3168,7 +3376,7 @@ mod tests {
         let state = State::from_facts([gfact("hasMap", &[])]);
         let schemas = SchemaSet::create([explore_schema()]).unwrap();
         let goal = Goal::of([fact("visited", vec![vterm("somewhere")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3197,7 +3405,7 @@ mod tests {
         let state = State::from_facts([gfact("hasMap", &[]), gfact("known", &["a"])]);
         let schemas = SchemaSet::create([explore_schema(), visit_known_schema()]).unwrap();
         let goal = Goal::of([fact("visited", vec![vterm("s")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -3215,7 +3423,7 @@ mod tests {
         let goal = Goal::of([fact("visited", vec![vterm("s")])]);
         // Expansions: the root, Explore's regressed child, then Explore's unground solution node,
         // which is skipped. The limit trips before VisitKnown's child is dequeued.
-        let options = PlannerOptions::default().with_max_iterations(Some(3));
+        let options = backward().with_max_iterations(Some(3));
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3229,7 +3437,7 @@ mod tests {
         let state = firewood_initial_state();
         let schemas = firewood_schemas();
         let goal = firewood_goal();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -3241,7 +3449,7 @@ mod tests {
         let state = State::empty();
         let schemas = SchemaSet::create([]).unwrap();
         let goal = Goal::of([fact("hasFirewood", vec![])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -3275,7 +3483,7 @@ mod tests {
             fact("hasFirewood", vec![]),
             fact("felled", vec![cterm("tree7")]),
         ]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
 
@@ -3308,7 +3516,7 @@ mod tests {
             fact("felled", vec![cterm("tree1")]),
             fact("felled", vec![cterm("tree2")]),
         ]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let steps = success.plan().steps();
@@ -3352,7 +3560,7 @@ mod tests {
         let state = State::from_facts([gfact("ready", &["b"]), gfact("q", &["a"])]);
         let schemas = SchemaSet::create([make_schema()]).unwrap();
         let goal = Goal::of([fact("p", vec![vterm("x")]), fact("q", vec![cterm("a")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let steps = success.plan().steps();
@@ -3383,7 +3591,7 @@ mod tests {
         let state = State::empty();
         let schemas = SchemaSet::create([refresh_schema()]).unwrap();
         let goal = Goal::of([fact("q", vec![cterm("a")]), fact("p", vec![cterm("a")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let steps = success.plan().steps();
@@ -3474,7 +3682,9 @@ mod tests {
         .unwrap();
         let goal = Goal::of([fact("g", vec![]), fact("h", vec![cterm("a")])]);
         for branching in [false, true] {
-            let options = PlannerOptions::default().with_branch_over_tied_conditions(branching);
+            let options = backward_with(
+                BackwardSettings::default().with_branch_over_tied_conditions(branching),
+            );
             let success =
                 plan(&State::empty(), &schemas, &goal, &options).expect("expected a plan");
             assert_eq!(step_names(&success), ["Sx(a)", "Mk"]);
@@ -3497,7 +3707,9 @@ mod tests {
         ));
         let goal = Goal::of([fact("p", vec![cterm("a")]), fact("s", vec![])]);
         for branching in [false, true] {
-            let options = PlannerOptions::default().with_branch_over_tied_conditions(branching);
+            let options = backward_with(
+                BackwardSettings::default().with_branch_over_tied_conditions(branching),
+            );
             let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
             assert_eq!(step_names(&success), ["Refresh", "Op1"]);
             assert_eq!(success.plan().total_cost(), cost(2.0));
@@ -3519,7 +3731,9 @@ mod tests {
         ));
         let goal = Goal::of([fact("p", vec![cterm("a")]), fact("s", vec![])]);
         for branching in [false, true] {
-            let options = PlannerOptions::default().with_branch_over_tied_conditions(branching);
+            let options = backward_with(
+                BackwardSettings::default().with_branch_over_tied_conditions(branching),
+            );
             let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
             assert_eq!(step_names(&success), ["Refresh2(a)", "Op1"]);
             assert_eq!(success.plan().total_cost(), cost(2.0));
@@ -3565,7 +3779,7 @@ mod tests {
             &[fact("o", vec![cterm("a")])],
             &State::empty(),
             &schemas,
-            &PlannerOptions::default(),
+            &backward(),
         ));
         let shape: Vec<(usize, usize)> = children
             .iter()
@@ -3602,7 +3816,7 @@ mod tests {
             &[],
             &State::empty(),
             &schemas,
-            &PlannerOptions::default(),
+            &backward(),
         ));
         assert_eq!(children.len(), 1, "only the discharging branch survives");
         assert_eq!(children[0].protected.len(), 0);
@@ -3666,7 +3880,7 @@ mod tests {
             open_without_condition,
             initial_state,
             schemas,
-            options,
+            &split(options),
             &mut search,
             node_nogoods,
             options.clock().now(),
@@ -3710,7 +3924,7 @@ mod tests {
         let condition = fact("q", vec![cterm("a")]);
         let open_without_condition = [fact("p", vec![cterm("a")])];
         let state = State::empty();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
@@ -3755,7 +3969,7 @@ mod tests {
         let condition = fact("q", vec![cterm("a")]);
         let open_without_condition = [fact("p", vec![vterm("x")])];
         let state = State::empty();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
@@ -3850,7 +4064,7 @@ mod tests {
         let condition = fact("selectedFact", vec![]);
         let open_without_condition = [fact("p", vec![cterm("a")]), fact("d", vec![cterm("c")])];
         let state = State::empty();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children = run_regress_move(
             &node,
@@ -3919,7 +4133,7 @@ mod tests {
         let condition = fact("selectedFact", vec![]);
         let open_without_condition = [fact("p", vec![cterm("a")])];
         let state = State::empty();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
@@ -4001,7 +4215,7 @@ mod tests {
         let condition = fact("sel", vec![]);
         let open_without_condition = [fact("p", vec![cterm("a")]), fact("p", vec![vterm("x")])];
         let state = State::empty();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children: Vec<SearchNode> = nodes_only(run_regress_move(
             &node,
@@ -4232,7 +4446,7 @@ mod tests {
         // the open SET, never of the order a host wrote the goal in.
         let state = woodcutter_20_tree_state();
         let schemas = firewood_schemas();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let forward_goal = Goal::of([
             fact("hasFirewood", vec![]),
@@ -4265,7 +4479,7 @@ mod tests {
         // conditions — sorted into the canonical order, so two goal orders read identically.
         let state = woodcutter_20_tree_state();
         let schemas = firewood_schemas();
-        let options = PlannerOptions::default().with_max_iterations(Some(0));
+        let options = backward().with_max_iterations(Some(0));
 
         let forward_goal = Goal::of([
             fact("hasFirewood", vec![]),
@@ -4353,7 +4567,8 @@ mod tests {
         let schemas = two_regressions_deep_schemas();
         let goal = two_regressions_deep_goal();
         // The rule orders the first pass. Later passes find the plan whatever it chose (ADR-0020).
-        let options = PlannerOptions::default().with_max_selection_revisits(Some(0));
+        let options =
+            backward_with(BackwardSettings::default().with_max_selection_revisits(Some(0)));
 
         let failure = plan(&state, &schemas, &goal, &options).expect_err("expected a failure");
 
@@ -4379,7 +4594,8 @@ mod tests {
         let state = two_regressions_deep_state();
         let schemas = two_regressions_deep_schemas();
         let goal = two_regressions_deep_goal();
-        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+        let options =
+            backward_with(BackwardSettings::default().with_branch_over_tied_conditions(true));
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let steps = success.plan().steps();
@@ -4504,7 +4720,7 @@ mod tests {
         let state = fuzz_boundary_state();
         let schemas = fuzz_boundary_schemas();
         let goal = fuzz_boundary_goal();
-        let options = PlannerOptions::default().with_max_plan_length(Some(6));
+        let options = backward().with_max_plan_length(Some(6));
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let steps = success.plan().steps();
@@ -4529,9 +4745,9 @@ mod tests {
         let state = fuzz_boundary_state();
         let schemas = fuzz_boundary_schemas();
         let goal = fuzz_boundary_goal();
-        let options = PlannerOptions::default()
-            .with_max_plan_length(Some(6))
-            .with_branch_over_tied_conditions(true);
+        let options =
+            backward_with(BackwardSettings::default().with_branch_over_tied_conditions(true))
+                .with_max_plan_length(Some(6));
 
         let success = plan(&state, &schemas, &goal, &options).expect("expected a plan");
         let steps = success.plan().steps();
@@ -4592,7 +4808,7 @@ mod tests {
     fn destroyers_first_recovers_the_zed_alpha_plan_for_both_goal_orders() {
         let state = zed_alpha_state();
         let schemas = zed_alpha_schemas();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         for goal_conditions in [
             vec![fact("zed", vec![]), fact("alpha", vec![])],
@@ -4639,7 +4855,8 @@ mod tests {
         // / `-branching.json` pair for that side of the picture).
         let state = woodcutter_20_tree_state();
         let schemas = firewood_schemas();
-        let options = PlannerOptions::default().with_branch_over_tied_conditions(true);
+        let options =
+            backward_with(BackwardSettings::default().with_branch_over_tied_conditions(true));
 
         let conditions = [
             fact("hasFirewood", vec![]),
@@ -4992,7 +5209,8 @@ mod tests {
         let state = nogood_chain_state();
         let schemas = nogood_chain_schemas();
         let goal = Goal::of([fact("p2", vec![cterm("c")])]);
-        let options = PlannerOptions::default();
+        let options = backward();
+        let options = split(&options);
         let tables = build_selection_tables(&state, &schemas);
 
         let mut search = Search {
@@ -5099,7 +5317,7 @@ mod tests {
             condition,
             open_without_condition,
             initial_state,
-            options,
+            &split(options),
             &mut search,
             node_nogoods,
             options.clock().now(),
@@ -5146,7 +5364,7 @@ mod tests {
         let condition = fact("d", vec![vterm("x")]);
         let open_without_condition: [Fact; 0] = [];
         let state = State::from_facts([gfact("d", &["a"]), gfact("d", &["b"]), gfact("d", &["c"])]);
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children = run_resolve_move(
             &node,
@@ -5212,7 +5430,7 @@ mod tests {
         let condition = fact("wants", vec![]);
         let open_without_condition: [Fact; 0] = [];
         let state = State::empty();
-        let options = PlannerOptions::default();
+        let options = backward();
 
         let children: Vec<SearchNode> = nodes_only(run_regress_move_with_parent_nogoods(
             &node,
@@ -5398,17 +5616,16 @@ mod tests {
     fn a_rejection_of_an_abandoned_branch_comes_between_two_created_nodes_in_walk_order() {
         let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
         let recorder = Arc::clone(&seen);
-        let options =
-            PlannerOptions::default().with_observer(Some(Arc::new(move |event: &SearchEvent| {
-                recorder.lock().unwrap().push(match event {
-                    SearchEvent::NodeCreated { open, .. } => format!("created {}", open.len()),
-                    SearchEvent::CandidateRejected {
-                        reason: RejectionReason::DeletesNeeded { fact },
-                        ..
-                    } => format!("rejected {fact}"),
-                    other => format!("{other:?}"),
-                });
-            })));
+        let options = backward().with_observer(Some(Arc::new(move |event: &SearchEvent| {
+            recorder.lock().unwrap().push(match event {
+                SearchEvent::NodeCreated { open, .. } => format!("created {}", open.len()),
+                SearchEvent::CandidateRejected {
+                    reason: RejectionReason::DeletesNeeded { fact },
+                    ..
+                } => format!("rejected {fact}"),
+                other => format!("{other:?}"),
+            });
+        })));
         let schema = operator(&[nullary("g"), nullary("m"), nullary("n")], &[nullary("n")]);
         let node = SearchNode {
             open: ["g", "m", "n"].map(nullary).to_vec(),
