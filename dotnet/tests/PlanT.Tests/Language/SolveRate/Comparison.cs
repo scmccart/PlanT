@@ -11,6 +11,15 @@ namespace PlanT.Tests.Language.SolveRate;
 /// </summary>
 internal static class Comparison
 {
+    /// <summary>What a refusal of a world is when nothing in the world is a reason for one.</summary>
+    public const string RefusedWithoutNumbers =
+        "the strategy refuses the world, which holds neither a comparison nor a sum";
+
+    /// <summary>Whether the configuration's strategy refused the world: it could not plan with its model.</summary>
+    /// <param name="outcomes">The world's outcomes under the configuration.</param>
+    public static bool IsRefused(ImmutableArray<Observation?> outcomes) =>
+        outcomes.Any(call => call is Failed { Kind: PlanningFailureKind.StrategyCannotHandleModel });
+
     /// <summary>
     /// Every way one world's outcomes under one configuration fail the run, each as a sentence naming
     /// the goal by its pool names. A goal is solved when a valid plan was returned for it. A plan that

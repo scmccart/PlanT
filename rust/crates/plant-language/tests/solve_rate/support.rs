@@ -79,6 +79,7 @@ pub fn world(kind: &str, problem: &str, model: &str, goals: &[ReferenceGoal]) ->
         problem: problem.to_string(),
         model: model.to_string(),
         text: String::new(),
+        uses_numbers: false,
         goals: goals.to_vec(),
         baseline: None,
     }

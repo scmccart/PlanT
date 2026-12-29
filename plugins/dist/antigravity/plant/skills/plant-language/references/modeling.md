@@ -11,8 +11,8 @@ A **state** is a set of ground, flat facts. Anything not in it is false (closed 
 **operator** is a step: if every `needs` term matches the state, applying it gives
 `(state - drops) + adds`, at its `cost`. A **goal** is a set of conditions to make true at once;
 its variables can match anything. The planner searches for a cheap sequence of steps from the state
-to the goal. It does not run code, derive facts, or do arithmetic: everything it knows is a
-fact or an operator effect.
+to the goal. It does not run code or derive facts: everything it knows is a fact or an operator
+effect. After 0.4.0 it can also compare numbers, and add and subtract them.
 
 ## Start from the goal
 
@@ -42,8 +42,10 @@ PlanT has no `:-`, so derived predicates don't exist. Pick one:
 2. **Precompute in the host.** If the derived facts depend only on the initial world (reachable
    rooms, item categories), have the host compute them and write them as facts. A symmetric
    relation is two facts: `connected(a, b). connected(b, a).`
-3. **Enumerate.** Arithmetic and ordering become facts: `next(1, 2). next(2, 3).` and an
-   operator that needs `count(?n), next(?n, ?m)`, adds `count(?m)`, and drops `count(?n)`.
+3. **Enumerate.** Ordering becomes facts: `next(1, 2). next(2, 3).` and an operator that needs
+   `count(?n), next(?n, ?m)`, adds `count(?m)`, and drops `count(?n)`. In 0.4.0 this is also the only
+   way to count. In later releases, [count with numbers](#numbers-count-only-what-the-plan-depends-on)
+   unless you need the `backward` strategy.
 
 ```plant
 count(1).
@@ -106,6 +108,41 @@ both empty and full.
 - A goal is a conjunction. Conditions are matched together in one final state.
 - Variables in a goal are existential: `firewood ?- wood(?any).` is met by any `wood` fact.
 - `?- .` is the empty goal, already met by every state.
+
+## Numbers: count only what the plan depends on
+
+After 0.4.0, `needs` and goals can compare numbers and `adds` can hold sums. The skill's main page has
+the forms. Each value of a number is another state, and the values of several numbers multiply, so keep
+such a model small:
+
+- **Count only what the plan depends on.** If ammunition never runs out, leave it out.
+- **Give every number a lowest and a highest value** with a comparison in each operator that changes
+  it. If an impossible goal ends at a limit, look first for a number that can grow for ever.
+- **Count in whole numbers, and never mix them with decimals in one predicate.** `hp(ogre, 4)` and
+  `hp(ogre, 4.0)` are different facts. Count tenths as whole numbers.
+- **Have the host set a timeout.** Numbers that rise together without a highest value can keep a call
+  busy for minutes under any iteration limit.
+- **A plan is exact about numbers.** When health changes by one, the plan no longer validates, and the
+  host plans again.
+
+Healing up to a maximum takes two operators, because there is no minimum or maximum:
+
+```plant
+hp(knight, 7).
+potion.
+
+operator Heal(?e)
+    needs potion, hp(?e, ?h), ?h + 5 <= 10
+    adds hp(?e, ?h + 5)
+    drops potion, hp(?e, ?h).
+
+operator HealToFull(?e)
+    needs potion, hp(?e, ?h), ?h < 10, ?h + 5 > 10
+    adds hp(?e, 10)
+    drops potion, hp(?e, ?h).
+
+?- hp(knight, 10).
+```
 
 ## Limits: only when the host asks for goals that make no sense
 
@@ -201,6 +238,12 @@ A unit picks where to stand, what to do, and to whom.
 
 - **Plan one condition at a time** (`one-condition-at-a-time`): put a condition that a move would
   undo, such as being in cover, last.
+
+### Counting and thresholds (`counting-and-thresholds`)
+
+Something is counted, such as health or ammunition, and a step depends on how much there is. Needs a
+release after 0.4.0. No measured strategy helps: write it the direct way, with comparisons and sums, and
+leave the planner's strategy at its default. `backward` refuses such a model.
 
 ## When a goal with a plan is not found
 

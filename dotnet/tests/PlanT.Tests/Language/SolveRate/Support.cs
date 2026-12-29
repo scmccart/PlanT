@@ -32,7 +32,7 @@ internal static class Support
 
     /// <summary>A world with made-up reference goals; its text is never loaded.</summary>
     public static WorldCase World(string type, string problem, string model, params ReferenceGoal[] goals) =>
-        new($"{problem}.{model}", type, problem, model, "", [.. goals], null);
+        new($"{problem}.{model}", type, problem, model, "", UsesNumbers: false, [.. goals], null);
 
     public static FixtureFile TextFile(string name, string text) => new(name, [.. Encoding.UTF8.GetBytes(text)]);
 

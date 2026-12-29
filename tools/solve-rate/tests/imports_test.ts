@@ -174,6 +174,24 @@ export function planningReferences(text: string): string[] {
   return found;
 }
 
+/**
+ * The members of the planner's values that work out a number: an expression's value, a comparison's
+ * truth, a goal's test, and a plan's replay. As members only, because the oracle has functions of
+ * its own called `holds` and `satisfies`.
+ */
+const PLANNER_ARITHMETIC = ["evaluate", "holds", "isSatisfiedBy", "simulate", "validate"];
+
+/** What in `text` reaches the planner's arithmetic, as a member or by its name in a string. */
+export function arithmeticReferences(text: string): string[] {
+  const { code, strings } = scan(text);
+  return PLANNER_ARITHMETIC.filter(
+    (name) =>
+      new RegExp(`\\.\\s*${name}\\b`).test(code) ||
+      new RegExp(`\\{[^{}]*\\b${name}\\b[^{}]*\\}\\s*=[^=]`).test(code) ||
+      strings.includes(name),
+  );
+}
+
 const TOOL = resolve(import.meta.dirname, "..");
 const ROOT = resolve(TOOL, "..", "..");
 
@@ -235,6 +253,37 @@ test("src/oracle.ts and src/world.ts never reference the planning entry point", 
   for (const name of ["oracle.ts", "world.ts"]) {
     const text = readFileSync(join(TOOL, "src", name), "utf8");
     assert.deepEqual(planningReferences(text), [], name);
+  }
+});
+
+test("the oracle, its arithmetic, and the world never reach the planner's arithmetic", () => {
+  for (const name of ["arithmetic.ts", "oracle.ts", "world.ts"]) {
+    const text = readFileSync(join(TOOL, "src", name), "utf8");
+    assert.deepEqual(arithmeticReferences(text), [], name);
+  }
+  // The two that compute do not name the planner's namespace at all, not even for a type.
+  for (const name of ["arithmetic.ts", "oracle.ts"]) {
+    const { code } = scan(readFileSync(join(TOOL, "src", name), "utf8"));
+    assert.doesNotMatch(code, /\bplanner\b/, name);
+  }
+});
+
+test("a reference to the planner's arithmetic is caught, and the oracle's own is not", () => {
+  const reaching: readonly (readonly [string, string])[] = [
+    ["const value = expression.evaluate(values);", "evaluate"],
+    ["const value = expression\n  .evaluate(values);", "evaluate"],
+    ["if (comparison.holds(values)) count += 1;", "holds"],
+    ["const met = goal.isSatisfiedBy(state);", "isSatisfiedBy"],
+    ["const { evaluate } = expression;", "evaluate"],
+    ['const run = comparison["holds"];', "holds"],
+  ];
+  for (const [text, name] of reaching) assert.deepEqual(arithmeticReferences(text), [name], text);
+  for (const text of [
+    'import { holds, sumUnder } from "./arithmetic.ts";',
+    "if (!holds(comparison, theta)) continue;",
+    "// comparison.holds(values) is the planner's\nexport const x = 1;",
+  ]) {
+    assert.deepEqual(arithmeticReferences(text), [], text);
   }
 });
 

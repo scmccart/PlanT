@@ -112,6 +112,11 @@ internal static class Run
             {
                 var found = Comparison.Failures(
                     promised, world.Goals, world.Baseline?[configuration.Name], outcomes);
+                if (Comparison.IsRefused(outcomes) && !world.UsesNumbers)
+                {
+                    found = found.Add(Comparison.RefusedWithoutNumbers);
+                }
+
                 if (world.Model == "with-limits")
                 {
                     found = found.AddRange(measurement.Worlds.Zip(worlds)

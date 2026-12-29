@@ -17,7 +17,7 @@ internal sealed record FailureCounts(
     int StrategyCannotHandleModel = 0,
     int GroundStepLimitReached = 0);
 
-/// <summary>The figures ADR-0016 was accepted on: the plain models of the acceptance problems, summed.</summary>
+/// <summary>The figures ADR-0016 and ADR-0021 were accepted on: the plain models of the acceptance problems, summed.</summary>
 internal sealed record Acceptance(int Solvable, int Solved, int Impossible, int ImpossibleExhausted);
 
 /// <summary>The counts of a world, a type, or the totals.</summary>
@@ -35,11 +35,13 @@ internal sealed record Counts(
     long NodesExpanded,
     long NodesCreated);
 
-internal sealed record WorldSummary(string World, string Type, string Problem, string Model, Counts Counts);
+internal sealed record WorldSummary(
+    string World, string Type, string Problem, string Model, bool Refused, Counts Counts);
 
 internal sealed record TypeSummary(string Type, Counts Counts);
 
-internal sealed record ModelSummary(string Model, int Solved, int ImpossibleExhausted, int ImpossibleAtBound);
+internal sealed record ModelSummary(
+    string Model, bool Refused, int Solved, int ImpossibleExhausted, int ImpossibleAtBound);
 
 internal sealed record ProblemSummary(
     string Problem,
@@ -86,13 +88,13 @@ internal static class Summaries
     /// <summary>The configuration that sets no option.</summary>
     private const string Default = "default";
 
-    /// <summary>The six problems of the December 2026 audit.</summary>
+    /// <summary>The six problems of the December 2026 audit, and the one with numbers.</summary>
     private static readonly ImmutableArray<string> AcceptanceProblems =
-        ["lumberjack", "kitchen", "smith", "blocks", "courier", "keys"];
+        ["lumberjack", "kitchen", "smith", "blocks", "courier", "keys", "skirmish"];
 
     /// <summary>
-    /// How <c>default</c> falls short of the figures ADR-0016 was accepted on: every solvable goal
-    /// solved, and every impossible goal reported as exhausted. <see langword="null"/> when it does
+    /// How <c>default</c> falls short of the figures ADR-0016 and ADR-0021 were accepted on: every
+    /// solvable goal solved, and every impossible goal reported as exhausted. <see langword="null"/> when it does
     /// not.
     /// </summary>
     public static string? BrokenAcceptance(Summary summary)
@@ -243,10 +245,12 @@ internal static class Summaries
                 .ToList();
             return new ModelSummary(
                 model.World.Model,
+                Comparison.IsRefused(model.Outcomes),
                 calls.Count(call => call.Entry.Answer == Answer.Solvable && call.Observation is Solved),
                 failedImpossible.Count(call => call.Kind == PlanningFailureKind.SearchExhausted),
                 failedImpossible.Count(call => call.Kind is PlanningFailureKind.IterationLimitReached
                     or PlanningFailureKind.NodeLimitReached
+                    or PlanningFailureKind.GroundStepLimitReached
                     or PlanningFailureKind.TimeoutReached));
         }
 
@@ -265,12 +269,21 @@ internal static class Summaries
         // The measurement's worlds are already ordered by type and then by world name.
         var measured = measurement.Worlds.Zip(observed, (world, outcomes) => (World: world, Outcomes: outcomes)).ToList();
         ImmutableArray<WorldSummary> worlds = [.. measured.Select(m => new WorldSummary(
-            m.World.World, m.World.Type, m.World.Problem, m.World.Model, CountsOf(m.World, m.Outcomes)))];
+            m.World.World,
+            m.World.Type,
+            m.World.Problem,
+            m.World.Model,
+            Comparison.IsRefused(m.Outcomes),
+            CountsOf(m.World, m.Outcomes)))];
         var plain = worlds.Where(world => world.Model == Plain).ToList();
+
+        // The goals of a refused world were not tried, so they are not counted as missed.
+        static Counts Tried(IEnumerable<WorldSummary> summaries) =>
+            Sum(summaries.Where(world => !world.Refused).Select(world => world.Counts));
         ImmutableArray<TypeSummary> types = [.. plain
             .GroupBy(world => world.Type, StringComparer.Ordinal)
             .OrderBy(group => group.Key, StringComparer.Ordinal)
-            .Select(group => new TypeSummary(group.Key, Sum(group.Select(world => world.Counts))))];
+            .Select(group => new TypeSummary(group.Key, Tried(group)))];
         ImmutableArray<ProblemSummary> problems = [.. measured
             .GroupBy(m => (m.World.Type, m.World.Problem))
             .Where(group => group.Count() > 1)
@@ -283,7 +296,7 @@ internal static class Summaries
         var acceptance = new Acceptance(
             accepted.Solvable, accepted.Solved, accepted.Impossible, accepted.ImpossibleExhausted);
         return new ConfigurationSummary(
-            name, options, worlds, types, problems, acceptance, Sum(plain.Select(world => world.Counts)));
+            name, options, worlds, types, problems, acceptance, Tried(plain));
     }
 
     /// <summary>
@@ -398,6 +411,7 @@ internal static class Summaries
             w.WriteString("type", world.Type);
             w.WriteString("problem", world.Problem);
             w.WriteString("model", world.Model);
+            w.WriteBoolean("refused", world.Refused);
             WriteCounts(w, world.Counts);
         });
         WriteList(writer, "types", configuration.Types, static (w, type) =>
@@ -414,6 +428,7 @@ internal static class Summaries
             WriteList(w, "models", problem.Models, static (m, model) =>
             {
                 m.WriteString("model", model.Model);
+                m.WriteBoolean("refused", model.Refused);
                 m.WriteNumber("solved", model.Solved);
                 m.WriteNumber("impossibleExhausted", model.ImpossibleExhausted);
                 m.WriteNumber("impossibleAtBound", model.ImpossibleAtBound);

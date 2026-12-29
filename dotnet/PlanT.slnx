@@ -16,6 +16,7 @@
     <Project Path="examples/PlanT.Examples.Kettle/PlanT.Examples.Kettle.csproj" />
     <Project Path="examples/PlanT.Examples.BlocksWorld/PlanT.Examples.BlocksWorld.csproj" />
     <Project Path="examples/PlanT.Examples.FailurePaths/PlanT.Examples.FailurePaths.csproj" />
+    <Project Path="examples/PlanT.Examples.Skirmish/PlanT.Examples.Skirmish.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/PlanT.Benchmarks/PlanT.Benchmarks.csproj" />

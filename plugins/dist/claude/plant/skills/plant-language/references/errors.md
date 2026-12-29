@@ -1,10 +1,11 @@
 # PlanT load errors
 
-Every load error carries a **kind** from a fixed list of 26, a 1-based **line**, and a 1-based
+Every load error carries a **kind** from a fixed list of 28, a 1-based **line**, and a 1-based
 **column** (counted in Unicode code points). The kinds and positions are the same in every port;
-the message wording is not, so go by the kind. This list is for PlanT 0.4.0, plus the
-three kinds that come with the `limit` clause of later releases: `invalidLimit`,
-`limitKeyNotInPattern`, and `limitVariableShared`. The authoritative table is in the
+the message wording is not, so go by the kind. This list is for PlanT 0.4.0, plus five kinds of later
+releases: `invalidLimit`, `limitKeyNotInPattern`, and `limitVariableShared`, which come with the
+`limit` clause, and `expressionNotAllowed` and `unboundNumericVariable`, which come with comparisons
+and sums. The authoritative table is in the
 [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md#error-kinds).
 
 - **Syntax** kinds stop the load at the first one. Only that error is reported, so fixing it may
@@ -35,12 +36,14 @@ reports), and the fix.
 | [`duplicateSection`](#duplicatesection) | Syntax | The second occurrence |
 | [`invalidCost`](#invalidcost) | Syntax | The literal's first code point |
 | [`invalidLimit`](#invalidlimit) | Syntax | The number's first code point |
+| [`expressionNotAllowed`](#expressionnotallowed) | Syntax | The sign |
 | [`unnamedGoal`](#unnamedgoal) | Semantic | The goal's `?-` |
 | [`duplicateGoalName`](#duplicategoalname) | Semantic | The later goal's name |
 | [`unboundEffectVariable`](#unboundeffectvariable) | Semantic | The operator's name |
 | [`duplicateSchemaSignature`](#duplicateschemasignature) | Semantic | The later operator's name |
 | [`unusedParameter`](#unusedparameter) | Semantic | The operator's name |
 | [`unbindableParameter`](#unbindableparameter) | Semantic | The operator's name |
+| [`unboundNumericVariable`](#unboundnumericvariable) | Semantic | The operator's or goal's name, or the `?-` of an unnamed goal |
 | [`limitKeyNotInPattern`](#limitkeynotinpattern) | Semantic | The word `limit` |
 | [`limitVariableShared`](#limitvariableshared) | Semantic | The word `limit` |
 
@@ -400,6 +403,32 @@ it: a fact that nothing supplies is false.
 limit 1 at(robot, ?place).
 ```
 
+### `expressionNotAllowed`
+
+**Means:** a `+` or `-` directly after a variable or a number in an argument list that is not in `adds`.
+A sum may stand only as an argument in `adds` and on either side of a comparison.
+
+**Usual cause:** computing where the operator should match: a sum in a `needs` term, in `drops`, in a
+fact, or in a goal's term.
+
+```plant fails=expressionNotAllowed@2:19
+operator Reload(?n)
+    needs ammo(?n - 1)
+    adds ammo(?n).
+```
+
+**Fix:** match the number that is there, and compute in `adds`:
+
+```plant
+operator Reload
+    needs ammo(?a)
+    adds ammo(?a + 1)
+    drops ammo(?a).
+```
+
+To test a number against a sum, bind both to variables and compare them: `needs hp(?e, ?h), armor(?x),
+?h - 3 <= ?x`. In a fact, write the result: `ammo(2)`, not `ammo(3 - 1)`.
+
 ## Semantic kinds
 
 These are reported together. A fixed file reports none of them.
@@ -549,6 +578,31 @@ operator Clean(?room)
     needs dirty(?room)
     adds clean(?room)
     drops dirty(?room).
+```
+
+### `unboundNumericVariable`
+
+**Means:** a variable in a comparison or a sum that is in no `needs` term of the operator, or in no term
+of the goal. The planner can compare and compute only with a number that a fact gives. Reported at the
+operator's or goal's name, once for each variable.
+
+**Usual cause:** a comparison without the fact it is about. A parameter is not enough: it can be left
+without a value.
+
+```plant fails=unboundNumericVariable@1:10
+operator Shoot(?e)
+    needs hp(?e, ?h), ?a >= 1
+    adds hp(?e, ?h - 3)
+    drops hp(?e, ?h).
+```
+
+**Fix:** add the fact that holds the number:
+
+```plant
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
 ```
 
 ### `limitKeyNotInPattern`

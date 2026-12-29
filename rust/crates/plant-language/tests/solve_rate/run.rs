@@ -4,7 +4,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::compare::{Outcomes, compare, limit_costs};
+use crate::compare::{Outcomes, REFUSED_WITHOUT_NUMBERS, compare, is_refused, limit_costs};
 use crate::fixture::{Answer, Measurement, Snapshot, read_fixture};
 use crate::planning::{Observation, Task, guarantees};
 use crate::summary::{Observed, broken_acceptance, serialize, summarise};
@@ -149,6 +149,9 @@ pub fn run_measurement(
                 .and_then(|baseline| baseline.get(name));
             let baseline = baseline.map(Vec::as_slice);
             let mut found = compare(promised, &world.goals, baseline, answers);
+            if is_refused(answers) && !world.uses_numbers {
+                found.push(REFUSED_WITHOUT_NUMBERS.to_string());
+            }
             let plain = measurement.worlds.iter().position(|other| {
                 other.kind == world.kind && other.problem == world.problem && other.model == "plain"
             });

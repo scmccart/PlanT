@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use plant_planner::PlanningFailureKind;
 use serde::Serialize;
 
-use crate::compare::Outcomes;
+use crate::compare::{Outcomes, is_refused};
 use crate::fixture::{Answer, Bounds, Measurement, Options, World};
 use crate::planning::{Observation, Outcome};
 
@@ -49,6 +49,7 @@ pub struct WorldSummary {
     pub kind: String,
     pub problem: String,
     pub model: String,
+    pub refused: bool,
     #[serde(flatten)]
     pub counts: Counts,
 }
@@ -65,6 +66,7 @@ pub struct TypeSummary {
 #[serde(rename_all = "camelCase")]
 pub struct ModelSummary {
     pub model: String,
+    pub refused: bool,
     pub solved: u64,
     pub impossible_exhausted: u64,
     pub impossible_at_bound: u64,
@@ -92,7 +94,7 @@ pub struct ConfigurationSummary {
     pub totals: Counts,
 }
 
-/// The figures ADR-0016 was accepted on: the plain models of [`ACCEPTANCE_PROBLEMS`], summed.
+/// The figures ADR-0016 and ADR-0021 were accepted on: the plain models of [`ACCEPTANCE_PROBLEMS`], summed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Acceptance {
@@ -135,14 +137,15 @@ const PLAIN: &str = "plain";
 /// The configuration that sets no option.
 const DEFAULT: &str = "default";
 
-/// The six problems of the December 2026 audit.
-const ACCEPTANCE_PROBLEMS: [&str; 6] = [
+/// The six problems of the December 2026 audit, and the one with numbers.
+const ACCEPTANCE_PROBLEMS: [&str; 7] = [
     "lumberjack",
     "kitchen",
     "smith",
     "blocks",
     "courier",
     "keys",
+    "skirmish",
 ];
 
 fn length(count: usize) -> u64 {
@@ -262,6 +265,7 @@ fn problem_summary(models: &[Measured<'_>]) -> ProblemSummary {
     let model_summary = |(world, outcomes): &Measured<'_>| {
         let mut summary = ModelSummary {
             model: world.model.clone(),
+            refused: is_refused(outcomes),
             solved: 0,
             impossible_exhausted: 0,
             impossible_at_bound: 0,
@@ -321,16 +325,19 @@ fn configuration_summary(
             kind: world.kind.clone(),
             problem: world.problem.clone(),
             model: world.model.clone(),
+            refused: is_refused(outcomes),
             counts: counts_of(world, outcomes),
         })
         .collect();
     let plain = || worlds.iter().filter(|world| world.model == PLAIN);
+    // The goals of a refused world were not tried, so they are not counted as missed.
+    let tried = || plain().filter(|world| !world.refused);
     let kinds: BTreeSet<&str> = plain().map(|world| world.kind.as_str()).collect();
     let types = kinds
         .iter()
         .map(|&kind| TypeSummary {
             kind: kind.to_string(),
-            counts: sum(plain()
+            counts: sum(tried()
                 .filter(|world| world.kind == kind)
                 .map(|world| &world.counts)),
         })
@@ -360,7 +367,7 @@ fn configuration_summary(
         impossible: accepted.impossible,
         impossible_exhausted: accepted.impossible_exhausted,
     };
-    let totals = sum(plain().map(|world| &world.counts));
+    let totals = sum(tried().map(|world| &world.counts));
     ConfigurationSummary {
         configuration: configuration.name.clone(),
         options: configuration.options,
@@ -372,8 +379,8 @@ fn configuration_summary(
     }
 }
 
-/// How `default` falls short of the figures ADR-0016 was accepted on: every solvable goal solved,
-/// and every impossible goal reported as exhausted.
+/// How `default` falls short of the figures ADR-0016 and ADR-0021 were accepted on: every solvable
+/// goal solved, and every impossible goal reported as exhausted.
 pub fn broken_acceptance(summary: &Summary) -> Option<String> {
     let default = summary
         .configurations

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 
 using PlanT.Language;
+using PlanT.Numbers;
 using PlanT.Planning;
 using PlanT.Terms;
 
@@ -57,6 +58,9 @@ internal sealed record ReferenceGoal(ImmutableArray<string> Goal, Answer Answer,
 /// <param name="Problem">The problem, from the file name.</param>
 /// <param name="Model">The model, from the file name.</param>
 /// <param name="Text">The world's PlanT language text.</param>
+/// <param name="UsesNumbers">
+/// Whether an operator holds a comparison or a sum, so that a strategy may refuse the world.
+/// </param>
 /// <param name="Goals">One entry for each measured goal, in goal order.</param>
 /// <param name="Baseline">
 /// The goals each recorded configuration solves; <see langword="null"/> when the file is missing or
@@ -68,6 +72,7 @@ internal sealed record WorldCase(
     string Problem,
     string Model,
     string Text,
+    bool UsesNumbers,
     ImmutableArray<ReferenceGoal> Goals,
     ImmutableDictionary<string, ImmutableArray<ImmutableArray<string>>>? Baseline);
 
@@ -205,13 +210,13 @@ internal static class Fixture
                 FixtureFile? Sibling(string suffix) =>
                     folder.Files.FirstOrDefault(other => other.Name == world + suffix);
                 var text = Reading(blocking, $"{type}/{file.Name}", () => Decode(file.Bytes));
-                var measured = text is null
+                var loaded = text is null
                     ? null
-                    : Reading(blocking, $"{type}/{file.Name}", () => MeasuredGoals(text));
+                    : Reading(blocking, $"{type}/{file.Name}", () => LoadWorld(text));
                 var goals = Reading(
                     blocking,
                     $"{type}/{world}{ReferenceSuffix}",
-                    () => (IReadOnlyList<ReferenceGoal>)ReadReference(Sibling(ReferenceSuffix), world, measured));
+                    () => (IReadOnlyList<ReferenceGoal>)ReadReference(Sibling(ReferenceSuffix), world, loaded?.Goals));
                 var baseline = configurations is null || goals is null
                     ? null
                     : Reading(
@@ -220,7 +225,8 @@ internal static class Fixture
                         () => ReadBaseline(Sibling(BaselineSuffix), world, configurations, goals));
                 if (text is not null && goals is not null)
                 {
-                    worlds.Add(new WorldCase(world, type, problem, model, text, [.. goals], baseline));
+                    worlds.Add(new WorldCase(
+                        world, type, problem, model, text, loaded?.UsesNumbers ?? false, [.. goals], baseline));
                 }
             }
         }
@@ -432,7 +438,7 @@ internal static class Fixture
     }
 
     /// <summary>The measured goals of a world's text, or what stops it from being a world.</summary>
-    private static List<ImmutableArray<string>> MeasuredGoals(string text)
+    private static LoadedWorld LoadWorld(string text)
     {
         var loaded = DocumentLoader.Load(text);
         if (!loaded.IsSuccess)
@@ -445,7 +451,7 @@ internal static class Fixture
         foreach (var named in loaded.Value.Goals)
         {
             var name = named.Name ?? throw Malformed("holds an unnamed goal");
-            if (named.Goal.Conditions is not [var condition])
+            if (named.Goal.Conditions is not [var condition] || !named.Goal.Comparisons.IsEmpty)
             {
                 throw Malformed($"pool goal '{name}' does not have exactly one condition");
             }
@@ -468,9 +474,15 @@ internal static class Fixture
             throw Malformed("has no goal");
         }
 
-        return [.. Combinations(pool.Count)
-            .Select(positions => positions.Select(position => pool[position]).ToImmutableArray())];
+        return new LoadedWorld(
+            [.. Combinations(pool.Count)
+                .Select(positions => positions.Select(position => pool[position]).ToImmutableArray())],
+            loaded.Value.Schemas.Schemas.Any(schema =>
+                !schema.Comparisons.IsEmpty || schema.AddList.Any(effect => effect is ComputedFact)));
     }
+
+    /// <summary>What a run needs of a world's text: its measured goals, and whether it uses numbers.</summary>
+    private sealed record LoadedWorld(List<ImmutableArray<string>> Goals, bool UsesNumbers);
 
     private static void ReadWorldField(Dictionary<string, JsonElement> entries, string world)
     {

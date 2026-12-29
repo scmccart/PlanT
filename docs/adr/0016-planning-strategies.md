@@ -7,6 +7,11 @@ Date: 2026-12-26
 Accepted 2026-12-28. Amends [ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md),
 decisions 2 and 4.
 
+Decision 3 is amended by [ADR-0021](0021-operators-can-compare-and-change-numbers.md) (2026-12-29): in
+a model whose operators compute numbers, forward progression finds its steps as it needs them and does
+not list them once before the search, because there may be no last one. ADR-0021 has the argument for
+those models. For every other model this ADR and its argument stand unchanged.
+
 It was proposed on the evidence of a spike, and accepted with the `forward-progression` change, once
 the solve-rate measurement reproduced that evidence from this repository. See
 [The figures, reproduced](#the-figures-reproduced-2026-12-28).

@@ -124,6 +124,37 @@ test("run/a world with goals of its own does not clash with the goal field", () 
   ]);
 });
 
+/** A world that counts, with a goal of its own that compares. */
+const COUNTING = `ammo(2). hp(goblin, 5).
+operator Shoot needs hp(goblin, ?h), ammo(?a), ?a >= 1 adds hp(goblin, ?h - 3), ammo(?a - 1) drops hp(goblin, ?h), ammo(?a).
+down ?- hp(goblin, ?h), ?h <= 0.`;
+
+test("run/a world that compares or computes is refused, naming the operator", () => {
+  const result = failGoal("ammo(1)", COUNTING);
+  expect(result).toMatchObject({
+    failureKind: "strategyCannotHandleModel",
+    refusedNumbers: { operator: "Shoot" },
+    diagnostics: { nodesExpanded: 0, nodesCreated: 0 },
+  });
+  expect(structuredClone(result)).toEqual(result);
+  expect(failGoal("fish(jack)").refusedNumbers).toBeNull();
+});
+
+test("run/a goal that compares is refused as the goal", () => {
+  const goal = "hp(goblin, ?h), ?h <= 0";
+  expect(failGoal(goal, "hp(goblin, 5).")).toMatchObject({
+    failureKind: "strategyCannotHandleModel",
+    refusedNumbers: { operator: null },
+  });
+});
+
+test("run/a comparison in a goal is kept, in the world's goals and in the goal field", () => {
+  const view = viewWorld(COUNTING);
+  expect(view.ok && view.goals).toEqual([{ name: "down", text: "hp(goblin, ?h), ?h <= 0" }]);
+  const alone = readGoal("1 < 2");
+  expect(alone.ok && alone.goal.comparisons).toHaveLength(1);
+});
+
 test("run/each reachable failure kind is reported as the planner gave it", () => {
   expect(failGoal("fish(jack)")).toMatchObject({
     failureKind: "searchExhausted",

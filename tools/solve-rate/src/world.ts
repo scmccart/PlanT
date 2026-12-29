@@ -16,6 +16,7 @@ import {
   type planner,
   unification,
 } from "../../../typescript/src/mod.ts";
+import type { Comparison, Sum } from "./arithmetic.ts";
 import type { WorldFault } from "./violation.ts";
 
 /** World rule 3: the most reachable states a world may have. */
@@ -41,14 +42,22 @@ export interface PoolGoal {
   readonly condition: unification.Fact;
 }
 
+/** A fact a step adds: a functor, and arguments that may be sums. */
+export interface Addition {
+  readonly functor: string;
+  readonly args: readonly (unification.Term | Sum)[];
+}
+
 /** An operator of a judged world: its cost is a whole number and its preconditions bind it. */
 export interface Operator {
   /** The operator's name. */
   readonly name: string;
   /** The conditions a state must hold for a step of this operator to apply. */
   readonly preconditions: readonly unification.Fact[];
-  /** The facts a step adds. */
-  readonly adds: readonly unification.Fact[];
+  /** The comparisons that must be true as well. */
+  readonly comparisons: readonly Comparison[];
+  /** The facts a step adds. A step whose sums do not all give a number does not exist. */
+  readonly adds: readonly Addition[];
   /** The facts a step removes, before it adds. */
   readonly deletes: readonly unification.Fact[];
   /** The cost of one step: a whole number, zero or more. */
@@ -121,11 +130,12 @@ function poolOf(document: language.Document): unification.Result<PoolGoal[], Wor
       continue;
     }
     const [condition] = goal.conditions;
-    if (condition === undefined || goal.conditions.length !== 1) {
+    if (condition === undefined || goal.conditions.length !== 1 || goal.comparisons.length > 0) {
       faults.push({
         rule: "poolGoalNotOneCondition",
         goal: name,
         conditions: goal.conditions.length,
+        ...(goal.comparisons.length > 0 ? { comparisons: goal.comparisons.length } : {}),
       });
     } else {
       pool.push({ name, condition });
@@ -145,6 +155,11 @@ function poolOf(document: language.Document): unification.Result<PoolGoal[], Wor
     }
   }
   return faults.length > 0 ? unification.err(faults) : unification.ok(pool);
+}
+
+/** The planner's expression as a plain value, without its arithmetic. */
+function sumOf({ first, rest }: planner.Expression): Sum {
+  return { first, rest: rest.map(({ sign, operand }) => ({ sign, operand })) };
 }
 
 /** The operators of `schemas`, or every break of world rules 1 and 2 among them. */
@@ -186,11 +201,15 @@ function operatorsOf(
     operators.push({
       name: schema.name,
       preconditions: schema.preconditions,
-      adds: schema.addList.map((effect) => {
-        // The loader reads no sum yet.
-        if (!(effect instanceof unification.Fact)) throw new Error(`${schema.name} adds a sum`);
-        return effect;
-      }),
+      comparisons: schema.comparisons.map(({ left, relation, right }) => ({
+        left: sumOf(left),
+        relation,
+        right: sumOf(right),
+      })),
+      adds: schema.addList.map((effect) => ({
+        functor: effect.functor,
+        args: effect.args.map((arg) => ("rest" in arg ? sumOf(arg) : arg)),
+      })),
       deletes: schema.deleteList,
       cost,
     });
@@ -237,6 +256,14 @@ export class World {
     );
     this.schemas = schemas;
     Object.freeze(this);
+  }
+
+  /** Whether some operator holds a comparison or a sum, which not every strategy can plan with. */
+  get usesNumbers(): boolean {
+    return this.operators.some(
+      ({ comparisons, adds }) =>
+        comparisons.length > 0 || adds.some(({ args }) => args.some((arg) => "rest" in arg)),
+    );
   }
 
   /**

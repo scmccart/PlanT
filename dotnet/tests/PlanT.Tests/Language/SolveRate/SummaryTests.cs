@@ -75,7 +75,7 @@ public class SummaryTests
             NodesExpanded: 280,
             NodesCreated: 2800);
         var only = Assert.Single(summary.Configurations);
-        Assert.Equal([new WorldSummary("p.plain", "t", "p", "plain", counts)], only.Worlds);
+        Assert.Equal([new WorldSummary("p.plain", "t", "p", "plain", Refused: false, counts)], only.Worlds);
         Assert.Equal([new TypeSummary("t", counts)], only.Types);
         Assert.Equal(counts, only.Totals);
         Assert.Empty(only.Problems);
@@ -154,6 +154,41 @@ public class SummaryTests
     }
 
     [Fact]
+    public void ARefusedWorld_IsReportedApart_AndLeftOutOfItsTypeAndTheTotals()
+    {
+        ReferenceGoal[] goals = [Can(1, "a"), Cannot("b")];
+        ImmutableArray<Observation?> good = [Solved(1), Failed(Exhausted)];
+        ImmutableArray<Observation?> refusal =
+        [
+            Failed(PlanningFailureKind.StrategyCannotHandleModel, 0, 0),
+            Failed(PlanningFailureKind.StrategyCannotHandleModel, 0, 0),
+        ];
+        ImmutableArray<WorldCase> worlds =
+        [
+            World("t", "smith", "plain", goals),
+            World("t", "smith", "zeta", goals),
+            World("u", "keys", "plain", goals),
+        ];
+
+        var summary = Summarise([ByDefault, Other], worlds, [good, good, good], [refusal, good, good]);
+
+        Assert.Equal(4, summary.Configurations[0].Totals.Measured);
+        var some = summary.Configurations[1];
+        Assert.Equal(
+            [(true, 2, 2), (false, 2, 0), (false, 2, 0)],
+            some.Worlds.Select(w => (w.Refused, w.Counts.Measured, w.Counts.Failures.StrategyCannotHandleModel)));
+        Assert.Equal(
+            [("t", 0, 0), ("u", 2, 1)],
+            some.Types.Select(t => (t.Type, t.Counts.Measured, t.Counts.Solvable)));
+        Assert.Equal(2, some.Totals.Measured);
+        Assert.Equal(0, some.Totals.Failures.StrategyCannotHandleModel);
+        Assert.Equal([true, false], some.Problems[0].Models.Select(model => model.Refused));
+        // The acceptance figures leave no world out, so a refusal can never pass for an answer.
+        Assert.Equal(new Acceptance(2, 1, 2, 1), some.Acceptance);
+        Assert.Equal(1, summary.Comparisons[^1].SolvedByEvery);
+    }
+
+    [Fact]
     public void AProblem_CountsSharedGoalsOnly_PlainFirstThenByName()
     {
         // `a-model` writes the pool in another order and `z-model` leaves a goal out.
@@ -177,9 +212,9 @@ public class SummaryTests
         Assert.Equal(1, problem.SolvableShared);
         Assert.Equal(
             [
-                new ModelSummary("plain", 1, 1, 1),
-                new ModelSummary("a-model", 1, 1, 1),
-                new ModelSummary("z-model", 1, 1, 1),
+                new ModelSummary("plain", Refused: false, 1, 1, 1),
+                new ModelSummary("a-model", Refused: false, 1, 1, 1),
+                new ModelSummary("z-model", Refused: false, 1, 1, 1),
             ],
             problem.Models);
     }

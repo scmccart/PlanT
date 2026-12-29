@@ -9,6 +9,11 @@ host chooses the search for each call, and lifted backward search is one of the 
 longer the default. The title was "Lifted backward search over a Prolog-style fact store" until then,
 and the file keeps its name so that links to it hold.
 
+Consequences left numeric fluents out until use cases demand them.
+[ADR-0021](0021-operators-can-compare-and-change-numbers.md) (2026-12-29) takes them up in part:
+operators and goals compare numbers, and operators add facts with computed sums, under forward
+progression only.
+
 ## Context
 
 PlanT is a cross-language planning library (.NET, TypeScript, Rust) built around a Prolog-style fact storage engine, with per-session performance controls (timeouts, iteration caps) and GOAP-shaped use cases — single agents planning sequential actions in game engines and autonomous systems.
@@ -58,4 +63,4 @@ The decision is unchanged. What to do about movement worlds is an open question.
 - The planner must implement substitutions, standardize-apart variable renaming, and backtracking over choice points — more complex than propositional GOAP, with silent-wrong-answer failure modes if done carelessly (see the Practical Considerations in the [Unification reference](../reference/unification.md)).
 - Heuristics for lifted backward search are weaker than modern grounded-planning heuristics; long plans in large domains may search poorly. Mitigation: binding-ordering heuristics, and the deferred planning-graph option if profiling demands it.
 - No mutex reasoning or built-in unreachability detection: unsolvable goals are discovered by search exhaustion, bounded by the per-session timeout and iteration caps the requirements already mandate.
-- Pure STRIPS expressiveness limits apply (no conditional effects, no numeric fluents); if use cases demand them, extend deliberately along ADL/PDDL lines rather than ad hoc.
+- Pure STRIPS expressiveness limits apply (no conditional effects, no numeric fluents); if use cases demand them, extend deliberately along ADL/PDDL lines rather than ad hoc. *Amended by [ADR-0021](0021-operators-can-compare-and-change-numbers.md): operators can compare and change numbers held in facts, and only forward progression plans with them. Conditional effects stay out.*

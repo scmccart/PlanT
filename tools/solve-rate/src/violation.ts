@@ -39,11 +39,12 @@ export type WorldFault =
   | { readonly rule: "noGoal" }
   /** Pool rule 3: the world's single goal has no name. */
   | { readonly rule: "unnamedGoal" }
-  /** Pool rule 1: the named goal has `conditions` conditions, not one. */
+  /** Pool rule 1: the named goal is not one fact condition alone. `comparisons` is given when it has any. */
   | {
       readonly rule: "poolGoalNotOneCondition";
       readonly goal: string;
       readonly conditions: number;
+      readonly comparisons?: number;
     }
   /** Pool rule 2: `variable` appears in both of `goals`. */
   | {
@@ -190,6 +191,12 @@ export type FixtureFault =
       readonly world: WorldId;
       readonly configuration: string;
       readonly goal: readonly string[];
+    }
+  /** A strategy refused a world that gives it no reason to: one with no comparison and no sum. */
+  | {
+      readonly rule: "worldRefusedWithoutNumbers";
+      readonly world: WorldId;
+      readonly configuration: string;
     };
 
 /** One broken rule, with what broke it. */
@@ -211,7 +218,7 @@ export const RULE_TEXT: Readonly<Record<Rule, string>> = {
   worldDoesNotLoad: "a world is PlanT language text that loads",
   noGoal: "pool rule 3: a world has at least one goal, and every goal is named",
   unnamedGoal: "pool rule 3: a world has at least one goal, and every goal is named",
-  poolGoalNotOneCondition: "pool rule 1: each pool goal has exactly one condition",
+  poolGoalNotOneCondition: "pool rule 1: each pool goal has exactly one condition, a fact",
   variableInTwoPoolGoals: "pool rule 2: no variable name appears in more than one pool goal",
   parameterNotInPrecondition:
     "world rule 1: every parameter of every operator appears in one of that operator's preconditions",
@@ -254,6 +261,7 @@ export const RULE_TEXT: Readonly<Record<Rule, string>> = {
     "no plan of the strategy forward costs more than the reference's least cost, unless a plan-length limit is set",
   solvableGoalExhausted:
     "no solvable goal is reported as exhausted, unless a plan-length limit is set",
+  worldRefusedWithoutNumbers: "a strategy refuses only a world that holds a comparison or a sum",
 };
 
 /** What the violation names first: the world, the problem, the type, or the file. */
@@ -303,7 +311,10 @@ function detail(violation: Violation): string {
     case "unnamedGoal":
       return "the world's goal has no name";
     case "poolGoalNotOneCondition":
-      return `pool goal '${violation.goal}' has ${violation.conditions} conditions`;
+      return (
+        `pool goal '${violation.goal}' has ${violation.conditions} conditions` +
+        (violation.comparisons === undefined ? "" : ` and ${violation.comparisons} comparisons`)
+      );
     case "variableInTwoPoolGoals":
       return `variable ${violation.variable} appears in pool goals '${violation.goals[0]}' and '${violation.goals[1]}'`;
     case "parameterNotInPrecondition":
@@ -371,6 +382,8 @@ function detail(violation: Violation): string {
       return `configuration '${violation.configuration}' returned a plan of cost ${violation.cost} for goal ${goalList(violation.goal)}, above the reference's least cost ${violation.leastCost}`;
     case "solvableGoalExhausted":
       return `configuration '${violation.configuration}' reported goal ${goalList(violation.goal)} as exhausted, and the reference says it is solvable`;
+    case "worldRefusedWithoutNumbers":
+      return `configuration '${violation.configuration}' refused the world, which holds neither a comparison nor a sum`;
   }
 }
 

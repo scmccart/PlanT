@@ -155,7 +155,10 @@ function baseline(root: string, snapshot: FixtureSnapshot, io: Io): number {
   const { worlds, runs, writes, unchanged, violations } = baselineFixture(snapshot);
   for (const run of runs) {
     io.out(
-      `${worldPath(run.world)} [${run.configuration}]: solved ${run.solved} of ${run.planned} planned goals`,
+      `${worldPath(run.world)} [${run.configuration}]: ` +
+        (run.refused
+          ? "refused the world"
+          : `solved ${run.solved} of ${run.planned} planned goals`),
     );
   }
   for (const write of writes) {
@@ -174,7 +177,10 @@ function strategies(root: string, snapshot: FixtureSnapshot, io: Io): number {
   const { worlds, runs, writes, unchanged, violations } = measureStrategies(snapshot);
   for (const run of runs) {
     io.out(
-      `${worldPath(run.world)} [${run.strategy}]: solved ${run.solved} of ${run.planned} planned goals`,
+      `${worldPath(run.world)} [${run.strategy}]: ` +
+        (run.refused
+          ? "refused the world"
+          : `solved ${run.solved} of ${run.planned} planned goals`),
     );
   }
   for (const write of writes) {

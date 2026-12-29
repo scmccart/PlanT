@@ -4,7 +4,8 @@
 use plant_fact_store::{CandidateOrdering, State};
 use plant_language::load;
 use plant_planner::{
-    ActionCost, BackwardSettings, Cost, Goal, OperatorSchema, PlannerOptions, SchemaSet, plan,
+    ActionCost, BackwardSettings, Cost, Goal, OperatorSchema, PlanValidity, PlannerOptions,
+    PlanningStrategy, SchemaSet, plan,
 };
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
@@ -108,4 +109,67 @@ fn a_loaded_document_plans_like_the_api_built_domain() {
     assert_eq!(loaded.plan(), built.plan());
     assert_eq!(loaded.plan().total_cost(), Cost::new(7.0).unwrap());
     assert_eq!(loaded.plan().steps().len(), 3);
+}
+
+/// The worked example of `docs/guide/tutorials/06-numbers.md`. The .NET example
+/// `PlanT.Examples.Skirmish` and a TypeScript test plan the same text.
+const SKIRMISH: &str = "ammo(2).
+at(door).
+hp(goblin, 8).
+path(door, yard).
+sees(yard, goblin).
+
+operator Go(?to) cost 2
+    needs at(?from), path(?from, ?to)
+    adds at(?to)
+    drops at(?from).
+
+operator Shoot(?e)
+    needs at(?p), sees(?p, ?e), hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+operator Reload cost 2
+    needs ammo(?a), ?a < 2
+    adds ammo(?a + 1)
+    drops ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+";
+
+#[test]
+fn the_guides_example_of_numbers_gives_the_plan_it_shows() {
+    let document = load(SKIRMISH).unwrap();
+    let goal = document.goals()[0].goal();
+    let call = |options: &PlannerOptions| plan(document.state(), document.schemas(), goal, options);
+
+    let found = call(&PlannerOptions::default()).unwrap();
+    assert_eq!(
+        found.plan().to_string(),
+        "Go(yard) → Shoot(goblin) → Reload → Shoot(goblin) → Shoot(goblin)"
+    );
+    assert_eq!(found.plan().total_cost(), Cost::new(7.0).unwrap());
+
+    // With one health less, the first shot no longer fits.
+    let hp = |value: i64| {
+        GroundFact::new(
+            "hp",
+            [Constant::str("goblin").unwrap(), Constant::from(value)],
+        )
+        .unwrap()
+    };
+    let drifted = document.state().remove(&hp(8)).add(hp(7));
+    assert_eq!(
+        found.plan().validate(&drifted),
+        PlanValidity::PreconditionsNotMet {
+            first_failing_step: 1,
+            missing: vec![hp(8)],
+        }
+    );
+
+    let backward = PlannerOptions::default().with_strategy(PlanningStrategy::backward());
+    assert_eq!(
+        call(&backward).unwrap_err().refusal().unwrap().to_string(),
+        "strategy 'backward', operator 'Shoot': it compares or computes numbers"
+    );
 }

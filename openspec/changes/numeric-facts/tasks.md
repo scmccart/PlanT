@@ -27,31 +27,31 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 ## 4. The language
 
-- [ ] 4.1 Add conformance cases under `fixtures/language/`: every form and every place, the spacing cases of a minus sign, each new error, equality without simplification, and canonical writing. Mark them as not yet supported in ports that have not reached 4.2 to 4.4. Verify: the suite reads every case, and each existing case whose error kind changes is named in the pull request.
-- [ ] 4.2 Rust: load and write the new forms. Verify: every case passes, and the round-trip property test generates comparisons and sums.
-- [ ] 4.3 .NET: the same. Verify: the same.
-- [ ] 4.4 TypeScript: the same. Verify: the same, and no case is marked as not yet supported.
-- [ ] 4.5 Language server: the recovering parser, navigation, completion, hover, formatting and lints, with `docs/designs/language-server.md`. Verify: a test covers each scenario of the `language-server` delta.
+- [x] 4.1 Add conformance cases under `fixtures/language/`: every form and every place, the spacing cases of a minus sign, each new error, equality without simplification, and canonical writing. Mark them as not yet supported in ports that have not reached 4.2 to 4.4. Verify: the suite reads every case, and each existing case whose error kind changes is named in the pull request.
+- [x] 4.2 Rust: load and write the new forms. Verify: every case passes, and the round-trip property test generates comparisons and sums.
+- [x] 4.3 .NET: the same. Verify: the same.
+- [x] 4.4 TypeScript: the same. Verify: the same, and no case is marked as not yet supported.
+- [x] 4.5 Language server: the recovering parser, navigation, completion, hover, formatting and lints, with `docs/designs/language-server.md`. Verify: a test covers each scenario of the `language-server` delta.
 
 ## 5. The fixture and the acceptance of ADR-0021
 
-- [ ] 5.1 Teach the exhaustive search in `tools/solve-rate/` to compare and count with its own evaluator. Verify: its tests cover each arithmetic scenario, and the import test shows that it does not reach the planner's evaluator.
-- [ ] 5.2 Add the type "counting and thresholds" with both models, their reference answers and baselines, and report a refused world apart in every port's summary and in the tool. Verify: the two models agree on every shared goal, and a refusal on a world without numbers fails the run.
-- [ ] 5.3 Compare the two models under `default`, and record the figures in the proposal and the ADR. Verify: both give goals solved, least-cost plans, impossible goals proved, and nodes, whichever model does better.
-- [ ] 5.4 Mark ADR-0021 Accepted, add the dated amendment to ADR-0001, and update the documentation map and the list of capabilities in the root `CLAUDE.md`. Verify: `default` solves every solvable goal of `skirmish.plain` at least cost and exhausts every impossible one in all three ports.
+- [x] 5.1 Teach the exhaustive search in `tools/solve-rate/` to compare and count with its own evaluator. Verify: its tests cover each arithmetic scenario, and the import test shows that it does not reach the planner's evaluator.
+- [x] 5.2 Add the type "counting and thresholds" with both models, their reference answers and baselines, and report a refused world apart in every port's summary and in the tool. Verify: the two models agree on every shared goal, and a refusal on a world without numbers fails the run.
+- [x] 5.3 Compare the two models under `default`, and record the figures in the proposal and the ADR. Verify: both give goals solved, least-cost plans, impossible goals proved, and nodes, whichever model does better.
+- [x] 5.4 Mark ADR-0021 Accepted, add the dated amendment to ADR-0001, and update the documentation map and the list of capabilities in the root `CLAUDE.md`. Verify: `default` solves every solvable goal of `skirmish.plain` at least cost and exhausts every impossible one in all three ports.
 
 ## 6. Guides, tools and plugin
 
-- [ ] 6.1 Add the guide's section, with the two-operator form for healing up to a maximum, and the advice on limits, whole numbers and drift. Verify: `check-guide` passes, and every example is an excerpt of the fixture or loads in its check.
-- [ ] 6.2 Update `docs/guide/concepts.md`, the tutorials and the READMEs with one worked example of health and ammunition. Verify: it runs in each port and gives the plan the text shows.
-- [ ] 6.3 Visualizer: explain the refusal when a text holds comparisons or sums, and say that the default strategy can plan it. Verify: the visualizer's tests cover it.
-- [ ] 6.4 Update both plugin skills and rebuild. Verify: `build_plugins.py check` and the example check pass, with an example that must fail with `expressionNotAllowed` and one that must fail with `unboundNumericVariable`.
+- [x] 6.1 Add the guide's section, with the two-operator form for healing up to a maximum, and the advice on limits, whole numbers and drift. Verify: `check-guide` passes, and every example is an excerpt of the fixture or loads in its check.
+- [x] 6.2 Update `docs/guide/concepts.md`, the tutorials and the READMEs with one worked example of health and ammunition. Verify: it runs in each port and gives the plan the text shows.
+- [x] 6.3 Visualizer: explain the refusal when a text holds comparisons or sums, and say that the default strategy can plan it. Verify: the visualizer's tests cover it.
+- [x] 6.4 Update both plugin skills and rebuild. Verify: `build_plugins.py check` and the example check pass, with an example that must fail with `expressionNotAllowed` and one that must fail with `unboundNumericVariable`.
 
 ## 7. Integration
 
 - [ ] 7.1 Add a Rust benchmark: the 100-position map with health and ammunition, one call with two objectives. Verify: it runs, and its figures are in `docs/guide/performance.md` with what they mean for a budget of a few milliseconds. Run it only on a quiet machine.
 - [ ] 7.2 Run the benchmark comparison for models without numbers. Verify: no breach of the regression threshold.
-- [ ] 7.3 Write the release note. Verify: it says which strategies plan with numbers, and names the error kinds that changed.
+- [x] 7.3 Write the release note. Verify: it says which strategies plan with numbers, and names the error kinds that changed.
 
 ## Workflow follow-up
 

@@ -101,6 +101,9 @@ Name another strategy when:
   parameter with a precondition if you can, and use `backward` if you cannot.
 - **You want to watch the search.** Only `backward` reports events ([Watching a search](#watching-a-search)).
 
+A model that [compares or computes numbers](#numbers-compare-and-change) needs a forward strategy:
+`backward` refuses it. Forward then finds its steps as it goes, because there may be no last one.
+
 The rest of this section shows the backward search at work. To achieve `hasFirewood`, the planner finds an operator whose add list contains
 `hasFirewood` (`MakeFirewood`), replaces the goal with *that operator's preconditions*
 (`log(?log)`), and repeats — regressing further back through `ChopLog`, then through `GetAxe`
@@ -119,6 +122,41 @@ means "some log exists, and the agent is at camp" — any binding of `?any` that
 acceptable. PlanT decides *how* to reach a goal; deciding *which* goal to pursue at all is a host
 concern (standard GOAP layering — see
 [GOAP § Goals](../reference/goap.md#goals)).
+
+## Numbers: compare and change
+
+A fact can hold a number, and an operator can compare it and change it:
+
+```plant
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+```
+
+- **A comparison** is a condition of its own, with `<`, `<=`, `>` or `>=`. It stands in `needs` or in a
+  goal.
+- **A sum** joins variables and numbers with `+` and `-`. It stands in `adds`, or on either side of a
+  comparison. Facts, states and plans never hold a sum, only its result.
+- **A fact must give each variable its number.** `?h` is known because `hp(?e, ?h)` is in `needs`.
+- **Drop the fact with the old number.** `adds` alone leaves both numbers true.
+- **Whole numbers and decimals.** Two whole numbers give a whole number, and anything with a decimal
+  gives a decimal. `4` and `4.0` compare as equal, and `hp(goblin, 4)` and `hp(goblin, 4.0)` are still
+  two different facts.
+- **A step whose sum has no result does not apply.** That is so when a value is not a number, or the
+  result does not fit in 64 bits.
+
+There is no multiplication, no minimum or maximum, and no test for "equal". To match an exact number,
+write it in the fact: `ammo(0)`.
+
+**Only the forward strategies plan with numbers**
+([ADR-0021](../adr/0021-operators-can-compare-and-change-numbers.md)). `backward` refuses the model with
+`StrategyCannotHandleModel`. And numbers make many states, so give each a lowest and a highest value:
+with a number that can rise for ever, a goal with no plan runs until a limit trips.
+[Tutorial 06](tutorials/06-numbers.md) works through an example, and the modelling guide says
+[how to keep such a model small](modelling.md#counting-and-thresholds-counting-and-thresholds).
 
 ## Limits: what you promise the planner
 
@@ -216,8 +254,8 @@ content are in
 | `SearchExhausted` | No plan exists within `MaxPlanLength`. The exception is `backward` with `MaxSelectionRevisits` set, where it means only that this search found none | Check the facts and the operators. A misspelled predicate is the usual cause. If the failure names a limit in `ImpossibleBy`, the goal itself breaks that limit |
 | `LimitBroken` | A limit your model states is false. `Breach` names the limit, the facts that break it, and the step if a plan led there | Fix the limit, the operator or the start facts. If in doubt, remove the limit |
 | `IterationLimitReached`, `NodeLimitReached`, `TimeoutReached` | The search ran out of budget. The goal may or may not have a plan | Raise the limit, or model with fewer facts that change |
-| `GroundStepLimitReached` | Forward found more than `MaxGroundSteps` steps that could apply (500,000 by default), and stopped before searching | Give an operator with many parameters a precondition that narrows them, raise the limit, or name `backward` |
-| `StrategyCannotHandleModel` | An operator has a parameter that no precondition names. The failure says which | Add a precondition that binds it, or name `backward` |
+| `GroundStepLimitReached` | Forward found more than `MaxGroundSteps` steps that could apply (500,000 by default). It stops before searching, or during the search if the model computes numbers | Give an operator with many parameters a precondition that narrows them, give each number a highest value, raise the limit, or name `backward` if the model has no numbers |
+| `StrategyCannotHandleModel` | From a forward strategy: an operator has a parameter that no precondition names. From `backward`: an operator or the goal compares or computes numbers. The failure says which | Add a precondition that binds the parameter, or name `backward`. For numbers, use a forward strategy |
 | `UngroundPlanStep` | Only from `backward`: every solution it found left a parameter without a value. It never means that no plan exists | See [Unground solutions](#what-backward-can-miss) |
 
 The first line is proved: by [ADR-0016](../adr/0016-planning-strategies.md) for the forward strategies
@@ -225,9 +263,10 @@ and by [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can
 `backward`. If your model states limits, the proof needs them to be true.
 
 **The search bounds do not bound time.** `MaxIterations` counts the nodes the search takes up,
-`MaxNodesCreated` the nodes it holds, and `MaxGroundSteps` the steps forward lists before it starts.
+`MaxNodesCreated` the nodes it holds, and `MaxGroundSteps` the steps forward lists.
 Each keeps memory in check and none of them knows how long a node takes, so set a `Timeout` when you
-need one. See [Tutorial 04](tutorials/04-performance-controls.md).
+need one. Always set one for a model with numbers that have no highest value: comparisons can rule out
+a great many combinations of them, which takes time and counts toward no limit. See [Tutorial 04](tutorials/04-performance-controls.md).
 
 ## Two practical gotchas
 
@@ -467,8 +506,7 @@ host that needs a repeatable order supplies an ordering that ranks no two facts 
 
 - [Quick Start](quick-start.md) — if you haven't run a plan yet, start there.
 - [Tutorial 01: First Plan](tutorials/01-first-plan.md) through
-  [05: The Execution Loop](tutorials/05-execution-loop.md) — the tutorial progression, each backed
-  by runnable code.
+  [06: Numbers](tutorials/06-numbers.md) — the tutorial progression, each backed by runnable code.
 - [`docs/designs/planner.md`](../designs/planner.md) — the authoritative design, for the full
   algorithm and every design decision behind it.
 - [`docs/reference/`](../reference/) — implementation-agnostic theory: [GOAP](../reference/goap.md),

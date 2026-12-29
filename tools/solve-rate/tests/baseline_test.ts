@@ -132,6 +132,7 @@ test("the baseline of a small world, byte for byte: LF, one newline at the end",
       configuration: "default",
       planned: 6,
       solved: 3,
+      refused: false,
     },
   ]);
   assert.deepEqual(written(measured()), { [ERRANDS_PATH]: ERRANDS_BASELINE });
@@ -420,6 +421,62 @@ test("a contradiction under a later configuration also holds back the world's fi
     ["planForImpossibleGoal", "planForImpossibleGoal"],
   );
   assert.deepEqual(result.writes, []);
+});
+
+/** A counter that Tick takes from 0 to 2, which `backward` cannot plan. */
+const COUNT = [
+  "n(0).",
+  "operator Tick needs n(?x), ?x < 2 adds n(?x + 1) drops n(?x).",
+  "two ?- n(2).",
+  "",
+].join("\n");
+const WITH_BACKWARD = configurationsText(
+  entry("default"),
+  entry("backward", '{ "strategy": "backward" }'),
+);
+
+test("a world a strategy refuses gets an empty list, and the run says it was refused", () => {
+  const layout = one("count.plain", COUNT, WITH_BACKWARD);
+  const { runs, violations } = baselineFixture(snapshotOf(layout));
+  assert.deepEqual(
+    violations.filter((violation) => violation.rule !== "missingReference"),
+    [],
+  );
+  assert.deepEqual(
+    runs.map((run) => [run.configuration, run.refused, run.solved]),
+    [
+      ["default", false, 1],
+      ["backward", true, 0],
+    ],
+  );
+  assert.match(written(layout)["one-type/count.plain.baseline.json"], /"backward": \[\]\n/);
+});
+
+test("a refusal of a world that holds no comparison and no sum is a violation", (t) => {
+  t.mock.getter(World.prototype, "usesNumbers", () => false);
+  const result = baselineFixture(snapshotOf(one("count.plain", COUNT, WITH_BACKWARD)));
+  assert.deepEqual(
+    result.violations.filter((violation) => violation.rule !== "missingReference"),
+    [
+      {
+        rule: "worldRefusedWithoutNumbers",
+        world: { type: "one-type", problem: "count", model: "plain" },
+        configuration: "backward",
+      },
+    ],
+  );
+  assert.deepEqual(result.writes, []);
+});
+
+test("a world uses numbers when an operator compares or computes, and not when a fact holds one", () => {
+  const uses = (operator: string): boolean => {
+    const loaded = World.load(`n(0).\n${operator}\ngoal ?- n(1).`);
+    if (!loaded.ok) assert.fail(JSON.stringify(loaded.error));
+    return loaded.value.usesNumbers;
+  };
+  assert.equal(uses("operator Set needs n(?x), ?x < 1 adds n(1)."), true);
+  assert.equal(uses("operator Set needs n(?x) adds n(?x + 1)."), true);
+  assert.equal(uses("operator Set needs n(0) adds n(1)."), false);
 });
 
 test("a world's files are read from its own type folder", () => {

@@ -10,6 +10,17 @@ import type { Guarantees, Observation } from "./planning.ts";
  */
 export type Outcomes = ReadonlyArray<Observation | undefined>;
 
+/** Whether the configuration's strategy refused the world: it could not plan with its model. */
+export function isRefused(outcomes: Outcomes): boolean {
+  return outcomes.some(
+    (call) => call?.kind === "failed" && call.failureKind === "strategyCannotHandleModel",
+  );
+}
+
+/** What a refusal of a world is when nothing in the world is a reason for one. */
+export const REFUSED_WITHOUT_NUMBERS =
+  "the strategy refuses the world, which holds neither a comparison nor a sum";
+
 /** One world's measured goals and their outcomes under one configuration, in the same order. */
 export interface Answered {
   readonly goals: ReadonlyArray<ReferenceGoal>;

@@ -1,7 +1,13 @@
 // One run of the measurement: read, plan, summarise, write, and only then report. The two effects,
 // planning (in workers or in process) and writing the summary, are passed in.
 
-import { compare, limitCosts, type Outcomes } from "./compare.ts";
+import {
+  compare,
+  isRefused,
+  limitCosts,
+  type Outcomes,
+  REFUSED_WITHOUT_NUMBERS,
+} from "./compare.ts";
 import { type FixtureSnapshot, type Measurement, readFixture } from "./fixture.ts";
 import { guarantees, type Observation, type PlanningTask } from "./planning.ts";
 import { brokenAcceptance, serializeSummary, summarise } from "./summary.ts";
@@ -102,6 +108,7 @@ export async function runMeasurement(
     const promised = guarantees(options);
     for (const [w, world] of measurement.worlds.entries()) {
       const found = compare(promised, world.goals, world.baseline?.get(name), observed[c][w]);
+      if (isRefused(observed[c][w]) && !world.usesNumbers) found.push(REFUSED_WITHOUT_NUMBERS);
       for (const failure of found) {
         failures.push(`${world.type}/${world.world}, configuration ${name}: ${failure}`);
       }

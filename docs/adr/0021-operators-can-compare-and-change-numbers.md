@@ -4,15 +4,15 @@ Date: 2026-12-28
 
 ## Status
 
-Proposed. If accepted, amends [ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md),
-which leaves numeric fluents out until use cases demand them, and
+Accepted 2026-12-29. Amends [ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md),
+which left numeric fluents out until use cases demanded them, and
 [ADR-0016](0016-planning-strategies.md): in a model that computes, forward progression does not list
 its steps once before it searches (decision 3), and parts of that ADR's argument are replaced by the
 one [below](#the-argument-for-models-that-compute-2026-12-29).
 
-The change that carries this ADR out, `numeric-facts`, may be drafted, and applied on a branch,
-while it is proposed. It is accepted in that change's pull request, when the change meets the
-condition under Consequences. No library code that departs from ADR-0001 merges before then.
+It was proposed on the evidence of a spike, and accepted with the `numeric-facts` change, once the
+solve-rate measurement held a world with numbers that met the condition under Consequences. See
+[The figures](#the-figures-2026-12-29).
 
 ## Context
 
@@ -168,8 +168,35 @@ out, not run, and in random worlds the cut-off was exercised almost only at its 
   meaning.
 - `forward` is the only direction for these models, so a model with a parameter that no precondition
   binds, and with numbers, has no strategy. It has to bind the parameter.
-- This ADR rests on a spike. Before it is accepted, the solve-rate measurement must hold a world
-  with numbers, with the reference answers of its exhaustive search. `forward` must solve every
-  solvable goal of that world at the least cost and prove every impossible one, at the recorded
-  bounds, in all three ports. The same situation written with values as facts must stand beside it.
-  Whether numbers are faster is reported and decides nothing.
+- Several counters that rise together can make a very large number of combinations. Those that a
+  comparison rules out do not count toward the step limit, so with counters that have no upper limit
+  a call can run for minutes under a low iteration limit. Only a timeout, or limits on the numbers,
+  bounds it.
+- This ADR was proposed on a spike. The condition for accepting it was that the solve-rate
+  measurement hold a world with numbers, with the reference answers of its exhaustive search, and
+  that `forward` solve every solvable goal of that world at the least cost and prove every impossible
+  one, at the recorded bounds, in all three ports. The same situation written with values as facts had
+  to stand beside it. Whether numbers are faster is reported and decides nothing. The next section has
+  the result.
+
+### The figures (2026-12-29)
+
+The world is `skirmish`: a fighter, three enemies with health, two attacks, and ammunition and energy
+with an upper limit each. `skirmish.plain` writes it with comparisons and sums, and
+`skirmish.levels-as-facts` lists every value as a fact. The exhaustive search reaches the same 11,571
+states in both and gives the same answers, least costs included. Each has 41 measured goals: 13 with a
+plan, 27 impossible, and one that holds at the start. The bounds are the fixture's, 500 expansions and
+100,000 created nodes a call. All three ports wrote the same summary.
+
+| Model | Strategy | Goals solved (of 13) | At least cost | Impossible goals proved (of 27) | Nodes expanded | Nodes created |
+|---|---|---|---|---|---|---|
+| Numbers | `forward` | 13 | 13 | 27 | 977 | 2,342 |
+| Numbers | `forwardFast` | 13 | 13 | 27 | 171 | 651 |
+| Numbers | `backward` | refused | | | | |
+| Values as facts | `forward` | 13 | 13 | 27 | 946 | 2,211 |
+| Values as facts | `forwardFast` | 13 | 13 | 27 | 171 | 624 |
+| Values as facts | `backward` | 2 | 2 | 0 | 19,013 | 32,978 |
+
+So the condition is met. Numbers make this world shorter to write and no smaller to search: `forward`
+does slightly more work with them. Every impossible goal here is found by the first estimate, so this
+world says nothing about an impossible goal that needs a search; the corpus has a case for that.

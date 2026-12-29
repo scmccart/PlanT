@@ -1,0 +1,98 @@
+// The same fight, with every value an attack or a rest can lead to written out as a fact.
+afterBlast(1, -4).
+afterBlast(2, -3).
+afterBlast(3, -2).
+afterBlast(4, -1).
+afterBlast(5, 0).
+afterBlast(6, 1).
+afterBlast(7, 2).
+afterBlast(8, 3).
+afterBlast(9, 4).
+afterBlast(10, 5).
+afterShot(1, -2).
+afterShot(2, -1).
+afterShot(3, 0).
+afterShot(4, 1).
+afterShot(5, 2).
+afterShot(6, 3).
+afterShot(7, 4).
+afterShot(8, 5).
+afterShot(9, 6).
+afterShot(10, 7).
+ammo(1).
+at(door).
+blastPaid(2, 0).
+blastPaid(3, 1).
+dead(-4).
+dead(-3).
+dead(-2).
+dead(-1).
+dead(0).
+energy(2).
+enough(3).
+excess(4).
+hp(goblin, 8).
+hp(ogre, 10).
+hp(wraith, 4).
+path(door, yard).
+path(hill, yard).
+path(yard, door).
+path(yard, hill).
+reloaded(0, 1).
+reloaded(1, 2).
+rested(0, 1).
+rested(1, 2).
+rested(2, 3).
+roundUsed(1, 0).
+roundUsed(2, 1).
+sees(hill, ogre).
+sees(yard, goblin).
+
+operator Go(?to) cost 2
+    needs at(?from), path(?from, ?to)
+    adds at(?to)
+    drops at(?from).
+
+operator Shoot(?e)
+    needs at(?p), sees(?p, ?e), hp(?e, ?h), ammo(?a), afterShot(?h, ?left), roundUsed(?a, ?b)
+    adds hp(?e, ?left), ammo(?b)
+    drops hp(?e, ?h), ammo(?a).
+
+operator Blast(?e)
+    needs at(?p), sees(?p, ?e), hp(?e, ?h), energy(?n), afterBlast(?h, ?left), blastPaid(?n, ?m)
+    adds hp(?e, ?left), energy(?m)
+    drops hp(?e, ?h), energy(?n).
+
+operator Reload cost 2
+    needs ammo(?a), reloaded(?a, ?b)
+    adds ammo(?b)
+    drops ammo(?a).
+
+operator Rest
+    needs energy(?n), rested(?n, ?m)
+    adds energy(?m)
+    drops energy(?n).
+
+operator Drop(?e) cost 0
+    needs hp(?e, ?h), dead(?h)
+    adds down(?e).
+
+operator Focus cost 0
+    needs energy(?n), enough(?n)
+    adds focused.
+
+operator Overload cost 0
+    needs energy(?n), excess(?n)
+    adds overloaded.
+
+goblinDown ?- down(goblin).
+
+ogreDown ?- down(ogre).
+
+wraithDown ?- down(wraith).
+
+home ?- at(door).
+
+ready ?- focused.
+
+tooMuch ?- overloaded.

@@ -11,8 +11,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { baselineFixture } from "../src/baseline.ts";
-import type { FileWrite } from "../src/fixture.ts";
-import { CLOSE, COST_LABEL, GUIDE_URL, NOT_MEASURED, NOTHING_HELPS, OPEN } from "../src/guide.ts";
+import { type FileWrite, regenerate } from "../src/fixture.ts";
+import {
+  CLOSE,
+  COST_LABEL,
+  GUIDE_URL,
+  guideData,
+  NOT_MEASURED,
+  NOTHING_HELPS,
+  OPEN,
+  renderGuide,
+} from "../src/guide.ts";
 import { measureStrategies } from "../src/strategies.ts";
 import { configurationsText, ERRANDS_BASELINE, entry, measured } from "./baseline_support.ts";
 import {
@@ -250,6 +259,56 @@ test("a model with limits is compared with the plain one under every configurati
     "| `errands.plain` | `backward` | 3 of 3 | 3 | 3 of 3",
     "| `errands.with-limits` | `backward` | 3 of 3 | 3 | 3 of 3",
   ]);
+});
+
+test("where backward refuses the plain model, a model is judged by what the default solves", () => {
+  // `count` with a counter that computes, and with each step of it written out as a fact.
+  const goal = "two ?- n(2).\n";
+  const bare = measured(
+    {
+      [TYPE]: {
+        "count.plain.plant": `n(0).\noperator Tick needs n(?x), ?x < 2 adds n(?x + 1) drops n(?x).\n${goal}`,
+        "count.levels-as-facts.plant": `n(0).\nnext(0, 1).\nnext(1, 2).\noperator Tick needs n(?x), next(?x, ?y) adds n(?y) drops n(?x).\n${goal}`,
+      },
+    },
+    configurationsText(entry("default"), BACKWARD),
+  );
+  const steps = [regenerate, baselineFixture, measureStrategies];
+  const layout = steps.reduce((at, step) => recording(at, step(snapshotOf(at)).writes), bare);
+  const { data, faults } = guideData(snapshotOf(layout));
+  assert.deepEqual(faults, []);
+  assert.ok(data !== undefined);
+  const text = [
+    `## Counting (\`${TYPE}\`)`,
+    "### Which strategy to use",
+    OPEN,
+    CLOSE,
+    "### Measured: did not help",
+    "#### Levels (`count.levels-as-facts`)",
+    OPEN,
+    CLOSE,
+    "#### Limit (`plan-length-limit`)",
+    OPEN,
+    CLOSE,
+  ].join("\n");
+  const rendered = renderGuide(GUIDE, text, data);
+  const rows = rendered.text.split("\n").filter((line) => line.startsWith("| `count"));
+  assert.deepEqual(rows, [
+    "| `count` | `forward` (the default) | 1 of 1 | 1 | 0 of 0 | 2 |",
+    "| `count` | `backward` | refuses the model | - | - | - |",
+    // The recorded worlds are in order of name.
+    "| `count.levels-as-facts` | `forward` (the default) | 1 of 1 | 1 | 0 of 0 | 2 |",
+    "| `count.plain` | `forward` (the default) | 1 of 1 | 1 | 0 of 0 | 2 |",
+    // Backward spends nodes on resolving each `next` fact too.
+    "| `count.levels-as-facts` | `backward` | 1 of 1 | 1 | 0 of 0 | 7 |",
+    "| `count.plain` | `backward` | refuses the model | - | - | - |",
+    "| `count` | 1 | refuses the model | refuses the model | 1 |",
+  ]);
+  // The default solves the goal both ways, so the entry stands under the right heading.
+  assert.deepEqual(
+    rendered.faults.filter((fault) => fault.includes("belongs under")),
+    [],
+  );
 });
 
 test("a strategy under a heading its numbers do not earn fails", () => {

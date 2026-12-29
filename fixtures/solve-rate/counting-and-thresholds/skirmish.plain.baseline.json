@@ -1,0 +1,33 @@
+{ "world": "skirmish.plain", "solved": {
+  "default": [
+    ["goblinDown"],
+    ["ogreDown"],
+    ["ready"],
+    ["goblinDown", "ogreDown"],
+    ["goblinDown", "home"],
+    ["goblinDown", "ready"],
+    ["ogreDown", "home"],
+    ["ogreDown", "ready"],
+    ["home", "ready"],
+    ["goblinDown", "ogreDown", "home"],
+    ["goblinDown", "ogreDown", "ready"],
+    ["goblinDown", "home", "ready"],
+    ["ogreDown", "home", "ready"]
+  ],
+  "forward-fast": [
+    ["goblinDown"],
+    ["ogreDown"],
+    ["ready"],
+    ["goblinDown", "ogreDown"],
+    ["goblinDown", "home"],
+    ["goblinDown", "ready"],
+    ["ogreDown", "home"],
+    ["ogreDown", "ready"],
+    ["home", "ready"],
+    ["goblinDown", "ogreDown", "home"],
+    ["goblinDown", "ogreDown", "ready"],
+    ["goblinDown", "home", "ready"],
+    ["ogreDown", "home", "ready"]
+  ],
+  "backward": []
+} }

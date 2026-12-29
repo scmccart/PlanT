@@ -72,7 +72,7 @@ test("solve-rate/summary/a world's counts", () => {
   };
   const [only] = summary.configurations;
   assert.deepEqual(only.worlds, [
-    { world: "p.plain", type: "t", problem: "p", model: "plain", ...counts },
+    { world: "p.plain", type: "t", problem: "p", model: "plain", refused: false, ...counts },
   ]);
   assert.deepEqual(only.types, [{ type: "t", ...counts }]);
   assert.deepEqual(only.totals, counts);
@@ -161,9 +161,21 @@ test("solve-rate/summary/a problem counts shared goals only, plain first then by
       sharedGoals: 3, // a, c, and a with c
       solvableShared: 1,
       models: [
-        { model: "plain", solved: 1, impossibleExhausted: 1, impossibleAtBound: 1 },
-        { model: "a-model", solved: 1, impossibleExhausted: 1, impossibleAtBound: 1 },
-        { model: "z-model", solved: 1, impossibleExhausted: 1, impossibleAtBound: 1 },
+        { model: "plain", refused: false, solved: 1, impossibleExhausted: 1, impossibleAtBound: 1 },
+        {
+          model: "a-model",
+          refused: false,
+          solved: 1,
+          impossibleExhausted: 1,
+          impossibleAtBound: 1,
+        },
+        {
+          model: "z-model",
+          refused: false,
+          solved: 1,
+          impossibleExhausted: 1,
+          impossibleAtBound: 1,
+        },
       ],
     },
   ]);
@@ -266,7 +278,54 @@ test("solve-rate/summary/comparisons count the goals every configuration solved"
   );
 });
 
-test("solve-rate/summary/acceptance counts the plain worlds of six problems and binds the default", () => {
+test("solve-rate/summary/a refused world is reported apart and left out of its type and the totals", () => {
+  const goals = [can(["a"], 1), cannot("b")];
+  const measurement: Measurement = {
+    bounds,
+    configurations: [byDefault, other],
+    worlds: [
+      world("t", "smith", "plain", goals),
+      world("t", "smith", "zeta", goals),
+      world("u", "keys", "plain", goals),
+    ],
+  };
+  const good = [solved(1), failed("searchExhausted")];
+  const refusal = failed("strategyCannotHandleModel", 0, 0);
+  const summary = summarise(measurement, [
+    [good, good, good],
+    [[refusal, refusal], good, good],
+  ]);
+  const [all, some] = summary.configurations;
+  assert.equal(all.totals.measured, 4);
+
+  assert.deepEqual(
+    some.worlds.map((w) => [w.refused, w.measured, w.failures.strategyCannotHandleModel]),
+    [
+      [true, 2, 2],
+      [false, 2, 0],
+      [false, 2, 0],
+    ],
+  );
+  assert.deepEqual(
+    some.types.map((t) => [t.type, t.measured, t.solvable]),
+    [
+      ["t", 0, 0],
+      ["u", 2, 1],
+    ],
+  );
+  assert.equal(some.totals.measured, 2);
+  assert.equal(some.totals.failures.strategyCannotHandleModel, 0);
+  assert.deepEqual(
+    some.problems[0].models.map((model) => model.refused),
+    [true, false],
+  );
+  // The acceptance figures leave no world out, so a refusal can never pass for an answer.
+  assert.equal(some.acceptance.solvable, 2);
+  assert.equal(some.acceptance.solved, 1);
+  assert.equal(summary.comparisons.at(-1)?.solvedByEvery, 1);
+});
+
+test("solve-rate/summary/acceptance counts the plain worlds of its problems and binds the default", () => {
   const goals = [can(["a"], 1), cannot("b")];
   const measurement: Measurement = {
     bounds,

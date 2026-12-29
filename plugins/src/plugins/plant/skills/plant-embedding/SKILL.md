@@ -111,7 +111,7 @@ The answers hold when no limit trips. What changes for a host that upgrades:
 
 - **The default call searches forward.** To keep the search of 0.4.0, name it: `PlanningStrategy.Backward` (.NET), `PlanningStrategy::backward()` (Rust), `planner.PlanningStrategy.backward()` (TypeScript).
 - **Four settings move onto `backward`**: the heuristic, the candidate ordering, `branchOverTiedConditions`, and `maxSelectionRevisits`. A forward search has no use for them. State which object is better through costs.
-- **Two new failure kinds**, both only from a forward strategy. `strategyCannotHandleModel` names an operator with a parameter that none of its preconditions mentions: bind it with a `needs` fact, or name `backward`. `groundStepLimitReached` means that the model and state give more steps than `maxGroundSteps` (default 500,000): narrow an operator that has many parameters, raise the limit, or name `backward`.
+- **Two new failure kinds.** `strategyCannotHandleModel` from a forward strategy names an operator with a parameter that none of its preconditions mentions: bind it with a `needs` fact, or name `backward`. From `backward` it means that the model has [numbers](#models-with-numbers). `groundStepLimitReached` means that the model and state give more steps than `maxGroundSteps` (default 500,000): narrow an operator that has many parameters, raise the limit, or name `backward`.
 - **A cost function gets the step's arguments** and the start state, not a substitution. Ask for an argument by its parameter's name, without the `?`. Under `backward` an argument can be not yet known: return the least the step could cost.
 - **Only `backward` reports events** to an observer.
 - **Movement and fetch-and-carry goals** that end at a limit in 0.4.0 are what `forward` is best at. Try it before changing the model.
@@ -130,6 +130,23 @@ skill). The planner trusts them under every strategy, so a host sees two new thi
 
 Any `searchExhausted` for a model with limits is only as true as the limits are. An observer of the
 `backward` search can also see a candidate rejected with `breaksLimit`.
+
+### Models with numbers
+
+A later release also lets operators and goals compare numbers (`?a >= 1`) and lets `adds` hold sums
+(`hp(?e, ?h - 3)`, see the `plant-language` skill). For a host this means:
+
+- **Plan with `forward` or `forwardFast`.** `backward` refuses the model before it searches, with
+  `strategyCannotHandleModel`. The failure's `refusal` names the operator, or no operator when it is the
+  goal that compares.
+- **Always set a timeout.** With numbers that can rise for ever, neither the iteration limit nor
+  `maxGroundSteps` bounds how long a call takes, and a goal with no plan ends at a limit.
+- **Expect to replan.** A plan's steps hold exact numbers. When health changes by one, validate reports
+  `preconditionsNotMet`, although the same actions might still do. Plan again from the current state.
+- **Add numbers to the state as integers**, and always the same kind for one predicate: `4` and `4.0`
+  are different facts.
+- **An operator's add list holds effects**, which are facts or facts with a sum. This matters only to a
+  host that reads operators. The steps of a plan hold plain facts.
 
 ### When `backward` is still worth timing
 

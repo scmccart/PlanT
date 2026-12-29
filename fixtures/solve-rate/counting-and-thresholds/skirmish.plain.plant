@@ -1,0 +1,63 @@
+// One fighter, two enemies with health, and two supplies that attacks use up and time restores.
+// A shot takes 3 health and one round of ammunition; a blast takes 5 and two units of energy.
+ammo(1).
+at(door).
+energy(2).
+hp(goblin, 8).
+hp(ogre, 10).
+hp(wraith, 4).
+path(door, yard).
+path(hill, yard).
+path(yard, door).
+path(yard, hill).
+sees(hill, ogre).
+sees(yard, goblin).
+
+operator Go(?to) cost 2
+    needs at(?from), path(?from, ?to)
+    adds at(?to)
+    drops at(?from).
+
+operator Shoot(?e)
+    needs at(?p), sees(?p, ?e), hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+operator Blast(?e)
+    needs at(?p), sees(?p, ?e), hp(?e, ?h), energy(?n), ?h > 0, ?n >= 2
+    adds hp(?e, ?h - 5), energy(?n - 2)
+    drops hp(?e, ?h), energy(?n).
+
+operator Reload cost 2
+    needs ammo(?a), ?a < 2
+    adds ammo(?a + 1)
+    drops ammo(?a).
+
+operator Rest
+    needs energy(?n), ?n < 3
+    adds energy(?n + 1)
+    drops energy(?n).
+
+operator Drop(?e) cost 0
+    needs hp(?e, ?h), ?h <= 0
+    adds down(?e).
+
+operator Focus cost 0
+    needs energy(?n), ?n >= 3
+    adds focused.
+
+operator Overload cost 0
+    needs energy(?n), ?n >= 4
+    adds overloaded.
+
+goblinDown ?- down(goblin).
+
+ogreDown ?- down(ogre).
+
+wraithDown ?- down(wraith).
+
+home ?- at(door).
+
+ready ?- focused.
+
+tooMuch ?- overloaded.

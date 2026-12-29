@@ -40,7 +40,7 @@ export function viewWorld(text: string): WorldView {
     goals: goals.map(
       (named): WorldGoalView => ({
         name: named.name ?? null,
-        text: goalText(named.goal.conditions),
+        text: goalText(named.goal),
       }),
     ),
   };
@@ -83,7 +83,8 @@ export function readGoal(text: string): GoalReading {
       ],
     };
   }
-  return goals[0].goal.conditions.length === 0 ? EMPTY_GOAL : { ok: true, goal: goals[0].goal };
+  const { goal } = goals[0];
+  return goal.conditions.length + goal.comparisons.length === 0 ? EMPTY_GOAL : { ok: true, goal };
 }
 
 function goalError(kind: string, line: number, column: number, message: string): ErrorView {
@@ -103,7 +104,9 @@ function endOf(text: string): { readonly line: number; readonly column: number }
 /** Describes one fact or condition. */
 export function factView(fact: unification.Fact | unification.GroundFact): FactView {
   return {
-    text: goalText([fact instanceof unification.GroundFact ? fact.toFact() : fact]),
+    text: goalText(
+      planner.Goal.of([fact instanceof unification.GroundFact ? fact.toFact() : fact]),
+    ),
     functor: fact.functor,
     args: fact.args.map(String),
   };
@@ -115,16 +118,16 @@ export function stateView(state: factStore.State): readonly FactView[] {
 }
 
 /**
- * Conditions as goal-field text. The port's writer spells them, so a string such as `"Old Tom"`
- * keeps the quotes that `toString` leaves out. A renamed variable has no written form, so
- * conditions holding one fall back to the display form.
+ * A goal as goal-field text. The port's writer spells it, so a string such as `"Old Tom"` keeps the
+ * quotes that `toString` leaves out. A renamed variable has no written form, so a goal holding one
+ * falls back to the display form.
  */
-function goalText(conditions: readonly unification.Fact[]): string {
-  const display = conditions.map(String).join(", ");
+function goalText(goal: planner.Goal): string {
+  const display = [...goal.conditions, ...goal.comparisons].map(String).join(", ");
   const schemas = planner.SchemaSet.create([]);
   if (!schemas.ok) return display;
-  const goal = language.NamedGoal.anonymous(planner.Goal.of(conditions));
-  const document = language.Document.create(factStore.State.empty(), schemas.value, [goal]);
+  const named = language.NamedGoal.anonymous(goal);
+  const document = language.Document.create(factStore.State.empty(), schemas.value, [named]);
   if (!document.ok) return display;
   const written = language.write(document.value);
   return written.ok ? written.value.slice(GOAL_MARKER.length).replace(/\.\n$/, "") : display;

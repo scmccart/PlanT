@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use plant_language::load;
+use plant_planner::Effect;
 use plant_unification::Term;
 
 use crate::json::{self, Json};
@@ -104,6 +105,8 @@ pub struct World {
     pub model: String,
     /// The world's `PlanT` language text.
     pub text: String,
+    /// Whether an operator holds a comparison or a sum, so that a strategy may refuse the world.
+    pub uses_numbers: bool,
     /// One entry for each measured goal, in goal order.
     pub goals: Vec<ReferenceGoal>,
     /// Absent when the file is missing or malformed.
@@ -330,14 +333,20 @@ fn read_configurations(file: Option<&File>) -> Decoded<Vec<Configuration>> {
     Ok(found)
 }
 
+/// What a run needs of a world's text.
+struct Loaded {
+    goals: Vec<GoalNames>,
+    uses_numbers: bool,
+}
+
 /// The measured goals of a world's text, or what stops it from being a world.
-fn measured_goals(text: &str) -> Decoded<Vec<GoalNames>> {
+fn load_world(text: &str) -> Decoded<Loaded> {
     let document = load(text).map_err(|error| format!("does not load: {error}"))?;
     let mut pool: Vec<&str> = Vec::new();
     let mut variables: HashMap<String, &str> = HashMap::new();
     for named in document.goals() {
         let name = named.name().ok_or("holds an unnamed goal")?;
-        let [condition] = named.goal().conditions() else {
+        let ([condition], []) = (named.goal().conditions(), named.goal().comparisons()) else {
             return Err(format!(
                 "pool goal '{name}' does not have exactly one condition"
             ));
@@ -359,10 +368,18 @@ fn measured_goals(text: &str) -> Decoded<Vec<GoalNames>> {
     if pool.is_empty() {
         return Err("has no goal".to_string());
     }
-    Ok(combinations(pool.len())
+    let goals = combinations(pool.len())
         .iter()
         .map(|positions| positions.iter().map(|&at| pool[at].to_string()).collect())
-        .collect())
+        .collect();
+    let uses_numbers = document.schemas().schemas().iter().any(|schema| {
+        let computes = |effect: &Effect| matches!(effect, Effect::Computed(_));
+        !schema.comparisons().is_empty() || schema.add_list().iter().any(computes)
+    });
+    Ok(Loaded {
+        goals,
+        uses_numbers,
+    })
 }
 
 fn read_world_field(value: &Json, world: &str) -> Decoded<()> {
@@ -552,13 +569,14 @@ fn read_type_folder(
             &path,
             String::from_utf8(file.bytes.clone()).map_err(|_| "is not UTF-8 text".to_string()),
         );
-        let measured = text
+        let loaded = text
             .as_deref()
-            .and_then(|text| reading(&mut found.blocking, &path, measured_goals(text)));
+            .and_then(|text| reading(&mut found.blocking, &path, load_world(text)));
+        let measured = loaded.as_ref().map(|loaded| loaded.goals.as_slice());
         let goals = reading(
             &mut found.blocking,
             &format!("{kind}/{world}{REFERENCE_SUFFIX}"),
-            read_reference(sibling(REFERENCE_SUFFIX), &world, measured.as_deref()),
+            read_reference(sibling(REFERENCE_SUFFIX), &world, measured),
         );
         let baseline = configurations
             .zip(goals.as_deref())
@@ -576,6 +594,7 @@ fn read_type_folder(
                 model: model.to_string(),
                 world,
                 text,
+                uses_numbers: loaded.is_some_and(|loaded| loaded.uses_numbers),
                 goals,
                 baseline,
             });

@@ -176,11 +176,37 @@ function RuledOut({ limit }: { readonly limit: string }): ReactElement {
   );
 }
 
+/** A world or goal with comparisons or sums. Nothing was searched, and the default can plan it. */
+function RefusedNumbers({ operator }: { readonly operator: string | null }): ReactElement {
+  return (
+    <div className="space-y-2">
+      <p className="font-heading text-2xl font-semibold">This tool cannot plan with numbers</p>
+      <p>
+        {operator === null ? (
+          "The goal compares numbers."
+        ) : (
+          <>
+            The operator <code className="font-mono">{operator}</code> compares or computes numbers.
+          </>
+        )}{" "}
+        This tool always searches backward, and the <code className="font-mono">backward</code>{" "}
+        strategy refuses that before it searches.{" "}
+        <code className="font-mono">strategyCannotHandleModel</code>
+      </p>
+      <p>
+        The library’s default strategy, <code className="font-mono">forward</code>, plans with
+        comparisons and sums. Call it from code to plan this goal.
+      </p>
+    </div>
+  );
+}
+
 function NoPlan({ failure }: { readonly failure: NoPlanFound }): ReactElement {
   const [open, setOpen] = useState(false);
   const { diagnostics } = failure;
   if (failure.falseLimit !== null) return <FalseLimit falseLimit={failure.falseLimit} />;
   if (failure.impossibleBy !== null) return <RuledOut limit={failure.impossibleBy} />;
+  if (failure.refusedNumbers !== null) return <RefusedNumbers {...failure.refusedNumbers} />;
   return (
     <div className="space-y-2">
       <p className="font-heading text-2xl font-semibold">This search found no plan</p>

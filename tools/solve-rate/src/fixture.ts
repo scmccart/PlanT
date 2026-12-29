@@ -103,8 +103,10 @@ export const STRATEGIES_SUFFIX = ".strategies.json";
 export const PLAIN = "plain";
 /** The model that is the plain one with limits stated, and differs from it in nothing else. */
 export const WITH_LIMITS = "with-limits";
+/** The model that lists every value a number can take as facts, where the plain one computes. */
+export const LEVELS_AS_FACTS = "levels-as-facts";
 /** The models whose figures under every configuration are recorded for the modelling guide. */
-export const REPORTED_MODELS: readonly string[] = [PLAIN, WITH_LIMITS];
+export const REPORTED_MODELS: readonly string[] = [PLAIN, WITH_LIMITS, LEVELS_AS_FACTS];
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

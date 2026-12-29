@@ -12,6 +12,19 @@ use crate::planning::{Guarantees, Observation, Outcome};
 /// order, and `None` for a goal that holds at the start, which is not planned.
 pub type Outcomes = Vec<Option<Observation>>;
 
+/// Whether the configuration's strategy refused the world: it could not plan with its model.
+pub fn is_refused(outcomes: &[Option<Observation>]) -> bool {
+    let refusal = Outcome::Failed(PlanningFailureKind::StrategyCannotHandleModel);
+    outcomes
+        .iter()
+        .flatten()
+        .any(|call| call.outcome == refusal)
+}
+
+/// What a refusal of a world is when nothing in the world is a reason for one.
+pub const REFUSED_WITHOUT_NUMBERS: &str =
+    "the strategy refuses the world, which holds neither a comparison nor a sum";
+
 /// A failure kind under its name in `corpus/FORMAT.md`.
 pub fn kind_name(kind: PlanningFailureKind) -> &'static str {
     match kind {

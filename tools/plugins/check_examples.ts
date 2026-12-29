@@ -62,6 +62,7 @@ const LOAD_ERROR_KINDS: Readonly<Record<LoadErrorKind, true>> = {
   duplicateSection: true,
   invalidCost: true,
   invalidLimit: true,
+  expressionNotAllowed: true,
   unnamedGoal: true,
   duplicateGoalName: true,
   unboundEffectVariable: true,

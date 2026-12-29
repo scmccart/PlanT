@@ -23,6 +23,7 @@ fixtures/solve-rate/
     <problem>.<model>.baseline.json    the goals each configuration solves under the bounds
     <problem>.plain.strategies.json    generated: the goals each host strategy solves
     <problem>.with-limits.strategies.json   generated: each configuration's figures
+    <problem>.levels-as-facts.strategies.json   generated: the same
 ```
 
 - `<type>`, `<problem>`, and `<model>` are each words of lowercase letters and digits joined by
@@ -31,8 +32,8 @@ fixtures/solve-rate/
   in. No other file says what a world's type, problem, or model is.
 - A type folder holds worlds and their references, baselines, and host-strategy results, and nothing
   else. A `.plant` file whose name is not of that form is an error. So is any other file that is not
-  a world's reference or baseline or the host-strategy result of a `plain` or a `with-limits` world,
-  and any folder inside a type folder.
+  a world's reference or baseline or the host-strategy result of a `plain`, a `with-limits`, or a
+  `levels-as-facts` world, and any folder inside a type folder.
 - A world's files have different owners. The `.plant` file is written by hand. The reference is
   written by the tool and changes only when the world does. The baseline is written by the tool and
   changes only when the world, the search, the bounds, or the configurations do. The host-strategy
@@ -81,10 +82,11 @@ section does not hold exactly one table whose rows each start with a folder name
 | `movement-and-carrying` | Something moves between places along paths and carries things; it is in exactly one place at a time, and the search cannot tell. |
 | `movement-with-locks` | Something moves between places and one of them is locked, so a fetch has to finish before the real errand starts. |
 | `position-and-target-choice` | One unit chooses where to stand, which skill to use, and on whom; every objective can be met from many positions, and one move operator reaches all of them. |
+| `counting-and-thresholds` | Amounts go up and down, and an action or a goal turns on whether one has reached a level. How far an amount has to go does not show in the facts. |
 
 ## Worlds
 
-The fixture holds twenty-two worlds: eight problems, each with a `plain` model, and fourteen other
+The fixture holds twenty-four worlds: nine problems, each with a `plain` model, and fifteen other
 models.
 
 For a `plain` model the second column says what the world models. For any other model it says what
@@ -115,6 +117,8 @@ the model changes from the plain one and what the host must now do itself. The
 | `position-and-target-choice/tactics-m.no-two-moves` | A move uses up a `rested` fact that every other action restores, so two moves never follow each other. The host has nothing more to do. | The same choice of position, with one more fact to restore. |
 | `position-and-target-choice/tactics-l.no-two-moves` | The same change on the larger map. | The same. |
 | `position-and-target-choice/tactics-l.useful-positions-only` | Only the positions that are safe, or from which some skill reaches some target, are listed. The host must work that list out before each call. `tactics-m` has no such model, because all its positions are useful. | The same choice, over fewer positions. |
+| `counting-and-thresholds/skirmish.plain` | One fighter and three enemies with health. A shot uses up ammunition and a blast uses up energy, and time restores both. The operators compare and compute the amounts. `backward` refuses the model. | An enemy is down only when its health reaches zero, so the search has to work out how many attacks that takes and what they use up. |
+| `counting-and-thresholds/skirmish.levels-as-facts` | No comparison and no sum: a fact lists each step from one amount to the next, such as `afterShot(8, 5)`. The host must write those facts for every amount that can occur. Every strategy can plan it. | The same fight, with a longer list of facts to match. |
 
 Where the worlds come from:
 
@@ -126,7 +130,9 @@ Where the worlds come from:
   [planning strategies investigation](../../docs/investigations/2026-12-planning-strategies/README.md).
 - Each is unchanged but for its goal pool, which moved from a side file into the world as named
   goals. The investigations keep their own copies.
-- The `no-two-moves` models are that investigation's `worlds/rested/` models. The other models were
+- The `no-two-moves` models are that investigation's `worlds/rested/` models. The two `skirmish`
+  models were written for
+  [ADR-0021](../../docs/adr/0021-operators-can-compare-and-change-numbers.md). The other models were
   written for the [modelling guide](../../docs/guide/modelling.md).
 
 The two tactics maps are two problems and not two models of one, because they differ in start state
@@ -171,7 +177,8 @@ what the goal means, such as `cleanPan` or `parcelInLab`.
 Three rules make the pool sound. A runner rejects a world that breaks one, naming the world and the
 goal or the variable.
 
-1. Each pool goal has exactly one condition.
+1. Each pool goal has exactly one condition, and it is a fact. A question about an amount is asked
+   through a fact that an operator of cost 0 adds, as `down(goblin)` is when health reaches zero.
 2. No variable name appears in more than one pool goal. Combining two conditions then never makes
    them share a variable by accident.
 3. A world has at least one goal, and every goal is named. The language lets a text with a single
@@ -340,6 +347,9 @@ seconds the day before, against a budget of 60, so most of the time is the backw
   under "What a run checks", because the reference answers have no length limit.
 - `options` may hold `branchOverTiedConditions` only beside `"strategy": "backward"`, which is the
   strategy that has the setting.
+- A strategy may be unable to plan a world: `backward` refuses a model that compares or computes
+  numbers. The configuration then has an empty set of goals in that world's baseline, and the
+  summary reports the world as refused.
 - A runner measures every configuration and skips none. It fails on an option name its port does
   not have, naming the configuration and the option. So a configuration can be recorded only once
   all three ports have its options.
@@ -392,9 +402,9 @@ runners accept the result files beside the worlds and do not read them.
 
 `<problem>.plain.strategies.json` holds the results of one world. The tool's `strategies` command
 writes it, and `check-guide` measures again and fails when a file is missing or differs. A
-`with-limits` model has such a file too, with the figures of each configuration and an empty
-`solved`: the guide compares it with the plain model by those figures, and no host strategy is
-measured on it.
+`with-limits` or a `levels-as-facts` model has such a file too, with the figures of each
+configuration and an empty `solved`: the guide compares it with the plain model by those figures, and
+no host strategy is measured on it.
 
 ```json
 {
@@ -422,7 +432,7 @@ The example is cut short, and its figures are for illustration.
 | Field | Type | Meaning |
 |---|---|---|
 | `world` | string | The world's name, `<problem>.plain`. It must equal the file's own name. |
-| `configurations` | object | One entry for each configuration in `configurations.json`, in that order: what one call for each goal gives. The modelling guide compares the strategies with it. |
+| `configurations` | object | One entry for each configuration in `configurations.json`, in that order: what one call for each goal gives. The modelling guide compares the strategies with it. The value is `"refused"` when the configuration's strategy refuses the world. |
 | `configurations.<name>.solved` | integer | The solvable goals it finds a plan for. |
 | `configurations.<name>.leastCost` | integer | How many of those plans cost `leastCost`. |
 | `configurations.<name>.impossibleExhausted` | integer | The impossible goals it reports as `searchExhausted`. |
@@ -444,16 +454,17 @@ For each configuration and each world, a runner plans every measured goal whose 
 | No plan dearer than `leastCost`, where the strategy is `forward` | A valid plan above it: that strategy promises the cheapest |
 | No solvable goal reported as exhausted | A `searchExhausted` for one: under every strategy exhaustion is proof |
 | A `with-limits` model answers what the `plain` model of its problem answers | A goal the plain model solves, or proves impossible, and the model with limits does not |
+| A strategy refuses only a world that holds a comparison or a sum | `strategyCannotHandleModel` on any other world |
 | The acceptance figures of `default` are complete | A solvable goal not solved, or an impossible one not reported as exhausted, among the goals they cover |
 
 - The checks on a dearer plan and on an exhausted solvable goal are the guarantees of the strategy
   the configuration runs, stated in the [planner design](../../docs/designs/planner.md#planning-strategies). A
   configuration that sets `maxPlanLength` is held to neither: the cheapest plan or the only one may
   be longer than its limit.
-- **The acceptance figures** are the ones ADR-0016 rests on. They cover the plain worlds of the six
-  problems the December 2026 audit used: `lumberjack`, `kitchen`, `smith`, `blocks`, `courier`, and
-  `keys`. Those hold 623 solvable goals and 356 impossible ones, and `default` must solve and
-  exhaust them all.
+- **The acceptance figures** are the ones ADR-0016 and ADR-0021 rest on. They cover the plain worlds
+  of the six problems the December 2026 audit used, `lumberjack`, `kitchen`, `smith`, `blocks`,
+  `courier`, and `keys`, and of `skirmish`. Those hold 636 solvable goals and 383
+  impossible ones, and `default` must solve and exhaust them all.
 - A newly solved goal fails the run as a lost one does, until the baseline lists it in the same
   change. The boundary then moves where a reviewer can see it.
 - The failure names the world, the configuration, and every goal gained and lost by its pool names,
@@ -475,6 +486,7 @@ same summary for the same commit.
     { "configuration": "default", "options": {},
       "worlds": [
         { "world": "example.plain", "type": "example-type", "problem": "example", "model": "plain",
+          "refused": false,
           "measured": 100, "solvable": 70, "solved": 40, "solvedAtLeastCost": 31, "solvableExhausted": 5,
           "impossible": 30, "impossibleReportedAsFailure": 30, "impossibleExhausted": 20, "invalidPlans": 0,
           "failures": { "searchExhausted": 25, "iterationLimitReached": 35, "nodeLimitReached": 0,
@@ -488,8 +500,10 @@ same summary for the same commit.
       "problems": [
         { "problem": "example", "type": "example-type", "sharedGoals": 90, "solvableShared": 64,
           "models": [
-            { "model": "plain", "solved": 36, "impossibleExhausted": 20, "impossibleAtBound": 6 },
-            { "model": "some-strategy", "solved": 58, "impossibleExhausted": 4, "impossibleAtBound": 22 }
+            { "model": "plain", "refused": false,
+              "solved": 36, "impossibleExhausted": 20, "impossibleAtBound": 6 },
+            { "model": "some-strategy", "refused": false,
+              "solved": 58, "impossibleExhausted": 4, "impossibleAtBound": 22 }
           ] }
       ],
       "acceptance": { "solvable": 50, "solved": 30, "impossible": 20, "impossibleExhausted": 14 },
@@ -524,6 +538,12 @@ Three rules make the file the same in every implementation:
   failure count, or to a node count. So `measured` is `solvable` plus `impossible` plus the goals
   that hold at the start. `sharedGoals` counts the same way.
 
+A world is **refused** when the configuration's strategy answers its goals with
+`strategyCannotHandleModel`. The world's own entry still counts its goals and those failures. The
+type's entry and the totals leave the world out whole, because its goals were not tried and missed.
+So `measured` and `solvable` in the totals can differ from one configuration to another. The
+acceptance figures leave no world out.
+
 ### Top level
 
 | Field | Type | Meaning |
@@ -539,10 +559,10 @@ Three rules make the file the same in every implementation:
 | `configuration` | string | The configuration's name. |
 | `options` | object | The options it sets, as recorded. |
 | `worlds` | object[] | One entry for each world, strategy models included. |
-| `types` | object[] | One entry for each type: `type` and every count of a world entry, summed over the type's plain models only. |
+| `types` | object[] | One entry for each type: `type` and every count of a world entry, summed over the type's plain models that the configuration did not refuse. |
 | `problems` | object[] | One entry for each problem that has more than one model. It counts shared goals only. |
 | `acceptance` | object | `solvable`, `solved`, `impossible` and `impossibleExhausted`, summed over the plain worlds the acceptance figures cover. |
-| `totals` | object | Every count of a world entry, summed over all plain models. |
+| `totals` | object | Every count of a world entry, summed over all plain models that the configuration did not refuse. |
 
 ### A world entry
 
@@ -552,6 +572,7 @@ Three rules make the file the same in every implementation:
 | `type` | string | The world's type, from its folder. |
 | `problem` | string | The world's problem, from its file name. |
 | `model` | string | The world's model, from its file name. |
+| `refused` | boolean | Whether the configuration's strategy refused the world. |
 | `measured` | integer | The world's measured goals, the ones that hold at the start included. |
 | `solvable` | integer | The measured goals whose answer is `solvable`. |
 | `solved` | integer | The solvable goals the planner returned a valid plan for. |
@@ -579,6 +600,7 @@ world entry and in its problem's entry.
 | `solvableShared` | integer | The shared goals that are solvable. The models agree on this. |
 | `models` | object[] | One entry for each model of the problem. |
 | `models[].model` | string | The model's name. |
+| `models[].refused` | boolean | Whether the configuration's strategy refused the model. |
 | `models[].solved` | integer | The solvable shared goals the model solved. |
 | `models[].impossibleExhausted` | integer | The impossible shared goals the model reported as exhausted. |
 | `models[].impossibleAtBound` | integer | The impossible shared goals on which the model's call ended at a bound. |
@@ -591,7 +613,7 @@ Each model's own world entry still counts all of its measured goals, shared or n
 |---|---|---|
 | `type` | string or `null` | The type compared. One entry with `null` gives the totals. Plain models only. |
 | `solvable` | integer | The solvable goals of the type. |
-| `solvedByEvery` | integer | The solvable goals that every configuration solved. |
+| `solvedByEvery` | integer | The solvable goals that every configuration solved. A world that one configuration refuses adds none. |
 | `configurations` | object[] | One entry for each configuration. |
 | `configurations[].configuration` | string | The configuration's name. |
 | `configurations[].nodesExpanded` | integer | Its nodes expanded, summed over the goals every configuration solved, and no others. |

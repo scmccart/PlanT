@@ -7,8 +7,8 @@ import { test } from "node:test";
 import { type FixtureSnapshot, type GoalNames, goalText, readFixture } from "./fixture.ts";
 import { type Observation, type PlanningTask, planTask } from "./planning.ts";
 import { type Execute, inLanes, runMeasurement, schedule } from "./run.ts";
-import { edit, failed, MemorySink, read, scratch, solved } from "./support.ts";
 import type { Summary } from "./summary.ts";
+import { edit, failed, MemorySink, read, scratch, solved } from "./support.ts";
 
 const inProcess: Execute = async (tasks: ReadonlyArray<PlanningTask>) => tasks.map(planTask);
 
@@ -125,6 +125,39 @@ test("solve-rate/run/a limit that costs a goal or a proof fails, naming the goal
   assert.ok(costs.includes(`${at} ["inHall", "inVault"]: the plain model proves it impossible`));
   // The one goal solved and the 74 impossible ones, under each of three configurations.
   assert.equal(costs.length, 3 * 75);
+});
+
+test("solve-rate/run/a refusal fails the run only in a world without a comparison or a sum", async () => {
+  const refusing: Execute = async (tasks: ReadonlyArray<PlanningTask>) =>
+    tasks.map((task) => task.goals.map(() => failed("strategyCannotHandleModel", 0, 0)));
+  const refusals = async (name: string): Promise<string[]> =>
+    (await runMeasurement(scratch(name), refusing, new MemorySink())).filter((failure) =>
+      failure.includes("the strategy refuses the world"),
+    );
+  assert.deepEqual(await refusals("skirmish.plain"), []);
+  // The other model lists its levels as facts, so it gives no strategy a reason to refuse it.
+  assert.deepEqual(
+    await refusals("skirmish.levels-as-facts"),
+    ["default", "forward-fast", "backward"].map(
+      (name) =>
+        `counting-and-thresholds/skirmish.levels-as-facts, configuration ${name}: the strategy ` +
+        "refuses the world, which holds neither a comparison nor a sum",
+    ),
+  );
+});
+
+test("solve-rate/run/backward refuses the skirmish and no other strategy does", async () => {
+  const sink = new MemorySink();
+  assert.deepEqual(await runMeasurement(scratch("skirmish.plain"), inProcess, sink), []);
+  const summary = JSON.parse(sink.text ?? "") as Summary;
+  assert.deepEqual(
+    summary.configurations.map((c) => [c.configuration, c.worlds[0].refused, c.totals.measured]),
+    [
+      ["default", false, 41],
+      ["forward-fast", false, 41],
+      ["backward", true, 0],
+    ],
+  );
 });
 
 test("solve-rate/run/a fixture that cannot be measured leaves no summary", async () => {
