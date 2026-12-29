@@ -1,10 +1,11 @@
 /**
  * A world the exhaustive search can judge: the pool rules of design decision 2 and world rules 1
  * and 2 of design decision 3 (openspec change `solve-rate-yardstick`). World rule 3, the limit on
- * reachable states, can only be found by searching, so the oracle reports it.
+ * reachable states, and world rule 4, that no reachable state breaks a limit the world states
+ * (openspec change `declared-limits`), can only be found by searching, so the oracle reports them.
  *
- * A {@link World} exists only when every one of those rules holds, so nothing downstream checks
- * them again.
+ * A {@link World} exists only when the pool rules and world rules 1 and 2 hold, so nothing
+ * downstream checks those again.
  *
  * @module
  */
@@ -52,6 +53,21 @@ export interface Operator {
   readonly deletes: readonly unification.Fact[];
   /** The cost of one step: a whole number, zero or more. */
   readonly cost: number;
+}
+
+/**
+ * A limit a judged world states: for each value of the `key`, at most `count` distinct facts of
+ * any reachable state match the `patterns`. The oracle checks it and answers no goal with it.
+ */
+export interface StatedLimit {
+  /** The limit as the PlanT language writes it. */
+  readonly text: string;
+  /** The most facts that may hold together. */
+  readonly count: number;
+  /** The variables whose values are counted apart; every one is in every pattern. */
+  readonly key: readonly unification.Variable[];
+  /** The facts that count. */
+  readonly patterns: readonly unification.Fact[];
 }
 
 /** One measured goal: one to three pool goals, in pool order. */
@@ -189,9 +205,11 @@ export class World {
   readonly operators: readonly Operator[];
   /** The goal pool, in the order it is written; never empty. */
   readonly pool: readonly PoolGoal[];
+  /** The limits the world states, in the order they are written. */
+  readonly limits: readonly StatedLimit[];
   /**
-   * The world's operator schemas as the planner takes them. Only the `baseline` command reads
-   * this; the oracle works from {@link World.operators}.
+   * The world's operator schemas and limits as the planner takes them. Only the commands that plan
+   * read this; the oracle works from {@link World.operators} and {@link World.limits}.
    */
   readonly schemas: planner.SchemaSet;
 
@@ -205,6 +223,14 @@ export class World {
     this.start = start;
     this.operators = operators;
     this.pool = pool;
+    this.limits = Object.freeze(
+      schemas.limits.map((limit) => ({
+        text: String(limit),
+        count: limit.count,
+        key: limit.key,
+        patterns: limit.patterns,
+      })),
+    );
     this.schemas = schemas;
     Object.freeze(this);
   }

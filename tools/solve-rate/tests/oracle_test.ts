@@ -227,6 +227,15 @@ test("the limit is world rule 3's 100,000 and a caller cannot raise it", () => {
   assert.equal(result.value.reachableStates, 125);
 });
 
+test("a limit answers no goal: the same world with and without a true one is judged the same", () => {
+  const goals = ["at(shop)", "at(shop), at(home)", "at(shop), bread", "at(home)"];
+  // The errand runner is in one place, so `at(shop), at(home)` is impossible either way.
+  assert.deepEqual(
+    judged(`limit 1 at(?place).\n${ERRANDS_PLAIN}`, goals),
+    judged(ERRANDS_PLAIN, goals),
+  );
+});
+
 test("a goal is judged the same alone as beside other goals", () => {
   const goals = ["at(shop)", "bread", "at(home)", "at(shop), at(home)"];
   const together = judged(ERRANDS_PLAIN, goals).answers;

@@ -229,6 +229,11 @@ test("a world that breaks a rule gets no file, and the run exits 1 naming it", a
       "p.\noperator A cost 90071091837 needs p adds q.\nanchor ?- anchor.",
       "world rule 2",
     ],
+    [
+      "a limit that a reachable state breaks",
+      "at(home).\nlimit 1 at(?place).\noperator Clone needs at(home) adds at(shop).\nanchor ?- anchor.",
+      "world rule 4",
+    ],
   ];
   for (const [name, text, rule] of broken) {
     await t.test(name, () => {

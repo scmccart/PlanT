@@ -54,7 +54,7 @@ export interface WorldEntry {
   readonly id: WorldId;
   /** The world, when its text loads and keeps the pool rules and world rules 1 and 2. */
   readonly world: World | undefined;
-  /** The regenerated reference, when the world also keeps world rule 3. */
+  /** The regenerated reference, when the world also keeps world rules 3 and 4. */
   readonly reference: Reference | undefined;
 }
 
@@ -292,7 +292,7 @@ function problemViolations(
 
 /**
  * Judges every world of `snapshot` and applies every rule but the comparison with the recorded
- * references: the layout, the README's table of types, the pool rules, the three world rules, and
+ * references: the layout, the README's table of types, the pool rules, the four world rules, and
  * the rules for the models of one problem. A world with more than `limit` reachable states breaks
  * world rule 3.
  */

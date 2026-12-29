@@ -52,7 +52,7 @@ the search or the bounds, run `baseline`, `strategies`, and `guide`, in that ord
 rule is broken, 1 when one is, 2 on a usage error. Each broken rule is one line that names the
 world, type, problem, configuration, or file and states the rule.
 
-- `reference` writes a file for every world that keeps the pool rules and the three world rules, and
+- `reference` writes a file for every world that keeps the pool rules and the four world rules, and
   nothing for a world that breaks one. It deletes nothing: remove a reference with no world by hand.
 - `main.ts` is the shell: it reads the fixture folder into a value, and writes and prints. Everything
   under `src/` is a pure function of values. Keep file access out of `src/`.

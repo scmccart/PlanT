@@ -226,6 +226,67 @@ test("world rule 3: the real limit is 100,000, found without a limit being passe
   ]);
 });
 
+/** A hand that takes cups and plates: nothing stops it from taking both. */
+const TAKING = [
+  "on(cup, table).",
+  "on(plate, table).",
+  "operator Take(?item, ?place) needs on(?item, ?place) adds holding(?item) drops on(?item, ?place).",
+  "held ?- holding(cup).",
+];
+
+test("world rule 4: a limit a reachable state breaks is rejected, naming the limit and the state", () => {
+  // One Take leads to one held item, which keeps the limit; the second leads to two.
+  assertOneViolation(
+    ["limit 1 holding(?item).", ...TAKING].join("\n"),
+    {
+      rule: "limitBrokenInState",
+      limit: "limit 1 holding(?item)",
+      facts: ["holding(cup)", "holding(plate)"],
+      state: ["holding(cup)", "holding(plate)"],
+    },
+    "world rule 4",
+  );
+});
+
+test("world rule 4: a limit the start facts break is rejected", () => {
+  assertOneViolation(
+    ["limit 1 per ?place on(?item, ?place).", ...TAKING].join("\n"),
+    {
+      rule: "limitBrokenInState",
+      limit: "limit 1 per ?place on(?item, ?place)",
+      facts: ["on(cup, table)", "on(plate, table)"],
+      state: ["on(cup, table)", "on(plate, table)"],
+    },
+    "world rule 4",
+  );
+});
+
+test("world rule 4: a broken limit that is not the first is the one named", () => {
+  const text = ["limit 2 holding(?item).", "limit 1 holding(?item).", ...TAKING].join("\n");
+  const faults = violationsOf(text).map((fault) =>
+    fault.rule === "limitBrokenInState" ? fault.limit : fault.rule,
+  );
+  assert.deepEqual(faults, ["limit 1 holding(?item)"]);
+});
+
+test("world rule 4: a true limit is accepted", () => {
+  const accepted = [
+    // Two items exist, so two can be held.
+    "limit 2 holding(?item).",
+    // Each item is on the table or in the hand, counted apart from the other item.
+    "limit 1 per ?item on(?item, ?place), holding(?item).",
+    // One fact that two patterns match counts once, so holding(cup) is one fact here.
+    "limit 1 holding(cup), holding(cup).",
+  ];
+  for (const limit of accepted) {
+    assert.deepEqual(
+      violationsOf([limit, ...TAKING].join("\n")).map((violation) => violation.rule),
+      ["missingReference"],
+      limit,
+    );
+  }
+});
+
 test("a world that breaks several rules reports each, the pool rules first", () => {
   // An unnamed goal (pool rule 3), then a parameter in no precondition (world rule 1), then a
   // fractional cost (world rule 2).

@@ -29,7 +29,8 @@ export interface Reference {
 
 /**
  * Generates the reference of `world` under the name `name`: the oracle's answer for each of its
- * measured goals. Fails with world rule 3 when the world has more than `limit` reachable states.
+ * measured goals. Fails with world rule 3 when the world has more than `limit` reachable states, and
+ * with world rule 4 when a reachable state breaks a limit the world states.
  */
 export function referenceOf(
   name: string,

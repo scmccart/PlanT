@@ -60,7 +60,17 @@ export type WorldFault =
   /** World rule 2: the cost of `operator` is not a whole number that sums exactly. */
   | { readonly rule: "costNotWholeNumber"; readonly operator: string; readonly cost: string }
   /** World rule 3: the world has more than `limit` reachable states. */
-  | { readonly rule: "tooManyReachableStates"; readonly limit: number };
+  | { readonly rule: "tooManyReachableStates"; readonly limit: number }
+  /**
+   * World rule 4: `limit`, as the world states it, is false. The reachable state that holds
+   * exactly the facts `state` breaks it, with its facts `facts`.
+   */
+  | {
+      readonly rule: "limitBrokenInState";
+      readonly limit: string;
+      readonly facts: readonly string[];
+      readonly state: readonly string[];
+    };
 
 /** A rule broken by the fixture's layout, by two models of one problem, or by a recorded file. */
 export type FixtureFault =
@@ -208,6 +218,7 @@ export const RULE_TEXT: Readonly<Record<Rule, string>> = {
   costNotWholeNumber: "world rule 2: every operator cost is a whole number",
   tooManyReachableStates:
     "world rule 3: a world has no more reachable states than the limit the format states",
+  limitBrokenInState: "world rule 4: every limit a world states holds in every reachable state",
   typesTableUnreadable: "the README's Types section is one table of type folder names",
   unlistedType: "every type folder is listed in the README's table of types",
   typeWithoutProblem: "every type the README lists holds at least one problem",
@@ -301,6 +312,8 @@ function detail(violation: Violation): string {
       return `operator ${violation.operator} has cost ${violation.cost}`;
     case "tooManyReachableStates":
       return `the world has more than ${violation.limit} reachable states`;
+    case "limitBrokenInState":
+      return `'${violation.limit}' is false: ${violation.facts.join(", ")} hold together in the reachable state { ${violation.state.join(", ")} }`;
     case "typesTableUnreadable":
       return violation.detail;
     case "unlistedType":
