@@ -8,7 +8,6 @@
 
 import type { State } from "../../fact_store/state.ts";
 import { compareCanonical, type Fact } from "../../unification/fact.ts";
-import { Substitution } from "../../unification/substitution.ts";
 import { isVariable } from "../../unification/term.ts";
 import { checkCandidate, elapsedSince } from "../checkpoint.ts";
 import { Cost } from "../cost.ts";
@@ -25,6 +24,7 @@ import {
 import { Plan, type PlanStep } from "../plan.ts";
 import type { OperatorSchema } from "../schema.ts";
 import type { SchemaSet } from "../schema_set.ts";
+import { unsearchedDiagnostics } from "../unsearched.ts";
 import { addCapped, type Estimate, Estimator } from "./estimate.ts";
 import { MinHeap } from "./heap.ts";
 import { groundStep, isSatisfied, prepare, type Problem, type Step, UNBOUND } from "./setup.ts";
@@ -92,30 +92,18 @@ export function planForward(
   const guard = { options, start };
   const sorted = (conditions: ReadonlyArray<Fact>): Fact[] =>
     [...conditions].sort(compareCanonical);
-  // What a failure before the first expansion reports: the start state is the closest one.
+  // What a failure before the first expansion reports.
   const beforeSearch = (
     kind: PlanningFailureKind,
     groundSteps: number,
     refusal?: StrategyRefusal,
-  ): PlanningFailure => {
-    const closest = goal.conditions.filter(
-      (condition) => initial.matches(condition, Substitution.EMPTY).next().done === true,
-    );
-    return new PlanningFailure(
+  ): PlanningFailure =>
+    new PlanningFailure(
       kind,
-      new PlanningDiagnostics(
-        0,
-        0,
-        elapsedSince(options, start),
-        sorted(closest),
-        0,
-        false,
-        groundSteps,
-      ),
+      unsearchedDiagnostics(initial, goal, groundSteps, options, start),
       undefined,
       refusal,
     );
-  };
 
   const refusal = refuse(schemas.schemas, options);
   if (refusal !== undefined) return beforeSearch("strategyCannotHandleModel", 0, refusal);

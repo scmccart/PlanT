@@ -13,8 +13,11 @@ import {
 } from "./fixture.ts";
 import type { Outcomes } from "./compare.ts";
 
-/** Every failure kind a call here can end with: it is never cancelled. */
-export type CountedFailureKind = Exclude<PlanningFailureKind, "cancelled">;
+/**
+ * Every failure kind a call here can end with: it is never cancelled, and a world states no false
+ * limit.
+ */
+export type CountedFailureKind = Exclude<PlanningFailureKind, "cancelled" | "limitBroken">;
 
 export interface Counts {
   readonly measured: number;
@@ -173,6 +176,7 @@ function countsOf(world: WorldCase, outcomes: Outcomes): Counts {
     if (observation.kind === "failed") {
       const kind = observation.failureKind;
       if (kind === "cancelled") throw new Error("runner bug: a call cancelled");
+      if (kind === "limitBroken") throw new Error("a world states a false limit");
       failures[kind] += 1;
     }
     const exhausted =

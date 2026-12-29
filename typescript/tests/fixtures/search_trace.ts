@@ -3,7 +3,13 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { type CandidateOrdering, State } from "../../src/fact_store/mod.ts";
-import { Goal, PlannerOptions, type SearchEvent, SchemaSet } from "../../src/planner/mod.ts";
+import {
+  Goal,
+  PlannerOptions,
+  type RejectionReason,
+  SchemaSet,
+  type SearchEvent,
+} from "../../src/planner/mod.ts";
 import {
   compareCanonical,
   type Fact,
@@ -85,6 +91,23 @@ export function encodeTrace(events: ReadonlyArray<SearchEvent>): EncodedEvent[] 
     args.length === 0 ? name : `${name}(${args.map(term).join(", ")})`;
   const fact = (f: Fact | GroundFact): string => applied(f.functor, f.args);
 
+  const reasonFields = (reason: RejectionReason): EncodedEvent => {
+    switch (reason.kind) {
+      case "deletesNeeded":
+      case "violatesConstraint":
+        return { reason: reason.kind, collision: fact(reason.fact) };
+      // A limit's variables are its own, so it is written as the model states it.
+      case "breaksLimit":
+        return {
+          reason: reason.kind,
+          limit: String(reason.limit),
+          conditions: reason.conditions.map(fact),
+        };
+      case "planLengthLimit":
+        return { reason: reason.kind };
+    }
+  };
+
   // Property order below is the README's field order, which the renumbering depends on.
   const encode = (event: SearchEvent): EncodedEvent => {
     switch (event.kind) {
@@ -124,10 +147,7 @@ export function encodeTrace(events: ReadonlyArray<SearchEvent>): EncodedEvent[] 
           ...(event.candidate.kind === "fact"
             ? { fact: fact(event.candidate.fact) }
             : { operator: event.candidate.operatorName }),
-          reason: event.reason.kind,
-          ...(event.reason.kind === "planLengthLimit"
-            ? {}
-            : { collision: fact(event.reason.fact) }),
+          ...reasonFields(event.reason),
         };
       case "solutionAccepted":
         return { accepted: event.node };
@@ -178,7 +198,7 @@ export function runTrace(
   overrides: TraceOptions,
   candidateOrdering: CandidateOrdering | undefined,
 ): TraceResult {
-  const schemas = SchemaSet.create(scenario.schemas);
+  const schemas = SchemaSet.create(scenario.schemas, scenario.limits);
   if (!schemas.ok) throw new Error(`${scenario.name}: schema registration failed`);
   const events: SearchEvent[] = [];
   if (scenario.options.strategy !== "backward") {

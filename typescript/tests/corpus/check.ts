@@ -28,6 +28,7 @@ export const REQUIRED_AREAS: ReadonlyArray<string> = [
   "Domains",
   "Failures",
   "Forward",
+  "Limits",
   "Soundness",
   "Validation",
 ];
@@ -181,7 +182,7 @@ function plannerOptions(
  * then runs the planner.
  */
 export function checkScenario(label: string, scenario: Scenario): string | undefined {
-  const registered = SchemaSet.create(scenario.schemas);
+  const registered = SchemaSet.create(scenario.schemas, scenario.limits);
   const expectation = scenario.expectation;
 
   if (expectation.kind === "schemaRejection") {
@@ -205,6 +206,7 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
       return checkAlreadySatisfied(label, outcome);
     case "failure":
       return (
+        checkLimit(label, schemas, expectation, outcome) ??
         checkFailure(label, expectation, outcome, scenario.options) ??
         checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
       );
@@ -342,6 +344,40 @@ function checkAlreadySatisfied(label: string, outcome: PlanningOutcome): string 
   return nodes === 0
     ? undefined
     : `scenario '${label}': expected zero nodes expanded (goal already satisfied) but planner reported ${nodes}.`;
+}
+
+/**
+ * Checks what a failure says about a limit (`corpus/FORMAT.md`, "Limit shape"): which one, where
+ * it broke, and that nothing was searched when no search was needed. A failure that should name no
+ * limit must name none.
+ */
+function checkLimit(
+  label: string,
+  schemas: SchemaSet,
+  expected: Extract<Scenario["expectation"], { kind: "failure" }>,
+  outcome: PlanningOutcome,
+): string | undefined {
+  if (outcome.kind === "success") return undefined; // the check of the kind reports the plan
+  const named = outcome.breach?.limit ?? outcome.impossibleBy;
+  const wanted =
+    expected.brokenLimit === undefined ? undefined : schemas.limits[expected.brokenLimit];
+  const same = named === undefined ? wanted === undefined : wanted?.equals(named) === true;
+  if (!same) {
+    return `scenario '${label}': expected the failure to name the limit '${String(
+      wanted,
+    )}' but it names '${String(named)}'.`;
+  }
+  const step = outcome.breach?.stepIndex;
+  if (step !== expected.brokenAtStep) {
+    return `scenario '${label}': expected the limit to break at step ${String(
+      expected.brokenAtStep,
+    )} but got ${String(step)}.`;
+  }
+  const created = outcome.diagnostics.nodesCreated;
+  if (named !== undefined && step === undefined && created !== 0) {
+    return `scenario '${label}': expected no search but ${created} nodes were created.`;
+  }
+  return undefined;
 }
 
 function checkFailure(

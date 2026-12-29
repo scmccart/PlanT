@@ -872,8 +872,8 @@ pub fn plan(
         }
     }?;
 
-    // The search believed the limits. If its own plan shows one to be false, neither this plan nor
-    // the next one can be vouched for.
+    // A plan that breaks a limit shows the limit to be false, so the model contradicts itself. The
+    // host is told, and nothing is returned.
     match plan_breach(limits, initial_state, success.plan.steps()) {
         None => Ok(success),
         Some(breach) => {

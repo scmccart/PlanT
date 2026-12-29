@@ -103,7 +103,7 @@ test("search-trace/the cases cover every event kind and reason", () => {
   const required = [
     ...["created", "expanded", "selected", "rejected", "accepted", "skipped"],
     ...["resolved", "regressed", "supplied", "fact", "operator"],
-    ...["deletesNeeded", "violatesConstraint", "planLengthLimit"],
+    ...["deletesNeeded", "violatesConstraint", "breaksLimit", "planLengthLimit"],
   ];
   assert.deepEqual(
     required.filter((kind) => !seen.has(kind)),

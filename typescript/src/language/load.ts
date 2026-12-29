@@ -1,5 +1,9 @@
 import { State } from "../fact_store/state.ts";
-import { SchemaSet, type SchemaValidationError } from "../planner/schema_set.ts";
+import {
+  SchemaSet,
+  type SchemaValidationError,
+  type SchemaValidationErrorKind,
+} from "../planner/schema_set.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { Document, type DocumentError, goalNamingViolations, NamedGoal } from "./document.ts";
 import { LoadError, type LoadErrorKind, type LoadErrors, loadError, loadErrors } from "./error.ts";
@@ -123,13 +127,28 @@ function registrationErrors(operator: OperatorClause): LoadError[] {
   return registered.error.errors.map((failure) => registrationFailure(failure, operator));
 }
 
-/** A registration finding as a load error at the operator's name. Its kinds are load kinds. */
+/** A registration finding as a load error at the operator's name. */
 function registrationFailure(
   failure: SchemaValidationError,
   at: OperatorClause | undefined,
 ): LoadError {
-  const kind: LoadErrorKind = failure.kind;
-  return loadError(kind, at?.line ?? 1, at?.column ?? 1, failure.message);
+  return loadError(registrationKind(failure.kind), at?.line ?? 1, at?.column ?? 1, failure.message);
+}
+
+/** The load kind of a finding about an operator schema. */
+function registrationKind(kind: SchemaValidationErrorKind): LoadErrorKind {
+  switch (kind) {
+    case "unboundEffectVariable":
+    case "duplicateSchemaSignature":
+    case "unusedParameter":
+    case "unbindableParameter":
+      return kind;
+    case "limitCountOutOfRange":
+    case "limitWithoutPattern":
+    case "limitKeyNotInPattern":
+    case "limitVariableShared":
+      throw new Error("Loader bug: only operator schemas are registered here");
+  }
 }
 
 /**

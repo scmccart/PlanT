@@ -2,6 +2,7 @@
 
 import type { Fact } from "../unification/fact.ts";
 import type { Variable } from "../unification/term.ts";
+import type { Limit, LimitBreach } from "./limit.ts";
 import type { Plan } from "./plan.ts";
 import type { PlanningStrategyName } from "./strategy.ts";
 
@@ -15,7 +16,13 @@ import type { PlanningStrategyName } from "./strategy.ts";
  *   `maxPlanLength`; `PlanningDiagnostics.planLengthBoundPruned` says whether the length limit cut
  *   anything. With `maxSelectionRevisits` set, it means only that this search found no plan: one
  *   may exist whose last step achieves a condition the search did not try
- *   (`docs/designs/planner.md`, "Completeness Boundary").
+ *   (`docs/designs/planner.md`, "Completeness Boundary"). When the goal's own conditions break a
+ *   limit, every strategy answers this at once, without a search, and `PlanningFailure.impossibleBy`
+ *   names the limit. All of this holds for a model whose limits are true.
+ * - `limitBroken`: a limit the model states is false: the start facts break it, or a state that the
+ *   plan found passes through does. `PlanningFailure.breach` says which limit, where, and by which
+ *   facts. The plan is not returned, and the search does not go on. Remedy: correct the limit, the
+ *   start facts or the operators.
  * - `strategyCannotHandleModel`: the strategy cannot search this model;
  *   `PlanningFailure.refusal` names the strategy, the operator and the reason. No node was created,
  *   and a plan may exist. A forward strategy refuses an operator with a parameter that none of its
@@ -39,6 +46,7 @@ import type { PlanningStrategyName } from "./strategy.ts";
  */
 export type PlanningFailureKind =
   | "searchExhausted"
+  | "limitBroken"
   | "strategyCannotHandleModel"
   | "groundStepLimitReached"
   | "iterationLimitReached"
@@ -211,26 +219,43 @@ export class PlanningFailure {
   /** Present only when `failureKind` is `"strategyCannotHandleModel"`. */
   readonly refusal: StrategyRefusal | undefined;
 
+  /** The limit that turned out to be false, and where. Present only for `"limitBroken"`. */
+  readonly breach: LimitBreach | undefined;
   /**
-   * Builds a failure; `ungrounded` is supplied only for `"ungroundPlanStep"`, and `refusal` only
-   * for `"strategyCannotHandleModel"`.
+   * The limit that the goal's own conditions break, when that is why `failureKind` is
+   * `"searchExhausted"`. `undefined` when a search gave that answer, and for every other kind.
+   */
+  readonly impossibleBy: Limit | undefined;
+
+  /**
+   * Builds a failure; `ungrounded` is supplied only for `"ungroundPlanStep"`, `refusal` only for
+   * `"strategyCannotHandleModel"`, `breach` only for `"limitBroken"`, and `impossibleBy` only for
+   * `"searchExhausted"`.
    */
   constructor(
     failureKind: PlanningFailureKind,
     diagnostics: PlanningDiagnostics,
     ungrounded?: UngroundedStep,
     refusal?: StrategyRefusal,
+    breach?: LimitBreach,
+    impossibleBy?: Limit,
   ) {
     this.failureKind = failureKind;
     this.diagnostics = diagnostics;
     this.ungrounded = ungrounded;
     this.refusal = refusal;
+    this.breach = breach;
+    this.impossibleBy = impossibleBy;
     Object.freeze(this);
   }
 
   /** `iterationLimitReached (nodes expanded: 3)`, plus the failure's payload when present. */
   toString(): string {
-    const payload = this.ungrounded ?? this.refusal;
+    const payload =
+      this.ungrounded ??
+      this.refusal ??
+      this.breach ??
+      (this.impossibleBy === undefined ? undefined : `the goal breaks '${this.impossibleBy}'`);
     const suffix = payload === undefined ? "" : ` [${payload}]`;
     return `${this.failureKind} (nodes expanded: ${this.diagnostics.nodesExpanded})${suffix}`;
   }

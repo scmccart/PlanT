@@ -11,6 +11,7 @@ import {
   ActionCost,
   Cost,
   Goal,
+  Limit,
   OperatorSchema,
   plan,
   PlannerOptions,
@@ -783,6 +784,140 @@ test("forward/generated worlds agree with an exhaustive search", () => {
   assert.ok(impossible > 1_000, `${impossible} impossible`);
   assert.ok(limited > 500, `${limited} with a length limit`);
   assert.ok(skipping > 100, `${skipping} where a step was skipped`);
+});
+
+// --- true limits (ADR-0017) ---
+
+/**
+ * `schema` with a static cost in place of a computed one: the generator's cost function needs
+ * every argument known, which only forward search gives it.
+ */
+const fixedCost = (schema: OperatorSchema): OperatorSchema =>
+  schema.cost.kind === "static"
+    ? schema
+    : unwrap(
+        OperatorSchema.create({
+          name: schema.name,
+          parameters: schema.parameters,
+          preconditions: schema.preconditions,
+          addList: schema.addList,
+          deleteList: schema.deleteList,
+          cost: ActionCost.static(unwrap(Cost.create(2))),
+        }),
+      );
+
+/** Every state the operators can reach from the start, or `undefined` when there are over 400. */
+function reachableStates(w: World): State[] | undefined {
+  const known = new Map<string, State>([[keyOfState(w.start), w.start]]);
+  // A map is walked in insertion order, entries added during the walk included.
+  for (const from of known.values()) {
+    for (const [to] of allMoves(w, from)) {
+      known.set(keyOfState(to), to);
+      if (known.size > 400) return undefined;
+    }
+  }
+  return [...known.values()];
+}
+
+/**
+ * Random limits, each with the least count that is true in every one of `states`. The patterns
+ * share only the key, as registration requires.
+ */
+function trueLimits(random: Random, states: ReadonlyArray<State>): Limit[] {
+  const limits: Limit[] = [];
+  for (let n = 0; n < 4; n++) {
+    const keyed = random.percent(50);
+    let fresh = 0;
+    const patterns: Fact[] = [];
+    for (let i = random.below(2); i >= 0; i--) {
+      const [name, arity] = random.pick(PREDICATES);
+      if (keyed && arity === 0) continue;
+      const keyAt = random.below(Math.max(arity, 1));
+      const args = Array.from({ length: arity }, (_, at) => {
+        if (keyed && at === keyAt) return v("k");
+        return random.percent(30) ? c(random.pick(["a", "m0", "m1"])) : v(`f${fresh++}`);
+      });
+      patterns.push(fact(name, ...args));
+    }
+    if (patterns.length === 0) continue;
+    let count = 1;
+    for (const found of states) {
+      // For each value of the key, the facts that match a pattern.
+      const groups = new Map<string, Set<string>>();
+      for (const pattern of patterns) {
+        for (const match of found.matches(pattern, Substitution.EMPTY)) {
+          const key = keyed ? String(match.bindings.walk(v("k"))) : "";
+          let group = groups.get(key);
+          if (group === undefined) {
+            group = new Set();
+            groups.set(key, group);
+          }
+          group.add(String(match.fact));
+        }
+      }
+      for (const group of groups.values()) count = Math.max(count, group.size);
+    }
+    limits.push(Limit.of(count, keyed ? [v("k")] : [], patterns));
+  }
+  return limits;
+}
+
+// A true limit only removes search: `forward` gives the same least cost or the same "impossible"
+// with and without it, and `backward` never calls a goal impossible that has a plan.
+test("forward/true limits change no answer", () => {
+  let solvable = 0;
+  let impossible = 0;
+  let provedByLimits = 0;
+  const backward = options({
+    strategy: PlanningStrategy.backward(),
+    maxIterations: 100,
+    // Without a length limit some searches reject candidates without end and create no node.
+    maxPlanLength: 5,
+  });
+  const exhausted = (outcome: PlanningOutcome): boolean =>
+    outcome.kind === "failure" && outcome.failureKind === "searchExhausted";
+  const answer = (outcome: PlanningOutcome): number | string =>
+    outcome.kind === "success" ? outcome.plan.totalCost.value : outcome.failureKind;
+  for (let seed = 0; seed < 1_500; seed++) {
+    const made = randomWorld(seed);
+    const plain = {
+      ...made,
+      schemas: unwrap(SchemaSet.create(made.schemas.schemas.map(fixedCost))),
+    };
+    if (plain.goal.isSatisfiedBy(plain.start) !== undefined) continue;
+    const states = reachableStates(plain);
+    if (states === undefined) continue;
+    const limits = trueLimits(new Random(seed ^ 0x5eed), states);
+    const limited = {
+      ...plain,
+      schemas: unwrap(SchemaSet.create(plain.schemas.schemas, limits)),
+    };
+    const label = `world ${seed}, ${limits.join("; ")}`;
+    const hasPlan = states.some((found) => plain.goal.isSatisfiedBy(found) !== undefined);
+
+    const without = answer(run(plain, forward()));
+    assert.equal(answer(run(limited, forward())), without, label);
+    assert.equal(typeof without === "number", hasPlan, label);
+
+    const within = exhaustive(plain, 5);
+    if (within === "tooLarge") continue;
+    const withLimits = run(limited, backward);
+    if (within !== "unreachable") {
+      solvable++;
+      assert.ok(!exhausted(withLimits), label);
+    } else {
+      impossible++;
+      if (exhausted(withLimits) && !exhausted(run(plain, backward))) provedByLimits++;
+    }
+    if (withLimits.kind === "success") {
+      assert.equal(withLimits.plan.validate(plain.start).kind, "valid", label);
+    } else {
+      assert.notEqual(withLimits.failureKind, "limitBroken", `${label}: ${withLimits}`);
+    }
+  }
+  // Otherwise the limits did nothing and the test shows nothing.
+  const seen = `${solvable} solvable, ${impossible} impossible, ${provedByLimits} proved by limits`;
+  assert.ok(solvable > 100 && impossible > 500 && provedByLimits > 20, seen);
 });
 
 test("forward/the order of the start facts changes nothing", () => {

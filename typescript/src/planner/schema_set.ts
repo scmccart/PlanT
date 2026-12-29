@@ -1,6 +1,7 @@
 import type { Fact } from "../unification/fact.ts";
 import { err, ok, type Result } from "../unification/result.ts";
 import { isVariable, keyOf, type Variable } from "../unification/term.ts";
+import { Limit } from "./limit.ts";
 import type { OperatorSchema } from "./schema.ts";
 
 /**
@@ -11,7 +12,11 @@ export type SchemaValidationErrorKind =
   | "unboundEffectVariable"
   | "duplicateSchemaSignature"
   | "unusedParameter"
-  | "unbindableParameter";
+  | "unbindableParameter"
+  | "limitCountOutOfRange"
+  | "limitWithoutPattern"
+  | "limitKeyNotInPattern"
+  | "limitVariableShared";
 
 let makeError: (
   schemaName: string,
@@ -26,11 +31,14 @@ let makeErrors: (errors: ReadonlyArray<SchemaValidationError>) => SchemaValidati
  * variable's or a signature's display form), and a message that ends with a concrete fix.
  */
 export class SchemaValidationError {
-  /** The name of the schema that broke the rule. */
+  /** The name of the schema that broke the rule, or the display form of the limit that did. */
   readonly schemaName: string;
   /** Which rule was broken. */
   readonly kind: SchemaValidationErrorKind;
-  /** The offending variable's display form, or `name/arity` for a duplicate signature. */
+  /**
+   * The offending variable's display form, or `name/arity` for a duplicate signature. For a
+   * limit's count it is the count, and for a limit without a pattern the limit.
+   */
   readonly offendingSymbol: string;
   /** A human-readable message that always ends with a concrete suggested fix. */
   readonly message: string;
@@ -99,20 +107,25 @@ export class SchemaValidationErrors implements Iterable<SchemaValidationError> {
 }
 
 /**
- * A validated, immutable collection of {@link OperatorSchema}s. {@link SchemaSet.create} is the
- * only way to obtain one, so holding a `SchemaSet` certifies bindable effect variables, unique
- * name/arity signatures, no unused parameters, and no unbindable parameters.
+ * A validated, immutable collection of {@link OperatorSchema}s and the {@link Limit}s of their
+ * world. {@link SchemaSet.create} is the only way to obtain one, so holding a `SchemaSet` certifies
+ * bindable effect variables, unique name/arity signatures, no unused parameters, no unbindable
+ * parameters, and well-formed limits.
  */
 export class SchemaSet {
   /** Every registered schema, in registration order. */
   readonly schemas: ReadonlyArray<OperatorSchema>;
+  /** The limits the model states, in registration order. */
+  readonly limits: ReadonlyArray<Limit>;
   private readonly bySignature: ReadonlyMap<string, OperatorSchema>;
 
   private constructor(
     schemas: ReadonlyArray<OperatorSchema>,
+    limits: ReadonlyArray<Limit>,
     bySignature: ReadonlyMap<string, OperatorSchema>,
   ) {
     this.schemas = schemas;
+    this.limits = limits;
     this.bySignature = bySignature;
     Object.freeze(this);
   }
@@ -120,10 +133,18 @@ export class SchemaSet {
   /**
    * Collects **every** violation of the four rules before returning, never failing fast. Per
    * schema, in order: unbound effect variable, unused parameter, unbindable parameter; then
-   * duplicate signatures across the whole collection. Empty input is valid.
+   * duplicate signatures across the whole collection; then each limit by itself, in order. Empty
+   * input is valid.
+   *
+   * `limits` is what the model states about its own world. Every planning call with the set uses
+   * them, and none checks them against the schemas (see {@link Limit}).
    */
-  static create(schemas: Iterable<OperatorSchema>): Result<SchemaSet, SchemaValidationErrors> {
+  static create(
+    schemas: Iterable<OperatorSchema>,
+    limits: Iterable<Limit> = [],
+  ): Result<SchemaSet, SchemaValidationErrors> {
     const held = Object.freeze([...schemas]);
+    const heldLimits = Object.freeze([...limits]);
     const errors: SchemaValidationError[] = [];
 
     for (const schema of held) {
@@ -132,12 +153,27 @@ export class SchemaSet {
       validateUnbindableParameters(schema, errors);
     }
     validateDuplicateSignatures(held, errors);
+    for (const limit of heldLimits) validateLimit(limit, errors);
 
     if (errors.length > 0) return err(makeErrors(errors));
 
     const bySignature = new Map<string, OperatorSchema>();
     for (const schema of held) bySignature.set(signatureOf(schema), schema);
-    return ok(new SchemaSet(held, bySignature));
+    return ok(new SchemaSet(held, heldLimits, bySignature));
+  }
+
+  /**
+   * Structural equality: the schemas and the limits pairwise equal, in order. As for a single
+   * {@link OperatorSchema}, a difference in cost alone does not count.
+   */
+  equals(other: SchemaSet): boolean {
+    return (
+      this === other ||
+      (this.schemas.length === other.schemas.length &&
+        this.schemas.every((schema, i) => schema.equals(other.schemas[i])) &&
+        this.limits.length === other.limits.length &&
+        this.limits.every((limit, i) => limit.equals(other.limits[i])))
+    );
   }
 
   /**
@@ -247,5 +283,58 @@ function validateDuplicateSignatures(
           "parameters.",
       ),
     );
+  }
+}
+
+function uses(pattern: Fact, variable: Variable): boolean {
+  return pattern.args.some((term) => isVariable(term) && term.equals(variable));
+}
+
+// A limit's findings: its count, its patterns, then each key variable and each other variable once,
+// in the order the limit gives them.
+function validateLimit(limit: Limit, errors: SchemaValidationError[]): void {
+  const report = (kind: SchemaValidationErrorKind, symbol: string, problem: string): void => {
+    errors.push(makeError(String(limit), kind, symbol, `Limit '${limit}': ${problem}`));
+  };
+
+  if (!Number.isInteger(limit.count) || limit.count < 1 || limit.count > Limit.MAX_COUNT) {
+    report(
+      "limitCountOutOfRange",
+      String(limit.count),
+      `a limit allows from 1 to ${Limit.MAX_COUNT} facts; give a count in that range.`,
+    );
+  }
+  if (limit.patterns.length === 0) {
+    report(
+      "limitWithoutPattern",
+      String(limit),
+      "it has no pattern, so it counts no fact; add the facts it speaks of.",
+    );
+    return;
+  }
+
+  for (const variable of limit.key) {
+    const pattern = limit.patterns.find((p) => !uses(p, variable));
+    if (pattern === undefined) continue;
+    report(
+      "limitKeyNotInPattern",
+      String(variable),
+      `key variable '${variable}' is not in pattern '${pattern}', so that pattern's facts have ` +
+        "no key; add it to the pattern or take it out of the key.",
+    );
+  }
+
+  const seen = new Set(limit.key.map(keyOf));
+  for (const term of limit.patterns.flatMap((pattern) => pattern.args)) {
+    if (!isVariable(term) || seen.has(keyOf(term))) continue;
+    seen.add(keyOf(term));
+    if (limit.patterns.filter((p) => uses(p, term)).length > 1) {
+      report(
+        "limitVariableShared",
+        String(term),
+        `variable '${term}' is in two patterns but not in the key, so all its values count ` +
+          `together; write 'per ${term}' to count each value apart, or use two names.`,
+      );
+    }
   }
 }

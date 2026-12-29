@@ -1,5 +1,6 @@
 import type { Fact, GroundFact } from "../unification/fact.ts";
 import type { Term } from "../unification/term.ts";
+import type { Limit } from "./limit.ts";
 import type { UngroundedStep } from "./planner.ts";
 
 /** How a search node was reached from its parent. */
@@ -56,6 +57,14 @@ export type RejectionReason =
       readonly kind: "violatesConstraint";
       /** The fact that is both deleted and needed. */
       readonly fact: Fact;
+    }
+  | {
+      /** The conditions left to satisfy could hold together in no state, by a stated limit. */
+      readonly kind: "breaksLimit";
+      /** The first limit they break, in registration order. */
+      readonly limit: Limit;
+      /** The conditions that break it, under the rejected candidate's bindings. */
+      readonly conditions: ReadonlyArray<Fact>;
     }
   | {
       /** The plan would exceed `maxPlanLength`. */
@@ -151,6 +160,7 @@ export type SearchEvent =
  * value is ignored. To stop a search from inside an observer, abort the call's `signal`.
  *
  * Its time counts toward `timeoutMs`, and an error it throws propagates out of `plan`. A goal that
- * already holds is not searched for, so it produces no events.
+ * already holds, or that breaks a limit, is not searched for, so it produces no events. Neither does
+ * a call whose start facts break one.
  */
 export type SearchObserver = (event: SearchEvent) => void;
