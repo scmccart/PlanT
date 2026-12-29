@@ -1,3 +1,4 @@
+import type { Limit } from "../planner/limit.ts";
 import type { OperatorSchema } from "../planner/schema.ts";
 import { compareCanonical, type Fact, type GroundFact } from "../unification/fact.ts";
 import { renderDouble } from "../unification/render.ts";
@@ -53,14 +54,14 @@ export class WriteError {
 /**
  * Writes `document` as canonical text: a pure computation that never throws.
  *
- * The facts come first, in the planner design's canonical condition order, then the operators in
- * schema-set order, then the goals in document order, the three groups separated by one blank
- * line (`docs/designs/language.md`, "Canonical layout"). A non-empty text ends with one line feed;
+ * The facts come first, in the planner design's canonical condition order, then the limits and
+ * then the operators in schema-set order, then the goals in document order, the four groups
+ * separated by one blank line (`docs/designs/language.md`, "Canonical layout"). A non-empty text ends with one line feed;
  * the empty document writes the empty text. Loading the text gives a document equal to
  * `document`, with the same static costs, and writing that document again gives the same text.
  *
  * The failure is the first {@link WriteError} in writing order (the facts in canonical order, then
- * each operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
+ * each limit's key and patterns, then each operator's name, parameters, cost, `needs`, `adds`, and `drops`, then each goal's name and
  * conditions): a name or variable that is not an identifier or is a reserved word, a variable
  * with a standardize-apart generation, or a host-computed cost.
  *
@@ -79,6 +80,14 @@ export function write(document: Document): Result<string, WriteError> {
     facts += `${written}.\n`;
   }
   if (facts !== "") groups.push(facts);
+
+  let limits = "";
+  for (const held of document.schemas.limits) {
+    const written = limit(held);
+    if (written instanceof WriteError) return err(written);
+    limits += written;
+  }
+  if (limits !== "") groups.push(limits);
 
   const operators: string[] = [];
   for (const schema of document.schemas.schemas) {
@@ -106,6 +115,18 @@ function groundFact(fact: GroundFact): string | WriteError {
   const args = list(fact.args, constant);
   if (args instanceof WriteError) return args;
   return `${functor}(${args})`;
+}
+
+function limit(held: Limit): string | WriteError {
+  let text = `limit ${held.count}`;
+  if (held.key.length > 0) {
+    const key = list(held.key, variable);
+    if (key instanceof WriteError) return key;
+    text += ` per ${key}`;
+  }
+  const patterns = list(held.patterns, term);
+  if (patterns instanceof WriteError) return patterns;
+  return `${text} ${patterns}.\n`;
 }
 
 function operator(schema: OperatorSchema): string | WriteError {

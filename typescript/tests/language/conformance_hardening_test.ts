@@ -146,6 +146,40 @@ test("language-hardening/bad terms fail", () => {
   );
 });
 
+test("language-hardening/limits are compared, and malformed ones fail", () => {
+  const limits = (list: string): string =>
+    loadCase(
+      `{ "kind": "document", "facts": [], "limits": [ ${list} ], "operators": [], "goals": [] }`,
+    );
+  const one = '{ "count": 1, "key": [], "patterns": [ { "functor": "a", "args": [] } ] }';
+  assert.equal(checkLoadCaseText("t", limits(one), "limit 1 a.\n"), undefined);
+  assert.match(failingLoad(limits(""), "limit 1 a.\n"), /the limits differ/);
+  // A case that leaves the property out expects no limit.
+  assert.match(failingLoad(loadCase(DOCUMENT), "limit 1 a.\n"), /the limits differ/);
+  assert.match(failingLoad(limits(one), "limit 2 a.\n"), /the limits differ/);
+  assert.match(
+    failingLoad(limits('{ "count": 1, "patterns": [] }'), ""),
+    /missing required property 'key'/,
+  );
+  assert.match(
+    failingLoad(limits('{ "count": 1.5, "key": [], "patterns": [] }'), ""),
+    /whole number/,
+  );
+  assert.match(
+    failingLoad(limits('{ "count": 1, "key": [], "patterns": [], "per": [] }'), ""),
+    /unknown property 'per'/,
+  );
+  assert.match(
+    failingWrite(
+      writeCase(
+        '{ "facts": [], "limits": [ { "count": 0, "key": [], "patterns": [] } ], "operators": [], "goals": [] }',
+        '{ "kind": "text", "text": "" }',
+      ),
+    ),
+    /malformed: the API rejects the case/,
+  );
+});
+
 test("language-hardening/errors expectations are checked against the contract", () => {
   const errors = (phase: string, list: string): string =>
     loadCase(`{ "kind": "errors", "phase": "${phase}", "errors": [ ${list} ] }`);

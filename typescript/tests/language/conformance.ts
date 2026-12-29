@@ -19,7 +19,7 @@ import {
   type WriteErrorKind,
   write,
 } from "../../src/language/mod.ts";
-import { ActionCost, Cost, Goal, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
+import { ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
 import {
   Constant,
   Fact,
@@ -51,12 +51,15 @@ const LOAD_KIND_PHASES: ReadonlyMap<string, LoadPhase> = new Map<LoadErrorKind, 
   ["parameterNotVariable", "syntax"],
   ["duplicateSection", "syntax"],
   ["invalidCost", "syntax"],
+  ["invalidLimit", "syntax"],
   ["unnamedGoal", "semantic"],
   ["duplicateGoalName", "semantic"],
   ["unboundEffectVariable", "semantic"],
   ["duplicateSchemaSignature", "semantic"],
   ["unusedParameter", "semantic"],
   ["unbindableParameter", "semantic"],
+  ["limitKeyNotInPattern", "semantic"],
+  ["limitVariableShared", "semantic"],
 ]);
 
 const WRITE_KINDS: ReadonlySet<string> = new Set<WriteErrorKind>([
@@ -424,6 +427,27 @@ class TermBuilder {
     });
   }
 
+  /** The limits of a case, which may leave the property out. */
+  limits(json: Json | undefined, where: string): Limit[] {
+    if (json === undefined) return [];
+    return array(json, where).map((item, i) => {
+      const at = `${where}[${i}]`;
+      const entries = fields(item, at, ["count", "key", "patterns"]);
+      const count = field(entries, "count");
+      if (count.kind !== "number" || !/^[0-9]+$/.test(count.raw)) {
+        return malformed(`${at}.count: expected a whole number, found ${describe(count)}`);
+      }
+      const key = array(field(entries, "key"), `${at}.key`).map((name, k) =>
+        variable(string(name, `${at}.key[${k}]`), `${at}.key[${k}]`),
+      );
+      return Limit.of(
+        Number(count.raw),
+        key,
+        this.facts(field(entries, "patterns"), `${at}.patterns`),
+      );
+    });
+  }
+
   goal(json: Json, where: string): { name: string | undefined; goal: Goal } {
     const entries = fields(json, where, ["name", "conditions"]);
     const name = field(entries, "name");
@@ -583,7 +607,7 @@ function runLoadCase(
   const kind = expect.kind === "object" ? expect.entries.get("kind") : undefined;
   const kindName = kind === undefined ? undefined : string(kind, "expect.kind");
   if (kindName === "document") {
-    const entries = fields(expect, "expect", ["kind", "facts", "operators", "goals"]);
+    const entries = fields(expect, "expect", ["kind", "facts", "operators", "goals"], ["limits"]);
     runDocumentCase(entries, source, canonical, name);
   } else if (kindName === "errors") {
     const entries = fields(expect, "expect", ["kind", "phase", "errors"]);
@@ -605,6 +629,7 @@ function runDocumentCase(
   }
   const terms = new TermBuilder(undefined);
   const facts = terms.groundFacts(field(entries, "facts"), "expect.facts");
+  const limits = terms.limits(entries.get("limits"), "expect.limits");
   const operators = array(field(entries, "operators"), "expect.operators").map((op, i) => {
     const operator = operatorFrom(op, `expect.operators[${i}]`, terms);
     if (operator.cost === "host")
@@ -627,6 +652,13 @@ function runDocumentCase(
     fail(
       `the initial state differs: missing ${JSON.stringify(missing)}, unexpected ` +
         JSON.stringify(extra),
+    );
+  }
+
+  if (!sameList(document.schemas.limits, limits)) {
+    fail(
+      `the limits differ\nexpected: ${JSON.stringify(limits.map(String))}\n     got: ` +
+        JSON.stringify(document.schemas.limits.map(String)),
     );
   }
 
@@ -693,7 +725,10 @@ function runDocumentCase(
   const reloaded = load(written.value);
   if (!reloaded.ok) fail(`the written text failed to load: ${reloaded.error}`);
   if (!reloaded.value.equals(document)) {
-    fail("the written text loads to another document (states, schemas, costs, or goals differ)");
+    fail(
+      "the written text loads to another document (states, limits, schemas, costs, or goals " +
+        "differ)",
+    );
   }
 }
 
@@ -780,8 +815,9 @@ const HOST_COST = ActionCost.computed((): Cost => Cost.ZERO);
  * unless `terms` records the README's one exception.
  */
 function buildDocument(json: Json, terms: TermBuilder): Document {
-  const entries = fields(json, "document", ["facts", "operators", "goals"]);
+  const entries = fields(json, "document", ["facts", "operators", "goals"], ["limits"]);
   const facts = terms.groundFacts(field(entries, "facts"), "document.facts");
+  const limits = terms.limits(entries.get("limits"), "document.limits");
   const schemas = array(field(entries, "operators"), "document.operators").map((op, i) => {
     const where = `document.operators[${i}]`;
     const operator = operatorFrom(op, where, terms);
@@ -806,7 +842,8 @@ function buildDocument(json: Json, terms: TermBuilder): Document {
       ? NamedGoal.anonymous(conditions)
       : must(NamedGoal.named(name, conditions));
   });
-  return must(Document.create(State.fromFacts(facts), must(SchemaSet.create(schemas)), goals));
+  const set = must(SchemaSet.create(schemas, limits));
+  return must(Document.create(State.fromFacts(facts), set, goals));
 }
 
 function runWriteCase(name: string, json: string): void {
@@ -854,6 +891,9 @@ function runWriteCase(name: string, json: string): void {
   const loaded = load(written.value);
   if (!loaded.ok) fail(`the written text failed to load: ${loaded.error}`);
   if (!loaded.value.equals(document)) {
-    fail("the written text loads to another document (states, schemas, costs, or goals differ)");
+    fail(
+      "the written text loads to another document (states, limits, schemas, costs, or goals " +
+        "differ)",
+    );
   }
 }

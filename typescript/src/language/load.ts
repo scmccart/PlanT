@@ -1,4 +1,5 @@
 import { State } from "../fact_store/state.ts";
+import type { Limit } from "../planner/limit.ts";
 import {
   SchemaSet,
   type SchemaValidationError,
@@ -7,7 +8,13 @@ import {
 import { err, ok, type Result } from "../unification/result.ts";
 import { Document, type DocumentError, goalNamingViolations, NamedGoal } from "./document.ts";
 import { LoadError, type LoadErrorKind, type LoadErrors, loadError, loadErrors } from "./error.ts";
-import { type GoalClause, type OperatorClause, type ParsedText, parse } from "./parser.ts";
+import {
+  type GoalClause,
+  type LimitClause,
+  type OperatorClause,
+  type ParsedText,
+  parse,
+} from "./parser.ts";
 
 /**
  * Loads `text` into a {@link Document}: a pure computation with no IO that never throws, for any
@@ -15,10 +22,10 @@ import { type GoalClause, type OperatorClause, type ParsedText, parse } from "./
  *
  * Loading runs in two phases (`docs/designs/language.md`, "Loading"). The syntax phase lexes and
  * parses the whole text and stops at the first error. Only if it succeeds does the semantic phase
- * run: it checks the goal-naming rule and registers each operator schema, collecting every error.
- * If neither phase finds an error, the facts become the document's initial state, the schemas are
- * registered together into its schema set in clause order, and the goals keep their written
- * order.
+ * run: it checks the goal-naming rule and registers each operator schema and each limit,
+ * collecting every error. If neither phase finds an error, the facts become the document's initial
+ * state, the schemas and limits are registered together into its schema set, each in clause order,
+ * and the goals keep their written order.
  *
  * The failure is a {@link LoadErrors} holding the single first syntax error, or every semantic
  * error sorted by line, column, and kind name with exact duplicates removed. Each error's column
@@ -43,13 +50,18 @@ export function load(text: string): Result<Document, LoadErrors> {
 
 function semanticPhase(parsed: ParsedText): Result<Document, LoadErrors> {
   const errors = goalNamingErrors(parsed.goals);
+  for (const limit of parsed.limits) errors.push(...limitErrors(limit));
   for (const operator of parsed.operators) errors.push(...registrationErrors(operator));
   errors.push(...duplicateSignatureErrors(parsed.operators));
   if (errors.length > 0) return err(loadErrors("semantic", sortAndDeduplicate(errors)));
 
-  // Each schema registered alone and no signature repeated, so registering them together
-  // succeeds; its errors are still mapped rather than thrown, so loading cannot throw.
-  const schemas = SchemaSet.create(parsed.operators.map((operator) => operator.schema));
+  // Each schema and limit registered alone and no signature repeated, so registering them
+  // together succeeds; its errors are still mapped rather than thrown, so loading cannot throw.
+  const limits: Limit[] = parsed.limits.map((clause) => clause.limit);
+  const schemas = SchemaSet.create(
+    parsed.operators.map((operator) => operator.schema),
+    limits,
+  );
   if (!schemas.ok) {
     const failures = schemas.error.errors.map((failure) =>
       registrationFailure(
@@ -127,27 +139,35 @@ function registrationErrors(operator: OperatorClause): LoadError[] {
   return registered.error.errors.map((failure) => registrationFailure(failure, operator));
 }
 
-/** A registration finding as a load error at the operator's name. */
+/** Registers `limit` alone, for the same reason, and positions every error at the word `limit`. */
+function limitErrors(clause: LimitClause): LoadError[] {
+  const registered = SchemaSet.create([], [clause.limit]);
+  if (registered.ok) return [];
+  return registered.error.errors.map((failure) => registrationFailure(failure, clause));
+}
+
+/** A registration finding as a load error at the position of its clause. */
 function registrationFailure(
   failure: SchemaValidationError,
-  at: OperatorClause | undefined,
+  at: { readonly line: number; readonly column: number } | undefined,
 ): LoadError {
   return loadError(registrationKind(failure.kind), at?.line ?? 1, at?.column ?? 1, failure.message);
 }
 
-/** The load kind of a finding about an operator schema. */
+/** The load kind of a registration finding. */
 function registrationKind(kind: SchemaValidationErrorKind): LoadErrorKind {
   switch (kind) {
     case "unboundEffectVariable":
     case "duplicateSchemaSignature":
     case "unusedParameter":
     case "unbindableParameter":
-      return kind;
-    case "limitCountOutOfRange":
-    case "limitWithoutPattern":
     case "limitKeyNotInPattern":
     case "limitVariableShared":
-      throw new Error("Loader bug: only operator schemas are registered here");
+      return kind;
+    // The syntax phase lets neither through. They are still mapped, so loading cannot throw.
+    case "limitCountOutOfRange":
+    case "limitWithoutPattern":
+      return "invalidLimit";
   }
 }
 

@@ -22,7 +22,7 @@ import {
   write,
   WriteError,
 } from "../../src/language/mod.ts";
-import { ActionCost, Cost, Goal, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
+import { ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
 import {
   Constant,
   Fact,
@@ -38,6 +38,8 @@ import { unwrap } from "../helpers.ts";
 /** Fragments that reach deep into the lexer and parser, including every lexical edge named. */
 const FRAGMENTS: ReadonlyArray<string> = [
   ...RESERVED_WORDS,
+  "limit 1 per ?x a(?x)",
+  "limit 2 a(?x), B_1(?x)",
   "?-",
   "?x",
   "?cost",
@@ -273,6 +275,36 @@ function operator(raw: RawOperator, index: number): OperatorSchema {
   );
 }
 
+interface RawLimit {
+  readonly count: number;
+  readonly key: ReadonlyArray<string>;
+  readonly patterns: ReadonlyArray<RawTerm>;
+}
+
+const rawLimit: fc.Arbitrary<RawLimit> = fc.record({
+  count: fc.oneof(fc.integer({ min: 1, max: 3 }), fc.constant(Limit.MAX_COUNT)),
+  key: fc.uniqueArray(identifier, { maxLength: 2 }).map((ks) => ks.map((k) => `k${k}`)),
+  patterns: fc.array(rawTerm, { minLength: 1, maxLength: 3 }),
+});
+
+/**
+ * Builds a limit that registers by construction: every pattern holds the whole key, and any other
+ * variable is one pattern's own.
+ */
+function limit(raw: RawLimit): Limit {
+  const patterns = raw.patterns.map((term, index) => {
+    const resolved = resolve(
+      term,
+      [0, 1, 2].map((n) => `v${index}_${n}`),
+    );
+    const key: Term[] = raw.key.map(variable);
+    // The key written in either order, so that the written order is the pattern's.
+    if (raw.count % 2 === 0) key.reverse();
+    return unwrap(Fact.create(resolved.functor, [...key, ...resolved.args]));
+  });
+  return Limit.of(raw.count, raw.key.map(variable), patterns);
+}
+
 interface RawGoal {
   readonly name: string;
   readonly variables: ReadonlyArray<string>;
@@ -287,6 +319,7 @@ const rawGoal: fc.Arbitrary<RawGoal> = fc.record({
 
 interface RawDocument {
   readonly facts: ReadonlyArray<{ readonly functor: string; readonly args: Constant[] }>;
+  readonly limits: ReadonlyArray<RawLimit>;
   readonly operators: ReadonlyArray<RawOperator>;
   readonly goals: ReadonlyArray<RawGoal>;
   readonly singleGoalAnonymous: boolean;
@@ -296,6 +329,7 @@ const rawDocument: fc.Arbitrary<RawDocument> = fc.record({
   facts: fc.array(fc.record({ functor: identifier, args: fc.array(constant, { maxLength: 3 }) }), {
     maxLength: 5,
   }),
+  limits: fc.array(rawLimit, { maxLength: 2 }),
   operators: fc.array(rawOperator, { maxLength: 3 }),
   goals: fc.array(rawGoal, { maxLength: 3 }),
   singleGoalAnonymous: fc.boolean(),
@@ -303,7 +337,7 @@ const rawDocument: fc.Arbitrary<RawDocument> = fc.record({
 
 function document(raw: RawDocument): Document {
   const facts = raw.facts.map((f) => unwrap(GroundFact.create(f.functor, f.args)));
-  const schemas = unwrap(SchemaSet.create(raw.operators.map(operator)));
+  const schemas = unwrap(SchemaSet.create(raw.operators.map(operator), raw.limits.map(limit)));
   const anonymous = raw.goals.length === 1 && raw.singleGoalAnonymous;
   const goals = raw.goals.map((goal, index) => {
     const conditions = Goal.of(goal.conditions.map((term) => resolve(term, goal.variables)));
@@ -367,7 +401,9 @@ test("language-properties/writing any constructible document never throws", () =
         const doc = unwrap(
           Document.create(
             State.fromFacts([unwrap(GroundFact.create(functor, []))]),
-            unwrap(SchemaSet.create([schema])),
+            unwrap(
+              SchemaSet.create([schema], [Limit.of(1, [v], [unwrap(Fact.create(functor, [v]))])]),
+            ),
             [unwrap(NamedGoal.named(goalName, Goal.of([unwrap(Fact.create(functor, [v]))])))],
           ),
         );

@@ -3,9 +3,9 @@
  * exactly as there. Closed by design (ADR-0011): every implementation reports the same kinds, so
  * adding one is a design change, not an incremental extension.
  *
- * The first seventeen are syntax-phase kinds; `unnamedGoal`, `duplicateGoalName`,
- * `unboundEffectVariable`, `duplicateSchemaSignature`, `unusedParameter`, and
- * `unbindableParameter` are semantic-phase kinds.
+ * The first eighteen are syntax-phase kinds; `unnamedGoal`, `duplicateGoalName`,
+ * `unboundEffectVariable`, `duplicateSchemaSignature`, `unusedParameter`, `unbindableParameter`,
+ * `limitKeyNotInPattern`, and `limitVariableShared` are semantic-phase kinds.
  */
 export type LoadErrorKind =
   | "unexpectedCharacter"
@@ -25,12 +25,15 @@ export type LoadErrorKind =
   | "parameterNotVariable"
   | "duplicateSection"
   | "invalidCost"
+  | "invalidLimit"
   | "unnamedGoal"
   | "duplicateGoalName"
   | "unboundEffectVariable"
   | "duplicateSchemaSignature"
   | "unusedParameter"
-  | "unbindableParameter";
+  | "unbindableParameter"
+  | "limitKeyNotInPattern"
+  | "limitVariableShared";
 
 /**
  * Which loading phase reports an error, and so which error policy applies: the `syntax` phase
@@ -45,6 +48,8 @@ const SEMANTIC_KINDS: ReadonlySet<LoadErrorKind> = new Set<LoadErrorKind>([
   "duplicateSchemaSignature",
   "unusedParameter",
   "unbindableParameter",
+  "limitKeyNotInPattern",
+  "limitVariableShared",
 ]);
 
 function phaseOf(kind: LoadErrorKind): LoadPhase {

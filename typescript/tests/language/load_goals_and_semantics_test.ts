@@ -95,10 +95,10 @@ test("load-goals/no goals is valid", () => {
 
 // --- Reserved words and reserved syntax are rejected --------------------------------------
 
-test("load-goals/the reserved words are the design's seven", () => {
+test("load-goals/the reserved words are the design's nine", () => {
   assert.deepEqual(
     [...RESERVED_WORDS],
-    ["operator", "cost", "needs", "adds", "drops", "true", "false"],
+    ["operator", "cost", "needs", "adds", "drops", "limit", "per", "true", "false"],
   );
 });
 

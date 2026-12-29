@@ -273,9 +273,10 @@ if (!failed.ok) {
 
 The public surface is small:
 
-- `load(text)` returns a `Result<Document, LoadErrors>`. `LoadErrors` has a `phase`: a `"syntax"`
-  failure holds the single first error, and a `"semantic"` failure holds every goal-naming and
-  schema-registration error, sorted by position. Each `LoadError` has a `kind` from the design's
+- `load(text)` returns a `Result<Document, LoadErrors>`. A text may state limits, such as
+  `limit 1 per ?item in(?item, ?room), holding(?item).`, which load into `document.schemas`.
+  `LoadErrors` has a `phase`: a `"syntax"` failure holds the single first error, and a
+  `"semantic"` failure holds every goal-naming and registration error, sorted by position. Each `LoadError` has a `kind` from the design's
   fixed list (`LoadErrorKind`) and a 1-based `line` and `column`, the column counted in Unicode
   code points. Integer literals load as `bigint` constants.
 - `write(document)` returns a `Result<string, WriteError>`. A `WriteError`'s `kind` is
@@ -285,8 +286,8 @@ The public surface is small:
 - `Document.create(state, schemas, goals)` builds a document from values. It rejects a list of
   goals that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`
   (`NamedGoal.anonymous(goal)` or `NamedGoal.named(name, goal)`). `Document.equals` compares the
-  state, the operators with their costs, and the goals in order.
-- `RESERVED_WORDS` lists the seven words a name may not be.
+  state, the limits, the operators with their costs, and the goals in order.
+- `RESERVED_WORDS` lists the nine words a name may not be.
 
 ## Versioning
 

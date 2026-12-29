@@ -11,7 +11,16 @@ import { Constant, type StringConstant } from "../unification/term.ts";
 import { LoadError, loadError } from "./error.ts";
 
 /** A reserved word of the language, matched exactly and case-sensitively. */
-export type ReservedWord = "operator" | "cost" | "needs" | "adds" | "drops" | "true" | "false";
+export type ReservedWord =
+  | "operator"
+  | "cost"
+  | "needs"
+  | "adds"
+  | "drops"
+  | "limit"
+  | "per"
+  | "true"
+  | "false";
 
 /**
  * The reserved words: none may be a functor, a variable name, an operator name, or a goal name,
@@ -24,6 +33,8 @@ export const RESERVED_WORDS: ReadonlyArray<ReservedWord> = Object.freeze([
   "needs",
   "adds",
   "drops",
+  "limit",
+  "per",
   "true",
   "false",
 ] as const);
