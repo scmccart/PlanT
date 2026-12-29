@@ -1,0 +1,9 @@
+{
+  "name": "sum-in-limit",
+  "description": "A sum is not allowed in a limit's pattern.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "expressionNotAllowed", "line": 1, "column": 14 } ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "comparison-with-brackets",
+  "description": "Expressions have no brackets.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 16 } ]
+  }
+}

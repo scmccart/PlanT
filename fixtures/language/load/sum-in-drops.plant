@@ -1,0 +1,3 @@
+operator A
+    needs n(?x)
+    drops n(?x-1).

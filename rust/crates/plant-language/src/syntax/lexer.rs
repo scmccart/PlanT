@@ -12,6 +12,7 @@
 
 use std::ops::Range;
 
+use plant_planner::{Relation, Sign};
 use plant_unification::{FiniteDouble, Symbol};
 
 use crate::error::{LoadError, LoadErrorKind, Position};
@@ -156,6 +157,10 @@ pub enum TokenKind {
     Comma,
     /// `.`.
     Period,
+    /// `+` or `-` directly after an operand. Anywhere else, `-` can only begin a number.
+    Sign(Sign),
+    /// `<`, `<=`, `>` or `>=`.
+    Relation(Relation),
     /// Text that is not a token: the lexical error it is, positioned as the loader reports it.
     /// It covers at least one code point.
     Error(LoadError),
@@ -179,6 +184,8 @@ impl TokenKind {
             Self::RightParen => "')'".to_string(),
             Self::Comma => "','".to_string(),
             Self::Period => "'.'".to_string(),
+            Self::Sign(sign) => format!("'{sign}'"),
+            Self::Relation(relation) => format!("'{relation}'"),
             Self::Error(_) => "text that is not a token".to_string(),
             Self::End => "the end of the text".to_string(),
         }
@@ -197,6 +204,8 @@ impl PartialEq for TokenKind {
             (Self::Integer(a), Self::Integer(b)) => a == b,
             (Self::Double(a), Self::Double(b)) => a.get().to_bits() == b.get().to_bits(),
             (Self::Str(a), Self::Str(b)) => a == b,
+            (Self::Sign(a), Self::Sign(b)) => a == b,
+            (Self::Relation(a), Self::Relation(b)) => a == b,
             (Self::Error(a), Self::Error(b)) => a == b,
             // Every variant carrying data is matched above, so what is left compares by variant.
             _ => std::mem::discriminant(self) == std::mem::discriminant(other),
@@ -295,6 +304,7 @@ pub(crate) struct Lexer<'a> {
     byte: usize,
     line: usize,
     column: usize,
+    after_operand: bool,
 }
 
 impl<'a> Lexer<'a> {
@@ -307,7 +317,15 @@ impl<'a> Lexer<'a> {
             byte: 0,
             line: 1,
             column: 1,
+            after_operand: false,
         }
+    }
+
+    /// Says that the token just read is an operand: a variable or a number that stands as an
+    /// argument or in a comparison. A `+` or `-` that begins the next token is then a sign. Only
+    /// the parser knows this, because a parameter or a cost is written the same way.
+    pub(crate) fn read_operand(&mut self) {
+        self.after_operand = true;
     }
 
     fn peek(&self, offset: usize) -> Option<char> {
@@ -355,8 +373,11 @@ impl<'a> Lexer<'a> {
     pub(crate) fn next_token(&mut self) -> Token {
         let leading_trivia = self.trivia();
         let start = self.mark();
+        let after_operand = std::mem::take(&mut self.after_operand);
         let kind = match self.peek(0) {
             None => TokenKind::End,
+            Some('+') if after_operand => self.punctuation(TokenKind::Sign(Sign::Plus)),
+            Some('-') if after_operand => self.punctuation(TokenKind::Sign(Sign::Minus)),
             Some(c) => match self.kind(c, start.position) {
                 Ok(kind) => kind,
                 Err(error) => {
@@ -405,6 +426,19 @@ impl<'a> Lexer<'a> {
             ')' => self.punctuation(TokenKind::RightParen),
             ',' => self.punctuation(TokenKind::Comma),
             '.' => self.punctuation(TokenKind::Period),
+            '<' | '>' => {
+                self.bump();
+                let or_equal = self.peek(0) == Some('=');
+                if or_equal {
+                    self.bump();
+                }
+                TokenKind::Relation(match (c, or_equal) {
+                    ('<', false) => Relation::Less,
+                    ('<', true) => Relation::AtMost,
+                    (_, false) => Relation::Greater,
+                    (_, true) => Relation::AtLeast,
+                })
+            }
             other => return Err(unexpected_character(other, position)),
         })
     }

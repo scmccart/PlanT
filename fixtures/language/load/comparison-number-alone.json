@@ -1,0 +1,9 @@
+{
+  "name": "comparison-number-alone",
+  "description": "An item that starts with a number is a comparison, so the error is at the period and not at the number.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 6 } ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "sign-before-integer-out-of-range",
+  "description": "The - is a sign, so the number is read without it. 9223372036854775808 is outside 64 bits, although -9223372036854775808 is not.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "integerOutOfRange", "line": 3, "column": 15 } ]
+  }
+}

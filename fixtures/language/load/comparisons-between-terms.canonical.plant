@@ -1,0 +1,5 @@
+operator Load
+    needs ammo(?a), spare(?b), ?a >= 1, ?a + ?b < 9
+    adds loaded.
+
+?- low(?x), high(?y), ?x <= ?y, 0 < ?y.

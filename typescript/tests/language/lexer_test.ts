@@ -23,6 +23,10 @@ function show(token: Token): string {
       return `dbl:${token.value}`;
     case "string":
       return `str:${JSON.stringify(token.value.value)}`;
+    case "sign":
+      return `sign:${token.sign}`;
+    case "relation":
+      return token.relation;
     case "query":
       return "?-";
     case "leftParen":
@@ -443,6 +447,40 @@ test("lexer/the blank list is exactly the runtime's White_Space", () => {
       assert.fail(`U+${codePoint.toString(16)}: White_Space ${whiteSpace}, listed ${!whiteSpace}`);
     }
   }
+});
+
+test("lexer/relations are the longest match, wherever they stand", () => {
+  assert.deepEqual(kinds("< <= > >= ?x<=-1 >?y"), [
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "?x",
+    "<=",
+    "int:-1",
+    ">",
+    "?y",
+    "end",
+  ]);
+  assert.deepEqual(error("="), ["unexpectedCharacter", 1, 1]);
+  assert.deepEqual(error("< ="), ["unexpectedCharacter", 1, 3]);
+});
+
+test("lexer/plus and minus are signs only in the token after an operand", () => {
+  assert.deepEqual(kinds("?x -1"), ["?x", "int:-1", "end"]);
+  assert.deepEqual(error("?x + 1"), ["unexpectedCharacter", 1, 4]);
+
+  const lexer = new Lexer("?x // why\n -1 -2");
+  const next = (): string => {
+    const token = lexer.next();
+    return token instanceof LoadError ? token.kind : show(token);
+  };
+  assert.equal(next(), "?x");
+  lexer.readOperand();
+  assert.equal(next(), "sign:-");
+  assert.equal(next(), "int:1");
+  assert.equal(next(), "int:-2");
+  assert.equal(next(), "end");
 });
 
 test("lexer/non-ASCII text in a string is taken as it stands", () => {

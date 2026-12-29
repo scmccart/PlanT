@@ -1,0 +1,9 @@
+{
+  "name": "comparison-with-string",
+  "description": "An operand is a variable or a number, so a string is an unexpectedToken.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 16 } ]
+  }
+}

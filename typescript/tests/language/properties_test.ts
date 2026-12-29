@@ -22,7 +22,20 @@ import {
   write,
   WriteError,
 } from "../../src/language/mod.ts";
-import { ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
+import {
+  ActionCost,
+  Comparison,
+  Cost,
+  Effect,
+  Expression,
+  Goal,
+  Limit,
+  type NumberConstant,
+  OperatorSchema,
+  type Relation,
+  SchemaSet,
+  type Sign,
+} from "../../src/planner/mod.ts";
 import {
   Constant,
   Fact,
@@ -77,6 +90,15 @@ const FRAGMENTS: ReadonlyArray<string> = [
   "-9223372036854775808",
   "1E309",
   "1E-400",
+  "+",
+  "<",
+  "<=",
+  ">",
+  ">=",
+  "=",
+  "?x-1",
+  "operator S needs a(?x), ?x>=1 adds a(?x -1+2.5)",
+  "?- a(?x), ?x < 4",
   " ",
   "\n",
   "\r",
@@ -166,7 +188,7 @@ const stringConstant: fc.Arbitrary<Constant> = fc
   .filter((result) => result.ok)
   .map((result) => unwrap(result));
 
-const doubleConstant: fc.Arbitrary<Constant> = fc
+const doubleConstant: fc.Arbitrary<NumberConstant> = fc
   .oneof(
     fc.double({ noNaN: true, noDefaultInfinity: true }),
     fc.constantFrom(0, -0, 4, -2, 0.1, 1e16, 1e17, 1e-5, 0.0001, 5e-324, Number.MAX_VALUE),
@@ -221,7 +243,69 @@ function variablesOf(facts: ReadonlyArray<Fact>): string[] {
   return names;
 }
 
+/** An expression before variables are resolved; the first operand's sign is not used. */
+type RawExpression = ReadonlyArray<{
+  readonly sign: Sign;
+  readonly operand: { readonly variable: number } | { readonly constant: NumberConstant };
+}>;
+
+const rawExpression: fc.Arbitrary<RawExpression> = fc.array(
+  fc.record({
+    sign: fc.constantFrom<Sign>("+", "-"),
+    operand: fc.oneof(
+      fc.nat({ max: 7 }).map((index) => ({ variable: index })),
+      fc.bigInt({ min: -9n, max: 9n }).map((n) => ({ constant: Constant.long(n) })),
+      fc
+        .bigInt({ min: -(2n ** 63n), max: 2n ** 63n - 1n })
+        .map((n) => ({ constant: Constant.long(n) })),
+      doubleConstant.map((n) => ({ constant: n })),
+    ),
+  }),
+  { minLength: 1, maxLength: 3 },
+);
+
+interface RawComparison {
+  readonly left: RawExpression;
+  readonly relation: Relation;
+  readonly right: RawExpression;
+}
+
+const rawComparisons: fc.Arbitrary<RawComparison[]> = fc.array(
+  fc.record({
+    left: rawExpression,
+    relation: fc.constantFrom<Relation>("<", "<=", ">", ">="),
+    right: rawExpression,
+  }),
+  { maxLength: 2 },
+);
+
+/** Resolves a raw expression as {@link resolve} does a term. */
+function resolveExpression(raw: RawExpression, scope: ReadonlyArray<string>): Expression {
+  const operands = raw.map(({ sign, operand }) => {
+    if ("constant" in operand) return { sign, operand: operand.constant };
+    if (scope.length === 0) return { sign, operand: Constant.long(BigInt(operand.variable)) };
+    return { sign, operand: variable(scope[operand.variable % scope.length]) };
+  });
+  return operands
+    .slice(1)
+    .reduce(
+      (sum, { sign, operand }) => sum.append(sign, operand),
+      Expression.of(operands[0].operand),
+    );
+}
+
+function resolveComparisons(
+  raw: ReadonlyArray<RawComparison>,
+  scope: ReadonlyArray<string>,
+): Comparison[] {
+  return raw.map(({ left, relation, right }) =>
+    Comparison.of(resolveExpression(left, scope), relation, resolveExpression(right, scope)),
+  );
+}
+
 interface RawOperator {
+  readonly comparisons: ReadonlyArray<RawComparison>;
+  readonly sums: ReadonlyArray<{ readonly term: RawTerm; readonly sum: RawExpression }>;
   readonly name: string;
   readonly parameters: ReadonlyArray<string>;
   readonly extra: ReadonlyArray<string>;
@@ -240,6 +324,8 @@ const costValue: fc.Arbitrary<number> = fc.oneof(
 );
 
 const rawOperator: fc.Arbitrary<RawOperator> = fc.record({
+  comparisons: rawComparisons,
+  sums: fc.array(fc.record({ term: rawTerm, sum: rawExpression }), { maxLength: 2 }),
   name: identifier,
   // Distinct prefixes keep parameters and extra variables apart. The underscore keeps a prefixed
   // name from being a reserved word: `p` and `er` would make `per`.
@@ -264,12 +350,18 @@ function operator(raw: RawOperator, index: number): OperatorSchema {
   }
   const effectScope = [...raw.parameters];
   for (const name of variablesOf(needs)) if (!effectScope.includes(name)) effectScope.push(name);
+  const sums = raw.sums.map(({ term, sum }) => {
+    const { functor, args } = resolve(term, effectScope);
+    return unwrap(Effect.create(functor, [resolveExpression(sum, effectScope), ...args]));
+  });
   return unwrap(
     OperatorSchema.create({
       name: `Op${index}_${raw.name}`,
       parameters: raw.parameters.map(variable),
       preconditions: needs,
-      addList: raw.adds.map((term) => resolve(term, effectScope)),
+      // Every variable in scope is in a precondition, so comparisons and sums may use all of them.
+      comparisons: resolveComparisons(raw.comparisons, effectScope),
+      addList: [...raw.adds.map((term) => resolve(term, effectScope)), ...sums],
       deleteList: raw.drops.map((term) => resolve(term, effectScope)),
       cost: ActionCost.static(unwrap(Cost.create(raw.cost))),
     }),
@@ -310,12 +402,14 @@ interface RawGoal {
   readonly name: string;
   readonly variables: ReadonlyArray<string>;
   readonly conditions: ReadonlyArray<RawTerm>;
+  readonly comparisons: ReadonlyArray<RawComparison>;
 }
 
 const rawGoal: fc.Arbitrary<RawGoal> = fc.record({
   name: identifier,
   variables: fc.array(identifier, { maxLength: 2 }),
   conditions: fc.array(rawTerm, { maxLength: 2 }),
+  comparisons: rawComparisons,
 });
 
 interface RawDocument {
@@ -341,7 +435,9 @@ function document(raw: RawDocument): Document {
   const schemas = unwrap(SchemaSet.create(raw.operators.map(operator), raw.limits.map(limit)));
   const anonymous = raw.goals.length === 1 && raw.singleGoalAnonymous;
   const goals = raw.goals.map((goal, index) => {
-    const conditions = Goal.of(goal.conditions.map((term) => resolve(term, goal.variables)));
+    const terms = goal.conditions.map((term) => resolve(term, goal.variables));
+    const comparisons = resolveComparisons(goal.comparisons, variablesOf(terms));
+    const conditions = unwrap(Goal.withComparisons(terms, comparisons));
     return anonymous
       ? NamedGoal.anonymous(conditions)
       : unwrap(NamedGoal.named(`g${index}_${goal.name}`, conditions));

@@ -1,9 +1,10 @@
 #nullable enable
 *REMOVED*PlanT.Operators.OperatorSchema.AddList.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
 PlanT.Goals.Goal.Comparisons.get -> System.Collections.Immutable.ImmutableArray<PlanT.Numbers.Comparison!>
+PlanT.Language.LoadErrorKind.ExpressionNotAllowed = 25 -> PlanT.Language.LoadErrorKind
 PlanT.Language.LoadErrorKind.InvalidLimit = 24 -> PlanT.Language.LoadErrorKind
-PlanT.Language.LoadErrorKind.LimitKeyNotInPattern = 25 -> PlanT.Language.LoadErrorKind
-PlanT.Language.LoadErrorKind.LimitVariableShared = 26 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitKeyNotInPattern = 26 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitVariableShared = 27 -> PlanT.Language.LoadErrorKind
 PlanT.Language.LoadErrorKind.UnboundNumericVariable = 23 -> PlanT.Language.LoadErrorKind
 PlanT.Numbers.Comparison
 PlanT.Numbers.Comparison.<Clone>$() -> PlanT.Numbers.Comparison!

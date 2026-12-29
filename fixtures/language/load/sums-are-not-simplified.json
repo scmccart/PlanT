@@ -1,0 +1,86 @@
+{
+  "name": "sums-are-not-simplified",
+  "description": "Nothing is worked out: ?h - 2 - 1 is not ?h - 3, 1 + 1 is not 2, and adding zero stays. Each sum may hold several variables, one of them twice. The source is canonical.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "A",
+        "parameters": [ "x" ],
+        "cost": 1,
+        "needs": [ { "functor": "hp", "args": [ { "variable": "x" }, { "variable": "h" } ] } ],
+        "comparisons": [
+          {
+            "left": {
+              "sum": {
+                "first": { "variable": "h" },
+                "rest": [
+                  { "sign": "+", "operand": { "variable": "h" } },
+                  { "sign": "-", "operand": { "long": "1" } }
+                ]
+              }
+            },
+            "relation": ">",
+            "right": {
+              "sum": {
+                "first": { "long": "0" },
+                "rest": [ { "sign": "+", "operand": { "variable": "h" } } ]
+              }
+            }
+          }
+        ],
+        "adds": [
+          {
+            "functor": "hp",
+            "args": [
+              { "variable": "x" },
+              {
+                "sum": {
+                  "first": { "variable": "h" },
+                  "rest": [
+                    { "sign": "-", "operand": { "long": "2" } },
+                    { "sign": "-", "operand": { "long": "1" } }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "n",
+            "args": [
+              {
+                "sum": {
+                  "first": { "long": "1" },
+                  "rest": [ { "sign": "+", "operand": { "long": "1" } } ]
+                }
+              },
+              {
+                "sum": {
+                  "first": { "variable": "h" },
+                  "rest": [ { "sign": "+", "operand": { "long": "0" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "m",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "h" },
+                  "rest": [
+                    { "sign": "-", "operand": { "double": 1.0 } },
+                    { "sign": "+", "operand": { "variable": "h" } }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  }
+}

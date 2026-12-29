@@ -1,0 +1,3 @@
+operator Load needs ?a>=1,ammo(?a), ?a+?b<9 , spare(?b) adds loaded.
+?- ?x<=?y,low(?x), 0  <
+?y,high(?y).

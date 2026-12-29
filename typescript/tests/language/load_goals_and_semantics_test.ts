@@ -55,7 +55,8 @@ test("load-goals/goal punctuation", () => {
   assert.deepEqual(syntaxError("?- hasAxe hasLog."), ["unexpectedToken", 1, 11]);
   assert.deepEqual(syntaxError("?- ,hasAxe."), ["unexpectedToken", 1, 4]);
   assert.deepEqual(syntaxError("?- hasAxe,."), ["unexpectedToken", 1, 11]);
-  assert.deepEqual(syntaxError("?- 42."), ["unexpectedToken", 1, 4]);
+  // A number begins a comparison, so the relation is what is missing.
+  assert.deepEqual(syntaxError("?- 42."), ["unexpectedToken", 1, 6]);
   assert.deepEqual(syntaxError("?-"), ["unexpectedEndOfText", 1, 3]);
   assert.deepEqual(syntaxError("?- hasAxe()."), ["emptyArguments", 1, 11]);
   // An identifier not followed by `?-` starts a fact.

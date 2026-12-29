@@ -19,7 +19,7 @@ import { loaded, semanticErrors, syntaxError } from "./helpers.ts";
 
 const limitsOf = (text: string): string[] => loaded(text).schemas.limits.map(String);
 
-test("load-limits/the error kinds are the design's 27, 9 of them semantic", () => {
+test("load-limits/the error kinds are the design's 28, 9 of them semantic", () => {
   // A record, so that the compiler rejects a kind missing here or unknown to the loader.
   const phases: Record<LoadErrorKind, LoadPhase> = {
     unexpectedCharacter: "syntax",
@@ -40,6 +40,7 @@ test("load-limits/the error kinds are the design's 27, 9 of them semantic", () =
     duplicateSection: "syntax",
     invalidCost: "syntax",
     invalidLimit: "syntax",
+    expressionNotAllowed: "syntax",
     unnamedGoal: "semantic",
     duplicateGoalName: "semantic",
     unboundEffectVariable: "semantic",
@@ -51,7 +52,7 @@ test("load-limits/the error kinds are the design's 27, 9 of them semantic", () =
     limitVariableShared: "semantic",
   };
   const kinds = Object.keys(phases) as LoadErrorKind[];
-  assert.equal(kinds.length, 27);
+  assert.equal(kinds.length, 28);
   assert.equal(kinds.filter((kind) => phases[kind] === "semantic").length, 9);
   for (const kind of kinds) assert.equal(loadError(kind, 1, 1, "m").phase, phases[kind], kind);
 });

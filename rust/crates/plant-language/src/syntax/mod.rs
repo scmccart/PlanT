@@ -52,9 +52,9 @@ mod tree;
 
 pub use lexer::{Keyword, Span, Token, TokenKind, Trivia, TriviaKind};
 pub use tree::{
-    Argument, ArgumentList, Clause, CostValue, FactClause, GoalClause, LimitClause, Name,
-    OperatorClause, Parameter, ParameterList, Section, SectionBody, SyntaxTree, Term,
-    UnparsedClause,
+    Argument, ArgumentList, Clause, Comparison, CostValue, FactClause, GoalClause, LimitClause,
+    Name, Operand, OperatorClause, Parameter, ParameterList, Section, SectionBody, SyntaxTree,
+    Term, UnparsedClause,
 };
 
 /// Parses `text` into its [`SyntaxTree`]: a pure computation with no IO that never fails and

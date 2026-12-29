@@ -1,0 +1,9 @@
+{
+  "name": "equals-sign",
+  "description": "There is no test of equality: = on its own is an unexpectedCharacter.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 14 } ]
+  }
+}

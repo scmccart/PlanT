@@ -16,7 +16,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use plant_language::syntax::{
-    Clause, Keyword, LimitClause, OperatorClause, SectionBody, Span, SyntaxTree, TokenKind, parse,
+    Clause, Comparison, Keyword, LimitClause, OperatorClause, SectionBody, Span, SyntaxTree, Term,
+    TokenKind, parse,
 };
 use plant_language::{LoadError, Position, load};
 use plant_planner::Cost;
@@ -454,7 +455,10 @@ impl Analysis {
                     .map(|section| {
                         let detail = match section.body() {
                             SectionBody::Cost(value) => value.map(|v| format_cost(v.cost())),
-                            _ => Some(self.term_list(section.terms())),
+                            _ => Some(
+                                self.items(section.terms(), section.comparisons())
+                                    .join(", "),
+                            ),
                         };
                         Symbol {
                             name: self.source(section.keyword()).to_owned(),
@@ -482,7 +486,7 @@ impl Analysis {
                 );
                 Some(Symbol {
                     name,
-                    detail: Some(self.term_list(goal.conditions())),
+                    detail: Some(self.items(goal.conditions(), goal.comparisons()).join(", ")),
                     kind: SymbolKind::Goal,
                     range,
                     selection,
@@ -493,12 +497,15 @@ impl Analysis {
         }
     }
 
-    fn term_list(&self, terms: &[plant_language::syntax::Term]) -> String {
-        terms
+    /// The source of each term and comparison, in the order they are written.
+    fn items(&self, terms: &[Term], comparisons: &[Comparison]) -> Vec<&str> {
+        let mut spans: Vec<_> = terms
             .iter()
-            .map(|term| self.source(term.span()))
-            .collect::<Vec<_>>()
-            .join(", ")
+            .map(Term::span)
+            .chain(comparisons.iter().map(Comparison::span))
+            .collect();
+        spans.sort_by_key(|span| span.bytes().start);
+        spans.into_iter().map(|span| self.source(span)).collect()
     }
 
     /// A limit on one line, without its period: `limit 1 per ?item in(?item, ?room)`. A limit with
@@ -517,7 +524,7 @@ impl Analysis {
             let _ = write!(text, " per {}", key.join(", "));
         }
         if !limit.patterns().is_empty() {
-            let _ = write!(text, " {}", self.term_list(limit.patterns()));
+            let _ = write!(text, " {}", self.items(limit.patterns(), &[]).join(", "));
         }
         text
     }
@@ -695,8 +702,8 @@ impl Analysis {
                 .sections()
                 .iter()
                 .filter(|section| section_role(section.body()) == Some(wanted))
-                .flat_map(plant_language::syntax::Section::terms)
-                .map(|term| code_span(self.source(term.span())))
+                .flat_map(|section| self.items(section.terms(), section.comparisons()))
+                .map(code_span)
                 .collect();
             if !terms.is_empty() {
                 let _ = writeln!(sections, "- {word} {}", terms.join(", "));
@@ -871,14 +878,7 @@ impl Analysis {
             TokenKind::Query | TokenKind::Comma if is_goal => {
                 self.predicate_completions(typed_span)
             }
-            TokenKind::Identifier(_)
-            | TokenKind::RightParen
-            | TokenKind::Integer(_)
-            | TokenKind::Double(_)
-                if is_operator =>
-            {
-                section_completions(clause_tokens)
-            }
+            _ if is_operator && may_end_section(before) => section_completions(clause_tokens),
             _ => Vec::new(),
         }
     }
@@ -965,6 +965,24 @@ fn keyword(word: &str) -> Completion {
         label: word.to_owned(),
         kind: CompletionKind::Keyword,
         detail: None,
+    }
+}
+
+/// Whether an operator's head or a section can end after `before`, the operator's tokens up to the
+/// cursor, outside any parentheses.
+fn may_end_section(before: &[plant_language::syntax::Token]) -> bool {
+    let mut kinds = before.iter().rev().map(plant_language::syntax::Token::kind);
+    match kinds.next() {
+        Some(TokenKind::Identifier(_) | TokenKind::RightParen) => true,
+        // A cost, or a comparison whose sign has been read.
+        Some(TokenKind::Integer(_) | TokenKind::Double(_) | TokenKind::Variable(_)) => kinds
+            .find_map(|kind| match kind {
+                TokenKind::Relation(_) | TokenKind::Keyword(Keyword::Cost) => Some(true),
+                TokenKind::Comma | TokenKind::Keyword(_) => Some(false),
+                _ => None,
+            })
+            .unwrap_or(false),
+        _ => false,
     }
 }
 

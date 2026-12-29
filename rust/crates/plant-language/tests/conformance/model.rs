@@ -115,6 +115,33 @@ pub enum TermDto {
     Bool(bool),
     /// Write cases only: the variable after standardize-apart renaming.
     RenamedVariable(String),
+    /// Two operands or more. Only a side of a comparison or an argument in `adds` may be one.
+    Sum(SumDto),
+}
+
+/// A sum: its first operand, then the others with the sign before each.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SumDto {
+    pub first: Box<TermDto>,
+    pub rest: Vec<SignedDto>,
+}
+
+/// An operand of a sum after the first.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignedDto {
+    pub sign: String,
+    pub operand: TermDto,
+}
+
+/// A comparison: two sides, each an operand or a sum.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComparisonDto {
+    pub left: TermDto,
+    pub relation: String,
+    pub right: TermDto,
 }
 
 /// An operator schema.
@@ -125,6 +152,8 @@ pub struct OperatorDto {
     pub parameters: Vec<String>,
     pub cost: CostDto,
     pub needs: Vec<FactDto>,
+    #[serde(default)]
+    pub comparisons: Vec<ComparisonDto>,
     pub adds: Vec<FactDto>,
     pub drops: Vec<FactDto>,
 }
@@ -153,4 +182,6 @@ pub struct GoalDto {
     #[serde(deserialize_with = "Option::deserialize")]
     pub name: Option<String>,
     pub conditions: Vec<FactDto>,
+    #[serde(default)]
+    pub comparisons: Vec<ComparisonDto>,
 }

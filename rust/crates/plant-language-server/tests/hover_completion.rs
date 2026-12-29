@@ -114,6 +114,48 @@ fn hover_works_in_a_document_with_a_semantic_error() {
     client.shutdown();
 }
 
+const SHOOT: &str = "operator Shoot(?e) needs ?a>=1, hp(?e, ?h), ammo(?a), ?h > ?a \
+                     adds hp(?e, ?h - 3), ammo(?a -1).\n?- ammo(?a), ?a < 2.\n";
+
+#[test]
+fn hover_shows_comparisons_and_sums_as_they_are_written() {
+    let mut client = Client::utf32();
+    client.open(URI, SHOOT);
+    let content = markdown(&hover(&mut client, find(SHOOT, "Shoot", 0, 0)));
+    assert!(
+        content.contains("needs `?a>=1`, `hp(?e, ?h)`, `ammo(?a)`, `?h > ?a`"),
+        "{content}"
+    );
+    assert!(
+        content.contains("adds `hp(?e, ?h - 3)`, `ammo(?a -1)`"),
+        "{content}"
+    );
+    // A variable in a comparison and in a sum; the comparison comes first in the clause.
+    for needle in ["?a>=1", "?a -1"] {
+        let content = markdown(&hover(&mut client, find(SHOOT, needle, 0, 1)));
+        assert!(content.contains("operator `Shoot`"), "{content}");
+        assert!(content.contains("line 1, column 26"), "{content}");
+    }
+    client.shutdown();
+}
+
+#[test]
+fn completion_around_comparisons_and_sums() {
+    let mut client = Client::utf32();
+    client.open(URI, SHOOT);
+    let mut after = |needle: &str| labels(&mut client, find(SHOOT, needle, 0, needle.len()));
+    // After a `?` in a comparison and in a sum: the clause's variables.
+    assert_eq!(after("ammo(?a), ?"), ["e", "a", "h"]);
+    assert_eq!(after("adds hp(?e, ?"), ["e", "a", "h"]);
+    // After a whole comparison: the sections that are left. After its sign, only an operand.
+    assert_eq!(after("?h > ?a "), ["cost", "drops"]);
+    assert_eq!(after("?h > "), Vec::<String>::new());
+    assert_eq!(after("?h "), Vec::<String>::new());
+    // After its comma: the predicates.
+    assert_eq!(after("?a>=1, "), ["hp", "ammo"]);
+    client.shutdown();
+}
+
 #[test]
 fn hover_on_a_limit_says_what_it_means() {
     let text = "limit 1 per ?item in(?item, ?room), holding(?item).\n\

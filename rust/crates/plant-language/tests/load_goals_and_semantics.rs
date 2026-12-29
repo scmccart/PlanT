@@ -97,7 +97,8 @@ fn goal_punctuation() {
     );
     assert_eq!(syntax_error("?- ,hasAxe."), ("unexpectedToken", 1, 4));
     assert_eq!(syntax_error("?- hasAxe,."), ("unexpectedToken", 1, 11));
-    assert_eq!(syntax_error("?- 42."), ("unexpectedToken", 1, 4));
+    // A number begins a comparison, so the error is where its sign should be.
+    assert_eq!(syntax_error("?- 42."), ("unexpectedToken", 1, 6));
     assert_eq!(syntax_error("?-"), ("unexpectedEndOfText", 1, 3));
     assert_eq!(syntax_error("?- hasAxe()."), ("emptyArguments", 1, 11));
     // An identifier not followed by `?-` starts a fact.

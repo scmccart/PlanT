@@ -1,0 +1,9 @@
+{
+  "name": "sum-with-nested-term",
+  "description": "A ( directly after a later operand of a sum is a nestedTerm, as it is after any argument.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "nestedTerm", "line": 3, "column": 18 } ]
+  }
+}

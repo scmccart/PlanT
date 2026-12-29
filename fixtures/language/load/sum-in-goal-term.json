@@ -1,0 +1,9 @@
+{
+  "name": "sum-in-goal-term",
+  "description": "A sum is not allowed in a term of a goal, although it is allowed in a comparison there.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "expressionNotAllowed", "line": 1, "column": 18 } ]
+  }
+}

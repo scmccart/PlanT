@@ -1,0 +1,9 @@
+{
+  "name": "minus-after-limit-count",
+  "description": "A limit's count is not an operand, so -1 after it is a negative number.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 8 } ]
+  }
+}

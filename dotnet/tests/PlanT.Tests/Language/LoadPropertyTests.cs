@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 
 using PlanT.Language;
+using PlanT.Numbers;
 
 using Xunit;
 
@@ -25,6 +26,7 @@ public class LoadPropertyTests
         "per", "true", "false", "?-", "?", "?x", "?cost", ":-", ":",
         "//", "/", "(", ")", "()", ",", ".", "-", "\"", "\\", "\\n", "\\\"", "\"a b\"", "\"\"", "\" \"",
         "0", "-0", "-0.0", "4", "4.", "4.5", "4.5.", "1E", "1e+", "1E-400", "1E309", "9223372036854775807",
+        "+", "<", "<=", ">", ">=", "=", "?x-1", "?- a(?x), ?x < 4", "operator S needs a(?x), ?x>=1 adds a(?x -1+2.5)",
         "9223372036854775808", "-9223372036854775808", "2.5e-3", "007", "x1", "_a", "Chop", "mature", "oak3",
         " ", "  ", "\t", "\n", "\r\n", "\r", " ", " ", "﻿", "🌲", "é", "\uD800", "\uDC00", ";",
     ];
@@ -40,6 +42,8 @@ public class LoadPropertyTests
         var loaded = 0;
         var failed = 0;
         var limited = 0;
+        var compared = 0;
+        var computed = 0;
 
         for (var run = 0; run < Runs; run++)
         {
@@ -52,6 +56,9 @@ public class LoadPropertyTests
             {
                 loaded++;
                 limited += result.Value.Schemas.Limits.Count > 0 ? 1 : 0;
+                compared += result.Value.Goals.Any(static goal => goal.Goal.Comparisons.Length > 0) ? 1 : 0;
+                computed += result.Value.Schemas.Schemas.Any(
+                    static schema => schema.AddList.Any(static effect => effect is ComputedFact)) ? 1 : 0;
                 AssertWritesAndReloads(text, result.Value);
             }
             else
@@ -65,6 +72,8 @@ public class LoadPropertyTests
         Assert.True(loaded > Runs / 20, $"only {loaded} of {Runs} generated texts loaded");
         Assert.True(failed > Runs / 20, $"only {failed} of {Runs} generated texts failed to load");
         Assert.True(limited > Runs / 50, $"only {limited} of {Runs} generated texts loaded with a limit");
+        Assert.True(compared > Runs / 50, $"only {compared} of {Runs} generated texts loaded with a comparison in a goal");
+        Assert.True(computed > Runs / 50, $"only {computed} of {Runs} generated texts loaded with a sum");
     }
 
     // A loaded document is always writable, and its canonical text loads back to it.
@@ -147,14 +156,30 @@ public class LoadPropertyTests
         }
     }
 
-    private static string Clause(Random random) => random.Next(5) switch
+    private static string Clause(Random random) => random.Next(7) switch
     {
+        5 => $"?- n(?x), {Expression(random)}{Pick(random, ["<", " <= ", ">", " >="])}{Expression(random)}.",
+        6 => $"operator {Pick(random, Names)} needs n(?x), {Expression(random)}>={Expression(random)} "
+            + $"adds n({Expression(random)}, {Expression(random)}) drops n(?x).",
         0 => Fact(random, ground: true) + ".",
         1 => Operator(random),
         2 => (random.Next(2) == 0 ? "" : Pick(random, Names) + " ") + "?- " + Facts(random, random.Next(0, 3)) + ".",
         3 => Limit(random),
         _ => $"// {Pick(random, Fragments)}",
     };
+
+    // One operand, or several with signs between them, with and without spaces.
+    private static string Expression(Random random)
+    {
+        string[] operands = ["?x", "3", "-1", "4.5", "-0.0", "1E+17", "9223372036854775807"];
+        var text = new StringBuilder(Pick(random, operands));
+        for (var rest = random.Next(0, 3); rest > 0; rest--)
+        {
+            text.Append(Pick(random, ["+", "-", " + ", " - ", " -"])).Append(Pick(random, operands));
+        }
+
+        return text.ToString();
+    }
 
     // Every pattern holds the whole key, and any other variable is one pattern's own, so the
     // limit registers.

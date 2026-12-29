@@ -1,0 +1,47 @@
+{
+  "name": "comparisons-between-terms",
+  "description": "Comparisons may stand anywhere among the terms. They are kept in a list of their own in written order, and are written after the terms with one space on either side of each sign.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "Load",
+        "parameters": [],
+        "cost": 1,
+        "needs": [
+          { "functor": "ammo", "args": [ { "variable": "a" } ] },
+          { "functor": "spare", "args": [ { "variable": "b" } ] }
+        ],
+        "comparisons": [
+          { "left": { "variable": "a" }, "relation": ">=", "right": { "long": "1" } },
+          {
+            "left": {
+              "sum": {
+                "first": { "variable": "a" },
+                "rest": [ { "sign": "+", "operand": { "variable": "b" } } ]
+              }
+            },
+            "relation": "<",
+            "right": { "long": "9" }
+          }
+        ],
+        "adds": [ { "functor": "loaded", "args": [] } ],
+        "drops": []
+      }
+    ],
+    "goals": [
+      {
+        "name": null,
+        "conditions": [
+          { "functor": "low", "args": [ { "variable": "x" } ] },
+          { "functor": "high", "args": [ { "variable": "y" } ] }
+        ],
+        "comparisons": [
+          { "left": { "variable": "x" }, "relation": "<=", "right": { "variable": "y" } },
+          { "left": { "long": "0" }, "relation": "<", "right": { "variable": "y" } }
+        ]
+      }
+    ]
+  }
+}

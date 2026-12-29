@@ -1,0 +1,12 @@
+{
+  "name": "unbound-numeric-and-effect-variables",
+  "description": "?z stands in an effect only, and ?x in an effect and a sum. ?x is reported as an unboundNumericVariable alone. Both errors stand at the operator's name and are sorted by kind.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [
+      { "kind": "unboundEffectVariable", "line": 1, "column": 10 },
+      { "kind": "unboundNumericVariable", "line": 1, "column": 10 }
+    ]
+  }
+}

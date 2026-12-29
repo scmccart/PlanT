@@ -110,6 +110,9 @@ public enum LoadErrorKind
     /// <summary>A limit's count that is not an integer literal from 1 to 2147483647.</summary>
     InvalidLimit,
 
+    /// <summary>A sum somewhere other than an operator's <c>adds</c> or a comparison. Positioned at its first sign.</summary>
+    ExpressionNotAllowed,
+
     /// <summary>A key variable missing from one of its limit's patterns (registration).</summary>
     LimitKeyNotInPattern,
 
@@ -157,6 +160,7 @@ public static class LoadErrorKindExtensions
         LoadErrorKind.UnbindableParameter => "unbindableParameter",
         LoadErrorKind.UnboundNumericVariable => "unboundNumericVariable",
         LoadErrorKind.InvalidLimit => "invalidLimit",
+        LoadErrorKind.ExpressionNotAllowed => "expressionNotAllowed",
         LoadErrorKind.LimitKeyNotInPattern => "limitKeyNotInPattern",
         LoadErrorKind.LimitVariableShared => "limitVariableShared",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a defined load error kind."),

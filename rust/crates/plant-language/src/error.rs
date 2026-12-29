@@ -113,6 +113,9 @@ pub enum LoadErrorKind {
     InvalidCost,
     /// A limit's count that is not an integer literal from 1 to 2147483647.
     InvalidLimit,
+    /// A `+` or `-` directly after a variable or a number in an argument list that is not in
+    /// `adds`.
+    ExpressionNotAllowed,
     /// An anonymous goal in a text with two or more goals.
     UnnamedGoal,
     /// A goal name already used by an earlier goal.
@@ -136,7 +139,7 @@ pub enum LoadErrorKind {
 
 impl LoadErrorKind {
     /// Every kind, in the order of `docs/designs/language.md`'s "Error kinds" table.
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::UnexpectedCharacter,
         Self::UnexpectedToken,
         Self::UnexpectedEndOfText,
@@ -155,6 +158,7 @@ impl LoadErrorKind {
         Self::DuplicateSection,
         Self::InvalidCost,
         Self::InvalidLimit,
+        Self::ExpressionNotAllowed,
         Self::UnnamedGoal,
         Self::DuplicateGoalName,
         Self::UnboundEffectVariable,
@@ -189,6 +193,7 @@ impl LoadErrorKind {
             Self::DuplicateSection => "duplicateSection",
             Self::InvalidCost => "invalidCost",
             Self::InvalidLimit => "invalidLimit",
+            Self::ExpressionNotAllowed => "expressionNotAllowed",
             Self::UnnamedGoal => "unnamedGoal",
             Self::DuplicateGoalName => "duplicateGoalName",
             Self::UnboundEffectVariable => "unboundEffectVariable",

@@ -1,0 +1,3 @@
+operator A(?x)
+    needs hp(?x, ?h), ?h + ?h - 1 > 0 + ?h
+    adds hp(?x, ?h - 2 - 1), n(1 + 1, ?h + 0), m(?h - 1.0 + ?h).

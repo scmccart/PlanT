@@ -10,7 +10,10 @@
 
 use plant_fact_store::State;
 use plant_language::{Document, LoadPhase, NamedGoal, RESERVED_WORDS, load, write};
-use plant_planner::{ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet};
+use plant_planner::{
+    ActionCost, Comparison, Cost, Effect, EffectArgument, Expression, Goal, Limit, Number, Operand,
+    OperatorSchema, Relation, SchemaSet, Sign,
+};
 use plant_unification::{Constant, Fact, GroundFact, Symbol, Term, Variable};
 use proptest::prelude::*;
 
@@ -66,6 +69,15 @@ const FRAGMENTS: &[&str] = &[
     "-9223372036854775808",
     "1E309",
     "1E-400",
+    "+",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "=",
+    "?x-1",
+    "operator S needs a(?x), ?x>=1 adds a(?x -1+2.5)",
+    "?- a(?x), ?x < 4",
     " ",
     "\n",
     "\r",
@@ -211,8 +223,39 @@ fn raw_term() -> impl Strategy<Value = RawTerm> {
         .prop_map(|(functor, args)| RawTerm { functor, args })
 }
 
+/// An expression before variables are resolved: each operand with the sign before it, which the
+/// first one does not use.
+type RawExpression = Vec<(Sign, RawArg)>;
+
+fn raw_expression() -> impl Strategy<Value = RawExpression> {
+    let operand = prop_oneof![
+        (0..8_usize).prop_map(RawArg::Var),
+        (-9..10_i64).prop_map(|value| RawArg::Const(Constant::Long(value))),
+        any::<i64>().prop_map(|value| RawArg::Const(Constant::Long(value))),
+        double_constant().prop_map(RawArg::Const),
+    ];
+    let sign = prop::sample::select(&[Sign::Plus, Sign::Minus][..]);
+    prop::collection::vec((sign, operand), 1..4)
+}
+
+type RawComparison = (RawExpression, Relation, RawExpression);
+
+fn raw_comparisons() -> impl Strategy<Value = Vec<RawComparison>> {
+    let relation = prop::sample::select(
+        &[
+            Relation::Less,
+            Relation::AtMost,
+            Relation::Greater,
+            Relation::AtLeast,
+        ][..],
+    );
+    prop::collection::vec((raw_expression(), relation, raw_expression()), 0..3)
+}
+
 #[derive(Clone, Debug)]
 struct RawOperator {
+    comparisons: Vec<RawComparison>,
+    sums: Vec<(RawTerm, RawExpression)>,
     name: String,
     parameters: Vec<String>,
     extra_variables: Vec<String>,
@@ -242,9 +285,13 @@ fn raw_operator() -> impl Strategy<Value = RawOperator> {
         prop::collection::vec(raw_term(), 0..3),
         prop::collection::vec(raw_term(), 0..3),
         cost_value(),
+        raw_comparisons(),
+        prop::collection::vec((raw_term(), raw_expression()), 0..3),
     )
         .prop_map(
-            |(name, parameters, extra, needs, adds, drops, cost)| RawOperator {
+            |(name, parameters, extra, needs, adds, drops, cost, comparisons, sums)| RawOperator {
+                comparisons,
+                sums,
                 name,
                 // Distinct prefixes keep parameters and extra variables apart. The underscore keeps
                 // a prefixed name from being a reserved word: `p` and `er` would make `per`.
@@ -271,6 +318,36 @@ fn resolve(term: &RawTerm, scope: &[String]) -> Fact {
         RawArg::Const(constant) => Term::Constant(constant.clone()),
     });
     Fact::new(&term.functor, args).unwrap()
+}
+
+/// Resolves a raw expression as [`resolve`] does a term.
+fn resolve_expression(raw: &RawExpression, scope: &[String]) -> Expression {
+    let mut operands = raw.iter().map(|(sign, arg)| {
+        let operand = match arg {
+            RawArg::Var(index) if !scope.is_empty() => {
+                Operand::Variable(var(&scope[index % scope.len()]))
+            }
+            RawArg::Var(index) => Operand::from(i64::try_from(*index).unwrap_or(0)),
+            RawArg::Const(constant) => Operand::Number(Number::from_constant(constant).unwrap()),
+        };
+        (*sign, operand)
+    });
+    let (_, first) = operands.next().unwrap();
+    operands.fold(Expression::of(first), |sum, (sign, operand)| {
+        sum.then(sign, operand)
+    })
+}
+
+fn resolve_comparisons(raw: &[RawComparison], scope: &[String]) -> Vec<Comparison> {
+    raw.iter()
+        .map(|(left, relation, right)| {
+            Comparison::new(
+                resolve_expression(left, scope),
+                *relation,
+                resolve_expression(right, scope),
+            )
+        })
+        .collect()
 }
 
 fn variables_of(facts: &[Fact]) -> Vec<String> {
@@ -318,11 +395,19 @@ fn operator(raw: &RawOperator, index: usize) -> OperatorSchema {
             effect_scope.push(name);
         }
     }
-    let adds: Vec<Fact> = raw
+    // Every variable in scope is in a precondition, so comparisons and sums may use all of them.
+    let comparisons = resolve_comparisons(&raw.comparisons, &effect_scope);
+    let plain = raw
         .adds
         .iter()
-        .map(|term| resolve(term, &effect_scope))
-        .collect();
+        .map(|term| Effect::from(resolve(term, &effect_scope)));
+    let sums = raw.sums.iter().map(|(term, sum)| {
+        let term = resolve(term, &effect_scope);
+        let args = term.args().iter().cloned().map(EffectArgument::from);
+        let sum = EffectArgument::from(resolve_expression(sum, &effect_scope));
+        Effect::new(term.functor(), std::iter::once(sum).chain(args)).unwrap()
+    });
+    let adds: Vec<Effect> = plain.chain(sums).collect();
     let drops: Vec<Fact> = raw
         .drops
         .iter()
@@ -332,10 +417,12 @@ fn operator(raw: &RawOperator, index: usize) -> OperatorSchema {
         &format!("Op{index}_{}", raw.name),
         raw.parameters.iter().map(|p| var(p)),
         needs,
-        adds,
+        [],
         drops,
     )
     .unwrap()
+    .with_comparisons(comparisons)
+    .with_add_list(adds)
     .with_cost(ActionCost::Static(Cost::new(raw.cost).unwrap()))
 }
 
@@ -385,6 +472,7 @@ struct RawGoal {
     name: String,
     variables: Vec<String>,
     conditions: Vec<RawTerm>,
+    comparisons: Vec<RawComparison>,
 }
 
 fn raw_goal() -> impl Strategy<Value = RawGoal> {
@@ -392,11 +480,13 @@ fn raw_goal() -> impl Strategy<Value = RawGoal> {
         identifier(),
         prop::collection::vec(identifier(), 0..3),
         prop::collection::vec(raw_term(), 0..3),
+        raw_comparisons(),
     )
-        .prop_map(|(name, variables, conditions)| RawGoal {
+        .prop_map(|(name, variables, conditions, comparisons)| RawGoal {
             name,
             variables,
             conditions,
+            comparisons,
         })
 }
 
@@ -446,11 +536,13 @@ fn document(raw: &RawDocument) -> Document {
     .unwrap_or_else(|errors| panic!("the generator built an unregistrable schema: {errors}"));
     let anonymous = raw.goals.len() == 1 && raw.single_goal_anonymous;
     let goals = raw.goals.iter().enumerate().map(|(index, goal)| {
-        let conditions = Goal::of(
-            goal.conditions
-                .iter()
-                .map(|term| resolve(term, &goal.variables)),
-        );
+        let terms: Vec<Fact> = goal
+            .conditions
+            .iter()
+            .map(|term| resolve(term, &goal.variables))
+            .collect();
+        let comparisons = resolve_comparisons(&goal.comparisons, &variables_of(&terms));
+        let conditions = Goal::with_comparisons(terms, comparisons).unwrap();
         if anonymous {
             NamedGoal::anonymous(conditions)
         } else {

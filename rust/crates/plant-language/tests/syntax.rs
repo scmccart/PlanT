@@ -14,6 +14,7 @@ use plant_language::syntax::{
     SectionBody, Span, SyntaxTree, Token, TokenKind, TriviaKind, UnparsedClause, parse,
 };
 use plant_language::{LoadError, LoadErrorKind, LoadPhase, load};
+use plant_planner::EffectArgument;
 use plant_unification::Term as Value;
 use proptest::prelude::*;
 
@@ -260,11 +261,12 @@ fn clause_errors(tree: &SyntaxTree) -> Vec<Option<(LoadErrorKind, usize, usize)>
         .collect()
 }
 
-/// An argument as text: `?name` for a variable, the constant's display otherwise.
-fn argument_text(value: &Value) -> String {
+/// An argument as text: `?name` for a variable, the display of a constant or a sum otherwise.
+fn argument_text(value: &EffectArgument) -> String {
     match value {
-        Value::Variable(variable) => variable.to_string(),
-        Value::Constant(constant) => constant.to_string(),
+        EffectArgument::Term(Value::Variable(variable)) => variable.to_string(),
+        EffectArgument::Term(Value::Constant(constant)) => constant.to_string(),
+        EffectArgument::Sum(sum) => sum.to_string(),
     }
 }
 
@@ -611,6 +613,93 @@ fn valid_goals_named_anonymous_and_empty_hold_their_values() {
     assert_eq!(empty.period().map(|span| span.start().column()), Some(4));
 }
 
+// --- Comparisons and sums -------------------------------------------------------------------------
+
+#[test]
+fn comparisons_and_sums_hold_their_values_and_every_part() {
+    let text =
+        "operator Hit(?e) needs ?a>=1, hp(?e, ?h), ammo(?a), ?h < 2.5+?a adds hp(?e, ?h -3).";
+    let tree = checked(text);
+    assert_eq!(tree.first_error(), None);
+    let slice = |span: Span| &text[span.bytes()];
+    let op = operator(&tree.clauses()[0]);
+    let [needs, adds] = op.sections() else {
+        panic!("expected two sections");
+    };
+    assert_eq!(needs.terms().len(), 2);
+    let [first, second] = needs.comparisons() else {
+        panic!("expected two comparisons");
+    };
+    assert_eq!(slice(first.span()), "?a>=1");
+    assert_eq!(first.relation().map(slice), Some(">="));
+    assert_eq!(
+        first.value().map(ToString::to_string).as_deref(),
+        Some("?a >= 1")
+    );
+    assert_eq!(slice(second.span()), "?h < 2.5+?a");
+    let operands: Vec<_> = second.operands().iter().map(|o| slice(o.span())).collect();
+    assert_eq!(operands, ["?h", "2.5", "?a"]);
+
+    assert_eq!(adds.comparisons(), []);
+    let [enemy, health] = adds.terms()[0].arguments() else {
+        panic!("expected two arguments");
+    };
+    assert_eq!(enemy.operands(), []);
+    assert_eq!(slice(health.span()), "?h -3");
+    assert_eq!(argument_text(health.value()), "?h - 3");
+    assert!(health.variable().is_none());
+    let operands: Vec<_> = health.operands().iter().map(|o| slice(o.span())).collect();
+    assert_eq!(operands, ["?h", "3"]);
+
+    // In source order, although the terms and the comparisons are two lists.
+    let variables: Vec<_> = tree.clauses()[0]
+        .variable_occurrences()
+        .into_iter()
+        .map(|(_, span)| slice(span))
+        .collect();
+    assert_eq!(
+        variables,
+        ["?e", "?a", "?e", "?h", "?a", "?h", "?a", "?e", "?h"]
+    );
+    let schema = op.schema().expect("the schema");
+    assert_eq!(schema.preconditions().len(), 2);
+    assert_eq!(schema.comparisons().len(), 2);
+}
+
+#[test]
+fn a_broken_comparison_or_sum_keeps_the_operands_before_the_error() {
+    let text = "?- n(?x), ?x + 1 , a.\n?- ?x < .\noperator O adds n(?x - 1 + a).\nn(4 - 1).\nok.";
+    let tree = checked(text);
+    assert_eq!(
+        clause_errors(&tree),
+        [
+            Some((K::UnexpectedToken, 1, 18)),
+            Some((K::UnexpectedToken, 2, 9)),
+            Some((K::UnexpectedToken, 3, 28)),
+            Some((K::ExpressionNotAllowed, 4, 5)),
+            None,
+        ]
+    );
+    let first = &goal(&tree.clauses()[0]).comparisons()[0];
+    assert_eq!(first.operands().len(), 2);
+    assert_eq!(first.relation(), None);
+    assert!(first.value().is_none());
+    let second = &goal(&tree.clauses()[1]).comparisons()[0];
+    assert_eq!(second.operands().len(), 1);
+    assert_eq!(second.relation().map(|span| span.start().column()), Some(7));
+    let sum = &operator(&tree.clauses()[2]).sections()[0].terms()[0].arguments()[0];
+    assert_eq!(sum.operands().len(), 2);
+    assert_eq!(tree.clauses()[2].variable_occurrences().len(), 1);
+    assert_eq!(arguments_text(fact(&tree.clauses()[3]).arguments()), ["4"]);
+}
+
+#[test]
+fn a_goal_with_an_unbound_numeric_variable_is_valid_syntax_without_a_value() {
+    let tree = checked("down ?- hp(goblin, ?h), ?x <= 0.");
+    assert_eq!(tree.first_error(), None);
+    assert!(goal(&tree.clauses()[0]).goal().is_none());
+}
+
 // --- Limits ---------------------------------------------------------------------------------------
 
 #[test]
@@ -916,6 +1005,14 @@ const FRAGMENTS: &[&str] = &[
     "9223372036854775808",
     "1E309",
     "1E-400",
+    "+",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "=",
+    "?x-1",
+    "?x + 1 > ?y",
     " ",
     "\n",
     "\r\n",
@@ -947,8 +1044,8 @@ fn argument() -> impl Strategy<Value = String> {
     ]
 }
 
-fn term() -> impl Strategy<Value = String> {
-    (identifier(), prop::collection::vec(argument(), 0..3)).prop_map(|(functor, arguments)| {
+fn term_of(argument: impl Strategy<Value = String>) -> impl Strategy<Value = String> {
+    (identifier(), prop::collection::vec(argument, 0..3)).prop_map(|(functor, arguments)| {
         if arguments.is_empty() {
             functor
         } else {
@@ -957,14 +1054,46 @@ fn term() -> impl Strategy<Value = String> {
     })
 }
 
+fn term() -> impl Strategy<Value = String> {
+    term_of(argument())
+}
+
+/// One operand, or several with signs between them, with and without spaces.
+fn expression() -> impl Strategy<Value = String> {
+    let operand = || {
+        prop_oneof![
+            "\\?[a-z]{1,3}",
+            prop::sample::select(&["3", "-1", "4.5", "1E2"][..]).prop_map(ToString::to_string),
+        ]
+    };
+    let sign = prop::sample::select(&["+", "-", " + ", " - ", " -"][..]);
+    (operand(), prop::collection::vec((sign, operand()), 0..3)).prop_map(|(first, rest)| {
+        rest.into_iter()
+            .fold(first, |text, (sign, operand)| text + sign + &operand)
+    })
+}
+
+/// A term or a comparison.
+fn condition() -> impl Strategy<Value = String> {
+    prop_oneof![
+        3 => term(),
+        1 => (
+            expression(),
+            prop::sample::select(&["<", "<=", " > ", ">="][..]),
+            expression(),
+        )
+            .prop_map(|(left, relation, right)| left + relation + &right),
+    ]
+}
+
 fn section() -> impl Strategy<Value = String> {
     prop_oneof![
         prop::sample::select(&["1", "2.5", "0", "-1"][..]).prop_map(|cost| format!("cost {cost}")),
-        (
-            prop::sample::select(&["needs", "adds", "drops"][..]),
-            prop::collection::vec(term(), 1..3),
-        )
-            .prop_map(|(word, terms)| format!("{word} {}", terms.join(", "))),
+        prop::collection::vec(condition(), 1..3)
+            .prop_map(|items| format!("needs {}", items.join(", "))),
+        prop::collection::vec(term_of(prop_oneof![argument(), expression()]), 1..3)
+            .prop_map(|terms| format!("adds {}", terms.join(", "))),
+        prop::collection::vec(term(), 1..3).prop_map(|terms| format!("drops {}", terms.join(", "))),
     ]
 }
 
@@ -1002,7 +1131,7 @@ fn clause() -> impl Strategy<Value = String> {
             }),
         (
             prop::option::of(identifier()),
-            prop::collection::vec(term(), 0..3)
+            prop::collection::vec(condition(), 0..3)
         )
             .prop_map(|(name, terms)| {
                 let name = name.map(|name| format!("{name} ")).unwrap_or_default();

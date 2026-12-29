@@ -1,0 +1,9 @@
+ammo(5).
+hp(goblin, 7).
+
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+down ?- hp(goblin, ?h), ?h <= 0.

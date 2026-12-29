@@ -6,11 +6,19 @@
 // value, never a throw: each step returns its result or the error, and the caller passes the
 // error straight up.
 
-import { Goal } from "../planner/goal.ts";
+import { Goal, type GoalShapeError } from "../planner/goal.ts";
 import { Cost } from "../planner/cost.ts";
 import { Limit } from "../planner/limit.ts";
+import {
+  Comparison,
+  Effect,
+  type EffectArgument,
+  Expression,
+  type Operand,
+} from "../planner/numbers.ts";
 import { ActionCost, OperatorSchema } from "../planner/schema.ts";
 import { Fact, GroundFact } from "../unification/fact.ts";
+import type { Result } from "../unification/result.ts";
 import { Constant, isVariable, type Term, Variable } from "../unification/term.ts";
 import { LoadError, loadError } from "./error.ts";
 import { describeToken, Lexer, type ReservedWord, type Token } from "./lexer.ts";
@@ -44,7 +52,8 @@ export interface OperatorClause {
  */
 export interface GoalClause {
   readonly name: string | undefined;
-  readonly goal: Goal;
+  /** The goal, or the semantic error that a comparison holds a variable no condition binds. */
+  readonly goal: Result<Goal, GoalShapeError>;
   readonly line: number;
   readonly column: number;
 }
@@ -71,10 +80,21 @@ export function parse(text: string): ParsedText | LoadError {
 }
 
 /** An argument and where it was written, so a fact can point at its first variable. */
-interface Argument {
-  readonly term: Term;
+interface Argument<T> {
+  readonly value: T;
   readonly line: number;
   readonly column: number;
+}
+
+/** The items of `needs` or of a goal: the terms, and the comparisons. */
+interface Conditions {
+  readonly facts: Fact[];
+  readonly comparisons: Comparison[];
+}
+
+/** Whether a token can be an operand: a variable or a number. */
+function isOperand(token: Token): boolean {
+  return token.kind === "variable" || token.kind === "integer" || token.kind === "double";
 }
 
 type SectionWord = "cost" | "needs" | "adds" | "drops";
@@ -207,51 +227,173 @@ class Parser {
     if (period.kind !== "period") return unexpected(period, "'.' to end the fact");
     const constants: Constant[] = [];
     for (const arg of args) {
-      if (isVariable(arg.term)) {
+      if (isVariable(arg.value)) {
         return loadError(
           "nonGroundFact",
           arg.line,
           arg.column,
-          `a fact must be ground, but it holds the variable '${arg.term}'`,
+          `a fact must be ground, but it holds the variable '${arg.value}'`,
         );
       }
-      constants.push(arg.term);
+      constants.push(arg.value);
     }
     const fact = GroundFact.create(functor, constants);
     return fact.ok ? fact.value : constructorError(fact.error, at);
   }
 
-  /** One term in a section or a goal: a functor, then its optional argument list. */
+  /** One term in a section, a goal or a limit: a functor, then its optional argument list. */
   #term(): Fact | LoadError {
+    return this.#termOf(() => this.#arguments(), Fact.create);
+  }
+
+  /** One term in `adds`, whose arguments may be sums. */
+  #effect(): Effect | LoadError {
+    return this.#termOf(() => this.#computedArguments(), Effect.create);
+  }
+
+  #termOf<A, T>(
+    readArguments: () => Argument<A>[] | LoadError,
+    create: (functor: string, args: A[]) => Result<T, { readonly message: string }>,
+  ): T | LoadError {
     const token = this.#next();
     if (token instanceof LoadError) return token;
     if (token.kind === "keyword") return reservedWord(token.word, token, "be a functor");
     if (token.kind !== "identifier") return unexpected(token, "a term");
-    const args = this.#arguments();
+    const args = readArguments();
     if (args instanceof LoadError) return args;
-    const fact = Fact.create(
+    const term = create(
       token.name,
-      args.map((arg) => arg.term),
+      args.map((arg) => arg.value),
     );
-    return fact.ok ? fact.value : constructorError(fact.error, token);
+    return term.ok ? term.value : constructorError(term.error, token);
   }
 
-  /** `term { "," term }`: a section's terms. The token after the last term is left for the caller. */
-  #terms(): Fact[] | LoadError {
-    const terms: Fact[] = [];
+  /** `item { "," item }`. The token after the last item is left for the caller. */
+  #list<T>(item: () => T | LoadError): T[] | LoadError {
+    const items: T[] = [];
     for (;;) {
-      const term = this.#term();
-      if (term instanceof LoadError) return term;
-      terms.push(term);
+      const next = item();
+      if (next instanceof LoadError) return next;
+      items.push(next);
       const after = this.#peek();
       if (after instanceof LoadError) return after;
-      if (after.kind !== "comma") return terms;
+      if (after.kind !== "comma") return items;
       this.#next();
     }
   }
 
+  /** `term { "," term }`, without sums. */
+  #terms(): Fact[] | LoadError {
+    return this.#list(() => this.#term());
+  }
+
+  /**
+   * The items of `needs` or of a goal. One that starts with a variable or a number is a comparison,
+   * and any other a term.
+   */
+  #conditions(): Conditions | LoadError {
+    const items = this.#list((): Fact | Comparison | LoadError => {
+      const first = this.#peek();
+      if (first instanceof LoadError) return first;
+      return isOperand(first) ? this.#comparison() : this.#term();
+    });
+    if (items instanceof LoadError) return items;
+    return {
+      facts: items.filter((item) => item instanceof Fact),
+      comparisons: items.filter((item) => item instanceof Comparison),
+    };
+  }
+
+  #comparison(): Comparison | LoadError {
+    const left = this.#expression();
+    if (left instanceof LoadError) return left;
+    const token = this.#next();
+    if (token instanceof LoadError) return token;
+    if (token.kind !== "relation") {
+      return unexpected(token, "a sign: '+', '-', '<', '<=', '>' or '>='");
+    }
+    const right = this.#expression();
+    if (right instanceof LoadError) return right;
+    return Comparison.of(left, token.relation, right);
+  }
+
+  /** `operand { sign operand }`. The token after it is left for the caller. */
+  #expression(): Expression | LoadError {
+    const first = this.#operand();
+    if (first instanceof LoadError) return first;
+    return this.#signs(Expression.of(first));
+  }
+
+  /** The signs and operands after `expression`, whose last operand the lexer knows of. */
+  #signs(expression: Expression): Expression | LoadError {
+    let sum = expression;
+    for (;;) {
+      const token = this.#peek();
+      if (token instanceof LoadError) return token;
+      if (token.kind !== "sign") return sum;
+      this.#next();
+      const operand = this.#operand();
+      if (operand instanceof LoadError) return operand;
+      sum = sum.append(token.sign, operand);
+    }
+  }
+
+  /** Takes an operand, and tells the lexer that a sign may follow it. */
+  #operand(): Operand | LoadError {
+    const token = this.#next();
+    if (token instanceof LoadError) return token;
+    const operand = this.#asOperand(token);
+    if (operand === undefined) return unexpected(token, "a variable or a number");
+    if (!(operand instanceof LoadError)) this.#lexer.readOperand();
+    return operand;
+  }
+
+  /** The operand that `token` is, or `undefined` when it is neither a variable nor a number. */
+  #asOperand(token: Token): Operand | LoadError | undefined {
+    switch (token.kind) {
+      case "variable": {
+        const variable = Variable.create(token.name);
+        return variable.ok ? variable.value : constructorError(variable.error, token);
+      }
+      case "integer":
+        return Constant.long(token.value);
+      case "double": {
+        const constant = Constant.double(token.value);
+        return constant.ok ? constant.value : constructorError(constant.error, token);
+      }
+      default:
+        return undefined;
+    }
+  }
+
+  /** An argument list in which a sum is an `expressionNotAllowed` at its first sign. */
+  #arguments(): Argument<Term>[] | LoadError {
+    return this.#argumentList((token) => {
+      const term = this.#argument(token);
+      if (term instanceof LoadError || !isOperand(token)) return term;
+      const after = this.#peek();
+      if (after instanceof LoadError) return after;
+      if (after.kind !== "sign") return term;
+      return loadError(
+        "expressionNotAllowed",
+        after.line,
+        after.column,
+        "a sum may stand only in 'adds' and in a comparison",
+      );
+    });
+  }
+
+  /** An argument list in `adds`. */
+  #computedArguments(): Argument<EffectArgument>[] | LoadError {
+    return this.#argumentList((token) => {
+      const term = this.#argument(token);
+      if (term instanceof LoadError || !isOperand(token)) return term;
+      return this.#signs(Expression.of(term as Operand));
+    });
+  }
+
   /** The parenthesized argument list after a functor, or no arguments when no `(` follows. */
-  #arguments(): Argument[] | LoadError {
+  #argumentList<A>(argument: (token: Token) => A | LoadError): Argument<A>[] | LoadError {
     const open = this.#peek();
     if (open instanceof LoadError) return open;
     if (open.kind !== "leftParen") return [];
@@ -260,13 +402,13 @@ class Parser {
       "a term with no arguments is written as a bare functor",
     );
     if (empty !== undefined) return empty;
-    const args: Argument[] = [];
+    const args: Argument<A>[] = [];
     for (;;) {
       const token = this.#next();
       if (token instanceof LoadError) return token;
-      const term = this.#argument(token);
-      if (term instanceof LoadError) return term;
-      args.push({ term, line: token.line, column: token.column });
+      const value = argument(token);
+      if (value instanceof LoadError) return value;
+      args.push({ value, line: token.line, column: token.column });
       const after = this.#next();
       if (after instanceof LoadError) return after;
       if (after.kind === "rightParen") return args;
@@ -282,21 +424,16 @@ class Parser {
     }
   }
 
-  /** One argument: a variable or a constant. */
+  /** One argument that `token`, just taken, is: a variable or a constant. */
   #argument(token: Token): Term | LoadError {
+    const operand = this.#asOperand(token);
+    if (operand !== undefined) {
+      this.#lexer.readOperand();
+      return operand;
+    }
     switch (token.kind) {
-      case "variable": {
-        const variable = Variable.create(token.name);
-        return variable.ok ? variable.value : constructorError(variable.error, token);
-      }
       case "identifier": {
         const constant = Constant.string(token.name);
-        return constant.ok ? constant.value : constructorError(constant.error, token);
-      }
-      case "integer":
-        return Constant.long(token.value);
-      case "double": {
-        const constant = Constant.double(token.value);
         return constant.ok ? constant.value : constructorError(constant.error, token);
       }
       case "string":
@@ -396,7 +533,10 @@ class Parser {
     }
 
     let cost: Cost | undefined;
-    const sections = new Map<SectionWord, Fact[]>();
+    let needs: Conditions | undefined;
+    let adds: Effect[] | undefined;
+    let drops: Fact[] | undefined;
+    const used = new Set<SectionWord>();
     for (;;) {
       const token = this.#next();
       if (token instanceof LoadError) return token;
@@ -405,7 +545,7 @@ class Parser {
         return unexpected(token, "a section word or '.'");
       }
       const word = token.word;
-      if (word === "cost" ? cost !== undefined : sections.has(word)) {
+      if (used.has(word)) {
         return loadError(
           "duplicateSection",
           token.line,
@@ -413,23 +553,42 @@ class Parser {
           `the '${word}' section appears twice in one operator`,
         );
       }
-      if (word === "cost") {
-        const value = this.#cost();
-        if (value instanceof LoadError) return value;
-        cost = value;
-      } else {
-        const terms = this.#terms();
-        if (terms instanceof LoadError) return terms;
-        sections.set(word, terms);
+      used.add(word);
+      switch (word) {
+        case "cost": {
+          const value = this.#cost();
+          if (value instanceof LoadError) return value;
+          cost = value;
+          break;
+        }
+        case "needs": {
+          const conditions = this.#conditions();
+          if (conditions instanceof LoadError) return conditions;
+          needs = conditions;
+          break;
+        }
+        case "adds": {
+          const effects = this.#list(() => this.#effect());
+          if (effects instanceof LoadError) return effects;
+          adds = effects;
+          break;
+        }
+        case "drops": {
+          const terms = this.#terms();
+          if (terms instanceof LoadError) return terms;
+          drops = terms;
+          break;
+        }
       }
     }
 
     const schema = OperatorSchema.create({
       name: nameToken.name,
       parameters,
-      preconditions: sections.get("needs"),
-      addList: sections.get("adds"),
-      deleteList: sections.get("drops"),
+      preconditions: needs?.facts,
+      comparisons: needs?.comparisons,
+      addList: adds,
+      deleteList: drops,
       cost: cost === undefined ? undefined : ActionCost.static(cost),
     });
     if (!schema.ok) return constructorError(schema.error, nameToken);
@@ -495,24 +654,17 @@ class Parser {
 
   // --- Goals -------------------------------------------------------------------------------
 
-  /** A goal clause after its `?-`: `.` for the empty goal, or terms and then `.`. */
+  /** A goal clause after its `?-`: `.` for the empty goal, or conditions and then `.`. */
   #goal(name: string | undefined, at: Token): GoalClause | LoadError {
-    const conditions: Fact[] = [];
     const first = this.#peek();
     if (first instanceof LoadError) return first;
-    if (first.kind === "period") {
-      this.#next();
-    } else {
-      for (;;) {
-        const term = this.#term();
-        if (term instanceof LoadError) return term;
-        conditions.push(term);
-        const token = this.#next();
-        if (token instanceof LoadError) return token;
-        if (token.kind === "period") break;
-        if (token.kind !== "comma") return unexpected(token, "',' or '.'");
-      }
-    }
-    return { name, goal: Goal.of(conditions), line: at.line, column: at.column };
+    const conditions =
+      first.kind === "period" ? { facts: [], comparisons: [] } : this.#conditions();
+    if (conditions instanceof LoadError) return conditions;
+    const period = this.#next();
+    if (period instanceof LoadError) return period;
+    if (period.kind !== "period") return unexpected(period, "',' or '.'");
+    const goal = Goal.withComparisons(conditions.facts, conditions.comparisons);
+    return { name, goal, line: at.line, column: at.column };
   }
 }

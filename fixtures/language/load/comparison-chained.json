@@ -1,0 +1,9 @@
+{
+  "name": "comparison-chained",
+  "description": "A comparison has two sides. A second comparison sign is not accepted after the right side.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 18 } ]
+  }
+}

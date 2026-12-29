@@ -248,39 +248,71 @@ fn argument(variables: Vec<&'static str>) -> BoxedStrategy<&'static str> {
     }
 }
 
-/// A term's tokens: a functor and, sometimes, a parenthesized argument list.
-fn term(variables: Vec<&'static str>) -> impl Strategy<Value = Vec<&'static str>> {
-    (
-        prop::sample::select(FUNCTORS),
-        prop::collection::vec(argument(variables), 0..3),
-    )
-        .prop_map(|(functor, arguments)| {
-            let mut tokens = vec![functor];
-            if !arguments.is_empty() {
-                tokens.push("(");
-                for (index, argument) in arguments.into_iter().enumerate() {
-                    if index > 0 {
-                        tokens.push(",");
-                    }
-                    tokens.push(argument);
-                }
-                tokens.push(")");
-            }
-            tokens
-        })
+type Tokens = Vec<&'static str>;
+
+/// Some of `item`, with a comma between every two.
+fn separated(
+    item: impl Strategy<Value = Tokens>,
+    count: std::ops::Range<usize>,
+) -> impl Strategy<Value = Tokens> {
+    prop::collection::vec(item, count).prop_map(|items| items.join(&","))
 }
 
-fn terms(variables: Vec<&'static str>, min: usize) -> impl Strategy<Value = Vec<&'static str>> {
-    prop::collection::vec(term(variables), min..3).prop_map(|terms| {
-        let mut tokens = Vec::new();
-        for (index, term) in terms.into_iter().enumerate() {
-            if index > 0 {
-                tokens.push(",");
-            }
-            tokens.extend(term);
+/// A term's tokens: a functor and, sometimes, a parenthesized list of `argument`s.
+fn term_of(argument: impl Strategy<Value = Tokens>) -> impl Strategy<Value = Tokens> {
+    (prop::sample::select(FUNCTORS), separated(argument, 0..3)).prop_map(|(functor, arguments)| {
+        let mut tokens = vec![functor];
+        if !arguments.is_empty() {
+            tokens.push("(");
+            tokens.extend(arguments);
+            tokens.push(")");
         }
         tokens
     })
+}
+
+fn term(variables: Vec<&'static str>) -> impl Strategy<Value = Tokens> {
+    term_of(argument(variables).prop_map(|argument| vec![argument]))
+}
+
+/// One operand, or several with a sign between every two.
+fn expression(variables: &[&'static str]) -> impl Strategy<Value = Tokens> + use<> {
+    let mut operands = vec!["7", "007", "-3", "4.50", "1e3", "-0.0"];
+    // Twice, so that variables are as common as numbers.
+    operands.extend(variables.iter().chain(variables));
+    let operand = prop::sample::select(operands);
+    let rest = (prop::sample::select(&["+", "-"][..]), operand.clone());
+    (operand, prop::collection::vec(rest, 0..3)).prop_map(|(first, rest)| {
+        let mut tokens = vec![first];
+        tokens.extend(rest.into_iter().flat_map(|(sign, operand)| [sign, operand]));
+        tokens
+    })
+}
+
+fn comparison(variables: &[&'static str]) -> impl Strategy<Value = Tokens> + use<> {
+    (
+        expression(variables),
+        prop::sample::select(&["<", "<=", ">", ">="][..]),
+        expression(variables),
+    )
+        .prop_map(|(left, relation, right)| [left, vec![relation], right].concat())
+}
+
+fn terms(variables: Vec<&'static str>) -> impl Strategy<Value = Tokens> {
+    separated(term(variables), 1..3)
+}
+
+/// The items of `needs` or of a goal.
+fn conditions(variables: Vec<&'static str>) -> impl Strategy<Value = Tokens> {
+    let comparison = comparison(&variables);
+    separated(prop_oneof![2 => term(variables), 1 => comparison], 1..4)
+}
+
+/// The items of `adds`.
+fn effects(variables: Vec<&'static str>) -> impl Strategy<Value = Tokens> {
+    let sum = expression(&variables);
+    let plain = argument(variables).prop_map(|argument| vec![argument]);
+    separated(term_of(prop_oneof![plain, sum]), 1..3)
 }
 
 fn fact() -> impl Strategy<Value = Vec<&'static str>> {
@@ -293,20 +325,21 @@ fn operator() -> impl Strategy<Value = Vec<&'static str>> {
         prop::sample::subsequence(&["?a", "?b"][..], 0..=2),
     )
         .prop_flat_map(|(name, parameters)| {
-            let section = |word: &'static str| {
-                terms(parameters.clone(), 1).prop_map(move |terms| {
-                    let mut tokens = vec![word];
-                    tokens.extend(terms);
-                    tokens
-                })
-            };
             let sections = (
-                prop::sample::select(COSTS).prop_map(|cost| vec!["cost", cost]),
-                section("needs"),
-                section("adds"),
-                section("drops"),
+                prop::sample::select(COSTS),
+                conditions(parameters.clone()),
+                effects(parameters.clone()),
+                terms(parameters.clone()),
             )
-                .prop_map(|(cost, needs, adds, drops)| vec![cost, needs, adds, drops]);
+                .prop_map(|(cost, needs, adds, drops)| {
+                    [
+                        ("cost", vec![cost]),
+                        ("needs", needs),
+                        ("adds", adds),
+                        ("drops", drops),
+                    ]
+                    .map(|(word, items)| [vec![word], items].concat())
+                });
             (
                 Just(name),
                 Just(parameters.clone()),
@@ -336,7 +369,7 @@ fn operator() -> impl Strategy<Value = Vec<&'static str>> {
 fn goal() -> impl Strategy<Value = Vec<&'static str>> {
     (
         prop::option::of(prop::sample::select(&["warm", "fed"][..])),
-        prop::option::of(terms(Vec::new(), 1)),
+        prop::option::of(conditions(vec!["?a", "?b"])),
     )
         .prop_map(|(name, conditions)| {
             let mut tokens: Vec<&'static str> = name.into_iter().collect();
@@ -352,7 +385,7 @@ fn limit() -> impl Strategy<Value = Vec<&'static str>> {
     (
         prop::sample::select(&["1", "2", "007"][..]),
         prop::sample::subsequence(&["?a", "?b"][..], 0..=2),
-        terms(vec!["?a", "?b"], 1),
+        terms(vec!["?a", "?b"]),
     )
         .prop_map(|(count, key, patterns)| {
             let mut tokens = vec!["limit", count];
@@ -404,6 +437,7 @@ fn generated_text() -> impl Strategy<Value = String> {
 const FRAGMENTS: &[&str] = &[
     "operator", "cost", "needs", "adds", "drops", "true", "false", "?-", "?x", "(", ")", ",", ".",
     "a", "B_1", "\"a b\"", "4.5", "-3", " ", "\n", "\r\n", "// c\n", "\t", "limit", "per", "1",
+    "+", "-", "<", ">=", "?- ?x<1",
 ];
 
 proptest! {
