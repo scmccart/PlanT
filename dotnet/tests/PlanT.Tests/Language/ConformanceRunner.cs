@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using PlanT.Goals;
 using PlanT.Language;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.States;
 using PlanT.Terms;
@@ -404,7 +405,7 @@ internal static class ConformanceRunner
                 && schema.Parameters.SequenceEqual(expected.Parameters)
                 && schema.Cost is StaticCost actual && expected.Cost is StaticCost wanted && actual.Value == wanted.Value
                 && schema.Preconditions.SequenceEqual(expected.Needs)
-                && schema.AddList.SequenceEqual(expected.Adds)
+                && schema.AddList.SequenceEqual(expected.Adds.Select(Effect.Of))
                 && schema.DeleteList.SequenceEqual(expected.Drops);
             if (!matches)
             {

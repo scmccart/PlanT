@@ -62,7 +62,7 @@ internal sealed record ForwardWorld(State Start, SchemaSet Schemas, Goal Goal)
             schema.Name,
             schema.Parameters,
             schema.Preconditions,
-            schema.AddList,
+            schema.PlainAdds,
             schema.DeleteList,
             new ComputedCost((arguments, state) => new Cost(price(arguments, state))));
 

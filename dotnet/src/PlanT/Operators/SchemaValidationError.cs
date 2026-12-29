@@ -28,6 +28,12 @@ public enum SchemaValidationErrorKind
     /// </summary>
     UnbindableParameter,
 
+    /// <summary>
+    /// A variable of a comparison or a sum appears in no precondition, so it has no value to work
+    /// with. Being a parameter is not enough.
+    /// </summary>
+    UnboundNumericVariable,
+
     /// <summary>A limit's count is not from 1 to <see cref="Limit.MaxCount"/>.</summary>
     LimitCountOutOfRange,
 

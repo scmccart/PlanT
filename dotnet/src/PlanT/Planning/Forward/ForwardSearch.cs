@@ -93,7 +93,8 @@ internal sealed class ForwardSearch
         PlanningDiagnostics BeforeSearch(int groundSteps) =>
             Planner.BeforeSearch(initialState, goal, options, startTimestamp, groundSteps);
 
-        if (Refuse(schemas, options) is StrategyRefusal refusal)
+        // Until this search can compare and compute, it turns such a model down.
+        if ((Refuse(schemas, options) ?? Planner.RefuseNumbers(schemas, goal, options.Strategy)) is { } refusal)
         {
             return Result.Failure<PlanningSuccess, PlanningFailure>(
                 PlanningFailure.StrategyCannotHandleModel(BeforeSearch(0), refusal));
@@ -445,7 +446,7 @@ internal sealed class ForwardSearch
             schema.Name,
             schema.Parameters.Select(Value),
             schema.Preconditions.Select(Fact),
-            schema.AddList.Select(Fact),
+            schema.PlainAdds.Select(Fact),
             schema.DeleteList.Select(Fact),
             new Cost(step.Cost));
     }

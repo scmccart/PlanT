@@ -38,7 +38,7 @@ public class OperatorSchemaTests
         Assert.Equal("ChopLog", schema.Name);
         Assert.Equal([tree], schema.Parameters);
         Assert.Equal(preconditions, schema.Preconditions);
-        Assert.Equal(addList, schema.AddList);
+        Assert.Equal(addList, schema.PlainAdds);
         Assert.Equal(deleteList, schema.DeleteList);
         Assert.Same(cost, schema.Cost);
     }
@@ -99,8 +99,8 @@ public class OperatorSchemaTests
         var copy = schema.StandardizeApart();
 
         var preconditionTree = (Variable)((Fact)copy.Preconditions[0]).Arguments[0];
-        var addTree = (Variable)((Fact)copy.AddList[0]).Arguments[0];
-        var felledTree = (Variable)((Fact)copy.AddList[1]).Arguments[0];
+        var addTree = (Variable)copy.PlainAdds[0].Arguments[0];
+        var felledTree = (Variable)copy.PlainAdds[1].Arguments[0];
         var deleteTree = (Variable)((Fact)copy.DeleteList[0]).Arguments[0];
         var parameterTree = copy.Parameters[0];
 

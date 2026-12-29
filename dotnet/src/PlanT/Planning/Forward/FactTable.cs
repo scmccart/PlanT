@@ -144,7 +144,7 @@ internal sealed class FactTable
         var slots = new List<Variable>();
         var parameters = schema.Parameters.Select(parameter => Slot(parameter, slots)).ToArray();
         var needs = schema.Preconditions.Select(fact => Pattern(fact, slots)).ToArray();
-        var adds = schema.AddList.Select(fact => Pattern(fact, slots)).ToArray();
+        var adds = schema.PlainAdds.Select(fact => Pattern(fact, slots)).ToArray();
         var deletes = schema.DeleteList.Select(fact => Pattern(fact, slots)).ToArray();
         return new Operator(slots, parameters, needs, adds, deletes);
     }

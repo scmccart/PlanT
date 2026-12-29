@@ -48,6 +48,11 @@ namespace PlanT.ArchitectureTests;
 /// planner (ADR-0011): it may depend on everything in the core, including <c>PlanT.Planning</c>,
 /// and nothing depends on it.
 /// </para>
+/// <para>
+/// ADR-0021 adds <c>PlanT.Numbers</c>, the comparisons, sums and arithmetic of the design's
+/// "Numbers". It depends only on <c>PlanT.Terms</c> and <c>PlanT.Unification</c>, and sits below the
+/// peer tier because both operators and goals compare numbers.
+/// </para>
 /// </remarks>
 public class LayeringTests
 {
@@ -78,6 +83,16 @@ public class LayeringTests
     }
 
     [Fact]
+    public void Numbers_OnlyDependsOnTermsAndUnificationAmongPlanTNamespaces()
+    {
+        var rule = Types().That().ResideInNamespace("PlanT.Numbers")
+            .Should().NotDependOnAnyTypesThat()
+            .ResideInNamespaceMatching(@"^PlanT\.(?!Numbers(\.|$)|Terms(\.|$)|Unification(\.|$)).*");
+
+        rule.Check(Architecture);
+    }
+
+    [Fact]
     public void States_OnlyDependsOnTermsAndUnificationAmongPlanTNamespaces()
     {
         var rule = Types().That().ResideInNamespace("PlanT.States")
@@ -101,7 +116,7 @@ public class LayeringTests
     {
         var rule = Types().That().ResideInNamespace("PlanT.Operators")
             .Should().NotDependOnAnyTypesThat()
-            .ResideInNamespaceMatching(@"^PlanT\.(?!Operators(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)).*");
+            .ResideInNamespaceMatching(@"^PlanT\.(?!Operators(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Numbers(\.|$)).*");
 
         rule.Check(Architecture);
     }
@@ -111,7 +126,7 @@ public class LayeringTests
     {
         var rule = Types().That().ResideInNamespace("PlanT.Goals")
             .Should().NotDependOnAnyTypesThat()
-            .ResideInNamespaceMatching(@"^PlanT\.(?!Goals(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)).*");
+            .ResideInNamespaceMatching(@"^PlanT\.(?!Goals(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Numbers(\.|$)).*");
 
         rule.Check(Architecture);
     }
@@ -134,7 +149,7 @@ public class LayeringTests
         var rule = Types().That().ResideInNamespace("PlanT.Plans")
             .Should().NotDependOnAnyTypesThat()
             .ResideInNamespaceMatching(
-                @"^PlanT\.(?!Plans(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)).*");
+                @"^PlanT\.(?!Plans(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)|Numbers(\.|$)).*");
 
         rule.Check(Architecture);
     }
@@ -145,7 +160,7 @@ public class LayeringTests
         var rule = Types().That().ResideInNamespace("PlanT.Planning")
             .Should().NotDependOnAnyTypesThat()
             .ResideInNamespaceMatching(
-                @"^PlanT\.(?!Planning(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)|Plans(\.|$)).*");
+                @"^PlanT\.(?!Planning(\.|$)|Terms(\.|$)|Unification(\.|$)|States(\.|$)|Operators(\.|$)|Goals(\.|$)|Plans(\.|$)|Numbers(\.|$)).*");
 
         rule.Check(Architecture);
     }

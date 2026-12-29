@@ -1,5 +1,6 @@
 using PlanT.Goals;
 using PlanT.Language;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.States;
 using PlanT.Terms;
@@ -46,6 +47,33 @@ public class WriteTests
         Assert.Equal(document, loaded);
         Assert.Equal(text, Written(loaded));
         return text;
+    }
+
+    // Loading the new syntax is not written yet, so this compares the text and not a round trip.
+    [Fact]
+    public void ComparisonsFollowTheTermsAndNothingIsSimplified()
+    {
+        static Expression Of(string name) => Expression.Of(Var(name));
+        var health = new Fact("hp", Var("e"), Var("h"));
+        var left = Of("h").Minus(2).Minus(Number.Of(1.0));
+        var shoot = new OperatorSchema("Shoot", [Var("e")], [health, new Fact("ammo", Var("a"))], [], [health])
+            .WithComparisons(
+            [
+                new Comparison(Of("a"), Relation.AtLeast, Expression.Of(1)),
+                new Comparison(Expression.Of(-3), Relation.Less, Of("h").Plus(-1)),
+            ])
+            .WithAddList([new Fact("noisy"), Effect.Of("hp", Var("e"), left)]);
+        var goal = Goal.WithComparisons([health], [new Comparison(Of("h"), Relation.AtMost, Expression.Of(0))]);
+
+        var text = Written(Build([], [shoot], NamedGoal.Anonymous(goal)));
+
+        Assert.Equal(
+            "operator Shoot(?e)\n" +
+            "    needs hp(?e, ?h), ammo(?a), ?a >= 1, -3 < ?h + -1\n" +
+            "    adds noisy, hp(?e, ?h - 2 - 1.0)\n" +
+            "    drops hp(?e, ?h).\n\n" +
+            "?- hp(?e, ?h), ?h <= 0.\n",
+            text);
     }
 
     private static WriteErrorKind WriteErrorOf(Document document)

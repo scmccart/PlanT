@@ -85,10 +85,11 @@ public enum PlanningFailureKind
 
     /// <summary>
     /// The strategy cannot handle the model, so it did not search.
-    /// <see cref="PlanningFailure.Refusal"/> names the strategy, the operator and the reason. Today
-    /// the one reason is <see cref="UnboundParameter"/>, under a forward strategy.
-    /// <b>Remedy:</b> bind the parameter with a precondition, or name
-    /// <see cref="PlanningStrategy.Backward"/>.
+    /// <see cref="PlanningFailure.Refusal"/> names the strategy, the operator or the goal, and the
+    /// reason. <see cref="UnboundParameter"/> comes from a forward strategy; <b>remedy:</b> bind the
+    /// parameter with a precondition, or name <see cref="PlanningStrategy.Backward"/>.
+    /// <see cref="UsesNumbers"/> comes from the backward strategy, and for now from the forward
+    /// strategies too.
     /// </summary>
     StrategyCannotHandleModel,
 

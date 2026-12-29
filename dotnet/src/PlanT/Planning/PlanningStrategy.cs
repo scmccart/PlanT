@@ -23,8 +23,9 @@ namespace PlanT.Planning;
 /// </list>
 /// The forward strategies refuse a model that has an operator with a parameter that none of its
 /// preconditions mentions (<see cref="PlanningFailureKind.StrategyCannotHandleModel"/>). The
-/// backward strategy refuses none. The set of strategies is closed, and every implementation names
-/// them the same.
+/// backward strategy refuses a model that compares or computes numbers, and for now the forward
+/// strategies refuse it too. The set of strategies is closed, and every implementation names them
+/// the same.
 /// </remarks>
 public abstract record PlanningStrategy
 {

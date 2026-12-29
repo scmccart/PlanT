@@ -574,6 +574,7 @@ internal static class ScenarioLoader
         "duplicateSchemaSignature" => SchemaValidationErrorKind.DuplicateSchemaSignature,
         "unusedParameter" => SchemaValidationErrorKind.UnusedParameter,
         "unbindableParameter" => SchemaValidationErrorKind.UnbindableParameter,
+        "unboundNumericVariable" => SchemaValidationErrorKind.UnboundNumericVariable,
         "limitCountOutOfRange" => SchemaValidationErrorKind.LimitCountOutOfRange,
         "limitWithoutPattern" => SchemaValidationErrorKind.LimitWithoutPattern,
         "limitKeyNotInPattern" => SchemaValidationErrorKind.LimitKeyNotInPattern,

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 
 using PlanT.Goals;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.Terms;
@@ -192,20 +193,28 @@ public static class DocumentWriter
                 return false;
         }
 
-        foreach (var (word, terms) in new[]
-                 {
-                     ("needs", schema.Preconditions),
-                     ("adds", schema.AddList),
-                     ("drops", schema.DeleteList),
-                 })
+        if (!schema.Preconditions.IsEmpty || !schema.Comparisons.IsEmpty)
         {
-            if (terms.IsEmpty)
+            text.Append("\n    needs ");
+            if (!TryWriteConditions(text, schema.Preconditions, schema.Comparisons, out error))
             {
-                continue;
+                return false;
             }
+        }
 
-            text.Append("\n    ").Append(word).Append(' ');
-            if (!TryWriteTerms(text, terms, out error))
+        if (!schema.AddList.IsEmpty)
+        {
+            text.Append("\n    adds ");
+            if (!TryWriteEffects(text, schema.AddList, out error))
+            {
+                return false;
+            }
+        }
+
+        if (!schema.DeleteList.IsEmpty)
+        {
+            text.Append("\n    drops ");
+            if (!TryWriteTerms(text, schema.DeleteList, out error))
             {
                 return false;
             }
@@ -229,7 +238,7 @@ public static class DocumentWriter
         }
 
         text.Append("?- ");
-        if (!TryWriteTerms(text, goal.Goal.Conditions, out error))
+        if (!TryWriteConditions(text, goal.Goal.Conditions, goal.Goal.Comparisons, out error))
         {
             return false;
         }
@@ -279,28 +288,137 @@ public static class DocumentWriter
                 text.Append(", ");
             }
 
-            switch (term.Arguments[index])
+            if (!TryWriteArgument(text, term.Arguments[index], out error))
             {
-                case Variable variable:
-                    if (!TryWriteVariable(text, variable, out error))
-                    {
-                        return false;
-                    }
-
-                    break;
-                case Constant constant:
-                    if (!TryWriteConstant(text, constant, out error))
-                    {
-                        return false;
-                    }
-
-                    break;
+                return false;
             }
         }
 
         text.Append(')');
         return true;
     }
+
+    private static bool TryWriteArgument(StringBuilder text, Term argument, [NotNullWhen(false)] out WriteError? error) =>
+        argument is Variable variable
+            ? TryWriteVariable(text, variable, out error)
+            : TryWriteConstant(text, (Constant)argument, out error);
+
+    /// <summary>The terms, then the comparisons.</summary>
+    private static bool TryWriteConditions(
+        StringBuilder text,
+        IReadOnlyList<Fact> terms,
+        IReadOnlyList<Comparison> comparisons,
+        [NotNullWhen(false)] out WriteError? error)
+    {
+        if (!TryWriteTerms(text, terms, out error))
+        {
+            return false;
+        }
+
+        for (var index = 0; index < comparisons.Count; index++)
+        {
+            if (index > 0 || terms.Count > 0)
+            {
+                text.Append(", ");
+            }
+
+            var comparison = comparisons[index];
+            if (!TryWriteExpression(text, comparison.Left, out error))
+            {
+                return false;
+            }
+
+            text.Append(comparison.Relation switch
+            {
+                Relation.Less => " < ",
+                Relation.AtMost => " <= ",
+                Relation.Greater => " > ",
+                _ => " >= ",
+            });
+            if (!TryWriteExpression(text, comparison.Right, out error))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryWriteEffects(
+        StringBuilder text, IReadOnlyList<Effect> effects, [NotNullWhen(false)] out WriteError? error)
+    {
+        error = null;
+        for (var index = 0; index < effects.Count; index++)
+        {
+            if (index > 0)
+            {
+                text.Append(", ");
+            }
+
+            if (!(effects[index] is FactEffect plain
+                    ? TryWriteTerm(text, plain.Fact, out error)
+                    : TryWriteComputed(text, (ComputedFact)effects[index], out error)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryWriteComputed(StringBuilder text, ComputedFact fact, [NotNullWhen(false)] out WriteError? error)
+    {
+        if (!TryWriteName(text, fact.Functor, "functor", out error))
+        {
+            return false;
+        }
+
+        // A computed fact holds a sum, so it has an argument.
+        text.Append('(');
+        for (var index = 0; index < fact.Arguments.Length; index++)
+        {
+            if (index > 0)
+            {
+                text.Append(", ");
+            }
+
+            if (!(fact.Arguments[index] is TermArgument term
+                    ? TryWriteArgument(text, term.Term, out error)
+                    : TryWriteExpression(text, ((SumArgument)fact.Arguments[index]).Sum, out error)))
+            {
+                return false;
+            }
+        }
+
+        text.Append(')');
+        return true;
+    }
+
+    /// <summary>Operands as arguments are written, with one space on either side of every sign.</summary>
+    private static bool TryWriteExpression(
+        StringBuilder text, Expression expression, [NotNullWhen(false)] out WriteError? error)
+    {
+        if (!TryWriteOperand(text, expression.First, out error))
+        {
+            return false;
+        }
+
+        foreach (var (sign, operand) in expression.Rest)
+        {
+            text.Append(sign == Sign.Plus ? " + " : " - ");
+            if (!TryWriteOperand(text, operand, out error))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryWriteOperand(StringBuilder text, Operand operand, [NotNullWhen(false)] out WriteError? error) =>
+        operand is VariableOperand variable
+            ? TryWriteVariable(text, variable.Variable, out error)
+            : TryWriteConstant(text, ((NumberOperand)operand).Number.Constant, out error);
 
     private static bool TryWriteName(StringBuilder text, string name, string role, [NotNullWhen(false)] out WriteError? error)
     {

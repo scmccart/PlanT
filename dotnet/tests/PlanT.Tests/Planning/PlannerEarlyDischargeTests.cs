@@ -275,7 +275,7 @@ public class PlannerEarlyDischargeTests
         }
 
         var index = order[walked];
-        var matches = schema.AddList
+        var matches = schema.PlainAdds
             .Select(effect => Unifier.Unify(conditions[index], effect, theta))
             .OfType<Substitution>()
             .ToList();
