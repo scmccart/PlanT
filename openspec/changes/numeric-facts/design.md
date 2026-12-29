@@ -56,10 +56,10 @@ The rule for effects stays: a variable in an add or a delete must occur in a par
 **A model with a sum** skips the listing:
 
 1. **Useful operators, by predicate.** Start from the predicates of the goal's facts. An operator is useful if it adds a wanted predicate. Its preconditions are then wanted too. The rest are left out. This is what ends a search for a goal that nothing can change.
-2. **Steps are made when a state or an estimate first needs them**, and kept in a table for the call. `maxGroundSteps` limits the table. The order in which the table grows follows from D5 and from the search, so the limit trips at the same place in every port.
-3. **Fixed predicates**, which no operator adds or deletes, are matched once as before.
+2. **Steps are made as facts become known**, and kept in a table for the call. A fact is known once an estimate has gone past it, or a state that holds it is expanded. `maxGroundSteps` limits the table. Which facts are known follows from D5 and from the search, so the limit trips at the same place in every port. An operator without preconditions is made at the first estimate.
+3. **Fixed predicates**, which no useful operator adds or deletes, are matched once as before.
 
-An expansion also makes steps, because the estimate can stop before it has made every step that applies in its state.
+An expansion also makes facts known, because the estimate can stop before it has gone past every fact of its state.
 
 **Interchangeable objects need two new rules.** The test looks at the state in hand and the start facts, as before, but the first draft of this design was wrong to say that nothing changes:
 
@@ -70,13 +70,13 @@ An expansion also makes steps, because the estimate can stop before it has made 
 
 ### D5. An estimate that can stop early
 
-The estimate prices facts with deletes ignored, as before, but in order of price: the cheapest unpriced fact next, ties in the canonical condition order. When a fact gets its price, each step whose last missing precondition it was is made, its comparisons are tested, and its adds are offered at the step's price.
+The estimate prices facts with deletes ignored, as before, but in order of price: the cheapest unpriced fact next, ties in the canonical condition order. When a fact gets its price, each step whose last missing precondition it was, and whose comparisons and sums allow it, offers its adds at the step's price.
 
 It ends in one of three ways:
 
 - **Every goal condition has a price.** The estimate is the dearest, or for `forwardFast` the sum. A goal condition's price is the first matching fact that passes the comparisons that use only that condition's variables. Comparisons across conditions are ignored, which can only lower the estimate.
 - **No fact is left.** The goal cannot be reached from this state.
-- **A fixed number of facts beyond the state's own has been priced.** The price of the next fact is then a lower bound for every condition still without one, because prices only grow. Under `forward` the estimate is that price, which no price found before it exceeds.
+- **A fixed number of facts beyond the state's own has been priced, and another is offered.** The price of the next fact is then a lower bound for every condition still without one, because prices only grow. Under `forward` the estimate is that price, which no price found before it exceeds.
 
 The third way is what makes a world without a last fact workable, and it keeps the estimate from being too high. In the spike, stopping after 15, 60 or 200 facts gave the same least costs. Stopping early only made the search look at more states (16 expansions at 60 facts, 120 at 15).
 
@@ -94,7 +94,16 @@ It also costs the promise that no state is expanded twice. Each state looks at i
 
 So 200 misses dead ends in worlds of a plausible size, and 5,000 fills the step table with one estimate. The price of 1,000 is the last row: an impossible goal in a world without limits is slow, and a host that may ask for one needs a `timeout`. The guide says so.
 
-**The step table grows by known facts.** Steps are made for all facts known so far in the call, not only for those one estimate has priced. The largest excess was a quarter more steps on a goal that was solved, and in return each combination of facts is matched once in a call.
+**The step table grows by known facts.** Steps are made for all facts known so far in the call, not only for those one estimate has priced. Each combination of facts is then matched once in a call. The alternative, to match again in every estimate and count only the steps it uses, was measured with an index by argument:
+
+| World | Known facts | Match again |
+|---|---|---|
+| Wide ranges, near enemy | 32 ms, 1,985 steps | 69 ms, 1,789 steps |
+| 100-position map, near enemy | 39 ms, 5,916 steps | 167 ms, 4,803 steps |
+| 400-position map, far enemy, 500 expansions | 0.59 s | 4.2 s |
+| Gold and wood rise together, goal on their sum, 710 steps away | `GroundStepLimitReached` after 708 expansions | solved, 710 steps, 1 ms |
+
+The last row is the price, and the formal review found it: combining facts from different states can take *n*² steps for *n* expansions. It needs numbers that move together and a goal over several of them, which no estimate can see. The maps are what this change is for, so known facts stay. The failure names the limit, a host can raise it, and the guide shows the case. Counting less later would break nobody.
 
 `forwardFast` uses the sum of the prices found, and the bound once for each condition without a price. It promises nothing about cost, so it needs no more.
 

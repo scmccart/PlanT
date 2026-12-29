@@ -154,14 +154,14 @@ Goal: hp(goblin, ?h) ∧ ?h <= 0
 
 - An operand that is not a number gives nothing.
 - Two integers give an integer. A result outside 64 signed bits, after any one sign, gives nothing, even when a later operand would bring it back.
-- An integer and a double, or two doubles, give a double. The integer is first converted to the nearest double, ties to even. A result that is not finite gives nothing.
+- An integer and a double, or two doubles, give a double. The integer is first converted to the nearest double, ties to even. A result that is not finite gives nothing, and a result of negative zero is zero.
 - Once a part gives nothing, the whole expression does.
 
 A comparison is true when both sides give a number and the two **exact values** stand in its relation. An integer is never converted for this: 9007199254740993 is greater than 9007199254740992.0, though its nearest double is equal to it. 4 and 4.0 are neither greater nor less than each other, and as constants they stay different. A comparison with nothing on either side is false.
 
 **Applying and satisfying.** A step is a binding of all an operator's variables. It exists only when every comparison is true and every sum among its adds gives a number, and its adds hold those numbers. A state satisfies a goal when one binding makes every condition a fact of the state and every comparison true. A comparison that gives nothing is therefore never an error of the call.
 
-**A fact meets a goal condition** when it matches the condition, taken on its own, and that binding makes true every comparison of the goal whose variables all occur in that condition. A comparison without variables belongs to every condition. This is the sense of "matches" wherever this document asks whether a fact matches a goal condition taken on its own: in setup, in the estimates and in diagnostics. A comparison over several conditions is tested only when the whole goal is.
+**A fact meets a goal condition** when it matches the condition, taken on its own, and that binding makes true every comparison of the goal whose variables all occur in that condition. This is the sense of "matches" wherever this document asks whether a fact matches a goal condition taken on its own: in setup, in the estimates and in diagnostics. A comparison over several conditions is tested only when the whole goal is.
 
 **Registration.** A variable of a comparison or a sum must occur in a precondition of its operator. A parameter is not enough, since a parameter can be left without a value ([ADR-0005](../adr/0005-bindable-parameters-and-ungrounded-plan-steps.md)). A schema that breaks this is rejected with a finding that names the schema and the variable, once for each variable. The other rules on variables do not report that variable again. A goal that breaks the rule cannot be built.
 
@@ -240,13 +240,15 @@ And one after it, when the model has limits: **every state the plan passes throu
 
 ## Forward Progression
 
-The search behind `forward` and `forwardFast`. It lists the ground steps that could ever matter, then runs A\* over states, from the start state, by applying them. The two strategies differ only in the [estimate](#the-estimates).
+The search behind `forward` and `forwardFast`. It lists the ground steps that could ever matter, or makes them as it goes when a [model computes](#models-that-compute) numbers, and runs A\* over states, from the start state, by applying them. The two strategies differ only in the [estimate](#the-estimates).
 
 The search itself does not use [limits](#limits). Every state it makes is reached by real steps from the start facts, so a true limit already holds there and has nothing to remove. A call with limits therefore expands and creates the same nodes as one without, unless a check around the search answers first.
 
 ### Setup
 
-This is the setup of a model in which no operator adds a sum. A model with one has its own ([Models That Compute](#models-that-compute)).
+In every model, a goal with a comparison that has no variables and is false returns `SearchExhausted` before anything else in setup, with no step found and no node created.
+
+What follows is the setup of a model in which no operator adds a sum. A model with one has its own ([Models That Compute](#models-that-compute)).
 
 1. **Reach.** Begin with the start facts. Match every operator's preconditions against the facts reached so far, keep the matches that make the operator's comparisons true, add the add effects of every match, and repeat until nothing new appears. Deletes are ignored. Each match is one **ground step**: an operator and the values of *all* its variables. Two matches that differ only in a variable that is not a parameter are two steps, because their effects can differ. The result does not depend on the order of the work.
 2. **Limit.** Before a new ground step is kept, compare the number held with `maxGroundSteps`. If they are equal, return `GroundStepLimitReached`. So a model with exactly as many steps as the limit does not trip it.
@@ -337,7 +339,7 @@ They differ in the price of several facts together:
 - Sums are taken in declared order, starting from zero, and a step's own cost is added last. Floating-point addition is not associative, and the implementations must agree.
 - The estimate cannot be reached when a member of the goal cannot. That is its own answer and not an infinite number, so that adding very large costs cannot turn a reachable goal into a dead end.
 
-Only the value is part of the contract. How it is computed, and whether it is remembered for a state, is each implementation's choice.
+Only the value is part of the contract, except in a [model that computes](#models-that-compute). How it is computed, and whether it is remembered for a state, is each implementation's choice.
 
 ### Interchangeable objects
 
@@ -364,7 +366,7 @@ When some operator adds a sum, the facts that can be reached may have no end, an
 2. **Changeable facts** are those of a predicate that some useful operator adds or deletes. All others are fixed.
 3. **Interchangeable objects** are found from the start facts as above. The kept steps are not known yet, so when a useful operator has both a cost function and a parameter there are no groups at all.
 
-**Steps are made as facts become known**, and kept in a table for the whole call. A step is priced once, when it is made. A fact becomes *known* when an estimate goes on past it, below, or when a state that holds it is expanded: after the state is counted in `nodesExpanded` and before it makes any child. It stays known for the rest of the call. When facts become known, every step of a useful operator whose preconditions are all known is made, unless it is in the table already. So the table depends only on which facts are known, and not on the order in which they became so. **`maxGroundSteps` limits the table.** Before a new step is made, compare the number held with the limit. If they are equal, return `GroundStepLimitReached` with the counts reached. Steps that a comparison or a sum rules out are not made and do not count.
+**Steps are made as facts become known**, and kept in a table for the whole call. A step is priced once, when it is made. A fact becomes *known* when an estimate goes on past it, below, or when a state that holds it is expanded: after the state is counted in `nodesExpanded` and before it makes any child. It stays known for the rest of the call. When facts become known, every step of a useful operator whose preconditions are all known is made, unless it is in the table already. An operator without preconditions has no last fact to wait for: its step is made the first time an estimate reaches step 2 or a state is expanded, also when that state holds no fact. So the table depends only on which facts are known, and not on the order in which they became so. Which of several steps is made first is not part of the contract. It can be seen only when a cost function throws. Wherever this document speaks of a *kept step*, in a model that computes it means a step in the table. **`maxGroundSteps` limits the table.** Before a new step is made, compare the number held with the limit. If they are equal, return `GroundStepLimitReached` with the counts reached. Steps that a comparison or a sum rules out are not made and do not count. The table can hold steps that no state will ever need, because it combines facts from different states: when one operator raises two counters together, *n* expansions can make *n*² steps.
 
 Making steps checks cancellation and then the timeout before each candidate fact for a precondition and before each call of a cost function, as setup does.
 
@@ -381,19 +383,19 @@ Making steps checks cancellation and then the timeout before each candidate fact
 | none left | cannot be reached | cannot be reached |
 | cut off | the bound | the sum over the goal conditions, with the bound for each one that has no price |
 
-A goal condition's price is that of the first priced fact that meets it. A goal with a comparison that has no variables and is false cannot be reached, whatever else it holds.
+A goal condition's price is that of the first priced fact that meets it. In a model that computes, not only the value of an estimate is part of the contract, but also which facts it makes known, since the step limit depends on them. ADR-0021 proves what follows.
 
 - **Prices never fall from one fact to the next**, so the bound is not above the price of any fact still without one, and no higher than the true cost of reaching such a condition. `forward` keeps its guarantee.
-- **The estimate can fall by more than a step's cost** from one state to the next, because each looks at its own 1,000 facts. A node's estimate is never below what is left of its parent's, which repairs most of this. What remains can only make the search expand a state again when it finds a cheaper route.
+- **The estimate can fall by more than a step's cost** from one state to the next, because each looks at its own 1,000 facts. Under `forward` a node's estimate is never below what is left of its parent's, which repairs most of this. What remains can only make the search expand a state again when it finds a cheaper route.
 - **The 1,000 is part of the contract** and not an option. It decides node counts, so every implementation shares it.
 
-**An impossible goal need not exhaust.** With a limit in the comparisons on every number an operator changes, the states are finite and the search ends. Without one it can run until a limit trips, and that proves nothing. An operator that costs nothing and changes a number without a limit can also hold the search away from a plan that exists, until a limit trips.
+**An impossible goal need not exhaust.** When the comparisons hold every changing number between constant limits, in each direction it moves, the states are finite and the search ends. Two numbers that limit only each other can still grow for ever. Without such limits a call can run until a limit trips, and that proves nothing. An operator that changes a number without a limit, and costs nothing or ever less, can also hold the search away from a plan that exists, until a limit trips.
 
 ### Counts and diagnostics
 
-- **`NodesExpanded`** counts the states whose steps were tried. A dead end, a node overtaken by a better route, a node put back, a goal state and a node at the plan-length limit are not counted.
+- **`NodesExpanded`** counts the states whose steps were tried. A state is expanded from the moment it is counted, so one that trips a limit before its first step is tried counts, and can be the closest state. A dead end, a node overtaken by a better route, a node put back, a goal state and a node at the plan-length limit are not counted.
 - **`NodesCreated`** counts the nodes pushed, the start state's included. Putting a node back creates none.
-- **`GroundSteps`** is the number `maxGroundSteps` is compared with: the steps found by reaching, before any is dropped, or in a model that computes the steps made so far. For `GroundStepLimitReached` it equals the limit. It is zero for a goal that already holds, for a refused model, and under `backward`.
+- **`GroundSteps`** is the number `maxGroundSteps` is compared with: the steps found by reaching, before any is dropped, or in a model that computes the steps made so far. For `GroundStepLimitReached` it equals the limit. It is zero for every call that ends in one of the [steps before the search](#planning-strategies), and under `backward`.
 - **The closest goal set** of a failure holds the goal conditions that match no fact of the closest state, each taken on its own, in the canonical condition order. The closest state is the expanded state with the fewest such conditions, the earliest expanded on a tie, or the start state when none was expanded. The closest partial plan length is the length of the route to it. The set can be empty on a failure, when every condition matches a fact and no one binding serves them all.
 - An observer receives no event ([Search Observation](#search-observation)).
 

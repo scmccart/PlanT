@@ -13,6 +13,14 @@ In a model with a sum in an add list, forward progression SHALL start to search 
 - **WHEN** the same goal asks for 100 coins with `maxGroundSteps` 50
 - **THEN** the call returns `GroundStepLimitReached`
 
+#### Scenario: Nothing holds at the start
+- **WHEN** the start holds no fact, `Make` needs nothing and adds `c(0)`, `Inc` adds 1 to `c` while it is below 5, and the goal is `c(?n), ?n >= 2`
+- **THEN** `forward` returns `Make, Inc, Inc`
+
+#### Scenario: A goal that no numbers can satisfy
+- **WHEN** a goal holds the comparison `1 > 2`
+- **THEN** the call returns `SearchExhausted` with zero nodes created and zero ground steps, also when a counter has no limit
+
 #### Scenario: A model that only compares
 - **WHEN** a model has comparisons and no sum
 - **THEN** its steps are listed before the search, as in a model without numbers

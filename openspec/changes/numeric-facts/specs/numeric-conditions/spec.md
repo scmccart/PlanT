@@ -81,7 +81,7 @@ Every variable in a comparison or a sum SHALL also occur in a precondition that 
 - **THEN** the plan `forward` returns has the least cost that an exhaustive search of the same world finds
 
 #### Scenario: A counter with an upper limit
-- **WHEN** every number of a model has a limit in its operators' conditions, no search limit trips, and the goal is impossible
+- **WHEN** the operators' conditions keep every changing number between constant limits, no search limit trips, and the goal is impossible
 - **THEN** the call returns `SearchExhausted`
 
 #### Scenario: A counter with no upper limit
