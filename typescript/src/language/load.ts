@@ -53,6 +53,19 @@ function semanticPhase(parsed: ParsedText): Result<Document, LoadErrors> {
   for (const limit of parsed.limits) errors.push(...limitErrors(limit));
   for (const operator of parsed.operators) errors.push(...registrationErrors(operator));
   errors.push(...duplicateSignatureErrors(parsed.operators));
+  const goals: NamedGoal[] = [];
+  for (const { name, goal, line, column } of parsed.goals) {
+    if (!goal.ok) {
+      errors.push(loadError(goal.error.kind, line, column, goal.error.message));
+    } else if (name === undefined) {
+      goals.push(NamedGoal.anonymous(goal.value));
+    } else {
+      const named = NamedGoal.named(name, goal.value);
+      // A name the parser read is an identifier, so this error is never seen, only never thrown.
+      if (named.ok) goals.push(named.value);
+      else errors.push(loadError("unexpectedToken", line, column, named.error.message));
+    }
+  }
   if (errors.length > 0) return err(loadErrors("semantic", sortAndDeduplicate(errors)));
 
   // Each schema and limit registered alone and no signature repeated, so registering them
@@ -72,22 +85,6 @@ function semanticPhase(parsed: ParsedText): Result<Document, LoadErrors> {
     return err(loadErrors("semantic", sortAndDeduplicate(failures)));
   }
 
-  const goals: NamedGoal[] = [];
-  for (const clause of parsed.goals) {
-    if (clause.name === undefined) {
-      goals.push(NamedGoal.anonymous(clause.goal));
-      continue;
-    }
-    const named = NamedGoal.named(clause.name, clause.goal);
-    if (!named.ok) {
-      return err(
-        loadErrors("semantic", [
-          loadError("unexpectedToken", clause.line, clause.column, named.error.message),
-        ]),
-      );
-    }
-    goals.push(named.value);
-  }
   const document = Document.create(State.fromFacts(parsed.facts), schemas.value, goals);
   if (!document.ok) {
     return err(loadErrors("semantic", [goalNamingError(document.error, parsed.goals)]));
@@ -161,6 +158,7 @@ function registrationKind(kind: SchemaValidationErrorKind): LoadErrorKind {
     case "duplicateSchemaSignature":
     case "unusedParameter":
     case "unbindableParameter":
+    case "unboundNumericVariable":
     case "limitKeyNotInPattern":
     case "limitVariableShared":
       return kind;

@@ -12,7 +12,16 @@ import {
   WriteError,
   type WriteErrorKind,
 } from "../../src/language/mod.ts";
-import { ActionCost, Cost, Goal, OperatorSchema, SchemaSet } from "../../src/planner/mod.ts";
+import {
+  ActionCost,
+  Comparison,
+  Cost,
+  Effect,
+  Expression,
+  Goal,
+  OperatorSchema,
+  SchemaSet,
+} from "../../src/planner/mod.ts";
 import {
   type Constant,
   Constant as C,
@@ -297,6 +306,49 @@ test("write/an unwritable operator name or goal name", () => {
   assert.equal(writeError(document([], [schema])), "unwritableName");
   assert.equal(writeError(document([], [], [named("go home", Goal.of([]))])), "unwritableName");
   assert.equal(writeError(document([], [], [named("needs", Goal.of([]))])), "unwritableName");
+});
+
+test("write/comparisons follow the terms and nothing is simplified", () => {
+  const health = fact("hp", v("e"), v("h"));
+  const variable = (name: string): Expression => Expression.of(v(name));
+  const left = variable("h")
+    .minus(2n)
+    .minus(unwrap(C.double(1)));
+  const shoot = unwrap(
+    OperatorSchema.create({
+      name: "Shoot",
+      parameters: [v("e")],
+      preconditions: [health, fact("ammo", v("a"))],
+      comparisons: [
+        Comparison.of(variable("a"), ">=", Expression.of(1n)),
+        Comparison.of(Expression.of(-3n), "<", variable("h").plus(-1n)),
+      ],
+      addList: [fact("noisy"), unwrap(Effect.create("hp", [v("e"), left]))],
+      deleteList: [health],
+    }),
+  );
+  const goal = unwrap(
+    Goal.withComparisons([health], [Comparison.of(variable("h"), "<=", Expression.of(0n))]),
+  );
+
+  assert.equal(
+    written(document([], [shoot], [NamedGoal.anonymous(goal)])),
+    "operator Shoot(?e)\n" +
+      "    needs hp(?e, ?h), ammo(?a), ?a >= 1, -3 < ?h + -1\n" +
+      "    adds noisy, hp(?e, ?h - 2 - 1.0)\n" +
+      "    drops hp(?e, ?h).\n\n" +
+      "?- hp(?e, ?h), ?h <= 0.\n",
+  );
+});
+
+test("write/a goal of comparisons alone, and an unwritable computed fact", () => {
+  const literal = Comparison.of(Expression.of(1n), "<", Expression.of(2n));
+  const onlyComparison = unwrap(Goal.withComparisons([], [literal]));
+  assert.equal(written(document([], [], [NamedGoal.anonymous(onlyComparison)])), "?- 1 < 2.\n");
+
+  const misnamed = unwrap(Effect.create("h p", [Expression.of(1n).plus(1n)]));
+  const adds = unwrap(OperatorSchema.create({ name: "Bad", addList: [misnamed] }));
+  assert.equal(writeError(document([], [adds])), "unwritableName");
 });
 
 test("write/a host cost function is unwritable", () => {

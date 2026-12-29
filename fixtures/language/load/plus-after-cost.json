@@ -1,0 +1,9 @@
+{
+  "name": "plus-after-cost",
+  "description": "A cost is not an operand, so a + after it begins no token.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 1, "column": 18 } ]
+  }
+}

@@ -100,11 +100,15 @@ internal sealed class Estimator(Problem problem, Estimate estimate)
         var total = 0.0;
         foreach (var price in goal)
         {
-            total = Together(total, price!.Value);
+            total = Together(estimate, total, price!.Value);
         }
 
         return total;
     }
+
+    // The price of several facts together, taken in declared order and starting from 0.
+    public static double Together(Estimate estimate, double sum, double price) =>
+        estimate == Forward.Estimate.Max ? Math.Max(sum, price) : ForwardSearch.AddCapped(sum, price);
 
     // Offers the effects of a step whose preconditions all have their prices.
     private void Apply(Step step)
@@ -112,7 +116,7 @@ internal sealed class Estimator(Problem problem, Estimate estimate)
         var needs = 0.0;
         foreach (var fact in step.Needs)
         {
-            needs = Together(needs, _prices[fact]);
+            needs = Together(estimate, needs, _prices[fact]);
         }
 
         var price = ForwardSearch.AddCapped(needs, step.Cost);
@@ -130,7 +134,4 @@ internal sealed class Estimator(Problem problem, Estimate estimate)
             _queue.Enqueue(fact, price);
         }
     }
-
-    private double Together(double sum, double price) =>
-        estimate == Estimate.Max ? Math.Max(sum, price) : ForwardSearch.AddCapped(sum, price);
 }

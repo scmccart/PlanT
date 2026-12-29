@@ -1,3 +1,4 @@
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.States;
 using PlanT.Terms;
@@ -38,7 +39,7 @@ public class OperatorSchemaTests
         Assert.Equal("ChopLog", schema.Name);
         Assert.Equal([tree], schema.Parameters);
         Assert.Equal(preconditions, schema.Preconditions);
-        Assert.Equal(addList, schema.AddList);
+        Assert.Equal(addList, schema.PlainAdds);
         Assert.Equal(deleteList, schema.DeleteList);
         Assert.Same(cost, schema.Cost);
     }
@@ -99,8 +100,8 @@ public class OperatorSchemaTests
         var copy = schema.StandardizeApart();
 
         var preconditionTree = (Variable)((Fact)copy.Preconditions[0]).Arguments[0];
-        var addTree = (Variable)((Fact)copy.AddList[0]).Arguments[0];
-        var felledTree = (Variable)((Fact)copy.AddList[1]).Arguments[0];
+        var addTree = (Variable)copy.PlainAdds[0].Arguments[0];
+        var felledTree = (Variable)copy.PlainAdds[1].Arguments[0];
         var deleteTree = (Variable)((Fact)copy.DeleteList[0]).Arguments[0];
         var parameterTree = copy.Parameters[0];
 
@@ -108,6 +109,17 @@ public class OperatorSchemaTests
         Assert.Equal(preconditionTree, felledTree);
         Assert.Equal(preconditionTree, deleteTree);
         Assert.Equal(preconditionTree, parameterTree);
+    }
+
+    [Fact]
+    public void StandardizeApart_WithoutNumbers_AddListHoldsTheRenamedFacts()
+    {
+        var copy = ChopLog().StandardizeApart();
+
+        Assert.False(copy.Computes);
+        Assert.Equal(copy.PlainAdds.Select(Effect.Of), copy.AddList);
+        Assert.Equal(copy.AddList, copy.WithComparisons([]).AddList);
+        Assert.Equal(2, copy.AddList.Length);
     }
 
     [Fact]

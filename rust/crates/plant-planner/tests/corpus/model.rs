@@ -178,6 +178,7 @@ pub struct ExpectDto {
     pub ungrounded_symbol: Option<String>,
     pub refused_operator: Option<String>,
     pub refused_parameter: Option<String>,
+    pub refused_goal: Option<bool>,
     /// A position in the scenario's `limits`, from 0.
     pub broken_limit: Option<i64>,
     /// A position in the plan, from 0.
@@ -222,6 +223,15 @@ impl Scenario {
     }
 }
 
+/// What a refusal must name (`corpus/FORMAT.md`, "Expectation kinds").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// An operator, and its parameter that no precondition binds.
+    Parameter { operator: String, parameter: String },
+    /// An operator that compares or computes numbers, or with `None` a goal that compares them.
+    Numbers { operator: Option<String> },
+}
+
 /// A scenario's expected outcome (mirrors
 /// `dotnet/tests/PlanT.ScenarioTests/Expectation.cs`'s closed hierarchy).
 #[derive(Clone, Debug, PartialEq)]
@@ -256,9 +266,9 @@ pub enum Expectation {
         /// only meaningful (and only ever populated) alongside
         /// [`PlanningFailureKind::UngroundPlanStep`].
         ungrounded_symbol: Option<String>,
-        /// The operator and the parameter that the refusal must name. Present exactly alongside
+        /// What the refusal must name. Present exactly alongside
         /// [`PlanningFailureKind::StrategyCannotHandleModel`].
-        refusal: Option<(String, String)>,
+        refusal: Option<Refusal>,
         /// The limit that the failure must name, as a position in the scenario's `limits`. `None`
         /// says that it must name none.
         broken_limit: Option<usize>,

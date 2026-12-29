@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
+using PlanT.Numbers;
 using PlanT.States;
 using PlanT.Terms;
 using PlanT.Unification;
@@ -13,7 +14,9 @@ namespace PlanT.Goals;
 /// satisfies both conditions simultaneously — a shared variable is forced to the same binding
 /// everywhere it appears — not whether each condition holds independently. A <see cref="Goal"/>
 /// is check-only: it answers "does this state already satisfy me, and under what bindings",
-/// never producing or consuming a plan (the planner's concern).
+/// never producing or consuming a plan (the planner's concern). A goal can also hold comparisons,
+/// such as <c>?h &lt;= 0</c> in <c>hp(goblin, ?h), ?h &lt;= 0</c>: the same binding has to make every
+/// condition a fact and every comparison true.
 /// </summary>
 /// <remarks>
 /// Deliberately consumes only the fact store's
@@ -28,17 +31,23 @@ public sealed record Goal
     /// </summary>
     public ImmutableArray<Fact> Conditions { get; }
 
-    private Goal(ImmutableArray<Fact> conditions)
+    /// <summary>The comparisons that must be true under the binding that satisfies the conditions.</summary>
+    public ImmutableArray<Comparison> Comparisons { get; }
+
+    private Goal(ImmutableArray<Fact> conditions, ImmutableArray<Comparison> comparisons)
     {
         Conditions = conditions;
+        Comparisons = comparisons;
     }
 
-    /// <summary>Structural equality: same conditions, in the same order.</summary>
+    /// <summary>Structural equality: same conditions and comparisons, in the same order.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise (see
     // Fact.Equals), so Conditions is compared by SequenceEqual here instead of relying on the
     // compiler-synthesized record equality.
     public bool Equals(Goal? other) =>
-        other is not null && Conditions.SequenceEqual(other.Conditions);
+        other is not null
+        && Conditions.SequenceEqual(other.Conditions)
+        && Comparisons.SequenceEqual(other.Comparisons);
 
     /// <inheritdoc/>
     public override int GetHashCode()
@@ -47,6 +56,11 @@ public sealed record Goal
         foreach (var condition in Conditions)
         {
             hash.Add(condition);
+        }
+
+        foreach (var comparison in Comparisons)
+        {
+            hash.Add(comparison);
         }
 
         return hash.ToHashCode();
@@ -62,8 +76,61 @@ public sealed record Goal
             throw new ArgumentException("Goal conditions must not contain null.", nameof(conditions));
         }
 
-        return new Goal(conditions.ToImmutableArray());
+        return new Goal(conditions.ToImmutableArray(), []);
     }
+
+    /// <summary>
+    /// Builds a goal from conditions and comparisons. The <c>backward</c> strategy refuses a goal with
+    /// a comparison.
+    /// </summary>
+    /// <param name="conditions">The facts to achieve, in order.</param>
+    /// <param name="comparisons">The comparisons on their variables, in order.</param>
+    /// <exception cref="ArgumentException">
+    /// A comparison uses a variable that occurs in no condition, so it could never be tested. The
+    /// message names the first such variable.
+    /// </exception>
+    public static Goal WithComparisons(IEnumerable<Fact> conditions, IEnumerable<Comparison> comparisons)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        ArgumentNullException.ThrowIfNull(comparisons);
+
+        var facts = conditions.ToImmutableArray();
+        var compared = comparisons.ToImmutableArray();
+        if (facts.Contains(null!))
+        {
+            throw new ArgumentException("Goal conditions must not contain null.", nameof(conditions));
+        }
+
+        if (compared.Contains(null!))
+        {
+            throw new ArgumentException("Goal comparisons must not contain null.", nameof(comparisons));
+        }
+
+        return FirstUnbound(facts, compared) is { } unbound
+            ? throw new ArgumentException(UnboundMessage(unbound), nameof(comparisons))
+            : new Goal(facts, compared);
+    }
+
+    // The first variable of the comparisons that no condition holds.
+    internal static Variable? FirstUnbound(IReadOnlyList<Fact> conditions, IReadOnlyList<Comparison> comparisons) =>
+        comparisons.SelectMany(static comparison => comparison.Variables)
+            .FirstOrDefault(variable => !conditions.Any(fact => fact.Arguments.Contains(variable)));
+
+    internal static string UnboundMessage(Variable unbound) =>
+        $"The goal compares '{unbound}', which appears in none of its facts; add a condition that "
+        + $"holds '{unbound}', or correct the name.";
+
+    // The conditions that no fact of the state meets, each taken on its own, in order. A fact meets a
+    // condition when it matches it and makes true every comparison whose variables all occur in it.
+    internal IEnumerable<Fact> UnmetConditions(State state) =>
+        Conditions.Where(condition => !state.MatchUnordered(condition, Substitution.Empty)
+            .Any(found => ComparisonsOf(condition).All(comparison => comparison.HoldsUnder(found.Bindings))));
+
+    // The comparisons with a variable or more, all of which occur in the condition.
+    internal IEnumerable<Comparison> ComparisonsOf(Fact condition) =>
+        Comparisons.Where(comparison =>
+            comparison.Variables.Any()
+            && comparison.Variables.All(variable => condition.Arguments.Contains(variable)));
 
     /// <summary>
     /// Lazily enumerates every solution to the conjunctive query: a backtracking, left-to-right
@@ -119,7 +186,11 @@ public sealed record Goal
     {
         if (index == Conditions.Length)
         {
-            yield return substitution;
+            if (Comparisons.All(comparison => comparison.HoldsUnder(substitution)))
+            {
+                yield return substitution;
+            }
+
             yield break;
         }
 

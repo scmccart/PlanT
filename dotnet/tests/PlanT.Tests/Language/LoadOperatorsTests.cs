@@ -117,7 +117,7 @@ public class LoadOperatorsTests
         Assert.Equal(
             [Str("agent"), Str("camp"), new LongConstant(3), new DoubleConstant(2.5), new BoolConstant(true)],
             schema.Preconditions[0].Arguments);
-        Assert.Equal([Str("agent"), Var("to")], schema.AddList[0].Arguments);
+        Assert.Equal([Str("agent"), Var("to")], schema.PlainAdds[0].Arguments);
     }
 
     [Fact]

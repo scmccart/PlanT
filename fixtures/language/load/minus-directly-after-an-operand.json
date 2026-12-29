@@ -1,0 +1,108 @@
+{
+  "name": "minus-directly-after-an-operand",
+  "description": "After an operand a - is a sign whatever follows it, also when only whitespace or a comment stands between them. So these six are one sum. The same holds for +.",
+  "expect": {
+    "kind": "document",
+    "facts": [],
+    "operators": [
+      {
+        "name": "A",
+        "parameters": [],
+        "cost": 1,
+        "needs": [ { "functor": "ammo", "args": [ { "variable": "a" } ] } ],
+        "adds": [
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "variable": "a" },
+                  "rest": [ { "sign": "+", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          },
+          {
+            "functor": "ammo",
+            "args": [
+              {
+                "sum": {
+                  "first": { "long": "2" },
+                  "rest": [ { "sign": "-", "operand": { "long": "1" } } ]
+                }
+              }
+            ]
+          }
+        ],
+        "drops": []
+      }
+    ],
+    "goals": []
+  }
+}

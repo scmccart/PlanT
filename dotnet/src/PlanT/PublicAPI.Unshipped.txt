@@ -1,7 +1,194 @@
 #nullable enable
-PlanT.Language.LoadErrorKind.InvalidLimit = 23 -> PlanT.Language.LoadErrorKind
-PlanT.Language.LoadErrorKind.LimitKeyNotInPattern = 24 -> PlanT.Language.LoadErrorKind
-PlanT.Language.LoadErrorKind.LimitVariableShared = 25 -> PlanT.Language.LoadErrorKind
+*REMOVED*PlanT.Operators.OperatorSchema.AddList.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
+PlanT.Goals.Goal.Comparisons.get -> System.Collections.Immutable.ImmutableArray<PlanT.Numbers.Comparison!>
+PlanT.Language.LoadErrorKind.ExpressionNotAllowed = 25 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.InvalidLimit = 24 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitKeyNotInPattern = 26 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.LimitVariableShared = 27 -> PlanT.Language.LoadErrorKind
+PlanT.Language.LoadErrorKind.UnboundNumericVariable = 23 -> PlanT.Language.LoadErrorKind
+PlanT.Numbers.Comparison
+PlanT.Numbers.Comparison.<Clone>$() -> PlanT.Numbers.Comparison!
+PlanT.Numbers.Comparison.Comparison(PlanT.Numbers.Expression! left, PlanT.Numbers.Relation relation, PlanT.Numbers.Expression! right) -> void
+PlanT.Numbers.Comparison.Equals(PlanT.Numbers.Comparison? other) -> bool
+PlanT.Numbers.Comparison.Holds(System.Func<PlanT.Terms.Variable!, PlanT.Terms.Constant?>! valueOf) -> bool
+PlanT.Numbers.Comparison.Left.get -> PlanT.Numbers.Expression!
+PlanT.Numbers.Comparison.Relation.get -> PlanT.Numbers.Relation
+PlanT.Numbers.Comparison.Right.get -> PlanT.Numbers.Expression!
+PlanT.Numbers.Comparison.Variables.get -> System.Collections.Generic.IEnumerable<PlanT.Terms.Variable!>!
+PlanT.Numbers.ComputedFact
+PlanT.Numbers.ComputedFact.Arguments.get -> System.Collections.Immutable.ImmutableArray<PlanT.Numbers.EffectArgument!>
+PlanT.Numbers.ComputedFact.Equals(PlanT.Numbers.ComputedFact? other) -> bool
+PlanT.Numbers.Effect
+PlanT.Numbers.Effect.Effect(PlanT.Numbers.Effect! original) -> void
+PlanT.Numbers.EffectArgument
+PlanT.Numbers.EffectArgument.EffectArgument(PlanT.Numbers.EffectArgument! original) -> void
+PlanT.Numbers.Expression
+PlanT.Numbers.Expression.<Clone>$() -> PlanT.Numbers.Expression!
+PlanT.Numbers.Expression.Equals(PlanT.Numbers.Expression? other) -> bool
+PlanT.Numbers.Expression.Evaluate(System.Func<PlanT.Terms.Variable!, PlanT.Terms.Constant?>! valueOf) -> PlanT.Numbers.Number?
+PlanT.Numbers.Expression.First.get -> PlanT.Numbers.Operand!
+PlanT.Numbers.Expression.IsSum.get -> bool
+PlanT.Numbers.Expression.Minus(PlanT.Numbers.Operand! operand) -> PlanT.Numbers.Expression!
+PlanT.Numbers.Expression.Plus(PlanT.Numbers.Operand! operand) -> PlanT.Numbers.Expression!
+PlanT.Numbers.Expression.Rest.get -> System.Collections.Immutable.ImmutableArray<(PlanT.Numbers.Sign Sign, PlanT.Numbers.Operand! Operand)>
+PlanT.Numbers.Expression.Then(PlanT.Numbers.Sign sign, PlanT.Numbers.Operand! operand) -> PlanT.Numbers.Expression!
+PlanT.Numbers.Expression.Variables.get -> System.Collections.Generic.IEnumerable<PlanT.Terms.Variable!>!
+PlanT.Numbers.FactEffect
+PlanT.Numbers.FactEffect.Equals(PlanT.Numbers.FactEffect? other) -> bool
+PlanT.Numbers.FactEffect.Fact.get -> PlanT.Terms.Fact!
+PlanT.Numbers.FactEffect.FactEffect(PlanT.Terms.Fact! fact) -> void
+PlanT.Numbers.Number
+PlanT.Numbers.Number.<Clone>$() -> PlanT.Numbers.Number!
+PlanT.Numbers.Number.Constant.get -> PlanT.Terms.Constant!
+PlanT.Numbers.Number.Equals(PlanT.Numbers.Number? other) -> bool
+PlanT.Numbers.NumberOperand
+PlanT.Numbers.NumberOperand.Equals(PlanT.Numbers.NumberOperand? other) -> bool
+PlanT.Numbers.NumberOperand.Number.get -> PlanT.Numbers.Number!
+PlanT.Numbers.NumberOperand.NumberOperand(PlanT.Numbers.Number! number) -> void
+PlanT.Numbers.Operand
+PlanT.Numbers.Operand.Operand(PlanT.Numbers.Operand! original) -> void
+PlanT.Numbers.Relation
+PlanT.Numbers.Relation.AtLeast = 3 -> PlanT.Numbers.Relation
+PlanT.Numbers.Relation.AtMost = 1 -> PlanT.Numbers.Relation
+PlanT.Numbers.Relation.Greater = 2 -> PlanT.Numbers.Relation
+PlanT.Numbers.Relation.Less = 0 -> PlanT.Numbers.Relation
+PlanT.Numbers.Sign
+PlanT.Numbers.Sign.Minus = 1 -> PlanT.Numbers.Sign
+PlanT.Numbers.Sign.Plus = 0 -> PlanT.Numbers.Sign
+PlanT.Numbers.SumArgument
+PlanT.Numbers.SumArgument.Equals(PlanT.Numbers.SumArgument? other) -> bool
+PlanT.Numbers.SumArgument.Sum.get -> PlanT.Numbers.Expression!
+PlanT.Numbers.TermArgument
+PlanT.Numbers.TermArgument.Equals(PlanT.Numbers.TermArgument? other) -> bool
+PlanT.Numbers.TermArgument.Term.get -> PlanT.Terms.Term!
+PlanT.Numbers.TermArgument.TermArgument(PlanT.Terms.Term! term) -> void
+PlanT.Numbers.VariableOperand
+PlanT.Numbers.VariableOperand.Equals(PlanT.Numbers.VariableOperand? other) -> bool
+PlanT.Numbers.VariableOperand.Variable.get -> PlanT.Terms.Variable!
+PlanT.Numbers.VariableOperand.VariableOperand(PlanT.Terms.Variable! variable) -> void
+PlanT.Operators.OperatorSchema.AddList.get -> System.Collections.Immutable.ImmutableArray<PlanT.Numbers.Effect!>
+PlanT.Operators.OperatorSchema.Comparisons.get -> System.Collections.Immutable.ImmutableArray<PlanT.Numbers.Comparison!>
+PlanT.Operators.OperatorSchema.WithAddList(System.Collections.Generic.IEnumerable<PlanT.Numbers.Effect!>! addList) -> PlanT.Operators.OperatorSchema!
+PlanT.Operators.OperatorSchema.WithComparisons(System.Collections.Generic.IEnumerable<PlanT.Numbers.Comparison!>! comparisons) -> PlanT.Operators.OperatorSchema!
+PlanT.Operators.SchemaValidationErrorKind.UnboundNumericVariable = 4 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Planning.UsesNumbers
+PlanT.Planning.UsesNumbers.Equals(PlanT.Planning.UsesNumbers? other) -> bool
+PlanT.Planning.UsesNumbers.UsesNumbers() -> void
+abstract PlanT.Numbers.Effect.<Clone>$() -> PlanT.Numbers.Effect!
+abstract PlanT.Numbers.Effect.Arity.get -> int
+abstract PlanT.Numbers.Effect.Functor.get -> string!
+abstract PlanT.Numbers.EffectArgument.<Clone>$() -> PlanT.Numbers.EffectArgument!
+abstract PlanT.Numbers.Operand.<Clone>$() -> PlanT.Numbers.Operand!
+override PlanT.Numbers.Comparison.Equals(object? obj) -> bool
+override PlanT.Numbers.Comparison.GetHashCode() -> int
+override PlanT.Numbers.Comparison.ToString() -> string!
+override PlanT.Numbers.ComputedFact.<Clone>$() -> PlanT.Numbers.ComputedFact!
+override PlanT.Numbers.ComputedFact.Arity.get -> int
+override PlanT.Numbers.ComputedFact.Equals(object? obj) -> bool
+override PlanT.Numbers.ComputedFact.Functor.get -> string!
+override PlanT.Numbers.ComputedFact.GetHashCode() -> int
+override PlanT.Numbers.ComputedFact.ToString() -> string!
+override PlanT.Numbers.Effect.Equals(object? obj) -> bool
+override PlanT.Numbers.Effect.GetHashCode() -> int
+override PlanT.Numbers.Effect.ToString() -> string!
+override PlanT.Numbers.EffectArgument.Equals(object? obj) -> bool
+override PlanT.Numbers.EffectArgument.GetHashCode() -> int
+override PlanT.Numbers.EffectArgument.ToString() -> string!
+override PlanT.Numbers.Expression.Equals(object? obj) -> bool
+override PlanT.Numbers.Expression.GetHashCode() -> int
+override PlanT.Numbers.Expression.ToString() -> string!
+override PlanT.Numbers.FactEffect.<Clone>$() -> PlanT.Numbers.FactEffect!
+override PlanT.Numbers.FactEffect.Arity.get -> int
+override PlanT.Numbers.FactEffect.Equals(object? obj) -> bool
+override PlanT.Numbers.FactEffect.Functor.get -> string!
+override PlanT.Numbers.FactEffect.GetHashCode() -> int
+override PlanT.Numbers.FactEffect.ToString() -> string!
+override PlanT.Numbers.Number.Equals(object? obj) -> bool
+override PlanT.Numbers.Number.GetHashCode() -> int
+override PlanT.Numbers.Number.ToString() -> string!
+override PlanT.Numbers.NumberOperand.<Clone>$() -> PlanT.Numbers.NumberOperand!
+override PlanT.Numbers.NumberOperand.Equals(object? obj) -> bool
+override PlanT.Numbers.NumberOperand.GetHashCode() -> int
+override PlanT.Numbers.NumberOperand.ToString() -> string!
+override PlanT.Numbers.Operand.Equals(object? obj) -> bool
+override PlanT.Numbers.Operand.GetHashCode() -> int
+override PlanT.Numbers.Operand.ToString() -> string!
+override PlanT.Numbers.SumArgument.<Clone>$() -> PlanT.Numbers.SumArgument!
+override PlanT.Numbers.SumArgument.Equals(object? obj) -> bool
+override PlanT.Numbers.SumArgument.GetHashCode() -> int
+override PlanT.Numbers.SumArgument.ToString() -> string!
+override PlanT.Numbers.TermArgument.<Clone>$() -> PlanT.Numbers.TermArgument!
+override PlanT.Numbers.TermArgument.Equals(object? obj) -> bool
+override PlanT.Numbers.TermArgument.GetHashCode() -> int
+override PlanT.Numbers.TermArgument.ToString() -> string!
+override PlanT.Numbers.VariableOperand.<Clone>$() -> PlanT.Numbers.VariableOperand!
+override PlanT.Numbers.VariableOperand.Equals(object? obj) -> bool
+override PlanT.Numbers.VariableOperand.GetHashCode() -> int
+override PlanT.Numbers.VariableOperand.ToString() -> string!
+override PlanT.Planning.UsesNumbers.<Clone>$() -> PlanT.Planning.UsesNumbers!
+override PlanT.Planning.UsesNumbers.Equals(object? obj) -> bool
+override PlanT.Planning.UsesNumbers.GetHashCode() -> int
+override PlanT.Planning.UsesNumbers.ToString() -> string!
+override sealed PlanT.Numbers.ComputedFact.Equals(PlanT.Numbers.Effect? other) -> bool
+override sealed PlanT.Numbers.FactEffect.Equals(PlanT.Numbers.Effect? other) -> bool
+override sealed PlanT.Numbers.NumberOperand.Equals(PlanT.Numbers.Operand? other) -> bool
+override sealed PlanT.Numbers.SumArgument.Equals(PlanT.Numbers.EffectArgument? other) -> bool
+override sealed PlanT.Numbers.TermArgument.Equals(PlanT.Numbers.EffectArgument? other) -> bool
+override sealed PlanT.Numbers.VariableOperand.Equals(PlanT.Numbers.Operand? other) -> bool
+override sealed PlanT.Planning.UsesNumbers.Equals(PlanT.Planning.RefusalReason? other) -> bool
+static PlanT.Goals.Goal.WithComparisons(System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! conditions, System.Collections.Generic.IEnumerable<PlanT.Numbers.Comparison!>! comparisons) -> PlanT.Goals.Goal!
+static PlanT.Numbers.Comparison.operator !=(PlanT.Numbers.Comparison? left, PlanT.Numbers.Comparison? right) -> bool
+static PlanT.Numbers.Comparison.operator ==(PlanT.Numbers.Comparison? left, PlanT.Numbers.Comparison? right) -> bool
+static PlanT.Numbers.ComputedFact.operator !=(PlanT.Numbers.ComputedFact? left, PlanT.Numbers.ComputedFact? right) -> bool
+static PlanT.Numbers.ComputedFact.operator ==(PlanT.Numbers.ComputedFact? left, PlanT.Numbers.ComputedFact? right) -> bool
+static PlanT.Numbers.Effect.Of(PlanT.Terms.Fact! fact) -> PlanT.Numbers.Effect!
+static PlanT.Numbers.Effect.Of(string! functor, params PlanT.Numbers.EffectArgument![]! arguments) -> PlanT.Numbers.Effect!
+static PlanT.Numbers.Effect.implicit operator PlanT.Numbers.Effect!(PlanT.Terms.Fact! fact) -> PlanT.Numbers.Effect!
+static PlanT.Numbers.Effect.operator !=(PlanT.Numbers.Effect? left, PlanT.Numbers.Effect? right) -> bool
+static PlanT.Numbers.Effect.operator ==(PlanT.Numbers.Effect? left, PlanT.Numbers.Effect? right) -> bool
+static PlanT.Numbers.EffectArgument.Of(PlanT.Numbers.Expression! expression) -> PlanT.Numbers.EffectArgument!
+static PlanT.Numbers.EffectArgument.Of(PlanT.Terms.Term! term) -> PlanT.Numbers.EffectArgument!
+static PlanT.Numbers.EffectArgument.implicit operator PlanT.Numbers.EffectArgument!(PlanT.Numbers.Expression! expression) -> PlanT.Numbers.EffectArgument!
+static PlanT.Numbers.EffectArgument.implicit operator PlanT.Numbers.EffectArgument!(PlanT.Terms.Term! term) -> PlanT.Numbers.EffectArgument!
+static PlanT.Numbers.EffectArgument.operator !=(PlanT.Numbers.EffectArgument? left, PlanT.Numbers.EffectArgument? right) -> bool
+static PlanT.Numbers.EffectArgument.operator ==(PlanT.Numbers.EffectArgument? left, PlanT.Numbers.EffectArgument? right) -> bool
+static PlanT.Numbers.Expression.Of(PlanT.Numbers.Operand! operand) -> PlanT.Numbers.Expression!
+static PlanT.Numbers.Expression.operator !=(PlanT.Numbers.Expression? left, PlanT.Numbers.Expression? right) -> bool
+static PlanT.Numbers.Expression.operator ==(PlanT.Numbers.Expression? left, PlanT.Numbers.Expression? right) -> bool
+static PlanT.Numbers.FactEffect.operator !=(PlanT.Numbers.FactEffect? left, PlanT.Numbers.FactEffect? right) -> bool
+static PlanT.Numbers.FactEffect.operator ==(PlanT.Numbers.FactEffect? left, PlanT.Numbers.FactEffect? right) -> bool
+static PlanT.Numbers.Number.From(PlanT.Terms.Constant! constant) -> PlanT.Numbers.Number?
+static PlanT.Numbers.Number.Of(double value) -> PlanT.Numbers.Number!
+static PlanT.Numbers.Number.Of(long value) -> PlanT.Numbers.Number!
+static PlanT.Numbers.Number.implicit operator PlanT.Numbers.Number!(long value) -> PlanT.Numbers.Number!
+static PlanT.Numbers.Number.operator !=(PlanT.Numbers.Number? left, PlanT.Numbers.Number? right) -> bool
+static PlanT.Numbers.Number.operator ==(PlanT.Numbers.Number? left, PlanT.Numbers.Number? right) -> bool
+static PlanT.Numbers.NumberOperand.operator !=(PlanT.Numbers.NumberOperand? left, PlanT.Numbers.NumberOperand? right) -> bool
+static PlanT.Numbers.NumberOperand.operator ==(PlanT.Numbers.NumberOperand? left, PlanT.Numbers.NumberOperand? right) -> bool
+static PlanT.Numbers.Operand.Of(PlanT.Numbers.Number! number) -> PlanT.Numbers.Operand!
+static PlanT.Numbers.Operand.Of(PlanT.Terms.Variable! variable) -> PlanT.Numbers.Operand!
+static PlanT.Numbers.Operand.implicit operator PlanT.Numbers.Operand!(PlanT.Numbers.Number! number) -> PlanT.Numbers.Operand!
+static PlanT.Numbers.Operand.implicit operator PlanT.Numbers.Operand!(PlanT.Terms.Variable! variable) -> PlanT.Numbers.Operand!
+static PlanT.Numbers.Operand.implicit operator PlanT.Numbers.Operand!(long value) -> PlanT.Numbers.Operand!
+static PlanT.Numbers.Operand.operator !=(PlanT.Numbers.Operand? left, PlanT.Numbers.Operand? right) -> bool
+static PlanT.Numbers.Operand.operator ==(PlanT.Numbers.Operand? left, PlanT.Numbers.Operand? right) -> bool
+static PlanT.Numbers.SumArgument.operator !=(PlanT.Numbers.SumArgument? left, PlanT.Numbers.SumArgument? right) -> bool
+static PlanT.Numbers.SumArgument.operator ==(PlanT.Numbers.SumArgument? left, PlanT.Numbers.SumArgument? right) -> bool
+static PlanT.Numbers.TermArgument.operator !=(PlanT.Numbers.TermArgument? left, PlanT.Numbers.TermArgument? right) -> bool
+static PlanT.Numbers.TermArgument.operator ==(PlanT.Numbers.TermArgument? left, PlanT.Numbers.TermArgument? right) -> bool
+static PlanT.Numbers.VariableOperand.operator !=(PlanT.Numbers.VariableOperand? left, PlanT.Numbers.VariableOperand? right) -> bool
+static PlanT.Numbers.VariableOperand.operator ==(PlanT.Numbers.VariableOperand? left, PlanT.Numbers.VariableOperand? right) -> bool
+static PlanT.Planning.UsesNumbers.operator !=(PlanT.Planning.UsesNumbers? left, PlanT.Planning.UsesNumbers? right) -> bool
+static PlanT.Planning.UsesNumbers.operator ==(PlanT.Planning.UsesNumbers? left, PlanT.Planning.UsesNumbers? right) -> bool
+virtual PlanT.Numbers.Effect.EqualityContract.get -> System.Type!
+virtual PlanT.Numbers.Effect.Equals(PlanT.Numbers.Effect? other) -> bool
+virtual PlanT.Numbers.Effect.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Numbers.EffectArgument.EqualityContract.get -> System.Type!
+virtual PlanT.Numbers.EffectArgument.Equals(PlanT.Numbers.EffectArgument? other) -> bool
+virtual PlanT.Numbers.EffectArgument.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual PlanT.Numbers.Operand.EqualityContract.get -> System.Type!
+virtual PlanT.Numbers.Operand.Equals(PlanT.Numbers.Operand? other) -> bool
+virtual PlanT.Numbers.Operand.PrintMembers(System.Text.StringBuilder! builder) -> bool
 const PlanT.Operators.Limit.MaxCount = 2147483647 -> int
 override PlanT.Operators.Limit.Equals(object? obj) -> bool
 override PlanT.Operators.Limit.GetHashCode() -> int
@@ -25,10 +212,10 @@ PlanT.Operators.Limit.Limit(int count, System.Collections.Generic.IEnumerable<Pl
 PlanT.Operators.Limit.Patterns.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
 PlanT.Operators.SchemaSet.Equals(PlanT.Operators.SchemaSet? other) -> bool
 PlanT.Operators.SchemaSet.Limits.get -> System.Collections.Generic.IReadOnlyList<PlanT.Operators.Limit!>!
-PlanT.Operators.SchemaValidationErrorKind.LimitCountOutOfRange = 4 -> PlanT.Operators.SchemaValidationErrorKind
-PlanT.Operators.SchemaValidationErrorKind.LimitKeyNotInPattern = 6 -> PlanT.Operators.SchemaValidationErrorKind
-PlanT.Operators.SchemaValidationErrorKind.LimitVariableShared = 7 -> PlanT.Operators.SchemaValidationErrorKind
-PlanT.Operators.SchemaValidationErrorKind.LimitWithoutPattern = 5 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitCountOutOfRange = 5 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitKeyNotInPattern = 7 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitVariableShared = 8 -> PlanT.Operators.SchemaValidationErrorKind
+PlanT.Operators.SchemaValidationErrorKind.LimitWithoutPattern = 6 -> PlanT.Operators.SchemaValidationErrorKind
 PlanT.Planning.BreaksLimit
 PlanT.Planning.BreaksLimit.BreaksLimit(PlanT.Operators.Limit! limit, System.Collections.Generic.IEnumerable<PlanT.Terms.Fact!>! conditions) -> void
 PlanT.Planning.BreaksLimit.Conditions.get -> System.Collections.Immutable.ImmutableArray<PlanT.Terms.Fact!>
@@ -365,15 +552,15 @@ PlanT.Planning.RefusalReason
 PlanT.Planning.RefusalReason.RefusalReason(PlanT.Planning.RefusalReason! original) -> void
 PlanT.Planning.StrategyRefusal
 PlanT.Planning.StrategyRefusal.<Clone>$() -> PlanT.Planning.StrategyRefusal!
-PlanT.Planning.StrategyRefusal.Deconstruct(out PlanT.Planning.PlanningStrategy! Strategy, out string! Operator, out PlanT.Planning.RefusalReason! Reason) -> void
+PlanT.Planning.StrategyRefusal.Deconstruct(out PlanT.Planning.PlanningStrategy! Strategy, out string? Operator, out PlanT.Planning.RefusalReason! Reason) -> void
 PlanT.Planning.StrategyRefusal.Equals(PlanT.Planning.StrategyRefusal? other) -> bool
-PlanT.Planning.StrategyRefusal.Operator.get -> string!
+PlanT.Planning.StrategyRefusal.Operator.get -> string?
 PlanT.Planning.StrategyRefusal.Operator.init -> void
 PlanT.Planning.StrategyRefusal.Reason.get -> PlanT.Planning.RefusalReason!
 PlanT.Planning.StrategyRefusal.Reason.init -> void
 PlanT.Planning.StrategyRefusal.Strategy.get -> PlanT.Planning.PlanningStrategy!
 PlanT.Planning.StrategyRefusal.Strategy.init -> void
-PlanT.Planning.StrategyRefusal.StrategyRefusal(PlanT.Planning.PlanningStrategy! Strategy, string! Operator, PlanT.Planning.RefusalReason! Reason) -> void
+PlanT.Planning.StrategyRefusal.StrategyRefusal(PlanT.Planning.PlanningStrategy! Strategy, string? Operator, PlanT.Planning.RefusalReason! Reason) -> void
 PlanT.Planning.UnboundParameter
 PlanT.Planning.UnboundParameter.Deconstruct(out PlanT.Terms.Variable! Parameter) -> void
 PlanT.Planning.UnboundParameter.Equals(PlanT.Planning.UnboundParameter? other) -> bool

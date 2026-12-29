@@ -141,12 +141,23 @@ public static class Planner
         nodesExpanded: 0,
         nodesCreated: 0,
         elapsed: options.TimeProvider.GetElapsedTime(startTimestamp),
-        closestGoalSet: goal.Conditions
-            .Where(condition => !initialState.MatchUnordered(condition, Substitution.Empty).Any())
+        closestGoalSet: goal.UnmetConditions(initialState)
             .OrderBy(static fact => fact, Comparer<Fact>.Create(ConditionOrder.CompareConditions)),
         closestPartialPlanLength: 0,
         planLengthBoundPruned: false,
         groundSteps: groundSteps);
+
+    // The first operator in registration order that compares or computes numbers, or else the goal
+    // when it compares them.
+    internal static StrategyRefusal? RefuseNumbers(SchemaSet schemas, Goal goal, PlanningStrategy strategy)
+    {
+        var name = schemas.Schemas
+            .FirstOrDefault(static schema => schema.Computes || !schema.Comparisons.IsEmpty)?.Name;
+
+        return name is null && goal.Comparisons.IsEmpty
+            ? null
+            : new StrategyRefusal(strategy, name, new UsesNumbers());
+    }
 
     // The search of the backward strategy, from the goal, for a goal that does not already hold.
     private static Result<PlanningSuccess, PlanningFailure> PlanBackward(
@@ -158,6 +169,12 @@ public static class Planner
         long startTimestamp,
         CancellationToken cancellationToken)
     {
+        if (RefuseNumbers(schemas, goal, options.Strategy) is { } refusal)
+        {
+            return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.StrategyCannotHandleModel(
+                BeforeSearch(initialState, goal, options, startTimestamp), refusal));
+        }
+
         // Diagnostics track the best node seen so far — lowest heuristic estimate, ties broken
         // by lowest f — across every node ever pushed, root included, so a bound trip still
         // reports how close the search got. Before the root is pushed the best node is the goal
@@ -767,7 +784,7 @@ public static class Planner
         foreach (var schema in schemas.Schemas)
         {
             var standardized = schema.StandardizeApart();
-            foreach (var effect in standardized.AddList)
+            foreach (var effect in standardized.PlainAdds)
             {
                 var thetaPrime = Unifier.Unify(condition, effect, node.Theta);
                 if (thetaPrime is null)
@@ -964,7 +981,7 @@ public static class Planner
     internal static SelectionTables BuildSelectionTables(State initialState, SchemaSet schemas)
     {
         var stateBuckets = BuildFunctorArityCounts(initialState.Facts);
-        var addEffectBuckets = BuildFunctorArityCounts(schemas.Schemas.SelectMany(static schema => schema.AddList));
+        var addEffectBuckets = BuildFunctorArityCounts(schemas.Schemas.SelectMany(static schema => schema.PlainAdds));
 
         return new SelectionTables(stateBuckets, addEffectBuckets, schemas);
     }
@@ -978,7 +995,7 @@ public static class Planner
         foreach (var schema in schemas.Schemas)
         {
             var preconditionKeys = schema.Preconditions.Select(ConditionKey).ToHashSet();
-            var addKeys = schema.AddList.Select(ConditionKey).ToHashSet();
+            var addKeys = schema.PlainAdds.Select(ConditionKey).ToHashSet();
             var deleteKeys = schema.DeleteList.Select(ConditionKey).ToHashSet();
 
             foreach (var key in addKeys)
@@ -1479,7 +1496,7 @@ public static class Planner
     // The add effects that may discharge the condition at `index`: none when it is keep-only.
     private static ImmutableArray<Fact> Suppliers(
         OperatorSchema standardized, IReadOnlyList<int>? keepOnly, int index) =>
-        keepOnly is not null && keepOnly.Contains(index) ? ImmutableArray<Fact>.Empty : standardized.AddList;
+        keepOnly is not null && keepOnly.Contains(index) ? ImmutableArray<Fact>.Empty : standardized.PlainAdds;
 
     // A branch the walk has taken past the first `Walked` conditions of the canonical order. A
     // struct, so that a step of the walk allocates nothing for it: the stack holds the values.
@@ -1669,7 +1686,7 @@ public static class Planner
                 return Result.Failure<Plans.Plan, UngroundedStep>(ungroundedPrecondition);
             }
 
-            var ungroundedAdd = GroundFacts(schema, schema.AddList, node.Theta, out var addList);
+            var ungroundedAdd = GroundFacts(schema, schema.PlainAdds, node.Theta, out var addList);
             if (ungroundedAdd is not null)
             {
                 return Result.Failure<Plans.Plan, UngroundedStep>(ungroundedAdd);

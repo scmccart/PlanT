@@ -3,9 +3,10 @@
  * exactly as there. Closed by design (ADR-0011): every implementation reports the same kinds, so
  * adding one is a design change, not an incremental extension.
  *
- * The first eighteen are syntax-phase kinds; `unnamedGoal`, `duplicateGoalName`,
+ * The first nineteen are syntax-phase kinds; `unnamedGoal`, `duplicateGoalName`,
  * `unboundEffectVariable`, `duplicateSchemaSignature`, `unusedParameter`, `unbindableParameter`,
- * `limitKeyNotInPattern`, and `limitVariableShared` are semantic-phase kinds.
+ * `unboundNumericVariable`, `limitKeyNotInPattern`, and `limitVariableShared` are semantic-phase
+ * kinds.
  */
 export type LoadErrorKind =
   | "unexpectedCharacter"
@@ -26,12 +27,14 @@ export type LoadErrorKind =
   | "duplicateSection"
   | "invalidCost"
   | "invalidLimit"
+  | "expressionNotAllowed"
   | "unnamedGoal"
   | "duplicateGoalName"
   | "unboundEffectVariable"
   | "duplicateSchemaSignature"
   | "unusedParameter"
   | "unbindableParameter"
+  | "unboundNumericVariable"
   | "limitKeyNotInPattern"
   | "limitVariableShared";
 
@@ -48,6 +51,7 @@ const SEMANTIC_KINDS: ReadonlySet<LoadErrorKind> = new Set<LoadErrorKind>([
   "duplicateSchemaSignature",
   "unusedParameter",
   "unbindableParameter",
+  "unboundNumericVariable",
   "limitKeyNotInPattern",
   "limitVariableShared",
 ]);

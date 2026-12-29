@@ -1,7 +1,7 @@
 # PlanT Language Server Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-12-28  
+**Last Updated**: 2026-12-29  
 **Decision Record**: [ADR-0012](../adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md)
 
 ## Overview
@@ -76,9 +76,16 @@ provide it, `language.md` does not describe it, and the conformance suite does n
 - **Clauses in source order.** A clause is a fact, a limit, an operator, a goal, or an unparsed run
   of tokens for a clause the parser could not classify. A limit holds its count, its key variables,
   and its patterns. An operator holds its name, its optional
-  parameter list, and its sections in source order, each with its keyword token and terms.
+  parameter list, and its sections in source order, each with its keyword token and terms. A `needs`
+  section and a goal hold their comparisons in a list beside their terms, as the loaded values do.
+  The spans tell in which order the two were written.
 - **Spans everywhere.** Every node has a span. Every term has its functor, its arguments, and
-  each argument's span. Every variable occurrence has its span.
+  each argument's span. A sum and a comparison have each operand's span, and a comparison that of
+  its sign. Every variable occurrence has its span.
+- **The parser tells the lexer what an operand is.** Whether a `-` is a sign or begins a number
+  depends on whether the token before it is an operand
+  ([language.md, How each token begins](language.md#how-each-token-begins)), and only the parser
+  knows that. After an error no token is an operand until the next clause.
 - **Lexical errors are tokens.** A lexical error becomes an error token that covers at least one
   code point, and lexing continues, so it always reaches the end of the text.
 
@@ -159,7 +166,8 @@ appears:
 | **limited** | a pattern of a limit |
 
 A limited occurrence neither supplies nor reads its predicate: a limit says what cannot be true
-together, and nothing in a plan depends on the limit itself.
+together, and nothing in a plan depends on the limit itself. A comparison has no predicate and no
+role, and a sum counts as one argument.
 
 ### The lint table
 
@@ -275,19 +283,21 @@ All of these work on the syntax tree, so they keep working on a document with er
 - **References.**
   - For a predicate: every occurrence with the same name and arity, in any role.
   - For a variable: every occurrence of that name in the enclosing clause only. Variables are
-    scoped to their limit, operator, or goal.
+    scoped to their limit, operator, or goal. An occurrence in a comparison or a sum is one like any
+    other, for definitions too.
 - **Hover**, rendered as Markdown:
-  - an operator name: its signature (`ChopLog(?tree)`), its cost, and its `needs`, `adds`, and
-    `drops` terms, read from the syntax tree, so hover works on a document with semantic errors
-    and shows the terms as written;
+  - an operator name: its signature (`ChopLog(?tree)`), its cost, and the items of its `needs`,
+    `adds`, and `drops`, comparisons among them, read from the syntax tree, so hover works on a
+    document with semantic errors and shows the items as written and in the order written;
   - the word `limit`: the limit in a plain sentence, such as "for each `?item` at most 1 fact
     matches `in(?item, ?room)` or `holding(?item)`". A limit with a syntax error has no hover;
   - a predicate: its name and arity, with the number of suppliers, readers, and droppers;
   - a variable: the clause it belongs to and where it first occurs.
 - **Completion** is decided by the token before the cursor:
   - at the start of a clause: `operator`, `?-`, `limit`, and the document's predicates;
-  - after an operator head: whichever of `cost`, `needs`, `adds`, and `drops` the operator has
-    not used yet;
+  - after an operator head, or after what can be the end of a section: whichever of `cost`, `needs`,
+    `adds`, and `drops` the operator has not used yet. A variable or a number is such an end only
+    as the cost or on the right side of a comparison;
   - after a limit's count: `per` and the document's predicates;
   - inside a section or a goal, or among a limit's patterns: the document's predicates, shown with
     their arity;
@@ -312,11 +322,13 @@ Each clause is emitted as the canonical writer emits a clause of its kind
   on its own line indented four spaces;
 - a limit on one line, its count respelled without leading zeros;
 - the items of every list separated by `, `;
+- one space on either side of a comparison sign and of a `+` or `-` that joins operands;
 - constants re-spelled as the writer spells them: `"oak"` becomes `oak`, and `4.50` becomes
   `4.5`. A spelling may change, a value never does.
 
 **Clauses keep their source order.** The formatter does not group facts, limits, operators, and
-goals or sort facts, as the writer does.
+goals or sort facts, as the writer does. The items of a list keep their order too, so a comparison
+stays where it is written, although the writer puts it after the terms.
 
 **Sections are the one reordering.** They are emitted in canonical order even when the author
 wrote them in another order, which is legal. The loader does not distinguish section orders, so

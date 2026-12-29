@@ -132,6 +132,19 @@ test("app/a goal a limit rules out names the limit, and does not say a plan may 
   expect(search).not.toHaveTextContent("already true");
 });
 
+test("app/a world with numbers is refused, and the default strategy is named", async () => {
+  const user = show();
+  await addToWorld(user, "\nhunger(3).\noperator Snack needs hunger(?n), ?n > 0 adds full.");
+  await typeGoal(user, "full");
+  await user.click(planButton());
+  expect(await screen.findByText("This tool cannot plan with numbers")).toBeVisible();
+  expect(outcome()).toHaveTextContent("The operator Snack compares or computes numbers.");
+  expect(outcome()).toHaveTextContent(/default strategy, forward, plans with comparisons and sums/);
+  expect(outcome()).not.toHaveTextContent(/found no plan/);
+  const search = screen.getByRole("region", { name: "Search" });
+  expect(search).toHaveTextContent("No search was needed");
+});
+
 test("app/a false limit is blamed on the world, with the facts that break it", async () => {
   const user = show();
   await addToWorld(user, "\nlimit 1 tree(?t).");

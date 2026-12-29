@@ -1,11 +1,9 @@
 // The diagnostics of a planning call that ran no search.
 
-import { matchesUnordered, type State } from "../fact_store/state.ts";
+import type { State } from "../fact_store/state.ts";
 import { compareCanonical } from "../unification/fact.ts";
-import { Substitution } from "../unification/substitution.ts";
-import { elapsedSince } from "./checkpoint.ts";
-import type { Goal } from "./goal.ts";
-import type { PlannerOptions } from "./options.ts";
+import { type CheckpointOptions, elapsedSince } from "./checkpoint.ts";
+import { type Goal, unmetConditions } from "./goal.ts";
 import { PlanningDiagnostics } from "./outcome.ts";
 
 /**
@@ -18,12 +16,10 @@ export function unsearchedDiagnostics(
   initial: State,
   goal: Goal,
   groundSteps: number,
-  options: PlannerOptions,
+  options: CheckpointOptions,
   start: number,
 ): PlanningDiagnostics {
-  const missing = goal.conditions.filter(
-    (condition) => matchesUnordered(initial, condition, Substitution.EMPTY).next().done === true,
-  );
+  const missing = unmetConditions(goal, initial);
   return new PlanningDiagnostics(
     0,
     0,

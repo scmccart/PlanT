@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
 
+using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.States;
 
@@ -83,6 +84,15 @@ public static class DocumentLoader
 
         AddDuplicateSignatureErrors(parsed.Operators, errors);
 
+        foreach (var clause in parsed.Goals)
+        {
+            if (Goal.FirstUnbound(clause.Conditions, clause.Comparisons) is { } unbound)
+            {
+                errors.Add(new LoadError(
+                    LoadErrorKind.UnboundNumericVariable, clause.Position, Goal.UnboundMessage(unbound)));
+            }
+        }
+
         if (errors.Count > 0)
         {
             return Result.Failure<Document, LoadErrors>(LoadErrors.Semantic(SortAndDeduplicate(errors)));
@@ -107,9 +117,12 @@ public static class DocumentLoader
         }
 
         var goals = parsed.Goals
-            .Select(static clause => clause.Name is null
-                ? NamedGoal.Anonymous(clause.Goal)
-                : NamedGoal.Named(clause.Name, clause.Goal))
+            .Select(static clause =>
+            {
+                // Every comparison's variables were checked above.
+                var goal = Goal.WithComparisons(clause.Conditions, clause.Comparisons);
+                return clause.Name is null ? NamedGoal.Anonymous(goal) : NamedGoal.Named(clause.Name, goal);
+            })
             .ToImmutableArray();
 
         // The goal-naming rule was checked above, through the same rule Document.Create applies.
@@ -224,6 +237,7 @@ public static class DocumentLoader
         SchemaValidationErrorKind.DuplicateSchemaSignature => LoadErrorKind.DuplicateSchemaSignature,
         SchemaValidationErrorKind.UnusedParameter => LoadErrorKind.UnusedParameter,
         SchemaValidationErrorKind.UnbindableParameter => LoadErrorKind.UnbindableParameter,
+        SchemaValidationErrorKind.UnboundNumericVariable => LoadErrorKind.UnboundNumericVariable,
         SchemaValidationErrorKind.LimitKeyNotInPattern => LoadErrorKind.LimitKeyNotInPattern,
         SchemaValidationErrorKind.LimitVariableShared => LoadErrorKind.LimitVariableShared,
         // The syntax phase lets neither through. They are still mapped, so loading cannot throw.

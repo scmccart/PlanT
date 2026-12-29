@@ -6,7 +6,8 @@ import { readdirSync, realpathSync, statSync } from "node:fs";
 import { relative } from "node:path";
 import { State } from "../../src/fact_store/mod.ts";
 import {
-  Goal,
+  ComputedFact,
+  type Goal,
   plan as runPlanner,
   type OperatorSchema,
   PlannerOptions,
@@ -18,7 +19,7 @@ import {
 import type { Plan } from "../../src/planner/mod.ts";
 import { type GroundFact, isVariable, type Result } from "../../src/unification/mod.ts";
 import type { ScenarioLoadError } from "./error.ts";
-import type { ExpectedSchemaErrorKind, Scenario, ScenarioOptions } from "./model.ts";
+import type { ExpectedSchemaErrorKind, Scenario } from "./model.ts";
 import { checkAllOrderings, orderingCases } from "./ordering.ts";
 import { loadScenarioStr } from "./validate.ts";
 
@@ -29,6 +30,7 @@ export const REQUIRED_AREAS: ReadonlyArray<string> = [
   "Failures",
   "Forward",
   "Limits",
+  "Numbers",
   "Soundness",
   "Validation",
 ];
@@ -198,7 +200,7 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
   if (!options.ok) return `scenario '${label}': invalid planner options: ${options.error}`;
 
   const initial = State.fromFacts(scenario.initialFacts);
-  const goal = Goal.of(scenario.goal);
+  const { goal } = scenario;
   const outcome = runPlanner(initial, schemas, goal, options.value);
 
   switch (expectation.kind) {
@@ -207,7 +209,7 @@ export function checkScenario(label: string, scenario: Scenario): string | undef
     case "failure":
       return (
         checkLimit(label, schemas, expectation, outcome) ??
-        checkFailure(label, expectation, outcome, scenario.options) ??
+        checkFailure(label, expectation, outcome, scenario) ??
         checkInvariance(label, scenario, schemas, initial, expectation.nodesExpanded, outcome)
       );
     case "plan":
@@ -284,7 +286,7 @@ function checkInvariance(
   defaultOutcome: PlanningOutcome,
 ): string | undefined {
   if (expected === undefined) return undefined;
-  const goal = Goal.of(scenario.goal);
+  const { goal } = scenario;
   if (scenario.options.strategy !== "backward") {
     const options = plannerOptions(scenario);
     if (!options.ok) return `scenario '${label}': invalid planner options: ${options.error}`;
@@ -384,8 +386,9 @@ function checkFailure(
   label: string,
   expected: Extract<Scenario["expectation"], { kind: "failure" }>,
   outcome: PlanningOutcome,
-  options: ScenarioOptions,
+  scenario: Scenario,
 ): string | undefined {
+  const { options } = scenario;
   if (outcome.kind === "success") {
     return `scenario '${label}': expected planning failure '${expected.failureKind}' but planner returned a plan: [${stepList(
       outcome.plan,
@@ -405,7 +408,8 @@ function checkFailure(
       )}) but got ${created}.`;
     }
   }
-  // The same for the ground-step limit. Neither it nor a refusal comes after a node.
+  // The same for the ground-step limit. No refusal comes after a node, and neither does this
+  // limit when setup makes every step.
   if (expected.failureKind === "groundStepLimitReached") {
     const held = outcome.diagnostics.groundSteps;
     const limit = options.maxGroundSteps ?? DEFAULT_GROUND_STEP_LIMIT;
@@ -416,20 +420,29 @@ function checkFailure(
     }
   }
   const { nodesExpanded, nodesCreated } = outcome.diagnostics;
-  if (
-    (expected.failureKind === "groundStepLimitReached" ||
-      expected.failureKind === "strategyCannotHandleModel") &&
-    (nodesExpanded !== 0 || nodesCreated !== 0)
-  ) {
+  const makesStepsInSearch = scenario.schemas.some((schema) =>
+    schema.addList.some((effect) => effect instanceof ComputedFact),
+  );
+  const beforeAnyNode =
+    expected.failureKind === "strategyCannotHandleModel" ||
+    (expected.failureKind === "groundStepLimitReached" && !makesStepsInSearch);
+  if (beforeAnyNode && (nodesExpanded !== 0 || nodesCreated !== 0)) {
     return `scenario '${label}': expected no node before '${expected.failureKind}' but ${nodesExpanded} were expanded and ${nodesCreated} created.`;
   }
   if (expected.refusal !== undefined) {
     const refusal = outcome.refusal;
+    const named = (operator: string | undefined, what: string): string =>
+      `'${operator ?? "the goal"}' for '${what}'`;
     const actual =
       refusal === undefined
         ? undefined
-        : `'${refusal.operator}' for '${String(refusal.reason.parameter)}'`;
-    const wanted = `'${expected.refusal.operator}' for '${expected.refusal.parameter}'`;
+        : named(
+            refusal.operator,
+            refusal.reason.kind === "unboundParameter"
+              ? String(refusal.reason.parameter)
+              : refusal.reason.kind,
+          );
+    const wanted = named(expected.refusal.operator, expected.refusal.parameter ?? "numbers");
     if (actual !== wanted) {
       return `scenario '${label}': expected a refusal of ${wanted} but got ${String(actual)}.`;
     }
@@ -521,7 +534,7 @@ function checkSoundness(
   if (goal.isSatisfiedBy(simulation.value.finalState) === undefined) {
     return `scenario '${label}': plan [${stepList(
       plan,
-    )}] simulated successfully but did not satisfy the goal [${scenario.goal
+    )}] simulated successfully but did not satisfy the goal [${scenario.goal.conditions
       .map(String)
       .join(", ")}] in the final state.`;
   }

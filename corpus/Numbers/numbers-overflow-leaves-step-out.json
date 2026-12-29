@@ -1,0 +1,12 @@
+{
+  "name": "numbers-overflow-leaves-step-out",
+  "description": "A sum outside 64 signed bits leaves its step out, and the call goes on. The first Add reaches the largest integer. A second would wrap to a negative number in some languages, and would meet the goal for 2. It does not exist, so the plan has to pay for Turn.",
+  "facts": ["count(9223372036854775806)"],
+  "schemas": [
+    { "name": "Add", "preconditions": ["count(?n)"], "add": ["count(?n + 1)"], "delete": ["count(?n)"], "cost": 1 },
+    { "name": "Turn", "preconditions": ["count(9223372036854775807)"], "add": ["count(-1)"], "delete": ["count(9223372036854775807)"], "cost": 5 }
+  ],
+  "goal": ["count(?n)", "?n < 0"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Add", "Turn"], "totalCost": 6, "nodesExpanded": 2 }
+}

@@ -3,6 +3,7 @@
 // and the zero counts matter. No time is written.
 
 import type { PlanningFailureKind } from "../../../src/planner/mod.ts";
+import { isRefused, type Outcomes } from "./compare.ts";
 import {
   type Bounds,
   byName,
@@ -11,7 +12,6 @@ import {
   type Measurement,
   type WorldCase,
 } from "./fixture.ts";
-import type { Outcomes } from "./compare.ts";
 
 /**
  * Every failure kind a call here can end with: it is never cancelled, and a world states no false
@@ -39,6 +39,7 @@ export interface WorldSummary extends Counts {
   readonly type: string;
   readonly problem: string;
   readonly model: string;
+  readonly refused: boolean;
 }
 
 export interface TypeSummary extends Counts {
@@ -47,6 +48,7 @@ export interface TypeSummary extends Counts {
 
 export interface ModelSummary {
   readonly model: string;
+  readonly refused: boolean;
   readonly solved: number;
   readonly impossibleExhausted: number;
   readonly impossibleAtBound: number;
@@ -108,6 +110,7 @@ const ACCEPTANCE_PROBLEMS: ReadonlyArray<string> = [
   "blocks",
   "courier",
   "keys",
+  "skirmish",
 ];
 
 /** The configuration the acceptance rule binds. */
@@ -269,7 +272,8 @@ function problemSummary(models: ReadonlyArray<Measured>): ProblemSummary {
           impossibleAtBound += 1;
         }
       }
-      return { model: world.model, solved, impossibleExhausted, impossibleAtBound };
+      const refused = isRefused(outcomes);
+      return { model: world.model, refused, solved, impossibleExhausted, impossibleAtBound };
     }),
   };
 }
@@ -287,12 +291,15 @@ function configurationSummary(
     type: world.type,
     problem: world.problem,
     model: world.model,
+    refused: isRefused(outcomes),
     ...countsOf(world, outcomes),
   }));
   const plain = worlds.filter((world) => world.model === PLAIN);
+  // The goals of a refused world were not tried, so they are not counted as missed.
+  const tried = plain.filter((world) => !world.refused);
   const types = [...new Set(plain.map((world) => world.type))].sort(byName).map((type) => ({
     type,
-    ...sum(plain.filter((world) => world.type === type)),
+    ...sum(tried.filter((world) => world.type === type)),
   }));
 
   const problems = new Map<string, Measured[]>();
@@ -314,7 +321,7 @@ function configurationSummary(
     types,
     problems: several,
     acceptance: acceptanceOf(plain),
-    totals: sum(plain),
+    totals: sum(tried),
   };
 }
 

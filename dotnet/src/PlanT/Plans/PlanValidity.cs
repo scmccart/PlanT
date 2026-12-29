@@ -34,7 +34,8 @@ public sealed record PlanValidity
     /// The conditions the invalidity is about: the missing ground preconditions for
     /// <see cref="PlanInvalidityKind.PreconditionsNotMet"/>, or the unmatched goal conditions for
     /// <see cref="PlanInvalidityKind.GoalNotSatisfied"/> — goal conditions may carry existential
-    /// variables, so this is <see cref="Fact"/>, not <see cref="GroundFact"/>. Empty when valid.
+    /// variables, so this is <see cref="Fact"/>, not <see cref="GroundFact"/>. Empty when valid, and
+    /// otherwise empty only for a goal that has no condition and compares two numbers falsely.
     /// </summary>
     public ImmutableArray<Fact> MissingConditions { get; }
 
@@ -82,6 +83,11 @@ public sealed record PlanValidity
 
         return new PlanValidity(false, kind, firstFailingStepIndex, missing);
     }
+
+    // What Validate reports for a goal the last state does not satisfy. Unlike Invalid, this takes an
+    // empty list, which a goal without a condition gives when one of its comparisons is false.
+    internal static PlanValidity GoalNotSatisfied(ImmutableArray<Fact> missingConditions) =>
+        new(false, PlanInvalidityKind.GoalNotSatisfied, null, missingConditions);
 
     /// <summary>Structural equality across every field.</summary>
     // ImmutableArray<T>'s default equality is reference/value-of-struct, not element-wise, so

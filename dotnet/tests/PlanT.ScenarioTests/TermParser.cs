@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using PlanT.Numbers;
 using PlanT.Terms;
 
 namespace PlanT.ScenarioTests;
@@ -9,7 +10,8 @@ namespace PlanT.ScenarioTests;
 /// <c>functor [ "(" arg { "," arg } ")" ]</c>, where each <c>arg</c> is either a <c>?variable</c>
 /// or a constant typed by its lexical shape (identifier → string, integer → long, decimal →
 /// double, <c>true</c>/<c>false</c> → bool). Terms are flat by design (no nested compounds), so
-/// <c>f(g(x))</c> is a parse error, not a smaller term tree.
+/// <c>f(g(x))</c> is a parse error, not a smaller term tree. <see cref="ParseCondition"/> and
+/// <see cref="ParseEffect"/> also read comparisons and sums.
 /// </summary>
 internal static class TermParser
 {
@@ -59,41 +61,150 @@ internal static class TermParser
             : throw new TermParseException(input, position, "a ground fact");
     }
 
-    private static (Fact Fact, IReadOnlyList<int> ArgumentPositions) ParseTermCore(string input, ref int position)
+    /// <summary>
+    /// Parses <paramref name="input"/> as an item of a precondition list or of a goal: a term, or
+    /// else a comparison, which starts with <c>?</c>, <c>-</c> or a digit (corpus/FORMAT.md,
+    /// "Comparisons and sums"). Exactly one of the two results is not null.
+    /// </summary>
+    /// <exception cref="TermParseException">The input does not match the grammar.</exception>
+    public static (Fact? Fact, Comparison? Comparison) ParseCondition(string input)
     {
+        var position = 0;
         SkipWhitespace(input, ref position);
-        var functor = ParseIdentifier(input, ref position, "a functor name");
-
-        if (position >= input.Length || input[position] != '(')
+        if (!StartsOperand(input, position))
         {
-            return (new Fact(functor), []);
+            return (ParseFact(input), null);
         }
 
-        position++; // consume '('
-        var arguments = new List<Term>();
-        var argumentPositions = new List<int>();
+        var left = ParseExpression(input, ref position);
+        var relation = ParseRelation(input, ref position);
+        var right = ParseExpression(input, ref position);
+        return position == input.Length
+            ? (null, new Comparison(left, relation, right))
+            : throw new TermParseException(input, position, "'+', '-' or end of input");
+    }
 
+    /// <summary>Parses <paramref name="input"/> as an effect: a term in which an argument may be a sum.</summary>
+    /// <exception cref="TermParseException">The input does not match the grammar.</exception>
+    public static Effect ParseEffect(string input)
+    {
+        var position = 0;
+        var (functor, arguments) = ParseFunctorAnd(input, ref position, ParseEffectArgument);
+        return position == input.Length
+            ? Effect.Of(functor, [.. arguments])
+            : throw new TermParseException(input, position, "end of input");
+    }
+
+    private static EffectArgument ParseEffectArgument(string input, ref int position) =>
+        StartsOperand(input, position)
+            ? EffectArgument.Of(ParseExpression(input, ref position))
+            : EffectArgument.Of(ParseArgument(input, ref position));
+
+    private static bool StartsOperand(string input, int position) =>
+        position < input.Length && (input[position] == '?' || input[position] == '-' || char.IsDigit(input[position]));
+
+    // Leaves position at the first thing after the expression that is not whitespace.
+    private static Expression ParseExpression(string input, ref int position)
+    {
+        var expression = Expression.Of(ParseOperand(input, ref position));
         while (true)
         {
             SkipWhitespace(input, ref position);
-            argumentPositions.Add(position);
-            arguments.Add(ParseArgument(input, ref position));
-            SkipWhitespace(input, ref position);
-
-            if (position < input.Length && input[position] == ',')
+            if (position >= input.Length || input[position] is not ('+' or '-'))
             {
-                position++;
-                continue;
+                return expression;
             }
 
-            if (position < input.Length && input[position] == ')')
-            {
-                position++;
-                break;
-            }
-
-            throw new TermParseException(input, position, "',' or ')'");
+            var sign = input[position] == '+' ? Sign.Plus : Sign.Minus;
+            position++;
+            expression = expression.Then(sign, ParseOperand(input, ref position));
         }
+    }
+
+    private static Operand ParseOperand(string input, ref int position)
+    {
+        SkipWhitespace(input, ref position);
+        if (!StartsOperand(input, position))
+        {
+            throw new TermParseException(input, position, "a variable or a number");
+        }
+
+        // What starts like a number is one.
+        var term = ParseArgument(input, ref position);
+        return term is Variable variable ? Operand.Of(variable) : Operand.Of(Number.From((Constant)term)!);
+    }
+
+    private static Relation ParseRelation(string input, ref int position)
+    {
+        if (position >= input.Length || input[position] is not ('<' or '>'))
+        {
+            throw new TermParseException(input, position, "'+', '-', '<', '<=', '>' or '>='");
+        }
+
+        var less = input[position] == '<';
+        position++;
+        var orEqual = position < input.Length && input[position] == '=';
+        if (orEqual)
+        {
+            position++;
+        }
+
+        return (less, orEqual) switch
+        {
+            (true, false) => Relation.Less,
+            (true, true) => Relation.AtMost,
+            (false, false) => Relation.Greater,
+            (false, true) => Relation.AtLeast,
+        };
+    }
+
+    private delegate T ArgumentParser<T>(string input, ref int position);
+
+    // A functor and its arguments, each read by argument, and the whitespace after them.
+    private static (string Functor, List<T> Arguments) ParseFunctorAnd<T>(
+        string input, ref int position, ArgumentParser<T> argument)
+    {
+        SkipWhitespace(input, ref position);
+        var functor = ParseIdentifier(input, ref position, "a functor name");
+        var arguments = new List<T>();
+
+        if (position < input.Length && input[position] == '(')
+        {
+            position++;
+            while (true)
+            {
+                SkipWhitespace(input, ref position);
+                arguments.Add(argument(input, ref position));
+                SkipWhitespace(input, ref position);
+
+                if (position < input.Length && input[position] == ',')
+                {
+                    position++;
+                    continue;
+                }
+
+                if (position < input.Length && input[position] == ')')
+                {
+                    position++;
+                    break;
+                }
+
+                throw new TermParseException(input, position, "',' or ')'");
+            }
+        }
+
+        SkipWhitespace(input, ref position);
+        return (functor, arguments);
+    }
+
+    private static (Fact Fact, IReadOnlyList<int> ArgumentPositions) ParseTermCore(string input, ref int position)
+    {
+        var argumentPositions = new List<int>();
+        var (functor, arguments) = ParseFunctorAnd(input, ref position, (string text, ref int at) =>
+        {
+            argumentPositions.Add(at);
+            return ParseArgument(text, ref at);
+        });
 
         return (new Fact(functor, [.. arguments]), argumentPositions);
     }

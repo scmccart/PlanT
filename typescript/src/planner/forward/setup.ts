@@ -1,16 +1,25 @@
 // Setup (planner design "Forward Progression", "Setup"): lists the ground steps that can ever apply
 // when deletes are ignored, drops those that cannot contribute to the goal, prices the rest, and
-// hands the search a `Problem` in which every fact, step and object is a number.
+// hands the search a `Problem` in which every fact, step and object is a number. The matching of
+// operators against facts is shared with `computing.ts`, which lists no steps first.
 
 import type { State } from "../../fact_store/state.ts";
-import { compareConstants, type Fact, GroundFact } from "../../unification/fact.ts";
+import { compareConstants, Fact, GroundFact } from "../../unification/fact.ts";
 import { type Constant, isVariable, keyOf, type Variable } from "../../unification/term.ts";
 import { checkCandidate, type CheckpointOptions } from "../checkpoint.ts";
 import { Cost } from "../cost.ts";
-import type { Goal } from "../goal.ts";
+import { comparisonsOf, type Goal } from "../goal.ts";
+import {
+  type Comparison,
+  ComputedFact,
+  type Effect,
+  Expression,
+  type ValueOf,
+} from "../numbers.ts";
 import { PlanStep } from "../plan.ts";
-import { type OperatorSchema, StepArguments } from "../schema.ts";
+import { computes, type OperatorSchema, StepArguments } from "../schema.ts";
 import { Alike } from "./alike.ts";
+import type { Stop as ModelStop } from "./model.ts";
 
 /** The number standing for a slot that has no value yet. No constant has it. */
 export const UNBOUND = -1;
@@ -22,7 +31,7 @@ export interface SetupFailure {
   readonly groundSteps: number;
 }
 
-type Stop = SetupFailure["kind"] | undefined;
+type Stop = ModelStop | undefined;
 
 /** What setup reads of the call's options, and the call's start time. */
 export interface Guard {
@@ -44,6 +53,13 @@ export interface Pattern {
   readonly args: ReadonlyArray<Arg>;
 }
 
+/** A fact that an operator adds. */
+export interface Add {
+  readonly functorName: string;
+  readonly functor: number;
+  readonly args: ReadonlyArray<Arg | Expression>;
+}
+
 /**
  * An operator with its variables replaced by slots. The parameters come first, in order, then the
  * other variables in the order in which the preconditions first use them. So comparing two steps
@@ -54,15 +70,100 @@ export interface Operator {
   /** The slot of each parameter. */
   readonly parameters: ReadonlyArray<number>;
   readonly needs: ReadonlyArray<Pattern>;
-  readonly adds: ReadonlyArray<Pattern>;
+  readonly comparisons: ReadonlyArray<Comparison>;
+  readonly adds: ReadonlyArray<Add>;
   readonly deletes: ReadonlyArray<Pattern>;
+  /** Whether a match can fail to be a step: it has a comparison or a sum. */
+  readonly tested: boolean;
 }
 
-/** The constants and the facts met so far, numbered in the order they were met. */
+/** The constants that the operators and the goal name outside comparisons and sums. */
+export function* namedConstants(
+  operators: ReadonlyArray<Operator>,
+  goal: ReadonlyArray<Pattern>,
+): IterableIterator<number> {
+  const lists = operators.flatMap(({ needs, adds, deletes }) => [needs, adds, deletes]);
+  for (const list of [...lists, goal]) {
+    for (const { args } of list) {
+      for (const arg of args) if (typeof arg === "number" && !isSlot(arg)) yield arg;
+    }
+  }
+}
+
+function valueIn(
+  slots: ReadonlyArray<Variable>,
+  values: ReadonlyArray<number>,
+  constants: ReadonlyArray<Constant>,
+): ValueOf {
+  return (variable: Variable): Constant | undefined =>
+    constants[values[slots.findIndex((known) => known.equals(variable))]];
+}
+
+// Whether these values, one for each slot, make a step: every comparison is true and every sum
+// gives a number.
+function makesStep(
+  operator: Operator,
+  values: ReadonlyArray<number>,
+  constants: ReadonlyArray<Constant>,
+): boolean {
+  const value = valueIn(operator.slots, values, constants);
+  return (
+    operator.comparisons.every((comparison) => comparison.holds(value)) &&
+    operator.adds.every((add) =>
+      add.args.every((arg) => typeof arg === "number" || arg.evaluate(value) !== undefined),
+    )
+  );
+}
+
+/** The goal, with its variables replaced by slots. */
+export class GoalTest {
+  readonly patterns: ReadonlyArray<Pattern>;
+  readonly slots: ReadonlyArray<Variable>;
+  readonly comparisons: ReadonlyArray<Comparison>;
+  // For each condition, the comparisons whose variables all occur in it.
+  readonly #own: ReadonlyArray<ReadonlyArray<Comparison>>;
+
+  private constructor(
+    patterns: ReadonlyArray<Pattern>,
+    slots: ReadonlyArray<Variable>,
+    comparisons: ReadonlyArray<Comparison>,
+    own: ReadonlyArray<ReadonlyArray<Comparison>>,
+  ) {
+    this.patterns = patterns;
+    this.slots = slots;
+    this.comparisons = comparisons;
+    this.#own = own;
+  }
+
+  static create(facts: Facts, goal: Goal): GoalTest {
+    const slots: Variable[] = [];
+    const patterns = goal.conditions.map((condition) => facts.pattern(condition, slots));
+    const own = goal.conditions.map((condition) => comparisonsOf(goal, condition));
+    return new GoalTest(patterns, slots, goal.comparisons, own);
+  }
+
+  /** Whether the fact meets the condition, taken on its own. */
+  isMetBy(condition: number, fact: number, facts: Facts): boolean {
+    const pattern = this.patterns[condition];
+    if (pattern.functor !== facts.functorOf(fact)) return false;
+    const values = new Array<number>(this.slots.length).fill(UNBOUND);
+    if (!bind(pattern.args, facts.argsOf(fact), values, [])) return false;
+    const own = this.#own[condition];
+    if (own.length === 0) return true;
+    const value = valueIn(this.slots, values, facts.constants);
+    return own.every((comparison) => comparison.holds(value));
+  }
+}
+
+/**
+ * The constants and the facts met so far, numbered in the order they were met. A join matches only
+ * the facts that were {@link Facts.publish published}.
+ */
 export class Facts {
   readonly constants: Constant[] = [];
   readonly #constantIds = new Map<string, number>();
   readonly #functorIds = new Map<string, number>();
+  readonly #functorNames: string[] = [];
   readonly #functors: number[] = [];
   readonly #args: number[][] = [];
   readonly #ids = new Map<string, number>();
@@ -70,6 +171,20 @@ export class Facts {
   readonly #byArgument = new Map<string, number[]>();
   /** The start facts are the first ones. */
   startCount = 0;
+
+  /** The facts of the start state, none of them published. */
+  static startingWith(initial: State): Facts {
+    const facts = new Facts();
+    for (const fact of initial.facts()) {
+      const functor = facts.functor(fact.functor, fact.arity);
+      facts.add(
+        functor,
+        fact.args.map((c) => facts.constant(c)),
+      );
+    }
+    facts.startCount = facts.length;
+    return facts;
+  }
 
   constant(constant: Constant): number {
     const key = keyOf(constant);
@@ -88,27 +203,60 @@ export class Facts {
     if (id === undefined) {
       id = this.byFunctor.length;
       this.#functorIds.set(key, id);
+      this.#functorNames.push(name);
       this.byFunctor.push([]);
     }
     return id;
   }
 
+  get functorCount(): number {
+    return this.byFunctor.length;
+  }
+
+  /** The number of a fact, which is a new one when it was not met before. */
   add(functor: number, args: number[]): number {
     const key = `${functor}:${args.join(",")}`;
     const known = this.#ids.get(key);
     if (known !== undefined) return known;
     const id = this.#functors.length;
-    this.byFunctor[functor].push(id);
-    for (let position = 0; position < args.length; position++) {
-      const at = `${functor},${position},${args[position]}`;
-      const list = this.#byArgument.get(at);
-      if (list === undefined) this.#byArgument.set(at, [id]);
-      else list.push(id);
-    }
     this.#functors.push(functor);
     this.#args.push(args);
     this.#ids.set(key, id);
     return id;
+  }
+
+  /** Lets joins match the fact from now on. Each fact is published at most once. */
+  publish(fact: number): void {
+    const functor = this.#functors[fact];
+    const args = this.#args[fact];
+    this.byFunctor[functor].push(fact);
+    for (let position = 0; position < args.length; position++) {
+      const at = `${functor},${position},${args[position]}`;
+      const list = this.#byArgument.get(at);
+      if (list === undefined) this.#byArgument.set(at, [fact]);
+      else list.push(fact);
+    }
+  }
+
+  /** Adds the effect of a step, one whose sums give numbers. */
+  addEffect(add: Add, operator: Operator, values: ReadonlyArray<number>): number {
+    const args = add.args.map((arg) => {
+      if (typeof arg === "number") return argValue(arg, values);
+      const number = arg.evaluate(valueIn(operator.slots, values, this.constants));
+      if (number === undefined) throw new Error("Planner bug: a step has a sum with no number");
+      return this.constant(number);
+    });
+    return this.add(add.functor, args);
+  }
+
+  /** The fact as a host writes it. */
+  spelled(fact: number): Fact {
+    const made = Fact.create(
+      this.#functorNames[this.#functors[fact]],
+      this.#args[fact].map((id) => this.constants[id]),
+    );
+    if (!made.ok) throw new Error("Planner bug: the functor of a valid fact is invalid");
+    return made.value;
   }
 
   get length(): number {
@@ -148,12 +296,27 @@ export class Facts {
     const patterns = (facts: ReadonlyArray<Fact>): Pattern[] =>
       facts.map((fact) => this.pattern(fact, slots));
     const needs = patterns(schema.preconditions);
-    const adds = patterns(schema.addList);
     const deletes = patterns(schema.deleteList);
-    return { slots, parameters, needs, adds, deletes };
+    const adds = schema.addList.map((effect) => this.#effect(effect, slots));
+    const { comparisons } = schema;
+    const tested = comparisons.length > 0 || computes(schema);
+    return { slots, parameters, needs, comparisons, adds, deletes, tested };
   }
 
-  /** The fewest facts that can match `pattern` under `values`, by one bound argument or by none. */
+  #effect(effect: Effect, slots: Variable[]): Add {
+    if (!(effect instanceof ComputedFact)) return this.pattern(effect, slots);
+    const functor = this.functor(effect.functor, effect.arity);
+    const args = effect.args.map((arg) => {
+      if (arg instanceof Expression) return arg;
+      return isVariable(arg) ? slotArg(slot(arg, slots)) : this.constant(arg);
+    });
+    return { functorName: effect.functor, functor, args };
+  }
+
+  /**
+   * The fewest published facts that can match `pattern` under `values`, by one bound argument or
+   * by none.
+   */
   candidates(pattern: Pattern, values: ReadonlyArray<number>): ReadonlyArray<number> {
     let best: ReadonlyArray<number> = this.byFunctor[pattern.functor];
     for (let position = 0; position < pattern.args.length; position++) {
@@ -177,7 +340,8 @@ function slot(variable: Variable, slots: Variable[]): number {
 const argValue = (arg: Arg, values: ReadonlyArray<number>): number =>
   isSlot(arg) ? values[slotOf(arg)] : arg;
 
-const instantiate = (pattern: Pattern, values: ReadonlyArray<number>): number[] =>
+/** The constants of a pattern's arguments under `values`. */
+export const instantiate = (pattern: Pattern, values: ReadonlyArray<number>): number[] =>
   pattern.args.map((arg) => argValue(arg, values));
 
 // Matches `args` against a ground fact's, giving values to slots that have none and listing those
@@ -210,14 +374,17 @@ function unbind(values: number[], trail: number[], keep: number): void {
   while (trail.length > keep) values[trail.pop() as number] = UNBOUND;
 }
 
-// The ground steps found by reaching, before any is dropped. The lists lie end to end: step `i`
-// has its values from `valuesAt[i]`, one for each slot of its operator, and so on.
-class Found {
+/**
+ * The ground steps found by joins, before any is dropped. The lists lie end to end: step `i` has
+ * its values from `valuesAt[i]`, one for each slot of its operator, and so on.
+ */
+export class Found {
   readonly operator: number[] = [];
   readonly valuesAt: number[] = [];
   readonly values: number[] = [];
   readonly needsAt: number[] = [];
   readonly needs: number[] = [];
+  // Filled by setup, which adds each step's effects.
   readonly addsAt: number[] = [];
   readonly adds: number[] = [];
   readonly #operators: ReadonlyArray<Operator>;
@@ -254,11 +421,13 @@ interface Frame {
   readonly depth: number;
 }
 
-// Finds the matches of one operator whose newest fact is `newest`, matched by the precondition at
-// `position`. Every other precondition is matched by an older fact, or by `newest` itself when it
-// comes after `position`. So a match is found once, at the first precondition that its newest fact
-// matches, and no step is found twice.
-class Join {
+/**
+ * Finds the steps of one operator whose newest fact is `newest`, the fact published last, matched
+ * by the precondition at `position`. Every other precondition is matched by a fact published
+ * earlier, or by `newest` itself when it comes after `position`. So a match is found once, at the
+ * first precondition that its newest fact matches, and no step is found twice.
+ */
+export class Join {
   readonly #facts: Facts;
   readonly #operator: Operator;
   readonly #operatorId: number;
@@ -290,6 +459,15 @@ class Join {
     this.#matched = new Array<number>(operator.needs.length).fill(UNBOUND);
   }
 
+  /**
+   * Finds the one step of an operator with no precondition. It has no variable either, since the
+   * strategy refuses a parameter that no precondition binds.
+   */
+  runWithoutNeeds(): Stop {
+    return checkCandidate(this.#guard.options, this.#guard.start) ?? this.#keep();
+  }
+
+  /** Finds the steps in which the precondition at `position` is the first that `newest` matches. */
   run(): Stop {
     const stop = checkCandidate(this.#guard.options, this.#guard.start);
     if (stop !== undefined) return stop;
@@ -311,12 +489,8 @@ class Join {
       this.#matched[frame.need] = UNBOUND;
       unbind(this.#values, this.#trail, frame.depth);
       const fact = frame.candidates[frame.next++];
-      // Ascending, so the rest are too new as well.
-      if (
-        fact === undefined ||
-        fact > this.#newest ||
-        (fact === this.#newest && frame.need < this.#position)
-      ) {
+      // The newest fact is the last of them.
+      if (fact === undefined || (fact === this.#newest && frame.need < this.#position)) {
         stack.pop();
         continue;
       }
@@ -342,13 +516,16 @@ class Join {
         best = { need, candidates, next: 0, depth: this.#trail.length };
       }
     }
-    if (best === undefined) return this.keep();
+    if (best === undefined) return this.#keep();
     stack.push(best);
     return undefined;
   }
 
-  keep(): Stop {
+  #keep(): Stop {
     const found = this.#found;
+    if (this.#operator.tested) {
+      if (!makesStep(this.#operator, this.#values, this.#facts.constants)) return undefined;
+    }
     if (this.#guard.options.maxGroundSteps === found.length) return "groundStepLimitReached";
     found.operator.push(this.#operatorId);
     found.valuesAt.push(found.values.length);
@@ -361,28 +538,19 @@ class Join {
 
 // Steps 1 and 2 of setup: every ground step that applies when deletes are ignored.
 function reach(facts: Facts, operators: ReadonlyArray<Operator>, found: Found, guard: Guard): Stop {
-  // The preconditions that each functor's facts can match.
-  const users: Array<Array<readonly [operator: number, position: number]>> = facts.byFunctor.map(
-    () => [],
-  );
-  for (const [id, operator] of operators.entries()) {
-    for (const [position, need] of operator.needs.entries())
-      users[need.functor].push([id, position]);
-  }
+  const byFunctor = users(facts, operators, () => true);
 
-  // An operator with no precondition has no variable either, since the strategy refuses a
-  // parameter that no precondition binds. It is one step, which always applies.
+  // An operator with no precondition is one step, which always applies.
   for (const [id, operator] of operators.entries()) {
     if (operator.needs.length > 0) continue;
-    const stop =
-      checkCandidate(guard.options, guard.start) ??
-      new Join(facts, operator, id, 0, 0, guard, found).keep();
+    const stop = new Join(facts, operator, id, 0, 0, guard, found).runWithoutNeeds();
     if (stop !== undefined) return stop;
   }
   addEffects(facts, operators, found);
 
   for (let newest = 0; newest < facts.length; newest++) {
-    for (const [id, position] of users[facts.functorOf(newest)]) {
+    facts.publish(newest);
+    for (const [id, position] of byFunctor[facts.functorOf(newest)]) {
       const stop = new Join(facts, operators[id], id, newest, position, guard, found).run();
       if (stop !== undefined) return stop;
     }
@@ -391,14 +559,32 @@ function reach(facts: Facts, operators: ReadonlyArray<Operator>, found: Found, g
   return undefined;
 }
 
+/** For each functor, the preconditions its facts can match: an operator and a position. */
+export type Users = ReadonlyArray<ReadonlyArray<readonly [operator: number, position: number]>>;
+
+/** The preconditions of the operators that `isKept` accepts, by functor. */
+export function users(
+  facts: Facts,
+  operators: ReadonlyArray<Operator>,
+  isKept: (operator: number) => boolean,
+): Users {
+  const byFunctor: Array<Array<readonly [number, number]>> = facts.byFunctor.map(() => []);
+  for (const [id, operator] of operators.entries()) {
+    if (!isKept(id)) continue;
+    for (const [position, need] of operator.needs.entries()) {
+      byFunctor[need.functor].push([id, position]);
+    }
+  }
+  return byFunctor;
+}
+
 // Adds the effects of the steps found since the last call to the facts reached.
 function addEffects(facts: Facts, operators: ReadonlyArray<Operator>, found: Found): void {
   for (let step = found.addsAt.length; step < found.length; step++) {
     const values = found.valuesOf(step);
+    const operator = operators[found.operator[step]];
     found.addsAt.push(found.adds.length);
-    for (const add of operators[found.operator[step]].adds) {
-      found.adds.push(facts.add(add.functor, instantiate(add, values)));
-    }
+    for (const add of operator.adds) found.adds.push(facts.addEffect(add, operator, values));
   }
 }
 
@@ -446,12 +632,11 @@ export interface Step {
   member: number;
 }
 
-/** One goal condition, with every reached fact that matches it on its own and can hold. */
+/** One goal condition, with every reached fact that meets it on its own and can hold. */
 export interface Condition {
-  readonly args: ReadonlyArray<Arg>;
-  /** A fact is `-1` when it is fixed, and then it holds in every state. */
+  /** A fact is `-1` when it is known to hold. */
   readonly matches: ReadonlyArray<{ readonly fact: number; readonly args: ReadonlyArray<number> }>;
-  /** Whether a fixed fact matches it, so that it is matched in every state. */
+  /** Whether a fixed fact meets it, so that it is met in every state. */
   readonly always: boolean;
 }
 
@@ -465,8 +650,8 @@ export interface Problem {
   readonly factCount: number;
   /** The changeable facts of the start state, ascending. */
   readonly start: ReadonlyArray<number>;
+  readonly goal: GoalTest;
   readonly conditions: ReadonlyArray<Condition>;
-  readonly goalSlots: number;
   /** The conditions that each changeable fact matches. */
   readonly conditionsOf: ReadonlyArray<ReadonlyArray<number>>;
   /** The steps that need each changeable fact. */
@@ -479,24 +664,31 @@ export interface Problem {
 
 /**
  * Whether one binding of the goal's variables makes every condition a fact of the state whose
- * facts `holds` marks. Conditions that share variables can take exponentially many tries, so each
- * one is a checkpoint. It backtracks on an explicit stack, so a goal may have any length.
+ * facts `holds` marks, and every comparison true. `conditions` lists the facts to try.
+ * Conditions that share variables can take exponentially many tries, so each one is a
+ * checkpoint. It backtracks on an explicit stack, so a goal may have any length.
  */
 export function isSatisfied(
-  problem: Problem,
+  goal: GoalTest,
+  constants: ReadonlyArray<Constant>,
+  conditions: ReadonlyArray<Condition>,
   holds: Uint8Array,
-  options: CheckpointOptions,
-  start: number,
+  { options, start }: Guard,
 ): boolean | "cancelled" | "timeoutReached" {
-  const { conditions } = problem;
-  if (conditions.length === 0) return true;
-  const values = new Array<number>(problem.goalSlots).fill(UNBOUND);
+  const values = new Array<number>(goal.slots.length).fill(UNBOUND);
   const trail: number[] = [];
   // `next[i]` is the next match to try for condition `i`, and `depth[i]` the trail before it.
   const next = [0];
   const depth = [0];
   while (next.length > 0) {
     const position = next.length - 1;
+    if (position === conditions.length) {
+      const value = valueIn(goal.slots, values, constants);
+      if (goal.comparisons.every((comparison) => comparison.holds(value))) return true;
+      next.pop();
+      depth.pop();
+      continue;
+    }
     const condition = conditions[position];
     unbind(values, trail, depth[position]);
     const found = condition.matches[next[position]++];
@@ -508,8 +700,7 @@ export function isSatisfied(
     if (found.fact >= 0 && holds[found.fact] !== 1) continue;
     const stop = checkCandidate(options, start);
     if (stop !== undefined) return stop;
-    if (!bind(condition.args, found.args, values, trail)) continue;
-    if (position === conditions.length - 1) return true;
+    if (!bind(goal.patterns[position].args, found.args, values, trail)) continue;
     next.push(0);
     depth.push(trail.length);
   }
@@ -527,18 +718,9 @@ export function prepare(
   guard: Guard,
   detectAlike: boolean,
 ): { readonly problem: Problem } | { readonly failure: SetupFailure } {
-  const facts = new Facts();
-  for (const fact of initial.facts()) {
-    const functor = facts.functor(fact.functor, fact.arity);
-    facts.add(
-      functor,
-      fact.args.map((c) => facts.constant(c)),
-    );
-  }
-  facts.startCount = facts.length;
+  const facts = Facts.startingWith(initial);
   const operators = schemas.map((schema) => facts.operator(schema));
-  const goalSlots: Variable[] = [];
-  const goalPatterns = goal.conditions.map((condition) => facts.pattern(condition, goalSlots));
+  const test = GoalTest.create(facts, goal);
 
   const found = new Found(operators);
   const reached = reach(facts, operators, found, guard);
@@ -548,13 +730,12 @@ export function prepare(
   });
   if (reached !== undefined) return failed(reached);
 
-  // Step 3: each condition on its own must match a reached fact.
+  // Step 3: each condition on its own must be met by a reached fact.
   const goalMatches: number[][] = [];
-  for (const pattern of goalPatterns) {
-    const matching = facts.byFunctor[pattern.functor].filter((fact) => {
-      const values = new Array<number>(goalSlots.length).fill(UNBOUND);
-      return bind(pattern.args, facts.argsOf(fact), values, []);
-    });
+  for (const [condition, pattern] of test.patterns.entries()) {
+    const matching = facts.byFunctor[pattern.functor].filter((fact) =>
+      test.isMetBy(condition, fact, facts),
+    );
     if (matching.length === 0) return failed("searchExhausted");
     goalMatches.push(matching);
   }
@@ -633,26 +814,24 @@ export function prepare(
 
   let alike = Alike.none();
   if (detectAlike) {
-    const detected = Alike.detect(
-      facts,
-      operators,
-      goalPatterns,
-      (schema) => schemas[schema].cost.kind === "computed",
-      steps,
-      changeableFacts,
-      rank,
-      guard,
-    );
+    // A cost function can tell two objects apart in a way that no fact shows.
+    const priced = steps
+      .filter((step) => schemas[step.schema].cost.kind === "computed")
+      .flatMap((step) => operators[step.schema].parameters.map((slot) => step.values[slot]));
+    const numeric = comparesOrComputes(schemas, goal);
+    const detected = Alike.detect(facts, operators, test.patterns, priced, numeric, guard);
     if (typeof detected === "string") return failed(detected);
     alike = detected;
+    for (const step of steps) step.member = alike.memberOf(step.values);
   }
+  for (const fact of changeableFacts) alike.list(facts.functorOf(fact), facts.argsOf(fact));
 
-  const conditions: Condition[] = goalPatterns.map((pattern, i) => {
-    const matches = goalMatches[i]
+  const conditions: Condition[] = goalMatches.map((matching) => {
+    const matches = matching
       // A fixed fact that is not a start fact holds in no state.
       .filter((fact) => number[fact] !== UNBOUND || fact < facts.startCount)
       .map((fact) => ({ fact: number[fact], args: facts.argsOf(fact) }));
-    return { args: pattern.args, matches, always: matches.some((m) => m.fact === UNBOUND) };
+    return { matches, always: matches.some((m) => m.fact === UNBOUND) };
   });
 
   const start: number[] = [];
@@ -675,8 +854,8 @@ export function prepare(
       steps,
       factCount: changeable,
       start,
+      goal: test,
       conditions,
-      goalSlots: goalSlots.length,
       conditionsOf,
       neededBy,
       alike,
@@ -687,8 +866,16 @@ export function prepare(
   };
 }
 
-// Step 5 of setup, for one step.
-function price(
+/** Whether an operator or the goal compares or computes numbers, so that two numbers differ. */
+export function comparesOrComputes(schemas: ReadonlyArray<OperatorSchema>, goal: Goal): boolean {
+  return (
+    goal.comparisons.length > 0 ||
+    schemas.some((schema) => schema.comparisons.length > 0 || computes(schema))
+  );
+}
+
+/** Works out the cost of one step. */
+export function price(
   schema: OperatorSchema,
   operator: Operator,
   values: ReadonlyArray<number>,
@@ -717,12 +904,22 @@ function canonicalRanks(constants: ReadonlyArray<Constant>): number[] {
 }
 
 /** The plan step for a kept step, with its lists as its operator states them. */
-export function groundStep(problem: Problem, step: Step, schema: OperatorSchema): PlanStep {
-  const operator = problem.operators[step.schema];
-  const ground = (patterns: ReadonlyArray<Pattern>): GroundFact[] =>
+export function groundStep(
+  operator: Operator,
+  constants: ReadonlyArray<Constant>,
+  step: Step,
+  schema: OperatorSchema,
+): PlanStep {
+  const value = valueIn(operator.slots, step.values, constants);
+  const constantOf = (arg: Arg | Expression): Constant => {
+    if (typeof arg === "number") return constants[argValue(arg, step.values)];
+    const number = arg.evaluate(value);
+    if (number === undefined) throw new Error("Planner bug: a step has a sum with no number");
+    return number;
+  };
+  const ground = (patterns: ReadonlyArray<Add>): GroundFact[] =>
     patterns.map((pattern) => {
-      const args = instantiate(pattern, step.values).map((id) => problem.constants[id]);
-      const fact = GroundFact.create(pattern.functorName, args);
+      const fact = GroundFact.create(pattern.functorName, pattern.args.map(constantOf));
       if (!fact.ok) throw new Error("Planner bug: the functor of a valid fact is invalid");
       return fact.value;
     });
@@ -730,7 +927,7 @@ export function groundStep(problem: Problem, step: Step, schema: OperatorSchema)
   if (!cost.ok) throw new Error("Planner bug: the value of a valid cost is invalid");
   const made = PlanStep.create({
     schemaName: schema.name,
-    arguments: operator.parameters.map((slot) => problem.constants[step.values[slot]]),
+    arguments: operator.parameters.map((slot) => constants[step.values[slot]]),
     preconditions: ground(operator.needs),
     addList: ground(operator.adds),
     deleteList: ground(operator.deletes),

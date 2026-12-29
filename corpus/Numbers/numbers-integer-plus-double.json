@@ -1,0 +1,12 @@
+{
+  "name": "numbers-integer-plus-double",
+  "description": "An integer and a double give a double. Nick takes the integer 1 from the integer 4 and gives the integer 3, which is another fact than the double 3.0 that the goal asks for. Chip takes 1.0 and gives 3.0. Chip costs more, so a planner that confuses the two returns Nick.",
+  "facts": ["hp(4)"],
+  "schemas": [
+    { "name": "Nick", "preconditions": ["hp(?h)"], "add": ["hp(?h - 1)"], "delete": ["hp(?h)"], "cost": 1 },
+    { "name": "Chip", "preconditions": ["hp(?h)"], "add": ["hp(?h - 1.0)"], "delete": ["hp(?h)"], "cost": 3 }
+  ],
+  "goal": ["hp(3.0)"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Chip"], "totalCost": 3, "nodesExpanded": 1 }
+}

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using PlanT.Goals;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.States;
@@ -140,8 +141,40 @@ internal static class ScenarioLoader
     private static ImmutableArray<GroundFact> ParseFacts(string path, string?[]? raw) =>
         (raw ?? []).Select(text => ParseGroundFactOrThrow(path, "fact", text)).ToImmutableArray();
 
-    private static Goal ParseGoal(string path, string?[]? raw) =>
-        Goal.Of((raw ?? []).Select(text => ParseFactOrThrow(path, "goal condition", text)).ToArray());
+    private static Goal ParseGoal(string path, string?[]? raw)
+    {
+        var (conditions, comparisons) = ParseConditions(path, "goal condition", raw);
+        try
+        {
+            return Goal.WithComparisons(conditions, comparisons);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ScenarioLoadException(path, $"goal: {ex.Message}", ex);
+        }
+    }
+
+    // The terms of raw, and its comparisons, each in the order written.
+    private static (List<Fact> Facts, List<Comparison> Comparisons) ParseConditions(
+        string path, string context, string?[]? raw)
+    {
+        var facts = new List<Fact>();
+        var comparisons = new List<Comparison>();
+        foreach (var text in raw ?? [])
+        {
+            var (fact, comparison) = ParseOrThrow(path, context, text, TermParser.ParseCondition);
+            if (fact is null)
+            {
+                comparisons.Add(comparison!);
+            }
+            else
+            {
+                facts.Add(fact);
+            }
+        }
+
+        return (facts, comparisons);
+    }
 
     private static ImmutableArray<OperatorSchema> ParseSchemas(string path, SchemaDto?[]? raw) =>
         (raw ?? []).Select(dto => ParseSchema(path, dto)).ToImmutableArray();
@@ -161,12 +194,17 @@ internal static class ScenarioLoader
         var parameters = (dto.Parameters ?? [])
             .Select(token => ParseParameter(path, $"schema '{dto.Name}'", token))
             .ToArray();
-        var preconditions = ParseFactList(path, dto.Name, "precondition", dto.Preconditions);
-        var addList = ParseFactList(path, dto.Name, "add", dto.Add);
+        var (preconditions, comparisons) =
+            ParseConditions(path, $"schema '{dto.Name}' precondition", dto.Preconditions);
+        var addList = (dto.Add ?? [])
+            .Select(text => ParseOrThrow(path, $"schema '{dto.Name}' add", text, TermParser.ParseEffect))
+            .ToArray();
         var deleteList = ParseFactList(path, dto.Name, "delete", dto.Delete);
         var cost = ParseSchemaCost(path, dto.Name, dto.Cost, parameters);
 
-        return new OperatorSchema(dto.Name, parameters, preconditions, addList, deleteList, cost);
+        return new OperatorSchema(dto.Name, parameters, preconditions, [], deleteList, cost)
+            .WithComparisons(comparisons)
+            .WithAddList(addList);
     }
 
     // A limit is built without being judged: what registration rejects must load as data
@@ -249,7 +287,13 @@ internal static class ScenarioLoader
         return CostFunctions.Build(path, schemaName, dto.Function!, parameters);
     }
 
-    private static GroundFact ParseGroundFactOrThrow(string path, string context, string? text)
+    private static GroundFact ParseGroundFactOrThrow(string path, string context, string? text) =>
+        ParseOrThrow(path, context, text, TermParser.ParseGroundFact);
+
+    private static Fact ParseFactOrThrow(string path, string context, string? text) =>
+        ParseOrThrow(path, context, text, TermParser.ParseFact);
+
+    private static T ParseOrThrow<T>(string path, string context, string? text, Func<string, T> parse)
     {
         if (text is null)
         {
@@ -258,24 +302,7 @@ internal static class ScenarioLoader
 
         try
         {
-            return TermParser.ParseGroundFact(text);
-        }
-        catch (TermParseException ex)
-        {
-            throw new ScenarioLoadException(path, $"{context} '{text}': {ex.Message}", ex);
-        }
-    }
-
-    private static Fact ParseFactOrThrow(string path, string context, string? text)
-    {
-        if (text is null)
-        {
-            throw new ScenarioLoadException(path, $"a {context} entry is null; expected a term string");
-        }
-
-        try
-        {
-            return TermParser.ParseFact(text);
+            return parse(text);
         }
         catch (TermParseException ex)
         {
@@ -502,16 +529,12 @@ internal static class ScenarioLoader
                 "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside failureKind 'ungroundPlanStep'");
         }
 
-        if ((dto.RefusedOperator is null) != (dto.RefusedParameter is null))
-        {
-            throw new ScenarioLoadException(path, "'refusedOperator' and 'refusedParameter' come together");
-        }
-
-        if ((dto.RefusedOperator is not null) != (failureKind == PlanningFailureKind.StrategyCannotHandleModel))
+        var refusal = BuildRefusal(path, dto);
+        if ((refusal is not null) != (failureKind == PlanningFailureKind.StrategyCannotHandleModel))
         {
             throw new ScenarioLoadException(
                 path,
-                "'refusedOperator'/'refusedParameter' are required alongside failureKind "
+                "'refusedOperator' or 'refusedGoal' is required alongside failureKind "
                 + "'strategyCannotHandleModel', and meaningful only there");
         }
 
@@ -549,11 +572,21 @@ internal static class ScenarioLoader
             dto.UngroundedSchema,
             dto.UngroundedSymbol,
             nodesExpanded,
-            dto.RefusedOperator,
-            dto.RefusedParameter,
+            refusal,
             dto.BrokenLimit,
             dto.BrokenAtStep);
     }
+
+    private static ExpectedRefusal? BuildRefusal(string path, ExpectDto dto) =>
+        (dto.RefusedOperator, dto.RefusedParameter, dto.RefusedGoal) switch
+        {
+            ({ } name, { } parameter, null) => new ParameterRefusal(name, parameter),
+            ({ } name, null, null) => new NumbersRefusal(name),
+            (null, null, true) => new NumbersRefusal(Operator: null),
+            (null, null, null) => null,
+            _ => throw new ScenarioLoadException(
+                path, "a refusal is 'refusedOperator', alone or with 'refusedParameter', or 'refusedGoal': true"),
+        };
 
     private static ExpectSchemaRejection BuildExpectSchemaRejection(string path, ExpectDto dto)
     {
@@ -574,6 +607,7 @@ internal static class ScenarioLoader
         "duplicateSchemaSignature" => SchemaValidationErrorKind.DuplicateSchemaSignature,
         "unusedParameter" => SchemaValidationErrorKind.UnusedParameter,
         "unbindableParameter" => SchemaValidationErrorKind.UnbindableParameter,
+        "unboundNumericVariable" => SchemaValidationErrorKind.UnboundNumericVariable,
         "limitCountOutOfRange" => SchemaValidationErrorKind.LimitCountOutOfRange,
         "limitWithoutPattern" => SchemaValidationErrorKind.LimitWithoutPattern,
         "limitKeyNotInPattern" => SchemaValidationErrorKind.LimitKeyNotInPattern,
@@ -839,6 +873,8 @@ internal static class ScenarioLoader
         public string? RefusedOperator { get; set; }
 
         public string? RefusedParameter { get; set; }
+
+        public bool? RefusedGoal { get; set; }
 
         /// <summary>A position in the scenario's <c>limits</c>, from 0.</summary>
         public int? BrokenLimit { get; set; }

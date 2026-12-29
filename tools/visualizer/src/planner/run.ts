@@ -32,7 +32,7 @@ export function run(input: RunInput): RunResult {
   const outcome = planner.plan(state, schemas, goal.goal, options.value);
   const diagnostics = diagnosticsView(outcome.diagnostics);
   if (outcome.kind === "failure") {
-    const { ungrounded } = outcome;
+    const { ungrounded, refusal } = outcome;
     return {
       kind: "failure",
       failureKind: outcome.failureKind,
@@ -42,6 +42,8 @@ export function run(input: RunInput): RunResult {
           : { operator: ungrounded.schemaName, symbol: ungrounded.offendingSymbol },
       falseLimit: outcome.breach === undefined ? null : falseLimitView(outcome.breach),
       impossibleBy: outcome.impossibleBy === undefined ? null : String(outcome.impossibleBy),
+      refusedNumbers:
+        refusal?.reason.kind === "numbers" ? { operator: refusal.operator ?? null } : null,
       initial: stateView(state),
       diagnostics,
       search: recorder.trace(),

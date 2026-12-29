@@ -1,0 +1,9 @@
+{
+  "name": "comparison-with-reserved-word",
+  "description": "A reserved word where an operand is expected is an unexpectedToken and not a reservedWord, because no name can stand there.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedToken", "line": 1, "column": 16 } ]
+  }
+}

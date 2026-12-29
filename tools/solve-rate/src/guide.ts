@@ -15,7 +15,8 @@
  *   configuration. The others compare with the `backward` configuration, which is what the models
  *   and the host strategies try to do better than, and show the default beside it. A model with
  *   limits is compared with the plain one under every configuration instead, because what limits
- *   change is not the plans found.
+ *   change is not the plans found. So is a model that lists its levels as facts. Where `backward`
+ *   refuses the plain model, a model helps when the default solves more with it.
  * - A `plant` code block after an `excerpt` comment is quoted from that fixture file. Any other
  *   `plant` code block must load.
  *
@@ -42,14 +43,14 @@ import {
   type FixtureSnapshot,
   PLAIN,
   REPORTED_MODELS,
-  WITH_LIMITS,
 } from "./fixture.ts";
 import type { ReferenceGoal } from "./reference.ts";
 import {
-  type Figures,
   HOST_STRATEGIES,
   parseStrategies,
   recordedStrategies,
+  REFUSED,
+  type Reported,
 } from "./strategies.ts";
 import { describe, worldName, worldPath } from "./violation.ts";
 
@@ -99,8 +100,8 @@ export interface GuideWorld {
   readonly byDefault: readonly (readonly string[])[];
   /** The recorded host strategies, on a plain world. */
   readonly strategies: Readonly<Record<string, readonly (readonly string[])[]>> | undefined;
-  /** What each configuration gives, by its name, on a plain world and on one with limits. */
-  readonly figures: Readonly<Record<string, Figures>> | undefined;
+  /** What each configuration gives, by its name, on a world of a reported model. */
+  readonly figures: Readonly<Record<string, Reported>> | undefined;
 }
 
 /** What the guide is written from. */
@@ -209,14 +210,22 @@ function goalKey(goal: readonly string[]): string {
 
 /**
  * One row of a comparison: how many goals have a plan, how many `backward` solves the direct way
- * and this way, and how many the default call solves the direct way.
+ * and this way, and how many the default call solves the direct way. When `backward` refuses the
+ * plain model, `before` and `after` are what the default call solves each way.
  */
 interface Comparison {
   readonly problem: string;
+  /** Whether `backward` refuses the plain model. */
+  readonly refused: boolean;
   readonly solvable: number;
   readonly before: number;
   readonly after: number;
   readonly byDefault: number;
+}
+
+/** Whether `backward` refuses the plain world `world`. */
+function isRefused(world: GuideWorld): boolean {
+  return world.figures?.[BACKWARD_CONFIGURATION] === REFUSED;
 }
 
 /** A strategy's rows, or `undefined` when a name is neither a model nor a host strategy here. */
@@ -228,8 +237,10 @@ function comparisonsOf(
   const here = data.worlds.filter((world) => world.type === type);
   const plains = here.filter((world) => world.model === PLAIN);
   if (HOST_STRATEGIES.some((strategy) => strategy.name === name)) {
+    // Every host strategy calls `backward`, so where that refuses the model none solves a goal.
     return plains.map((world) => ({
       problem: world.problem,
+      refused: isRefused(world),
       solvable: world.goals.filter((goal) => goal.answer === "solvable").length,
       before: world.backward.length,
       after: world.strategies?.[name]?.length ?? 0,
@@ -243,13 +254,17 @@ function comparisonsOf(
   const models = here.filter((each) => each.problem === world.problem);
   const shared = (goal: readonly string[]): boolean =>
     goal.every((part) => models.every((model) => model.pool.includes(part)));
+  const refused = isRefused(plain);
+  const solvedIn = (each: GuideWorld): readonly (readonly string[])[] =>
+    refused ? each.byDefault : each.backward;
   return [
     {
       problem: world.problem,
+      refused,
       solvable: plain.goals.filter((goal) => goal.answer === "solvable" && shared(goal.goal))
         .length,
-      before: plain.backward.filter(shared).length,
-      after: new Set(world.backward.filter(shared).map(goalKey)).size,
+      before: solvedIn(plain).filter(shared).length,
+      after: new Set(solvedIn(world).filter(shared).map(goalKey)).size,
       byDefault: plain.byDefault.filter(shared).length,
     },
   ];
@@ -284,11 +299,15 @@ const FIGURE_COLUMNS: readonly string[] = [
   "Nodes expanded, all goals",
 ];
 
+/** What a cell says when a strategy cannot plan the model. */
+const REFUSES = "refuses the model";
+
 /** The cells of {@link FIGURE_COLUMNS} for `world` under `configuration`. */
 function figureCells(world: GuideWorld, configuration: Configuration): (string | number)[] {
   const count = (answer: string): number =>
     world.goals.filter((goal) => goal.answer === answer).length;
   const figures = world.figures?.[configuration.name];
+  if (figures === REFUSED) return [REFUSES, "-", "-", "-"];
   return [
     `${figures?.solved ?? 0} of ${count("solvable")}`,
     figures?.leastCost ?? 0,
@@ -309,15 +328,15 @@ function choiceTable(type: string, data: GuideData): string[] {
   return [...table(["Problem", "Strategy", ...FIGURE_COLUMNS], rows), "", boundsLine(data.bounds)];
 }
 
-/** Each model with limits among `names`, beside the plain one, under every configuration. */
-function limitsTable(names: readonly string[], data: GuideData): string[] {
+/** Each reported model among `names`, beside the plain one, under every configuration. */
+function figuresTable(names: readonly string[], data: GuideData): string[] {
   const rows = names.flatMap((name) => {
-    const limited = data.worlds.find((world) => `${world.problem}.${world.model}` === name);
+    const changed = data.worlds.find((world) => `${world.problem}.${world.model}` === name);
     const models = data.worlds.filter(
       (world) =>
-        world.type === limited?.type &&
-        world.problem === limited.problem &&
-        REPORTED_MODELS.includes(world.model),
+        world.type === changed?.type &&
+        world.problem === changed.problem &&
+        (world.model === PLAIN || world.model === changed.model),
     );
     return data.configurations.flatMap((configuration) =>
       models.map((world) => [
@@ -353,8 +372,8 @@ function strategyTable(
   const rows = comparisons.map((row) => [
     `\`${row.problem}\``,
     row.solvable,
-    row.before,
-    row.after,
+    row.refused ? REFUSES : row.before,
+    row.refused ? REFUSES : row.after,
     row.byDefault,
   ]);
   return [...table(header, rows), "", boundsLine(data.bounds)];
@@ -487,8 +506,10 @@ export function renderGuide(document: string, text: string, data: GuideData): Re
       let body: string[] | undefined;
       if (entry !== undefined && entry.comparisons.length > 0) {
         entry.tables += 1;
-        body = entry.names.every((name) => name.endsWith(`.${WITH_LIMITS}`))
-          ? limitsTable(entry.names, data)
+        body = entry.names.every((name) =>
+          REPORTED_MODELS.some((model) => name.endsWith(`.${model}`)),
+        )
+          ? figuresTable(entry.names, data)
           : strategyTable(entry.comparisons, entry.names[0].includes("."), data);
       } else if (section !== undefined && part === CHOICE) {
         section.tables += 1;

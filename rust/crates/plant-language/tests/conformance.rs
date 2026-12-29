@@ -14,12 +14,15 @@ use std::sync::Arc;
 
 use libtest_mimic::{Arguments, Failed, Trial};
 use model::{
-    CostDto, DocumentDto, ErrorDto, FactDto, GoalDto, LimitDto, LoadCase, LoadExpectation,
-    OperatorDto, TermDto, WriteCase, WriteExpectation,
+    ComparisonDto, CostDto, DocumentDto, ErrorDto, FactDto, GoalDto, LimitDto, LoadCase,
+    LoadExpectation, OperatorDto, TermDto, WriteCase, WriteExpectation,
 };
 use plant_fact_store::State;
 use plant_language::{Document, LoadErrorKind, LoadPhase, NamedGoal, WriteErrorKind, load, write};
-use plant_planner::{ActionCost, Cost, Goal, Limit, OperatorSchema, SchemaSet};
+use plant_planner::{
+    ActionCost, Comparison, Cost, Effect, EffectArgument, Expression, Goal, Limit, Number, Operand,
+    OperatorSchema, Relation, SchemaSet, Sign,
+};
 use plant_unification::{Constant, Fact, GroundFact, Renaming, Symbol, Term, Variable};
 
 fn main() {
@@ -380,7 +383,8 @@ struct ExpectedOperator {
     parameters: Vec<Variable>,
     cost: Cost,
     needs: Vec<Fact>,
-    adds: Vec<Fact>,
+    comparisons: Vec<Comparison>,
+    adds: Vec<Effect>,
     drops: Vec<Fact>,
 }
 
@@ -432,15 +436,17 @@ impl ExpectedDocument {
                 && schema.parameters() == expected.parameters.as_slice()
                 && actual_cost == Some(expected.cost)
                 && schema.preconditions() == expected.needs.as_slice()
+                && schema.comparisons() == expected.comparisons.as_slice()
                 && schema.add_list() == expected.adds.as_slice()
                 && schema.delete_list() == expected.drops.as_slice();
             if !matches {
                 return Err(format!(
-                    "operator {index} differs\nexpected: {} params {:?} cost {} needs {:?} adds {:?} drops {:?}\n     got: {schema:?}",
+                    "operator {index} differs\nexpected: {} params {:?} cost {} needs {:?} comparisons {:?} adds {:?} drops {:?}\n     got: {schema:?}",
                     expected.name,
                     expected.parameters,
                     expected.cost,
                     expected.needs,
+                    expected.comparisons,
                     expected.adds,
                     expected.drops
                 ));
@@ -549,7 +555,7 @@ fn build_document(dto: &DocumentDto, terms: &mut TermBuilder) -> Result<Document
             &operator.name,
             expected.parameters,
             expected.needs,
-            expected.adds,
+            [],
             expected.drops,
         )
         .map_err(|error| {
@@ -557,7 +563,9 @@ fn build_document(dto: &DocumentDto, terms: &mut TermBuilder) -> Result<Document
                 "malformed: the API rejects operator {:?}: {error}",
                 operator.name
             )
-        })?;
+        })?
+        .with_comparisons(expected.comparisons)
+        .with_add_list(expected.adds);
         let cost = match &operator.cost {
             CostDto::Static(value) => ActionCost::Static(static_cost(*value)?),
             CostDto::Host(host) if host.host => ActionCost::Computed(Arc::new(|_, _| Cost::ZERO)),
@@ -629,7 +637,72 @@ impl TermBuilder {
                     .map_err(|error| format!("malformed: double {value}: {error}"))?,
             ),
             TermDto::Bool(value) => Term::Constant(Constant::Bool(*value)),
+            TermDto::Sum(_) => {
+                return Err("malformed: a sum appears only in adds and in a comparison".to_string());
+            }
         })
+    }
+
+    fn operand(&mut self, dto: &TermDto) -> Result<Operand, String> {
+        match self.term(dto)? {
+            Term::Variable(variable) => Ok(Operand::Variable(variable)),
+            Term::Constant(constant) => Number::from_constant(&constant)
+                .map(Operand::Number)
+                .ok_or_else(|| format!("malformed: the operand {constant} is not a number")),
+        }
+    }
+
+    /// An operand alone, or a sum.
+    fn expression(&mut self, dto: &TermDto) -> Result<Expression, String> {
+        let TermDto::Sum(sum) = dto else {
+            return Ok(Expression::of(self.operand(dto)?));
+        };
+        if sum.rest.is_empty() {
+            return Err("malformed: a sum has at least two operands".to_string());
+        }
+        let mut expression = Expression::of(self.operand(&sum.first)?);
+        for next in &sum.rest {
+            let sign = match next.sign.as_str() {
+                "+" => Sign::Plus,
+                "-" => Sign::Minus,
+                other => return Err(format!("malformed: unknown sign {other:?}")),
+            };
+            expression = expression.then(sign, self.operand(&next.operand)?);
+        }
+        Ok(expression)
+    }
+
+    fn comparisons(&mut self, dtos: &[ComparisonDto]) -> Result<Vec<Comparison>, String> {
+        dtos.iter()
+            .map(|dto| {
+                let relation = match dto.relation.as_str() {
+                    "<" => Relation::Less,
+                    "<=" => Relation::AtMost,
+                    ">" => Relation::Greater,
+                    ">=" => Relation::AtLeast,
+                    other => return Err(format!("malformed: unknown relation {other:?}")),
+                };
+                Ok(Comparison::new(
+                    self.expression(&dto.left)?,
+                    relation,
+                    self.expression(&dto.right)?,
+                ))
+            })
+            .collect()
+    }
+
+    /// A fact in `adds`, whose arguments may be sums.
+    fn effect(&mut self, dto: &FactDto) -> Result<Effect, String> {
+        let args = dto
+            .args
+            .iter()
+            .map(|arg| match arg {
+                TermDto::Sum(_) => self.expression(arg).map(EffectArgument::from),
+                _ => self.term(arg).map(EffectArgument::from),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Effect::new(&dto.functor, args)
+            .map_err(|error| format!("malformed: functor {:?}: {error}", dto.functor))
     }
 
     fn fact(&mut self, dto: &FactDto) -> Result<Fact, String> {
@@ -698,7 +771,12 @@ fn expected_operator_shape(
             .collect::<Result<_, _>>()?,
         cost: Cost::ZERO,
         needs: terms.facts(&dto.needs)?,
-        adds: terms.facts(&dto.adds)?,
+        comparisons: terms.comparisons(&dto.comparisons)?,
+        adds: dto
+            .adds
+            .iter()
+            .map(|effect| terms.effect(effect))
+            .collect::<Result<_, _>>()?,
         drops: terms.facts(&dto.drops)?,
     })
 }
@@ -721,5 +799,10 @@ fn expected_operator(
 }
 
 fn expected_goal(dto: &GoalDto, terms: &mut TermBuilder) -> Result<(Option<String>, Goal), String> {
-    Ok((dto.name.clone(), Goal::of(terms.facts(&dto.conditions)?)))
+    let goal = Goal::with_comparisons(
+        terms.facts(&dto.conditions)?,
+        terms.comparisons(&dto.comparisons)?,
+    )
+    .map_err(|error| format!("malformed: the API rejects goal {:?}: {error}", dto.name))?;
+    Ok((dto.name.clone(), goal))
 }

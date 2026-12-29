@@ -1,0 +1,9 @@
+{
+  "name": "sum-in-fact-with-variable",
+  "description": "nonGroundFact is raised at the period, so the sign after the variable is reported first.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "expressionNotAllowed", "line": 1, "column": 6 } ]
+  }
+}

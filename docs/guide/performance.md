@@ -33,6 +33,7 @@ are the ADR's own figures, from the spike:
 |---|---|---|---|---|---|
 | Tactics map, 100 positions, two objectives | 6.5 ms median, 17 ms worst | 6.1 ms median, 9.8 ms worst | 23 ms median, 60 ms worst | 4.4 ms median, 123 ms worst | 7.3 ms median, 17 ms worst |
 | Same map, three objectives | 35 of 35 solved, 19 ms median, 51 ms worst | 35 of 35 solved, 8.6 ms median, 14 ms worst | 22 of 35 solved, 41 ms median, 103 ms worst | 28 of 35 solved, 176 ms median | 35 of 35 solved, 21 ms median, 60 ms worst |
+| Same map with health and ammunition as numbers, two objectives | 21 of 21 solved, 25 ms median, 311 ms worst | 21 of 21 solved, 10 ms median, 274 ms worst | refuses the model | not measured | not measured |
 | 300 trees that are all alike, three-part goal | 0.87 ms | 0.70 ms | 0.05 ms | 0.1 ms | 6 ms |
 | Store of 300 items, one delivery | 2.9 ms | 2.6 ms | 386 ms | 0.3 ms | 16 ms |
 | Store of 300 items, two deliveries | 56 ms | 4.8 ms | iteration limit, after 1.7 s | 5,000-node limit | 96 ms |
@@ -41,6 +42,17 @@ The spike's backward search had an estimate and a queue order that no release ha
 `backward` only to see what those would be worth. The spike's forward figures for the trees and the store
 are the ones that detect interchangeable objects, as `forward` does. A median and a worst time are over
 the goals that were solved.
+
+**Numbers and a budget of a few milliseconds.** In the row with numbers each enemy has 6 health and
+the agent carries at most 2 rounds, which it can restore. The figures are the slower of two runs. Next
+to the plain map, the median call takes about four times as long under `forward` and about one and a
+half times as long under `forwardFast`, and the worst call is far slower under both. So on a map this
+size, planning with numbers does not fit a budget of a few milliseconds, not even for the median goal:
+
+- Plan off the game loop, and let the agent act on its last plan until the new one arrives.
+- Use `forwardFast` when a plan that is not the cheapest will do.
+- Set a `Timeout`, because the worst call took more than ten times the median. A call that times out
+  returns a failure and no plan, so the host needs something for the agent to do in that case.
 
 Run it from `rust/` with `cargo bench -p plant-language --bench strategies`.
 

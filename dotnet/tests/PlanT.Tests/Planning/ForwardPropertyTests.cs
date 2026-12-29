@@ -123,7 +123,7 @@ public class ForwardPropertyTests
                 var arguments = new StepArguments(
                     schema.Parameters.Select(p => (p, binding.Apply(p) as Constant)));
                 moves.Add((
-                    from.Apply(Grounded(schema.DeleteList), Grounded(schema.AddList)),
+                    from.Apply(Grounded(schema.DeleteList), Grounded(schema.PlainAdds)),
                     schema.Cost.Evaluate(arguments, world.Start).Value));
             }
         }

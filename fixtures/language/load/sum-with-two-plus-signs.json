@@ -1,0 +1,9 @@
+{
+  "name": "sum-with-two-plus-signs",
+  "description": "Where an operand is expected a + begins no token.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "unexpectedCharacter", "line": 3, "column": 17 } ]
+  }
+}

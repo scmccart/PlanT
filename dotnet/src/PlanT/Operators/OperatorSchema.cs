@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 
+using PlanT.Numbers;
 using PlanT.Terms;
 using PlanT.Unification;
 
@@ -24,8 +25,39 @@ public sealed record OperatorSchema
     /// <summary>The conditions that must hold for this operator to apply, over <see cref="Parameters"/> and any other variables.</summary>
     public ImmutableArray<Fact> Preconditions { get; }
 
-    /// <summary>The facts this operator asserts true when applied.</summary>
-    public ImmutableArray<Fact> AddList { get; }
+    /// <summary>
+    /// The comparisons that must be true for this operator to apply, beside
+    /// <see cref="Preconditions"/>. Set with <see cref="WithComparisons"/>.
+    /// </summary>
+    public ImmutableArray<Comparison> Comparisons { get; }
+
+    /// <summary>
+    /// The facts this operator asserts true when applied, some of them perhaps with a number that is
+    /// computed when the step is made.
+    /// </summary>
+    public ImmutableArray<Effect> AddList
+    {
+        get
+        {
+            if (_addList.IsDefault)
+            {
+                ImmutableInterlocked.InterlockedInitialize(ref _addList, [.. PlainAdds.Select(Effect.Of)]);
+            }
+
+            return _addList;
+        }
+    }
+
+    // Unset until it is first read in a copy from StandardizeApart that holds no numbers: backward
+    // search makes one for every operator it tries, and reads only PlainAdds.
+    private ImmutableArray<Effect> _addList;
+
+    // The effects of AddList without a sum, as the facts that backward regression unifies. It refuses
+    // a model with a sum, so there these are all of them.
+    internal ImmutableArray<Fact> PlainAdds { get; }
+
+    // Whether an effect holds a sum. An unset AddList is all plain.
+    internal bool Computes => !_addList.IsDefault && PlainAdds.Length < _addList.Length;
 
     /// <summary>The facts this operator asserts false when applied.</summary>
     public ImmutableArray<Fact> DeleteList { get; }
@@ -63,7 +95,9 @@ public sealed record OperatorSchema
         Name = name;
         Parameters = parameters.ToImmutableArray();
         Preconditions = preconditions.ToImmutableArray();
-        AddList = addList.ToImmutableArray();
+        Comparisons = [];
+        PlainAdds = addList.ToImmutableArray();
+        _addList = [.. PlainAdds.Select(Effect.Of)];
         DeleteList = deleteList.ToImmutableArray();
         Cost = cost ?? new StaticCost(new Cost(1));
     }
@@ -73,17 +107,19 @@ public sealed record OperatorSchema
     // the compiler-synthesized record equality. Cost is deliberately excluded: a ComputedCost
     // wraps a Func<> delegate whose equality is reference-based and cannot be made structural, and
     // two schemas are the same schema iff their STRIPS shape (name, parameters, preconditions,
-    // add/delete lists) matches — a StaticCost/ComputedCost difference, or two ComputedCosts
-    // wrapping different delegate instances, does not make them different schemas.
+    // comparisons, add/delete lists) matches — a StaticCost/ComputedCost difference, or two
+    // ComputedCosts wrapping different delegate instances, does not make them different schemas.
     /// <summary>
-    /// Structural equality over the STRIPS shape (name, parameters, preconditions, add/delete
-    /// lists) only — <see cref="Cost"/> is deliberately excluded; see the field remarks above.
+    /// Structural equality over the STRIPS shape (name, parameters, preconditions, comparisons,
+    /// add/delete lists) only — <see cref="Cost"/> is deliberately excluded; see the field remarks
+    /// above. Sums are compared as written.
     /// </summary>
     public bool Equals(OperatorSchema? other) =>
         other is not null
         && Name == other.Name
         && Parameters.SequenceEqual(other.Parameters)
         && Preconditions.SequenceEqual(other.Preconditions)
+        && Comparisons.SequenceEqual(other.Comparisons)
         && AddList.SequenceEqual(other.AddList)
         && DeleteList.SequenceEqual(other.DeleteList);
 
@@ -102,9 +138,14 @@ public sealed record OperatorSchema
             hash.Add(fact);
         }
 
-        foreach (var fact in AddList)
+        foreach (var comparison in Comparisons)
         {
-            hash.Add(fact);
+            hash.Add(comparison);
+        }
+
+        foreach (var effect in AddList)
+        {
+            hash.Add(effect);
         }
 
         foreach (var fact in DeleteList)
@@ -120,17 +161,64 @@ public sealed record OperatorSchema
         string name,
         ImmutableArray<Variable> parameters,
         ImmutableArray<Fact> preconditions,
-        ImmutableArray<Fact> addList,
+        ImmutableArray<Comparison> comparisons,
+        ImmutableArray<Fact> plainAdds,
+        ImmutableArray<Effect> addList,
         ImmutableArray<Fact> deleteList,
         ActionCost cost)
     {
         Name = name;
         Parameters = parameters;
         Preconditions = preconditions;
-        AddList = addList;
+        Comparisons = comparisons;
+        PlainAdds = plainAdds;
+        _addList = addList;
         DeleteList = deleteList;
         Cost = cost;
     }
+
+    /// <summary>
+    /// Returns a copy of this schema with <paramref name="comparisons"/> beside its preconditions. A
+    /// step applies only when every one of them is true. Each variable they use must occur in a
+    /// precondition, which registration checks. The <c>backward</c> strategy refuses a schema that
+    /// compares numbers.
+    /// </summary>
+    /// <param name="comparisons">The comparisons, in the order they are written.</param>
+    public OperatorSchema WithComparisons(IEnumerable<Comparison> comparisons)
+    {
+        ArgumentNullException.ThrowIfNull(comparisons);
+
+        var array = comparisons.ToImmutableArray();
+        if (array.Contains(null!))
+        {
+            throw new ArgumentException("Comparisons must not contain null.", nameof(comparisons));
+        }
+
+        return new OperatorSchema(Name, Parameters, Preconditions, array, PlainAdds, AddList, DeleteList, Cost);
+    }
+
+    /// <summary>
+    /// Returns a copy of this schema with <paramref name="addList"/> in place of its current one.
+    /// Unlike the constructor, this can add facts with computed numbers, such as
+    /// <c>hp(?e, ?h - 3)</c>. Each variable of a sum must occur in a precondition, which registration
+    /// checks. The <c>backward</c> strategy refuses a schema that computes numbers.
+    /// </summary>
+    /// <param name="addList">The effects, in the order they are written.</param>
+    public OperatorSchema WithAddList(IEnumerable<Effect> addList)
+    {
+        ArgumentNullException.ThrowIfNull(addList);
+
+        var array = addList.ToImmutableArray();
+        if (array.Contains(null!))
+        {
+            throw new ArgumentException("Effects must not contain null.", nameof(addList));
+        }
+
+        return new OperatorSchema(Name, Parameters, Preconditions, Comparisons, PlainOf(array), array, DeleteList, Cost);
+    }
+
+    private static ImmutableArray<Fact> PlainOf(ImmutableArray<Effect> addList) =>
+        [.. addList.OfType<FactEffect>().Select(static effect => effect.Fact)];
 
     /// <summary>
     /// Returns a fresh-variable copy of this schema: one <see cref="Renaming"/> instance applied
@@ -144,11 +232,30 @@ public sealed record OperatorSchema
     public OperatorSchema StandardizeApart()
     {
         var renaming = Renaming.CreateFresh();
+        return Comparisons.IsEmpty && !Computes
+            ? new OperatorSchema(
+                Name,
+                Parameters.Select(renaming.Rename).ToImmutableArray(),
+                Preconditions.Select(renaming.Apply).ToImmutableArray(),
+                Comparisons,
+                PlainAdds.Select(renaming.Apply).ToImmutableArray(),
+                default,
+                DeleteList.Select(renaming.Apply).ToImmutableArray(),
+                Cost)
+            : RenamedWithNumbers(renaming);
+    }
+
+    // Apart from StandardizeApart, so that a schema without numbers does not pay for these closures.
+    private OperatorSchema RenamedWithNumbers(Renaming renaming)
+    {
+        ImmutableArray<Effect> addList = [.. AddList.Select(effect => effect.Renamed(renaming))];
         return new OperatorSchema(
             Name,
             Parameters.Select(renaming.Rename).ToImmutableArray(),
             Preconditions.Select(renaming.Apply).ToImmutableArray(),
-            AddList.Select(renaming.Apply).ToImmutableArray(),
+            Comparisons.Select(comparison => comparison.Renamed(renaming)).ToImmutableArray(),
+            PlainOf(addList),
+            addList,
             DeleteList.Select(renaming.Apply).ToImmutableArray(),
             Cost);
     }

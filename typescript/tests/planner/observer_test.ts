@@ -7,7 +7,6 @@ import { resolve } from "node:path";
 import { State } from "../../src/fact_store/mod.ts";
 import { load } from "../../src/language/mod.ts";
 import {
-  Goal,
   type PlanningOutcome,
   PlannerOptions,
   type SearchEvent,
@@ -74,7 +73,7 @@ test("observer/every corpus scenario has the same outcome observed and unobserve
     // Only the `backward` search reports to an observer.
     if (scenario.options.strategy !== "backward") continue;
     const initial = State.fromFacts(scenario.initialFacts);
-    const goal = Goal.of(scenario.goal);
+    const { goal } = scenario;
     const init = { ...scenario.options, candidateOrdering: compareCanonical };
 
     const plain = plan(

@@ -113,6 +113,9 @@ pub enum LoadErrorKind {
     InvalidCost,
     /// A limit's count that is not an integer literal from 1 to 2147483647.
     InvalidLimit,
+    /// A `+` or `-` directly after a variable or a number in an argument list that is not in
+    /// `adds`.
+    ExpressionNotAllowed,
     /// An anonymous goal in a text with two or more goals.
     UnnamedGoal,
     /// A goal name already used by an earlier goal.
@@ -125,6 +128,9 @@ pub enum LoadErrorKind {
     UnusedParameter,
     /// A parameter in no precondition and no add effect (schema registration).
     UnbindableParameter,
+    /// A variable of a comparison or a sum that no term of the operator's `needs`, or of the goal,
+    /// holds.
+    UnboundNumericVariable,
     /// A key variable missing from one of its limit's patterns (registration).
     LimitKeyNotInPattern,
     /// A variable outside the key in two of a limit's patterns (registration).
@@ -133,7 +139,7 @@ pub enum LoadErrorKind {
 
 impl LoadErrorKind {
     /// Every kind, in the order of `docs/designs/language.md`'s "Error kinds" table.
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 28] = [
         Self::UnexpectedCharacter,
         Self::UnexpectedToken,
         Self::UnexpectedEndOfText,
@@ -152,12 +158,14 @@ impl LoadErrorKind {
         Self::DuplicateSection,
         Self::InvalidCost,
         Self::InvalidLimit,
+        Self::ExpressionNotAllowed,
         Self::UnnamedGoal,
         Self::DuplicateGoalName,
         Self::UnboundEffectVariable,
         Self::DuplicateSchemaSignature,
         Self::UnusedParameter,
         Self::UnbindableParameter,
+        Self::UnboundNumericVariable,
         Self::LimitKeyNotInPattern,
         Self::LimitVariableShared,
     ];
@@ -185,12 +193,14 @@ impl LoadErrorKind {
             Self::DuplicateSection => "duplicateSection",
             Self::InvalidCost => "invalidCost",
             Self::InvalidLimit => "invalidLimit",
+            Self::ExpressionNotAllowed => "expressionNotAllowed",
             Self::UnnamedGoal => "unnamedGoal",
             Self::DuplicateGoalName => "duplicateGoalName",
             Self::UnboundEffectVariable => "unboundEffectVariable",
             Self::DuplicateSchemaSignature => "duplicateSchemaSignature",
             Self::UnusedParameter => "unusedParameter",
             Self::UnbindableParameter => "unbindableParameter",
+            Self::UnboundNumericVariable => "unboundNumericVariable",
             Self::LimitKeyNotInPattern => "limitKeyNotInPattern",
             Self::LimitVariableShared => "limitVariableShared",
         }
@@ -212,6 +222,7 @@ impl LoadErrorKind {
             | Self::DuplicateSchemaSignature
             | Self::UnusedParameter
             | Self::UnbindableParameter
+            | Self::UnboundNumericVariable
             | Self::LimitKeyNotInPattern
             | Self::LimitVariableShared => LoadPhase::Semantic,
             _ => LoadPhase::Syntax,
@@ -370,7 +381,7 @@ mod tests {
     }
 
     #[test]
-    fn eight_kinds_are_semantic_and_the_rest_syntax() {
+    fn nine_kinds_are_semantic_and_the_rest_syntax() {
         let semantic: Vec<&str> = LoadErrorKind::ALL
             .into_iter()
             .filter(|kind| kind.phase() == LoadPhase::Semantic)
@@ -385,6 +396,7 @@ mod tests {
                 "duplicateSchemaSignature",
                 "unusedParameter",
                 "unbindableParameter",
+                "unboundNumericVariable",
                 "limitKeyNotInPattern",
                 "limitVariableShared",
             ]

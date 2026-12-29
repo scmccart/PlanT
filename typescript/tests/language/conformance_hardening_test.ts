@@ -273,6 +273,41 @@ test("language-hardening/write expectations are checked", () => {
   assert.match(failingWrite(hostFalse), /a host cost is written/);
 });
 
+test("language-hardening/a malformed comparison or sum fails", () => {
+  const goal = (comparison: string, conditions = "[]"): string =>
+    failingWrite(
+      writeCase(
+        `{ "facts": [], "operators": [], "goals": [ { "name": null, "conditions": ${conditions}, "comparisons": [ ${comparison} ] } ] }`,
+        '{ "kind": "text", "text": "" }',
+      ),
+    );
+  const comparison = (left: string, relation = "<"): string =>
+    `{ "left": ${left}, "relation": "${relation}", "right": { "long": "1" } }`;
+  const sum = (rest: string): string => `{ "sum": { "first": { "long": "1" }, "rest": ${rest} } }`;
+
+  assert.match(goal(comparison('{ "long": "1" }', "=")), /unknown relation "="/);
+  assert.match(goal(comparison('{ "string": "a" }')), /the operand .* is not a number/);
+  assert.match(goal(comparison('{ "variable": "x" }')), /malformed: the API rejects the case/);
+  assert.match(goal(comparison(sum("[]"))), /a sum has at least two operands/);
+  assert.match(
+    goal(comparison(sum('[ { "sign": "*", "operand": { "long": "1" } } ]'))),
+    /unknown sign "\*"/,
+  );
+  assert.match(
+    goal(comparison(sum('[ { "sign": "+", "operand": { "bool": true } } ]'))),
+    /the operand true is not a number/,
+  );
+  const nested = sum('[ { "sign": "+", "operand": { "long": "1" } } ]');
+  assert.match(
+    goal(comparison(sum(`[ { "sign": "+", "operand": ${nested} } ]`))),
+    /a sum appears only in adds and in a comparison/,
+  );
+  assert.match(
+    goal(comparison('{ "long": "1" }'), `[ { "functor": "n", "args": [ ${nested} ] } ]`),
+    /a sum appears only in adds and in a comparison/,
+  );
+});
+
 test("language-hardening/a document the API rejects is a malformed case", () => {
   const unnamed = writeCase(
     '{ "facts": [], "operators": [], "goals": [ { "name": null, "conditions": [] }, { "name": null, "conditions": [] } ] }',

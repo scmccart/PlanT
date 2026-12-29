@@ -2,7 +2,10 @@
 
 use std::ops::Range;
 
-use plant_planner::{Cost, Goal, Limit, OperatorSchema};
+use plant_planner::{
+    Comparison as ComparisonValue, Cost, EffectArgument, Goal, Limit, Operand as OperandValue,
+    OperatorSchema, UnboundNumericVariable,
+};
 use plant_unification::{GroundFact, Symbol, Term as Value, Variable};
 
 use super::lexer::{Span, Token, Trivia};
@@ -112,7 +115,7 @@ impl Clause {
     }
 
     /// Every variable occurrence in the clause, in source order: parameters or key variables, then
-    /// arguments.
+    /// arguments and the operands of sums and comparisons.
     #[must_use]
     pub fn variable_occurrences(&self) -> Vec<(&Variable, Span)> {
         let mut occurrences = Vec::new();
@@ -143,15 +146,11 @@ impl Clause {
                     );
                 }
                 for section in &clause.sections {
-                    for term in section.terms() {
-                        term.push_variables(&mut occurrences);
-                    }
+                    push_items(section.terms(), &section.comparisons, &mut occurrences);
                 }
             }
             Self::Goal(clause) => {
-                for term in &clause.conditions {
-                    term.push_variables(&mut occurrences);
-                }
+                push_items(&clause.conditions, &clause.comparisons, &mut occurrences);
             }
             Self::Unparsed(_) => {}
         }
@@ -197,26 +196,26 @@ impl Name {
     }
 }
 
-/// One argument: a variable or a constant, and where it is written.
+/// One operand of a sum or a comparison: a variable or a number, and where it is written.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Argument {
-    pub(crate) value: Value,
+pub struct Operand {
+    pub(crate) value: OperandValue,
     pub(crate) span: Span,
 }
 
-impl Argument {
-    /// The argument's value: a variable or a constant.
+impl Operand {
+    /// The operand's value: a variable or a number.
     #[must_use]
-    pub fn value(&self) -> &Value {
+    pub fn value(&self) -> &OperandValue {
         &self.value
     }
 
-    /// The variable, when the argument is one.
+    /// The variable, when the operand is one.
     #[must_use]
     pub fn variable(&self) -> Option<&Variable> {
         match &self.value {
-            Value::Variable(variable) => Some(variable),
-            Value::Constant(_) => None,
+            OperandValue::Variable(variable) => Some(variable),
+            OperandValue::Number(_) => None,
         }
     }
 
@@ -224,6 +223,112 @@ impl Argument {
     #[must_use]
     pub fn span(&self) -> Span {
         self.span
+    }
+}
+
+fn push_operands<'a>(operands: &'a [Operand], occurrences: &mut Vec<(&'a Variable, Span)>) {
+    occurrences.extend(
+        operands
+            .iter()
+            .filter_map(|operand| operand.variable().map(|v| (v, operand.span))),
+    );
+}
+
+/// One argument, and where it is written: a variable, a constant, or in `adds` a sum.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Argument {
+    pub(crate) value: EffectArgument,
+    pub(crate) operands: Vec<Operand>,
+    pub(crate) span: Span,
+}
+
+impl Argument {
+    /// The argument's value.
+    #[must_use]
+    pub fn value(&self) -> &EffectArgument {
+        &self.value
+    }
+
+    /// The variable, when the argument is one. A sum is not, whatever it holds.
+    #[must_use]
+    pub fn variable(&self) -> Option<&Variable> {
+        match &self.value {
+            EffectArgument::Term(Value::Variable(variable)) => Some(variable),
+            _ => None,
+        }
+    }
+
+    /// A sum's operands, in order; empty for a variable or a constant.
+    #[must_use]
+    pub fn operands(&self) -> &[Operand] {
+        &self.operands
+    }
+
+    /// Where it is written: for a sum, from its first operand through its last.
+    #[must_use]
+    pub fn span(&self) -> Span {
+        self.span
+    }
+
+    fn push_variables<'a>(&'a self, occurrences: &mut Vec<(&'a Variable, Span)>) {
+        // A sum with an error in it still has the value of its first operand.
+        if self.operands.is_empty() {
+            occurrences.extend(self.variable().map(|variable| (variable, self.span)));
+        }
+        push_operands(&self.operands, occurrences);
+    }
+}
+
+/// A comparison in `needs` or in a goal: two sides with `<`, `<=`, `>` or `>=` between them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Comparison {
+    pub(crate) operands: Vec<Operand>,
+    pub(crate) relation: Option<Span>,
+    pub(crate) value: Option<ComparisonValue>,
+    pub(crate) span: Span,
+}
+
+impl Comparison {
+    /// The operands read on both sides, in order.
+    #[must_use]
+    pub fn operands(&self) -> &[Operand] {
+        &self.operands
+    }
+
+    /// The comparison sign, or `None` when the clause has an error before it.
+    #[must_use]
+    pub fn relation(&self) -> Option<Span> {
+        self.relation
+    }
+
+    /// The comparison, or `None` when the clause has an error in it.
+    #[must_use]
+    pub fn value(&self) -> Option<&ComparisonValue> {
+        self.value.as_ref()
+    }
+
+    /// From its first token through the last one read in it.
+    #[must_use]
+    pub fn span(&self) -> Span {
+        self.span
+    }
+}
+
+/// Every variable of a section or a goal, in source order. Comparisons may stand between terms.
+fn push_items<'a>(
+    terms: &'a [Term],
+    comparisons: &'a [Comparison],
+    occurrences: &mut Vec<(&'a Variable, Span)>,
+) {
+    let first = occurrences.len();
+    for term in terms {
+        term.push_variables(occurrences);
+    }
+    for comparison in comparisons {
+        push_operands(&comparison.operands, occurrences);
+    }
+    if !comparisons.is_empty() {
+        occurrences[first..].sort_by_key(|(_, span)| span.bytes().start);
     }
 }
 
@@ -262,11 +367,9 @@ impl ArgumentList {
     }
 
     fn push_variables<'a>(&'a self, occurrences: &mut Vec<(&'a Variable, Span)>) {
-        occurrences.extend(
-            self.arguments
-                .iter()
-                .filter_map(|argument| argument.variable().map(|v| (v, argument.span))),
-        );
+        for argument in &self.arguments {
+            argument.push_variables(occurrences);
+        }
     }
 }
 
@@ -519,7 +622,7 @@ impl CostValue {
 pub enum SectionBody {
     /// `cost`: its number, or `None` when the clause has an error before a valid one.
     Cost(Option<CostValue>),
-    /// `needs`: the preconditions read.
+    /// `needs`: the preconditions read. [`Section::comparisons`] holds the comparisons.
     Needs(Vec<Term>),
     /// `adds`: the add effects read.
     Adds(Vec<Term>),
@@ -532,6 +635,7 @@ pub enum SectionBody {
 pub struct Section {
     pub(crate) keyword: Span,
     pub(crate) body: SectionBody,
+    pub(crate) comparisons: Vec<Comparison>,
     pub(crate) span: Span,
 }
 
@@ -557,6 +661,13 @@ impl Section {
                 terms
             }
         }
+    }
+
+    /// The comparisons of a `needs` section, in order; empty for the others. They may stand between
+    /// the terms, so compare spans to find the written order of both.
+    #[must_use]
+    pub fn comparisons(&self) -> &[Comparison] {
+        &self.comparisons
     }
 
     /// From the keyword through the last token read in the section.
@@ -636,11 +747,12 @@ impl OperatorClause {
     }
 }
 
-/// A valid goal clause's values: its name and its goal.
+/// A valid goal clause's values: its name, and its goal or the semantic error that it cannot be
+/// built.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GoalValue {
     pub(crate) name: Option<Symbol>,
-    pub(crate) goal: Goal,
+    pub(crate) goal: Result<Goal, UnboundNumericVariable>,
 }
 
 /// A goal clause.
@@ -649,6 +761,7 @@ pub struct GoalClause {
     pub(crate) name: Option<Name>,
     pub(crate) query: Span,
     pub(crate) conditions: Vec<Term>,
+    pub(crate) comparisons: Vec<Comparison>,
     pub(crate) period: Option<Span>,
     pub(crate) extent: Extent,
     pub(crate) value: Result<GoalValue, LoadError>,
@@ -673,16 +786,24 @@ impl GoalClause {
         &self.conditions
     }
 
+    /// The comparisons read, in order. As in [`Section::comparisons`], they may stand between the
+    /// conditions.
+    #[must_use]
+    pub fn comparisons(&self) -> &[Comparison] {
+        &self.comparisons
+    }
+
     /// The `.` ending the goal, when it was read.
     #[must_use]
     pub fn period(&self) -> Option<Span> {
         self.period
     }
 
-    /// The goal, when the clause is valid.
+    /// The goal, when the clause is valid and each variable of its comparisons occurs in one of its
+    /// conditions.
     #[must_use]
     pub fn goal(&self) -> Option<&Goal> {
-        self.value.as_ref().ok().map(|value| &value.goal)
+        self.value.as_ref().ok()?.goal.as_ref().ok()
     }
 
     /// The clause's first syntax error.

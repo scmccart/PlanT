@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OperatorSchema } from "../../src/planner/mod.ts";
+import { plainAdds } from "../../src/planner/schema.ts";
 import { Constant, type Fact, type Term } from "../../src/unification/mod.ts";
 import { c, fact, unwrap, v } from "../helpers.ts";
 import { loaded, syntaxError } from "./helpers.ts";
@@ -37,7 +38,7 @@ test("load-operators/a full operator", () => {
   assert.ok(schema.parameters[0].equals(v("tree")));
   assert.equal(staticCost(schema), 4);
   sameFacts(schema.preconditions, [fact("mature", v("tree")), fact("hasAxe")]);
-  sameFacts(schema.addList, [fact("log", v("tree")), fact("felled", v("tree"))]);
+  sameFacts(plainAdds(schema), [fact("log", v("tree")), fact("felled", v("tree"))]);
   sameFacts(schema.deleteList, [fact("mature", v("tree"))]);
 });
 

@@ -43,6 +43,8 @@ export interface BaselineRun {
   readonly planned: number;
   /** How many of them were solved: a valid plan was returned. */
   readonly solved: number;
+  /** Whether the configuration's strategy refused the world, so that it tried no goal. */
+  readonly refused: boolean;
 }
 
 /** What `baseline` is to write, and what it could not do. */
@@ -129,6 +131,8 @@ interface Solving {
   readonly solved: readonly (readonly string[])[];
   /** How many goals were planned. */
   readonly planned: number;
+  /** Whether the strategy refused the world. */
+  readonly refused: boolean;
   /** The plans the reference contradicts, or that do not validate. */
   readonly violations: readonly Violation[];
 }
@@ -140,7 +144,8 @@ interface Solving {
  *
  * It also holds the strategy to its guarantees (planner design, "Planning Strategies"): `forward`
  * returns the cheapest plan, and under every strategy exhaustion proves that there is no plan. A
- * limit on the plan's length takes both away, because the reference has none.
+ * limit on the plan's length takes both away, because the reference has none. A strategy may refuse
+ * a world only for its comparisons and sums.
  */
 function solve(
   id: WorldId,
@@ -155,12 +160,14 @@ function solve(
   const unlimited = options.maxPlanLength === undefined;
   const cheapest = unlimited && options.strategy.kind === "forward";
   let planned = 0;
+  let refused = false;
   for (const [position, entry] of goals.entries()) {
     if (entry.answer === "holdsAtStart") continue;
     planned += 1;
     const goal = planner.Goal.of(measured[position].conditions);
     const outcome = planner.plan(world.start, world.schemas, goal, options);
     if (outcome.kind !== "success") {
+      refused ||= outcome.failureKind === "strategyCannotHandleModel";
       if (unlimited && entry.answer === "solvable" && outcome.failureKind === "searchExhausted") {
         violations.push({
           rule: "solvableGoalExhausted",
@@ -209,7 +216,10 @@ function solve(
       solved.push(entry.goal);
     }
   }
-  return { solved, planned, violations };
+  if (refused && !world.usesNumbers) {
+    violations.push({ rule: "worldRefusedWithoutNumbers", world: id, configuration });
+  }
+  return { solved, planned, refused, violations };
 }
 
 function goalText(goal: readonly string[]): string {
@@ -285,6 +295,7 @@ export function baselineFixture(snapshot: FixtureSnapshot): Baselining {
         configuration: name,
         planned: solving.planned,
         solved: solving.solved.length,
+        refused: solving.refused,
       });
       violations.push(...solving.violations);
     }

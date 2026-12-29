@@ -1,0 +1,9 @@
+{
+  "world": "skirmish.levels-as-facts",
+  "configurations": {
+    "default": { "solved": 13, "leastCost": 13, "impossibleExhausted": 27, "nodesExpanded": 946 },
+    "forward-fast": { "solved": 13, "leastCost": 13, "impossibleExhausted": 27, "nodesExpanded": 171 },
+    "backward": { "solved": 2, "leastCost": 2, "impossibleExhausted": 0, "nodesExpanded": 19013 }
+  },
+  "solved": {}
+}

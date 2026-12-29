@@ -4,7 +4,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { State } from "../../src/fact_store/state.ts";
-import { Goal } from "../../src/planner/goal.ts";
 import { Limit } from "../../src/planner/limit.ts";
 import { PlannerOptions, type PlannerOptionsInit } from "../../src/planner/options.ts";
 import { plan, type PlanningFailure, type PlanningOutcome } from "../../src/planner/planner.ts";
@@ -68,7 +67,7 @@ const each = strategies.map((strategy) => options({ strategy }));
 
 function run(w: Scenario, limits: Limit[], o: PlannerOptions): PlanningOutcome {
   const schemas = must(SchemaSet.create(w.schemas, limits));
-  return plan(State.fromFacts(w.initialFacts), schemas, Goal.of(w.goal), o);
+  return plan(State.fromFacts(w.initialFacts), schemas, w.goal, o);
 }
 
 function failed(outcome: PlanningOutcome): PlanningFailure {

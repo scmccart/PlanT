@@ -10,7 +10,7 @@ mod corpus;
 use std::path::Path;
 
 use corpus::backward::settings;
-use corpus::model::Expectation;
+use corpus::model::{Expectation, Refusal};
 use corpus::terms::{parse_fact, parse_ground_fact};
 use corpus::validate::load_scenario_str;
 use plant_fact_store::State;
@@ -1568,36 +1568,149 @@ fn scenario_expecting_failure(failure_kind: &str, extra: &str) -> String {
 }
 
 #[test]
-fn a_refusal_names_its_operator_and_parameter() {
-    let json = scenario_expecting_failure(
-        "strategyCannotHandleModel",
-        r#", "refusedOperator": "Teleport", "refusedParameter": "?to""#,
-    );
-    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
-    let Expectation::Failure { refusal, .. } = scenario.expectation else {
-        panic!(
-            "expected Expectation::Failure, got {:?}",
-            scenario.expectation
-        );
-    };
-    assert_eq!(refusal, Some(("Teleport".to_string(), "?to".to_string())));
+fn a_refusal_names_an_operator_a_parameter_or_the_goal() {
+    let operator = "Teleport".to_string();
+    for (fields, expected) in [
+        (
+            r#", "refusedOperator": "Teleport", "refusedParameter": "?to""#,
+            Refusal::Parameter {
+                operator: operator.clone(),
+                parameter: "?to".to_string(),
+            },
+        ),
+        (
+            r#", "refusedOperator": "Teleport""#,
+            Refusal::Numbers {
+                operator: Some(operator.clone()),
+            },
+        ),
+        (
+            r#", "refusedGoal": true"#,
+            Refusal::Numbers { operator: None },
+        ),
+    ] {
+        let json = scenario_expecting_failure("strategyCannotHandleModel", fields);
+        let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+        let Expectation::Failure { refusal, .. } = scenario.expectation else {
+            panic!(
+                "expected Expectation::Failure, got {:?}",
+                scenario.expectation
+            );
+        };
+        assert_eq!(refusal, Some(expected));
+    }
 }
 
 #[test]
 fn refusal_fields_that_are_missing_or_misplaced_are_rejected() {
     let operator = r#", "refusedOperator": "Teleport""#;
     let parameter = r#", "refusedParameter": "?to""#;
+    let goal = r#", "refusedGoal": true"#;
     let both = format!("{operator}{parameter}");
+    let operator_and_goal = format!("{operator}{goal}");
+    let parameter_and_goal = format!("{parameter}{goal}");
     for (kind, extra) in [
         ("strategyCannotHandleModel", ""),
-        ("strategyCannotHandleModel", operator),
         ("strategyCannotHandleModel", parameter),
+        ("strategyCannotHandleModel", operator_and_goal.as_str()),
+        ("strategyCannotHandleModel", parameter_and_goal.as_str()),
+        ("strategyCannotHandleModel", r#", "refusedGoal": false"#),
         ("searchExhausted", both.as_str()),
+        ("searchExhausted", goal),
         ("groundStepLimitReached", operator),
     ] {
         let json = scenario_expecting_failure(kind, extra);
         let err = load_scenario_str("t.json", "t", &json).unwrap_err();
-        assert!(err.detail.contains("refusedOperator"), "{kind}: {err}");
+        assert!(
+            err.detail.contains("refusedOperator"),
+            "{kind}{extra}: {err}"
+        );
+    }
+}
+
+// --- comparisons and sums ---
+
+/// A scenario with one operator, whose lists and the goal are given as JSON arrays.
+fn numeric_scenario(preconditions: &str, add: &str, delete: &str, goal: &str) -> String {
+    format!(
+        r#"{{
+          "name": "t",
+          "facts": ["hp(goblin, 7)"],
+          "schemas": [{{ "name": "Shoot", "parameters": ["?e"], "preconditions": {preconditions},
+                         "add": {add}, "delete": {delete} }}],
+          "goal": {goal},
+          "options": {{ "strategy": "forward" }},
+          "expect": {{ "kind": "failure", "failureKind": "searchExhausted" }}
+        }}"#
+    )
+}
+
+fn written(items: &[impl ToString]) -> Vec<String> {
+    items.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn comparisons_and_sums_are_read_as_they_are_written() {
+    let json = numeric_scenario(
+        r#"["?a >= 1", "hp(?e, ?h)", "?h+2.5<?a - -1", "ammo(?a)"]"#,
+        r#"["hp(?e, ?h - 3)", "ammo(?a-1)", "seen(?e, -3)", "log( ?a +1 , 2 - 3 -4 )"]"#,
+        r#"["hp(?e, ?h)"]"#,
+        r#"["?h <= -5", "hp(goblin, ?h)", " ?h>-9 "]"#,
+    );
+    let scenario = load_scenario_str("t.json", "t", &json).unwrap();
+
+    let shoot = &scenario.schemas[0];
+    assert_eq!(written(shoot.preconditions()), ["hp(?e, ?h)", "ammo(?a)"]);
+    assert_eq!(
+        written(shoot.comparisons()),
+        ["?a >= 1", "?h + 2.5 < ?a - -1"]
+    );
+    assert_eq!(
+        written(shoot.add_list()),
+        [
+            "hp(?e, ?h - 3)",
+            "ammo(?a - 1)",
+            "seen(?e, -3)",
+            "log(?a + 1, 2 - 3 - 4)"
+        ]
+    );
+    assert_eq!(written(scenario.goal.conditions()), ["hp(goblin, ?h)"]);
+    assert_eq!(
+        written(scenario.goal.comparisons()),
+        ["?h <= -5", "?h > -9"]
+    );
+}
+
+#[test]
+fn a_comparison_or_a_sum_in_the_wrong_place_is_rejected() {
+    let needs = r#"["hp(?e, ?h)"]"#;
+    for (preconditions, add, delete, goal, named) in [
+        (r#"["hp(?e, ?h - 1)"]"#, "[]", "[]", "[]", "hp(?e, ?h - 1)"),
+        (needs, r#"["?h > 1"]"#, "[]", "[]", "?h > 1"),
+        (needs, r#"["hp(?e, ?h > 1)"]"#, "[]", "[]", "?h > 1"),
+        (needs, "[]", r#"["hp(?e, ?h - 1)"]"#, "[]", "hp(?e, ?h - 1)"),
+        (needs, "[]", r#"["?h > 1"]"#, "[]", "?h > 1"),
+        (needs, "[]", "[]", r#"["hp(goblin, 7 - 1)"]"#, "7 - 1"),
+        // Malformed.
+        (needs, r#"["hp(?e, ?h - )"]"#, "[]", "[]", "?h - "),
+        (needs, r#"["hp(?e, ?h - none)"]"#, "[]", "[]", "none"),
+        (needs, r#"["hp(?e, none - 1)"]"#, "[]", "[]", "none - 1"),
+        (r#"["?h"]"#, "[]", "[]", "[]", "?h"),
+        (r#"["?h = 1"]"#, "[]", "[]", "[]", "?h = 1"),
+        (r#"["?h > 1 > 0"]"#, "[]", "[]", "[]", "?h > 1 > 0"),
+        (r#"["?h > none"]"#, "[]", "[]", "[]", "?h > none"),
+        // Nothing gives the variable a value.
+        (needs, "[]", "[]", r#"["hp(goblin, ?h)", "?x > 1"]"#, "?x"),
+    ] {
+        let json = numeric_scenario(preconditions, add, delete, goal);
+        let err = load_scenario_str("t.json", "t", &json).unwrap_err();
+        assert!(err.detail.contains(named), "{json}: {err}");
+    }
+    for json in [
+        r#"{ "name": "t", "facts": ["hp(goblin, 10 - 3)"] }"#,
+        r#"{ "name": "t", "limits": [{ "count": 1, "patterns": ["hp(?u, 1 + 1)"] }] }"#,
+    ] {
+        assert!(load_scenario_str("t.json", "t", json).is_err(), "{json}");
     }
 }
 

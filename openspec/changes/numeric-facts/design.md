@@ -56,26 +56,54 @@ The rule for effects stays: a variable in an add or a delete must occur in a par
 **A model with a sum** skips the listing:
 
 1. **Useful operators, by predicate.** Start from the predicates of the goal's facts. An operator is useful if it adds a wanted predicate. Its preconditions are then wanted too. The rest are left out. This is what ends a search for a goal that nothing can change.
-2. **Steps are made when a state or an estimate first needs them**, and kept in a table for the call. `maxGroundSteps` limits the table. The order in which the table grows follows from D5 and from the search, so the limit trips at the same place in every port.
-3. **Fixed predicates**, which no operator adds or deletes, are matched once as before.
+2. **Steps are made as facts become known**, and kept in a table for the call. A fact is known once an estimate has gone past it, or a state that holds it is expanded. `maxGroundSteps` limits the table. Which facts are known follows from D5 and from the search, so the limit trips at the same place in every port. An operator without preconditions is made at the first estimate.
+3. **Fixed predicates**, which no useful operator adds or deletes, are matched once as before.
 
-Interchangeable objects work as they did, because the test looks only at the state in hand. The objects that no operator or goal names are found from the start facts.
+An expansion also makes facts known, because the estimate can stop before it has gone past every fact of its state.
+
+**Interchangeable objects need two new rules.** The test looks at the state in hand and the start facts, as before, but the first draft of this design was wrong to say that nothing changes:
+
+- A number is not a candidate once anything compares or computes, in both kinds of setup. `slot(3)` and `slot(5)` look alike, and `?n >= 4` tells them apart.
+- The old test asks which objects are parameters of kept steps with a cost function. With a sum the steps are not known yet, so a useful operator with both a cost function and a parameter turns the groups off.
 
 *Alternative: always make steps on demand, also without sums.* It would give up the early answer for a goal that cannot be reached, and change node counts that the first change has just pinned.
 
 ### D5. An estimate that can stop early
 
-The estimate prices facts with deletes ignored, as before, but in order of price: the cheapest unpriced fact next, ties in the canonical condition order. When a fact gets its price, each step whose last missing precondition it was is made, its comparisons are tested, and its adds are offered at the step's price.
+The estimate prices facts with deletes ignored, as before, but in order of price: the cheapest unpriced fact next, ties in the canonical condition order. When a fact gets its price, each step whose last missing precondition it was, and whose comparisons and sums allow it, offers its adds at the step's price.
 
 It ends in one of three ways:
 
 - **Every goal condition has a price.** The estimate is the dearest, or for `forwardFast` the sum. A goal condition's price is the first matching fact that passes the comparisons that use only that condition's variables. Comparisons across conditions are ignored, which can only lower the estimate.
 - **No fact is left.** The goal cannot be reached from this state.
-- **A fixed number of facts beyond the state's own has been priced.** The price of the next fact is then a lower bound for every condition still without one, because prices only grow. Under `forward` the estimate is the largest of that price and the prices found.
+- **A fixed number of facts beyond the state's own has been priced, and another is offered.** The price of the next fact is then a lower bound for every condition still without one, because prices only grow. Under `forward` the estimate is that price, which no price found before it exceeds.
 
 The third way is what makes a world without a last fact workable, and it keeps the estimate from being too high. In the spike, stopping after 15, 60 or 200 facts gave the same least costs. Stopping early only made the search look at more states (16 expansions at 60 facts, 120 at 15).
 
-**The number is a constant, 1,000, and not an option.** It changes node counts, so every port must share it. Task 1.3 measures it on the new world and sets the final value.
+It also costs the promise that no state is expanded twice. Each state looks at its own first facts, so the estimate can fall by more than a step's cost. The search already takes up a state again when a cheaper route to it appears, so the plan is still the cheapest.
+
+**The number is a constant, 1,000, and not an option.** It changes node counts, so every port must share it. Task 1.3 measured it on 2026-12-29, with a standalone Rust program that follows the contract, because the port itself cannot hold a comparison before groups 2 to 4. An exhaustive search checked every answer it could finish, and none was wrong. `skirmish` itself reaches about 30 facts, so larger variants had to decide it. Each call stopped at 500 expansions:
+
+| Variant | 200 facts | 1,000 facts | 5,000 facts |
+|---|---|---|---|
+| Solvable goals, all variants | cut off only on the 400-position map | never cut off | never cut off |
+| Impossible, energy limited to 300 | runs to the iteration limit, 0.25 s | exhausted at once, 11 ms | the same |
+| Impossible, 400-position map, supplies limited to 8 | runs to the limit, 0.12 s | exhausted at once, 14 ms | the same |
+| Impossible, energy limited to 1,500 | runs to the limit, 0.25 s | runs to the limit, 4 s | exhausted at once, 60 ms |
+| Impossible, 100-position map, no limits | runs to the limit, 0.6 s | runs to the limit, 21 s, 449,584 steps | trips `maxGroundSteps` at the first estimate |
+
+So 200 misses dead ends in worlds of a plausible size, and 5,000 fills the step table with one estimate. The price of 1,000 is the last row: an impossible goal in a world without limits is slow, and a host that may ask for one needs a `timeout`. The guide says so.
+
+**The step table grows by known facts.** Steps are made for all facts known so far in the call, not only for those one estimate has priced. Each combination of facts is then matched once in a call. The alternative, to match again in every estimate and count only the steps it uses, was measured with an index by argument:
+
+| World | Known facts | Match again |
+|---|---|---|
+| Wide ranges, near enemy | 32 ms, 1,985 steps | 69 ms, 1,789 steps |
+| 100-position map, near enemy | 39 ms, 5,916 steps | 167 ms, 4,803 steps |
+| 400-position map, far enemy, 500 expansions | 0.59 s | 4.2 s |
+| Gold and wood rise together, goal on their sum, 710 steps away | `GroundStepLimitReached` after 708 expansions | solved, 710 steps, 1 ms |
+
+The last row is the price, and the formal review found it: combining facts from different states can take *n*² steps for *n* expansions. It needs numbers that move together and a goal over several of them, which no estimate can see. The maps are what this change is for, so known facts stay. The failure names the limit, a host can raise it, and the guide shows the case. Counting less later would break nobody.
 
 `forwardFast` uses the sum of the prices found, and the bound once for each condition without a price. It promises nothing about cost, so it needs no more.
 
@@ -106,6 +134,8 @@ There are no brackets. `a - (b + c)` is written `a - b - c`.
 ### D9. The fixture
 
 `skirmish` has two enemies, two attacks and two supplies, each with an upper limit, over a few places. It is written so that every goal of up to three conditions is solved or exhausted within 500 expansions. The spike's skirmish was not: its three-part goal took 1,200. If a useful world cannot be made that small, the world stays, the goals that miss are named in the proposal, and the condition in ADR-0021 is taken back to the owner. The bound is not raised for one world.
+
+Task 1.3 found such a world: a goblin with 8 health and an ogre with 10, ammunition up to 2 and energy up to 3, three places, and six pool goals, two of them impossible. All 41 measured goals are settled within 500 expansions, 437 at most, at the least cost or by exhaustion. With 11 health for the ogre two goals missed the bound. `levels-as-facts` gives the same answers, and the TypeScript port as it is today confirms them under `forward`, also with 437 at most. `backward` settles 3 of the 41 there. The two files wait outside the repository until the loaders can read a comparison (task 5.2). Every impossible goal here is found by the first estimate, so the corpus scenario `numbers-impossible-bounded` has to be one that needs a search.
 
 `down(?e)` is added by an operator of cost 0 when health is at or below zero. So both models have the same goals, as the fixture demands, and the threshold is tested in an operator.
 

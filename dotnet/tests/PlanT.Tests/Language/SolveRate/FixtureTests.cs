@@ -176,7 +176,7 @@ public class FixtureTests
 
     [Fact]
     public void TheWholeFixture_ReadsWithNoFault() =>
-        Assert.Equal(22, Sound(Shell.ReadSnapshot(Shell.FixtureRoot)).Worlds.Length);
+        Assert.Equal(24, Sound(Shell.ReadSnapshot(Shell.FixtureRoot)).Worlds.Length);
 
     [Fact]
     public void MeasuredGoals_AreEveryOneTwoOrThreeOfThePool()

@@ -1,6 +1,6 @@
 ---
 name: plant-language
-description: 'Invoke when writing, editing, reviewing or fixing a .plant file: a PlanT planning domain and problem with facts, limits (limit, per), operator schemas (operator, cost, needs, adds, drops) and goals (?-). Also when asked to "write a planning domain", model a GOAP or STRIPS problem for PlanT, turn Prolog-style rules or facts into PlanT, explain or fix a PlanT load error (nonGroundFact, unboundEffectVariable, unexpectedToken, rulesNotSupported, and the rest) at a line and column, or resolve a plant-language-server lint PLANT001, PLANT002, PLANT003, PLANT004, PLANT005 or PLANT006. Skip for embedding the planner in host code (plant-embedding) and for installing the language server (plant-lsp).'
+description: 'Invoke when writing, editing, reviewing or fixing a .plant file: a PlanT planning domain and problem with facts, limits (limit, per), operator schemas (operator, cost, needs, adds, drops), comparisons and sums (?a >= 1, ?h - 3) and goals (?-). Also when asked to "write a planning domain", model a GOAP or STRIPS problem for PlanT, turn Prolog-style rules or facts into PlanT, explain or fix a PlanT load error (nonGroundFact, unboundEffectVariable, unexpectedToken, expressionNotAllowed, rulesNotSupported, and the rest) at a line and column, or resolve a plant-language-server lint PLANT001, PLANT002, PLANT003, PLANT004, PLANT005 or PLANT006. Skip for embedding the planner in host code (plant-embedding) and for installing the language server (plant-lsp).'
 ---
 
 # Writing PlanT `.plant` files
@@ -9,10 +9,12 @@ A `.plant` file holds one planning domain and its problem: the **initial facts**
 an agent can take, and the **goals** to plan for. PlanT's planner reads it through a loader that
 every port (.NET, Rust, TypeScript) implements identically: text in, a document or errors out.
 This skill describes PlanT 0.4.0, and marks what only later releases have: the `limit` clause, its two
-reserved words, its three error kinds, and `PLANT006`.
+reserved words, its three error kinds, and `PLANT006`; and comparisons and sums, with their two error
+kinds.
 
-It looks like Prolog, but it is not Prolog. There are no rules, no nested terms, no negation, and
-no arithmetic. Everything the planner needs is spelled out as flat facts and operators.
+It looks like Prolog, but it is not Prolog. There are no rules, no nested terms, and no negation, and
+the only arithmetic is [comparing and adding numbers](#numbers-compare-and-change). Everything the
+planner needs is spelled out as flat facts and operators.
 
 ## The four clause forms
 
@@ -71,6 +73,72 @@ or `false`, or a quoted string (`"Old Tom"`). `oak` and `"oak"` are the same con
 7. **Reserved words** are `operator`, `cost`, `needs`, `adds`, `drops`, `true`, `false`, and, after
    0.4.0, `limit` and `per`. None can be a functor, a name, or a variable (`?cost`), and only
    `true`/`false` can be a bare argument. Quote one to use it as a string: `label(item, "cost")`.
+
+## Numbers: compare and change
+
+This section needs a release after 0.4.0. Release 0.4.0 rejects these forms with `unexpectedCharacter`
+or `unexpectedToken`; there, write the values out as facts (`next(3, 2)`).
+
+```plant
+ammo(2).
+hp(goblin, 8).
+
+limit 1 per ?e hp(?e, ?h).
+
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+operator Reload cost 2
+    needs ammo(?a), ?a < 2
+    adds ammo(?a + 1)
+    drops ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+```
+
+- **A comparison** (`<`, `<=`, `>`, `>=`) stands in `needs` or in a goal, as an item of its own.
+- **A sum** (`+` and `-` between variables and numbers) stands as an argument in `adds`, or on either
+  side of a comparison. Nowhere else: not in a fact, a `needs` term, `drops`, `cost` or a `limit`.
+- **Changing a number takes two lines.** `adds` the new fact **and** `drops` the old one. An operator
+  that adds `hp(?e, ?h - 3)` and does not drop `hp(?e, ?h)` leaves both numbers true, and it still
+  loads. `limit 1 per ?e hp(?e, ?h).` helps to catch the mistake: a plan that leaves two numbers true
+  then fails with `limitBroken`.
+- **Every variable in a comparison or a sum must be in a `needs` term** (or in a term of the goal). A
+  parameter is not enough. Otherwise the load fails with `unboundNumericVariable`.
+- **Give every number a lowest and a highest value**, as `?h > 0` and `?a < 2` do. With a number that
+  can rise for ever, a goal with no plan runs until a limit trips.
+- **Only the forward strategies plan with numbers.** The `backward` strategy refuses the file's model.
+
+A sum in the wrong place is an `expressionNotAllowed`, at the sign:
+
+```plant fails=expressionNotAllowed@2:32
+operator Finish(?e)
+    needs hp(?e, ?h), armor(?h - 3)
+    adds down(?e).
+```
+
+Name the value with a variable, and compare it with the sum:
+
+```plant
+operator Finish(?e)
+    needs hp(?e, ?h), armor(?x), ?x >= ?h - 3, ?x <= ?h - 3
+    adds down(?e).
+```
+
+What the language lacks, and what to write instead:
+
+| Wanted | Write |
+|---|---|
+| `?h = 0` with a fixed number | The number in the fact: `hp(?e, 0)`. |
+| `?x = ?y` | The same variable in both terms. For a sum, two comparisons: `?x >= ?h - 3, ?x <= ?h - 3`. |
+| `?h != 0` | Two operators, one with `?h < 0` and one with `?h > 0`. Often one of them is enough. |
+| `min(?h + 5, 10)` | Two operators: one for `?h + 5 <= 10`, which adds `hp(?e, ?h + 5)`, and one for `?h < 10, ?h + 5 > 10`, which adds `hp(?e, 10)`. |
+| `?h * 2` | `?h + ?h`. For anything else, a table of facts that the host works out. |
+| `a - (b + c)` | `?a - ?b - ?c`. There are no brackets. |
+
+`references/modeling.md` says how to keep a model that counts small.
 
 ## Limits: a promise the planner trusts
 
@@ -134,7 +202,8 @@ worth having.
 | `_` for "don't care" | `unexpectedCharacter` | Name it: `at(robot, ?anywhere)`. |
 | `\+ raining` | `unexpectedCharacter` | Keep a positive fact for the opposite state (`dry`) and keep it in step through `adds` and `drops`. |
 | `% comment` | `unexpectedCharacter` | `// comment` |
-| `[a, b]` lists, `N1 is N + 1` | `unexpectedCharacter` or `unexpectedToken` | One fact per item; enumerate successors as facts: `next(1, 2). next(2, 3).` |
+| `[a, b]` lists | `unexpectedCharacter` | One fact per item. |
+| `N1 is N + 1` | `unexpectedToken` | After 0.4.0, the sum in the effect: `adds count(?n + 1)`. In 0.4.0, successors as facts: `next(1, 2). next(2, 3).` |
 | `a ; b` (or) | `unexpectedCharacter` | One operator per alternative. |
 
 The rule above, written the PlanT way:
@@ -184,7 +253,7 @@ sorted by line and column. Each error has a kind, a 1-based line, and a 1-based 
 | `unnamedGoal` (at the `?-`) | A second goal in a file whose first goal is anonymous | Name every goal: `chop ?- log(oak3).` |
 | `unexpectedToken` or `unexpectedEndOfText` | A missing comma or period, a stray token, or no final `.` | End every clause with `.`; separate list items with `,`. |
 
-`references/errors.md` has all 26 kinds, each with a failing example and its fix.
+`references/errors.md` has all 28 kinds, each with a failing example and its fix.
 
 ## Canonical layout
 

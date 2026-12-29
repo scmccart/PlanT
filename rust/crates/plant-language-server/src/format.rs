@@ -8,8 +8,9 @@
 //!   cost, then `needs`, `adds`, `drops`, each on its own line indented four spaces; list items
 //!   separated by `, `; constants spelled as the writer spells them. A `cost 1` is omitted, as the
 //!   writer omits it, unless a comment is attached to it.
-//! - Clauses keep their source order. Sections are the one reordering, and the comments attached
-//!   to a section's tokens move with it.
+//! - Clauses keep their source order, and so do the items of a list, so a comparison stays where it
+//!   is written. Sections are the one reordering, and the comments attached to a section's tokens
+//!   move with it.
 //! - A comment on its own line keeps its own line, indented as the line of the token after it. A
 //!   comment after a token on the same line stays at the end of that output line, after one
 //!   space, and the next token starts a new line.
@@ -26,9 +27,10 @@ use std::collections::HashMap;
 
 use plant_language::RESERVED_WORDS;
 use plant_language::syntax::{
-    Argument, Clause, Keyword, OperatorClause, SectionBody, Span, SyntaxTree, Term, TokenKind,
-    TriviaKind, parse,
+    Argument, Clause, Comparison, Keyword, OperatorClause, SectionBody, Span, SyntaxTree, Term,
+    TokenKind, TriviaKind, parse,
 };
+use plant_planner::{EffectArgument, Operand};
 use plant_unification::{Constant, Term as Value};
 
 /// Formats `text`, or returns `None` when it has a syntax error.
@@ -382,10 +384,14 @@ fn operator_order(
 /// The constants of a valid `clause` respelled as the writer spells them, by token index.
 fn rewrites(tree: &SyntaxTree, clause: &Clause) -> Vec<(usize, String)> {
     let mut lists: Vec<&[Argument]> = Vec::new();
+    let mut comparisons: &[Comparison] = &[];
     let mut rewrites = Vec::new();
     match clause {
         Clause::Fact(fact) => lists.push(fact.arguments()),
-        Clause::Goal(goal) => lists.extend(goal.conditions().iter().map(Term::arguments)),
+        Clause::Goal(goal) => {
+            lists.extend(goal.conditions().iter().map(Term::arguments));
+            comparisons = goal.comparisons();
+        }
         Clause::Limit(clause) => {
             if let (Some(count), Some(limit)) = (clause.count(), clause.limit()) {
                 rewrites.push((token_at(tree, count), limit.count().to_string()));
@@ -398,13 +404,26 @@ fn rewrites(tree: &SyntaxTree, clause: &Clause) -> Vec<(usize, String)> {
                     rewrites.push((token_at(tree, cost.span()), cost.cost().to_string()));
                 }
                 lists.extend(section.terms().iter().map(Term::arguments));
+                // Only `needs` holds comparisons, and a valid operator has one at most.
+                if !section.comparisons().is_empty() {
+                    comparisons = section.comparisons();
+                }
             }
         }
         Clause::Unparsed(_) => {}
     }
-    for argument in lists.into_iter().flatten() {
-        if let Value::Constant(constant) = argument.value() {
+    let arguments = || lists.iter().copied().flatten();
+    for argument in arguments() {
+        if let EffectArgument::Term(Value::Constant(constant)) = argument.value() {
             rewrites.push((token_at(tree, argument.span()), spell(constant)));
+        }
+    }
+    let operands = arguments()
+        .flat_map(Argument::operands)
+        .chain(comparisons.iter().flat_map(Comparison::operands));
+    for operand in operands {
+        if let Operand::Number(number) = operand.value() {
+            rewrites.push((token_at(tree, operand.span()), spell(number.constant())));
         }
     }
     rewrites
@@ -477,6 +496,22 @@ mod tests {
         );
         formats("operator Wait cost 1.0 .", "operator Wait.\n");
         formats("operator Wait cost 0.", "operator Wait cost 0.\n");
+    }
+
+    #[test]
+    fn spaces_comparisons_and_sums_and_keeps_their_order() {
+        formats(
+            "operator Shoot(?a) needs ?a>=1,ammo(?a) drops ammo(?a) adds ammo(?a -1).",
+            "operator Shoot(?a)\n    needs ?a >= 1, ammo(?a)\n    adds ammo(?a - 1)\n    drops ammo(?a).\n",
+        );
+        formats(
+            "?- ?h+007<2.50 , health(?h),-1<?h.",
+            "?- ?h + 7 < 2.5, health(?h), -1 < ?h.\n",
+        );
+        formats(
+            "operator A(?x) needs n(?x) adds n(?x--1+1e3).",
+            "operator A(?x)\n    needs n(?x)\n    adds n(?x - -1 + 1000.0).\n",
+        );
     }
 
     #[test]

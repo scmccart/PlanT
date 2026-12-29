@@ -171,4 +171,5 @@ return 0;
 - [Tutorial 01: First Plan](tutorials/01-first-plan.md) — walks this exact example end to end.
 - [Tutorial 02: Costs](tutorials/02-costs.md) → [03: Candidate Ordering](tutorials/03-candidate-ordering.md)
   → [04: Performance Controls](tutorials/04-performance-controls.md) →
-  [05: The Execution Loop](tutorials/05-execution-loop.md) — the rest of the learning path.
+  [05: The Execution Loop](tutorials/05-execution-loop.md) → [06: Numbers](tutorials/06-numbers.md) —
+  the rest of the learning path.

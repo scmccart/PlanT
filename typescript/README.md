@@ -297,6 +297,21 @@ The public surface is small:
   state, the limits, the operators with their costs, and the goals in order.
 - `RESERVED_WORDS` lists the nine words a name may not be.
 
+Operators can count. This one takes health and ammunition, and needs a round to do it:
+
+```text
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+```
+
+The forward strategies plan with comparisons and sums. `PlanningStrategy.backward()` refuses them with
+`"strategyCannotHandleModel"`. [Tutorial 06](../docs/guide/tutorials/06-numbers.md) has the whole
+example, and `tests/language/loaded_document_plans_test.ts` plans it.
+
 ## Versioning
 
 The TypeScript package carries its own version, and it shares MAJOR.MINOR with the .NET and Rust

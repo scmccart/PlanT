@@ -61,11 +61,11 @@ plan. So the function is asked about steps that no plan uses, and must answer fo
 
 ### Two new failure kinds
 
-Both come only from a forward strategy, so a host that names no strategy has to handle them.
+A forward strategy can give both, so a host that names no strategy has to handle them.
 
 | Kind | Meaning | What to do |
 |---|---|---|
-| `StrategyCannotHandleModel` | An operator has a parameter that none of its preconditions mentions. The failure names both. | Add a precondition that binds the parameter, or name `backward`. |
+| `StrategyCannotHandleModel` | An operator has a parameter that none of its preconditions mentions. The failure names both. (`backward` gives it too, for [numbers](#operators-can-compare-and-change-numbers).) | Add a precondition that binds the parameter, or name `backward`. |
 | `GroundStepLimitReached` | The model and the state give more steps than `MaxGroundSteps`, 500,000 by default. | Narrow the operator with a precondition, raise the limit, or name `backward`. |
 
 An exhaustive `match` in Rust and an exhaustive `switch` in TypeScript need the two cases. A C# `switch`
@@ -103,3 +103,42 @@ What to expect from limits, as measured:
   more. In the warehouse `backward` solved one more goal.
 - **The planner trusts them.** A false limit can hide a plan.
   [How to check one by hand](modelling.md#state-what-is-already-true).
+
+### Operators can compare and change numbers
+
+`needs` and goals can hold [comparisons](concepts.md#numbers-compare-and-change), and `adds` can hold
+sums:
+
+```plant
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+```
+
+**`forward` and `forwardFast` plan with them.** `backward` refuses the model before it searches, with
+`StrategyCannotHandleModel`, and names the operator or the goal. Models without comparisons and sums
+plan as before, under every strategy.
+
+No text that loads changes its meaning. What a host or a tool may have to change:
+
+- **Two new load error kinds.** `expressionNotAllowed` is a `+` or `-` after a variable or a number in an
+  argument list outside `adds`, as in `needs ammo(?a - 1)`. Such a text used to fail with
+  `unexpectedToken` or `unexpectedCharacter`. `unboundNumericVariable` is a variable in a comparison or
+  a sum that no fact in `needs`, or in the goal, holds. An exhaustive `switch` over the kinds needs both.
+- **A few errors are found one token later.** A goal or a `needs` can now begin with a variable or a
+  number, so `?- 42.` fails at the period and not at the `42`. The kind is the same.
+- **An operator's add list has another element type.** An element is now an *effect*: a fact, or a fact
+  with a sum in it. Code that builds operators from facts compiles as it did. Code that reads the add
+  list has to handle both.
+
+| Port | The add list of an operator |
+|---|---|
+| .NET | `OperatorSchema.AddList` is an `ImmutableArray<Effect>` |
+| Rust | `OperatorSchema::add_list()` is a `&[Effect]` |
+| TypeScript | `OperatorSchema.addList` is a `ReadonlyArray<Effect>` |
+
+The steps of a plan are unchanged: their add lists hold facts with the numbers worked out.
+[Tutorial 06](tutorials/06-numbers.md) has a worked example.

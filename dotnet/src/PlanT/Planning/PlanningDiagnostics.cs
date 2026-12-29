@@ -31,7 +31,8 @@ public sealed record PlanningDiagnostics
     /// <summary>
     /// How many ground steps a forward strategy found that could ever apply, which is the number
     /// <see cref="PlannerOptions.MaxGroundSteps"/> limits. The search then leaves out those that
-    /// cannot contribute to the goal. Zero under the backward strategy, when the goal already held,
+    /// cannot contribute to the goal. When some operator computes a number, it is the number of steps
+    /// the search made. Zero under the backward strategy, when the goal already held,
     /// and when the strategy refused the model.
     /// </summary>
     public int GroundSteps { get; }

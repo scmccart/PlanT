@@ -85,18 +85,20 @@ public enum PlanningFailureKind
 
     /// <summary>
     /// The strategy cannot handle the model, so it did not search.
-    /// <see cref="PlanningFailure.Refusal"/> names the strategy, the operator and the reason. Today
-    /// the one reason is <see cref="UnboundParameter"/>, under a forward strategy.
-    /// <b>Remedy:</b> bind the parameter with a precondition, or name
-    /// <see cref="PlanningStrategy.Backward"/>.
+    /// <see cref="PlanningFailure.Refusal"/> names the strategy, the operator or the goal, and the
+    /// reason. <see cref="UnboundParameter"/> comes from a forward strategy; <b>remedy:</b> bind the
+    /// parameter with a precondition, or name <see cref="PlanningStrategy.Backward"/>.
+    /// <see cref="UsesNumbers"/> comes from the backward strategy; <b>remedy:</b> name a forward
+    /// strategy.
     /// </summary>
     StrategyCannotHandleModel,
 
     /// <summary>
     /// A forward strategy found more ground steps than <see cref="PlannerOptions.MaxGroundSteps"/>
-    /// allows, so it did not search. <b>Remedy:</b> raise the limit or set it to
-    /// <see langword="null"/> for the call, shrink the model, or name
-    /// <see cref="PlanningStrategy.Backward"/>.
+    /// allows. It did not search, unless some operator computes a number: steps are then made during
+    /// the search. <b>Remedy:</b> raise the limit or set it to <see langword="null"/> for the call,
+    /// shrink the model, or name <see cref="PlanningStrategy.Backward"/> for a model that neither
+    /// compares nor computes numbers.
     /// </summary>
     GroundStepLimitReached,
 

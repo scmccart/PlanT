@@ -2,8 +2,8 @@
 // writing the summary.
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
 import { availableParallelism } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { Worker } from "node:worker_threads";
 import type { FixtureFile, FixtureSnapshot, TypeFolder } from "./fixture.ts";
 import type { Observation, PlanningTask } from "./planning.ts";

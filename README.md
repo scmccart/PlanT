@@ -207,6 +207,21 @@ Console.WriteLine(DocumentWriter.Write(document).Value == text);
   host-computed cost.
 - `Document.Create(state, schemas, goals)` builds a document from values.
 
+Operators can count. This one takes health and ammunition, and needs a round to do it:
+
+```text
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+```
+
+The default strategy plans with comparisons and sums, and `PlanningStrategy.Backward` refuses them.
+[Tutorial 06](docs/guide/tutorials/06-numbers.md) has the whole example, and
+[`PlanT.Examples.Skirmish`](dotnet/examples/PlanT.Examples.Skirmish/Program.cs) runs it.
+
 Neither `Load` nor `Write` throws on any input. Every PlanT implementation passes the same
 conformance suite ([`fixtures/language/`](fixtures/language/)).
 
@@ -250,7 +265,8 @@ Start to finish, from installing the package to a full simulate/validate executi
 3. [`docs/guide/tutorials/01-first-plan.md`](docs/guide/tutorials/01-first-plan.md) → [`02-costs.md`](docs/guide/tutorials/02-costs.md)
    → [`03-candidate-ordering.md`](docs/guide/tutorials/03-candidate-ordering.md) →
    [`04-performance-controls.md`](docs/guide/tutorials/04-performance-controls.md) →
-   [`05-execution-loop.md`](docs/guide/tutorials/05-execution-loop.md) — a tutorial series, each
+   [`05-execution-loop.md`](docs/guide/tutorials/05-execution-loop.md) →
+   [`06-numbers.md`](docs/guide/tutorials/06-numbers.md) — a tutorial series, each
    backed by a runnable example project or scenario-corpus case.
 4. [`docs/guide/modelling.md`](docs/guide/modelling.md) — how to write your type of problem so that
    the planner solves it: what was measured, what helped, and what it costs you.

@@ -163,6 +163,22 @@ fn a_limit_neither_reads_nor_supplies() {
 }
 
 #[test]
+fn a_comparison_is_no_predicate() {
+    // The term beside the comparison is the only reader of `ammo`.
+    let text = "ammo(3).\noperator Shoot needs ammo(?a), ?a >= 1 adds shot.\n?- shot, 1 < 2.\n";
+    assert!(plant_language::load(text).is_ok());
+    assert_eq!(lints(text), []);
+    let text = "ammo(3).\nshot.\n?- shot, 1 < 2.\n";
+    assert_eq!(lints(text), [at(text, "PLANT005", "ammo(3)", 0)]);
+}
+
+#[test]
+fn a_sum_counts_as_one_argument() {
+    let text = "ammo(3).\noperator Shoot needs ammo(?a) adds ammo(?a - 1) drops ammo(?a).\n";
+    assert_eq!(lints(text), []);
+}
+
+#[test]
 fn syntax_error_silences_lints() {
     let text = fixture("lints/syntax-error-silences-lints.plant");
     let diagnostics = Analysis::new(&text).diagnostics(&LintConfig::default());

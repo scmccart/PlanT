@@ -117,7 +117,7 @@ public sealed record PlanningFailure
 
     /// <summary>
     /// A <see cref="PlanningFailureKind.StrategyCannotHandleModel"/> failure naming the strategy,
-    /// the operator and the reason.
+    /// the operator or the goal, and the reason.
     /// </summary>
     public static PlanningFailure StrategyCannotHandleModel(PlanningDiagnostics diagnostics, StrategyRefusal refusal)
     {

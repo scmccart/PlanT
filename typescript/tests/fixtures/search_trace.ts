@@ -4,7 +4,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { type CandidateOrdering, State } from "../../src/fact_store/mod.ts";
 import {
-  Goal,
   PlannerOptions,
   type RejectionReason,
   SchemaSet,
@@ -216,7 +215,7 @@ export function runTrace(
   const outcome = plan(
     State.fromFacts(scenario.initialFacts),
     schemas.value,
-    Goal.of(scenario.goal),
+    scenario.goal,
     options.value,
   );
   return {

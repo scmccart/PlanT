@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using PlanT.Goals;
 using PlanT.Language;
+using PlanT.Numbers;
 using PlanT.Operators;
 using PlanT.States;
 using PlanT.Terms;
@@ -404,6 +405,7 @@ internal static class ConformanceRunner
                 && schema.Parameters.SequenceEqual(expected.Parameters)
                 && schema.Cost is StaticCost actual && expected.Cost is StaticCost wanted && actual.Value == wanted.Value
                 && schema.Preconditions.SequenceEqual(expected.Needs)
+                && schema.Comparisons.SequenceEqual(expected.Comparisons)
                 && schema.AddList.SequenceEqual(expected.Adds)
                 && schema.DeleteList.SequenceEqual(expected.Drops);
             if (!matches)
@@ -503,7 +505,9 @@ internal static class ConformanceRunner
             {
                 var expected = Operator(item.Element, item.Where, terms, writeCase: true);
                 return Construct(
-                    () => new OperatorSchema(expected.Name, expected.Parameters, expected.Needs, expected.Adds, expected.Drops, expected.Cost),
+                    () => new OperatorSchema(expected.Name, expected.Parameters, expected.Needs, [], expected.Drops, expected.Cost)
+                        .WithComparisons(expected.Comparisons)
+                        .WithAddList(expected.Adds),
                     item.Where);
             })
             .ToList();
@@ -601,22 +605,25 @@ internal static class ConformanceRunner
         ImmutableArray<Variable> Parameters,
         ActionCost Cost,
         ImmutableArray<Fact> Needs,
-        ImmutableArray<Fact> Adds,
+        ImmutableArray<Comparison> Comparisons,
+        ImmutableArray<Effect> Adds,
         ImmutableArray<Fact> Drops)
     {
         public override string ToString() =>
             $"{Name}({string.Join(", ", Parameters)}) with {DescribeCost(Cost)}"
-            + $" needs [{string.Join(", ", Needs)}] adds [{string.Join(", ", Adds)}] drops [{string.Join(", ", Drops)}]";
+            + $" needs [{string.Join(", ", Needs)}] comparing [{string.Join(", ", Comparisons)}]"
+            + $" adds [{string.Join(", ", Adds)}] drops [{string.Join(", ", Drops)}]";
     }
 
     private sealed record ExpectedGoal(string? Name, Goal Goal)
     {
-        public override string ToString() => $"{Name ?? "(anonymous)"} ?- {string.Join(", ", Goal.Conditions)}";
+        public override string ToString() =>
+            $"{Name ?? "(anonymous)"} ?- {string.Join(", ", [.. Goal.Conditions, .. Goal.Comparisons.Cast<object>()])}";
     }
 
     private static ExpectedOperator Operator(JsonElement element, string where, CaseTerms terms, bool writeCase)
     {
-        var fields = Fields(element, where, ["name", "parameters", "cost", "needs", "adds", "drops"]);
+        var fields = Fields(element, where, ["name", "parameters", "cost", "needs", "adds", "drops"], ["comparisons"]);
         var parameters = Items(fields["parameters"], where + ".parameters")
             .Select(item => Construct(() => new Variable(String(item.Element, item.Where)), item.Where))
             .ToImmutableArray();
@@ -625,7 +632,8 @@ internal static class ConformanceRunner
             parameters,
             OperatorCost(fields["cost"], where + ".cost", writeCase),
             terms.Facts(fields["needs"], where + ".needs"),
-            terms.Facts(fields["adds"], where + ".adds"),
+            terms.Comparisons(fields, where),
+            terms.Effects(fields["adds"], where + ".adds"),
             terms.Facts(fields["drops"], where + ".drops"));
     }
 
@@ -655,9 +663,11 @@ internal static class ConformanceRunner
 
     private static ExpectedGoal ReadGoal(JsonElement element, string where, CaseTerms terms)
     {
-        var fields = Fields(element, where, ["name", "conditions"]);
+        var fields = Fields(element, where, ["name", "conditions"], ["comparisons"]);
         var name = fields["name"].ValueKind == JsonValueKind.Null ? null : String(fields["name"], where + ".name");
-        return new ExpectedGoal(name, Goal.Of([.. terms.Facts(fields["conditions"], where + ".conditions")]));
+        var conditions = terms.Facts(fields["conditions"], where + ".conditions");
+        var comparisons = terms.Comparisons(fields, where);
+        return new ExpectedGoal(name, Construct(() => Goal.WithComparisons(conditions, comparisons), where));
     }
 
     // The optional `limits` of a document: none when left out.
@@ -720,6 +730,83 @@ internal static class ConformanceRunner
         public ImmutableArray<Fact> Facts(JsonElement element, string where) =>
             [.. Items(element, where).Select(item => Fact(item.Element, item.Where))];
 
+        // The facts of `adds`, whose arguments may be sums.
+        public ImmutableArray<Effect> Effects(JsonElement element, string where) =>
+        [
+            .. Items(element, where).Select(item =>
+            {
+                var fields = Fields(item.Element, item.Where, ["functor", "args"]);
+                var functor = String(fields["functor"], item.Where + ".functor");
+                EffectArgument[] arguments =
+                [
+                    .. Items(fields["args"], item.Where + ".args").Select(argument => IsSum(argument.Element)
+                        ? EffectArgument.Of(Expression(argument.Element, argument.Where))
+                        : EffectArgument.Of(Term(argument.Element, argument.Where))),
+                ];
+                return Construct(() => Effect.Of(functor, arguments), item.Where);
+            }),
+        ];
+
+        // The optional `comparisons` of an operator or a goal: none when left out.
+        public ImmutableArray<Comparison> Comparisons(Dictionary<string, JsonElement> owner, string where) =>
+            !owner.TryGetValue("comparisons", out var element)
+                ? []
+                :
+                [
+                    .. Items(element, where + ".comparisons").Select(item =>
+                    {
+                        var fields = Fields(item.Element, item.Where, ["left", "relation", "right"]);
+                        var relation = String(fields["relation"], item.Where + ".relation") switch
+                        {
+                            "<" => Relation.Less,
+                            "<=" => Relation.AtMost,
+                            ">" => Relation.Greater,
+                            ">=" => Relation.AtLeast,
+                            var other => throw Malformed($"{item.Where}.relation '{other}' is not a relation"),
+                        };
+                        return new Comparison(
+                            Expression(fields["left"], item.Where + ".left"),
+                            relation,
+                            Expression(fields["right"], item.Where + ".right"));
+                    }),
+                ];
+
+        private static bool IsSum(JsonElement element) =>
+            element.ValueKind == JsonValueKind.Object && element.TryGetProperty("sum", out _);
+
+        // An operand alone, or a sum.
+        private Expression Expression(JsonElement element, string where)
+        {
+            if (!IsSum(element))
+            {
+                return PlanT.Numbers.Expression.Of(Operand(element, where));
+            }
+
+            var at = where + ".sum";
+            var sum = Fields(Fields(element, where, ["sum"])["sum"], at, ["first", "rest"]);
+            var expression = PlanT.Numbers.Expression.Of(Operand(sum["first"], at + ".first"));
+            foreach (var (next, nextWhere) in Items(sum["rest"], at + ".rest"))
+            {
+                var fields = Fields(next, nextWhere, ["sign", "operand"]);
+                var sign = String(fields["sign"], nextWhere + ".sign") switch
+                {
+                    "+" => Sign.Plus,
+                    "-" => Sign.Minus,
+                    var other => throw Malformed($"{nextWhere}.sign '{other}' is not a sign"),
+                };
+                expression = expression.Then(sign, Operand(fields["operand"], nextWhere + ".operand"));
+            }
+
+            return expression.IsSum ? expression : throw Malformed($"{at}: a sum has at least two operands");
+        }
+
+        private Operand Operand(JsonElement element, string where) => Term(element, where) switch
+        {
+            Variable variable => PlanT.Numbers.Operand.Of(variable),
+            Constant constant when PlanT.Numbers.Number.From(constant) is { } number => PlanT.Numbers.Operand.Of(number),
+            var other => throw Malformed($"{where}: the operand {other} is not a number"),
+        };
+
         private Fact Fact(JsonElement element, string where)
         {
             var fields = Fields(element, where, ["functor", "args"]);
@@ -760,6 +847,7 @@ internal static class ConformanceRunner
                     JsonValueKind.False => new BoolConstant(false),
                     _ => throw Malformed($"{at} must be true or false, got {Describe(value)}"),
                 },
+                "sum" => throw Malformed($"{where}: a sum appears only in adds and in a comparison"),
                 _ => throw Malformed($"{where} has the unknown term key '{key}'"),
             };
         }

@@ -139,13 +139,13 @@ public sealed record Plan
 
         // Report every goal condition with no match at all in the final state. If every
         // condition individually matches but the conjunction still fails — only possible when
-        // conditions share a variable and no single binding satisfies all of them at once — no
-        // individual condition is "the" culprit, so every goal condition is reported instead of
-        // guessing which one to blame.
-        var unmatched = Goal.Conditions.Where(condition => !state.Match(condition, Substitution.Empty).Any()).ToImmutableArray();
+        // conditions share a variable, or a comparison spans them, and no single binding satisfies
+        // all of them at once — no individual condition is "the" culprit, so every goal condition is
+        // reported instead of guessing which one to blame.
+        var unmatched = Goal.UnmetConditions(state).ToImmutableArray();
         var missingGoalConditions = unmatched.IsEmpty ? Goal.Conditions : unmatched;
 
-        return PlanValidity.Invalid(PlanInvalidityKind.GoalNotSatisfied, null, missingGoalConditions);
+        return PlanValidity.GoalNotSatisfied(missingGoalConditions);
     }
 
     // Shared by Simulate and Validate: checks step's preconditions against state as ground

@@ -13,7 +13,7 @@ import {
   selectConditions,
   type DischargeBranch,
 } from "../../src/planner/planner.ts";
-import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
+import { ActionCost, OperatorSchema, plainAdds } from "../../src/planner/schema.ts";
 import { SchemaSet } from "../../src/planner/schema_set.ts";
 import { compareCanonical, type Fact, GroundFact } from "../../src/unification/fact.ts";
 import { Substitution } from "../../src/unification/substitution.ts";
@@ -455,7 +455,7 @@ function discharges(
       .sort((a, b) => compareCanonical(protectedConditions[a], protectedConditions[b]))
       .map((i) => openWithout.length + i),
   ];
-  const thetaPrime = standardized.addList
+  const thetaPrime = plainAdds(standardized)
     .map((e) => unifyOrUndefined(selected, e, theta))
     .find((t) => t !== undefined);
   assert.ok(thetaPrime !== undefined);

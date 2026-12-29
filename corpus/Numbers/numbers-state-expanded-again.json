@@ -1,0 +1,19 @@
+{
+  "name": "numbers-state-expanded-again",
+  "description": "A state expanded twice. The estimate looks at 1,000 facts beyond the state's own. Tick reaches 998 free facts, so in a state that lacks both z1 and z2 the estimate stops before it sees that the goal is 10 away, and in others it does not. The dear route D reaches the middle first at cost 3, and the cheap one, A and B, reaches it later at cost 2. The search has to take the state up again to return the cheaper plan.",
+  "facts": ["s"],
+  "schemas": [
+    { "name": "A", "preconditions": ["s"], "add": ["a", "z1", "z2"], "delete": ["s"], "cost": 1 },
+    { "name": "B", "preconditions": ["a", "z1", "z2"], "add": ["m"], "delete": ["a", "z1", "z2"], "cost": 1 },
+    { "name": "D", "preconditions": ["s"], "add": ["m"], "delete": ["s"], "cost": 3 },
+    { "name": "R1", "preconditions": ["m"], "add": ["z1"], "cost": 0 },
+    { "name": "R2", "preconditions": ["m"], "add": ["z2"], "cost": 0 },
+    { "name": "X", "preconditions": ["m"], "add": ["x"], "cost": 5 },
+    { "name": "Start", "preconditions": ["m"], "add": ["n(0)"], "cost": 0 },
+    { "name": "Tick", "preconditions": ["n(?k)", "?k < 997"], "add": ["n(?k + 1)"], "delete": ["n(?k)"], "cost": 0 },
+    { "name": "Y", "preconditions": ["x", "n(?k)"], "add": ["g"], "cost": 5 }
+  ],
+  "goal": ["g"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "totalCost": 12, "nodesExpanded": 6 }
+}

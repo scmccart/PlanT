@@ -124,7 +124,7 @@ jobs:
           # Each example is a runnable proof the public API surface is sufficient: it plans,
           # asserts its own expected outcome, and exits non-zero on divergence (Epic 07 Task 4).
           # A failure here means an example rotted, not just failed to compile.
-          for example in QuickStart Firewood Kettle BlocksWorld FailurePaths; do
+          for example in QuickStart Firewood Kettle BlocksWorld FailurePaths Skirmish; do
             echo "::group::PlanT.Examples.$example"
             dotnet run --project "examples/PlanT.Examples.$example" \
               --configuration Release \

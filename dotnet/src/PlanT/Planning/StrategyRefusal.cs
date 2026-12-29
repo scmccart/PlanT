@@ -6,20 +6,37 @@ namespace PlanT.Planning;
 /// What a <see cref="PlanningFailureKind.StrategyCannotHandleModel"/> failure names.
 /// </summary>
 /// <param name="Strategy">The strategy that refused the model.</param>
-/// <param name="Operator">The name of the first operator, in registration order, that the strategy cannot handle.</param>
-/// <param name="Reason">What about the operator the strategy cannot handle.</param>
-public sealed record StrategyRefusal(PlanningStrategy Strategy, string Operator, RefusalReason Reason)
+/// <param name="Operator">
+/// The name of the first operator, in registration order, that the strategy cannot handle, or
+/// <see langword="null"/> when it is the goal.
+/// </param>
+/// <param name="Reason">What about the operator or the goal the strategy cannot handle.</param>
+public sealed record StrategyRefusal(PlanningStrategy Strategy, string? Operator, RefusalReason Reason)
 {
-    /// <summary>Names the strategy, the operator and the reason.</summary>
-    public override string ToString() => $"strategy '{Strategy.Name}', operator '{Operator}': {Reason}";
+    /// <summary>Names the strategy, the operator or the goal, and the reason.</summary>
+    public override string ToString()
+    {
+        var subject = Operator is null ? "the goal" : $"operator '{Operator}'";
+        return $"strategy '{Strategy.Name}', {subject}: {Reason}";
+    }
 }
 
-/// <summary>What about an operator a strategy cannot handle. Later versions may add reasons.</summary>
+/// <summary>What about an operator or a goal a strategy cannot handle. Later versions may add reasons.</summary>
 public abstract record RefusalReason
 {
     private protected RefusalReason()
     {
     }
+}
+
+/// <summary>
+/// It compares or computes numbers. A backward search would have to do that before it knows them, so
+/// <see cref="PlanningStrategy.Backward"/> refuses such a model.
+/// </summary>
+public sealed record UsesNumbers : RefusalReason
+{
+    /// <summary>Says that numbers are compared or computed.</summary>
+    public override string ToString() => "it compares or computes numbers";
 }
 
 /// <summary>

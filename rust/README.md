@@ -164,6 +164,21 @@ The public surface is small:
 - `Document::new(state, schemas, goals)` builds a document from values. It rejects a list of goals
   that breaks the goal-naming rule with a `DocumentError`. Each goal is a `NamedGoal`.
 
+Operators can count. This one takes health and ammunition, and needs a round to do it:
+
+```text
+operator Shoot(?e)
+    needs hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+```
+
+The forward strategies plan with comparisons and sums. `PlanningStrategy::backward()` refuses them with
+`StrategyCannotHandleModel`. [Tutorial 06](../docs/guide/tutorials/06-numbers.md) has the whole example,
+and `crates/plant-language/tests/loaded_document_plans.rs` plans it.
+
 ## Crates
 
 The layering is the same in every port: the unification engine has no dependencies, the fact store

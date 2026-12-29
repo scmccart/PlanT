@@ -163,7 +163,7 @@ impl UngroundedStep {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StrategyRefusal {
     pub(crate) strategy: StrategyName,
-    pub(crate) operator: String,
+    pub(crate) operator: Option<String>,
     pub(crate) reason: RefusalReason,
 }
 
@@ -174,13 +174,13 @@ impl StrategyRefusal {
         self.strategy
     }
 
-    /// The name of the operator the strategy cannot handle.
+    /// The name of the operator the strategy cannot handle, or `None` when it is the goal.
     #[must_use]
-    pub fn operator(&self) -> &str {
-        &self.operator
+    pub fn operator(&self) -> Option<&str> {
+        self.operator.as_deref()
     }
 
-    /// What about the operator the strategy cannot handle.
+    /// What about the operator or the goal the strategy cannot handle.
     #[must_use]
     pub fn reason(&self) -> &RefusalReason {
         &self.reason
@@ -189,15 +189,16 @@ impl StrategyRefusal {
 
 impl fmt::Display for StrategyRefusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "strategy '{}', operator '{}': {}",
-            self.strategy, self.operator, self.reason
-        )
+        write!(f, "strategy '{}', ", self.strategy)?;
+        match &self.operator {
+            Some(operator) => write!(f, "operator '{operator}'")?,
+            None => f.write_str("the goal")?,
+        }
+        write!(f, ": {}", self.reason)
     }
 }
 
-/// What about an operator a strategy cannot handle. Later versions may add reasons.
+/// What about an operator or a goal a strategy cannot handle. Later versions may add reasons.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum RefusalReason {
@@ -207,11 +208,15 @@ pub enum RefusalReason {
         /// The parameter.
         parameter: Variable,
     },
+    /// It compares or computes numbers, which a backward search would have to do before it knows
+    /// them.
+    Numbers,
 }
 
 impl fmt::Display for RefusalReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Numbers => f.write_str("it compares or computes numbers"),
             Self::UnboundParameter { parameter } => {
                 write!(f, "no precondition binds parameter '{parameter}'")
             }
@@ -342,17 +347,8 @@ impl PlanningFailure {
         options: &PlannerOptions,
         start: Instant,
     ) -> Self {
-        let mut closest_goal_set: Vec<Fact> = goal
-            .conditions()
-            .iter()
-            .filter(|condition| {
-                initial_state
-                    .matches_unordered(condition, &Substitution::EMPTY)
-                    .next()
-                    .is_none()
-            })
-            .cloned()
-            .collect();
+        let mut closest_goal_set: Vec<Fact> =
+            goal.unmet_conditions(initial_state).cloned().collect();
         closest_goal_set.sort_by(compare_conditions);
         Self::new(
             kind,
@@ -885,6 +881,24 @@ pub fn plan(
     }
 }
 
+// The first operator in registration order that compares or computes numbers, or else the goal when
+// it compares them.
+pub(crate) fn refuse_numbers(
+    schemas: &[OperatorSchema],
+    goal: &Goal,
+    strategy: StrategyName,
+) -> Option<StrategyRefusal> {
+    let operator = schemas
+        .iter()
+        .find(|schema| schema.computes() || !schema.comparisons().is_empty())
+        .map(|schema| schema.name().to_string());
+    (operator.is_some() || !goal.comparisons().is_empty()).then_some(StrategyRefusal {
+        strategy,
+        operator,
+        reason: RefusalReason::Numbers,
+    })
+}
+
 // The search of the backward strategy, from the goal, for a goal that does not already hold.
 fn plan_backward(
     initial_state: &State,
@@ -893,6 +907,14 @@ fn plan_backward(
     options: &BackwardOptions,
     start: Instant,
 ) -> Result<PlanningSuccess, PlanningFailure> {
+    if let Some(refusal) = refuse_numbers(schemas.schemas(), goal, StrategyName::Backward) {
+        let kind = PlanningFailureKind::StrategyCannotHandleModel;
+        let mut failure =
+            PlanningFailure::before_search(kind, initial_state, goal, 0, options.call, start);
+        failure.refusal = Some(Box::new(refusal));
+        return Err(failure);
+    }
+
     // The candidate-count buckets are one O(n) pass each, computed once for the whole search:
     // fewest-candidates-first condition selection is an upper-bound estimate, not an exact
     // unification count. `SelectionTables` additionally carries the `needs`/`supplies`/
@@ -1459,7 +1481,7 @@ fn regress_move(
         // shares this one fresh-variable copy.
         let standardized = schema.standardize_apart();
 
-        for effect in standardized.add_list() {
+        for effect in standardized.plain_adds() {
             let Some(theta_prime) = unify_facts(condition, effect, &node.theta) else {
                 continue;
             };
@@ -1807,7 +1829,7 @@ impl<'a> DischargeWalk<'a> {
         if self.keep_only.contains(&index) {
             &[]
         } else {
-            self.standardized.add_list()
+            self.standardized.plain_adds()
         }
     }
 
@@ -2114,7 +2136,7 @@ fn build_relations(schemas: &SchemaSet) -> Relations {
         let precondition_keys: HashSet<(String, usize)> =
             schema.preconditions().iter().map(condition_key).collect();
         let add_keys: HashSet<(String, usize)> =
-            schema.add_list().iter().map(condition_key).collect();
+            schema.plain_adds().iter().map(condition_key).collect();
         let delete_keys: HashSet<(String, usize)> =
             schema.delete_list().iter().map(condition_key).collect();
 
@@ -2146,8 +2168,12 @@ fn build_selection_tables<'a>(
     schemas: &'a SchemaSet,
 ) -> SelectionTables<'a> {
     let state_buckets = build_functor_arity_counts_ground(initial_state.facts());
-    let add_effect_buckets =
-        build_functor_arity_counts(schemas.schemas().iter().flat_map(OperatorSchema::add_list));
+    let add_effect_buckets = build_functor_arity_counts(
+        schemas
+            .schemas()
+            .iter()
+            .flat_map(OperatorSchema::plain_adds),
+    );
 
     SelectionTables {
         state_buckets,
@@ -2542,7 +2568,7 @@ fn extract_solution(
             .collect::<Result<_, _>>()?;
 
         let preconditions = ground_facts(schema, schema.preconditions(), &node.theta)?;
-        let add_list = ground_facts(schema, schema.add_list(), &node.theta)?;
+        let add_list = ground_facts(schema, schema.plain_adds(), &node.theta)?;
         let delete_list = ground_facts(schema, schema.delete_list(), &node.theta)?;
 
         // g accumulated the price asked for when the step was regressed, when an argument could still

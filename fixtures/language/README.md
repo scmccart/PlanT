@@ -150,6 +150,24 @@ Double values are written as plain JSON numbers whose value any correctly roundi
 reads exactly. A Rust runner enables serde_json's `float_roundtrip` feature so that guarantee
 holds. Prefer short values over ones at the edge of the double range.
 
+### Sums and comparisons
+
+```json
+{ "sum": { "first": { "variable": "h" },
+           "rest": [ { "sign": "-", "operand": { "long": "2" } },
+                     { "sign": "+", "operand": { "double": 0.5 } } ] } }
+
+{ "left": { "variable": "a" }, "relation": ">=", "right": { "long": "1" } }
+```
+
+A **sum** is one more object with exactly one key, `sum`. It has a `first` operand and a `rest`: a
+list, never empty, of objects with a `sign`, `+` or `-`, and an `operand`. An operand is a term with
+the key `variable`, `long`, `double` or, in a write case, `renamedVariable`. A sum may stand only as
+an argument in `adds` and as a side of a comparison.
+
+A **comparison** has a `left` and a `right`, each an operand or a sum, and a `relation`: `<`, `<=`,
+`>` or `>=`. Sums and comparisons are compared as written: `?h - 2 - 1` is not `?h - 3`.
+
 ### Facts, limits, operators, and goals
 
 ```json
@@ -179,14 +197,16 @@ holds. Prefer short values over ones at the edge of the double range.
 | operator | `parameters` | string[] | Parameter names, bare, in order. |
 | operator | `cost` | number or object | A static cost as a JSON number (`1` when the source has no `cost` section). In write cases only, `{ "host": true }` is a host-computed cost: the runner supplies any cost function. |
 | operator | `needs` | fact[] | The preconditions, in order. |
-| operator | `adds` | fact[] | The add list, in order. |
+| operator | `comparisons` | comparison[] | The comparisons of `needs`, in order, apart from its terms. May be left out when there are none. |
+| operator | `adds` | fact[] | The add list, in order. An argument may be a sum. |
 | operator | `drops` | fact[] | The delete list, in order. |
 | goal | `name` | string or `null` | The goal's name, or `null` for an anonymous goal. |
 | goal | `conditions` | fact[] | The goal's conditions, in order. Empty for the empty goal. |
+| goal | `comparisons` | comparison[] | The goal's comparisons, in order. May be left out when there are none. |
 
-Every field in these tables is required. A runner compares an operator field by field (name,
-parameters, cost, and the three lists), not through schema equality alone, because some schema
-equalities exclude the cost.
+Every field in these tables is required, except `comparisons`. A runner compares an operator field
+by field (name, parameters, cost, the three lists, and the comparisons), not through schema equality
+alone, because some schema equalities exclude the cost.
 
 ## Malformed cases fail the run
 
@@ -196,6 +216,8 @@ the run, naming the file:
 - a `.json` file that does not parse, or whose `name` differs from its base name;
 - an unknown property at any level, a missing required property, or a value of the wrong type;
 - a term object with zero keys or more than one key, or `renamedVariable` in a load case;
+- a sum anywhere but in `adds` or a comparison, a sum with an empty `rest`, an operand that is not a
+  variable or a number, or an unknown `sign` or `relation`;
 - a load `.json` without its `.plant`, a `.plant` without its `.json`, or a `.canonical.plant`
   without both;
 - any other file in `load/` or `write/`;

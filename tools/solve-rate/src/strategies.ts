@@ -86,12 +86,18 @@ export interface Figures {
 /** The figures in the order they are recorded. */
 const FIGURES = ["solved", "leastCost", "impossibleExhausted", "nodesExpanded"] as const;
 
+/** What the figures of a configuration are when its strategy refuses the world. */
+export const REFUSED = "refused";
+
+/** What a configuration gives on a world: its figures, or {@link REFUSED}. */
+export type Reported = Figures | typeof REFUSED;
+
 /** What the strategies did on one world. */
 export interface StrategyResult {
   /** The world's name. */
   readonly world: string;
   /** What each recorded configuration gives, by its name, in the recorded order. */
-  readonly configurations: Readonly<Record<string, Figures>>;
+  readonly configurations: Readonly<Record<string, Reported>>;
   /** The goals each strategy solved, by its name, in the reference's order. */
   readonly solved: Readonly<Record<string, readonly (readonly string[])[]>>;
 }
@@ -106,11 +112,13 @@ export interface StrategyRun {
   readonly planned: number;
   /** How many of them were solved. */
   readonly solved: number;
+  /** Whether the planner refused the world, so that no goal was tried. */
+  readonly refused: boolean;
 }
 
 /** What `strategies` is to write, and what it could not do. */
 export interface StrategyMeasurement {
-  /** How many worlds were measured: the plain ones and the ones with limits. */
+  /** How many worlds were measured: the ones of a reported model. */
   readonly worlds: number;
   /** One entry for each world and strategy, in order. */
   readonly runs: readonly StrategyRun[];
@@ -125,7 +133,7 @@ export interface StrategyMeasurement {
 /** What trying one goal gave: the cost of reaching it, no plan, or a plan that does not hold up. */
 type Attempt =
   | { readonly kind: "solved"; readonly cost: number }
-  | { readonly kind: "unsolved" }
+  | { readonly kind: "unsolved"; readonly refused?: boolean }
   | { readonly kind: "invalid"; readonly detail: string };
 
 const UNSOLVED: Attempt = { kind: "unsolved" };
@@ -145,7 +153,9 @@ function attempt(
   let cost = 0;
   for (const conditions of groups) {
     const outcome = planner.plan(state, world.schemas, planner.Goal.of(conditions), options);
-    if (outcome.kind !== "success") return UNSOLVED;
+    if (outcome.kind !== "success") {
+      return { kind: "unsolved", refused: outcome.failureKind === "strategyCannotHandleModel" };
+    }
     const validity = outcome.plan.validate(state);
     if (validity.kind !== "valid") return { kind: "invalid", detail: validity.kind };
     const trace = outcome.plan.simulate(state);
@@ -164,9 +174,14 @@ function measure(
   goals: readonly ReferenceGoal[],
   strategy: HostStrategy,
   options: planner.PlannerOptions,
-): { readonly solved: (readonly string[])[]; readonly violations: Violation[] } {
+): {
+  readonly solved: (readonly string[])[];
+  readonly refused: boolean;
+  readonly violations: Violation[];
+} {
   const measured = world.measuredGoals();
   const solved: (readonly string[])[] = [];
+  let refused = false;
   const violations: Violation[] = [];
   for (const [position, entry] of goals.entries()) {
     if (entry.answer === "holdsAtStart") continue;
@@ -177,6 +192,7 @@ function measure(
         : goal.conditions.map((condition) => [condition]);
     const result = attempt(world, goal, groups, options);
     const at = { world: id, configuration: strategy.name, goal: entry.goal };
+    if (result.kind === "unsolved") refused ||= result.refused === true;
     if (result.kind === "invalid") {
       violations.push({ rule: "invalidPlanReturned", ...at, detail: result.detail });
     } else if (result.kind === "solved") {
@@ -191,7 +207,7 @@ function measure(
       } else solved.push(entry.goal);
     }
   }
-  return { solved, violations };
+  return { solved, refused, violations };
 }
 
 /**
@@ -202,7 +218,7 @@ function figuresOf(
   world: World,
   goals: readonly ReferenceGoal[],
   options: planner.PlannerOptions,
-): Figures {
+): Reported {
   const measured = world.measuredGoals();
   const sum = { solved: 0, leastCost: 0, impossibleExhausted: 0, nodesExpanded: 0 };
   for (const [position, entry] of goals.entries()) {
@@ -214,6 +230,9 @@ function figuresOf(
       if (entry.answer !== "solvable") continue;
       sum.solved += 1;
       if (outcome.plan.totalCost.value === entry.leastCost) sum.leastCost += 1;
+    } else if (outcome.failureKind === "strategyCannotHandleModel") {
+      // The model is what it refuses, so it refuses every goal.
+      return REFUSED;
     } else if (entry.answer === "impossible" && outcome.failureKind === "searchExhausted") {
       sum.impossibleExhausted += 1;
     }
@@ -231,7 +250,10 @@ export function serializeStrategies(result: StrategyResult): string {
   });
   const figures = Object.entries(result.configurations).map(
     ([name, each]) =>
-      `    ${JSON.stringify(name)}: { ${FIGURES.map((key) => `"${key}": ${each[key]}`).join(", ")} }`,
+      `    ${JSON.stringify(name)}: ` +
+      (each === REFUSED
+        ? JSON.stringify(REFUSED)
+        : `{ ${FIGURES.map((key) => `"${key}": ${each[key]}`).join(", ")} }`),
   );
   const solved = blocks.length === 0 ? "{}" : `{\n${blocks.join(",\n")}\n  }`;
   return (
@@ -245,17 +267,18 @@ function isNames(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((name) => typeof name === "string");
 }
 
-function isFigures(value: unknown): value is Figures {
+function isReported(value: unknown): value is Reported {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    Object.keys(value).join() === FIGURES.join() &&
-    Object.values(value).every((count) => typeof count === "number")
+    value === REFUSED ||
+    (typeof value === "object" &&
+      value !== null &&
+      Object.keys(value).join() === FIGURES.join() &&
+      Object.values(value).every((count) => typeof count === "number"))
   );
 }
 
-function isFiguresByName(value: unknown): value is Readonly<Record<string, Figures>> {
-  return typeof value === "object" && value !== null && Object.values(value).every(isFigures);
+function isReportedByName(value: unknown): value is Readonly<Record<string, Reported>> {
+  return typeof value === "object" && value !== null && Object.values(value).every(isReported);
 }
 
 /** Reads a result file, or gives `undefined` when it is not one. */
@@ -269,7 +292,7 @@ export function parseStrategies(bytes: Uint8Array): StrategyResult | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   if (Object.keys(value).join() !== "world,configurations,solved") return undefined;
   const { world, configurations, solved } = value as Record<string, unknown>;
-  if (typeof world !== "string" || !isFiguresByName(configurations)) return undefined;
+  if (typeof world !== "string" || !isReportedByName(configurations)) return undefined;
   if (typeof solved !== "object" || solved === null) return undefined;
   const lists: Record<string, readonly (readonly string[])[]> = {};
   for (const [name, goals] of Object.entries(solved)) {
@@ -295,7 +318,7 @@ function callOptions(bounds: Bounds, options: ConfigurationOptions): planner.Pla
 /**
  * The `strategies` command as a function: tries every measured goal of every plain world with each
  * host strategy and counts what each recorded configuration gives, for the modelling guide's tables.
- * A model with limits gets the counts and no host strategy. It gives the result files whose recorded
+ * The other reported models get the counts and no host strategy. It gives the result files whose recorded
  * bytes are missing or differ. A world whose reference a plan contradicts gets no file.
  */
 export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasurement {
@@ -322,7 +345,7 @@ export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasuremen
     worlds += 1;
     const solved: Record<string, readonly (readonly string[])[]> = {};
     let contradicted = false;
-    // A model with limits is compared with the plain one by its figures alone.
+    // The other reported models are compared with the plain one by their figures alone.
     for (const strategy of id.model === PLAIN ? HOST_STRATEGIES : []) {
       const options = callOptions(bounds.value, strategy.options);
       const result = measure(id, world, reference.goals, strategy, options);
@@ -334,6 +357,7 @@ export function measureStrategies(snapshot: FixtureSnapshot): StrategyMeasuremen
         strategy: strategy.name,
         planned: reference.goals.filter((goal) => goal.answer !== "holdsAtStart").length,
         solved: result.solved.length,
+        refused: result.refused,
       });
     }
     if (contradicted) continue;

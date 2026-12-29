@@ -1,0 +1,9 @@
+{
+  "name": "sum-in-drops",
+  "description": "A sum is not allowed in drops. A - directly after the variable is a sign even with a digit after it.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "expressionNotAllowed", "line": 3, "column": 15 } ]
+  }
+}

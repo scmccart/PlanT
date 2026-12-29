@@ -267,7 +267,7 @@ function runScenario(scenario: Scenario, init: BackwardInit): PlanningOutcome | 
   return plan(
     State.fromFacts(scenario.initialFacts),
     schemas.value,
-    Goal.of(scenario.goal),
+    scenario.goal,
     unwrap(PlannerOptions.create(backwardInit(init))),
   );
 }

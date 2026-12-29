@@ -1,0 +1,11 @@
+{
+  "name": "numbers-nothing-at-the-start",
+  "description": "A model that computes, planned from a state with no facts. Make needs nothing, so its step is not found by looking at what holds. It has to be made all the same.",
+  "schemas": [
+    { "name": "Make", "add": ["count(0)"] },
+    { "name": "Add", "preconditions": ["count(?n)", "?n < 5"], "add": ["count(?n + 1)"], "delete": ["count(?n)"] }
+  ],
+  "goal": ["count(?n)", "?n >= 2"],
+  "options": { "strategy": "forward" },
+  "expect": { "kind": "plan", "steps": ["Make", "Add", "Add"], "totalCost": 3, "nodesExpanded": 3 }
+}

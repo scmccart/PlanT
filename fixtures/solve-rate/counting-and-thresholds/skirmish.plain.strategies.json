@@ -1,0 +1,13 @@
+{
+  "world": "skirmish.plain",
+  "configurations": {
+    "default": { "solved": 13, "leastCost": 13, "impossibleExhausted": 27, "nodesExpanded": 977 },
+    "forward-fast": { "solved": 13, "leastCost": 13, "impossibleExhausted": 27, "nodesExpanded": 171 },
+    "backward": "refused"
+  },
+  "solved": {
+    "one-condition-at-a-time": [],
+    "plan-length-limit": [],
+    "branch-over-tied-conditions": []
+  }
+}

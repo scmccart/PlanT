@@ -55,6 +55,7 @@ export function world(
     problem,
     model,
     text: "",
+    usesNumbers: false,
     goals,
     baseline: undefined,
   };

@@ -20,9 +20,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { regenerate, type FixtureSnapshot } from "../src/fixture.ts";
 import {
+  type Figures,
   HOST_STRATEGIES,
   measureStrategies,
   parseStrategies,
+  REFUSED,
+  type Reported,
   staleStrategies,
 } from "../src/strategies.ts";
 import {
@@ -72,6 +75,16 @@ function world(problem: string, text: string, bounds = WIDE_BOUNDS): Layout {
     ...files,
     [`${problem}.plain.reference.json`]: decoder.decode(writes[0].bytes),
   }));
+}
+
+/** The figures of the configuration `name`, which must not have refused the world. */
+function figuresIn(
+  configurations: Readonly<Record<string, Reported>> | undefined,
+  name: string,
+): Figures {
+  const found = configurations?.[name];
+  if (found === undefined || found === REFUSED) assert.fail(`no figures for ${name}`);
+  return found;
 }
 
 function resultOf(layout: Layout): ReturnType<typeof parseStrategies> {
@@ -152,7 +165,36 @@ test("what one call for each goal gives is counted for every configuration", () 
     impossibleExhausted: 1,
     nodesExpanded: 3,
   });
-  assert.equal(figures?.back.impossibleExhausted, 1);
+  assert.equal(figuresIn(figures, "back").impossibleExhausted, 1);
+});
+
+/** COUNT: a counter that Tick takes from 0 to 2. `two` takes two steps, and nothing adds `three`. */
+const COUNT = [
+  "n(0).",
+  "operator Tick needs n(?x), ?x < 2 adds n(?x + 1) drops n(?x).",
+  "three ?- n(3).",
+  "two ?- n(2).",
+  "",
+].join("\n");
+
+test("a strategy that refuses the world is recorded as refusing it, and solves nothing", () => {
+  const layout = world("count", COUNT);
+  const both = configurationsText(entry("default"), entry("back", '{ "strategy": "backward" }'));
+  const { runs, writes, violations } = measureStrategies(
+    snapshotOf({ ...layout, top: { ...layout.top, "configurations.json": both } }),
+  );
+  assert.deepEqual(violations, []);
+  assert.deepEqual(
+    runs.map((run) => [run.refused, run.solved]),
+    HOST_STRATEGIES.map(() => [true, 0]),
+  );
+  const result = parseStrategies(writes[0].bytes);
+  assert.equal(result?.configurations.back, "refused");
+  assert.equal(figuresIn(result?.configurations, "default").solved, 1);
+  assert.deepEqual(
+    Object.values(result?.solved ?? {}),
+    HOST_STRATEGIES.map(() => []),
+  );
 });
 
 test("a plan above the least cost counts as solved and not as cheapest", () => {
@@ -171,7 +213,10 @@ test("a plan above the least cost counts as solved and not as cheapest", () => {
     ...layout,
     top: { ...layout.top, "configurations.json": both },
   })?.configurations;
-  const pick = (name: string): unknown => [figures?.[name].solved, figures?.[name].leastCost];
+  const pick = (name: string): unknown => {
+    const { solved, leastCost } = figuresIn(figures, name);
+    return [solved, leastCost];
+  };
   assert.deepEqual(pick("default"), [1, 1]);
   assert.deepEqual(pick("short"), [1, 0]);
 });

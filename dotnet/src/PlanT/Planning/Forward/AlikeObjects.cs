@@ -1,5 +1,7 @@
 using System.Linq;
 
+using PlanT.Terms;
+
 namespace PlanT.Planning.Forward;
 
 // Interchangeable objects (design "Forward Progression", "Interchangeable objects"): objects that
@@ -15,31 +17,35 @@ internal sealed class AlikeObjects
 
     // Each group's members, in the canonical order of constants.
     private readonly (int First, int End)[] _groups;
-    private readonly int _memberCount;
 
-    // For each changeable fact, the members it names. With each comes a number for the fact with
-    // that member blanked out everywhere it occurs: two members' numbers are equal exactly when the
-    // blanked facts are.
-    private readonly (int Member, int Blanked)[][] _mentions;
+    // The number of each member, by its constant.
+    private readonly Dictionary<int, int> _memberOf;
 
-    private AlikeObjects((int First, int End)[] groups, int memberCount, (int Member, int Blanked)[][] mentions)
+    // A number for each fact with a member blanked out everywhere it occurs.
+    private readonly Dictionary<int[], int> _blanked = new(IntArrayComparer.Instance);
+
+    // For each fact that was listed, the members it names. With each comes the number of the fact
+    // with that member blanked out: two members' numbers are equal exactly when the blanked facts
+    // are.
+    private readonly List<(int Member, int Blanked)[]> _mentions = [];
+
+    private AlikeObjects((int First, int End)[] groups, Dictionary<int, int> memberOf)
     {
         _groups = groups;
-        _memberCount = memberCount;
-        _mentions = mentions;
+        _memberOf = memberOf;
     }
 
-    public static AlikeObjects None { get; } = new([], 0, []);
+    // No groups.
+    public static AlikeObjects None() => new([], []);
 
-    // Finds the groups, and sets Step.Member on the steps.
+    // Finds the groups. priced lists the constants that a cost function is given. numeric says
+    // whether anything compares or computes numbers, so that no number is like another.
     public static Result<AlikeObjects, PlanningFailureKind> Detect(
         FactTable facts,
         Operator[] operators,
         Pattern[] goal,
-        Func<int, bool> isComputed,
-        Step[] steps,
-        List<int> changeable,
-        int[] rank,
+        IEnumerable<int> priced,
+        bool numeric,
         Planner.SearchBounds bounds)
     {
         var candidate = new bool[facts.Constants.Count];
@@ -47,32 +53,17 @@ internal sealed class AlikeObjects
         {
             foreach (var constant in facts.ArgsOf(fact))
             {
-                candidate[constant] = true;
+                candidate[constant] = !(numeric && facts.Constants[constant] is LongConstant or DoubleConstant);
             }
         }
 
-        var named = operators
-            .SelectMany(static o => o.Needs.Concat(o.Adds).Concat(o.Deletes))
-            .Concat(goal)
-            .SelectMany(static pattern => pattern.Args);
-        foreach (var arg in named)
+        var inGoal = goal.SelectMany(static pattern => pattern.Args).Where(static arg => arg >= 0);
+        foreach (var constant in operators.SelectMany(static op => op.Named).Concat(inGoal).Concat(priced))
         {
-            if (arg >= 0)
-            {
-                candidate[arg] = false;
-            }
+            candidate[constant] = false;
         }
 
-        // A cost function can tell two objects apart in a way that no fact shows.
-        foreach (var step in steps.Where(step => isComputed(step.Schema)))
-        {
-            foreach (var slot in operators[step.Schema].Parameters)
-            {
-                candidate[step.Values[slot]] = false;
-            }
-        }
-
-        var grouped = Group(facts, candidate, rank, bounds);
+        var grouped = Group(facts, candidate, bounds);
         if (!grouped.IsSuccess)
         {
             return Result.Failure<AlikeObjects, PlanningFailureKind>(grouped.Error);
@@ -91,59 +82,65 @@ internal sealed class AlikeObjects
             ranges.Add((first, memberOf.Count));
         }
 
-        foreach (var step in steps)
+        return Result.Success<AlikeObjects, PlanningFailureKind>(new AlikeObjects([.. ranges], memberOf));
+    }
+
+    // The member among a step's values, when they hold exactly one distinct member.
+    public int? MemberOf(ReadOnlySpan<int> values)
+    {
+        int? only = null;
+        foreach (var value in values)
         {
-            int? only = null;
-            var several = false;
-            foreach (var value in step.Values)
+            if (_memberOf.TryGetValue(value, out var member))
             {
-                if (memberOf.TryGetValue(value, out var member))
+                if (only is int known && known != member)
                 {
-                    several |= only is int known && known != member;
-                    only = member;
+                    return null;
+                }
+
+                only = member;
+            }
+        }
+
+        return only;
+    }
+
+    // Takes in the next fact of the search. Facts are listed in the order of their numbers there.
+    public void List(int functor, ReadOnlySpan<int> args)
+    {
+        if (_memberOf.Count == 0)
+        {
+            _mentions.Add([]);
+            return;
+        }
+
+        var found = new List<(int Member, int Blanked)>();
+        foreach (var constant in args)
+        {
+            if (!_memberOf.TryGetValue(constant, out var member) || found.Exists(f => f.Member == member))
+            {
+                continue;
+            }
+
+            int[] key = [functor, .. args];
+            for (var position = 1; position < key.Length; position++)
+            {
+                if (key[position] == constant)
+                {
+                    key[position] = Blank;
                 }
             }
 
-            step.Member = several ? null : only;
-        }
-
-        var blanked = new Dictionary<int[], int>(IntArrayComparer.Instance);
-        var mentions = new (int Member, int Blanked)[changeable.Count][];
-        for (var i = 0; i < changeable.Count; i++)
-        {
-            var fact = facts.Fact(changeable[i]);
-            var found = new List<(int Member, int Blanked)>();
-            for (var position = 1; position < fact.Length; position++)
+            if (!_blanked.TryGetValue(key, out var number))
             {
-                var constant = fact[position];
-                if (!memberOf.TryGetValue(constant, out var member) || found.Exists(f => f.Member == member))
-                {
-                    continue;
-                }
-
-                var key = (int[])fact.Clone();
-                for (var other = 1; other < key.Length; other++)
-                {
-                    if (key[other] == constant)
-                    {
-                        key[other] = Blank;
-                    }
-                }
-
-                if (!blanked.TryGetValue(key, out var number))
-                {
-                    number = blanked.Count;
-                    blanked.Add(key, number);
-                }
-
-                found.Add((member, number));
+                number = _blanked.Count;
+                _blanked.Add(key, number);
             }
 
-            mentions[i] = [.. found];
+            found.Add((member, number));
         }
 
-        return Result.Success<AlikeObjects, PlanningFailureKind>(
-            new AlikeObjects([.. ranges], memberOf.Count, mentions));
+        _mentions.Add([.. found]);
     }
 
     // Which members a step may name in this state: each group's first member in every situation. A
@@ -151,14 +148,14 @@ internal sealed class AlikeObjects
     // blanked out.
     public bool[] FirstInSituation(int[] state)
     {
-        var first = new bool[_memberCount];
-        if (_memberCount == 0)
+        var first = new bool[_memberOf.Count];
+        if (_memberOf.Count == 0)
         {
             return first;
         }
 
-        var situations = new List<int>[_memberCount];
-        for (var member = 0; member < _memberCount; member++)
+        var situations = new List<int>[_memberOf.Count];
+        for (var member = 0; member < situations.Length; member++)
         {
             situations[member] = [];
         }
@@ -189,7 +186,7 @@ internal sealed class AlikeObjects
     // Being alike carries over from pair to pair, so a candidate is compared with one member of a
     // group.
     private static Result<List<List<int>>, PlanningFailureKind> Group(
-        FactTable facts, bool[] candidate, int[] rank, Planner.SearchBounds bounds)
+        FactTable facts, bool[] candidate, Planner.SearchBounds bounds)
     {
         var namedIn = new List<int>[candidate.Length];
         for (var constant = 0; constant < namedIn.Length; constant++)
@@ -209,7 +206,8 @@ internal sealed class AlikeObjects
             }
         }
 
-        var candidates = Enumerable.Range(0, candidate.Length).Where(c => candidate[c]).OrderBy(c => rank[c]);
+        var candidates = Enumerable.Range(0, candidate.Length).Where(c => candidate[c]).ToList();
+        candidates.Sort((a, b) => ConditionOrder.CompareConstants(facts.Constants[a], facts.Constants[b]));
 
         var groups = new List<List<int>>();
 

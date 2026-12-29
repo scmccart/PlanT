@@ -5,7 +5,10 @@ use std::sync::Arc;
 
 use plant_fact_store::State;
 use plant_language::{Document, NamedGoal, WriteErrorKind, load, write};
-use plant_planner::{ActionCost, Cost, Goal, OperatorSchema, SchemaSet};
+use plant_planner::{
+    ActionCost, Comparison, Cost, Effect, Expression, Goal, Number, OperatorSchema, Relation,
+    SchemaSet,
+};
 use plant_unification::{Constant, Fact, GroundFact, Renaming, Symbol, Term, Variable};
 
 fn str(value: &str) -> Constant {
@@ -441,6 +444,49 @@ fn every_string_constant_has_a_written_form_and_blank_ones_cannot_be_built() {
     assert_eq!(
         round_trip(&facts_only([zero_width])),
         "label(\"\u{200B}\").\n"
+    );
+}
+
+#[test]
+fn comparisons_follow_the_terms_and_nothing_is_simplified() {
+    let variable = |name| Expression::of(Variable::new(name).unwrap());
+    let health = fact("hp", [var("e"), var("h")]);
+    let left = variable("h").minus(2).minus(Number::double(1.0).unwrap());
+    let shoot = OperatorSchema::new(
+        "Shoot",
+        [Variable::new("e").unwrap()],
+        [health.clone(), fact("ammo", [var("a")])],
+        [],
+        [health.clone()],
+    )
+    .unwrap()
+    .with_comparisons([
+        Comparison::new(variable("a"), Relation::AtLeast, Expression::of(1)),
+        Comparison::new(Expression::of(-3), Relation::Less, variable("h").plus(-1)),
+    ])
+    .with_add_list([
+        fact("noisy", []).into(),
+        Effect::new("hp", [var("e").into(), left.into()]).unwrap(),
+    ]);
+    let goal = Goal::with_comparisons(
+        [health],
+        [Comparison::new(
+            variable("h"),
+            Relation::AtMost,
+            Expression::of(0),
+        )],
+    )
+    .unwrap();
+
+    let text = written(&document([], [shoot], [NamedGoal::anonymous(goal)]));
+
+    assert_eq!(
+        text,
+        "operator Shoot(?e)\n    \
+             needs hp(?e, ?h), ammo(?a), ?a >= 1, -3 < ?h + -1\n    \
+             adds noisy, hp(?e, ?h - 2 - 1.0)\n    \
+             drops hp(?e, ?h).\n\n\
+         ?- hp(?e, ?h), ?h <= 0.\n"
     );
 }
 

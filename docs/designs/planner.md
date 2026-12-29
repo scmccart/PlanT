@@ -1,8 +1,8 @@
 # PlanT Planner Design
 
 **Document Type**: Design (Authoritative)  
-**Last Updated**: 2026-12-28  
-**Decision Record**: [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0016](../adr/0016-planning-strategies.md); for backward regression also [ADR-0008](../adr/0008-step-reuse-in-regression.md), [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md), [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)
+**Last Updated**: 2026-12-29  
+**Decision Record**: [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md), [ADR-0016](../adr/0016-planning-strategies.md); for numbers [ADR-0021](../adr/0021-operators-can-compare-and-change-numbers.md); for backward regression also [ADR-0008](../adr/0008-step-reuse-in-regression.md), [ADR-0009](../adr/0009-complete-clobber-check-through-nogoods.md), [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)
 
 ## Overview
 
@@ -109,6 +109,7 @@ Schemas are validated at registration, not at plan time:
 
 1. **Bound effects**: every variable in the add/delete lists must appear in a parameter or precondition. An unconstrained effect variable would reach execution unbound — this is a definition error, rejected eagerly.
 2. **Flat terms only**, per the term model above.
+3. **Numbers bound by facts**: every variable in a comparison or a sum must appear in a precondition that is a fact (see [Numbers](#numbers)).
 
 The schemas and the model's [limits](#limits) are registered together and form one **schema set**.
 
@@ -118,7 +119,7 @@ At each use during backward regression, a schema is **standardized apart** — i
 
 - **Finding an argument.** The function asks for an argument by the operator's own parameter name, as the schema's author wrote it, or by position. The answer is a constant, or "not yet known". Asking for a name or position the operator does not have gives a third answer, "no such parameter", so that a typing mistake does not look like an unknown argument.
 - **The state** is always the start state of the call, never a state the search has reached. So a ground step has one price for the whole call. A cost function must give the same answer whenever it is asked about the same arguments and state.
-- **Forward progression** asks once for each ground step it keeps, before it searches. Every argument is a constant.
+- **Forward progression** asks once for each ground step it keeps, before it searches, or in a [model that computes](#models-that-compute) when it makes the step. Every argument is a constant.
 - **Backward regression** asks twice. When a step enters a partial plan it asks for a price to steer by, and an argument the search has not yet bound is "not yet known"; the function should then return the least the step could cost. When a solution is found it asks again with every argument known, and the plan reports that price.
 
 ### Goals
@@ -131,6 +132,40 @@ Goal: log(?any) ∧ at(agent, camp) // some log exists AND agent is home
 ```
 
 Goal *selection* is out of scope: per standard GOAP layering, the host application decides *which* goal to pursue; PlanT decides *how*.
+
+### Numbers
+
+Operators and goals can compare numbers, and operators can add facts with computed numbers ([ADR-0021](../adr/0021-operators-can-compare-and-change-numbers.md)):
+
+```plaintext
+Operator: Shoot(?e)
+  Preconditions: enemy(?e), hp(?e, ?h), ammo(?a), ?a >= 1
+  Add:           hp(?e, ?h - 3), ammo(?a - 1)
+  Delete:        hp(?e, ?h), ammo(?a)
+
+Goal: hp(goblin, ?h) ∧ ?h <= 0
+```
+
+**Expressions.** An expression is one or more operands, each a variable or a number, joined by `+` and `-` and read from left to right. A number is an integer or a double constant. An expression of two or more operands is a **sum**; one of a single operand is that variable or that constant and nothing more. A sum may stand as an argument of a fact in an add list, and on either side of a comparison. It may stand nowhere else: not in a precondition, a delete, a goal condition, a limit's pattern, a fact, a state or a plan.
+
+**Comparisons.** A comparison is `<`, `<=`, `>` or `>=` between two expressions. A schema holds a list of comparisons beside its preconditions, and a goal holds one beside its conditions. In this document a *precondition* and a *goal condition* are always facts, and a comparison is called a comparison. Two schemas, or two goals, are equal only when their comparisons are equal in order and their expressions are equal as written: `?h - 2 - 1` is not equal to `?h - 3`.
+
+**Evaluation.** Under a binding, an expression gives a number or **nothing**:
+
+- An operand that is not a number gives nothing.
+- Two integers give an integer. A result outside 64 signed bits, after any one sign, gives nothing, even when a later operand would bring it back.
+- An integer and a double, or two doubles, give a double. The integer is first converted to the nearest double, ties to even. A result that is not finite gives nothing, and a result of negative zero is zero.
+- Once a part gives nothing, the whole expression does.
+
+A comparison is true when both sides give a number and the two **exact values** stand in its relation. An integer is never converted for this: 9007199254740993 is greater than 9007199254740992.0, though its nearest double is equal to it. 4 and 4.0 are neither greater nor less than each other, and as constants they stay different. A comparison with nothing on either side is false.
+
+**Applying and satisfying.** A step is a binding of all an operator's variables. It exists only when every comparison is true and every sum among its adds gives a number, and its adds hold those numbers. A state satisfies a goal when one binding makes every condition a fact of the state and every comparison true. A comparison that gives nothing is therefore never an error of the call.
+
+**A fact meets a goal condition** when it matches the condition, taken on its own, and that binding makes true every comparison of the goal whose variables all occur in that condition. This is the sense of "matches" wherever this document asks whether a fact matches a goal condition taken on its own: in setup, in the estimates and in diagnostics. A comparison over several conditions is tested only when the whole goal is.
+
+**Registration.** A variable of a comparison or a sum must occur in a precondition of its operator. A parameter is not enough, since a parameter can be left without a value ([ADR-0005](../adr/0005-bindable-parameters-and-ungrounded-plan-steps.md)). A schema that breaks this is rejected with a finding that names the schema and the variable, once for each variable. The other rules on variables do not report that variable again. A goal that breaks the rule cannot be built.
+
+A model whose facts hold numbers that nothing compares or computes has no part in this section, and every strategy plans it as before.
 
 ### Limits
 
@@ -197,7 +232,7 @@ Every call takes these steps before its strategy searches:
 1. **Start facts that break a limit** return `LimitBroken`, with zero nodes expanded and created. This check comes first, so that a false limit is not passed over because the goal happens to hold. A model without limits skips it.
 2. **A goal that already holds** returns the empty plan at cost zero, with zero nodes expanded and created.
 3. **A goal whose conditions break a limit** returns `SearchExhausted`, with zero nodes expanded and created, and the failure names the limit. The answer is the same under every strategy, so it comes before the next step.
-4. **A model the strategy cannot handle** returns `StrategyCannotHandleModel`, with zero nodes expanded and created. The failure names the strategy, the operator and a reason. The forward strategies refuse an operator with a parameter that appears in none of its preconditions, as `?to` in `Move(?from, ?to)` with the one precondition `at(?from)`: nothing would say which constants to try. The failure names the first such operator in registration order, and its first such parameter. A host can bind the parameter with a precondition, or name `backward`, which refuses no model.
+4. **A model the strategy cannot handle** returns `StrategyCannotHandleModel`, with zero nodes expanded and created. The failure names the strategy, the operator and a reason. The forward strategies refuse an operator with a parameter that appears in none of its preconditions, as `?to` in `Move(?from, ?to)` with the one precondition `at(?from)`: nothing would say which constants to try. The failure names the first such operator in registration order, and its first such parameter. A host can bind the parameter with a precondition, or name `backward`. `backward` refuses a model that holds a comparison or a sum, because it would have to carry unsolved arithmetic through unification. The failure names the first operator in registration order that has one, or else the goal. An operator with an unbound parameter in a model with numbers therefore has no strategy, and its parameter has to be bound.
 
 And one after it, when the model has limits: **every state the plan passes through is checked**, from the one after its first step to the last. If one breaks a limit the call returns `LimitBroken` in place of the plan, with the diagnostics of the search that found it, and does not go on searching. The plan shows the limit to be false. Under `backward` the search relied on it, and under every strategy the model contradicts itself, so the host is told and nothing is returned.
 
@@ -205,13 +240,17 @@ And one after it, when the model has limits: **every state the plan passes throu
 
 ## Forward Progression
 
-The search behind `forward` and `forwardFast`. It lists the ground steps that could ever matter, then runs A\* over states, from the start state, by applying them. The two strategies differ only in the [estimate](#the-estimates).
+The search behind `forward` and `forwardFast`. It lists the ground steps that could ever matter, or makes them as it goes when a [model computes](#models-that-compute) numbers, and runs A\* over states, from the start state, by applying them. The two strategies differ only in the [estimate](#the-estimates).
 
 The search itself does not use [limits](#limits). Every state it makes is reached by real steps from the start facts, so a true limit already holds there and has nothing to remove. A call with limits therefore expands and creates the same nodes as one without, unless a check around the search answers first.
 
 ### Setup
 
-1. **Reach.** Begin with the start facts. Match every operator's preconditions against the facts reached so far, add the add effects of every match, and repeat until nothing new appears. Deletes are ignored. Each match is one **ground step**: an operator and the values of *all* its variables. Two matches that differ only in a variable that is not a parameter are two steps, because their effects can differ. The result does not depend on the order of the work.
+In every model, a goal with a comparison that has no variables and is false returns `SearchExhausted` before anything else in setup, with no step found and no node created.
+
+What follows is the setup of a model in which no operator adds a sum. A model with one has its own ([Models That Compute](#models-that-compute)).
+
+1. **Reach.** Begin with the start facts. Match every operator's preconditions against the facts reached so far, keep the matches that make the operator's comparisons true, add the add effects of every match, and repeat until nothing new appears. Deletes are ignored. Each match is one **ground step**: an operator and the values of *all* its variables. Two matches that differ only in a variable that is not a parameter are two steps, because their effects can differ. The result does not depend on the order of the work.
 2. **Limit.** Before a new ground step is kept, compare the number held with `maxGroundSteps`. If they are equal, return `GroundStepLimitReached`. So a model with exactly as many steps as the limit does not trip it.
 3. **Reject early.** If some goal condition, taken on its own, matches no reached fact, return `SearchExhausted`. No node is created.
 4. **Drop steps that cannot contribute.** Call a reached fact *wanted* when it matches a goal condition, taken on its own. Keep each step that adds a wanted fact, and count its preconditions as wanted too. Repeat until nothing changes, and drop every step not kept.
@@ -292,7 +331,7 @@ They differ in the price of several facts together:
 
 | Strategy | Price of a step's preconditions, and of the goal | Effect |
 |---|---|---|
-| `forward` | the **dearest** member | Never more than the true cost, and falls by at most the cost of a step when that step is taken. The first goal state popped is cheapest, and no state is expanded twice, unless `maxPlanLength` keeps several routes to it or rounding makes a later route look cheaper. |
+| `forward` | the **dearest** member | Never more than the true cost, and falls by at most the cost of a step when that step is taken. The first goal state popped is cheapest, and no state is expanded twice, unless `maxPlanLength` keeps several routes to it, rounding makes a later route look cheaper, or the estimate [stops early](#models-that-compute). |
 | `forwardFast` | the **sum** of the members | Counts shared work twice, so it can be too high. A state can be reached more cheaply after it was expanded, and is then expanded again. |
 
 - A goal condition costs the least over the reached facts that match it. Conditions that share a variable are priced separately, which can only lower the price.
@@ -300,13 +339,14 @@ They differ in the price of several facts together:
 - Sums are taken in declared order, starting from zero, and a step's own cost is added last. Floating-point addition is not associative, and the implementations must agree.
 - The estimate cannot be reached when a member of the goal cannot. That is its own answer and not an infinite number, so that adding very large costs cannot turn a reachable goal into a dead end.
 
-Only the value is part of the contract. How it is computed, and whether it is remembered for a state, is each implementation's choice.
+Only the value is part of the contract, except in a [model that computes](#models-that-compute). How it is computed, and whether it is remembered for a state, is each implementation's choice.
 
 ### Interchangeable objects
 
 A hundred trees that differ only in name give a hundred copies of one search. **Setup finds the groups:**
 
 - A constant is a *candidate* when it occurs in a start fact, no operator's preconditions or effects name it, no goal condition names it, and it is not the value of a parameter of a kept step whose operator has a cost function. A cost function can tell two objects apart in a way that no fact shows. It never sees the values of variables that are not parameters.
+- **A number is not a candidate when the schema set or the goal holds a comparison or a sum.** `slot(3)` and `slot(5)` look alike, and `?n >= 4` tells them apart. Constants of the other kinds stay candidates, because arithmetic gives nothing for every one of them.
 - Two candidates are *alike* when swapping them in every start fact gives the same set of facts. Being alike carries over from pair to pair, so the candidates fall into groups. A group of one is ignored.
 
 **Each expansion uses them.** For each group, in the state being expanded:
@@ -316,11 +356,46 @@ A hundred trees that differ only in name give a hundred copies of one search. **
 
 A skipped step leads to a copy of a state that a step not skipped leads to, at the same cost. A step with two or more distinct members is always tried. Two members that one changeable fact names together never have equal situations, because each is a blank only in its own, so nothing more has to be said about such facts.
 
+### Models That Compute
+
+When some operator adds a sum, the facts that can be reached may have no end, and neither may the steps. Such a model is searched by the same pseudocode, in the same step order, with these differences.
+
+**Setup** lists no steps:
+
+1. **Useful operators.** Take the predicates (functor and number of arguments) of the goal's conditions as wanted. An operator is *useful* when it adds a fact of a wanted predicate, and then the predicates of its preconditions are wanted too. Repeat until nothing changes, and leave out every other operator. A plan never needs one: what it adds, no useful operator and no goal condition reads. The refusal of an unbound parameter still looks at every operator.
+2. **Changeable facts** are those of a predicate that some useful operator adds or deletes. All others are fixed.
+3. **Interchangeable objects** are found from the start facts as above. The kept steps are not known yet, so when a useful operator has both a cost function and a parameter there are no groups at all.
+
+**Steps are made as facts become known**, and kept in a table for the whole call. A step is priced once, when it is made. A fact becomes *known* when an estimate goes on past it, below, or when a state that holds it is expanded: after the state is counted in `nodesExpanded` and before it makes any child. It stays known for the rest of the call. When facts become known, every step of a useful operator whose preconditions are all known is made, unless it is in the table already. An operator without preconditions has no last fact to wait for: its step is made the first time an estimate reaches step 2 or a state is expanded, also when that state holds no fact. So the table depends only on which facts are known, and not on the order in which they became so. Which of several steps is made first is not part of the contract. It can be seen only when a cost function throws. Wherever this document speaks of a *kept step*, in a model that computes it means a step in the table. **`maxGroundSteps` limits the table.** Before a new step is made, compare the number held with the limit. If they are equal, return `GroundStepLimitReached` with the counts reached. Steps that a comparison or a sum rules out are not made and do not count. The table can hold steps that no state will ever need, because it combines facts from different states: when one operator raises two counters together, *n* expansions can make *n*² steps.
+
+Making steps checks cancellation and then the timeout before each candidate fact for a precondition and before each call of a cost function, as setup does.
+
+**The estimate prices facts in order, and can stop early.** For a state:
+
+1. Give every fact of the state the price 0. If every goal condition is met by a priced fact, stop: *all priced*.
+2. The facts of the state become known. Take every step in the table whose preconditions all have a price, and offer each of its adds at the price of the step. A step's price is what [The Estimates](#the-estimates) says for the strategy. An unpriced fact keeps the lowest price it has been offered.
+3. Take the unpriced fact with the lowest offer, ties in the canonical condition order. If there is none, stop: *none left*. If this estimate has already priced 1,000 facts beyond the state's own, stop: *cut off*, with this offer as the **bound**.
+4. Give the fact its price. If every goal condition is now met by a priced fact, stop: *all priced*. Otherwise the fact becomes known. Take each step for which it was the last precondition without a price, offer its adds, and go back to 3.
+
+| The estimate stopped | `forward` | `forwardFast` |
+|---|---|---|
+| all priced | the dearest goal condition | the sum over the goal conditions |
+| none left | cannot be reached | cannot be reached |
+| cut off | the bound | the sum over the goal conditions, with the bound for each one that has no price |
+
+A goal condition's price is that of the first priced fact that meets it. In a model that computes, not only the value of an estimate is part of the contract, but also which facts it makes known, since the step limit depends on them. ADR-0021 proves what follows.
+
+- **Prices never fall from one fact to the next**, so the bound is not above the price of any fact still without one, and no higher than the true cost of reaching such a condition. `forward` keeps its guarantee.
+- **The estimate can fall by more than a step's cost** from one state to the next, because each looks at its own 1,000 facts. Under `forward` a node's estimate is never below what is left of its parent's, which repairs most of this. What remains can only make the search expand a state again when it finds a cheaper route.
+- **The 1,000 is part of the contract** and not an option. It decides node counts, so every implementation shares it.
+
+**An impossible goal need not exhaust.** When the comparisons hold every changing number between constant limits, in each direction it moves, the states are finite and the search ends. Two numbers that limit only each other can still grow for ever. Without such limits a call can run until a limit trips, and that proves nothing. An operator that changes a number without a limit, and costs nothing or ever less, can also hold the search away from a plan that exists, until a limit trips.
+
 ### Counts and diagnostics
 
-- **`NodesExpanded`** counts the states whose steps were tried. A dead end, a node overtaken by a better route, a node put back, a goal state and a node at the plan-length limit are not counted.
+- **`NodesExpanded`** counts the states whose steps were tried. A state is expanded from the moment it is counted, so one that trips a limit before its first step is tried counts, and can be the closest state. A dead end, a node overtaken by a better route, a node put back, a goal state and a node at the plan-length limit are not counted.
 - **`NodesCreated`** counts the nodes pushed, the start state's included. Putting a node back creates none.
-- **`GroundSteps`** is the number `maxGroundSteps` is compared with: the steps found by reaching, before any is dropped. For `GroundStepLimitReached` it equals the limit. It is zero for a goal that already holds, for a refused model, and under `backward`.
+- **`GroundSteps`** is the number `maxGroundSteps` is compared with: the steps found by reaching, before any is dropped, or in a model that computes the steps made so far. For `GroundStepLimitReached` it equals the limit. It is zero for every call that ends in one of the [steps before the search](#planning-strategies), and under `backward`.
 - **The closest goal set** of a failure holds the goal conditions that match no fact of the closest state, each taken on its own, in the canonical condition order. The closest state is the expanded state with the fewest such conditions, the earliest expanded on a tie, or the start state when none was expanded. The closest partial plan length is the length of the route to it. The set can be empty on a failure, when every condition matches a fact and no one binding serves them all.
 - An observer receives no event ([Search Observation](#search-observation)).
 
@@ -701,7 +776,7 @@ PlannerOptions:
   strategy                — the search to run (default forward; see Planning Strategies)
   maxIterations           — cap on node expansions (default 20,000)
   maxNodesCreated         — cap on nodes pushed onto the open list, the root included (default 200,000)
-  maxGroundSteps          — cap on the ground steps forward progression lists in setup (default 500,000)
+  maxGroundSteps          — cap on the ground steps forward progression holds (default 500,000)
   timeout                 — wall-clock budget (default none)
   maxPlanLength           — cap on operators per plan (default none)
   observer                — receives an event for each thing a backward search does (default none; see Search Observation)
@@ -721,7 +796,7 @@ Exceeding any bound is **graceful**: the planner returns a failure result carryi
 
 - The iteration cap is compared just before a state is expanded, not before each pop, because many pops expand nothing. A goal state popped when the cap has been reached is still returned, and a queue that empties then is still exhaustion.
 - A candidate is a kept step that applies in the state and is not skipped.
-- `maxGroundSteps` is checked in setup, before the start state is pushed. What it bounds is the memory setup can take: a folded map with a move for every pair of 400 positions has 160,000 steps.
+- `maxGroundSteps` is checked in setup, before the start state is pushed. In a [model that computes](#models-that-compute) it is checked during the search instead, wherever a step is made. What it bounds is the memory setup can take: a folded map with a move for every pair of 400 positions has 160,000 steps.
 
 Because a route that is no better than a known one is dropped, a world with finitely many states is exhausted, however long an agent could walk in circles. The number of states can still be far larger than any limit.
 
@@ -865,8 +940,8 @@ This is listed as its own cause because revisiting selection does not recover mo
 |---|---|---|---|
 | `SearchExhausted` | No plan exists within `maxPlanLength` ([ADR-0016](../adr/0016-planning-strategies.md)). | No plan exists within `maxPlanLength`. [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) states and proves this. | This search found no plan. One may exist. |
 | A tripped bound | The search ran out of budget. A plan may exist. | The same | The same |
-| `GroundStepLimitReached` | Setup ran out of budget before any search. A plan may exist. | Never returned | Never returned |
-| `StrategyCannotHandleModel` | The strategy cannot search this model. A plan may exist, and `backward` may find it. | Never returned | Never returned |
+| `GroundStepLimitReached` | Setup, or in a model that computes the search, needed more steps than the limit. A plan may exist. | Never returned | Never returned |
+| `StrategyCannotHandleModel` | An operator has a parameter that no precondition binds. A plan may exist, and `backward` may find it if the model holds no comparison or sum. | The model holds a comparison or a sum. A plan may exist, and `forward` may find it. | The same |
 | `UngroundPlanStep` | Never returned | Every solution found leaves a parameter unbound. A plan may exist. | The same |
 | `LimitBroken` | The model states a limit that is false: the start facts break it, or the plan found passes through a state that does. Correct the model. | The same | The same |
 
@@ -883,6 +958,8 @@ A plan is a value: an ordered list of **ground operator instances** (name + bind
 - **simulate(state, plan)** — applies the plan's effects step by step, returning each intermediate state (debugging, UI previews).
 - **validate(state, plan)** — checks the plan's preconditions still hold against a *current* state; a false result is the host's replan signal.
 
+**A plan is exact about numbers.** A step holds the numbers it was planned with, in its preconditions and its effects, and neither sums nor comparisons. Its comparisons were true when it was made, and its numbers do not change, so validation compares facts and nothing more. A goblin with 9 health where the plan says 10 is a missing `hp(goblin, 10)`, even if the shot would still work: every later step holds numbers worked out from the 10. A goal's comparisons are tested against the last state.
+
 ## Cross-Language Strategy
 
 The conceptual model — terms, unification, store, progression, regression — is identical across .NET, TypeScript, and Rust; APIs are idiomatic per ecosystem. Consistency is enforced by a **shared conformance corpus**: planning problems (facts, schemas, goal, options) and expected outcomes expressed as language-neutral data files, run by every implementation's test suite. A behavioral divergence between implementations is a failing test, not a documentation footnote.
@@ -894,5 +971,6 @@ The PlanT language, the text format in which a document holds a domain's facts, 
 Explicitly out of scope for v1, each requiring an ADR to introduce:
 
 - **Planning-graph optimization layer** (deferred by ADR-0001; representation and store are unaffected if added).
-- **STRIPS extensions**: conditional effects, negative preconditions, numeric fluents, durative actions — extend along ADL/PDDL lines when a real use case demands it, not speculatively.
+- **STRIPS extensions**: conditional effects, negative preconditions, durative actions — extend along ADL/PDDL lines when a real use case demands it, not speculatively.
+- **More arithmetic** than [Numbers](#numbers) defines: multiplication, minimum and maximum, tests for equal and unequal, sums in an operator's cost, numbers changed by a host function, and backward regression over numbers ([ADR-0021](../adr/0021-operators-can-compare-and-change-numbers.md)).
 - **Multi-agent coordination** and goal arbitration/utility systems.

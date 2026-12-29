@@ -12,8 +12,15 @@
 
 import { type factStore, unification } from "../../../typescript/src/mod.ts";
 import type { Answer } from "./answer.ts";
+import { holds, sumUnder } from "./arithmetic.ts";
 import type { WorldFault } from "./violation.ts";
-import { MAX_REACHABLE_STATES, type Operator, type StatedLimit, type World } from "./world.ts";
+import {
+  type Addition,
+  MAX_REACHABLE_STATES,
+  type Operator,
+  type StatedLimit,
+  type World,
+} from "./world.ts";
 
 /** What the search found: how many states it reached, and one answer for each goal asked. */
 export interface Judgement {
@@ -78,10 +85,31 @@ function ground(
   });
 }
 
+/** The facts that `additions` give under `theta`, or `undefined` when some sum gives no number. */
+function added(
+  additions: readonly Addition[],
+  theta: unification.Substitution,
+): unification.GroundFact[] | undefined {
+  const facts: unification.Fact[] = [];
+  for (const { functor, args } of additions) {
+    const terms: unification.Term[] = [];
+    for (const arg of args) {
+      const term = "rest" in arg ? sumUnder(arg, theta) : arg;
+      if (term === undefined) return undefined;
+      terms.push(term);
+    }
+    const fact = unification.Fact.create(functor, terms);
+    if (!fact.ok) throw new Error(`solve-rate bug: ${functor} is not a fact's functor`);
+    facts.push(fact.value);
+  }
+  return ground(facts, theta);
+}
+
 /**
  * Every ground step that applies in `state`, as the state it leads to: one for each operator and
- * each binding of its preconditions. A step that changes nothing, and two steps that reach the
- * same state, are all given; the search tells states apart.
+ * each binding of its preconditions under which its comparisons are true and its sums all give a
+ * number. A step that changes nothing, and two steps that reach the same state, are all given; the
+ * search tells states apart.
  */
 export function* successors(
   state: factStore.State,
@@ -94,16 +122,16 @@ export function* successors(
       0,
       unification.Substitution.EMPTY,
     )) {
-      yield {
-        operator,
-        state: state.apply(ground(operator.deletes, theta), ground(operator.adds, theta)),
-      };
+      if (!operator.comparisons.every((comparison) => holds(comparison, theta))) continue;
+      const adds = added(operator.adds, theta);
+      if (adds === undefined) continue;
+      yield { operator, state: state.apply(ground(operator.deletes, theta), adds) };
     }
   }
 }
 
-function signatureOf(fact: unification.Fact | unification.GroundFact): string {
-  return JSON.stringify([fact.functor, fact.arity]);
+function signatureOf(fact: { functor: string; args: readonly unknown[] }): string {
+  return JSON.stringify([fact.functor, fact.args.length]);
 }
 
 /** A text equal for two facts exactly when they are one fact: it tells `"1"` from the integer `1`. */
@@ -290,10 +318,10 @@ export function judge(
     const { cost, state } = entry;
 
     if (unanswered > 0) {
-      const holds = distinct.map((condition) => satisfies(state, [condition]));
+      const satisfied = distinct.map((condition) => satisfies(state, [condition]));
       goals.forEach((conditions, goal) => {
         if (answers[goal] !== undefined) return;
-        if (!parts[goal].every((part) => holds[part])) return;
+        if (!parts[goal].every((part) => satisfied[part])) return;
         if (conditions.length > 1 && !satisfies(state, conditions)) return;
         answers[goal] = { answer: "solvable", leastCost: cost };
         unanswered -= 1;

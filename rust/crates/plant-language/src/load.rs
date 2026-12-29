@@ -15,8 +15,8 @@ use crate::syntax::parse;
 /// Loading runs in two phases (`docs/designs/language.md`, "Loading"). The syntax phase parses the
 /// whole text into a [`SyntaxTree`](crate::syntax::SyntaxTree) and, if any clause records an
 /// error, reports only the first one. Only if there is none does the semantic
-/// phase run: it checks the goal-naming rule and registers each operator schema and each limit,
-/// collecting every error. If neither phase finds an error, the facts become the document's initial
+/// phase run: it checks the goal-naming rule and that each goal gives its comparisons their
+/// variables, and registers each operator schema and each limit, collecting every error. If neither phase finds an error, the facts become the document's initial
 /// state, the schemas and limits are registered together into its schema set, and the goals keep
 /// their written order.
 ///
@@ -61,6 +61,20 @@ fn semantic_phase(parsed: ParsedText) -> Result<Document, LoadErrors> {
     }
     duplicate_signature_errors(&operators, &mut errors);
 
+    let positions: Vec<_> = goals.iter().map(|goal| goal.position).collect();
+    let mut named_goals = Vec::with_capacity(goals.len());
+    for clause in goals {
+        match (clause.goal, clause.name) {
+            (Ok(goal), Some(name)) => named_goals.push(NamedGoal::named(name, goal)),
+            (Ok(goal), None) => named_goals.push(NamedGoal::anonymous(goal)),
+            (Err(unbound), _) => errors.push(LoadError::new(
+                LoadErrorKind::UnboundNumericVariable,
+                clause.position,
+                unbound.to_string(),
+            )),
+        }
+    }
+
     if !errors.is_empty() {
         errors.sort_by(|a, b| {
             a.position()
@@ -96,11 +110,6 @@ fn semantic_phase(parsed: ParsedText) -> Result<Document, LoadErrors> {
         )
     })?;
 
-    let positions: Vec<_> = goals.iter().map(|goal| goal.position).collect();
-    let named_goals = goals.into_iter().map(|clause| match clause.name {
-        Some(name) => NamedGoal::named(name, clause.goal),
-        None => NamedGoal::anonymous(clause.goal),
-    });
     Document::new(State::from_facts(facts), schemas, named_goals).map_err(|violation| {
         let error = goal_naming_error(&violation, &positions);
         LoadErrors::semantic(vec![error])
@@ -193,6 +202,7 @@ fn registration_kind(kind: SchemaValidationErrorKind) -> LoadErrorKind {
         }
         SchemaValidationErrorKind::UnusedParameter => LoadErrorKind::UnusedParameter,
         SchemaValidationErrorKind::UnbindableParameter => LoadErrorKind::UnbindableParameter,
+        SchemaValidationErrorKind::UnboundNumericVariable => LoadErrorKind::UnboundNumericVariable,
         SchemaValidationErrorKind::LimitKeyNotInPattern => LoadErrorKind::LimitKeyNotInPattern,
         SchemaValidationErrorKind::LimitVariableShared => LoadErrorKind::LimitVariableShared,
         // The syntax phase lets neither through. They are still mapped, so loading cannot panic.

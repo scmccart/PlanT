@@ -7,7 +7,7 @@
 // tool's `check` enforces in continuous integration.
 
 import { load } from "../../../src/language/mod.ts";
-import type { PlanningStrategyName } from "../../../src/planner/mod.ts";
+import { ComputedFact, type PlanningStrategyName } from "../../../src/planner/mod.ts";
 import { type Fact, isVariable } from "../../../src/unification/mod.ts";
 import { type Json, parseJson } from "../../corpus/model.ts";
 
@@ -67,6 +67,8 @@ export interface WorldCase {
   readonly model: string;
   /** The world's PlanT language text. */
   readonly text: string;
+  /** Whether an operator holds a comparison or a sum, so that a strategy may refuse the world. */
+  readonly usesNumbers: boolean;
   /** One entry for each measured goal, in goal order. */
   readonly goals: ReadonlyArray<ReferenceGoal>;
   /** The goals each recorded configuration solves; absent when the file is missing or malformed. */
@@ -281,8 +283,14 @@ function readConfigurations(file: FixtureFile | undefined): Configuration[] {
   return found;
 }
 
+/** What a run needs of a world's text. */
+interface Loaded {
+  readonly goals: GoalNames[];
+  readonly usesNumbers: boolean;
+}
+
 /** The measured goals of a world's text, or what stops it from being a world. */
-function measuredGoals(text: string): GoalNames[] {
+function loadWorld(text: string): Loaded {
   const loaded = load(text);
   if (!loaded.ok) fail(`does not load: ${loaded.error}`);
   const pool: string[] = [];
@@ -290,7 +298,7 @@ function measuredGoals(text: string): GoalNames[] {
   for (const { name, goal } of loaded.value.goals) {
     if (name === undefined) fail("holds an unnamed goal");
     const condition: Fact | undefined = goal.conditions[0];
-    if (condition === undefined || goal.conditions.length !== 1) {
+    if (condition === undefined || goal.conditions.length !== 1 || goal.comparisons.length > 0) {
       fail(`pool goal '${name}' does not have exactly one condition`);
     }
     for (const term of condition.args) {
@@ -304,7 +312,14 @@ function measuredGoals(text: string): GoalNames[] {
     pool.push(name);
   }
   if (pool.length === 0) fail("has no goal");
-  return combinations(pool.length).map((positions) => positions.map((position) => pool[position]));
+  return {
+    goals: combinations(pool.length).map((positions) => positions.map((at) => pool[at])),
+    usesNumbers: loaded.value.schemas.schemas.some(
+      (schema) =>
+        schema.comparisons.length > 0 ||
+        schema.addList.some((effect) => effect instanceof ComputedFact),
+    ),
+  };
 }
 
 function readWorldField(entries: JsonObject, world: string): void {
@@ -435,12 +450,12 @@ export function readFixture(snapshot: FixtureSnapshot): FixtureReading {
       const sibling = (suffix: string): FixtureFile | undefined =>
         folder.files.find((other) => other.name === `${world}${suffix}`);
       const text = reading(blocking, `${type}/${file.name}`, () => decode(file.bytes));
-      const measured =
+      const loaded =
         text === undefined
           ? undefined
-          : reading(blocking, `${type}/${file.name}`, () => measuredGoals(text));
+          : reading(blocking, `${type}/${file.name}`, () => loadWorld(text));
       const goals = reading(blocking, `${type}/${world}${REFERENCE_SUFFIX}`, () =>
-        readReference(sibling(REFERENCE_SUFFIX), world, measured),
+        readReference(sibling(REFERENCE_SUFFIX), world, loaded?.goals),
       );
       const baseline =
         configurations === undefined || goals === undefined
@@ -449,7 +464,8 @@ export function readFixture(snapshot: FixtureSnapshot): FixtureReading {
               readBaseline(sibling(BASELINE_SUFFIX), world, configurations, goals),
             );
       if (text !== undefined && goals !== undefined) {
-        worlds.push({ world, type, problem, model, text, goals, baseline });
+        const usesNumbers = loaded?.usesNumbers ?? false;
+        worlds.push({ world, type, problem, model, text, usesNumbers, goals, baseline });
       }
     }
   }

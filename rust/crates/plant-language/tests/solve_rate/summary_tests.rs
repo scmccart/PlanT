@@ -2,7 +2,7 @@
 //! "The summary").
 
 use plant_planner::PlanningFailureKind::{
-    IterationLimitReached, NodeLimitReached, SearchExhausted,
+    IterationLimitReached, NodeLimitReached, SearchExhausted, StrategyCannotHandleModel,
 };
 
 use crate::compare::Outcomes;
@@ -151,9 +151,56 @@ fn types_and_totals_count_plain_models_only() {
     assert_eq!(only.totals.failures.search_exhausted, 3);
 }
 
+#[test]
+fn a_refused_world_is_reported_apart_and_left_out_of_its_type_and_the_totals() {
+    let goals = [can(&["a"], 1), cannot(&["b"])];
+    let measured = measurement(
+        &["default", "other"],
+        vec![
+            world("t", "smith", "plain", &goals),
+            world("t", "smith", "zeta", &goals),
+            world("u", "keys", "plain", &goals),
+        ],
+    );
+    let good: Outcomes = vec![solved(1), failed(SearchExhausted)];
+    let refusal: Outcomes = vec![failed_in(StrategyCannotHandleModel, 0, 0); 2];
+    let summary = summarise(
+        &measured,
+        &vec![vec![good.clone(); 3], vec![refusal, good.clone(), good]],
+    );
+    assert_eq!(summary.configurations[0].totals.measured, 4);
+
+    let some = &summary.configurations[1];
+    let worlds: Vec<_> = some
+        .worlds
+        .iter()
+        .map(|w| {
+            let refusals = w.counts.failures.strategy_cannot_handle_model;
+            (w.refused, w.counts.measured, refusals)
+        })
+        .collect();
+    assert_eq!(worlds, [(true, 2, 2), (false, 2, 0), (false, 2, 0)]);
+    let types: Vec<_> = some
+        .types
+        .iter()
+        .map(|t| (t.kind.as_str(), t.counts.measured, t.counts.solvable))
+        .collect();
+    assert_eq!(types, [("t", 0, 0), ("u", 2, 1)]);
+    assert_eq!(some.totals.measured, 2);
+    assert_eq!(some.totals.failures.strategy_cannot_handle_model, 0);
+    let models: Vec<bool> = some.problems[0].models.iter().map(|m| m.refused).collect();
+    assert_eq!(models, [true, false]);
+    // The acceptance figures leave no world out, so a refusal can never pass for an answer.
+    assert_eq!(some.acceptance.solvable, 2);
+    assert_eq!(some.acceptance.solved, 1);
+    let totals = summary.comparisons.last().expect("two are compared");
+    assert_eq!(totals.solved_by_every, 1);
+}
+
 fn model(model: &str, solved: u64, exhausted: u64, at_bound: u64) -> ModelSummary {
     ModelSummary {
         model: model.to_string(),
+        refused: false,
         solved,
         impossible_exhausted: exhausted,
         impossible_at_bound: at_bound,

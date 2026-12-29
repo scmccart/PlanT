@@ -7,7 +7,10 @@
 use std::cmp::Ordering;
 use std::fmt;
 
-use plant_planner::{ActionCost, Cost, Limit, OperatorSchema};
+use plant_planner::{
+    ActionCost, Comparison, Cost, Effect, EffectArgument, Expression, Limit, Operand,
+    OperatorSchema,
+};
 use plant_unification::{Constant, Fact, GroundFact, Term, Variable};
 
 use crate::document::{Document, NamedGoal};
@@ -207,18 +210,17 @@ fn write_operator(schema: &OperatorSchema) -> Result<String, WriteError> {
             ));
         }
     }
-    for (word, terms) in [
-        ("needs", schema.preconditions()),
-        ("adds", schema.add_list()),
-        ("drops", schema.delete_list()),
-    ] {
-        if terms.is_empty() {
-            continue;
-        }
-        text.push_str("\n    ");
-        text.push_str(word);
-        text.push(' ');
-        write_terms(&mut text, terms)?;
+    if !(schema.preconditions().is_empty() && schema.comparisons().is_empty()) {
+        text.push_str("\n    needs ");
+        write_conditions(&mut text, schema.preconditions(), schema.comparisons())?;
+    }
+    if !schema.add_list().is_empty() {
+        text.push_str("\n    adds ");
+        write_effects(&mut text, schema.add_list())?;
+    }
+    if !schema.delete_list().is_empty() {
+        text.push_str("\n    drops ");
+        write_terms(&mut text, schema.delete_list())?;
     }
     text.push_str(".\n");
     Ok(text)
@@ -234,7 +236,7 @@ fn write_goal(text: &mut String, goal: &NamedGoal) -> Result<(), WriteError> {
         text.push(' ');
     }
     text.push_str("?- ");
-    write_terms(text, goal.goal().conditions())?;
+    write_conditions(text, goal.goal().conditions(), goal.goal().comparisons())?;
     text.push_str(".\n");
     Ok(())
 }
@@ -245,16 +247,84 @@ fn write_terms(text: &mut String, terms: &[Fact]) -> Result<(), WriteError> {
         if index > 0 {
             text.push_str(", ");
         }
-        write_name(text, term.functor(), "functor")?;
-        write_list(text, term.args(), |out, argument| match argument {
-            Term::Constant(constant) => {
-                write_constant(out, constant);
-                Ok(())
-            }
-            Term::Variable(variable) => write_variable(out, variable),
-        })?;
+        write_term(text, term)?;
     }
     Ok(())
+}
+
+fn write_term(text: &mut String, term: &Fact) -> Result<(), WriteError> {
+    write_name(text, term.functor(), "functor")?;
+    write_list(text, term.args(), write_argument)
+}
+
+fn write_argument(text: &mut String, argument: &Term) -> Result<(), WriteError> {
+    match argument {
+        Term::Constant(constant) => {
+            write_constant(text, constant);
+            Ok(())
+        }
+        Term::Variable(variable) => write_variable(text, variable),
+    }
+}
+
+/// The terms, then the comparisons.
+fn write_conditions(
+    text: &mut String,
+    terms: &[Fact],
+    comparisons: &[Comparison],
+) -> Result<(), WriteError> {
+    write_terms(text, terms)?;
+    for (index, comparison) in comparisons.iter().enumerate() {
+        if index > 0 || !terms.is_empty() {
+            text.push_str(", ");
+        }
+        write_expression(text, comparison.left())?;
+        text.push(' ');
+        text.push_str(&comparison.relation().to_string());
+        text.push(' ');
+        write_expression(text, comparison.right())?;
+    }
+    Ok(())
+}
+
+fn write_effects(text: &mut String, effects: &[Effect]) -> Result<(), WriteError> {
+    for (index, effect) in effects.iter().enumerate() {
+        if index > 0 {
+            text.push_str(", ");
+        }
+        match effect {
+            Effect::Fact(fact) => write_term(text, fact)?,
+            Effect::Computed(computed) => {
+                write_name(text, computed.functor(), "functor")?;
+                write_list(text, computed.args(), |out, argument| match argument {
+                    EffectArgument::Term(term) => write_argument(out, term),
+                    EffectArgument::Sum(sum) => write_expression(out, sum),
+                })?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn write_expression(text: &mut String, expression: &Expression) -> Result<(), WriteError> {
+    write_operand(text, expression.first())?;
+    for (sign, operand) in expression.rest() {
+        text.push(' ');
+        text.push_str(&sign.to_string());
+        text.push(' ');
+        write_operand(text, operand)?;
+    }
+    Ok(())
+}
+
+fn write_operand(text: &mut String, operand: &Operand) -> Result<(), WriteError> {
+    match operand {
+        Operand::Variable(variable) => write_variable(text, variable),
+        Operand::Number(number) => {
+            write_constant(text, number.constant());
+            Ok(())
+        }
+    }
 }
 
 /// `(a, b)` after a functor, or nothing for a term with no arguments.

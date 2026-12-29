@@ -30,6 +30,17 @@ No recorded world has a comparison or a sum, so no baseline moves and no goal is
 
 ADR-0021 gives the figures of a throwaway search on a small skirmish: least costs agree with a search that uses no estimate, and the far enemy falls in 16 expansions instead of 235. It also shows the limits: a goal of three conditions took 1,200 expansions, above the fixture's bound of 500, and an impossible goal ran to a limit when supplies had no upper bound. The fixture's world is therefore written small and with bounded supplies, and the guide says why.
 
+The new type as recorded, the same in all three ports (2026-12-29). Each model has 41 measured goals: 13 with a plan, 27 impossible, one that holds at the start.
+
+| Model | Configuration | Goals solved | At least cost | Impossible goals proved | Nodes expanded | Nodes created |
+|---|---|---|---|---|---|---|
+| `skirmish.plain` | `default` | 13 | 13 | 27 | 977 | 2,342 |
+| `skirmish.plain` | `forward-fast` | 13 | 13 | 27 | 171 | 651 |
+| `skirmish.plain` | `backward` | refused | | | | |
+| `skirmish.levels-as-facts` | `default` | 13 | 13 | 27 | 946 | 2,211 |
+| `skirmish.levels-as-facts` | `forward-fast` | 13 | 13 | 27 | 171 | 624 |
+| `skirmish.levels-as-facts` | `backward` | 2 | 2 | 0 | 19,013 | 32,978 |
+
 **Speed decides nothing here.** The change goes ahead whether the model with numbers takes more or fewer expansions than the one with facts. Both are reported.
 
 ## Capabilities

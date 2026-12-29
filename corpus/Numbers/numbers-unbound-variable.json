@@ -1,0 +1,10 @@
+{
+  "name": "numbers-unbound-variable",
+  "description": "A variable that nothing gives a value. The comparison misspells ?a, so registration rejects the operator.",
+  "facts": ["ammo(3)"],
+  "schemas": [
+    { "name": "Shoot", "preconditions": ["ammo(?a)", "?amo >= 1"], "add": ["ammo(?a - 1)"], "delete": ["ammo(?a)"] }
+  ],
+  "goal": ["ammo(2)"],
+  "expect": { "kind": "schemaRejection", "errorKinds": ["unboundNumericVariable"] }
+}

@@ -99,8 +99,9 @@ function claimedPlan(preset: Preset): {
         if (bound === undefined) throw new Error(`${text} does not match ${name}`);
         bindings = bound;
       });
-    const ground = (facts: readonly unification.Fact[]): unification.GroundFact[] =>
+    const ground = (facts: readonly planner.Effect[]): unification.GroundFact[] =>
       facts.map((fact) => {
+        if (!(fact instanceof unification.Fact)) throw new Error(`${text} adds a sum`);
         const applied = bindings.applyFact(fact).toGround();
         if (applied === undefined) throw new Error(`${text} is not ground`);
         return applied;

@@ -61,8 +61,8 @@ public class FirewoodIntegrationTests
         var copyB = FirewoodDomain.ChopLog.StandardizeApart();
 
         var preconditionTree = (Variable)((Fact)copyA.Preconditions[0]).Arguments[0];
-        var addLogTree = (Variable)((Fact)copyA.AddList[0]).Arguments[0];
-        var addFelledTree = (Variable)((Fact)copyA.AddList[1]).Arguments[0];
+        var addLogTree = (Variable)copyA.PlainAdds[0].Arguments[0];
+        var addFelledTree = (Variable)copyA.PlainAdds[1].Arguments[0];
         var deleteTree = (Variable)((Fact)copyA.DeleteList[0]).Arguments[0];
 
         Assert.Equal(preconditionTree, copyA.Parameters[0]);

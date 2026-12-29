@@ -7,6 +7,7 @@ import { Cost } from "../../src/planner/cost.ts";
 import {
   ActionCost,
   OperatorSchema,
+  plainAdds,
   SchemaShapeError,
   StepArguments,
 } from "../../src/planner/schema.ts";
@@ -195,9 +196,16 @@ test("standardizeApart keeps shared variables shared within one copy", () => {
   const copy = chopLog().standardizeApart();
   const param = copy.parameters[0];
   assert.ok(onlyVariable(copy.preconditions[0]).equals(param));
-  assert.ok(onlyVariable(copy.addList[0]).equals(param));
-  assert.ok(onlyVariable(copy.addList[1]).equals(param));
+  assert.ok(onlyVariable(plainAdds(copy)[0]).equals(param));
+  assert.ok(onlyVariable(plainAdds(copy)[1]).equals(param));
   assert.ok(onlyVariable(copy.deleteList[0]).equals(param));
+});
+
+test("standardizeApart without numbers renames its add list once", () => {
+  const copy = chopLog().standardizeApart();
+  assert.equal(plainAdds(copy), copy.addList);
+  assert.equal(copy.addList.length, 2);
+  assert.ok(Object.isFrozen(copy.addList));
 });
 
 test("standardizeApart is fresh against the original and across copies", () => {

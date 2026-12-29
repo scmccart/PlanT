@@ -142,6 +142,12 @@ the plan should say how to get somewhere. When it need not, leaving movement to 
 short under any strategy, and distance can still count as part of a step's cost. The
 [modelling guide](modelling.md) compares the ways of writing a world with movement in it.
 
+## Worlds with numbers
+
+A world can [compare and compute numbers](concepts.md#numbers-compare-and-change). This tool loads one,
+and then says that it cannot plan it: it always searches `backward`, which refuses such a model before
+it searches. The default strategy, `forward`, plans it, so call the library from code.
+
 ## See the planner's limits
 
 Four of the goals under **Try a goal** show documented limits of the `backward` strategy, and each says

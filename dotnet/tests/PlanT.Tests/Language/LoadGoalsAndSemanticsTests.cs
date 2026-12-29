@@ -61,7 +61,8 @@ public class LoadGoalsAndSemanticsTests
         Assert.Equal(("unexpectedToken", 1, 11), SyntaxError("?- hasAxe hasLog."));
         Assert.Equal(("unexpectedToken", 1, 4), SyntaxError("?- ,hasAxe."));
         Assert.Equal(("unexpectedToken", 1, 11), SyntaxError("?- hasAxe,."));
-        Assert.Equal(("unexpectedToken", 1, 4), SyntaxError("?- 42."));
+        // A number begins a comparison, so the relation is what is missing.
+        Assert.Equal(("unexpectedToken", 1, 6), SyntaxError("?- 42."));
         Assert.Equal(("unexpectedEndOfText", 1, 3), SyntaxError("?-"));
         Assert.Equal(("emptyArguments", 1, 11), SyntaxError("?- hasAxe()."));
 
@@ -235,11 +236,11 @@ public class LoadGoalsAndSemanticsTests
         [
             "unnamedGoal", "duplicateGoalName", "unboundEffectVariable",
             "duplicateSchemaSignature", "unusedParameter", "unbindableParameter",
-            "limitKeyNotInPattern", "limitVariableShared",
+            "unboundNumericVariable", "limitKeyNotInPattern", "limitVariableShared",
         ];
         var kinds = Enum.GetValues<LoadErrorKind>();
 
-        Assert.Equal(26, kinds.Length);
+        Assert.Equal(28, kinds.Length);
         Assert.Equal(kinds.Length, kinds.Select(static kind => kind.Name()).Distinct(StringComparer.Ordinal).Count());
         Assert.All(kinds, static kind => Assert.Equal(char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..], kind.Name()));
         Assert.Equal(semantic, kinds.Where(static kind => kind.Phase() == LoadPhase.Semantic).Select(static kind => kind.Name()));

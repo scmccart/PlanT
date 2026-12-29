@@ -187,6 +187,8 @@ export interface NoPlanFound {
   readonly falseLimit: FalseLimitView | null;
   /** The limit the goal's own conditions break, when that is the whole reason for the failure. */
   readonly impossibleBy: string | null;
+  /** What `backward` refused for its comparisons or sums: an operator, or the goal when `null`. */
+  readonly refusedNumbers: { readonly operator: string | null } | null;
   readonly initial: readonly FactView[];
   readonly diagnostics: DiagnosticsView;
   readonly search: SearchTrace;

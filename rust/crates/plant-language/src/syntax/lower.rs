@@ -1,6 +1,6 @@
 //! Lowering: a syntax tree with no syntax error becomes the values the semantic phase consumes.
 
-use plant_planner::{Goal, Limit, OperatorSchema};
+use plant_planner::{Goal, Limit, OperatorSchema, UnboundNumericVariable};
 use plant_unification::{GroundFact, Symbol};
 
 use super::tree::{Clause, GoalValue, SyntaxTree};
@@ -21,7 +21,7 @@ pub(crate) struct LoweredOperator {
 /// A goal clause and the position of its name, or of its `?-` when it is anonymous.
 pub(crate) struct LoweredGoal {
     pub(crate) name: Option<Symbol>,
-    pub(crate) goal: Goal,
+    pub(crate) goal: Result<Goal, UnboundNumericVariable>,
     pub(crate) position: Position,
 }
 

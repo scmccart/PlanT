@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use super::index;
-use super::setup::{Arg, Facts, Guard, Operator, Pattern, Step};
-use crate::planner::PlanningFailureKind;
+use super::setup::{Facts, Guard, Operator, Pattern};
+use crate::numbers::Number;
+use crate::planner::{PlanningFailureKind, compare_constants};
 
 // Stands for the member itself in a fact that names it. No constant has either number.
 const BLANK: u32 = u32::MAX;
@@ -17,10 +18,13 @@ const OTHER: u32 = u32::MAX - 1;
 pub(super) struct Alike {
     /// Each group's members, in the canonical order of constants.
     groups: Vec<Range<usize>>,
-    member_count: usize,
-    /// For each changeable fact, the members it names. With each comes a number for the fact with
-    /// that member blanked out everywhere it occurs: two members' numbers are equal exactly when
-    /// the blanked facts are.
+    /// The number of each member, by its constant.
+    member_of: HashMap<u32, u32>,
+    /// A number for each fact with a member blanked out everywhere it occurs.
+    blanked: HashMap<(u32, Vec<u32>), u32>,
+    /// For each fact that was [listed](Self::list), the members it names. With each comes the
+    /// number of the fact with that member blanked out: two members' numbers are equal exactly
+    /// when the blanked facts are.
     mentions: Vec<Vec<(u32, u32)>>,
 }
 
@@ -28,103 +32,82 @@ impl Alike {
     pub(super) fn none() -> Self {
         Self {
             groups: Vec::new(),
-            member_count: 0,
+            member_of: HashMap::new(),
+            blanked: HashMap::new(),
             mentions: Vec::new(),
         }
     }
 
-    /// Finds the groups, and sets [`Step::member`] on the steps.
-    #[allow(clippy::too_many_arguments)] // each is a separate product of setup, read once here.
+    /// Finds the groups. `priced` lists the constants that a cost function is given. `numeric` says
+    /// whether anything compares or computes numbers.
     pub(super) fn detect(
         facts: &Facts,
         operators: &[Operator],
         goal: &[Pattern],
-        is_computed: impl Fn(usize) -> bool,
-        steps: &mut [Step],
-        changeable: &[u32],
-        rank: &[u32],
+        priced: impl Iterator<Item = u32>,
+        numeric: bool,
         guard: Guard,
     ) -> Result<Self, PlanningFailureKind> {
-        let mut candidate = vec![false; facts.constant_count()];
+        let mut candidate = vec![false; facts.constants.len()];
         for fact in 0..facts.start_count {
             for &constant in facts.args_of(fact) {
-                candidate[constant as usize] = true;
+                let number = Number::from_constant(&facts.constants[constant as usize]);
+                candidate[constant as usize] = !(numeric && number.is_some());
             }
         }
+        let in_goal = goal.iter().flat_map(|pattern| &pattern.args);
         let named = operators
             .iter()
-            .flat_map(|o| o.needs.iter().chain(&o.adds).chain(&o.deletes))
-            .chain(goal)
-            .flat_map(|pattern| &pattern.args);
-        for arg in named {
-            if let Arg::Constant(constant) = arg {
-                candidate[*constant as usize] = false;
-            }
-        }
-        // A cost function can tell two objects apart in a way that no fact shows.
-        for step in steps.iter().filter(|step| is_computed(step.schema)) {
-            for &slot in &operators[step.schema].parameters {
-                candidate[step.values[slot] as usize] = false;
-            }
+            .flat_map(Operator::named)
+            .chain(in_goal.filter_map(|arg| arg.constant()))
+            .chain(priced);
+        for constant in named {
+            candidate[constant as usize] = false;
         }
 
-        let groups = group(facts, &candidate, rank, guard)?;
-        let mut member_of: HashMap<u32, u32> = HashMap::new();
-        let mut ranges = Vec::with_capacity(groups.len());
-        for group in groups {
-            let first = member_of.len();
+        let mut alike = Self::none();
+        for group in group(facts, &candidate, guard)? {
+            let first = alike.member_of.len();
             for constant in group {
-                member_of.insert(constant, index(member_of.len()));
+                alike
+                    .member_of
+                    .insert(constant, index(alike.member_of.len()));
             }
-            ranges.push(first..member_of.len());
+            alike.groups.push(first..alike.member_of.len());
         }
+        Ok(alike)
+    }
 
-        for step in steps {
-            let mut members = step.values.iter().filter_map(|c| member_of.get(c));
-            if let Some(&member) = members.next() {
-                if members.all(|&other| other == member) {
-                    step.member = Some(member);
-                }
+    /// The member among a step's values, when they hold exactly one distinct member.
+    pub(super) fn member_of(&self, values: &[u32]) -> Option<u32> {
+        let mut members = values.iter().filter_map(|c| self.member_of.get(c));
+        let &member = members.next()?;
+        members.all(|&other| other == member).then_some(member)
+    }
+
+    /// Takes in the next fact of the search. Facts are listed in the order of their numbers there.
+    pub(super) fn list(&mut self, functor: u32, args: &[u32]) {
+        let mut named: Vec<(u32, u32)> = Vec::new();
+        for constant in args {
+            let Some(&member) = self.member_of.get(constant) else {
+                continue;
+            };
+            if named.iter().any(|&(known, _)| known == member) {
+                continue;
             }
+            let key = (functor, replace(args, *constant, BLANK));
+            let next = index(self.blanked.len());
+            named.push((member, *self.blanked.entry(key).or_insert(next)));
         }
-
-        let mut blanked: HashMap<(u32, Vec<u32>), u32> = HashMap::new();
-        let mentions = changeable
-            .iter()
-            .map(|&fact| {
-                let args = facts.args_of(fact as usize);
-                let mut named: Vec<(u32, u32)> = Vec::new();
-                for constant in args {
-                    let Some(&member) = member_of.get(constant) else {
-                        continue;
-                    };
-                    if named.iter().any(|&(known, _)| known == member) {
-                        continue;
-                    }
-                    let key = (
-                        facts.functor_of(fact as usize),
-                        replace(args, *constant, BLANK),
-                    );
-                    let next = index(blanked.len());
-                    named.push((member, *blanked.entry(key).or_insert(next)));
-                }
-                named
-            })
-            .collect();
-
-        Ok(Self {
-            groups: ranges,
-            member_count: member_of.len(),
-            mentions,
-        })
+        self.mentions.push(named);
     }
 
     /// Which members a step may name in this state: each group's first member in every situation.
     /// A member's situation is the set of changeable facts of the state that name it, with the
     /// member blanked out.
     pub(super) fn first_in_situation(&self, state: &[u32]) -> Vec<bool> {
-        let mut situations: Vec<Vec<u32>> = vec![Vec::new(); self.member_count];
-        if self.member_count > 0 {
+        let mut situations: Vec<Vec<u32>> = vec![Vec::new(); self.member_of.len()];
+        if !self.member_of.is_empty() {
             for &fact in state {
                 for &(member, blanked) in &self.mentions[fact as usize] {
                     situations[member as usize].push(blanked);
@@ -134,7 +117,7 @@ impl Alike {
         for situation in &mut situations {
             situation.sort_unstable();
         }
-        let mut first = vec![false; self.member_count];
+        let mut first = vec![false; self.member_of.len()];
         for group in &self.groups {
             let mut seen: HashSet<&[u32]> = HashSet::new();
             for member in group.clone() {
@@ -156,7 +139,6 @@ fn replace(args: &[u32], from: u32, to: u32) -> Vec<u32> {
 fn group(
     facts: &Facts,
     candidate: &[bool],
-    rank: &[u32],
     guard: Guard,
 ) -> Result<Vec<Vec<u32>>, PlanningFailureKind> {
     let mut named_in: Vec<Vec<usize>> = vec![Vec::new(); candidate.len()];
@@ -169,7 +151,8 @@ fn group(
         }
     }
     let mut candidates: Vec<usize> = (0..candidate.len()).filter(|&c| candidate[c]).collect();
-    candidates.sort_unstable_by_key(|&constant| rank[constant]);
+    candidates
+        .sort_unstable_by(|&a, &b| compare_constants(&facts.constants[a], &facts.constants[b]));
 
     let mut groups: Vec<Vec<u32>> = Vec::new();
     // Two alike candidates have equal signatures, so only the groups with a candidate's own

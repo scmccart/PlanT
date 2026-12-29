@@ -76,8 +76,9 @@ export interface PlannerOptionsInit {
    */
   readonly strategy?: PlanningStrategy;
   /**
-   * Cap on the ground steps a forward strategy may list before it searches. Defaults to 500 000;
-   * `null` removes the limit. The limit is exact: a model with exactly as many steps does not trip
+   * Cap on the ground steps a forward strategy may hold: those it lists before it searches, or in
+   * a model with a sum those it makes during the search. Defaults to 500 000; `null` removes the
+   * limit. The limit is exact: a model with exactly as many steps does not trip
    * it. `backward` does not read it.
    */
   readonly maxGroundSteps?: number | null;
@@ -153,7 +154,7 @@ export class PlannerOptions {
   readonly maxPlanLength: number | undefined;
   /** Which search the call runs, with every setting of that search filled in. */
   readonly strategy: ResolvedPlanningStrategy;
-  /** Cap on the ground steps a forward strategy may list; `undefined` is unbounded. */
+  /** Cap on the ground steps a forward strategy may hold; `undefined` is unbounded. */
   readonly maxGroundSteps: number | undefined;
   /** The time source. */
   readonly clock: Clock;

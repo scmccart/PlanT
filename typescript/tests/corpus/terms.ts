@@ -14,6 +14,14 @@
 // from the source text with BigInt, never through Number, so no precision is lost.
 
 import {
+  Comparison,
+  Effect,
+  type EffectArgument,
+  Expression,
+  type Operand,
+  type Relation,
+} from "../../src/planner/numbers.ts";
+import {
   Constant,
   err,
   Fact,
@@ -31,6 +39,22 @@ const MAX_LONG = 2n ** 63n - 1n;
 const ALPHABETIC = /^\p{Alphabetic}$/u;
 const ALPHANUMERIC = /^[\p{Alphabetic}\p{N}]$/u;
 const WHITESPACE = /^\p{White_Space}$/u;
+
+/** Parses `input` as a term or a comparison, an item of a precondition list or of a goal. */
+export function parseCondition(input: string): Result<Fact | Comparison, TermParseError> {
+  const parser = new Parser(input);
+  parser.skipWhitespace();
+  return parser.startsOperand() ? parser.comparison() : parseFact(input);
+}
+
+/** Parses `input` as an effect: a term in which an argument may be a sum. */
+export function parseEffect(input: string): Result<Effect, TermParseError> {
+  const parser = new Parser(input);
+  const result = parser.effect();
+  if (!result.ok) return result;
+  if (!parser.atEnd()) return err(new TermParseError(input, parser.position, "end of input"));
+  return result;
+}
 
 /** Parses `input` into a {@link Fact}, variables allowed. */
 export function parseFact(input: string): Result<Fact, TermParseError> {
@@ -104,23 +128,99 @@ class Parser {
   }
 
   term(): Result<Parsed, TermParseError> {
+    const argumentPositions: number[] = [];
+    const read = this.#functorAnd(() => {
+      argumentPositions.push(this.position);
+      return this.#argument();
+    });
+    if (!read.ok) return read;
+    return ok({ fact: makeFact(read.value.functor, read.value.args), argumentPositions });
+  }
+
+  effect(): Result<Effect, TermParseError> {
+    const read = this.#functorAnd<EffectArgument>(() =>
+      this.startsOperand() ? this.#expression() : this.#argument(),
+    );
+    if (!read.ok) return read;
+    const effect = Effect.create(read.value.functor, read.value.args);
+    if (!effect.ok) throw new Error("Planner bug: functor already validated non-empty");
+    return ok(effect.value);
+  }
+
+  startsOperand(): boolean {
+    const current = this.#peek();
+    return current === "?" || current === "-" || this.#isDigit(this.position);
+  }
+
+  comparison(): Result<Comparison, TermParseError> {
+    const left = this.#expression();
+    if (!left.ok) return left;
+    const relation = this.#relation();
+    if (!relation.ok) return relation;
+    const right = this.#expression();
+    if (!right.ok) return right;
+    if (!this.atEnd()) return this.#fail(this.position, "'+', '-' or end of input");
+    return ok(Comparison.of(left.value, relation.value, right.value));
+  }
+
+  // Leaves the position at the first thing after the expression that is not whitespace.
+  #expression(): Result<Expression, TermParseError> {
+    const first = this.#operand();
+    if (!first.ok) return first;
+    let expression = Expression.of(first.value);
+    for (;;) {
+      this.skipWhitespace();
+      const sign = this.#peek();
+      if (sign !== "+" && sign !== "-") return ok(expression);
+      this.position++;
+      const next = this.#operand();
+      if (!next.ok) return next;
+      expression = expression.append(sign, next.value);
+    }
+  }
+
+  #operand(): Result<Operand, TermParseError> {
+    this.skipWhitespace();
+    if (!this.startsOperand()) return this.#fail(this.position, "a variable or a number");
+    const read = this.#argument();
+    if (!read.ok) return read;
+    const term = read.value;
+    if (isVariable(term)) return ok(term);
+    if (term.kind === "long" || term.kind === "double") return ok(term);
+    throw new Error("Planner bug: what starts like a number is not one");
+  }
+
+  #relation(): Result<Relation, TermParseError> {
+    const first = this.#peek();
+    if (first !== "<" && first !== ">") {
+      return this.#fail(this.position, "'+', '-', '<', '<=', '>' or '>='");
+    }
+    this.position++;
+    if (this.#peek() !== "=") return ok(first);
+    this.position++;
+    return ok(`${first}=` as const);
+  }
+
+  // A functor and its arguments, each read by `argument`.
+  #functorAnd<A>(
+    argument: () => Result<A, TermParseError>,
+  ): Result<{ functor: string; args: A[] }, TermParseError> {
     this.skipWhitespace();
     const functor = this.#identifier("a functor name");
     if (!functor.ok) return functor;
+    const args: A[] = [];
 
     if (this.#peek() !== "(") {
-      return ok({ fact: makeFact(functor.value, []), argumentPositions: [] });
+      this.skipWhitespace();
+      return ok({ functor: functor.value, args });
     }
 
     this.position++; // consume '('
-    const args: Term[] = [];
-    const argumentPositions: number[] = [];
     for (;;) {
       this.skipWhitespace();
-      argumentPositions.push(this.position);
-      const argument = this.#argument();
-      if (!argument.ok) return argument;
-      args.push(argument.value);
+      const read = argument();
+      if (!read.ok) return read;
+      args.push(read.value);
       this.skipWhitespace();
 
       const next = this.#peek();
@@ -134,7 +234,8 @@ class Parser {
       }
       return this.#fail(this.position, "',' or ')'");
     }
-    return ok({ fact: makeFact(functor.value, args), argumentPositions });
+    this.skipWhitespace();
+    return ok({ functor: functor.value, args });
   }
 
   #argument(): Result<Term, TermParseError> {

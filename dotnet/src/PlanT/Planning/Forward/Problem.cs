@@ -31,22 +31,12 @@ internal sealed class Step
     public int? Member { get; set; }
 }
 
-// A reached fact that matches a goal condition on its own. Fact is null for a fixed fact, which
-// holds in every state. Key is the fact as FactTable holds it.
-internal readonly record struct ConditionMatch(int? Fact, int[] Key);
-
-// One goal condition, with every reached fact that matches it on its own and can hold in a state.
-internal sealed record Condition(int[] Args, ConditionMatch[] Matches)
-{
-    // Whether a fixed fact matches it, so that it is matched in every state.
-    public bool Always { get; } = Matches.Any(static match => match.Fact is null);
-}
-
 // How setup ended when it did not end in a Problem.
 internal readonly record struct SetupFailure(PlanningFailureKind Kind, int GroundSteps);
 
-// A planning problem with only what the search needs. Facts are numbered from zero, and only
-// changeable facts have a number: a fixed fact has the same truth in every state.
+// Setup (design "Forward Progression", "Setup"): a planning problem with only what the search needs.
+// Facts are numbered from zero, and only changeable facts have a number: a fixed fact has the same
+// truth in every state.
 internal sealed class Problem
 {
     // In step order.
@@ -57,11 +47,11 @@ internal sealed class Problem
     // The changeable facts of the start state, ascending.
     public required int[] Start { get; init; }
 
+    public required GoalTest Goal { get; init; }
+
     public required Condition[] Conditions { get; init; }
 
-    public required int GoalSlots { get; init; }
-
-    // The conditions that each changeable fact matches.
+    // The conditions that each changeable fact meets.
     public required int[][] ConditionsOf { get; init; }
 
     // The steps that need each changeable fact.
@@ -75,54 +65,6 @@ internal sealed class Problem
 
     public required List<Constant> Constants { get; init; }
 
-    // Whether one binding of the goal's variables makes every condition a fact of the state whose
-    // facts holds marks. Conditions that share variables can take exponentially many tries, so each
-    // one is a checkpoint. It backtracks on an explicit stack, so a goal may have any length.
-    public Result<bool, PlanningFailureKind> IsSatisfied(bool[] holds, Planner.SearchBounds bounds)
-    {
-        var values = new int[GoalSlots];
-        Array.Fill(values, FactTable.Unbound);
-        var trail = new List<int>();
-
-        // For each condition up to the one in hand: its next match to try, and the trail before it.
-        var tries = new Stack<(int Next, int Depth)>();
-        tries.Push((0, 0));
-        while (tries.TryPop(out var current))
-        {
-            var position = tries.Count;
-            if (position == Conditions.Length)
-            {
-                return Result.Success<bool, PlanningFailureKind>(true);
-            }
-
-            var condition = Conditions[position];
-            FactTable.Unbind(values, trail, current.Depth);
-            if (current.Next == condition.Matches.Length)
-            {
-                continue;
-            }
-
-            tries.Push((current.Next + 1, current.Depth));
-            var match = condition.Matches[current.Next];
-            if (match.Fact is int fact && !holds[fact])
-            {
-                continue;
-            }
-
-            if (bounds.CheckCandidate() is PlanningFailureKind stop)
-            {
-                return Result.Failure<bool, PlanningFailureKind>(stop);
-            }
-
-            if (FactTable.Bind(condition.Args, match.Key.AsSpan(1), values, trail))
-            {
-                tries.Push((0, trail.Count));
-            }
-        }
-
-        return Result.Success<bool, PlanningFailureKind>(false);
-    }
-
     // Runs setup. detectAlike is false only in tests, which check that grouping interchangeable
     // objects changes no answer.
     public static Result<Problem, SetupFailure> Prepare(
@@ -133,23 +75,10 @@ internal sealed class Problem
         Planner.SearchBounds bounds,
         bool detectAlike)
     {
-        var facts = new FactTable();
-        foreach (var fact in initialState.Facts)
-        {
-            var key = new int[fact.Arguments.Length + 1];
-            key[0] = facts.Functor(fact.Functor, fact.Arguments.Length);
-            for (var i = 0; i < fact.Arguments.Length; i++)
-            {
-                key[i + 1] = facts.Constant((Constant)fact.Arguments[i]);
-            }
-
-            facts.Add(key);
-        }
-
-        facts.StartCount = facts.Count;
+        var numeric = StepModel.ComparesOrComputes(schemas, goal);
+        var facts = FactTable.StartingWith(initialState.Facts);
         var operators = schemas.Schemas.Select(facts.Operator).ToArray();
-        var goalSlots = new List<Variable>();
-        var goalPatterns = goal.Conditions.Select(condition => facts.Pattern(condition, goalSlots)).ToArray();
+        var goalTest = new GoalTest(facts, goal);
 
         var found = new FoundSteps(operators);
         var reached = Reaching.Run(facts, operators, found, options.MaxGroundSteps, bounds);
@@ -161,28 +90,16 @@ internal sealed class Problem
             return Fail(stopped);
         }
 
-        // Step 3: each condition on its own must match a reached fact.
-        var goalMatches = new List<int>[goalPatterns.Length];
-        var values = new int[goalSlots.Count];
-        for (var c = 0; c < goalPatterns.Length; c++)
+        // Step 3: each condition on its own must be met by a reached fact.
+        var goalMatches = new List<int>[goalTest.Patterns.Length];
+        for (var c = 0; c < goalMatches.Length; c++)
         {
-            var pattern = goalPatterns[c];
-            var matching = new List<int>();
-            foreach (var fact in facts.OfFunctor(pattern.Functor))
-            {
-                Array.Fill(values, FactTable.Unbound);
-                if (FactTable.Bind(pattern.Args, facts.ArgsOf(fact), values, []))
-                {
-                    matching.Add(fact);
-                }
-            }
-
-            if (matching.Count == 0)
+            goalMatches[c] =
+                [.. facts.OfFunctor(goalTest.Patterns[c].Functor).Where(fact => goalTest.IsMetBy(c, fact, facts))];
+            if (goalMatches[c].Count == 0)
             {
                 return Fail(PlanningFailureKind.SearchExhausted);
             }
-
-            goalMatches[c] = matching;
         }
 
         var kept = Contributing(facts.Count, found, goalMatches.SelectMany(static m => m));
@@ -259,23 +176,16 @@ internal sealed class Problem
             var stepValues = found.Values(step).ToArray();
 
             // Step 5: the price.
-            var cost = schemas.Schemas[schema].Cost;
-            double price;
-            if (cost is StaticCost fixedCost)
+            if (StepModel.Price(
+                    schemas.Schemas[schema],
+                    operators[schema],
+                    stepValues,
+                    facts.Constants,
+                    initialState,
+                    bounds,
+                    out var price) is PlanningFailureKind priceStop)
             {
-                price = fixedCost.Value.Value;
-            }
-            else
-            {
-                if (bounds.CheckCandidate() is PlanningFailureKind priceStop)
-                {
-                    return Fail(priceStop);
-                }
-
-                var arguments = new StepArguments(schemas.Schemas[schema].Parameters.Select(
-                    (parameter, position) =>
-                        (parameter, (Constant?)facts.Constants[stepValues[operators[schema].Parameters[position]]])));
-                price = cost.Evaluate(arguments, initialState).Value;
+                return Fail(priceStop);
             }
 
             // A fixed precondition holds in every state: it is wanted, so were it not a start fact
@@ -304,31 +214,32 @@ internal sealed class Problem
             };
         }
 
-        AlikeObjects alike;
+        var alike = AlikeObjects.None();
         if (detectAlike)
         {
-            var detected = AlikeObjects.Detect(
-                facts,
-                operators,
-                goalPatterns,
-                schema => schemas.Schemas[schema].Cost is ComputedCost,
-                steps,
-                changeable,
-                rank,
-                bounds);
+            // A cost function can tell two objects apart in a way that no fact shows.
+            var priced = steps
+                .Where(step => schemas.Schemas[step.Schema].Cost is ComputedCost)
+                .SelectMany(step => operators[step.Schema].Parameters.Select(slot => step.Values[slot]));
+            var detected = AlikeObjects.Detect(facts, operators, goalTest.Patterns, priced, numeric, bounds);
             if (!detected.IsSuccess)
             {
                 return Fail(detected.Error);
             }
 
             alike = detected.Value;
-        }
-        else
-        {
-            alike = AlikeObjects.None;
+            foreach (var step in steps)
+            {
+                step.Member = alike.MemberOf(step.Values);
+            }
         }
 
-        var conditions = new Condition[goalPatterns.Length];
+        foreach (var fact in changeable)
+        {
+            alike.List(facts.FunctorOf(fact), facts.ArgsOf(fact));
+        }
+
+        var conditions = new Condition[goalMatches.Length];
         for (var c = 0; c < conditions.Length; c++)
         {
             var matches = new List<ConditionMatch>();
@@ -346,7 +257,7 @@ internal sealed class Problem
                 }
             }
 
-            conditions[c] = new Condition(goalPatterns[c].Args, [.. matches]);
+            conditions[c] = new Condition([.. matches]);
         }
 
         var start = Enumerable.Range(0, facts.StartCount)
@@ -381,8 +292,8 @@ internal sealed class Problem
             Steps = steps,
             FactCount = changeable.Count,
             Start = start,
+            Goal = goalTest,
             Conditions = conditions,
-            GoalSlots = goalSlots.Count,
             ConditionsOf = [.. conditionsOf.Select(static list => list.ToArray())],
             NeededBy = [.. neededBy.Select(static list => list.ToArray())],
             Alike = alike,

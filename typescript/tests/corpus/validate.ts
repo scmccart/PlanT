@@ -7,7 +7,9 @@
 import { readFileSync } from "node:fs";
 import { parse } from "node:path";
 import { Cost } from "../../src/planner/cost.ts";
+import { Goal } from "../../src/planner/goal.ts";
 import { Limit } from "../../src/planner/limit.ts";
+import { Comparison, type Effect } from "../../src/planner/numbers.ts";
 import { ActionCost, OperatorSchema } from "../../src/planner/schema.ts";
 import type { PlanningStrategyName } from "../../src/planner/strategy.ts";
 import {
@@ -30,12 +32,13 @@ import {
   type ExpectedSchemaErrorKind,
   type LimitDto,
   type OptionsDto,
+  type Refusal,
   type Scenario,
   type ScenarioDto,
   type ScenarioOptions,
   type SchemaDto,
 } from "./model.ts";
-import { parseFact, parseGroundFact } from "./terms.ts";
+import { parseCondition, parseEffect, parseFact, parseGroundFact } from "./terms.ts";
 
 const STRATEGIES: ReadonlyArray<PlanningStrategyName> = ["forward", "forwardFast", "backward"];
 
@@ -55,6 +58,7 @@ const SCHEMA_ERROR_KINDS: ReadonlyArray<ExpectedSchemaErrorKind> = [
   "duplicateSchemaSignature",
   "unusedParameter",
   "unbindableParameter",
+  "unboundNumericVariable",
   "limitCountOutOfRange",
   "limitWithoutPattern",
   "limitKeyNotInPattern",
@@ -111,7 +115,7 @@ function build(expectedName: string, dto: ScenarioDto): Step<Scenario> {
 
   const facts = all(dto.facts, (text) => groundFact("fact", text));
   if (!facts.ok) return facts;
-  const goal = all(dto.goal, (text) => fact("goal condition", text));
+  const goal = buildGoal(dto.goal);
   if (!goal.ok) return goal;
   const schemas = all(dto.schemas, buildSchema);
   if (!schemas.ok) return schemas;
@@ -138,7 +142,7 @@ function build(expectedName: string, dto: ScenarioDto): Step<Scenario> {
       initialFacts: Object.freeze(facts.value),
       schemas: Object.freeze(schemas.value),
       limits: Object.freeze(limits.value),
-      goal: Object.freeze(goal.value),
+      goal: goal.value,
       options: options.value,
       expectation: expectation.value,
     }),
@@ -157,6 +161,36 @@ function fact(context: string, text: string | null): Step<Fact> {
   return parsed.ok ? parsed : err(`${context} '${text}': ${parsed.error}`);
 }
 
+/** The terms of `raw`, and its comparisons, each in the order written. */
+function conditions(
+  context: string,
+  raw: ReadonlyArray<string | null>,
+): Step<{ facts: Fact[]; comparisons: Comparison[] }> {
+  const parsed = all(raw, (text): Step<Fact | Comparison> => {
+    if (text === null) return err(`a ${context} entry is null; expected a term string`);
+    const item = parseCondition(text);
+    return item.ok ? item : err(`${context} '${text}': ${item.error}`);
+  });
+  if (!parsed.ok) return parsed;
+  return ok({
+    facts: parsed.value.filter((item): item is Fact => !(item instanceof Comparison)),
+    comparisons: parsed.value.filter((item) => item instanceof Comparison),
+  });
+}
+
+function buildGoal(raw: ReadonlyArray<string | null>): Step<Goal> {
+  const read = conditions("goal condition", raw);
+  if (!read.ok) return read;
+  const goal = Goal.withComparisons(read.value.facts, read.value.comparisons);
+  return goal.ok ? goal : err(`goal: ${goal.error}`);
+}
+
+function effect(context: string, text: string | null): Step<Effect> {
+  if (text === null) return err(`a ${context} entry is null; expected a term string`);
+  const parsed = parseEffect(text);
+  return parsed.ok ? parsed : err(`${context} '${text}': ${parsed.error}`);
+}
+
 function buildSchema(dto: SchemaDto | null): Step<OperatorSchema> {
   if (dto === null) return err("a schema entry is null");
   const name = dto.name;
@@ -164,9 +198,9 @@ function buildSchema(dto: SchemaDto | null): Step<OperatorSchema> {
 
   const parameters = all(dto.parameters, (token) => parameter(`schema '${name}'`, token));
   if (!parameters.ok) return parameters;
-  const preconditions = all(dto.preconditions, (t) => fact(`schema '${name}' precondition`, t));
-  if (!preconditions.ok) return preconditions;
-  const addList = all(dto.add, (t) => fact(`schema '${name}' add`, t));
+  const read = conditions(`schema '${name}' precondition`, dto.preconditions);
+  if (!read.ok) return read;
+  const addList = all(dto.add, (t) => effect(`schema '${name}' add`, t));
   if (!addList.ok) return addList;
   const deleteList = all(dto.delete, (t) => fact(`schema '${name}' delete`, t));
   if (!deleteList.ok) return deleteList;
@@ -176,7 +210,8 @@ function buildSchema(dto: SchemaDto | null): Step<OperatorSchema> {
   const schema = OperatorSchema.create({
     name,
     parameters: parameters.value,
-    preconditions: preconditions.value,
+    preconditions: read.value.facts,
+    comparisons: read.value.comparisons,
     addList: addList.value,
     deleteList: deleteList.value,
     ...(cost.value === undefined ? {} : { cost: cost.value }),
@@ -374,6 +409,21 @@ function optionalCost(context: string, value: number | undefined): Step<Cost | u
   return cost(context, value);
 }
 
+function buildRefusal(dto: ExpectDto): Step<Refusal | undefined> {
+  const { refusedOperator: operator, refusedParameter: parameter, refusedGoal } = dto;
+  if (operator === undefined && parameter === undefined && refusedGoal === undefined) {
+    return ok(undefined);
+  }
+  const ofOperator = operator !== undefined && refusedGoal === undefined;
+  const ofGoal = operator === undefined && parameter === undefined && refusedGoal === true;
+  if (!ofOperator && !ofGoal) {
+    return err(
+      "a refusal is 'refusedOperator', alone or with 'refusedParameter', or 'refusedGoal': true",
+    );
+  }
+  return ok(Object.freeze({ operator, parameter }));
+}
+
 function expectFailure(dto: ExpectDto): Step<Expectation> {
   if (dto.failureKind === undefined || dto.failureKind.trim() === "") {
     return err("expect.kind 'failure' requires 'failureKind'");
@@ -390,17 +440,12 @@ function expectFailure(dto: ExpectDto): Step<Expectation> {
       "'ungroundedSchema'/'ungroundedSymbol' are only meaningful alongside failureKind 'ungroundPlanStep'",
     );
   }
-  const { refusedOperator: operator, refusedParameter: parameter } = dto;
-  if ((operator === undefined) !== (parameter === undefined)) {
-    return err("'refusedOperator' and 'refusedParameter' come together");
-  }
-  const refusal =
-    operator === undefined || parameter === undefined
-      ? undefined
-      : Object.freeze({ operator, parameter });
+  const built = buildRefusal(dto);
+  if (!built.ok) return built;
+  const refusal = built.value;
   if ((refusal !== undefined) !== (failureKind === "strategyCannotHandleModel")) {
     return err(
-      "'refusedOperator'/'refusedParameter' are required alongside failureKind 'strategyCannotHandleModel', and meaningful only there",
+      "'refusedOperator' or 'refusedGoal' is required alongside failureKind 'strategyCannotHandleModel', and meaningful only there",
     );
   }
   const brokenLimit = nonNegative("expect.brokenLimit", dto.brokenLimit);

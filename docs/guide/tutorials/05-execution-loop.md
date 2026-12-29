@@ -111,8 +111,8 @@ the drifted world reporting `PreconditionsNotMet`.
 
 ## Where to go next
 
-You've completed the tutorial progression. From here:
-
+- [Tutorial 06: Numbers](06-numbers.md) — operators that count health and ammunition, and what a
+  drifted number does to a plan.
 - [`docs/designs/planner.md`](../../designs/planner.md) — the full design behind everything in
   this series.
 - [`docs/reference/`](../../reference/) — the underlying theory (GOAP, STRIPS, unification) for

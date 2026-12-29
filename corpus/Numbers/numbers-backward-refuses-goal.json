@@ -1,0 +1,12 @@
+{
+  "name": "numbers-backward-refuses-goal",
+  "description": "'backward' refuses a goal that compares, although no operator does. The failure names the goal and no operator.",
+  "facts": ["hp(goblin, 7)", "axe"],
+  "schemas": [
+    { "name": "Strike", "parameters": ["?e"],
+      "preconditions": ["axe", "hp(?e, 7)"], "add": ["hp(?e, 0)"], "delete": ["hp(?e, 7)"] }
+  ],
+  "goal": ["hp(goblin, ?h)", "?h <= 0"],
+  "options": { "strategy": "backward" },
+  "expect": { "kind": "failure", "failureKind": "strategyCannotHandleModel", "refusedGoal": true, "nodesExpanded": 0 }
+}

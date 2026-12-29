@@ -14,9 +14,10 @@ import {
   OperatorSchema,
   type Plan,
   PlannerOptions,
+  plan as planDefault,
   SchemaSet,
 } from "../../src/planner/mod.ts";
-import { GroundFact } from "../../src/unification/mod.ts";
+import { Constant, GroundFact } from "../../src/unification/mod.ts";
 import { c, fact, unwrap, v, planBackward as plan, backwardInit } from "../helpers.ts";
 import { readPlant } from "./conformance.ts";
 
@@ -146,4 +147,54 @@ test("loaded-document-plans/without an ordering the plan still has the same shap
   );
   // The canonical condition order tries `mature(birch7)` before `mature(oak3)`.
   assert.equal(String(found.steps[1].arguments[0]), "birch7");
+});
+
+/**
+ * The worked example of `docs/guide/tutorials/06-numbers.md`. The .NET example
+ * `PlanT.Examples.Skirmish` and a Rust test plan the same text.
+ */
+const SKIRMISH = `ammo(2).
+at(door).
+hp(goblin, 8).
+path(door, yard).
+sees(yard, goblin).
+
+operator Go(?to) cost 2
+    needs at(?from), path(?from, ?to)
+    adds at(?to)
+    drops at(?from).
+
+operator Shoot(?e)
+    needs at(?p), sees(?p, ?e), hp(?e, ?h), ammo(?a), ?h > 0, ?a >= 1
+    adds hp(?e, ?h - 3), ammo(?a - 1)
+    drops hp(?e, ?h), ammo(?a).
+
+operator Reload cost 2
+    needs ammo(?a), ?a < 2
+    adds ammo(?a + 1)
+    drops ammo(?a).
+
+goblinDown ?- hp(goblin, ?h), ?h <= 0.
+`;
+
+test("loaded-document-plans/the guide's example of numbers gives the plan it shows", () => {
+  const { state, schemas, goals } = unwrap(load(SKIRMISH));
+  const found = planned(planDefault(state, schemas, goals[0].goal));
+  assert.equal(String(found), "Go(yard) → Shoot(goblin) → Reload → Shoot(goblin) → Shoot(goblin)");
+  assert.equal(found.totalCost.value, 7);
+
+  // With one health less, the first shot no longer fits.
+  const hp = (value: bigint): GroundFact =>
+    unwrap(GroundFact.create("hp", [c("goblin"), Constant.long(value)]));
+  const validity = found.validate(state.remove(hp(8n)).add(hp(7n)));
+  assert.ok(validity.kind === "preconditionsNotMet");
+  assert.equal(validity.firstFailingStep, 1);
+  assert.deepEqual(validity.missing.map(String), ["hp(goblin, 8)"]);
+
+  const refused = plan(state, schemas, goals[0].goal);
+  assert.ok(refused.kind === "failure");
+  assert.equal(
+    String(refused.refusal),
+    "strategy 'backward', operator 'Shoot': it compares or computes numbers",
+  );
 });

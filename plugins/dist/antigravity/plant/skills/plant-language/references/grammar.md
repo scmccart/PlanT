@@ -1,9 +1,9 @@
 # PlanT grammar and lexical rules
 
 This restates the [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md)
-for PlanT 0.4.0, plus the `limit` clause of later releases. Release 0.4.0 has no `limit` clause, and
-`limit` and `per` are ordinary identifiers there. Where this page and the design differ, the design is
-right.
+for PlanT 0.4.0, plus the `limit` clause and the comparisons and sums of later releases. Release 0.4.0
+has none of them, and `limit` and `per` are ordinary identifiers there. Where this page and the design
+differ, the design is right.
 
 ## Grammar
 
@@ -15,14 +15,22 @@ fact        := term                                   // must be ground
 limit       := "limit" NUMBER [ "per" VARIABLE { "," VARIABLE } ] terms
 operator    := "operator" IDENT [ "(" VARIABLE { "," VARIABLE } ")" ] { section }
 section     := "cost" NUMBER
-             | "needs" terms
-             | "adds"  terms
+             | "needs" conditions
+             | "adds"  effect { "," effect }
              | "drops" terms                          // each section at most once
-goal        := [ IDENT ] "?-" [ terms ]
+goal        := [ IDENT ] "?-" [ conditions ]
 
 terms       := term { "," term }
 term        := IDENT [ "(" argument { "," argument } ")" ]
 argument    := VARIABLE | IDENT | NUMBER | STRING | "true" | "false"
+
+conditions  := condition { "," condition }
+condition   := term | comparison
+comparison  := expression ( "<" | "<=" | ">" | ">=" ) expression
+expression  := operand { ( "+" | "-" ) operand }
+operand     := VARIABLE | NUMBER
+effect      := IDENT [ "(" computed { "," computed } ")" ]
+computed    := argument | expression
 
 IDENT       := ASCII-letter { ASCII-letter | ASCII-digit | "_" }     // not a reserved word
 VARIABLE    := "?" IDENT
@@ -38,6 +46,9 @@ STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' 
   anonymous goal, and an identifier followed by `?-` a named goal. Any other identifier starts a fact.
 - No comma separates a limit's key from its first pattern: `limit 1 per ?a, ?b on(?a, ?b, ?c)`. A
   comma after a key variable means that another key variable follows.
+- An item of `needs` or of a goal that starts with an identifier is a term. One that starts with a
+  variable or a number is a comparison.
+- A sum is read from left to right, and there are no brackets.
 - A section's terms are one or more, comma-separated. `needs` with nothing after it is an error.
 - A parameter list holds one or more variables. It may repeat one: `operator Pair(?x, ?x)` has two
   parameters, both `?x`.
@@ -59,6 +70,11 @@ STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' 
 - **Goal**: a conjunction of zero or more terms, read existentially: `?- log(?t).` is satisfied by
   any `log` fact. Goals keep their written order. With two or more goals, every goal must be named
   and the names must be distinct.
+- **Comparison**: true when both sides are numbers in that relation. Integers and doubles compare by
+  exact value, so `4` and `4.0` are neither greater nor less than each other.
+- **Sum**: worked out when the step is made, so facts and plans hold the result. Two integers give an
+  integer, and anything with a double gives a double. A step does not apply when a value in a sum is
+  not a number or the result does not fit in 64 bits.
 
 All four together load into a **document**: the initial state, the schema set (operators and limits,
 each in clause order), and the goals in order.
@@ -112,7 +128,10 @@ label(item, "Old Tom", 0042, 4.0, true).
 |---|---|
 | ASCII letter | An identifier or reserved word: the longest run of ASCII letters, digits, and `_` |
 | ASCII digit | A number |
-| `-` | A number if a digit follows; otherwise `unexpectedCharacter` |
+| `+` `-` directly after an operand | A sign. An operand is a variable or a number that stands as an argument or in a comparison, so `?a-1`, `?a -1` and `?a - 1` are the same sum |
+| `-` elsewhere | A number if a digit follows; otherwise `unexpectedCharacter` |
+| `+` elsewhere | `unexpectedCharacter` |
+| `<` `>` | `<=` or `>=` if `=` follows; otherwise `<` or `>` |
 | `?` | `?-` if `-` follows; a variable if a letter follows; otherwise `unexpectedCharacter` |
 | `"` | A string |
 | `:` | `rulesNotSupported` if `-` follows; otherwise `unexpectedCharacter` |
@@ -142,7 +161,8 @@ A variable is `?` followed directly by an identifier: `?tree`. `? tree` is an
 
 ### Numbers
 
-1. **Mantissa**: an optional `-` (only directly before a digit), then digits. Leading zeros are
+1. **Mantissa**: an optional `-` (only directly before a digit, and never directly after an operand,
+   where it is a sign), then digits. Leading zeros are
    fine: `007` is 7.
 2. **Fraction**: a `.` is part of the number only if a digit follows it. So `cost 4.` is a cost of
    4 ending the clause, and `cost 4.5.` is a cost of 4.5 ending the clause.
@@ -179,13 +199,15 @@ mature(oak3 3rd).
 
 1. **Syntax phase.** Lexes and parses in one pass. **The first error ends the load** and is the
    only error reported. The checks that need only a clause's own text happen here:
-   `nonGroundFact`, `parameterNotVariable`, `duplicateSection`, `invalidCost`, and `invalidLimit`. A clause is
+   `nonGroundFact`, `parameterNotVariable`, `duplicateSection`, `invalidCost`, `invalidLimit`, and
+   `expressionNotAllowed`. A clause is
    known to be a fact only at its period, so another error inside it is reported first:
    `canChop(?t) :- hasAxe.` is a `rulesNotSupported`, not a `nonGroundFact`.
 2. **Semantic phase.** Runs only if the syntax is clean, and reports **every** error, sorted by
    line, then column, then kind name, without exact duplicates. It checks goal naming
    (`unnamedGoal`, `duplicateGoalName`), each operator alone (`unboundEffectVariable`,
-   `unusedParameter`, `unbindableParameter`, at the operator's name), each limit alone
+   `unusedParameter`, `unbindableParameter`, at the operator's name), the variables of comparisons and
+   sums (`unboundNumericVariable`, at the operator's or goal's name), each limit alone
    (`limitKeyNotInPattern`, `limitVariableShared`, at the word `limit`), and repeated signatures
    (`duplicateSchemaSignature`).
 
@@ -213,6 +235,8 @@ operator <Name>(<?p>, <?q>) cost <n>
 - `(` and the parameters only if there is at least one parameter; ` cost <n>` only if the cost is
   not 1. Sections in the order `needs`, `adds`, `drops`, each on its own line, four-space
   indent, an empty section left out. `operator Wait.` is one line.
+- In `needs` and goals, the terms come first and then the comparisons, each in written order, with one
+  space around every sign: `hp(?e, ?h), ?h - 3 <= 0`.
 - An empty goal is `?- .` (or `<name> ?- .`).
 - Strings are bare when they are an identifier and not a reserved word, otherwise quoted with
   `\"`, `\\`, and `\n` escaped. Doubles always show as doubles (`4.0`, `1E-05`, `1E+17`). Costs
@@ -245,6 +269,6 @@ operator MakeFirewood(?log)
 
 ## Out of scope
 
-The language has no rules or derived predicates, negation, nested terms, arithmetic, predicate
-declarations, includes or multi-file documents, planner options, or host cost functions in a
+The language has no rules or derived predicates, negation, nested terms, arithmetic beyond `+` and
+`-`, tests for equal or unequal, predicate declarations, includes or multi-file documents, planner options, or host cost functions in a
 file. An operator with a computed cost is built in host code.

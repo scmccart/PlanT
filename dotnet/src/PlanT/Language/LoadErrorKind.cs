@@ -101,8 +101,17 @@ public enum LoadErrorKind
     /// <summary>A parameter in no precondition and no add effect (schema registration).</summary>
     UnbindableParameter,
 
+    /// <summary>
+    /// A variable of a comparison or a sum that no term of the operator's <c>needs</c>, or of the
+    /// goal, holds.
+    /// </summary>
+    UnboundNumericVariable,
+
     /// <summary>A limit's count that is not an integer literal from 1 to 2147483647.</summary>
     InvalidLimit,
+
+    /// <summary>A sum somewhere other than an operator's <c>adds</c> or a comparison. Positioned at its first sign.</summary>
+    ExpressionNotAllowed,
 
     /// <summary>A key variable missing from one of its limit's patterns (registration).</summary>
     LimitKeyNotInPattern,
@@ -149,7 +158,9 @@ public static class LoadErrorKindExtensions
         LoadErrorKind.DuplicateSchemaSignature => "duplicateSchemaSignature",
         LoadErrorKind.UnusedParameter => "unusedParameter",
         LoadErrorKind.UnbindableParameter => "unbindableParameter",
+        LoadErrorKind.UnboundNumericVariable => "unboundNumericVariable",
         LoadErrorKind.InvalidLimit => "invalidLimit",
+        LoadErrorKind.ExpressionNotAllowed => "expressionNotAllowed",
         LoadErrorKind.LimitKeyNotInPattern => "limitKeyNotInPattern",
         LoadErrorKind.LimitVariableShared => "limitVariableShared",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a defined load error kind."),
@@ -165,6 +176,7 @@ public static class LoadErrorKindExtensions
             or LoadErrorKind.DuplicateSchemaSignature
             or LoadErrorKind.UnusedParameter
             or LoadErrorKind.UnbindableParameter
+            or LoadErrorKind.UnboundNumericVariable
             or LoadErrorKind.LimitKeyNotInPattern
             or LoadErrorKind.LimitVariableShared => LoadPhase.Semantic,
         _ => LoadPhase.Syntax,

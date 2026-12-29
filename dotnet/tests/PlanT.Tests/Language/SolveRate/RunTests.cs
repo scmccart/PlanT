@@ -72,6 +72,41 @@ public class RunTests
     }
 
     [Fact]
+    public async Task ARefusal_FailsTheRun_OnlyInAWorldWithoutAComparisonOrASum()
+    {
+        Execute refusing = tasks => Task.FromResult<ImmutableArray<ImmutableArray<Observation>>>(
+            [.. tasks.Select(task => task.Goals
+                .Select(_ => Failed(PlanningFailureKind.StrategyCannotHandleModel, 0, 0))
+                .ToImmutableArray())]);
+        async Task<List<string>> Refusals(string world) =>
+            [.. (await Measure(Scratch(world), refusing)).Failures
+                .Where(failure => failure.Contains("the strategy refuses the world", StringComparison.Ordinal))];
+
+        Assert.Empty(await Refusals("skirmish.plain"));
+        // The other model lists its levels as facts, so it gives no strategy a reason to refuse it.
+        const string World = "counting-and-thresholds/skirmish.levels-as-facts, configuration";
+        const string Refusal = "the strategy refuses the world, which holds neither a comparison nor a sum";
+        Assert.Equal(
+            [$"{World} default: {Refusal}", $"{World} forward-fast: {Refusal}", $"{World} backward: {Refusal}"],
+            await Refusals("skirmish.levels-as-facts"));
+    }
+
+    [Fact]
+    public async Task Backward_RefusesTheSkirmish_AndNoOtherStrategyDoes()
+    {
+        var (failures, written) = await Measure(Scratch("skirmish.plain"));
+
+        Assert.Empty(failures);
+        using var summary = JsonDocument.Parse(written!);
+        Assert.Equal(
+            [("default", false, 41), ("forward-fast", false, 41), ("backward", true, 0)],
+            summary.RootElement.GetProperty("configurations").EnumerateArray().Select(c => (
+                c.GetProperty("configuration").GetString()!,
+                c.GetProperty("worlds")[0].GetProperty("refused").GetBoolean(),
+                c.GetProperty("totals").GetProperty("measured").GetInt32())));
+    }
+
+    [Fact]
     public async Task TheSummary_DoesNotDependOnCompletionOrder()
     {
         var snapshot = Scratch("smith.plain", "lumberjack.plain", "tactics-m.plain");

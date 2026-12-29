@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 
+using PlanT.Numbers;
 using PlanT.Terms;
 
 namespace PlanT.Operators;
@@ -55,7 +56,8 @@ public sealed class SchemaSet : IEquatable<SchemaSet>
     /// <summary>
     /// Walks every schema in <paramref name="schemas"/>, collecting **every** violation of
     /// <see cref="SchemaValidationErrorKind.UnboundEffectVariable"/>, <see cref="SchemaValidationErrorKind.UnusedParameter"/>,
-    /// <see cref="SchemaValidationErrorKind.UnbindableParameter"/>, and
+    /// <see cref="SchemaValidationErrorKind.UnbindableParameter"/>,
+    /// <see cref="SchemaValidationErrorKind.UnboundNumericVariable"/>, and
     /// <see cref="SchemaValidationErrorKind.DuplicateSchemaSignature"/> before returning — never failing fast — so the host
     /// can report every modeling mistake from one call. An empty <paramref name="schemas"/> is
     /// valid and produces an empty <see cref="SchemaSet"/>.
@@ -127,9 +129,11 @@ public sealed class SchemaSet : IEquatable<SchemaSet>
 
         foreach (var schema in schemas)
         {
-            ValidateUnboundEffectVariables(schema, errors);
-            ValidateUnusedParameters(schema, errors);
-            ValidateUnbindableParameters(schema, errors);
+            // One mistake, one finding: the other rules on variables pass these over.
+            var numeric = ValidateNumericVariables(schema, errors);
+            ValidateUnboundEffectVariables(schema, numeric, errors);
+            ValidateUnusedParameters(schema, numeric, errors);
+            ValidateUnbindableParameters(schema, numeric, errors);
         }
 
         ValidateDuplicateSignatures(schemas, errors);
@@ -192,11 +196,41 @@ public sealed class SchemaSet : IEquatable<SchemaSet>
         }
     }
 
+    // Finds each variable of a comparison or a sum that no precondition binds, and returns them. A
+    // parameter is not enough, since it can be left without a value.
+    private static HashSet<Variable> ValidateNumericVariables(
+        OperatorSchema schema, ImmutableArray<SchemaValidationError>.Builder errors)
+    {
+        var bound = new HashSet<Variable>(
+            schema.Preconditions.SelectMany(static fact => fact.Arguments).OfType<Variable>());
+        var unbound = new HashSet<Variable>();
+        var numeric = schema.Comparisons.SelectMany(static comparison => comparison.Variables)
+            .Concat(schema.AddList.SelectMany(static effect => effect.SumVariables));
+
+        foreach (var variable in numeric)
+        {
+            if (!bound.Contains(variable) && unbound.Add(variable))
+            {
+                errors.Add(new SchemaValidationError(
+                    schema.Name,
+                    SchemaValidationErrorKind.UnboundNumericVariable,
+                    variable.ToString(),
+                    $"Schema '{schema.Name}': '{variable}' is compared or computed with, and appears in no " +
+                    "precondition that is a fact; add one that holds it, or correct the name."));
+            }
+        }
+
+        return unbound;
+    }
+
+    private static IEnumerable<Variable> AddedVariables(OperatorSchema schema) =>
+        schema.AddList.SelectMany(static effect => effect.PlainVariables);
+
     // Bound-set = parameters ∪ variables appearing in preconditions. Any variable in the add list
     // or delete list outside that set can never be given a value before the effect fires. Each
     // unbound variable is reported once per schema even if it recurs across both effect lists.
     private static void ValidateUnboundEffectVariables(
-        OperatorSchema schema, ImmutableArray<SchemaValidationError>.Builder errors)
+        OperatorSchema schema, HashSet<Variable> numeric, ImmutableArray<SchemaValidationError>.Builder errors)
     {
         var bound = new HashSet<Variable>(schema.Parameters);
         foreach (var variable in schema.Preconditions.SelectMany(static fact => fact.Arguments).OfType<Variable>())
@@ -205,13 +239,12 @@ public sealed class SchemaSet : IEquatable<SchemaSet>
         }
 
         var reported = new HashSet<Variable>();
-        var effectVariables = schema.AddList.Concat(schema.DeleteList)
-            .SelectMany(static fact => fact.Arguments)
-            .OfType<Variable>();
+        var effectVariables = AddedVariables(schema)
+            .Concat(schema.DeleteList.SelectMany(static fact => fact.Arguments).OfType<Variable>());
 
         foreach (var variable in effectVariables)
         {
-            if (!bound.Contains(variable) && reported.Add(variable))
+            if (!bound.Contains(variable) && !numeric.Contains(variable) && reported.Add(variable))
             {
                 errors.Add(new SchemaValidationError(
                     schema.Name,
@@ -226,16 +259,17 @@ public sealed class SchemaSet : IEquatable<SchemaSet>
     // A parameter that never appears in a precondition or either effect list can only ever reach
     // a plan step unbound — it contributes nothing and is very likely a modeling mistake.
     private static void ValidateUnusedParameters(
-        OperatorSchema schema, ImmutableArray<SchemaValidationError>.Builder errors)
+        OperatorSchema schema, HashSet<Variable> numeric, ImmutableArray<SchemaValidationError>.Builder errors)
     {
         var used = new HashSet<Variable>(
-            schema.Preconditions.Concat(schema.AddList).Concat(schema.DeleteList)
+            schema.Preconditions.Concat(schema.DeleteList)
                 .SelectMany(static fact => fact.Arguments)
-                .OfType<Variable>());
+                .OfType<Variable>()
+                .Concat(AddedVariables(schema)));
 
         foreach (var parameter in schema.Parameters)
         {
-            if (!used.Contains(parameter))
+            if (!used.Contains(parameter) && !numeric.Contains(parameter))
             {
                 errors.Add(new SchemaValidationError(
                     schema.Name,
@@ -256,16 +290,17 @@ public sealed class SchemaSet : IEquatable<SchemaSet>
     // successful unification there kills the branch and commits no bindings, so it cannot bind a
     // parameter either.
     private static void ValidateUnbindableParameters(
-        OperatorSchema schema, ImmutableArray<SchemaValidationError>.Builder errors)
+        OperatorSchema schema, HashSet<Variable> numeric, ImmutableArray<SchemaValidationError>.Builder errors)
     {
         var bindable = new HashSet<Variable>(
-            schema.Preconditions.Concat(schema.AddList)
+            schema.Preconditions
                 .SelectMany(static fact => fact.Arguments)
-                .OfType<Variable>());
+                .OfType<Variable>()
+                .Concat(AddedVariables(schema)));
 
         foreach (var parameter in schema.Parameters)
         {
-            if (!bindable.Contains(parameter))
+            if (!bindable.Contains(parameter) && !numeric.Contains(parameter))
             {
                 errors.Add(new SchemaValidationError(
                     schema.Name,

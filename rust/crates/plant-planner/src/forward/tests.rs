@@ -9,11 +9,14 @@ use std::time::Duration;
 use plant_unification::{Constant, GroundFact, Substitution, Variable};
 
 use super::*;
+use crate::numbers::{Effect, EffectArgument};
 use crate::options::{CancellationToken, Clock};
 use crate::plan::PlanValidity;
 use crate::planner;
 use crate::schema::{ActionCost, StepArguments};
 use crate::strategy::{BackwardSettings, PlanningStrategy, StrategyName};
+
+mod numbers;
 
 type Outcome = Result<PlanningSuccess, PlanningFailure>;
 
@@ -90,6 +93,14 @@ impl World {
     }
 
     fn plan_without_alike(&self, options: &PlannerOptions, estimate: Estimate) -> Outcome {
+        let tuning = Tuning {
+            detect_alike: false,
+            ..Tuning::default()
+        };
+        self.plan_tuned(options, estimate, tuning)
+    }
+
+    fn plan_tuned(&self, options: &PlannerOptions, estimate: Estimate, tuning: Tuning) -> Outcome {
         let start = options.clock().now();
         plan_with(
             &self.start,
@@ -98,7 +109,7 @@ impl World {
             options,
             estimate,
             start,
-            false,
+            tuning,
         )
     }
 }
@@ -266,7 +277,7 @@ fn a_parameter_no_precondition_binds_is_refused_naming_the_first() {
         );
         let refusal = failure.refusal().expect("a refusal says why");
         assert_eq!(refusal.strategy(), strategy);
-        assert_eq!(refusal.operator(), "Send");
+        assert_eq!(refusal.operator(), Some("Send"));
         assert_eq!(
             refusal.reason(),
             &RefusalReason::UnboundParameter {
@@ -933,16 +944,47 @@ fn all_moves(world: &World, from: &State) -> Vec<(State, f64)> {
                 .collect();
         }
         for binding in bindings {
-            let ground = |list: &[Fact]| -> Vec<GroundFact> {
-                list.iter()
-                    .map(|fact| binding.apply_fact(fact).to_ground().unwrap())
-                    .collect()
+            let holds = |comparison: &Comparison| comparison.holds_under(&binding);
+            let adds: Option<Vec<GroundFact>> = schema
+                .add_list()
+                .iter()
+                .map(|effect| ground_effect(effect, &binding))
+                .collect();
+            let Some(adds) = adds.filter(|_| schema.comparisons().iter().all(holds)) else {
+                continue;
             };
-            let to = from.apply(ground(schema.delete_list()), ground(schema.add_list()));
+            let deletes = schema.delete_list().iter();
+            let deletes = deletes.map(|fact| binding.apply_fact(fact).to_ground().unwrap());
+            let to = from.apply(deletes, adds);
             moves.push((to, schema.price(&binding, &world.start).value()));
         }
     }
     moves
+}
+
+/// The fact that the effect adds, or `None` when a sum gives no number.
+fn ground_effect(effect: &Effect, binding: &Substitution) -> Option<GroundFact> {
+    let constant = |term: &Term| {
+        let carrier = Fact::new("carrier", [term.clone()]).unwrap();
+        let ground = binding.apply_fact(&carrier).to_ground().unwrap();
+        ground.args()[0].clone()
+    };
+    match effect {
+        Effect::Fact(fact) => Some(binding.apply_fact(fact).to_ground().unwrap()),
+        Effect::Computed(computed) => {
+            let args: Option<Vec<Constant>> = computed
+                .args()
+                .iter()
+                .map(|arg| match arg {
+                    EffectArgument::Term(term) => Some(constant(term)),
+                    EffectArgument::Sum(sum) => sum
+                        .evaluate(|variable| Some(constant(&variable.clone().into())))
+                        .map(|number| number.constant().clone()),
+                })
+                .collect();
+            Some(GroundFact::new(computed.functor(), args?).unwrap())
+        }
+    }
 }
 
 #[test]

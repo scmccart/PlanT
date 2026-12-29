@@ -1,0 +1,9 @@
+{
+  "name": "sum-in-needs",
+  "description": "A sum is not allowed in a term of needs. The error is at the sign.",
+  "expect": {
+    "kind": "errors",
+    "phase": "syntax",
+    "errors": [ { "kind": "expressionNotAllowed", "line": 2, "column": 19 } ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "unbound-numeric-variable-in-unnamed-goal",
+  "description": "In an unnamed goal the error stands at its ?-.",
+  "expect": {
+    "kind": "errors",
+    "phase": "semantic",
+    "errors": [ { "kind": "unboundNumericVariable", "line": 2, "column": 3 } ]
+  }
+}

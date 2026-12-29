@@ -7,7 +7,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use plant_planner::PlanningFailureKind::{IterationLimitReached, SearchExhausted};
+use plant_planner::PlanningFailureKind::{
+    IterationLimitReached, SearchExhausted, StrategyCannotHandleModel,
+};
 use serde_json::{Value, json};
 
 use crate::fixture::{GoalNames, Snapshot, goal_text, read_fixture};
@@ -231,6 +233,61 @@ fn a_failing_run_still_writes_its_summary() {
         assert!(failures[0].contains(expected), "{failures:?}");
         assert_eq!(sink.text, passing.text);
     }
+}
+
+#[test]
+fn a_refusal_fails_the_run_only_in_a_world_without_a_comparison_or_a_sum() {
+    let refusing = |tasks: &[Task]| -> Vec<Vec<Observation>> {
+        tasks
+            .iter()
+            .map(|task| {
+                let refusal = |_| failed(StrategyCannotHandleModel);
+                task.goals.iter().filter_map(refusal).collect()
+            })
+            .collect()
+    };
+    let refusals = |world: &str| -> Vec<String> {
+        let mut found = run_measurement(&scratch(&[world]), &refusing, &mut MemorySink::default());
+        found.retain(|failure| failure.contains("the strategy refuses the world"));
+        found
+    };
+    assert_eq!(refusals("skirmish.plain"), Vec::<String>::new());
+    // The other model lists its levels as facts, so it gives no strategy a reason to refuse it.
+    let expected = ["default", "forward-fast", "backward"].map(|name| {
+        format!(
+            "counting-and-thresholds/skirmish.levels-as-facts, configuration {name}: the \
+             strategy refuses the world, which holds neither a comparison nor a sum"
+        )
+    });
+    assert_eq!(refusals("skirmish.levels-as-facts"), expected);
+}
+
+#[test]
+fn backward_refuses_the_skirmish_and_no_other_strategy_does() {
+    let mut sink = MemorySink::default();
+    let failures = run_measurement(&scratch(&["skirmish.plain"]), &one_at_a_time, &mut sink);
+    assert_eq!(failures, Vec::<String>::new());
+    let summary: Value = serde_json::from_str(&sink.text.expect("written")).expect("parses");
+    let found: Vec<Value> = summary["configurations"]
+        .as_array()
+        .expect("a list")
+        .iter()
+        .map(|c| {
+            json!([
+                c["configuration"],
+                c["worlds"][0]["refused"],
+                c["totals"]["measured"]
+            ])
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            json!(["default", false, 41]),
+            json!(["forward-fast", false, 41]),
+            json!(["backward", true, 0]),
+        ]
+    );
 }
 
 #[test]

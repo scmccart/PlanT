@@ -142,6 +142,44 @@ fn a_limits_variables_and_predicates_navigate() {
 }
 
 #[test]
+fn variables_in_comparisons_and_sums_navigate() {
+    let text = "operator Shoot needs ammo(?a), ?a >= 1 adds ammo(?a - 1).\n\
+                low ?- ?a < 2, ammo(?a).\n";
+    let mut client = Client::utf32();
+    client.open(URI, text);
+    for needle in ["?a >= 1", "?a - 1"] {
+        let at = find(text, needle, 0, 0);
+        let definition = client.request("textDocument/definition", position_params(at.clone()));
+        assert_eq!(ranges(&definition), [range_of(text, "?a", 0, 2)]);
+        let references = client.request(
+            "textDocument/references",
+            json!({
+                "textDocument": { "uri": URI },
+                "position": at,
+                "context": { "includeDeclaration": true }
+            }),
+        );
+        let expected: Vec<_> = (0..3).map(|nth| range_of(text, "?a", nth, 2)).collect();
+        assert_eq!(ranges(&references), expected);
+    }
+    // In the goal the comparison comes first.
+    let definition = client.request(
+        "textDocument/definition",
+        position_params(find(text, "ammo(?a).", 0, 6)),
+    );
+    assert_eq!(ranges(&definition), [range_of(text, "?a", 3, 2)]);
+
+    // The outline shows them where they are written.
+    let symbols = client.request(
+        "textDocument/documentSymbol",
+        json!({ "textDocument": { "uri": URI } }),
+    );
+    assert_eq!(symbols[0]["children"][0]["detail"], "ammo(?a), ?a >= 1");
+    assert_eq!(symbols[1]["detail"], "?a < 2, ammo(?a)");
+    client.shutdown();
+}
+
+#[test]
 fn an_anonymous_goal_is_shown_as_anonymous() {
     let text = fixture("symbols/anonymous-goal.plant");
     let mut client = Client::utf32();
