@@ -22,9 +22,9 @@ Start only when `forward-progression` is archived. Build, test and format comman
 
 - [x] 3.1 Add conformance cases under `fixtures/language/` for the clause with and without a key, layout and comments, each syntax error, each semantic error, both new reserved words in every place, equality, and canonical writing. Mark them as not yet supported in ports that have not reached 3.2 to 3.4. Verify: the suite reads every case.
 - [x] 3.2 Rust: load and write limits. Verify: every conformance case passes, and the round-trip property test generates limits.
-- [ ] 3.3 .NET: the same. Verify: the same.
-- [ ] 3.4 TypeScript: the same. Verify: the same, and no case is marked as not yet supported.
-- [ ] 3.5 Search every `.plant` text in the repository for `limit` and `per` used as names, and quote or rename them. Verify: the fixture check, the visualizer's presets and the plugin examples load.
+- [x] 3.3 .NET: the same. Verify: the same.
+- [x] 3.4 TypeScript: the same. Verify: the same, and no case is marked as not yet supported.
+- [x] 3.5 Search every `.plant` text in the repository for `limit` and `per` used as names, and quote or rename them. Verify: the fixture check, the visualizer's presets and the plugin examples load.
 
 ## 4. Language server and visualizer
 
@@ -34,8 +34,8 @@ Start only when `forward-progression` is archived. Build, test and format comman
 
 ## 5. The fixture and the acceptance of ADR-0017
 
-- [ ] 5.1 Check limits in every state the reference search reaches, and reject a world with a false one. Verify: a test world with a false limit fails with the world, the limit and the state.
-- [ ] 5.2 Add `courier.with-limits` and `keys.with-limits`, with their reference answers and baselines, and fail the run in every port when a limit costs a goal. Verify: the reference answers equal the plain models', and all three ports report the figures of proposal.md for `backward`, or the proposal is corrected.
+- [x] 5.1 Check limits in every state the reference search reaches, and reject a world with a false one. Verify: a test world with a false limit fails with the world, the limit and the state.
+- [x] 5.2 Add `courier.with-limits` and `keys.with-limits`, with their reference answers and baselines, and fail the run in every port when a limit costs a goal. Verify: the reference answers equal the plain models', and all three ports report the figures of proposal.md for `backward`, or the proposal is corrected.
 - [ ] 5.3 Add a Rust benchmark for the warehouse rows of ADR-0017: one delivery and return with and without limits, and the impossible goals, at 300 items. Verify: it runs, and its figures are in the ADR's note. Run it only on a quiet machine.
 - [ ] 5.4 Mark ADR-0017 Accepted, and update the documentation map in the root `CLAUDE.md`. Verify: the ADR's restated condition is met by the figures of 5.2.
 
