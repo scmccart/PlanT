@@ -61,6 +61,32 @@ proved one impossible goal that no declaration with k of 1 could.
 One shape in the decision below was not measured: a limit that spans two kinds of fact and has a
 key, such as "an item is in a room or held". The fifth impossible warehouse goal needs it.
 
+### What was measured again on 2026-12-28
+
+The runs above used backward regression with the repairs ADR-0016 measured. One of them, the
+revisited choice of condition, has since been built. The new estimate and queue order have not.
+Limits were therefore measured again on the backward search as it is now, in a scratch copy of the
+TypeScript port, over every goal of the solve-rate fixture's courier and keys worlds.
+
+| World | Expansions allowed | Solvable goals solved, without and with limits | Impossible goals proved, without and with limits |
+|---|---|---|---|
+| Courier | 500, the fixture's bound | 8 and 8 of 80 | 0 and 92 of 92 |
+| Courier | 2,000 | 16 and 16 of 80 | 0 and 92 of 92 |
+| Keys | 500, the fixture's bound | 8 and 8 of 94 | 1 and 68 of 74 |
+| Keys | 2,000 | 22 and 22 of 94 | 1 and 68 of 74 |
+
+- **Limits prove far more goals impossible than the table above says.** These runs also stated the
+  limits with a key over two kinds of fact, and tested conditions already matched to a start fact.
+- **Limits did not help today's backward search find one more plan.** The gain above, courier from 30
+  to 41, did not appear. It may need the repairs that have not been built.
+- **Under forward progression, which ADR-0016 makes the default, neither world needs limits.** A
+  scratch forward search solved every solvable goal of both and proved every impossible one.
+
+What limits still give a host on the default strategy is an answer without a search for a goal that
+breaks one, in a world of any size, and a report when a model does something its author ruled out.
+The project's owner was shown these figures on 2026-12-28, chose to go ahead, and agreed to accept
+this ADR on the impossible goals alone. The condition under Consequences is restated to match.
+
 ### The alternatives considered
 
 1. **No declarations; the planner derives them.** Not tried. It would need no trust, and may come
@@ -109,8 +135,9 @@ rules that a plan must respect.
 
 ## Consequences
 
-- Backward regression loses most of its wasted search on movement worlds, and large worlds gain
-  impossibility proofs that no search could reach by exhaustion.
+- Backward regression proves most impossible goals of the movement worlds, and large worlds gain
+  impossibility proofs that no search could reach by exhaustion. Whether limits help it find more
+  plans depends on repairs that have not been built, and is measured again if they are.
 - A model's author gains a way to be wrong that the planner cannot detect in general. The checks
   in decision 5 catch some false limits. The yardstick can catch more by running each fixture
   world with and without its limits and comparing goals solved and costs.
@@ -124,11 +151,12 @@ rules that a plan must respect.
   compare equal.
 - A planning call does a little more work on every call: one pass over the initial facts and one
   over the returned plan.
-- This ADR rests on a spike, like ADR-0016. Before it is accepted, the yardstick must reproduce
-  the courier and keys rows of the table from this repository, with each world measured as two
-  models, one with its limits and one without. The yardstick's bounds are not the spike's, so the
-  counts are restated then.
-- The yardstick cannot reproduce the other rows. It records no time, and its reference answers
+- This ADR rests on spikes, like ADR-0016. Before it is accepted, the yardstick must show the gain
+  on impossible goals from this repository: under backward regression, with the courier and keys
+  worlds each measured as two models, one with its limits and one without. No solvable goal may be
+  lost to a limit. A gain on solvable goals is reported if there is one and is not required
+  (restated 2026-12-28).
+- The yardstick cannot reproduce the warehouse and tactics rows. It records no time, and its reference answers
   come from an exhaustive search that cannot cover the warehouse at 300 items or the 400-position
   map. Those rows are reproduced by tests and benchmarks, in at least one port.
 
