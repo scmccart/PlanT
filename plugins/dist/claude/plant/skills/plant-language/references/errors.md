@@ -1,9 +1,10 @@
 # PlanT load errors
 
-Every load error carries a **kind** from a fixed list of 23, a 1-based **line**, and a 1-based
+Every load error carries a **kind** from a fixed list of 26, a 1-based **line**, and a 1-based
 **column** (counted in Unicode code points). The kinds and positions are the same in every port;
-the message wording is not, so go by the kind. This list is for PlanT 0.4.0; the authoritative
-table is in the
+the message wording is not, so go by the kind. This list is for PlanT 0.4.0, plus the
+three kinds that come with the `limit` clause of later releases: `invalidLimit`,
+`limitKeyNotInPattern`, and `limitVariableShared`. The authoritative table is in the
 [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md#error-kinds).
 
 - **Syntax** kinds stop the load at the first one. Only that error is reported, so fixing it may
@@ -33,12 +34,15 @@ reports), and the fix.
 | [`parameterNotVariable`](#parameternotvariable) | Syntax | That token |
 | [`duplicateSection`](#duplicatesection) | Syntax | The second occurrence |
 | [`invalidCost`](#invalidcost) | Syntax | The literal's first code point |
+| [`invalidLimit`](#invalidlimit) | Syntax | The number's first code point |
 | [`unnamedGoal`](#unnamedgoal) | Semantic | The goal's `?-` |
 | [`duplicateGoalName`](#duplicategoalname) | Semantic | The later goal's name |
 | [`unboundEffectVariable`](#unboundeffectvariable) | Semantic | The operator's name |
 | [`duplicateSchemaSignature`](#duplicateschemasignature) | Semantic | The later operator's name |
 | [`unusedParameter`](#unusedparameter) | Semantic | The operator's name |
 | [`unbindableParameter`](#unbindableparameter) | Semantic | The operator's name |
+| [`limitKeyNotInPattern`](#limitkeynotinpattern) | Semantic | The word `limit` |
+| [`limitVariableShared`](#limitvariableshared) | Semantic | The word `limit` |
 
 ## Syntax kinds
 
@@ -215,11 +219,13 @@ distance(a, b, 1E300).
 
 ### `reservedWord`
 
-**Means:** one of `operator`, `cost`, `needs`, `adds`, `drops`, `true`, `false` where a functor,
-operator name, goal name, or variable name is required, or one of the first five as an argument.
+**Means:** one of `operator`, `cost`, `needs`, `adds`, `drops`, `limit`, `per`, `true`, `false` where a
+functor, operator name, goal name, or variable name is required, or any of them but `true` and `false`
+as an argument.
 
 **Usual cause:** a predicate or argument named `cost` or `needs`; a variable named `?cost`; a
-missing period, so the next clause's word lands inside the previous clause.
+missing period, so the next clause's word lands inside the previous clause. A file written for 0.4.0
+that uses `limit` or `per` as a name fails this way in later releases.
 
 ```plant fails=reservedWord@1:13
 label(item, cost).
@@ -376,6 +382,24 @@ operator Rest cost 0
     adds rested.
 ```
 
+### `invalidLimit`
+
+**Means:** a limit's count that is not a whole number from 1 to 2147483647. `1.0` and `1E0` are not
+accepted either.
+
+**Usual cause:** `limit 0` to say that something never happens.
+
+```plant fails=invalidLimit@1:7
+limit 0 broken(?thing).
+```
+
+**Fix:** use a count of 1 or more. To say that a fact is never true, leave out every operator that adds
+it: a fact that nothing supplies is false.
+
+```plant
+limit 1 at(robot, ?place).
+```
+
 ## Semantic kinds
 
 These are reported together. A fixed file reports none of them.
@@ -525,4 +549,42 @@ operator Clean(?room)
     needs dirty(?room)
     adds clean(?room)
     drops dirty(?room).
+```
+
+### `limitKeyNotInPattern`
+
+**Means:** a variable after `per` that is missing from one of the limit's patterns. The planner counts
+separately for each value of the key, so every fact it counts must have one. Reported at the word
+`limit`.
+
+**Usual cause:** a pattern without the key, such as a flag, listed beside patterns that have it.
+
+```plant fails=limitKeyNotInPattern@1:1
+limit 1 per ?item in(?item, ?room), handEmpty.
+```
+
+**Fix:** keep only patterns that have the key, or leave out `per` if the count is for all of them
+together:
+
+```plant
+limit 1 per ?item in(?item, ?room), holding(?item).
+limit 1 holding(?item), handEmpty.
+```
+
+### `limitVariableShared`
+
+**Means:** a variable in two of the limit's patterns that is not in the key. It looks as if it links
+the patterns, but only the key does that. Reported at the word `limit`.
+
+**Usual cause:** a forgotten `per`.
+
+```plant fails=limitVariableShared@1:1
+limit 1 in(?item, ?room), on(?item, ?shelf).
+```
+
+**Fix:** put the variable after `per` if the count is for each of its values. If the patterns are to be
+counted together whatever the values are, give the variables different names:
+
+```plant
+limit 1 per ?item in(?item, ?room), on(?item, ?shelf).
 ```

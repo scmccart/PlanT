@@ -1,15 +1,18 @@
 # PlanT grammar and lexical rules
 
 This restates the [language design](https://github.com/scmccart/PlanT/blob/main/docs/designs/language.md)
-for PlanT 0.4.0. Where the two differ, the design is right.
+for PlanT 0.4.0, plus the `limit` clause of later releases. Release 0.4.0 has no `limit` clause, and
+`limit` and `per` are ordinary identifiers there. Where this page and the design differ, the design is
+right.
 
 ## Grammar
 
 ```text
 text        := { clause }
-clause      := ( fact | operator | goal ) "."
+clause      := ( fact | limit | operator | goal ) "."
 
 fact        := term                                   // must be ground
+limit       := "limit" NUMBER [ "per" VARIABLE { "," VARIABLE } ] terms
 operator    := "operator" IDENT [ "(" VARIABLE { "," VARIABLE } ")" ] { section }
 section     := "cost" NUMBER
              | "needs" terms
@@ -27,12 +30,14 @@ NUMBER      := [ "-" ] digits [ "." digits ] [ ( "E" | "e" ) [ "+" | "-" ] digit
 STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' | '\n' } '"'
 ```
 
-- Clauses of the three kinds may appear in any order.
+- Clauses of the four kinds may appear in any order.
 - Whitespace and comments may appear between any two tokens and mean nothing. Whitespace is
   needed only where two tokens would otherwise read as one (`operator Wait`, not `operatorWait`).
   No whitespace is needed after a period: `at(a).at(b).` is two clauses.
-- One token of lookahead decides each clause: `operator` starts an operator, `?-` an anonymous
-  goal, and an identifier followed by `?-` a named goal. Any other identifier starts a fact.
+- One token of lookahead decides each clause: `operator` starts an operator, `limit` a limit, `?-` an
+  anonymous goal, and an identifier followed by `?-` a named goal. Any other identifier starts a fact.
+- No comma separates a limit's key from its first pattern: `limit 1 per ?a, ?b on(?a, ?b, ?c)`. A
+  comma after a key variable means that another key variable follows.
 - A section's terms are one or more, comma-separated. `needs` with nothing after it is an error.
 - A parameter list holds one or more variables. It may repeat one: `operator Pair(?x, ?x)` has two
   parameters, both `?x`.
@@ -44,6 +49,10 @@ STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' 
 
 - **Fact**: a ground term. The facts form the initial state, a set, so a repeated fact counts
   once. The state is closed-world: a fact not listed is false.
+- **Limit**: at most this many facts that match the patterns are true together, counted separately
+  for each value of the `per` variables. The count is a whole number from 1 to 2147483647, written
+  without a fraction or an exponent. The planner trusts a limit and does not check it against the
+  operators.
 - **Operator**: one operator schema. `needs` are the preconditions, `adds` the add list, `drops`
   the delete list. Applying a step gives `(state - drops) + adds`. An omitted section is empty.
   Without `cost`, the cost is 1. Within a section, terms keep their written order.
@@ -51,8 +60,8 @@ STRING      := '"' { any character except '"', '\', and line feed | '\"' | '\\' 
   any `log` fact. Goals keep their written order. With two or more goals, every goal must be named
   and the names must be distinct.
 
-All three together load into a **document**: the initial state, the schema set (operators in
-clause order), and the goals in order.
+All four together load into a **document**: the initial state, the schema set (operators and limits,
+each in clause order), and the goals in order.
 
 ## Constants
 
@@ -119,8 +128,8 @@ text never hides a syntax error earlier in it.
 
 - An identifier is an ASCII letter followed by ASCII letters, digits, or `_`. It stops at the
   first other code point: in `café`, `caf` is the identifier and `é` is an `unexpectedCharacter`.
-- Reserved words: `operator`, `cost`, `needs`, `adds`, `drops`, `true`, `false`. They match
-  exactly and case-sensitively, so `Cost` and `costs` are ordinary identifiers.
+- Reserved words: `operator`, `cost`, `needs`, `adds`, `drops`, `limit`, `per`, `true`, `false`. They
+  match exactly and case-sensitively, so `Cost` and `costs` are ordinary identifiers.
 - A reserved word where a functor, an operator name, or a goal name is required is a
   `reservedWord`. As an argument, only `true` and `false` are allowed; write `"cost"` for the
   string.
@@ -170,13 +179,14 @@ mature(oak3 3rd).
 
 1. **Syntax phase.** Lexes and parses in one pass. **The first error ends the load** and is the
    only error reported. The checks that need only a clause's own text happen here:
-   `nonGroundFact`, `parameterNotVariable`, `duplicateSection`, and `invalidCost`. A clause is
+   `nonGroundFact`, `parameterNotVariable`, `duplicateSection`, `invalidCost`, and `invalidLimit`. A clause is
    known to be a fact only at its period, so another error inside it is reported first:
    `canChop(?t) :- hasAxe.` is a `rulesNotSupported`, not a `nonGroundFact`.
 2. **Semantic phase.** Runs only if the syntax is clean, and reports **every** error, sorted by
    line, then column, then kind name, without exact duplicates. It checks goal naming
    (`unnamedGoal`, `duplicateGoalName`), each operator alone (`unboundEffectVariable`,
-   `unusedParameter`, `unbindableParameter`, at the operator's name), and repeated signatures
+   `unusedParameter`, `unbindableParameter`, at the operator's name), each limit alone
+   (`limitKeyNotInPattern`, `limitVariableShared`, at the word `limit`), and repeated signatures
    (`duplicateSchemaSignature`).
 
 ## Canonical layout
@@ -186,6 +196,8 @@ The writer emits exactly this, with line feeds only:
 ```text
 <fact>.                         one per line, sorted
 
+limit <n> per <?k>, <?l> <term>, <term>.    in clause order, one per line
+
 operator <Name>(<?p>, <?q>) cost <n>
     needs <term>, <term>
     adds <term>
@@ -194,7 +206,7 @@ operator <Name>(<?p>, <?q>) cost <n>
 <name> ?- <term>, <term>.       goals in order, one per line
 ```
 
-- Facts, operators, and goals in that order, one blank line between groups. An empty group is
+- Facts, limits, operators, and goals in that order, one blank line between groups. An empty group is
   left out with its blank line. A non-empty text ends with exactly one line feed.
 - Facts are sorted: by functor (code point), then arity, then arguments left to right, constants
   by kind (string, integer, double, boolean) and then by value.
