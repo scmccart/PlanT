@@ -141,7 +141,39 @@ test("run/each reachable failure kind is reported as the planner gave it", () =>
   });
 });
 
-/** `Fill` adds `done`, `p(a)` and `p(b)`: a goal of `done` and `n` open `p` conditions has 3^n children. */
+/** A world whose limit is false: `Copy` adds the robot's new place and keeps the old one. */
+const COPYING = `at(robot, hall). closed(hall, lab).
+limit 1 at(robot, ?room).
+operator Open(?from, ?to) needs at(robot, ?from), closed(?from, ?to) adds door(?from, ?to) drops closed(?from, ?to).
+operator Copy(?from, ?to) needs at(robot, ?from), door(?from, ?to) adds at(robot, ?to).`;
+
+test("run/a limit a plan breaks is reported with the facts and the step", () => {
+  const result = failGoal("at(robot, lab)", COPYING);
+  expect(result).toMatchObject({
+    failureKind: "limitBroken",
+    impossibleBy: null,
+    falseLimit: {
+      limit: "limit 1 at(robot, ?room)",
+      after: { number: 2, step: "Copy(hall, lab)" },
+    },
+  });
+  expect(result.falseLimit?.facts.map((fact) => fact.text)).toEqual([
+    "at(robot, hall)",
+    "at(robot, lab)",
+  ]);
+  expect(structuredClone(result)).toEqual(result);
+});
+
+test("run/a limit the start facts break is reported before any search", () => {
+  const result = failGoal("at(robot, lab)", `${COPYING}\nat(robot, attic).`);
+  expect(result).toMatchObject({
+    failureKind: "limitBroken",
+    falseLimit: { after: null },
+    diagnostics: { nodesExpanded: 0 },
+  });
+});
+
+/** `Fill` adds `done`,`p(a)` and `p(b)`: a goal of `done` and `n` open `p` conditions has 3^n children. */
 const FILL_WORLD = "operator Fill adds done, p(a), p(b).";
 const fillGoal = (n: number): string =>
   ["done", ...Array.from({ length: n }, (_, i) => `p(?v${i + 1})`)].join(", ");

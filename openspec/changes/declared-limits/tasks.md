@@ -30,7 +30,7 @@ Start only when `forward-progression` is archived. Build, test and format comman
 
 - [x] 4.1 Teach the recovering parser, outline, hover, completion, navigation and formatter the clause, and update `docs/designs/language-server.md`. Verify: a test covers each scenario of the `language-server` delta, and the formatter's property tests generate limits.
 - [x] 4.2 Add `PLANT006`, with its `.editorconfig` key. Verify: tests cover a misspelled limit, a correct one, and that a limit is no reader for `PLANT002` and `PLANT005`.
-- [ ] 4.3 Show limits in the visualizer: the new failure in words, and the new rejection reason among the dead ends. Verify: the visualizer's tests pass with a preset that has a limit.
+- [x] 4.3 Show limits in the visualizer: the new failure in words, and the new rejection reason among the dead ends. Verify: the visualizer's tests pass with a preset that has a limit.
 
 ## 5. The fixture and the acceptance of ADR-0017
 

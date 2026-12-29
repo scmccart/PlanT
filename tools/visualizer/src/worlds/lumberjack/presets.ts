@@ -2,7 +2,7 @@ import walking from "./walking.plant?raw";
 import world from "./world.plant?raw";
 
 /** The worlds that come with the tool. */
-export type WorldId = "lumberjack" | "walking";
+export type WorldId = "lumberjack" | "walking" | "limits";
 
 /** A world that comes with the tool. */
 export interface BuiltInWorld {
@@ -11,10 +11,21 @@ export interface BuiltInWorld {
   readonly text: string;
 }
 
+/** What is already true of the walking world, stated as limits. */
+const LIMITS = `
+// What is already true of this world. Jack is
+// in one place, a thing is in a hand or in one
+// place, and Jack holds one thing.
+limit 1 per ?who at(?who, ?place).
+limit 1 per ?item holding(?who, ?item), on(?item, ?place).
+limit 1 per ?who holding(?who, ?item), handsFree(?who).
+`;
+
 /** The built-in worlds. */
 export const WORLDS: Readonly<Record<WorldId, BuiltInWorld>> = {
   lumberjack: { id: "lumberjack", name: "Lumberjack", text: world },
   walking: { id: "walking", name: "Lumberjack with walking", text: walking },
+  limits: { id: "limits", name: "Lumberjack with walking and limits", text: walking + LIMITS },
 };
 
 /** What the planner returns for a preset. The tests pin each one. */
@@ -160,6 +171,19 @@ export const PRESETS: readonly Preset[] = [
         "more ways to have got there, and the search hits its iteration limit. The lumberjack " +
         "world leaves walking out: the plan says what to do, and the scene moves Jack to where " +
         "he does it.",
+    },
+  },
+  {
+    id: "two-places",
+    name: "Jack in two places, in a world with limits",
+    world: "limits",
+    goal: "at(jack, forest), at(jack, river)",
+    expected: { kind: "failure", failureKind: "searchExhausted" },
+    lookFor: {
+      note:
+        "This is the walking world with three limits at the end of its text. The first says that " +
+        "Jack is in one place, so the planner turns this goal down without a search. In the " +
+        "walking world, which does not say so, the same goal runs into the iteration limit.",
     },
   },
 ];

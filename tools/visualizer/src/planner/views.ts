@@ -92,6 +92,8 @@ export interface RejectionView {
   readonly reason: string;
   /** The fact the reason is about, if it names one. */
   readonly fact: FactView | null;
+  /** The limit the reason is about, if it names one. */
+  readonly limit: string | null;
   /** How many times this was reported for the condition. */
   readonly count: number;
 }
@@ -164,6 +166,16 @@ export interface PlanFound {
   readonly search: SearchTrace;
 }
 
+/** A limit of the world that a state turned out to break. */
+export interface FalseLimitView {
+  /** The limit in the PlanT language, without its period. */
+  readonly limit: string;
+  /** The facts that hold together and break it. */
+  readonly facts: readonly FactView[];
+  /** The step after which they do, counted from 1, or `null` when the start facts break it. */
+  readonly after: { readonly number: number; readonly step: string } | null;
+}
+
 /** The planner returned a failure. */
 export interface NoPlanFound {
   readonly kind: "failure";
@@ -171,6 +183,10 @@ export interface NoPlanFound {
   readonly failureKind: string;
   /** The schema and symbol of an `ungroundPlanStep` failure. */
   readonly ungrounded: { readonly operator: string; readonly symbol: string } | null;
+  /** The limit of a `limitBroken` failure, and what shows it to be false. */
+  readonly falseLimit: FalseLimitView | null;
+  /** The limit the goal's own conditions break, when that is the whole reason for the failure. */
+  readonly impossibleBy: string | null;
   readonly initial: readonly FactView[];
   readonly diagnostics: DiagnosticsView;
   readonly search: SearchTrace;

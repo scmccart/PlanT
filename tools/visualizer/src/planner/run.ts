@@ -1,7 +1,7 @@
 import { planner } from "plant";
 import { factView, readGoal, readWorld, stateView } from "./load.ts";
 import { createRecorder } from "./trace.ts";
-import type { DiagnosticsView, RunInput, RunResult, StepView } from "./views.ts";
+import type { DiagnosticsView, FalseLimitView, RunInput, RunResult, StepView } from "./views.ts";
 
 /** The library's own default iteration limit. */
 export const DEFAULT_MAX_ITERATIONS = 20_000;
@@ -40,6 +40,8 @@ export function run(input: RunInput): RunResult {
         ungrounded === undefined
           ? null
           : { operator: ungrounded.schemaName, symbol: ungrounded.offendingSymbol },
+      falseLimit: outcome.breach === undefined ? null : falseLimitView(outcome.breach),
+      impossibleBy: outcome.impossibleBy === undefined ? null : String(outcome.impossibleBy),
       initial: stateView(state),
       diagnostics,
       search: recorder.trace(),
@@ -58,6 +60,17 @@ export function run(input: RunInput): RunResult {
     totalCost: outcome.plan.totalCost.value,
     diagnostics,
     search: recorder.trace(),
+  };
+}
+
+function falseLimitView({ limit, facts, stepIndex, step }: planner.LimitBreach): FalseLimitView {
+  return {
+    limit: String(limit),
+    facts: facts.map(factView),
+    after:
+      stepIndex === undefined || step === undefined
+        ? null
+        : { number: stepIndex + 1, step: step.toString() },
   };
 }
 

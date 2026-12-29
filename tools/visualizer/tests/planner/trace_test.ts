@@ -28,7 +28,9 @@ for (const preset of PRESETS) {
     if (result.kind !== "success" && result.kind !== "failure") throw new Error(result.kind);
     const { search, diagnostics } = result;
     expect(search.expanded).toBe(diagnostics.nodesExpanded);
-    expectParentsPresent(search);
+    // A goal that breaks a limit is turned down before any search.
+    if (preset.id === "two-places") expect(search.passes).toEqual([]);
+    else expectParentsPresent(search);
     const nodes = nodesOf(result);
     if (search.created <= MAX_TRACE_NODES) {
       expect(nodes).toHaveLength(search.created);

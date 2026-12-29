@@ -39,7 +39,7 @@ export function SearchPanel({
         {stale ? <Badge variant="outline">Out of date</Badge> : null}
       </h2>
       {search.passes.length === 0 ? (
-        <p>No search was needed. The goal is already true in this world.</p>
+        <p>No search was needed. The outcome says why.</p>
       ) : (
         <Search search={search} selected={selected} stale={stale} onSelect={onSelect} />
       )}

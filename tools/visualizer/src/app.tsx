@@ -36,6 +36,7 @@ export function App({
   const [texts, setTexts] = useState<Readonly<Record<WorldId, string>>>({
     lumberjack: WORLDS.lumberjack.text,
     walking: WORLDS.walking.text,
+    limits: WORLDS.limits.text,
   });
   const [goal, setGoal] = useState("");
   const [goalErrors, setGoalErrors] = useState<readonly ErrorView[]>([]);

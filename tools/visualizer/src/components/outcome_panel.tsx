@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { FinishedRun } from "../hooks/use_planner.ts";
-import type { DiagnosticsView, NoPlanFound } from "../planner/views.ts";
+import type { DiagnosticsView, FalseLimitView, NoPlanFound } from "../planner/views.ts";
 import type { Preset } from "../worlds/lumberjack/presets.ts";
 import { FactList } from "./fact_list.tsx";
 
@@ -140,9 +140,47 @@ function stoppedAtLimit({ failureKind }: NoPlanFound): boolean {
   return failureKind === "iterationLimitReached" || failureKind === "nodeLimitReached";
 }
 
+/** A world whose own facts or operators break a limit it states. The search is not to blame. */
+function FalseLimit({ falseLimit }: { readonly falseLimit: FalseLimitView }): ReactElement {
+  const { limit, facts, after } = falseLimit;
+  return (
+    <div className="space-y-2">
+      <p className="font-heading text-2xl font-semibold">A limit in the world is false</p>
+      <p>
+        The world states <code className="font-mono">{limit}</code>, but{" "}
+        {after === null
+          ? "its own facts break it."
+          : `the plan found breaks it after step ${after.number}, ${after.step}, so the plan is not shown.`}{" "}
+        <code className="font-mono">limitBroken</code>
+      </p>
+      <div className="space-y-1.5">
+        <h3 className="font-medium">These hold together, and the limit says they cannot</h3>
+        <FactList facts={facts} label="Facts that break the limit" />
+      </div>
+      <p>Correct the limit, the facts, or the operators, and plan again.</p>
+    </div>
+  );
+}
+
+/** A goal that a limit rules out. Nothing was searched, and no other strategy finds a plan. */
+function RuledOut({ limit }: { readonly limit: string }): ReactElement {
+  return (
+    <div className="space-y-2">
+      <p className="font-heading text-2xl font-semibold">A limit rules this goal out</p>
+      <p>
+        The world states <code className="font-mono">{limit}</code>, and the goal asks for more than
+        that at once. If the limit is true, no plan exists under any strategy, so the planner did
+        not search. <code className="font-mono">searchExhausted</code>
+      </p>
+    </div>
+  );
+}
+
 function NoPlan({ failure }: { readonly failure: NoPlanFound }): ReactElement {
   const [open, setOpen] = useState(false);
   const { diagnostics } = failure;
+  if (failure.falseLimit !== null) return <FalseLimit falseLimit={failure.falseLimit} />;
+  if (failure.impossibleBy !== null) return <RuledOut limit={failure.impossibleBy} />;
   return (
     <div className="space-y-2">
       <p className="font-heading text-2xl font-semibold">This search found no plan</p>

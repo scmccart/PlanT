@@ -241,6 +241,7 @@ function groupRejections(
           : { kind: "operator", name: candidate.operatorName },
       reason: reason.kind,
       fact: "fact" in reason ? describe(reason.fact) : null,
+      limit: "limit" in reason ? String(reason.limit) : null,
       count: 1,
     };
     const key = JSON.stringify(view);
