@@ -82,6 +82,13 @@ public static class Planner
         options ??= new PlannerOptions();
         var startTimestamp = options.TimeProvider.GetTimestamp();
 
+        // Before the goal, so that a false limit is not passed over because the goal happens to hold.
+        if (LimitChecks.StartBreach(schemas.Limits, initialState) is { } startBreach)
+        {
+            return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.LimitBroken(
+                BeforeSearch(initialState, goal, options, startTimestamp), startBreach));
+        }
+
         // Design decision 9: goal-already-satisfied fast path — an empty plan, trivially.
         if (goal.IsSatisfiedBy(initialState, out _))
         {
@@ -97,7 +104,14 @@ public static class Planner
                 new PlanningSuccess(new Plans.Plan([], goal, new Cost(0)), fastPathDiagnostics));
         }
 
-        return options.Strategy switch
+        // Before the strategy looks at the model, because the answer is the same under every one.
+        if (LimitChecks.ConditionsBreach(schemas.Limits, goal.Conditions, Substitution.Empty) is { } goalBreach)
+        {
+            return Result.Failure<PlanningSuccess, PlanningFailure>(PlanningFailure.GoalBreaksLimit(
+                BeforeSearch(initialState, goal, options, startTimestamp), goalBreach.Limit));
+        }
+
+        var outcome = options.Strategy switch
         {
             ForwardStrategy => ForwardSearch.Plan(
                 initialState, schemas, goal, options, Estimate.Max, startTimestamp, cancellationToken),
@@ -107,7 +121,32 @@ public static class Planner
                 initialState, schemas, goal, options, backward, startTimestamp, cancellationToken),
             _ => throw new NotSupportedException($"Unknown PlanningStrategy case '{options.Strategy.GetType()}'."),
         };
+
+        // A plan that breaks a limit shows the limit to be false, so the model contradicts itself. The
+        // host is told, and nothing is returned.
+        if (outcome.IsSuccess
+            && LimitChecks.PlanBreach(schemas.Limits, initialState, outcome.Value.Plan.Steps) is { } planBreach)
+        {
+            return Result.Failure<PlanningSuccess, PlanningFailure>(
+                PlanningFailure.LimitBroken(outcome.Value.Diagnostics, planBreach));
+        }
+
+        return outcome;
     }
+
+    // What a failure of a call that ran no search reports: the start state is the closest one, and
+    // what it lacks is each goal condition that no fact of it matches.
+    internal static PlanningDiagnostics BeforeSearch(
+        State initialState, Goal goal, PlannerOptions options, long startTimestamp, int groundSteps = 0) => new(
+        nodesExpanded: 0,
+        nodesCreated: 0,
+        elapsed: options.TimeProvider.GetElapsedTime(startTimestamp),
+        closestGoalSet: goal.Conditions
+            .Where(condition => !initialState.MatchUnordered(condition, Substitution.Empty).Any())
+            .OrderBy(static fact => fact, Comparer<Fact>.Create(ConditionOrder.CompareConditions)),
+        closestPartialPlanLength: 0,
+        planLengthBoundPruned: false,
+        groundSteps: groundSteps);
 
     // The search of the backward strategy, from the goal, for a goal that does not already hold.
     private static Result<PlanningSuccess, PlanningFailure> PlanBackward(
@@ -378,7 +417,8 @@ public static class Planner
 
                     // Move 1: RESOLVE against the initial state.
                     if (!alternative
-                        && ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider, considerObserved, bounds)
+                        && ResolveMove(
+                            node, condition, openWithoutCondition, initialState, schemas.Limits, options, Consider, considerObserved, bounds)
                             is PlanningFailureKind resolveStop)
                     {
                         return StoppedInsideExpansion(resolveStop);
@@ -572,6 +612,7 @@ public static class Planner
         Fact condition,
         ImmutableList<Fact> openWithoutCondition,
         State initialState,
+        IReadOnlyList<Limit> limits,
         PlannerOptions options,
         Action<SearchNode> consider,
         Action<SearchNode, SearchMove>? considerObserved = null,
@@ -620,6 +661,25 @@ public static class Planner
                         condition,
                         new FactCandidate(match.Fact),
                         new ViolatesConstraint(thetaPrime.Apply(violated!.Needed)));
+                }
+
+                continue;
+            }
+
+            // The limit check, over what the child needs just before its plan runs: the open
+            // conditions and those matched to a start fact, this one included.
+            if (limits.Count > 0
+                && LimitChecks.ConditionsBreach(
+                    limits, openWithoutCondition.Concat(node.Protected).Append(condition), thetaPrime) is { } breach)
+            {
+                if (options.Observer is not null)
+                {
+                    ReportRejected(
+                        options.Observer,
+                        node,
+                        condition,
+                        new FactCandidate(match.Fact),
+                        new BreaksLimit(breach.Limit, breach.Conditions));
                 }
 
                 continue;
@@ -785,6 +845,28 @@ public static class Planner
                     if (clobbered is not null || pending is null)
                     {
                         Debug.Assert(false, $"planner bug: a complete discharge branch of '{schema.Name}' was ruled out late");
+                        continue;
+                    }
+
+                    // The limit check. The child's conditions must all hold just before its plan
+                    // runs, the protected ones too, so if a true limit rules them out no valid plan
+                    // passes through the child.
+                    if (schemas.Limits.Count > 0
+                        && LimitChecks.ConditionsBreach(
+                            schemas.Limits,
+                            kept.Concat(standardized.Preconditions).Concat(keptProtected),
+                            branch.Theta) is { } breach)
+                    {
+                        if (options.Observer is not null)
+                        {
+                            ReportRejected(
+                                options.Observer,
+                                node,
+                                condition,
+                                new OperatorCandidate(schema.Name),
+                                new BreaksLimit(breach.Limit, breach.Conditions));
+                        }
+
                         continue;
                     }
 

@@ -189,6 +189,7 @@ internal static class Summaries
             counts with { StrategyCannotHandleModel = counts.StrategyCannotHandleModel + 1 },
         PlanningFailureKind.GroundStepLimitReached =>
             counts with { GroundStepLimitReached = counts.GroundStepLimitReached + 1 },
+        PlanningFailureKind.LimitBroken => throw new InvalidOperationException("a world states a false limit"),
         _ => throw new InvalidOperationException($"runner bug: a call ended as {kind}"),
     };
 

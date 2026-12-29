@@ -90,16 +90,8 @@ internal sealed class ForwardSearch
     {
         var bounds = new Planner.SearchBounds(options, startTimestamp, cancellationToken);
 
-        // What a failure before the first expansion reports: the start state is the closest one.
-        PlanningDiagnostics BeforeSearch(int groundSteps) => new(
-            nodesExpanded: 0,
-            nodesCreated: 0,
-            elapsed: options.TimeProvider.GetElapsedTime(startTimestamp),
-            closestGoalSet: Canonical(goal.Conditions.Where(
-                condition => !initialState.MatchUnordered(condition, Substitution.Empty).Any())),
-            closestPartialPlanLength: 0,
-            planLengthBoundPruned: false,
-            groundSteps: groundSteps);
+        PlanningDiagnostics BeforeSearch(int groundSteps) =>
+            Planner.BeforeSearch(initialState, goal, options, startTimestamp, groundSteps);
 
         if (Refuse(schemas, options) is StrategyRefusal refusal)
         {

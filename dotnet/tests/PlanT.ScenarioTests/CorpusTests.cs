@@ -20,7 +20,7 @@ public class CorpusTests
     /// Corpus Coverage Plan) and Forward, which holds the forward progression scenarios.
     /// </summary>
     private static readonly ImmutableArray<string> RequiredAreas =
-        ["Domains", "Bindings", "Soundness", "Failures", "Forward", "Validation"];
+        ["Domains", "Bindings", "Soundness", "Failures", "Forward", "Limits", "Validation"];
 
     /// <summary>Enumerates every scenario file's path relative to <see cref="CorpusRoot"/>, sorted for stable test ordering.</summary>
     public static TheoryData<string> ScenarioFiles()

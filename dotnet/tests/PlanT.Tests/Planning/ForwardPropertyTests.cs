@@ -1,5 +1,6 @@
 using System.Linq;
 
+using PlanT.Goals;
 using PlanT.Operators;
 using PlanT.Planning;
 using PlanT.Planning.Forward;
@@ -239,6 +240,180 @@ public class ForwardPropertyTests
         Assert.True(impossible > 1_000, $"{impossible} impossible");
         Assert.True(limited > 500, $"{limited} with a length limit");
         Assert.True(skipping > 100, $"{skipping} where a step was skipped");
+    }
+
+    private static readonly string[] Objects = ["a", "b", "c"];
+
+    // Every state the operators can reach from the start, with the least number of steps to it.
+    private static Dictionary<State, int> Reachable(ForwardWorld world)
+    {
+        var depths = new Dictionary<State, int> { [world.Start] = 0 };
+        var queue = new Queue<State>([world.Start]);
+        while (queue.TryDequeue(out var from))
+        {
+            foreach (var (to, _) in AllMoves(world, from))
+            {
+                if (depths.TryAdd(to, depths[from] + 1))
+                {
+                    queue.Enqueue(to);
+                }
+            }
+        }
+
+        return depths;
+    }
+
+    // A small world for the limit test. Most operators delete what they need, so the worlds keep
+    // things in places and have limits to state. Half the goals are taken from a reachable state, so
+    // that enough of them have a plan.
+    private static ForwardWorld LimitWorld(Draw random)
+    {
+        (string Name, int Arity)[] predicates = [("p", 1), ("q", 1), ("r", 2)];
+        string Atom(IReadOnlyList<string> terms)
+        {
+            var (name, arity) = predicates[random.Below(predicates.Length)];
+            return $"{name}({string.Join(',', Enumerable.Range(0, arity).Select(_ => random.Pick(terms)))})";
+        }
+
+        var start = string.Join(' ', Enumerable.Range(0, 2 + random.Below(3)).Select(_ => Atom(Objects)));
+        var operators = new List<OperatorSchema>();
+        var operatorCount = 2 + random.Below(3);
+        for (var number = 0; number < operatorCount; number++)
+        {
+            var needs = Enumerable.Range(0, 1 + random.Below(2)).Select(_ => Atom(["?x", "?y", "a"])).ToList();
+            var bound = Variables.Where(v => needs.Any(need => need.Contains(v, StringComparison.Ordinal))).ToList();
+            operators.Add(Op(
+                string.Join(' ', bound.Prepend($"Op{number}")),
+                string.Join(' ', needs),
+                Atom([.. bound, "a", "b"]),
+                string.Join(' ', needs.Where(_ => random.Percent(75))),
+                1));
+        }
+
+        var world = ForwardWorld.Of(start, operators, "s");
+        var goal = Enumerable.Range(0, 1 + random.Below(3)).Select(_ => Atom([.. Objects, "?z"])).ToList();
+        if (random.Percent(50))
+        {
+            var states = Reachable(world).Keys.ToList();
+            var held = states[random.Below(states.Count)].Facts.Select(static fact => fact.ToString().Replace(" ", "", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal)
+                .ToList();
+            goal = [.. Enumerable.Range(0, 1 + random.Below(3)).Select(_ => random.Pick(held))];
+        }
+
+        return world with { Goal = Goal.Of(Facts(string.Join(' ', goal.Distinct()))) };
+    }
+
+    // Random limits, each with the least count that is true in every one of the states. The patterns
+    // share only the key, as registration requires. The counting is the test's own.
+    private static List<Limit> TrueLimits(Draw random, IReadOnlyCollection<State> states)
+    {
+        var key = new Variable("k");
+        var limits = new List<Limit>();
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            var keyed = random.Percent(50);
+            var fresh = 0;
+            var patterns = new List<Fact>();
+            for (var remaining = random.Below(2); remaining >= 0; remaining--)
+            {
+                var (name, arity) = Predicates[random.Below(3)];
+                if (keyed && arity == 0)
+                {
+                    continue;
+                }
+
+                var keyAt = random.Below(Math.Max(arity, 1));
+                patterns.Add(new Fact(name, [.. Enumerable.Range(0, arity).Select(at =>
+                    keyed && at == keyAt ? key
+                    : random.Percent(30) ? Constant.Of(random.Pick(Objects))
+                    : (Term)new Variable($"f{fresh++}"))]));
+            }
+
+            if (patterns.Count == 0)
+            {
+                continue;
+            }
+
+            var count = 0;
+            foreach (var state in states)
+            {
+                var matched = patterns.SelectMany(pattern => state.Match(pattern, Substitution.Empty)
+                    .Select(found => (Key: keyed ? found.Bindings.Walk(key) : null, found.Fact)));
+                count = Math.Max(
+                    count,
+                    matched.Distinct().GroupBy(static match => match.Key).Select(static group => group.Count())
+                        .DefaultIfEmpty().Max());
+            }
+
+            limits.Add(new Limit(Math.Max(count, 1), keyed ? [key] : [], patterns));
+        }
+
+        return limits;
+    }
+
+    // A true limit only removes search: forward gives the same least cost or the same "impossible"
+    // with and without it, and backward never calls a goal impossible that has a plan.
+    [Fact]
+    public void TrueLimitsChangeNoAnswer()
+    {
+        int solvable = 0, impossible = 0, provedByLimits = 0;
+        for (var seed = 0; seed < 2_000; seed++)
+        {
+            var random = new Draw(unchecked((ulong)seed * 0x9E37_79B9_7F4A_7C15) | 1);
+            var plain = LimitWorld(random);
+            if (plain.Goal.IsSatisfiedBy(plain.Start, out _))
+            {
+                continue;
+            }
+
+            var depths = Reachable(plain);
+            var limits = TrueLimits(random, depths.Keys);
+            var limited = plain with { Schemas = SchemaSet.Create(plain.Schemas.Schemas, limits).Value };
+            var label = $"world {seed}, {string.Join("; ", limits)}";
+            var holding = depths.Keys.Where(state => plain.Goal.IsSatisfiedBy(state, out _)).ToList();
+            var hasPlan = holding.Count > 0;
+
+            static (double? Cost, PlanningFailureKind? Kind) Answer(Result<PlanningSuccess, PlanningFailure> outcome) =>
+                outcome.IsSuccess ? (outcome.Value.Plan.TotalCost.Value, null) : (null, outcome.Error.Kind);
+
+            var without = Answer(plain.Plan(Forward));
+            Assert.True(without == Answer(limited.Plan(Forward)), label);
+            Assert.True((without.Cost is not null) == hasPlan, label);
+
+            // Without a length limit some searches reject candidates without end and create no node.
+            var options = Fixtures.TestOptions.Backward with { MaxIterations = 300, MaxPlanLength = 5 };
+            var with = limited.Plan(options);
+            var exhausted = !with.IsSuccess && with.Error.Kind == PlanningFailureKind.SearchExhausted;
+            if (holding.Any(state => depths[state] <= 5))
+            {
+                solvable++;
+                Assert.False(exhausted, label);
+            }
+            else
+            {
+                impossible++;
+                var bare = plain.Plan(options);
+                if (exhausted && (bare.IsSuccess || bare.Error.Kind != PlanningFailureKind.SearchExhausted))
+                {
+                    provedByLimits++;
+                }
+            }
+
+            if (with.IsSuccess)
+            {
+                Assert.True(with.Value.Plan.Validate(plain.Start).IsValid, label);
+            }
+            else
+            {
+                Assert.True(with.Error.Kind != PlanningFailureKind.LimitBroken, label);
+            }
+        }
+
+        // Otherwise the limits did nothing and the test shows nothing.
+        var summary = $"{solvable} solvable, {impossible} impossible, {provedByLimits} proved by limits";
+        TestContext.Current.TestOutputHelper?.WriteLine(summary);
+        Assert.True(solvable > 150 && impossible > 300 && provedByLimits > 20, summary);
     }
 
     [Fact]

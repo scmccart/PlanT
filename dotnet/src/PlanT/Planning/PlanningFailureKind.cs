@@ -18,6 +18,10 @@ public enum PlanningFailureKind
     /// limit cut anything. With <see cref="BackwardStrategy.MaxSelectionRevisits"/> set, it means
     /// only that this search found no plan: one may exist whose last step achieves a condition the
     /// search did not try (docs/designs/planner.md, "Completeness Boundary").
+    /// <para/>
+    /// When the goal's own conditions break a <see cref="Operators.Limit"/>, every strategy answers
+    /// this at once, without a search, and <see cref="PlanningFailure.ImpossibleBy"/> names the
+    /// limit. All of this holds for a model whose limits are true.
     /// </remarks>
     SearchExhausted,
 
@@ -95,4 +99,12 @@ public enum PlanningFailureKind
     /// <see cref="PlanningStrategy.Backward"/>.
     /// </summary>
     GroundStepLimitReached,
+
+    /// <summary>
+    /// A limit the model states is false: the start facts break it, or a state that the plan found
+    /// passes through does. <see cref="PlanningFailure.Breach"/> says which limit, where, and by
+    /// which facts. The plan is not returned, and the search does not go on. <b>Remedy:</b> correct
+    /// the limit, the start facts or the operators.
+    /// </summary>
+    LimitBroken,
 }

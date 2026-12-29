@@ -13,10 +13,10 @@ Start only when `forward-progression` is archived. Build, test and format comman
 - [x] 2.1 Rust: add the limit value and its registration checks to the schema set, with equality. Verify: unit tests cover each rejection, a repeated key variable, and two sets that differ in a limit only.
 - [x] 2.2 Rust: add the breach test and the call order of design D4, with `LimitBroken` and the limit on `SearchExhausted`. Verify: unit tests cover every scenario of `model-limits` that needs no backward search, under both `forward` and `backward`.
 - [x] 2.3 Rust: drop backward candidates that break a limit, and report the rejection to the observer. Verify: unit tests cover a drop that needs an already matched condition, and a property test on generated worlds with true limits finds the same least costs and the same impossible goals as without them under `forward`, and no solvable goal exhausted under `backward`.
-- [ ] 2.4 .NET: the same as 2.1 to 2.3, with `PublicAPI.Unshipped.txt`. Verify: the same tests pass.
-- [ ] 2.5 TypeScript: the same as 2.1 to 2.3, with the surface test. Verify: the same tests pass.
-- [ ] 2.6 Extend `corpus/FORMAT.md` and the three loaders with limits and the new expectations, and add the scenarios `limit-broken-goal-forward`, `limit-broken-goal-backward`, `limit-goal-could-be-one-fact`, `limit-broken-start-facts`, `limit-broken-by-plan`, `limit-of-two`, `courier-impossible-with-limits` and its twin `courier-impossible-without-limits`, and one schema rejection for each malformed limit. Verify: all three runners pass with the same counts.
-- [ ] 2.7 Add the new rejection reason to `fixtures/search-trace/README.md` and a trace, `limit-two-places`. Verify: all three ports match it.
+- [x] 2.4 .NET: the same as 2.1 to 2.3, with `PublicAPI.Unshipped.txt`. Verify: the same tests pass.
+- [x] 2.5 TypeScript: the same as 2.1 to 2.3, with the surface test. Verify: the same tests pass.
+- [x] 2.6 Extend `corpus/FORMAT.md` and the three loaders with limits and the new expectations, and add the scenarios `limit-broken-goal-forward`, `limit-broken-goal-backward`, `limit-goal-could-be-one-fact`, `limit-broken-start-facts`, `limit-broken-by-plan`, `limit-of-two`, `courier-impossible-with-limits` and its twin `courier-impossible-without-limits`, and one schema rejection for each malformed limit. Verify: all three runners pass with the same counts.
+- [x] 2.7 Add the new rejection reason to `fixtures/search-trace/README.md` and a trace, `limit-two-places`. Verify: all three ports match it.
 
 ## 3. Limits in the language
 

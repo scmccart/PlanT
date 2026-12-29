@@ -102,7 +102,7 @@ public class SearchTraceTests
             .Where(type => !type.IsAbstract && unions.Any(union => union.IsAssignableFrom(type)))
             .ToArray();
 
-        Assert.Equal(14, required.Length);
+        Assert.Equal(15, required.Length);
         Assert.Empty(required.Where(type => !seen.Contains(type)).Select(static type => type.Name));
         Assert.Contains(moves.OfType<Regressed>(), static move => !move.Supplied.IsEmpty);
     }

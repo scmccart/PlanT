@@ -25,6 +25,11 @@ internal sealed record Scenario(
     State InitialState,
     ImmutableArray<GroundFact> FactsAsWritten,
     ImmutableArray<OperatorSchema> Schemas,
+    ImmutableArray<Limit> Limits,
     Goal Goal,
     PlannerOptions Options,
-    Expectation Expectation);
+    Expectation Expectation)
+{
+    /// <summary>Registers the scenario's operators and limits. The limits are as raw as the schemas.</summary>
+    public Result<SchemaSet, SchemaValidationErrors> Register() => SchemaSet.Create(Schemas, Limits);
+}

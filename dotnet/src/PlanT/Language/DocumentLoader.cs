@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Linq;
 
 using PlanT.Operators;
@@ -196,6 +197,7 @@ public static class DocumentLoader
         SchemaValidationErrorKind.UnboundEffectVariable => LoadErrorKind.UnboundEffectVariable,
         SchemaValidationErrorKind.DuplicateSchemaSignature => LoadErrorKind.DuplicateSchemaSignature,
         SchemaValidationErrorKind.UnusedParameter => LoadErrorKind.UnusedParameter,
-        _ => LoadErrorKind.UnbindableParameter,
+        SchemaValidationErrorKind.UnbindableParameter => LoadErrorKind.UnbindableParameter,
+        _ => throw new UnreachableException("Only operator schemas are registered here."),
     };
 }

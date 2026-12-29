@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 
 using PlanT.Terms;
@@ -6,27 +7,36 @@ using PlanT.Terms;
 namespace PlanT.Operators;
 
 /// <summary>
-/// A validated, immutable collection of <see cref="OperatorSchema"/>s — the
-/// proof-carrying-wrapper rung of
-/// docs/reference/make-illegal-states-unrepresentable.md. <see cref="Create"/> is the only way to
+/// A validated, immutable collection of <see cref="OperatorSchema"/>s and the <see cref="Limit"/>s of
+/// their world — the proof-carrying-wrapper rung of
+/// docs/reference/make-illegal-states-unrepresentable.md. <c>Create</c> is the only way to
 /// obtain one, so possessing a <see cref="SchemaSet"/> certifies every schema in it satisfies the
 /// cross-schema invariants (bindable effect variables, unique name/arity signatures, no unused
 /// parameters) with no further definition checks needed at plan time. A bare
 /// <see cref="OperatorSchema"/> is unvalidated authoring data; consumers that need the invariants
 /// (the planner) accept only a <see cref="SchemaSet"/>.
 /// </summary>
-public sealed class SchemaSet
+/// <remarks>
+/// Two sets are equal when their schemas and their limits are pairwise equal, in order. As for a
+/// single <see cref="OperatorSchema"/>, a difference in cost alone does not count.
+/// </remarks>
+public sealed class SchemaSet : IEquatable<SchemaSet>
 {
     private readonly ImmutableDictionary<(string Name, int Arity), OperatorSchema> _byNameAndArity;
+    private readonly ImmutableArray<Limit> _limits;
 
-    private SchemaSet(ImmutableArray<OperatorSchema> schemas)
+    private SchemaSet(ImmutableArray<OperatorSchema> schemas, ImmutableArray<Limit> limits)
     {
         Schemas = schemas;
+        _limits = limits;
         _byNameAndArity = schemas.ToImmutableDictionary(static schema => (schema.Name, schema.Parameters.Length));
     }
 
     /// <summary>Every registered schema, in registration order.</summary>
     public IReadOnlyList<OperatorSchema> Schemas { get; }
+
+    /// <summary>The limits the model states, in registration order.</summary>
+    public IReadOnlyList<Limit> Limits => _limits;
 
     /// <summary>
     /// Looks up a schema by its registration signature. Same-name schemas with different arities
@@ -50,19 +60,68 @@ public sealed class SchemaSet
     /// can report every modeling mistake from one call. An empty <paramref name="schemas"/> is
     /// valid and produces an empty <see cref="SchemaSet"/>.
     /// </summary>
-    public static Result<SchemaSet, SchemaValidationErrors> Create(IEnumerable<OperatorSchema> schemas)
+    public static Result<SchemaSet, SchemaValidationErrors> Create(IEnumerable<OperatorSchema> schemas) =>
+        Create(schemas, []);
+
+    /// <summary>
+    /// <see cref="Create(IEnumerable{OperatorSchema})"/> for a model that also states
+    /// <paramref name="limits"/>. Every planning call with the set uses them, and none checks them
+    /// against the schemas (see <see cref="Limit"/>).
+    /// </summary>
+    /// <remarks>
+    /// Each limit is checked by itself, and its findings follow those of the schemas:
+    /// <see cref="SchemaValidationErrorKind.LimitCountOutOfRange"/>,
+    /// <see cref="SchemaValidationErrorKind.LimitWithoutPattern"/>,
+    /// <see cref="SchemaValidationErrorKind.LimitKeyNotInPattern"/>, and
+    /// <see cref="SchemaValidationErrorKind.LimitVariableShared"/>.
+    /// </remarks>
+    public static Result<SchemaSet, SchemaValidationErrors> Create(
+        IEnumerable<OperatorSchema> schemas, IEnumerable<Limit> limits)
     {
         ArgumentNullException.ThrowIfNull(schemas);
+        ArgumentNullException.ThrowIfNull(limits);
 
         var schemaArray = schemas.ToImmutableArray();
-        var errors = Validate(schemaArray);
+        var limitArray = limits.ToImmutableArray();
+        var errors = Validate(schemaArray, limitArray);
 
         return errors.IsEmpty
-            ? Result.Success<SchemaSet, SchemaValidationErrors>(new SchemaSet(schemaArray))
+            ? Result.Success<SchemaSet, SchemaValidationErrors>(new SchemaSet(schemaArray, limitArray))
             : Result.Failure<SchemaSet, SchemaValidationErrors>(new SchemaValidationErrors(errors));
     }
 
-    private static ImmutableArray<SchemaValidationError> Validate(ImmutableArray<OperatorSchema> schemas)
+    /// <summary>Structural equality over the schemas and the limits, in order; see the type remarks.</summary>
+    public bool Equals(SchemaSet? other) =>
+        other is not null && Schemas.SequenceEqual(other.Schemas) && _limits.SequenceEqual(other._limits);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as SchemaSet);
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (var schema in Schemas)
+        {
+            hash.Add(schema);
+        }
+
+        foreach (var limit in _limits)
+        {
+            hash.Add(limit);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    /// <summary>Equivalent to <see cref="Equals(SchemaSet?)"/>, with <see langword="null"/> equal only to <see langword="null"/>.</summary>
+    public static bool operator ==(SchemaSet? left, SchemaSet? right) => left is null ? right is null : left.Equals(right);
+
+    /// <summary>The negation of <see cref="operator ==(SchemaSet?, SchemaSet?)"/>.</summary>
+    public static bool operator !=(SchemaSet? left, SchemaSet? right) => !(left == right);
+
+    private static ImmutableArray<SchemaValidationError> Validate(
+        ImmutableArray<OperatorSchema> schemas, ImmutableArray<Limit> limits)
     {
         var errors = ImmutableArray.CreateBuilder<SchemaValidationError>();
 
@@ -74,8 +133,63 @@ public sealed class SchemaSet
         }
 
         ValidateDuplicateSignatures(schemas, errors);
+        foreach (var limit in limits)
+        {
+            ValidateLimit(limit, errors);
+        }
 
         return errors.ToImmutable();
+    }
+
+    // A limit's findings: its count, its patterns, then each key variable and each other variable
+    // once, in the order the limit gives them.
+    private static void ValidateLimit(Limit limit, ImmutableArray<SchemaValidationError>.Builder errors)
+    {
+        void Report(SchemaValidationErrorKind kind, string symbol, string problem) =>
+            errors.Add(new SchemaValidationError(limit.ToString(), kind, symbol, $"Limit '{limit}': {problem}"));
+
+        // No upper check: Limit.MaxCount is the largest int.
+        if (limit.Count < 1)
+        {
+            Report(
+                SchemaValidationErrorKind.LimitCountOutOfRange,
+                limit.Count.ToString(CultureInfo.InvariantCulture),
+                $"a limit allows from 1 to {Limit.MaxCount} facts; give a count in that range.");
+        }
+
+        if (limit.Patterns.IsEmpty)
+        {
+            Report(
+                SchemaValidationErrorKind.LimitWithoutPattern,
+                limit.ToString(),
+                "it has no pattern, so it counts no fact; add the facts it speaks of.");
+            return;
+        }
+
+        foreach (var variable in limit.Key)
+        {
+            if (limit.Patterns.FirstOrDefault(pattern => !pattern.Arguments.Contains(variable)) is Fact without)
+            {
+                Report(
+                    SchemaValidationErrorKind.LimitKeyNotInPattern,
+                    variable.ToString(),
+                    $"key variable '{variable}' is not in pattern '{without}', so that pattern's facts have no " +
+                    "key; add it to the pattern or take it out of the key.");
+            }
+        }
+
+        var seen = new HashSet<Variable>(limit.Key);
+        foreach (var variable in limit.Patterns.SelectMany(static pattern => pattern.Arguments).OfType<Variable>())
+        {
+            if (seen.Add(variable) && limit.Patterns.Count(pattern => pattern.Arguments.Contains(variable)) > 1)
+            {
+                Report(
+                    SchemaValidationErrorKind.LimitVariableShared,
+                    variable.ToString(),
+                    $"variable '{variable}' is in two patterns but not in the key, so all its values count " +
+                    $"together; write 'per {variable}' to count each value apart, or use two names.");
+            }
+        }
     }
 
     // Bound-set = parameters ∪ variables appearing in preconditions. Any variable in the add list

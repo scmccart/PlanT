@@ -203,7 +203,7 @@ public class PlannerNogoodDedupTests
                 var condition = node.Open[conditionIndex];
                 var openWithoutCondition = node.Open.RemoveAt(conditionIndex);
 
-                Planner.ResolveMove(node, condition, openWithoutCondition, initialState, options, Consider);
+                Planner.ResolveMove(node, condition, openWithoutCondition, initialState, schemas.Limits, options, Consider);
                 Planner.RegressMove(
                     node, condition, openWithoutCondition, initialState, schemas, options,
                     reportPlanLengthBoundPruned: static () => { }, Consider);

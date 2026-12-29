@@ -1,7 +1,7 @@
 namespace PlanT.Operators;
 
 /// <summary>
-/// The registration-time semantic rules <see cref="SchemaSet.Create"/> checks across a whole
+/// The registration-time semantic rules <c>SchemaSet.Create</c> checks across a whole
 /// collection of schemas — cross-schema invariants no single <see cref="OperatorSchema"/> can
 /// enforce on itself. Two further criteria from the epic — nested (non-flat) terms and negative
 /// static costs — are unrepresentable by construction (the term model and <see cref="Cost"/>
@@ -27,16 +27,35 @@ public enum SchemaValidationErrorKind
     /// never bind it a value (ADR-0005).
     /// </summary>
     UnbindableParameter,
+
+    /// <summary>A limit's count is not from 1 to <see cref="Limit.MaxCount"/>.</summary>
+    LimitCountOutOfRange,
+
+    /// <summary>A limit has no pattern, so it speaks of no fact.</summary>
+    LimitWithoutPattern,
+
+    /// <summary>A key variable is missing from one of a limit's patterns, so the facts of that pattern have no key.</summary>
+    LimitKeyNotInPattern,
+
+    /// <summary>
+    /// A variable outside a limit's key is in two of its patterns. The limit counts all values of it
+    /// together, which is seldom what its author meant.
+    /// </summary>
+    LimitVariableShared,
 }
 
 /// <summary>
-/// One registration-time finding from <see cref="SchemaSet.Create"/>: the offending schema, which
-/// rule it broke, the offending symbol (a variable's or a signature's display form), and a
-/// human-readable message that always ends with a concrete suggested fix.
+/// One registration-time finding from <see cref="SchemaSet.Create(IEnumerable{OperatorSchema})"/> or
+/// its overload with limits: the offending schema or limit, which rule it broke, the offending
+/// symbol (a variable's or a signature's display form), and a human-readable message that always
+/// ends with a concrete suggested fix.
 /// </summary>
-/// <param name="SchemaName">The name of the schema that broke the rule.</param>
+/// <param name="SchemaName">The name of the schema that broke the rule, or the display form of the limit that did.</param>
 /// <param name="Kind">Which rule was broken.</param>
-/// <param name="OffendingSymbol">The offending variable's or signature's display form.</param>
+/// <param name="OffendingSymbol">
+/// The offending variable's or signature's display form. For a limit's count it is the count, and
+/// for a limit without a pattern the limit.
+/// </param>
 /// <param name="Message">A human-readable message ending with a concrete suggested fix.</param>
 public sealed record SchemaValidationError(
     string SchemaName,
