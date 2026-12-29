@@ -16,6 +16,16 @@ pub(crate) enum Estimate {
     Sum,
 }
 
+impl Estimate {
+    /// The price of several facts together, given in declared order.
+    pub(super) fn together(self, prices: impl Iterator<Item = f64>) -> f64 {
+        match self {
+            Self::Max => prices.fold(0.0, f64::max),
+            Self::Sum => prices.fold(0.0, add_capped),
+        }
+    }
+}
+
 /// Works out estimates. Its lists are kept from state to state only to save allocating them.
 pub(super) struct Estimator<'a> {
     problem: &'a Problem,
@@ -117,13 +127,13 @@ impl<'a> Estimator<'a> {
                 }
             }
         }
-        Some(self.together(goal.into_iter().flatten()))
+        Some(self.estimate.together(goal.into_iter().flatten()))
     }
 
     // Offers the effects of a step whose preconditions all have their prices.
     fn apply(&mut self, step: &Step) {
         let needs = step.needs.iter().map(|&fact| self.prices[fact as usize]);
-        let price = add_capped(self.together(needs), step.cost);
+        let price = add_capped(self.estimate.together(needs), step.cost);
         for &fact in &step.adds {
             self.offer(fact, price);
         }
@@ -133,13 +143,6 @@ impl<'a> Estimator<'a> {
         if price < self.prices[fact as usize] {
             self.prices[fact as usize] = price;
             self.queue.push(Reverse(Priced { price, fact }));
-        }
-    }
-
-    fn together(&self, prices: impl Iterator<Item = f64>) -> f64 {
-        match self.estimate {
-            Estimate::Max => prices.fold(0.0, f64::max),
-            Estimate::Sum => prices.fold(0.0, add_capped),
         }
     }
 }

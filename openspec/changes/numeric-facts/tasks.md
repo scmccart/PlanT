@@ -14,13 +14,13 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 - [x] 2.1 Rust: add expressions, comparisons and the evaluator, with the schema's and the goal's new lists and the registration rule. Verify: unit tests cover every scenario on arithmetic and binding in `numeric-conditions`, and a property test checks integer sums and mixed comparisons against wider arithmetic.
 - [x] 2.2 Rust: apply comparisons and sums in simulation and in goal satisfaction and validation, and refuse such a model under `backward`. Verify: unit tests cover the scenarios of `plan-values` and the three on refusal.
-- [ ] 2.3 .NET: the same as 2.1 and 2.2, with `PublicAPI.Unshipped.txt`. Verify: the same tests pass, and the layering rules still hold.
-- [ ] 2.4 TypeScript: the same as 2.1 and 2.2, with the surface test. Verify: the same tests pass, with integers held exactly up to 64 bits.
-- [ ] 2.5 Until group 3 reaches a port, its forward strategies refuse a model with comparisons or sums. Verify: a test in each port shows the refusal, and 3.1 to 3.3 remove it.
+- [x] 2.3 .NET: the same as 2.1 and 2.2, with `PublicAPI.Unshipped.txt`. Verify: the same tests pass, and the layering rules still hold.
+- [x] 2.4 TypeScript: the same as 2.1 and 2.2, with the surface test. Verify: the same tests pass, with integers held exactly up to 64 bits.
+- [x] 2.5 Until group 3 reaches a port, its forward strategies refuse a model with comparisons or sums. Verify: a test in each port shows the refusal, and 3.1 to 3.3 remove it.
 
 ## 3. Forward progression with numbers
 
-- [ ] 3.1 Rust: test comparisons while listing steps, and add the setup and estimate of design D4 and D5 for models with sums. Verify: every node count pinned before this change is unchanged; unit tests cover each scenario of the `forward-planning` delta; and a property test on small generated worlds with bounded counters agrees with an exhaustive search on least cost and on impossibility, also with the estimate stopped after 1, 5 and 50 facts.
+- [x] 3.1 Rust: test comparisons while listing steps, and add the setup and estimate of design D4 and D5 for models with sums. Verify: every node count pinned before this change is unchanged; unit tests cover each scenario of the `forward-planning` delta; and a property test on small generated worlds with bounded counters agrees with an exhaustive search on least cost and on impossibility, also with the estimate stopped after 1, 5 and 50 facts.
 - [ ] 3.2 .NET: the same. Verify: the same.
 - [ ] 3.3 TypeScript: the same. Verify: the same.
 - [ ] 3.4 Extend `corpus/FORMAT.md` and the three loaders, and add the scenarios `numbers-repeated-damage`, `numbers-comparison-rules-out-step`, `numbers-goal-one-binding`, `numbers-integer-plus-double`, `numbers-large-integer-beside-double`, `numbers-overflow-leaves-step-out`, `numbers-operand-not-a-number`, `numbers-unbound-variable`, `numbers-counter-without-limit`, `numbers-impossible-bounded` and its twin `numbers-impossible-unbounded`, `numbers-goal-nothing-changes`, `numbers-nothing-at-the-start`, `numbers-goal-false-without-variables`, `numbers-state-expanded-again`, `numbers-step-limit-in-search`, `numbers-backward-refuses-operator`, `numbers-backward-refuses-goal`, and `numbers-limit-catches-missing-drop`. Verify: all three runners pass with the same counts.

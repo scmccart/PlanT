@@ -277,7 +277,9 @@ fn refused(
     failure
 }
 
-fn assert_refused_for_numbers(strategy: &PlanningStrategy, name: StrategyName) {
+#[test]
+fn backward_refuses_a_model_that_compares_or_computes() {
+    let backward = || PlanningStrategy::Backward(plant_planner::BackwardSettings::default());
     let at_hill = Goal::of([fact("at", &["hill"])]);
     let compares = OperatorSchema::new(
         "Finish",
@@ -294,35 +296,20 @@ fn assert_refused_for_numbers(strategy: &PlanningStrategy, name: StrategyName) {
         (vec![walk(), compares, shoot()], &at_hill, "Finish"),
         (vec![walk(), shoot()], &dead("goblin"), "Shoot"),
     ] {
-        let failure = refused(schemas, goal, strategy.clone());
+        let failure = refused(schemas, goal, backward());
         let refusal = failure.refusal().unwrap();
-        assert_eq!(refusal.strategy(), name);
+        assert_eq!(refusal.strategy(), StrategyName::Backward);
         assert_eq!(refusal.operator(), Some(operator));
         assert_eq!(refusal.reason(), &RefusalReason::Numbers);
     }
 
-    let failure = refused([walk()], &dead("goblin"), strategy.clone());
+    let failure = refused([walk()], &dead("goblin"), backward());
     let refusal = failure.refusal().unwrap();
     assert_eq!(refusal.operator(), None);
     assert_eq!(
         refusal.to_string(),
-        format!("strategy '{name}', the goal: it compares or computes numbers")
+        "strategy 'backward', the goal: it compares or computes numbers"
     );
-}
-
-#[test]
-fn backward_refuses_a_model_that_compares_or_computes() {
-    assert_refused_for_numbers(
-        &PlanningStrategy::Backward(plant_planner::BackwardSettings::default()),
-        StrategyName::Backward,
-    );
-}
-
-// Until these strategies can plan with numbers.
-#[test]
-fn the_forward_strategies_refuse_such_a_model_for_now() {
-    assert_refused_for_numbers(&PlanningStrategy::Forward, StrategyName::Forward);
-    assert_refused_for_numbers(&PlanningStrategy::ForwardFast, StrategyName::ForwardFast);
 }
 
 #[test]

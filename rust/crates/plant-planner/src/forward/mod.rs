@@ -1,13 +1,17 @@
 //! Forward progression: the search behind [`PlanningStrategy::Forward`] and
 //! [`PlanningStrategy::ForwardFast`], as "Forward Progression" in `docs/designs/planner.md`
 //! specifies it. [`setup`] lists the ground steps, [`estimate`] prices what is still to be done,
-//! [`alike`] finds the interchangeable objects, and this module runs A* over the states.
+//! [`alike`] finds the interchangeable objects, and this module runs A* over the states. It knows
+//! the steps and the estimates through a [`Model`]: [`listed`] when setup has listed every step, or
+//! [`computing`] when some operator adds a sum and steps are made as the search needs them.
 //!
 //! Every order in which something is tried is part of the contract that the ports share, because it
 //! decides node counts.
 
 mod alike;
+mod computing;
 mod estimate;
+mod listed;
 mod setup;
 #[cfg(test)]
 mod tests;
@@ -18,19 +22,21 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use plant_fact_store::State;
-use plant_unification::{Fact, Term};
+use plant_unification::{Constant, Fact, Term};
 
+use computing::{CUT_OFF, Computing};
 pub(crate) use estimate::Estimate;
-use estimate::Estimator;
-use setup::{Guard, Problem, Step, prepare};
+use listed::Listed;
+use setup::{GroundLists, Guard, Step, prepare};
 
 use crate::cost::Cost;
 use crate::goal::Goal;
+use crate::numbers::Comparison;
 use crate::options::PlannerOptions;
 use crate::plan::{Plan, PlanStep};
 use crate::planner::{
     PlanningDiagnostics, PlanningFailure, PlanningFailureKind, PlanningSuccess, RefusalReason,
-    StrategyRefusal, compare_conditions, refuse_numbers,
+    StrategyRefusal, compare_conditions,
 };
 use crate::schema::OperatorSchema;
 use crate::schema_set::SchemaSet;
@@ -76,6 +82,58 @@ impl Csr {
     }
 }
 
+/// What the search asks about the planning problem. A state is the numbers of the changeable facts it
+/// holds, ascending. A step is known by its position, which never changes.
+trait Model {
+    /// The start state.
+    fn start(&self) -> Vec<u32>;
+
+    /// The estimate for a state, or `None` when the goal cannot be reached from it.
+    fn estimate(&mut self, state: &[u32], guard: Guard)
+    -> Result<Option<f64>, PlanningFailureKind>;
+
+    /// Makes the steps that a state needs, before it is expanded.
+    fn open(&mut self, state: &[u32], guard: Guard) -> Result<(), PlanningFailureKind>;
+
+    /// The steps whose preconditions all hold in an opened state, in step order.
+    fn applicable(&mut self, state: &[u32]) -> Vec<usize>;
+
+    fn step(&self, position: usize) -> &Step;
+
+    /// Which interchangeable objects a step may name in this state.
+    fn first_in_situation(&self, state: &[u32]) -> Vec<bool>;
+
+    /// The positions of the goal conditions that no fact of the state meets, each on its own.
+    fn missing_conditions(&self, state: &[u32]) -> Vec<usize>;
+
+    /// Whether the state satisfies the whole goal.
+    fn is_goal(&mut self, state: &[u32], guard: Guard) -> Result<bool, PlanningFailureKind>;
+
+    /// The number that `maxGroundSteps` limits.
+    fn ground_steps(&self) -> u64;
+
+    /// The constants that the values of a step number.
+    fn constants(&self) -> &[Constant];
+}
+
+/// What tests change. Planning calls use the default.
+#[derive(Clone, Copy)]
+struct Tuning {
+    // Whether interchangeable objects are grouped.
+    detect_alike: bool,
+    // How far an estimate looks in a model that computes.
+    cut_off: usize,
+}
+
+impl Default for Tuning {
+    fn default() -> Self {
+        Self {
+            detect_alike: true,
+            cut_off: CUT_OFF,
+        }
+    }
+}
+
 /// Plans with forward progression, for a goal that does not already hold.
 pub(crate) fn plan(
     initial_state: &State,
@@ -85,7 +143,16 @@ pub(crate) fn plan(
     estimate: Estimate,
     start: Instant,
 ) -> Result<PlanningSuccess, PlanningFailure> {
-    plan_with(initial_state, schemas, goal, options, estimate, start, true)
+    let tuning = Tuning::default();
+    plan_with(
+        initial_state,
+        schemas,
+        goal,
+        options,
+        estimate,
+        start,
+        tuning,
+    )
 }
 
 fn plan_with(
@@ -95,7 +162,7 @@ fn plan_with(
     options: &PlannerOptions,
     estimate: Estimate,
     start: Instant,
-    detect_alike: bool,
+    tuning: Tuning,
 ) -> Result<PlanningSuccess, PlanningFailure> {
     let schemas = schemas.schemas();
     let guard = Guard { options, start };
@@ -103,18 +170,38 @@ fn plan_with(
         PlanningFailure::before_search(kind, initial_state, goal, ground_steps, options, start)
     };
 
-    // Until this search can compare and compute, it turns such a model down.
-    let refusal = refuse(schemas, options)
-        .or_else(|| refuse_numbers(schemas, goal, options.strategy().name()));
-    if let Some(refusal) = refusal {
+    if let Some(refusal) = refuse(schemas, options) {
         let mut failure = before_search(PlanningFailureKind::StrategyCannotHandleModel, 0);
         failure.refusal = Some(Box::new(refusal));
         return Err(failure);
     }
-    let problem = prepare(initial_state, schemas, goal, guard, detect_alike)
+    // No binding can make such a comparison true.
+    let is_false = |comparison: &Comparison| {
+        comparison.variables().next().is_none() && !comparison.holds(|_| None)
+    };
+    if goal.comparisons().iter().any(is_false) {
+        return Err(before_search(PlanningFailureKind::SearchExhausted, 0));
+    }
+    if schemas.iter().any(OperatorSchema::computes) {
+        let model = Computing::new(initial_state, schemas, goal, guard, estimate, tuning)
+            .map_err(|kind| before_search(kind, 0))?;
+        return search(model, schemas, goal, estimate, guard);
+    }
+    let problem = prepare(initial_state, schemas, goal, guard, tuning.detect_alike)
         .map_err(|failure| before_search(failure.kind, failure.ground_steps))?;
+    let model = Listed::new(&problem, estimate);
+    search(model, schemas, goal, estimate, guard)
+}
 
-    let mut search = Search::new(&problem, options);
+fn search(
+    model: impl Model,
+    schemas: &[OperatorSchema],
+    goal: &Goal,
+    estimate: Estimate,
+    guard: Guard,
+) -> Result<PlanningSuccess, PlanningFailure> {
+    let Guard { options, start } = guard;
+    let mut search = Search::new(model, options);
     let outcome = search.run(estimate, guard);
     let elapsed = options.clock().now().duration_since(start);
     match outcome {
@@ -201,14 +288,14 @@ struct Route {
     length: usize,
 }
 
-// The expanded state with the fewest goal conditions that no fact matches, or the start state.
+// The expanded state with the fewest goal conditions that no fact meets, or the start state.
 struct Closest {
     missing: Vec<usize>,
     length: usize,
 }
 
-struct Search<'a> {
-    problem: &'a Problem,
+struct Search<'a, M> {
+    model: M,
     options: &'a PlannerOptions,
     nodes: Vec<Node>,
     queue: BinaryHeap<Reverse<Entry>>,
@@ -220,14 +307,14 @@ struct Search<'a> {
     nodes_expanded: u64,
     plan_length_bound_pruned: bool,
     closest: Closest,
-    // The facts of the state being looked at.
-    holds: Vec<bool>,
 }
 
-impl<'a> Search<'a> {
-    fn new(problem: &'a Problem, options: &'a PlannerOptions) -> Self {
+impl<'a, M: Model> Search<'a, M> {
+    fn new(model: M, options: &'a PlannerOptions) -> Self {
+        let start = model.start();
+        let missing = model.missing_conditions(&start);
         let mut search = Self {
-            problem,
+            model,
             options,
             nodes: Vec::new(),
             queue: BinaryHeap::new(),
@@ -236,21 +323,15 @@ impl<'a> Search<'a> {
             routes: Vec::new(),
             nodes_expanded: 0,
             plan_length_bound_pruned: false,
-            closest: Closest {
-                missing: Vec::new(),
-                length: 0,
-            },
-            holds: vec![false; problem.fact_count],
+            closest: Closest { missing, length: 0 },
         };
-        let start = search.state_id(problem.start.clone());
-        search.closest.missing = search.missing_conditions(start);
+        search.state_id(start);
         search
     }
 
     // Runs until a goal state is popped, and gives its node, or until something stops it.
     fn run(&mut self, estimate: Estimate, guard: Guard) -> Result<usize, PlanningFailureKind> {
-        let mut estimator = Estimator::new(self.problem, estimate);
-        let start = self.state_id(self.problem.start.clone());
+        let start = self.state_id(self.model.start());
         self.push(Node {
             state: start,
             g: 0.0,
@@ -271,7 +352,7 @@ impl<'a> Search<'a> {
                 continue;
             }
             if !node.settled {
-                let Some(worked_out) = estimator.of(&self.states[state]) else {
+                let Some(worked_out) = self.model.estimate(&self.states[state], guard)? else {
                     continue; // a dead end
                 };
                 let node = &mut self.nodes[id];
@@ -287,8 +368,8 @@ impl<'a> Search<'a> {
                 }
             }
 
-            let missing = self.missing_conditions(state);
-            if missing.is_empty() && self.is_goal(state, guard)? {
+            let missing = self.model.missing_conditions(&self.states[state]);
+            if missing.is_empty() && self.model.is_goal(&self.states[state], guard)? {
                 return Ok(id);
             }
             if self.options.max_plan_length() == Some(length) {
@@ -307,21 +388,23 @@ impl<'a> Search<'a> {
     }
 
     fn expand(&mut self, id: usize, guard: Guard) -> Result<(), PlanningFailureKind> {
-        let problem = self.problem;
         let state = Rc::clone(&self.states[self.nodes[id].state]);
         let Node { g, h, length, .. } = self.nodes[id];
-        let first = problem.alike.first_in_situation(&state);
+        self.model.open(&state, guard)?;
+        let first = self.model.first_in_situation(&state);
 
-        for position in self.applicable(&state) {
-            let step = &problem.steps[position];
+        for position in self.model.applicable(&state) {
+            let step = self.model.step(position);
             if step.member.is_some_and(|member| !first[member as usize]) {
                 continue;
             }
             guard.check()?;
+            let cost = step.cost;
+            let next = apply(&state, step);
             let child = Node {
-                state: self.state_id(apply(&state, step)),
-                g: add_capped(g, step.cost),
-                h: (h - step.cost).max(0.0),
+                state: self.state_id(next),
+                g: add_capped(g, cost),
+                h: (h - cost).max(0.0),
                 settled: false,
                 length: length + 1,
                 from: Some((id, position)),
@@ -332,47 +415,6 @@ impl<'a> Search<'a> {
             self.push(child)?;
         }
         Ok(())
-    }
-
-    // The steps whose preconditions all hold in `state`, in step order.
-    fn applicable(&mut self, state: &[u32]) -> Vec<usize> {
-        self.mark(state, true);
-        let holds = &self.holds;
-        let steps = self
-            .problem
-            .steps
-            .iter()
-            .enumerate()
-            .filter(|(_, step)| step.needs.iter().all(|&fact| holds[fact as usize]))
-            .map(|(position, _)| position)
-            .collect();
-        self.mark(state, false);
-        steps
-    }
-
-    fn mark(&mut self, state: &[u32], value: bool) {
-        for &fact in state {
-            self.holds[fact as usize] = value;
-        }
-    }
-
-    // The positions of the goal conditions that no fact of the state matches, each on its own.
-    fn missing_conditions(&self, state: usize) -> Vec<usize> {
-        let mut matched: Vec<bool> = self.problem.conditions.iter().map(|c| c.always).collect();
-        for &fact in &*self.states[state] {
-            for &condition in self.problem.conditions_of.of(fact) {
-                matched[condition as usize] = true;
-            }
-        }
-        (0..matched.len()).filter(|&c| !matched[c]).collect()
-    }
-
-    fn is_goal(&mut self, state: usize, guard: Guard) -> Result<bool, PlanningFailureKind> {
-        let state = Rc::clone(&self.states[state]);
-        self.mark(&state, true);
-        let satisfied = self.problem.is_satisfied(&self.holds, guard);
-        self.mark(&state, false);
-        satisfied
     }
 
     fn state_id(&mut self, state: Vec<u32>) -> usize {
@@ -442,7 +484,7 @@ impl<'a> Search<'a> {
         PlanningDiagnostics {
             nodes_expanded: self.nodes_expanded,
             nodes_created: self.nodes.len() as u64,
-            ground_steps: self.problem.ground_steps,
+            ground_steps: self.model.ground_steps(),
             elapsed,
             closest_goal_set,
             closest_partial_plan_length,
@@ -455,9 +497,9 @@ impl<'a> Search<'a> {
         let mut steps = Vec::with_capacity(self.nodes[node].length);
         let mut link = self.nodes[node].from;
         while let Some((parent, position)) = link {
-            let step = &self.problem.steps[position];
+            let step = self.model.step(position);
             let schema = &schemas[step.schema];
-            let ground = self.problem.ground(step, schema);
+            let ground = GroundLists::of(step, schema, self.model.constants());
             steps.push(
                 PlanStep::new(
                     schema.name(),
