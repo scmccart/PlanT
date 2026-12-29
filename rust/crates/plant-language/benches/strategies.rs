@@ -1,5 +1,6 @@
 //! Times the planning strategies on the worlds of ADR-0016 that the solve-rate fixture does not
 //! hold: a tactics map of 100 positions, 300 interchangeable trees, and a warehouse of 300 items.
+//! It also plans the warehouse with and without limits, for the warehouse rows of ADR-0017.
 //! Measurement only: no budget, no regression gate, no baseline file.
 //!
 //! The worlds are read from the investigation behind the ADR, which is never revised, so the rows
@@ -23,6 +24,25 @@ use plant_planner::{
 const TIMEOUT: Duration = Duration::from_secs(5);
 const RUNS: usize = 11;
 
+/// What the warehouse's operators guarantee.
+const WAREHOUSE_LIMITS: &str = "\
+limit 1 at(robot, ?place).
+limit 1 per ?item in(?item, ?room), holding(?item).
+limit 1 holding(?item), handEmpty.";
+
+/// A delivery with a way back, and the five impossible goals of ADR-0017.
+const LIMITED_GOALS: [(&str, &str); 6] = [
+    ("deliver and return", "in(item1, lab), at(robot, depot)"),
+    ("an item in two rooms", "in(item1, lab), in(item1, office)"),
+    (
+        "the robot in two rooms",
+        "at(robot, lab), at(robot, office)",
+    ),
+    ("two items held", "holding(item1), holding(item2)"),
+    ("held with an empty hand", "holding(item1), handEmpty"),
+    ("in a room and held", "in(item1, lab), holding(item1)"),
+];
+
 struct World {
     state: State,
     schemas: SchemaSet,
@@ -36,12 +56,21 @@ impl World {
             .join(relative);
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-        let document = load(&text).expect("the investigation's worlds load");
+        Self::from_text(text)
+    }
+
+    fn from_text(text: String) -> Self {
+        let document = load(&text).expect("the world loads");
         Self {
             state: document.state().clone(),
             schemas: document.schemas().clone(),
             text,
         }
+    }
+
+    /// The same world, with `limits` stated.
+    fn with_limits(&self, limits: &str) -> Self {
+        Self::from_text(format!("{}\n{limits}\n", self.text))
     }
 
     fn goal(&self, conditions: &str) -> Goal {
@@ -211,6 +240,20 @@ fn main() {
                 "{label} | {name} | {answer} | {:.2} ms",
                 milliseconds(elapsed)
             );
+        }
+    }
+
+    let limited = warehouse.with_limits(WAREHOUSE_LIMITS);
+    for (label, conditions) in LIMITED_GOALS {
+        for (model, world) in [("no limits", &warehouse), ("limits", &limited)] {
+            let goal = world.goal(conditions);
+            for (name, options) in &strategies {
+                let (elapsed, answer) = time(world, &goal, options, runs);
+                println!(
+                    "300 items, {label} | {model} | {name} | {answer} | {:.3} ms",
+                    milliseconds(elapsed)
+                );
+            }
         }
     }
 }
