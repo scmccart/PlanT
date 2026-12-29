@@ -7,7 +7,7 @@ Limits that a model states about its own world, such as "a unit is in one place"
 ## ADDED Requirements
 
 ### Requirement: A limit bounds how many facts can hold together
-A limit SHALL have a count of 1 or more, one or more fact patterns, and zero or more key variables. It SHALL state that in every state the operators can reach from the start facts, for each value of the key, at most that many distinct facts match its patterns. With no key, all matching facts SHALL be counted together.
+A limit SHALL have a count of 1 or more, one or more fact patterns, and zero or more key variables. It SHALL state that in every state the operators can reach from the start facts, with any values for their parameters, for each value of the key, at most that many distinct facts match its patterns. With no key, all matching facts SHALL be counted together.
 
 #### Scenario: One place
 - **WHEN** the limit is `limit 1 at(robot, ?place)`
