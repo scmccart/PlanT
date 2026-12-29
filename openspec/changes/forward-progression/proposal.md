@@ -23,7 +23,7 @@ Today's backward search finds a plan for 430 of the 725 solvable goals in the so
 
 ### Effect on the solve-rate measurement
 
-These figures come from a throwaway forward search run over the fixture on 2026-12-28, at its own bounds of 500 expansions and 100,000 created nodes. They cover plain models. `backward` is today's recorded baseline. The change restates them all from the ports.
+These figures come from a throwaway forward search run over the fixture on 2026-12-28, at its own bounds of 500 expansions and 100,000 created nodes. They cover plain models. `backward` is today's recorded baseline. The ports have since reproduced every figure in the table.
 
 | World type | Solvable goals | `backward` solved | `forward` solved (at least cost) | `forwardFast` solved (at least cost) | Impossible goals | `forward` and `forwardFast` proved | Nodes expanded, `forward` | Nodes expanded, `forwardFast` |
 |---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,8 @@ Of the 725, 623 are the solvable goals of the audit's six worlds, so the figures
 - `solve-rate-measurement`: one configuration for each strategy; a strategy's guarantees are checked; host strategies name the search they run under.
 - `modelling-guidance`: each type's section says which strategy suits it, and advice names the configuration that measures it.
 - `planner-visualizer`: it plans with `backward`, because that is the search it can show.
+- `rust-implementation`, `typescript-implementation`: the requirement on planning no longer names one search.
+- `dotnet-distribution`: the tutorials state each strategy's guarantees instead of calling every plan near-optimal.
 
 ## Impact
 

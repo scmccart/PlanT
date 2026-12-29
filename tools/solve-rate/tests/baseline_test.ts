@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { planner } from "../../../typescript/src/mod.ts";
 import { baselineFixture, optionsFor, serializeBaseline } from "../src/baseline.ts";
+import { STRATEGY_NAMES } from "../src/configuration.ts";
 import type { WorldId } from "../src/violation.ts";
 import { World } from "../src/world.ts";
 import {
@@ -56,30 +57,46 @@ test("the default configuration gets the two bounds and no other option", () => 
   );
   const bare = planner.PlannerOptions.create({ maxIterations: 7, maxNodesCreated: 9 });
   assert.ok(made.ok && bare.ok);
-  // Every field, the timeout, the signal, and the candidate ordering among them.
+  // Every field, the timeout, the signal, and the strategy among them.
   assert.deepEqual({ ...made.options }, { ...bare.value });
   assert.equal(made.options.maxIterations, 7);
   assert.equal(made.options.maxNodesCreated, 9);
   assert.equal(made.options.timeoutMs, undefined);
   assert.equal(made.options.signal, undefined);
-  assert.equal(made.options.candidateOrdering, undefined);
   assert.equal(made.options.maxPlanLength, undefined);
-  assert.equal(made.options.branchOverTiedConditions, false);
+  assert.equal(made.options.strategy.kind, "forward");
 });
 
 test("a configuration's options are added to the two bounds, and nothing else", () => {
   const made = optionsFor(
     { maxIterations: 7, maxNodesCreated: 9 },
-    { name: "both", options: { maxPlanLength: 3, branchOverTiedConditions: true } },
+    {
+      name: "all",
+      options: { strategy: "backward", maxPlanLength: 3, branchOverTiedConditions: true },
+    },
   );
   const expected = planner.PlannerOptions.create({
     maxIterations: 7,
     maxNodesCreated: 9,
     maxPlanLength: 3,
-    branchOverTiedConditions: true,
+    strategy: planner.PlanningStrategy.backward({ branchOverTiedConditions: true }),
   });
   assert.ok(made.ok && expected.ok);
   assert.deepEqual({ ...made.options }, { ...expected.value });
+  // The planner ignores an option it does not know, so say what reached it.
+  const { strategy } = made.options;
+  assert.ok(strategy.kind === "backward" && strategy.branchOverTiedConditions);
+});
+
+test("each strategy a configuration names is the one that runs", () => {
+  for (const strategy of STRATEGY_NAMES) {
+    const made = optionsFor(
+      { maxIterations: 7, maxNodesCreated: 9 },
+      { name: "named", options: { strategy } },
+    );
+    assert.ok(made.ok);
+    assert.equal(made.options.strategy.kind, strategy);
+  }
 });
 
 test("each bound reaches the planning call: one too small makes every goal fail", async (t) => {
@@ -317,6 +334,47 @@ test("a plan below the least cost is a violation, and that world gets no file", 
       leastCost: 7,
     },
   ]);
+  assert.deepEqual(result.writes, []);
+});
+
+/** Every strategy, and `forward` with a length limit no plan here reaches. */
+const EACH_STRATEGY = configurationsText(
+  entry("default"),
+  entry("forward-fast", '{ "strategy": "forwardFast" }'),
+  entry("backward", '{ "strategy": "backward" }'),
+  entry("long", '{ "maxPlanLength": 9 }'),
+);
+
+test("a plan above the least cost is a violation where the strategy is forward", (t) => {
+  // Position 0 is `shop`, least cost 3; the planner is asked `fed`, whose plan costs 7.
+  askPlannerOther(t, new Map([[0, 2]]));
+  const result = baselineFixture(snapshotOf(measured(undefined, EACH_STRATEGY)));
+  assert.deepEqual(result.violations, [
+    {
+      rule: "planAboveLeastCost",
+      world: ERRANDS_ID,
+      configuration: "default",
+      goal: ["shop"],
+      cost: 7,
+      leastCost: 3,
+    },
+  ]);
+  assert.deepEqual(result.writes, []);
+});
+
+test("a solvable goal reported as exhausted is a violation under every strategy", (t) => {
+  // Position 0 is `shop`, solvable; the planner is asked `shop, home`, which has no plan.
+  askPlannerOther(t, new Map([[0, 3]]));
+  const result = baselineFixture(snapshotOf(measured(undefined, EACH_STRATEGY)));
+  assert.deepEqual(
+    result.violations,
+    ["default", "forward-fast", "backward"].map((configuration) => ({
+      rule: "solvableGoalExhausted",
+      world: ERRANDS_ID,
+      configuration,
+      goal: ["shop"],
+    })),
+  );
   assert.deepEqual(result.writes, []);
 });
 

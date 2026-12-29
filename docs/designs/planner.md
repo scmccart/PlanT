@@ -222,7 +222,7 @@ search(s0, steps, goal, options):
       push(Node(s′, g′, h: max(0, n.h − cost(o)), settled: false, n.length + 1, n, o))
 ```
 
-A step **applies** in a state that holds all its preconditions. A state **satisfies** the goal when one binding of the goal's variables makes every condition a fact of the state.
+A step **applies** in a state that holds all its preconditions. A state **satisfies** the goal when one binding of the goal's variables makes every condition a fact of the state. Conditions that share variables can take exponentially many tries, so this test checks cancellation and then the timeout before it tries each fact for a condition, and ends the call when one has tripped.
 
 **Queue order**, a total order: smallest `g + h`; then smallest `h`; then the most recently created node, which prefers to go on with the route in hand. A node put back keeps its creation number.
 

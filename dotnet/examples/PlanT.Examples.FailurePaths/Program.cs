@@ -2,7 +2,7 @@
 //
 // PlanT never throws for an expected failure; every bounded exit is a Result value carrying
 // PlanningDiagnostics (docs/designs/planner.md's Performance Controls, ADR-0002). This example
-// deliberately trips each documented failure kind and prints what a host actually sees, so a
+// deliberately trips the common failure kinds and prints what a host actually sees, so a
 // reader recognizes the shape of each one before hitting it for real.
 
 using System.Threading;
@@ -15,14 +15,10 @@ using PlanT.Terms;
 
 var failed = false;
 
-// Every section below plans with the backward search.
-var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
-
 // ---------------------------------------------------------------------------------------------
-// (a) An unsolvable goal: search exhausts every branch and reports SearchExhausted. With
-// BackwardStrategy.MaxSelectionRevisits unlimited, the default, that means no plan exists within
-// MaxPlanLength (ADR-0020). With it set, a solvable goal can also exhaust, and it means only
-// that this search found no plan. There is no analytic reachability check.
+// (a) An unsolvable goal: SearchExhausted, which means that no plan exists within MaxPlanLength.
+// The default strategy first works out which facts can ever hold. Here the goal is not among
+// them, so it answers without expanding a node.
 // ---------------------------------------------------------------------------------------------
 {
     var world = State.From([new GroundFact("hasWood")]);
@@ -34,9 +30,9 @@ var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
         deleteList: []);
     var schemas = RequireSchemas(makeChair);
 
-    // "hasThrone" is never an effect of any schema — no branch of the search can ever reach it.
+    // "hasThrone" is never an effect of any schema, so no plan can make it hold.
     var goal = Goal.Of(new Fact("hasThrone"));
-    var result = Planner.Plan(world, schemas, goal, backward);
+    var result = Planner.Plan(world, schemas, goal);
 
     Console.WriteLine("(a) Unsolvable goal:");
     if (result.IsSuccess)
@@ -54,10 +50,10 @@ var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
             $"  Closest goal set reached: [{string.Join(", ", diagnostics.ClosestGoalSet)}] "
             + $"(partial plan length {diagnostics.ClosestPartialPlanLength})");
         Console.WriteLine(
-            "  Reading this: PlanLengthBoundPruned is false, so this is a genuine dead end under "
-            + "the (effectively unbounded) default MaxIterations, not an artifact of a tight cap. "
-            + "ClosestGoalSet shows how close the search got — the first thing to inspect when a "
-            + "goal that should be reachable comes back SearchExhausted.");
+            "  Reading this: PlanLengthBoundPruned is false, so no plan of any length exists. "
+            + "ClosestGoalSet shows what was still missing — the first thing to inspect when a "
+            + "goal that should be reachable comes back SearchExhausted. Zero nodes expanded means "
+            + "that nothing can ever make the goal hold: look for a misspelled predicate.");
 
         if (result.Error.Kind != PlanningFailureKind.SearchExhausted)
         {
@@ -90,8 +86,8 @@ var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
     var goal = Goal.Of(new Fact("hasProduct"));
 
     // The unconstrained search solves this in a handful of node expansions; MaxIterations = 1
-    // stops it after the very first one, before regression even reaches MakePart.
-    var result = Planner.Plan(world, schemas, goal, backward with { MaxIterations = 1 });
+    // stops it after the very first one, before it can apply Assemble.
+    var result = Planner.Plan(world, schemas, goal, new PlannerOptions { MaxIterations = 1 });
 
     Console.WriteLine();
     Console.WriteLine("(b) Iteration bound reached (solvable goal, too little budget):");
@@ -116,8 +112,8 @@ var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
         }
     }
 
-    // Prove the contrast: the same domain, unbounded, does succeed.
-    var unboundedResult = Planner.Plan(world, schemas, goal, backward);
+    // Prove the contrast: the same domain, with the default limits, does succeed.
+    var unboundedResult = Planner.Plan(world, schemas, goal);
     if (!unboundedResult.IsSuccess)
     {
         Console.Error.WriteLine("  Expected the unbounded run of the same domain to succeed.");
@@ -183,7 +179,7 @@ var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
     using var cts = new CancellationTokenSource();
     cts.Cancel();
 
-    var result = Planner.Plan(world, schemas, goal, backward, cts.Token);
+    var result = Planner.Plan(world, schemas, goal, cancellationToken: cts.Token);
 
     Console.WriteLine();
     Console.WriteLine("(d) Pre-cancelled CancellationToken:");
@@ -206,6 +202,92 @@ var backward = new PlannerOptions { Strategy = PlanningStrategy.Backward };
             Console.Error.WriteLine("  Expected Cancelled with zero nodes expanded.");
             failed = true;
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// (e) A model the strategy cannot handle: no precondition of Paint mentions ?color, so nothing
+// says which colors to try. The default strategy refuses the model before it searches. The
+// backward strategy refuses no model, and here the goal itself supplies the color.
+// ---------------------------------------------------------------------------------------------
+{
+    var color = new Variable("color");
+    var world = State.From([new GroundFact("hasBrush")]);
+    var paint = new OperatorSchema(
+        "Paint",
+        parameters: [color],
+        preconditions: [new Fact("hasBrush")],
+        addList: [new Fact("painted", color)],
+        deleteList: []);
+    var schemas = RequireSchemas(paint);
+    var goal = Goal.Of(new Fact("painted", Constant.Of("red")));
+
+    var result = Planner.Plan(world, schemas, goal);
+
+    Console.WriteLine();
+    Console.WriteLine("(e) A model the strategy cannot handle:");
+    if (result.IsSuccess || result.Error.Kind != PlanningFailureKind.StrategyCannotHandleModel)
+    {
+        Console.Error.WriteLine("  Expected StrategyCannotHandleModel.");
+        failed = true;
+    }
+    else
+    {
+        Console.WriteLine($"  Kind: {result.Error.Kind}");
+        Console.WriteLine($"  Operator: {result.Error.Refusal!.Operator}");
+        Console.WriteLine(
+            "  Reading this: give the operator a precondition that binds the parameter, such as "
+            + "color(?color), or name PlanningStrategy.Backward for the call.");
+    }
+
+    var backward = Planner.Plan(
+        world, schemas, goal, new PlannerOptions { Strategy = PlanningStrategy.Backward });
+    if (!backward.IsSuccess)
+    {
+        Console.Error.WriteLine("  Expected the backward strategy to plan for the same goal.");
+        failed = true;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// (f) Too many ground steps: a forward strategy lists every step that could ever apply before it
+// searches, and MaxGroundSteps limits the list. Lift can apply to three boxes, one more than the
+// limit set here. The default limit is 500,000.
+// ---------------------------------------------------------------------------------------------
+{
+    var box = new Variable("box");
+    var world = State.From(
+    [
+        new GroundFact("box", Constant.Of("red")),
+        new GroundFact("box", Constant.Of("green")),
+        new GroundFact("box", Constant.Of("blue")),
+    ]);
+    var lift = new OperatorSchema(
+        "Lift",
+        parameters: [box],
+        preconditions: [new Fact("box", box)],
+        addList: [new Fact("lifted", box)],
+        deleteList: []);
+    var schemas = RequireSchemas(lift);
+    var goal = Goal.Of(new Fact("lifted", Constant.Of("red")));
+
+    var result = Planner.Plan(world, schemas, goal, new PlannerOptions { MaxGroundSteps = 2 });
+
+    Console.WriteLine();
+    Console.WriteLine("(f) Ground-step limit reached:");
+    if (result.IsSuccess || result.Error.Kind != PlanningFailureKind.GroundStepLimitReached)
+    {
+        Console.Error.WriteLine("  Expected GroundStepLimitReached.");
+        failed = true;
+    }
+    else
+    {
+        Console.WriteLine($"  Kind: {result.Error.Kind}");
+        Console.WriteLine($"  Ground steps found: {result.Error.Diagnostics.GroundSteps}");
+        Console.WriteLine($"  Nodes expanded: {result.Error.Diagnostics.NodesExpanded}");
+        Console.WriteLine(
+            "  Reading this: the search never started. Narrow an operator that has many parameters "
+            + "with a precondition, raise MaxGroundSteps, or name PlanningStrategy.Backward.");
     }
 }
 

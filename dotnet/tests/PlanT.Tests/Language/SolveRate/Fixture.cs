@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 
 using PlanT.Language;
+using PlanT.Planning;
 using PlanT.Terms;
 
 namespace PlanT.Tests.Language.SolveRate;
@@ -25,7 +26,13 @@ internal sealed record FixtureSnapshot(ImmutableArray<FixtureFile> Files, Immuta
 internal sealed record Bounds(int MaxIterations, int MaxNodesCreated);
 
 /// <summary>The planner options a configuration may set in this port.</summary>
-internal sealed record ConfigurationOptions(int? MaxPlanLength = null, bool? BranchOverTiedConditions = null);
+/// <param name="Strategy">The search the calls run; <see langword="null"/> leaves the library's default.</param>
+/// <param name="MaxPlanLength">A limit on the plan's length, which is not one of the bounds.</param>
+/// <param name="BranchOverTiedConditions">A setting of the backward strategy, set only beside it.</param>
+internal sealed record ConfigurationOptions(
+    PlanningStrategy? Strategy = null,
+    int? MaxPlanLength = null,
+    bool? BranchOverTiedConditions = null);
 
 /// <summary>One way of calling the planner.</summary>
 internal sealed record Configuration(string Name, ConfigurationOptions Options);
@@ -106,9 +113,12 @@ internal static class Fixture
 
     private static readonly JsonDocumentOptions StrictJson = new() { AllowDuplicateProperties = false };
 
-    /// <summary>The bounds are shared, and the clock and the candidate ordering are never set.</summary>
+    /// <summary>
+    /// The bounds are shared, and the ground-step limit, the clock and the candidate ordering are
+    /// never set.
+    /// </summary>
     private static readonly ImmutableHashSet<string> FixedOptions =
-        ["maxIterations", "maxNodesCreated", "timeoutMs", "candidateOrdering"];
+        ["maxIterations", "maxNodesCreated", "maxGroundSteps", "timeoutMs", "candidateOrdering"];
 
     private static readonly ImmutableHashSet<string> TopFiles =
         ["README.md", "bounds.json", "configurations.json"];
@@ -366,6 +376,7 @@ internal static class Fixture
 
             options = option switch
             {
+                "strategy" => options with { Strategy = ReadStrategy(String(value, what), what) },
                 "maxPlanLength" => options with { MaxPlanLength = (int)Count(value, what, int.MaxValue) },
                 "branchOverTiedConditions" when value.ValueKind is JsonValueKind.True or JsonValueKind.False =>
                     options with { BranchOverTiedConditions = value.GetBoolean() },
@@ -374,8 +385,19 @@ internal static class Fixture
             };
         }
 
+        if (options.BranchOverTiedConditions is not null && options.Strategy != PlanningStrategy.Backward)
+        {
+            throw Malformed(
+                $"configuration '{name}', option 'branchOverTiedConditions': only the strategy 'backward' reads it");
+        }
+
         return options;
     }
+
+    private static PlanningStrategy ReadStrategy(string strategy, string what) =>
+        new PlanningStrategy[] { PlanningStrategy.Forward, PlanningStrategy.ForwardFast, PlanningStrategy.Backward }
+            .FirstOrDefault(known => known.Name == strategy)
+        ?? throw Malformed($"{what}: there is no strategy '{strategy}'");
 
     private static List<Configuration> ReadConfigurations(FixtureFile? file)
     {

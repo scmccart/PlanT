@@ -1,6 +1,10 @@
 {
   "world": "tactics-l.plain",
-  "impossibleExhausted": 0,
+  "configurations": {
+    "default": { "solved": 62, "leastCost": 62, "impossibleExhausted": 0, "nodesExpanded": 2119 },
+    "forward-fast": { "solved": 62, "leastCost": 34, "impossibleExhausted": 0, "nodesExpanded": 492 },
+    "backward": { "solved": 21, "leastCost": 21, "impossibleExhausted": 0, "nodesExpanded": 21121 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["e1Down"],

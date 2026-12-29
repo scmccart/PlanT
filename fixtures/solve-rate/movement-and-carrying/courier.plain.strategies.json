@@ -1,6 +1,10 @@
 {
   "world": "courier.plain",
-  "impossibleExhausted": 0,
+  "configurations": {
+    "default": { "solved": 80, "leastCost": 80, "impossibleExhausted": 92, "nodesExpanded": 10029 },
+    "forward-fast": { "solved": 80, "leastCost": 75, "impossibleExhausted": 92, "nodesExpanded": 9621 },
+    "backward": { "solved": 8, "leastCost": 8, "impossibleExhausted": 0, "nodesExpanded": 82163 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["robotAtLab"],

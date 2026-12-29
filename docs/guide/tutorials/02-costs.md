@@ -24,34 +24,51 @@ var getAxe = new OperatorSchema(
 
 The Firewood example assigns `GetAxe = 2`, `ChopLog = 4`, `MakeFirewood = 1` — the exact numbers
 from the design doc's worked trace. Run it, and the plan's total cost is `2 + 4 + 1 = 7`, matching
-the design's hand-worked trace exactly. `Cost` values must be non-negative, which keeps the search well behaved and
-the plans it returns near-optimal rather than guaranteed optimal (see [`docs/designs/planner.md` § Operator Schemas](../../designs/planner.md#operator-schemas)).
+the design's hand-worked trace exactly. `Cost` values must be non-negative, because every search assumes
+it.
+
+Costs decide which plan you get, and how surely depends on the
+[strategy](../concepts.md#choosing-the-search). The default, `forward`, returns the cheapest plan there
+is. `forwardFast` and `backward` prefer cheap plans and can return a dearer one. The Firewood example
+names `backward`, because [Tutorial 03](03-candidate-ordering.md) uses a setting of that strategy.
 
 ## Computed costs
 
-`ComputedCost` takes a host function `(Substitution bindings, State state) -> Cost` instead of a
-fixed number — useful when cost depends on *which* object got bound (distance to `?tree`, weight
-of `?log`, current inventory in `state`). This is unit-test territory, not corpus territory (the
-JSON scenario format can't carry a host delegate — see
-[`corpus/FORMAT.md`](../../../corpus/FORMAT.md), `cost`
-field), so there's no runnable example for it here; the contract is what matters:
+`ComputedCost` takes a host function `(StepArguments arguments, State state) -> Cost` instead of a
+fixed number — useful when cost depends on *which* object the step is about (distance to `?tree`,
+weight of `?log`). Ask for an argument by its parameter's name, without the `?`, or by position with
+`At(0)`:
 
-**The two-phase contract.** A computed cost function is called *twice* per step:
+```csharp
+var distances = new Dictionary<Constant, double>
+{
+    [Constant.Of("oak3")] = 2,
+    [Constant.Of("birch7")] = 9,
+};
 
-1. **At regress time**, when the operator is first added to the candidate plan. Some of its
-   variables may still be unbound at this point — regression discovers the operator before
-   resolving its preconditions against the initial state. A cost function should return a
-   *lower-bound estimate* here, so the search orders branches sensibly. This estimate only
-   steers the search and is never re-validated against the ground cost: an estimate above the
-   ground cost can discard a cheaper plan, so keep it a true lower bound.
-2. **At solution extraction**, once every variable is ground. This second value is what's reported
-   as the step's actual cost and rolled into `Plan.TotalCost`.
+var chopCost = new ComputedCost((arguments, state) =>
+    arguments.Get("tree").KnownValue is { } tree
+        ? new Cost(distances[tree])
+        : new Cost(2)); // not yet known: the least any tree could cost
+```
 
-`StaticCost` ignores both bindings and state, so it behaves identically both times — the two-phase
-distinction only matters once you write a `ComputedCost`. The full contract, including a subtlety
-about looking up a schema's own parameters by variable identity after standardize-apart renames
-them, is in [`docs/designs/planner.md` § Operator Schemas](../../designs/planner.md#operator-schemas)
-(the paragraph beginning "Note for cost-function authors").
+`state` is always the start state of the call, never a state part-way through a plan. So a step with
+the same arguments has one price for the whole call.
+
+**When it is called** depends on the strategy:
+
+- **`forward` and `forwardFast`** ask once for each step that could be part of a plan, before they
+  search. Every argument is known. They ask about steps that end up in no plan, so the function must
+  give an answer for any object that a parameter can match.
+- **`backward`** asks twice about each step. It first asks when it adds the operator to a plan it is
+  building, and some arguments may not be known yet (`KnownValue` is `null`). Return the *least* the
+  step could cost then. That number only steers the search: one that is too high can discard a cheaper
+  plan. It asks again when the plan is complete and every argument is known, and that second value is
+  the step's cost in the plan and in `Plan.TotalCost`.
+
+A function that handles an unknown argument works under every strategy. The function must give the
+same answer whenever it is asked about the same arguments and state. The full contract is in
+[`docs/designs/planner.md` § Operator Schemas](../../designs/planner.md#operator-schemas).
 
 ## Reading the diagnostics
 

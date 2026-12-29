@@ -4,8 +4,8 @@
 // (corpus/Domains/blocks-world-sussman.json): c starts on a, and the
 // goal (on(a,b) AND on(b,c)) requires clearing a before b can move onto c, and landing b on c
 // before a can move onto b — achieving either goal condition first, greedily, clobbers progress
-// toward the other. PlanT's state-space regressive search is not goal-at-a-time, so it
-// interleaves the two conditions correctly without special-casing the anomaly.
+// toward the other. PlanT searches whole states and not one goal at a time, so it interleaves
+// the two conditions correctly without special-casing the anomaly.
 
 using PlanT.Goals;
 using PlanT.Operators;
@@ -70,8 +70,7 @@ var goal = Goal.Of(new Fact("on", a, b), new Fact("on", b, c));
 var planResult = Planner.Plan(
     world,
     schemaResult.Value,
-    goal,
-    new PlannerOptions { Strategy = PlanningStrategy.Backward });
+    goal);
 
 if (!planResult.IsSuccess)
 {

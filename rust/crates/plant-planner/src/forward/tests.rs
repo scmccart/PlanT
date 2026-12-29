@@ -160,6 +160,21 @@ fn rooms(goal: &str) -> World {
     )
 }
 
+#[test]
+fn default_options_plan_as_forward_does() {
+    for goal in ["at(c)", "at(moon)"] {
+        let world = rooms(goal);
+        let by_default = world.plan(&PlannerOptions::default());
+        let named = world.plan(&forward());
+        assert_eq!(counts(&by_default), counts(&named));
+        match (&by_default, &named) {
+            (Ok(left), Ok(right)) => assert_eq!(left.plan(), right.plan()),
+            (Err(left), Err(right)) => assert_eq!(left.kind(), right.kind()),
+            _ => panic!("one call planned {goal} and the other did not"),
+        }
+    }
+}
+
 // --- setup ---
 
 #[test]
@@ -322,6 +337,80 @@ fn setup_checks_cancellation_and_the_timeout_at_each_candidate_fact() {
         PlanningFailureKind::TimeoutReached
     );
     assert_eq!(counts(&outcome), (0, 0));
+}
+
+/// Each goal condition is matched in the state that `Open` leaves, and no binding matches them all:
+/// `left` and `right` name different items. Finding that out takes over eleven thousand tries, in
+/// one goal test.
+fn tangled_goal_world() -> World {
+    let start = format!("shut left(i0) right(i1) {}", many("item", 10));
+    let goal = "open item(?a) item(?b) item(?c) item(?d) left(?a) right(?a)";
+    world(&start, [op("Open", "shut", "open", "shut", 1.0)], goal)
+}
+
+#[test]
+fn a_goal_test_checks_cancellation_and_the_timeout_at_each_match() {
+    // Without a limit, the goal test ends and the search goes on to exhaust the world.
+    let whole = TickingClock::new(None);
+    let options = forward()
+        .with_timeout(Some(Duration::from_secs(86_400)))
+        .with_clock(whole.clone());
+    let outcome = tangled_goal_world().plan(&options);
+    assert_eq!(
+        failure(&outcome).kind(),
+        PlanningFailureKind::SearchExhausted
+    );
+    assert!(whole.readings.load(Atomic::Relaxed) > 11_000);
+
+    let options = forward()
+        .with_timeout(Some(Duration::from_millis(5_000)))
+        .with_clock(TickingClock::new(None));
+    let outcome = tangled_goal_world().plan(&options);
+    assert_eq!(
+        failure(&outcome).kind(),
+        PlanningFailureKind::TimeoutReached
+    );
+    assert_eq!(counts(&outcome), (1, 2));
+
+    let token = CancellationToken::new();
+    let options = forward()
+        .with_timeout(Some(Duration::from_secs(86_400)))
+        .with_cancellation(token.clone())
+        .with_clock(TickingClock::new(Some((5_000, token))));
+    let outcome = tangled_goal_world().plan(&options);
+    assert_eq!(failure(&outcome).kind(), PlanningFailureKind::Cancelled);
+    assert_eq!(counts(&outcome), (1, 2));
+}
+
+/// Plans on a small stack, which one nested call for each of five thousand conditions overflows.
+fn plan_on_a_small_stack(world: World) -> Vec<String> {
+    std::thread::Builder::new()
+        .stack_size(512 * 1024)
+        .spawn(move || steps(&world.plan(&forward())))
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+/// "p(?x0) p(?x1)", which one fact matches throughout.
+fn long_list(count: usize) -> String {
+    let facts: Vec<String> = (0..count).map(|i| format!("p(?x{i})")).collect();
+    facts.join(" ")
+}
+
+#[test]
+fn an_operator_may_have_any_number_of_preconditions() {
+    let open = op("Open", &long_list(5_000), "open", "", 1.0);
+    let planned = plan_on_a_small_stack(world("p(a)", [open], "open"));
+    assert_eq!(planned, ["Open"]);
+}
+
+#[test]
+fn a_goal_may_have_any_number_of_conditions() {
+    let goal = format!("open {}", long_list(5_000));
+    let open = op("Open", "p(?x)", "open", "", 1.0);
+    let planned = plan_on_a_small_stack(world("p(a)", [open], &goal));
+    assert_eq!(planned, ["Open"]);
 }
 
 fn priced(

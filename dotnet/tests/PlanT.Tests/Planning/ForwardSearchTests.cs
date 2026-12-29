@@ -160,6 +160,76 @@ public class ForwardSearchTests
         Assert.Equal((0, 0), outcome.Counts());
     }
 
+    // Each goal condition is matched in the state that Open leaves, and no binding matches them
+    // all: left and right name different items. Finding that out takes over eleven thousand tries,
+    // in one goal test.
+    private static ForwardWorld TangledGoalWorld() => ForwardWorld.Of(
+        $"shut left(i0) right(i1) {Many("item", 10)}",
+        [Op("Open", "shut", "open", "shut", 1)],
+        "open item(?a) item(?b) item(?c) item(?d) left(?a) right(?a)");
+
+    [Fact]
+    public void AGoalTestChecksCancellationAndTheTimeoutAtEachMatch()
+    {
+        // Without a limit, the goal test ends and the search goes on to exhaust the world.
+        var whole = new TickingClock();
+        var options = Forward with { Timeout = TimeSpan.FromDays(1), TimeProvider = whole };
+        var outcome = TangledGoalWorld().Plan(options);
+        Assert.Equal(PlanningFailureKind.SearchExhausted, outcome.Failure().Kind);
+        Assert.True(whole.Readings > 11_000);
+
+        options = Forward with { Timeout = TimeSpan.FromMilliseconds(5_000), TimeProvider = new TickingClock() };
+        outcome = TangledGoalWorld().Plan(options);
+        Assert.Equal(PlanningFailureKind.TimeoutReached, outcome.Failure().Kind);
+        Assert.Equal((1, 2), outcome.Counts());
+
+        using var source = new CancellationTokenSource();
+        options = Forward with { Timeout = TimeSpan.FromDays(1), TimeProvider = new TickingClock(5_000, source) };
+        outcome = TangledGoalWorld().Plan(options, source.Token);
+        Assert.Equal(PlanningFailureKind.Cancelled, outcome.Failure().Kind);
+        Assert.Equal((1, 2), outcome.Counts());
+    }
+
+    // Plans on a small stack, which one nested call for each of five thousand conditions overflows.
+    private static string[] PlanOnASmallStack(ForwardWorld world)
+    {
+        string[] steps = [];
+        var thread = new Thread(() => steps = world.Plan(Forward, CancellationToken.None).Steps(), 256 * 1024);
+        thread.Start();
+        thread.Join();
+        return steps;
+    }
+
+    // "p(?x0) p(?x1)", which one fact matches throughout.
+    private static string LongList(int count) =>
+        string.Join(' ', Enumerable.Range(0, count).Select(static i => $"p(?x{i})"));
+
+    [Fact]
+    public void AnOperatorMayHaveAnyNumberOfPreconditions()
+    {
+        var world = ForwardWorld.Of("p(a)", [Op("Open", LongList(5_000), "open", "", 1)], "open");
+        Assert.Equal(["Open"], PlanOnASmallStack(world));
+    }
+
+    [Fact]
+    public void AGoalMayHaveAnyNumberOfConditions()
+    {
+        var world = ForwardWorld.Of("p(a)", [Op("Open", "p(?x)", "open", "", 1)], $"open {LongList(5_000)}");
+        Assert.Equal(["Open"], PlanOnASmallStack(world));
+    }
+
+    [Fact]
+    public void DefaultOptionsPlanAsForwardDoes()
+    {
+        var world = TangledGoalWorld() with { Goal = PlanT.Goals.Goal.Of(Facts("open left(?a)")) };
+        var byDefault = world.Plan(new PlannerOptions());
+        var named = world.Plan(Forward);
+
+        Assert.Equal(["Open"], byDefault.Steps());
+        Assert.Equal(named.Counts(), byDefault.Counts());
+        Assert.True(byDefault.Diagnostics().GroundSteps > 0);
+    }
+
     [Fact]
     public void ACostFunctionThatCancelsEndsSetupBeforeTheNextPrice()
     {

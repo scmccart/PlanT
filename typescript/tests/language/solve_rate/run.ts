@@ -3,8 +3,8 @@
 
 import { compare, type Outcomes } from "./compare.ts";
 import { type FixtureSnapshot, type Measurement, readFixture } from "./fixture.ts";
-import type { Observation, PlanningTask } from "./planning.ts";
-import { serializeSummary, summarise } from "./summary.ts";
+import { guarantees, type Observation, type PlanningTask } from "./planning.ts";
+import { brokenAcceptance, serializeSummary, summarise } from "./summary.ts";
 
 /** Plans every task and gives the observations of each, in the tasks' order. */
 export type Execute = (tasks: ReadonlyArray<PlanningTask>) => Promise<Observation[][]>;
@@ -90,12 +90,18 @@ export async function runMeasurement(
       entry.answer === "holdsAtStart" ? undefined : results[position][next++],
     );
   }
-  sink.write(serializeSummary(summarise(measurement, observed)));
+  const summary = summarise(measurement, observed);
+  sink.write(serializeSummary(summary));
 
   const failures = [...faults];
-  for (const [c, { name }] of measurement.configurations.entries()) {
+  for (const configuration of summary.configurations) {
+    const broken = brokenAcceptance(configuration);
+    if (broken !== undefined) failures.push(broken);
+  }
+  for (const [c, { name, options }] of measurement.configurations.entries()) {
+    const promised = guarantees(options);
     for (const [w, world] of measurement.worlds.entries()) {
-      const found = compare(world.goals, world.baseline?.get(name), observed[c][w]);
+      const found = compare(promised, world.goals, world.baseline?.get(name), observed[c][w]);
       for (const failure of found) {
         failures.push(`${world.type}/${world.world}, configuration ${name}: ${failure}`);
       }

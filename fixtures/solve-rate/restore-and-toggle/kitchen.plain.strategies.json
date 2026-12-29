@@ -1,6 +1,10 @@
 {
   "world": "kitchen.plain",
-  "impossibleExhausted": 7,
+  "configurations": {
+    "default": { "solved": 92, "leastCost": 92, "impossibleExhausted": 23, "nodesExpanded": 1482 },
+    "forward-fast": { "solved": 92, "leastCost": 92, "impossibleExhausted": 23, "nodesExpanded": 1168 },
+    "backward": { "solved": 41, "leastCost": 41, "impossibleExhausted": 7, "nodesExpanded": 34051 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["havePancake"],

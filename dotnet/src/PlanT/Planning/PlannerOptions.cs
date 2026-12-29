@@ -11,16 +11,16 @@ namespace PlanT.Planning;
 public sealed record PlannerOptions
 {
     /// <summary>
-    /// The search the call runs; defaults to <see cref="PlanningStrategy.Backward"/>. The limits,
-    /// the clock and the observer apply whatever the strategy, except <see cref="MaxGroundSteps"/>,
-    /// which the backward strategy does not read.
+    /// The search the call runs; defaults to <see cref="PlanningStrategy.Forward"/>, which returns
+    /// the cheapest plan. The limits, the clock and the observer apply whatever the strategy, except
+    /// <see cref="MaxGroundSteps"/>, which the backward strategy does not read.
     /// </summary>
     /// <exception cref="ArgumentNullException">The value is null.</exception>
     public PlanningStrategy Strategy
     {
         get;
         init => field = value ?? throw new ArgumentNullException(nameof(value));
-    } = PlanningStrategy.Backward;
+    } = PlanningStrategy.Forward;
 
     /// <summary>Safety backstop on nodes expanded before the search gives up; <see langword="null"/> means unbounded. Defaults to 20,000.</summary>
     public int? MaxIterations { get; init; } = 20_000;

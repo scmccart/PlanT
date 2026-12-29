@@ -95,26 +95,37 @@ impl Problem {
     }
 
     /// Whether one binding of the goal's variables makes every condition a fact of the state whose
-    /// facts `holds` marks.
-    pub(super) fn is_satisfied(&self, holds: &[bool]) -> bool {
-        self.satisfies_from(0, holds, &mut vec![UNBOUND; self.goal_slots])
-    }
-
-    fn satisfies_from(&self, position: usize, holds: &[bool], values: &mut [u32]) -> bool {
-        let Some(condition) = self.conditions.get(position) else {
-            return true;
-        };
-        condition
-            .matches
-            .iter()
-            .filter(|found| found.fact.is_none_or(|fact| holds[fact as usize]))
-            .any(|found| {
-                let mut trail = Vec::new();
-                let satisfied = bind(&condition.args, &found.args, values, &mut trail)
-                    && self.satisfies_from(position + 1, holds, values);
-                unbind(values, &mut trail, 0);
-                satisfied
-            })
+    /// facts `holds` marks. Conditions that share variables can take exponentially many tries, so
+    /// each one is a checkpoint. It backtracks on an explicit stack, so a goal may have any length.
+    pub(super) fn is_satisfied(
+        &self,
+        holds: &[bool],
+        guard: Guard,
+    ) -> Result<bool, PlanningFailureKind> {
+        let mut values = vec![UNBOUND; self.goal_slots];
+        let mut trail = Vec::new();
+        // For each condition up to the one in hand: its next match to try, and the trail before it.
+        let mut tries = vec![(0, 0)];
+        while let Some(position) = tries.len().checked_sub(1) {
+            let Some(condition) = self.conditions.get(position) else {
+                return Ok(true);
+            };
+            let (next, depth) = tries[position];
+            unbind(&mut values, &mut trail, depth);
+            let Some(found) = condition.matches.get(next) else {
+                tries.pop();
+                continue;
+            };
+            tries[position].0 += 1;
+            if found.fact.is_some_and(|fact| !holds[fact as usize]) {
+                continue;
+            }
+            guard.check()?;
+            if bind(&condition.args, &found.args, &mut values, &mut trail) {
+                tries.push((0, trail.len()));
+            }
+        }
+        Ok(false)
     }
 }
 
@@ -378,7 +389,16 @@ struct Join<'a> {
     trail: Vec<usize>,
 }
 
-impl Join<'_> {
+// One precondition of a join in progress: the facts to try for it, the next of them, and the length
+// of the trail before any was tried.
+struct Frame<'a> {
+    need: usize,
+    candidates: &'a [u32],
+    next: usize,
+    depth: usize,
+}
+
+impl<'a> Join<'a> {
     fn run(&mut self) -> Result<(), PlanningFailureKind> {
         self.guard.check()?;
         let pattern = &self.operator.needs[self.position];
@@ -390,11 +410,40 @@ impl Join<'_> {
         Ok(())
     }
 
+    // Depth-first over the preconditions still to match, on an explicit stack, so an operator may
+    // have any number of them.
     fn extend(&mut self) -> Result<(), PlanningFailureKind> {
+        let mut stack = Vec::new();
+        self.descend(&mut stack)?;
+        while let Some(frame) = stack.last_mut() {
+            let need = frame.need;
+            self.matched[need] = UNBOUND;
+            unbind(&mut self.values, &mut self.trail, frame.depth);
+            // Ascending, so after one that is too new the rest are as well.
+            let fact = frame.candidates.get(frame.next).copied().filter(|&fact| {
+                fact < self.newest || (fact == self.newest && need >= self.position)
+            });
+            let Some(fact) = fact else {
+                stack.pop();
+                continue;
+            };
+            frame.next += 1;
+            self.guard.check()?;
+            let args = self.facts.args_of(fact as usize);
+            let pattern = &self.operator.needs[need];
+            if bind(&pattern.args, args, &mut self.values, &mut self.trail) {
+                self.matched[need] = fact;
+                self.descend(&mut stack)?;
+            }
+        }
+        Ok(())
+    }
+
+    // Goes on to the precondition with the fewest facts to try, or keeps the match when none is
+    // left. The order changes how much work the join does and never what it finds.
+    fn descend(&mut self, stack: &mut Vec<Frame<'a>>) -> Result<(), PlanningFailureKind> {
         let facts = self.facts;
         let operator = self.operator;
-        // The precondition with the fewest facts to try goes next. The order changes how much work
-        // the join does and never what it finds.
         let next = (0..operator.needs.len())
             .filter(|&need| self.matched[need] == UNBOUND)
             .map(|need| (need, facts.candidates(&operator.needs[need], &self.values)))
@@ -402,22 +451,12 @@ impl Join<'_> {
         let Some((need, candidates)) = next else {
             return self.keep();
         };
-        for &fact in candidates {
-            // Ascending, so the rest are too new as well.
-            if fact > self.newest || (fact == self.newest && need < self.position) {
-                break;
-            }
-            self.guard.check()?;
-            let depth = self.trail.len();
-            let args = facts.args_of(fact as usize);
-            let pattern = &operator.needs[need];
-            if bind(&pattern.args, args, &mut self.values, &mut self.trail) {
-                self.matched[need] = fact;
-                self.extend()?;
-                self.matched[need] = UNBOUND;
-            }
-            unbind(&mut self.values, &mut self.trail, depth);
-        }
+        stack.push(Frame {
+            need,
+            candidates,
+            next: 0,
+            depth: self.trail.len(),
+        });
         Ok(())
     }
 

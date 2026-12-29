@@ -4,13 +4,12 @@ Date: 2026-12-26
 
 ## Status
 
-Proposed. If accepted, amends [ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md),
+Accepted 2026-12-28. Amends [ADR-0001](0001-lifted-backward-search-over-prolog-style-fact-store.md),
 decisions 2 and 4.
 
-The changes that carry this ADR out may be drafted, and applied on a branch, while it is proposed.
-Its evidence can only be reproduced by code that those changes add. It is accepted in the pull
-request of the change that adds forward progression, when that change meets the condition under
-Consequences. No library code that departs from ADR-0001 merges before then.
+It was proposed on the evidence of a spike, and accepted with the `forward-progression` change, once
+the solve-rate measurement reproduced that evidence from this repository. See
+[The figures, reproduced](#the-figures-reproduced-2026-12-28).
 
 ## Context
 
@@ -328,14 +327,29 @@ cancellation and the refusal of a model were read and not run.
   pays for forward progression before the search starts.
 - Very large folded maps are served by neither direction for more than two objectives. That needs
   a different estimate or a model that lists fewer positions, and is left open.
-- This ADR rests on a spike. Before it is accepted, the yardstick must reproduce the first two
-  rows of the table above from this repository, with each strategy measured as a configuration
-  under the yardstick's own bounds. Those bounds are not the spike's 2,000 nodes, so the backward
-  counts are restated then. Forward's 623 and 356 must hold.
+- The figures under "What was measured" come from a spike. The condition for accepting this ADR was
+  that the yardstick reproduce the first two rows from this repository, with each strategy measured
+  as a configuration under the yardstick's own bounds, and that forward's 623 and 356 hold. The
+  next section has the result.
 - The yardstick cannot reproduce the other rows. It records no time, and its reference answers
   come from an exhaustive search that cannot cover the worlds with hundreds of like objects or the
   400-position map, and cannot price a move through the host. Those rows are reproduced by
   benchmarks, in at least one port.
+
+### The figures, reproduced (2026-12-28)
+
+All three ports ran the solve-rate fixture and wrote the same summary, field for field. The bounds
+are the fixture's, 500 expansions and 100,000 created nodes a call. The spike's bounds were
+different, so the backward figures are not those of the first table. This is also the backward search
+as it is, without the estimate and queue order of "Backward, repaired".
+
+| Audit's six worlds | `backward` | `forward` | `forwardFast` |
+|---|---|---|---|
+| Solvable goals solved (of 623) | 388 | 623 | 623 |
+| Impossible goals proved (of 356) | 56 | 356 | 356 |
+
+Every plan of `forward` cost the least possible. Each port's test suite now fails when `forward`
+loses one of these goals, returns a dearer plan, or reports a solvable goal as exhausted.
 
 The decision is carried out by separate changes: a forward progression strategy, a rewrite of the
 drafted `revisit-condition-selection` change, a change for the estimate and queue order, and

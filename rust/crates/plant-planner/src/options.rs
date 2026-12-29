@@ -87,8 +87,8 @@ pub struct PlannerOptions {
 }
 
 impl PlannerOptions {
-    /// The search the call runs. Defaults to [`PlanningStrategy::Backward`] with its default
-    /// settings.
+    /// The search the call runs. Defaults to [`PlanningStrategy::Forward`], which returns the
+    /// cheapest plan and exhausts only when there is no plan.
     #[must_use]
     pub fn strategy(&self) -> &PlanningStrategy {
         &self.strategy
@@ -236,7 +236,7 @@ impl PlannerOptions {
 impl Default for PlannerOptions {
     fn default() -> Self {
         Self {
-            strategy: PlanningStrategy::backward(),
+            strategy: PlanningStrategy::Forward,
             max_iterations: Some(20_000),
             max_nodes_created: Some(200_000),
             max_ground_steps: Some(500_000),
@@ -280,6 +280,12 @@ mod tests {
     }
 
     // --- defaults ---
+
+    #[test]
+    fn default_strategy_is_forward() {
+        let options = PlannerOptions::default();
+        assert_eq!(options.strategy().name(), StrategyName::Forward);
+    }
 
     #[test]
     fn default_max_iterations_is_twenty_thousand() {

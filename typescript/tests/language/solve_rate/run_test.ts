@@ -42,7 +42,8 @@ test("solve-rate/run/the summary does not depend on completion order", async () 
   const reversed = new MemorySink();
   assert.deepEqual(await runMeasurement(snapshot, inProcess, forwards), []);
   assert.deepEqual(await runMeasurement(snapshot, backwards, reversed), []);
-  assert.deepEqual(completed, [2, 1, 0]);
+  // Three worlds under three configurations.
+  assert.deepEqual(completed, [8, 7, 6, 5, 4, 3, 2, 1, 0]);
   assert.equal(reversed.text, forwards.text);
 });
 
@@ -63,9 +64,12 @@ test("solve-rate/run/lanes are limited and results keep the order of the items",
 test("solve-rate/run/the tasks expected to run longest are planned first", () => {
   const { measurement } = readFixture(scratch("smith.plain", "lumberjack.plain"));
   assert.ok(measurement !== undefined);
-  // Smith leaves 78 planned goals out of its baseline and lumberjack 82.
+  // Under `backward`, smith leaves 31 planned goals out of its baseline and lumberjack 58.
+  const backward = measurement.configurations.findIndex(({ name }) => name === "backward");
   assert.deepEqual(
-    schedule(measurement).map((task) => measurement.worlds[task.world].world),
+    schedule(measurement)
+      .filter((task) => task.configuration === backward)
+      .map((task) => measurement.worlds[task.world].world),
     ["lumberjack.plain", "smith.plain"],
   );
 });
@@ -149,7 +153,7 @@ test("solve-rate/run/two configurations are measured and pinned apart", async (t
     "configurations.json",
     `{ "configurations": [
       { "name": "default", "options": {} },
-      { "name": "branch-over-ties", "options": { "branchOverTiedConditions": true } }
+      { "name": "branch-over-ties", "options": { "strategy": "backward", "branchOverTiedConditions": true } }
     ] }`,
   );
   const sets = solvedSets(two);
@@ -176,7 +180,7 @@ test("solve-rate/run/two configurations are measured and pinned apart", async (t
       summary.configurations.map((c) => [c.configuration, c.options]),
       [
         ["default", {}],
-        ["branch-over-ties", { branchOverTiedConditions: true }],
+        ["branch-over-ties", { strategy: "backward", branchOverTiedConditions: true }],
       ],
     );
     for (const [c, configuration] of summary.configurations.entries()) {

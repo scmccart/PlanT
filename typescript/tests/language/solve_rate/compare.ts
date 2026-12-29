@@ -2,7 +2,7 @@
 // the reference, the baseline, and the observed outcomes.
 
 import { type GoalNames, goalText, type ReferenceGoal } from "./fixture.ts";
-import type { Observation } from "./planning.ts";
+import type { Guarantees, Observation } from "./planning.ts";
 
 /**
  * The outcomes of one world under one configuration: one for each reference goal, in the same
@@ -26,10 +26,12 @@ function describe(observation: Observation | undefined): string {
 /**
  * Every way one world's outcomes under one configuration fail the run, each as a sentence naming
  * the goal by its pool names. A goal is solved when a valid plan was returned for it. A plan that
- * costs more than the least cost passes, and so does a solvable goal reported as exhausted. With
- * no baseline the solved set is not compared; the missing file is a fault of its own.
+ * costs more than the least cost fails the run only when the configuration promises the cheapest
+ * plan, and a solvable goal reported as exhausted only when it promises that exhaustion is proof.
+ * With no baseline the solved set is not compared; the missing file is a fault of its own.
  */
 export function compare(
+  guarantees: Guarantees,
   goals: ReadonlyArray<ReferenceGoal>,
   baseline: ReadonlyArray<GoalNames> | undefined,
   outcomes: Outcomes,
@@ -54,7 +56,25 @@ export function compare(
           `plan for ${goal} costs ${observation.cost}, below the least cost ${entry.leastCost}: ` +
             "the reference is contradicted",
         );
+      } else if (
+        entry.answer === "solvable" &&
+        guarantees.cheapest &&
+        observation.cost > entry.leastCost
+      ) {
+        wrong.push(
+          `plan for ${goal} costs ${observation.cost}, above the least cost ${entry.leastCost}: ` +
+            "the strategy promises the cheapest plan",
+        );
       }
+    } else if (
+      observation?.failureKind === "searchExhausted" &&
+      guarantees.exhaustionIsProof &&
+      entry.answer === "solvable"
+    ) {
+      wrong.push(
+        `the solvable goal ${goal} is reported as exhausted: ` +
+          "the strategy promises that exhaustion is proof",
+      );
     }
   }
   return [...lost, ...gained, ...wrong];

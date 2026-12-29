@@ -9,6 +9,30 @@ names the benchmark and the run that produced it — see
 for the full design, including why nodes expanded (not wall-clock) is the primary regression
 signal.
 
+> **Every benchmark on this page measures the `backward` strategy.** It was the only search when the
+> figures were taken, and the benchmarks now name it. The default is `forward`. What is known about its
+> speed is in [Forward and backward](#forward-and-backward).
+
+## Forward and backward
+
+The strategies pay for different things
+([Concepts § Choosing the search](concepts.md#choosing-the-search)):
+
+- **`forward` and `forwardFast`** list every step that could ever apply, on every call, and then search
+  states. The list is the cost of an easy goal in a large world. In a store of 300 items the
+  investigation behind [ADR-0016](../adr/0016-planning-strategies.md) measured 16 ms for an easy goal,
+  against 0.3 ms for `backward`.
+- **`backward`** lists nothing and starts at once, and its search can grow without a plan in sight. On
+  the solve-rate fixture, with a limit of 500 iterations, it solves 388 of the 623 solvable goals of
+  the audit's six worlds, and `forward` solves all 623.
+
+So leave the default alone unless a measurement on your own world says otherwise. The levers below
+that belong to `backward` alone are candidate ordering, `BranchOverTiedConditions` and
+`MaxSelectionRevisits`.
+
+`MaxGroundSteps` (default 500,000) bounds the memory the list takes, and not the time it takes to
+build. A host with a very large model sets a `Timeout`, which is checked while the list is built.
+
 ## How to read these numbers
 
 Three runs are cited throughout:
@@ -128,7 +152,7 @@ CI baseline) — cited from the local reference machine's
 `CandidateOrderingBenchmarks.Plan`, on `DomainGenerator.CandidateFanout`'s 50-candidate fan-out
 domain (the same domain the fact-count curve's candidate axis uses), comparing the default order
 (when the table was measured, the store's own enumeration; now the canonical condition order, see
-the note under the table) against a nearest-first `PlannerOptions.CandidateOrdering` comparer built from the
+the note under the table) against a nearest-first `BackwardStrategy.CandidateOrdering` comparer built from the
 generator's declared cost gradient (the pattern
 [Tutorial 03: Candidate Ordering](tutorials/03-candidate-ordering.md) walks through by hand):
 
@@ -207,10 +231,10 @@ proportionally to the size of the space the search had to cover. A tight `MaxIte
 whenever a host would rather fail fast and move on (or retry with a relaxed goal). Tutorial 04's
 "unsolvable vs. under-budgeted" distinction is the caveat: `IterationLimitReached` means "raise
 the budget or simplify the domain," never "this goal is impossible". A tripped limit is not always a
-small budget either: a six-step goal about fetching a badge from two rooms away runs to the default
-limit of 200,000 created nodes (see [Fetch-and-carry goals](concepts.md#fetch-and-carry-goals)).
+small budget either: a six-step goal about fetching a badge from two rooms away runs `backward` to the
+default limit of 200,000 created nodes, and `forward` solves it (see [Fetch-and-carry goals](concepts.md#fetch-and-carry-goals)).
 
-**A fast "no".** The planner searches in passes that revisit more and more of its choices of which
+**A fast "no" from `backward`.** It searches in passes that revisit more and more of its choices of which
 condition to work on, and a goal with no plan is reported only when they are all done
 ([planner design](../designs/planner.md#preferred-conditions-and-alternatives)). That can take many
 more nodes than the first pass alone, or trip a bound: in the solve-rate fixture's blocks world, 52
@@ -277,7 +301,7 @@ actually finding a plan, not the same search taking longer.
 
 The default selection rule (consumer-first among tied-best open conditions, falling through to a
 canonical order) sees a reuse opportunity only one regression deep. Under default options a later
-pass finds the plan the rule could not see. `PlannerOptions.BranchOverTiedConditions` (Rust:
+pass finds the plan the rule could not see. `BackwardStrategy.BranchOverTiedConditions` (Rust:
 `PlannerOptions::branch_over_tied_conditions`) prefers *every* tied-best condition instead of one, so
 the first pass finds it, sometimes with a cheaper plan — at a node-count cost the host should see
 before turning it on. With the option unset, `NodesExpanded` for every corpus

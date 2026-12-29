@@ -1,3 +1,5 @@
 { "configurations": [
-  { "name": "default", "options": {} }
+  { "name": "default", "options": {} },
+  { "name": "forward-fast", "options": { "strategy": "forwardFast" } },
+  { "name": "backward", "options": { "strategy": "backward" } }
 ] }

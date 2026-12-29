@@ -7,6 +7,7 @@
 // tool's `check` enforces in continuous integration.
 
 import { load } from "../../../src/language/mod.ts";
+import type { PlanningStrategyName } from "../../../src/planner/mod.ts";
 import { type Fact, isVariable } from "../../../src/unification/mod.ts";
 import { type Json, parseJson } from "../../corpus/model.ts";
 
@@ -38,6 +39,7 @@ export interface Bounds {
 
 /** The planner options a configuration may set in this port. */
 export interface ConfigurationOptions {
+  readonly strategy?: PlanningStrategyName;
   readonly maxPlanLength?: number;
   readonly branchOverTiedConditions?: boolean;
 }
@@ -214,22 +216,33 @@ const WORDS = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const NAME = new RegExp(`^${WORDS}$`);
 const WORLD_FILE = new RegExp(`^(${WORDS})\\.(${WORDS})\\.plant$`);
 const DEFAULT = "default";
-/** The bounds are shared, and the clock and the candidate ordering are never set. */
+/**
+ * The bounds are shared, and the ground-step limit, the clock and the candidate ordering are never
+ * set.
+ */
 const FIXED_OPTIONS: ReadonlySet<string> = new Set([
   "maxIterations",
   "maxNodesCreated",
+  "maxGroundSteps",
   "timeoutMs",
   "candidateOrdering",
 ]);
 
 function readOptions(name: string, entries: JsonObject): ConfigurationOptions {
+  let strategy: PlanningStrategyName | undefined;
   let maxPlanLength: number | undefined;
   let branchOverTiedConditions: boolean | undefined;
   for (const [option, value] of entries) {
     const what = `configuration '${name}', option '${option}'`;
     if (name === DEFAULT) fail(`${what}: '${DEFAULT}' sets no option`);
     if (FIXED_OPTIONS.has(option)) fail(`${what}: no configuration may set it`);
-    if (option === "maxPlanLength") {
+    if (option === "strategy") {
+      const named = string(value, what);
+      if (named !== "forward" && named !== "forwardFast" && named !== "backward") {
+        fail(`${what}: there is no strategy '${named}'`);
+      }
+      strategy = named;
+    } else if (option === "maxPlanLength") {
       maxPlanLength = count(value, what);
     } else if (option === "branchOverTiedConditions") {
       if (value.kind !== "bool") fail(`${what} is not true or false`);
@@ -238,7 +251,14 @@ function readOptions(name: string, entries: JsonObject): ConfigurationOptions {
       fail(`${what}: this port does not have the option`);
     }
   }
+  if (branchOverTiedConditions !== undefined && strategy !== "backward") {
+    fail(
+      `configuration '${name}', option 'branchOverTiedConditions': only the strategy ` +
+        "'backward' reads it",
+    );
+  }
   return {
+    ...(strategy === undefined ? {} : { strategy }),
     ...(maxPlanLength === undefined ? {} : { maxPlanLength }),
     ...(branchOverTiedConditions === undefined ? {} : { branchOverTiedConditions }),
   };

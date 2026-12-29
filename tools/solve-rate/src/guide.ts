@@ -10,8 +10,10 @@
  * - A type's section holds the seven parts of {@link PARTS} as `###` headings, in order.
  * - Under the two measured parts, a `####` heading ending in names in parentheses and backticks is
  *   a strategy. A name is a host strategy, or a fixture model as `<problem>.<model>`.
- * - A table sits between {@link OPEN} and {@link CLOSE}, once in "What to expect" and once in each
- *   strategy. Only the generator writes there.
+ * - A table sits between {@link OPEN} and {@link CLOSE}, once in "Which strategy to use" and once in
+ *   each strategy. Only the generator writes there. The first has a row for every recorded
+ *   configuration. The others compare with the `backward` configuration, which is what the models
+ *   and the host strategies try to do better than, and show the default beside it.
  * - A `plant` code block after an `excerpt` comment is quoted from that fixture file. Any other
  *   `plant` code block must load.
  *
@@ -23,8 +25,10 @@
 
 import { language } from "../../../typescript/src/mod.ts";
 import {
+  BACKWARD_CONFIGURATION,
   BOUNDS_FILE,
   type Bounds,
+  type Configuration,
   CONFIGURATIONS_FILE,
   DEFAULT_CONFIGURATION,
   parseBounds,
@@ -32,7 +36,12 @@ import {
 } from "./configuration.ts";
 import { analyse, BASELINE_SUFFIX, type FixtureSnapshot, PLAIN } from "./fixture.ts";
 import type { ReferenceGoal } from "./reference.ts";
-import { HOST_STRATEGIES, parseStrategies, recordedStrategies } from "./strategies.ts";
+import {
+  type Figures,
+  HOST_STRATEGIES,
+  parseStrategies,
+  recordedStrategies,
+} from "./strategies.ts";
 import { describe, worldName, worldPath } from "./violation.ts";
 
 /** The line before a generated table. */
@@ -42,14 +51,14 @@ export const CLOSE = "<!-- end of generated part -->";
 
 const HELPS = "Measured: helps";
 const DID_NOT_HELP = "Measured: did not help";
-const EXPECT = "What to expect";
+const CHOICE = "Which strategy to use";
 const UNTESTED = "Untested";
 
 /** The parts of a type's section, in order. */
 export const PARTS: readonly string[] = [
   "Is this your problem?",
+  CHOICE,
   "The direct way to write it",
-  EXPECT,
   HELPS,
   DID_NOT_HELP,
   UNTESTED,
@@ -75,12 +84,14 @@ export interface GuideWorld {
   readonly pool: readonly string[];
   /** The world's measured goals with their reference answers. */
   readonly goals: readonly ReferenceGoal[];
-  /** The goals the default call solves, from the baseline. */
-  readonly solved: readonly (readonly string[])[];
+  /** The goals one `backward` call solves, from the baseline. */
+  readonly backward: readonly (readonly string[])[];
+  /** The goals one default call solves, from the baseline. */
+  readonly byDefault: readonly (readonly string[])[];
   /** The recorded host strategies, on a plain world. */
   readonly strategies: Readonly<Record<string, readonly (readonly string[])[]>> | undefined;
-  /** How many impossible goals the default call reports as exhausted, on a plain world. */
-  readonly impossibleExhausted: number | undefined;
+  /** What each configuration gives, by its name, on a plain world. */
+  readonly figures: Readonly<Record<string, Figures>> | undefined;
 }
 
 /** What the guide is written from. */
@@ -89,8 +100,8 @@ export interface GuideData {
   readonly bounds: Bounds;
   /** Every world, by type and then by name. */
   readonly worlds: readonly GuideWorld[];
-  /** The configurations other than `default`. */
-  readonly configurations: readonly string[];
+  /** Every configuration, in the recorded order. */
+  readonly configurations: readonly Configuration[];
   /** Each world's text by its path under the fixture folder. */
   readonly texts: ReadonlyMap<string, string>;
 }
@@ -105,10 +116,14 @@ export interface RenderedGuide {
   readonly helping: ReadonlyMap<string, readonly string[]>;
 }
 
-function solvedByDefault(bytes: Uint8Array | undefined): (readonly string[])[] | undefined {
+/** The goals the baseline file `bytes` holds for `configuration`. */
+function solvedBy(
+  configuration: string,
+  bytes: Uint8Array | undefined,
+): (readonly string[])[] | undefined {
   try {
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    const solved = (value as { solved?: Record<string, unknown> }).solved?.[DEFAULT_CONFIGURATION];
+    const solved = (value as { solved?: Record<string, unknown> }).solved?.[configuration];
     return Array.isArray(solved) ? (solved as (readonly string[])[]) : undefined;
   } catch {
     return undefined;
@@ -135,9 +150,12 @@ export function guideData(snapshot: FixtureSnapshot): {
     const baseline = snapshot.folders
       .find((folder) => folder.name === id.type)
       ?.files.find((each) => each.name === `${worldName(id)}${BASELINE_SUFFIX}`)?.bytes;
-    const solved = solvedByDefault(baseline);
-    if (solved === undefined) {
-      faults.push(`${worldPath(id)}: the world has no readable baseline`);
+    const byDefault = solvedBy(DEFAULT_CONFIGURATION, baseline);
+    const backward = solvedBy(BACKWARD_CONFIGURATION, baseline);
+    if (byDefault === undefined || backward === undefined) {
+      faults.push(
+        `${worldPath(id)}: the world has no readable baseline for '${DEFAULT_CONFIGURATION}' and '${BACKWARD_CONFIGURATION}'`,
+      );
       continue;
     }
     const recorded = recordedStrategies(snapshot, id);
@@ -150,9 +168,10 @@ export function guideData(snapshot: FixtureSnapshot): {
       ...id,
       pool: world.pool.map((goal) => goal.name),
       goals: reference.goals,
-      solved,
+      backward,
+      byDefault,
       strategies: strategies?.solved,
-      impossibleExhausted: strategies?.impossibleExhausted,
+      figures: strategies?.configurations,
     });
   }
   if (!bounds.ok || !configurations.ok) return { data: undefined, faults };
@@ -167,9 +186,7 @@ export function guideData(snapshot: FixtureSnapshot): {
     data: {
       bounds: bounds.value,
       worlds,
-      configurations: configurations.value
-        .map((each) => each.name)
-        .filter((name) => name !== DEFAULT_CONFIGURATION),
+      configurations: configurations.value,
       texts,
     },
     faults,
@@ -181,12 +198,16 @@ function goalKey(goal: readonly string[]): string {
   return JSON.stringify([...goal].sort());
 }
 
-/** One row of a comparison: how many goals have a plan, and how many each way solves. */
+/**
+ * One row of a comparison: how many goals have a plan, how many `backward` solves the direct way
+ * and this way, and how many the default call solves the direct way.
+ */
 interface Comparison {
   readonly problem: string;
   readonly solvable: number;
   readonly before: number;
   readonly after: number;
+  readonly byDefault: number;
 }
 
 /** A strategy's rows, or `undefined` when a name is neither a model nor a host strategy here. */
@@ -201,8 +222,9 @@ function comparisonsOf(
     return plains.map((world) => ({
       problem: world.problem,
       solvable: world.goals.filter((goal) => goal.answer === "solvable").length,
-      before: world.solved.length,
+      before: world.backward.length,
       after: world.strategies?.[name]?.length ?? 0,
+      byDefault: world.byDefault.length,
     }));
   }
   const world = here.find((each) => `${each.problem}.${each.model}` === name);
@@ -217,14 +239,16 @@ function comparisonsOf(
       problem: world.problem,
       solvable: plain.goals.filter((goal) => goal.answer === "solvable" && shared(goal.goal))
         .length,
-      before: plain.solved.filter(shared).length,
-      after: new Set(world.solved.filter(shared).map(goalKey)).size,
+      before: plain.backward.filter(shared).length,
+      after: new Set(world.backward.filter(shared).map(goalKey)).size,
+      byDefault: plain.byDefault.filter(shared).length,
     },
   ];
 }
 
+const grouped = (value: number): string => value.toLocaleString("en-US");
+
 function boundsLine({ maxIterations, maxNodesCreated }: Bounds): string {
-  const grouped = (value: number): string => value.toLocaleString("en-US");
   return `Limits for each planning call: ${grouped(maxIterations)} iterations and ${grouped(maxNodesCreated)} created nodes.`;
 }
 
@@ -236,28 +260,37 @@ function table(
   return [line(header), `|${header.map(() => "---").join("|")}|`, ...rows.map(line)];
 }
 
-function expectTable(type: string, data: GuideData): string[] {
+/** What the guide calls a configuration: the strategy when that is all it sets, or its name. */
+function choiceName({ name, options }: Configuration): string {
+  if (name === DEFAULT_CONFIGURATION) return "`forward` (the default)";
+  const onlyStrategy = options.strategy !== undefined && Object.keys(options).length === 1;
+  return `\`${onlyStrategy ? options.strategy : name}\``;
+}
+
+function choiceTable(type: string, data: GuideData): string[] {
   const plains = data.worlds.filter((world) => world.type === type && world.model === PLAIN);
-  const rows = plains.map((world) => {
+  const rows = plains.flatMap((world) => {
     const count = (answer: string): number =>
       world.goals.filter((goal) => goal.answer === answer).length;
-    const exhausted = world.impossibleExhausted ?? 0;
-    return [
-      `\`${world.problem}\``,
-      count("solvable"),
-      world.solved.length,
-      count("impossible"),
-      exhausted,
-      count("impossible") - exhausted,
-    ];
+    return data.configurations.map((configuration) => {
+      const figures = world.figures?.[configuration.name];
+      return [
+        `\`${world.problem}\``,
+        choiceName(configuration),
+        `${figures?.solved ?? 0} of ${count("solvable")}`,
+        figures?.leastCost ?? 0,
+        `${figures?.impossibleExhausted ?? 0} of ${count("impossible")}`,
+        grouped(figures?.nodesExpanded ?? 0),
+      ];
+    });
   });
   const header = [
     "Problem",
-    "Goals with a plan",
-    "Plan found",
-    "Goals with no plan",
-    "Reported as `searchExhausted`",
-    "Ended at a limit",
+    "Strategy",
+    "Plans found, of the goals that have one",
+    "Plans at the least cost",
+    "Proved to have no plan, of the goals that have none",
+    "Nodes expanded, all goals",
   ];
   return [...table(header, rows), "", boundsLine(data.bounds)];
 }
@@ -268,13 +301,26 @@ function strategyTable(
   data: GuideData,
 ): string[] {
   const header = isModel
-    ? ["Problem", "Goals with a plan that every model has", "Found, direct way", "Found, this way"]
-    : ["Problem", "Goals with a plan", "Found, default call", "Found, this way"];
+    ? [
+        "Problem",
+        "Goals with a plan that every model has",
+        "`backward`, direct way",
+        "`backward`, this way",
+        "`forward`, direct way",
+      ]
+    : [
+        "Problem",
+        "Goals with a plan",
+        "`backward`, one call",
+        "`backward`, this way",
+        "`forward`, one call",
+      ];
   const rows = comparisons.map((row) => [
     `\`${row.problem}\``,
     row.solvable,
     row.before,
     row.after,
+    row.byDefault,
   ]);
   return [...table(header, rows), "", boundsLine(data.bounds)];
 }
@@ -322,7 +368,7 @@ function sectionFaults(section: Section, data: GuideData, at: (line: number) => 
     );
   }
   if (section.tables !== 1) {
-    faults.push(`${at(line)}: section '${type}' needs one generated table under '${EXPECT}'`);
+    faults.push(`${at(line)}: section '${type}' needs one generated table under '${CHOICE}'`);
   }
   if (!section.saysNotMeasured) {
     faults.push(`${at(line)}: the '${UNTESTED}' part of '${type}' does not say '${NOT_MEASURED}'`);
@@ -355,7 +401,6 @@ function sectionFaults(section: Section, data: GuideData, at: (line: number) => 
       .filter((world) => world.type === type && world.model !== PLAIN)
       .map((world) => `${world.problem}.${world.model}`),
     ...HOST_STRATEGIES.map((strategy) => strategy.name),
-    ...data.configurations,
   ];
   for (const name of expected) {
     const times = listed.filter((each) => each === name).length;
@@ -408,13 +453,13 @@ export function renderGuide(document: string, text: string, data: GuideData): Re
       if (entry !== undefined && entry.comparisons.length > 0) {
         entry.tables += 1;
         body = strategyTable(entry.comparisons, entry.names[0].includes("."), data);
-      } else if (section !== undefined && part === EXPECT) {
+      } else if (section !== undefined && part === CHOICE) {
         section.tables += 1;
-        body = expectTable(section.type, data);
+        body = choiceTable(section.type, data);
       }
       if (body === undefined) {
         faults.push(
-          `${at(number)}: a generated part belongs under '${EXPECT}' or a measured strategy`,
+          `${at(number)}: a generated part belongs under '${CHOICE}' or a measured strategy`,
         );
         body = lines.slice(index + 1, end);
       }

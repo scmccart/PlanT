@@ -2,8 +2,8 @@
 //
 // The shortest path from a world to a plan: facts describe what's true, operator schemas
 // describe what can change what's true, and a goal describes what you want to become true.
-// Planner.Plan searches backward from the goal to the facts and returns an ordered list of
-// ground operator instances — the plan. This file is embedded verbatim by
+// Planner.Plan searches forward from the facts to the goal and returns the cheapest ordered list
+// of ground operator instances — the plan. This file is embedded verbatim by
 // docs/guide/quick-start.md, so keep it exactly this shape.
 
 using PlanT.Goals;
@@ -63,7 +63,7 @@ if (!schemaResult.IsSuccess)
     return 1;
 }
 
-// The goal: some fact should hold. Planner.Plan searches backward from here toward the world above.
+// The goal: some fact should hold. Planner.Plan searches from the world above toward it.
 var goal = Goal.Of(new Fact("hasFirewood"));
 
 // The default iteration cap counts nodes, not time, so set a timeout as well.
@@ -71,7 +71,7 @@ var planResult = Planner.Plan(
     world,
     schemaResult.Value,
     goal,
-    new PlannerOptions { Strategy = PlanningStrategy.Backward, Timeout = TimeSpan.FromSeconds(1) });
+    new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
 
 if (!planResult.IsSuccess)
 {

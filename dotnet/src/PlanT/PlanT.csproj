@@ -6,7 +6,7 @@
 
   <PropertyGroup Label="Package">
     <PackageId>PlanT</PackageId>
-    <Description>Lifted backward A* planner over a Prolog-style fact store: STRIPS operators, unification-based object binding, GOAP-style costs and bounds. Zero dependencies.</Description>
+    <Description>A* planner over a Prolog-style fact store, searching forward or backward: STRIPS operators, unification-based object binding, GOAP-style costs and bounds. Zero dependencies.</Description>
     <PackageTags>planning;goap;strips;ai;game-ai;unification;prolog</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

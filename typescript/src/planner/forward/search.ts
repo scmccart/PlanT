@@ -230,7 +230,11 @@ class ForwardSearch {
       }
 
       const missing = this.#missingConditions(node.state);
-      if (missing.length === 0 && this.#isGoal(node.state)) return id;
+      if (missing.length === 0) {
+        const goal = this.#isGoal(node.state, startedAt);
+        if (goal === true) return id;
+        if (goal !== false) return goal;
+      }
       if (options.maxPlanLength === node.length) {
         this.#planLengthBoundPruned = true;
         continue;
@@ -300,10 +304,10 @@ class ForwardSearch {
     return missing;
   }
 
-  #isGoal(state: number): boolean {
+  #isGoal(state: number, startedAt: number): ReturnType<typeof isSatisfied> {
     const facts = this.#states[state];
     this.#mark(facts, 1);
-    const satisfied = isSatisfied(this.#problem, this.#holds);
+    const satisfied = isSatisfied(this.#problem, this.#holds, this.#options, startedAt);
     this.#mark(facts, 0);
     return satisfied;
   }

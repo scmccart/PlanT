@@ -42,9 +42,8 @@ Operator: ChopLog(?tree)
 ```
 
 Parameters are `?variable` placeholders — the schema describes a *family* of actions (chop
-`oak3`, chop `birch7`, …), and the planner decides which concrete object each variable binds to
-during search. This lifted (parameterized) representation, rather than enumerating every ground
-action up front, is what makes PlanT scale to domains with many objects; see
+`oak3`, chop `birch7`, …), and the planner decides which concrete object each variable binds to.
+You write one operator however many trees there are; see
 [GOAP § Variables and Lifted Planning](../reference/goap.md#variables-and-lifted-planning) for why
 that matters in practice.
 
@@ -67,22 +66,50 @@ Every time an operator schema is used in a plan, its variables are **standardize
 renamed with a fresh suffix — so two uses of `ChopLog` in the same plan (chopping two different
 trees) never cross-contaminate each other's bindings.
 
-## Why search backward
+## Choosing the search
 
-PlanT searches **backward from the goal**, not forward from the initial state. Instead of asking
-"what can I do from here?", it asks "what would make the goal true, and what would make *that*
-true, and so on, until I reach facts already in the initial state." This is called regression, and
-it's the search strategy this library commits to (see
-[ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md)).
+A **strategy** names the search a planning call runs. You pick it in the planner options, and leaving
+it alone is right for most worlds
+([ADR-0016](../adr/0016-planning-strategies.md)):
 
-Concretely: to achieve `hasFirewood`, the planner finds an operator whose add list contains
+| Strategy | Searches | The plan is the cheapest | Finds a plan if there is one | `SearchExhausted` means there is none |
+|---|---|---|---|---|
+| `forward`, the default | from the state you have | yes | yes | yes |
+| `forwardFast` | from the state you have, less carefully about cost | no | yes | yes |
+| `backward` | from the goal | no | not always | yes, unless you limit revisits |
+
+Every answer in the table assumes that no limit trips first, and that a plan-length limit, if you set
+one, is part of the question. Whatever the strategy, a plan you get back is valid.
+
+**Forward** asks "what can I do from here?". It first works out every step that could ever matter: each
+operator with real objects in place of its parameters. Then it tries those steps from the start state,
+cheapest total first, until the goal holds. Objects that differ only in name, such as fifty trees
+nothing tells apart, are tried once and not fifty times.
+
+**Backward** asks "what would make the goal true, and what would make *that* true?" until it reaches
+facts already in the state. It lists no steps first, so it can start at once, and it works with
+parameters that have no value yet.
+
+Name another strategy when:
+
+- **A cheaper plan is not worth the time.** Try `forwardFast`, and compare the two on your own world.
+- **An easy goal sits in a very large store.** Forward pays to list its steps on every call. In a store
+  of 300 items the investigation behind ADR-0016 measured 16 ms for an easy goal, against 0.3 ms for
+  `backward`.
+- **An operator has a parameter that none of its preconditions names.** Forward cannot guess what to
+  try, so it refuses the model with `StrategyCannotHandleModel` and names the operator. Bind the
+  parameter with a precondition if you can, and use `backward` if you cannot.
+- **You want to watch the search.** Only `backward` reports events ([Watching a search](#watching-a-search)).
+
+The rest of this section shows the backward search at work. To achieve `hasFirewood`, the planner finds an operator whose add list contains
 `hasFirewood` (`MakeFirewood`), replaces the goal with *that operator's preconditions*
 (`log(?log)`), and repeats — regressing further back through `ChopLog`, then through `GetAxe`
 for `hasAxe`, and resolving `axeAvailable` and `mature(?tree)` directly against the initial state.
 The plan is built goal-first and
 prepended as it goes, so by the time the open conditions are all satisfied, the accumulated plan
 is already in execution order. The full worked trace, move-by-move, is in
-[`docs/designs/planner.md` § Backward Regression](../designs/planner.md#backward-regression).
+[`docs/designs/planner.md` § Backward Regression](../designs/planner.md#backward-regression), and the
+forward search is in [§ Forward Progression](../designs/planner.md#forward-progression).
 
 ## Goals as existential conjunctions
 
@@ -98,6 +125,9 @@ concern (standard GOAP layering — see
 A plan says what to do, and a failure says how the search ended. To see what happened in between,
 give the planner options an **observer**: a callback that receives an event for each thing the
 search does. It reports the real search, so a tool never has to imitate it.
+
+**Only the `backward` strategy reports events.** They describe how that search works, so a call under
+the default strategy delivers none. Name `backward` to watch one.
 
 | Event | Says |
 |---|---|
@@ -130,13 +160,34 @@ A large search produces several events per node, so keep only what you need. The
 content are in
 [`docs/designs/planner.md` § Search Observation](../designs/planner.md#search-observation).
 
+## What a failure means
+
+| Failure | It means | What to do |
+|---|---|---|
+| `SearchExhausted` | No plan exists within `MaxPlanLength`. The exception is `backward` with `MaxSelectionRevisits` set, where it means only that this search found none | Check the facts and the operators. A misspelled predicate is the usual cause |
+| `IterationLimitReached`, `NodeLimitReached`, `TimeoutReached` | The search ran out of budget. The goal may or may not have a plan | Raise the limit, or model with fewer facts that change |
+| `GroundStepLimitReached` | Forward found more than `MaxGroundSteps` steps that could apply (500,000 by default), and stopped before searching | Give an operator with many parameters a precondition that narrows them, raise the limit, or name `backward` |
+| `StrategyCannotHandleModel` | An operator has a parameter that no precondition names. The failure says which | Add a precondition that binds it, or name `backward` |
+| `UngroundPlanStep` | Only from `backward`: every solution it found left a parameter without a value. It never means that no plan exists | See [Unground solutions](#what-backward-can-miss) |
+
+The first line is proved: by [ADR-0016](../adr/0016-planning-strategies.md) for the forward strategies
+and by [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) for
+`backward`.
+
+**The limits do not bound time.** `MaxIterations` counts the nodes the search takes up,
+`MaxNodesCreated` the nodes it holds, and `MaxGroundSteps` the steps forward lists before it starts.
+Each keeps memory in check and none of them knows how long a node takes, so set a `Timeout` when you
+need one. See [Tutorial 04](tutorials/04-performance-controls.md).
+
 ## Two practical gotchas
 
 Two behaviors surprise new modelers enough to call out explicitly here, rather than let you
-discover them mid-project.
+discover them mid-project. The first is about `backward` only.
 
-**A surprising `SearchExhausted`.** Before assuming a multi-condition goal is unreachable, know
-what the planner already does for you, and what can still stop it. The planner reuses a step when
+### What `backward` can miss
+
+The default strategy finds a plan whenever one exists and no limit trips. `backward` does not promise
+that, so know what it already does for you, and what can still stop it. It reuses a step when
 one action's effects achieve several of your goal's conditions at once — chopping one log can
 satisfy both "have firewood" and "that tree is felled" in a single `ChopLog` — and the order you
 write your goal's conditions in never changes the returned plan, its cost, or the diagnostics you
@@ -146,14 +197,10 @@ fact, and otherwise lets the branch survive under a constraint (see
 [`docs/designs/planner.md` § The Clobber Check](../designs/planner.md#the-clobber-check)) — which
 also means a branch can be searched deeper than the old conservative check would have let it go. On
 a domain where operators can regress without bound, set a `Timeout` or `MaxPlanLength` rather than
-relying on `MaxIterations` alone. `MaxIterations` counts the nodes the search takes up, and one
-node can have thousands of children, so that cap alone bounds neither memory nor time.
-`MaxNodesCreated` (200,000 by default) bounds the number of nodes a call holds, which is what
-bounds its memory; it reports `NodeLimitReached`. Neither bounds time, so set a `Timeout` when you
-need one.
+relying on `MaxIterations` alone.
 
-Under default options `SearchExhausted` means that your goal has no plan within `MaxPlanLength`. If
-that is a surprise, check the facts and the operators. A goal that does have a plan can still run to
+In the rest of this section "default options" means `backward` with every other option at its
+default. A goal that does have a plan can still run to
 a bound or come back as `UngroundPlanStep`. These are the known causes. The list may not be complete.
 [`docs/designs/planner.md` § Completeness Boundary](../designs/planner.md#completeness-boundary)
 explains each in full:
@@ -180,6 +227,9 @@ explains each in full:
 
 ### Selection commitment
 
+This is about `backward`, whose settings `MaxSelectionRevisits` and `BranchOverTiedConditions` belong
+to that strategy. The forward strategies select no conditions.
+
 The planner works on one *preferred* condition at a time. That fixes the condition's achiever as the
 *last* step of the remaining plan, so a search that never reconsiders the choice misses every plan
 that ends differently. By default the planner does reconsider. It searches in passes that allow 0, 1,
@@ -187,7 +237,7 @@ that ends differently. By default the planner does reconsider. It searches in pa
 ([`docs/designs/planner.md` § Preferred Conditions and Alternatives](../designs/planner.md#preferred-conditions-and-alternatives)).
 The first pass keeps to the preferred conditions, and a goal it can solve costs nothing extra.
 
-`PlannerOptions.MaxSelectionRevisits` (`maxSelectionRevisits` in the corpus) limits the revisits. Set
+`MaxSelectionRevisits` (`maxSelectionRevisits` in the corpus) limits the revisits. Set
 it to 0 to run the first pass alone, under the whole iteration limit. Do that when you poll many
 goals and want a fast "no": a goal with no plan takes longer to report by default, and often runs to
 a bound instead of exhausting. The price is that the search can then miss a goal that has a plan.
@@ -204,7 +254,7 @@ then a fixed structural order — see
 Where the opportunity to reuse a step is more than one regression deep, the heuristic cannot see it,
 and the first pass exhausts
 ([`corpus/Domains/reuse-beyond-selection-default.json`](../../corpus/Domains/reuse-beyond-selection-default.json)).
-Setting `PlannerOptions.BranchOverTiedConditions` (`branchOverTiedConditions` in the corpus) lets the
+Setting `BranchOverTiedConditions` (`branchOverTiedConditions` in the corpus) lets the
 first pass find it, because it then prefers every tied condition
 ([`corpus/Domains/reuse-beyond-selection-branching.json`](../../corpus/Domains/reuse-beyond-selection-branching.json)).
 The cost is real: measured on the shared corpus, it takes the `survival-agent` domain from 164 to
@@ -212,7 +262,8 @@ The cost is real: measured on the shared corpus, it takes the `survival-agent` d
 
 That option has a use under default options too. The planner returns the first plan it finds, and
 `BranchOverTiedConditions` can find a cheaper one: the woodcutter three-condition goal returns a
-cost-13 plan without it and a cost-7 plan with it
+cost-13 plan without it and a cost-7 plan with it, which is what the default strategy, `forward`,
+returns
 ([`corpus/Domains/woodcutter-three-condition-default.json`](../../corpus/Domains/woodcutter-three-condition-default.json),
 [`-branching`](../../corpus/Domains/woodcutter-three-condition-branching.json)).
 
@@ -254,8 +305,7 @@ order to try them:
 3. **Add a second achiever** of the condition that is being forced last. It changes the candidate
    counts, and with them the selection order.
 
-The [modelling guide](modelling.md) has measured strategies for each type of problem, under default
-options.
+The [modelling guide](modelling.md) has measured ways to call the planner for each type of problem.
 
 **Names can matter.** The last tie-break compares names, so renaming predicates or constants
 consistently can change the order of the search. That can change which plan you get, and whether one
@@ -264,10 +314,14 @@ The design's Completeness Boundary has figures from before the planner revisited
 
 ### Fetch-and-carry goals
 
-Goals where an agent moves between places and carries things commonly fail today. Measured on the
-Rust port under default options, the planner solves 22 of 80 solvable goals in a world where a robot
-carries things between four rooms, and 35 of 94 in a world of keys and doors. With a limit of 500
-iterations it solves 8 in each.
+Goals where an agent moves between places and carries things are what the default strategy is best at
+and `backward` is worst at. Measured on the Rust port with a limit of 500 iterations, in a world where
+a robot carries things between four rooms and in a world of keys and doors:
+
+| World | Solvable goals | `forward` solves | `backward` solves | `backward`, at the default limits |
+|---|---|---|---|---|
+| Robot and rooms | 80 | 80, each at the least cost | 8 | 22 |
+| Keys and doors | 94 | 94, each at the least cost | 8 | 35 |
 
 This is the robot's world:
 
@@ -298,14 +352,16 @@ operator PutDown(?i, ?p) cost 1
 ```
 
 The goal has a plan of six steps: go to the office through the hall, pick the badge up, come back,
-and put it down. The planner does not find it. The search creates 200,000 nodes and reports
-`NodeLimitReached`. Even a goal that is found is expensive: `in(parcel, lab)` has a plan of four
-steps, and the planner expands 10,072 nodes to find it. Two corpus cases pin these goals under a
-limit of 200 iterations, where both fail:
+and put it down. `forward` finds it after expanding 9 nodes
+([`forward-courier-badge`](../../corpus/Forward/forward-courier-badge.json)). `backward` does not find
+it: the search creates 200,000 nodes and reports
+`NodeLimitReached`. Even a goal it does find is expensive: `in(parcel, lab)` has a plan of four
+steps, which `forward` finds after 5 nodes and `backward` after 10,072. Two corpus cases pin these
+goals for `backward` under a limit of 200 iterations, where both fail:
 [`courier-fetch-badge-movement-limit`](../../corpus/Domains/courier-fetch-badge-movement-limit.json)
 and [`courier-carry-parcel-movement-limit`](../../corpus/Domains/courier-carry-parcel-movement-limit.json).
 
-Two things to know:
+Two things to know if you must use `backward` on such a world:
 
 - **One condition is enough to fail.** Splitting a goal into its conditions is no help when a single
   condition is the one that fails.
@@ -315,7 +371,7 @@ Two things to know:
 The cause is measured but not fully diagnosed. The planner design says what is known, in
 [Completeness Boundary](../designs/planner.md#completeness-boundary).
 
-What you can do, best first (the modelling guide measures more ways, for
+What you can do under `backward`, best first (the modelling guide measures more ways, for
 [moving and carrying](modelling.md#moving-and-carrying-movement-and-carrying) and for
 [moving past locks](modelling.md#moving-past-locks-movement-with-locks)):
 
@@ -333,22 +389,20 @@ What you can do, best first (the modelling guide measures more ways, for
    after 154 nodes instead of 10,072, and `in(badge, depot)` still runs to the iteration limit. A
    `Timeout` limits what a failure costs and does not help to find the plan. It was not measured.
 
-### What a failure means
+### Which of two equal objects you get
 
-- **`SearchExhausted`** under default options means that no plan exists within `MaxPlanLength`.
-  [ADR-0020](../adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md) has the proof.
-  If you set `MaxSelectionRevisits`, it means only that this search found no plan.
-- **`IterationLimitReached`, `NodeLimitReached` and `TimeoutReached`** mean that the search ran out
-  of budget. The goal may or may not have a plan. A goal with no plan often ends this way too.
-- **`UngroundPlanStep`** means that every solution found left a parameter without a value. It never
-  means that no plan exists.
+**The second gotcha.** When two mature trees would both do, something has to choose.
 
-### The default candidate order
+Under the forward strategies, **cost chooses**. The planner returns a cheapest plan, so say what
+makes a tree better in the cost of the step that uses it: a cost function receives the step's
+arguments, and can charge more for a tree that is further away
+([Tutorial 02](tutorials/02-costs.md)). Between plans that cost the same, the choice is the same in
+every run and says nothing about which tree is nearer.
 
-**The second gotcha: the default candidate order.** When more than one fact can satisfy a precondition (two mature
-trees, for instance), the planner tries them in your candidate ordering: supply
-`PlannerOptions.CandidateOrdering` per call, or `State.WithDefaultOrdering` to set it for every
-plan built from that state. Facts your ordering ranks equal, and all facts when you supply no
+Under `backward`, **a candidate ordering chooses**. The planner tries the facts that match a
+precondition in your ordering: supply
+`CandidateOrdering` with the strategy's settings, or `State.WithDefaultOrdering` to set it for every
+`backward` call from that state. Facts your ordering ranks equal, and all facts when you supply no
 ordering, are tried in the canonical condition order, ascending (see
 [`docs/designs/planner.md` § The Canonical Condition Order](../designs/planner.md#the-canonical-condition-order)).
 So the same facts, schemas, goal, and options give the same result however the state was built,

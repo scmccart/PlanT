@@ -63,6 +63,7 @@ internal sealed class Reaching
     private readonly int? _limit;
     private readonly Planner.SearchBounds _bounds;
     private readonly List<int> _trail = [];
+    private readonly Stack<Frame> _frames = [];
     private Operator _operator = null!;
     private int _operatorId;
     private int _newest;
@@ -148,6 +149,7 @@ internal sealed class Reaching
         _matched = new int[op.Needs.Length];
         Array.Fill(_matched, FactTable.Unbound);
         _trail.Clear();
+        _frames.Clear();
 
         if (_bounds.CheckCandidate() is PlanningFailureKind stop)
         {
@@ -163,10 +165,58 @@ internal sealed class Reaching
         return null;
     }
 
+    // One precondition of a join in progress: the facts to try for it, the next of them, and the
+    // length of the trail before any was tried.
+    private readonly record struct Frame(int Need, List<int> Candidates, int Next, int Depth);
+
+    // Depth-first over the preconditions still to match, on an explicit stack, so an operator may
+    // have any number of them.
     private PlanningFailureKind? Extend()
     {
-        // The precondition with the fewest facts to try goes next. The order changes how much work
-        // the join does and never what it finds.
+        if (Descend() is PlanningFailureKind full)
+        {
+            return full;
+        }
+
+        while (_frames.TryPop(out var frame))
+        {
+            _matched[frame.Need] = FactTable.Unbound;
+            FactTable.Unbind(_values, _trail, frame.Depth);
+            if (frame.Next == frame.Candidates.Count)
+            {
+                continue;
+            }
+
+            // Ascending, so the rest are too new as well.
+            var fact = frame.Candidates[frame.Next];
+            if (fact > _newest || (fact == _newest && frame.Need < _position))
+            {
+                continue;
+            }
+
+            _frames.Push(frame with { Next = frame.Next + 1 });
+            if (_bounds.CheckCandidate() is PlanningFailureKind stop)
+            {
+                return stop;
+            }
+
+            if (FactTable.Bind(_operator.Needs[frame.Need].Args, _facts.ArgsOf(fact), _values, _trail))
+            {
+                _matched[frame.Need] = fact;
+                if (Descend() is PlanningFailureKind deeper)
+                {
+                    return deeper;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // Goes on to the precondition with the fewest facts to try, or keeps the match when none is
+    // left. The order changes how much work the join does and never what it finds.
+    private PlanningFailureKind? Descend()
+    {
         var next = -1;
         List<int>? candidates = null;
         for (var need = 0; need < _operator.Needs.Length; need++)
@@ -189,35 +239,7 @@ internal sealed class Reaching
             return Keep();
         }
 
-        var pattern = _operator.Needs[next];
-        foreach (var fact in candidates)
-        {
-            // Ascending, so the rest are too new as well.
-            if (fact > _newest || (fact == _newest && next < _position))
-            {
-                break;
-            }
-
-            if (_bounds.CheckCandidate() is PlanningFailureKind stop)
-            {
-                return stop;
-            }
-
-            var depth = _trail.Count;
-            if (FactTable.Bind(pattern.Args, _facts.ArgsOf(fact), _values, _trail))
-            {
-                _matched[next] = fact;
-                if (Extend() is PlanningFailureKind deeper)
-                {
-                    return deeper;
-                }
-
-                _matched[next] = FactTable.Unbound;
-            }
-
-            FactTable.Unbind(_values, _trail, depth);
-        }
-
+        _frames.Push(new Frame(next, candidates, Next: 0, _trail.Count));
         return null;
     }
 

@@ -4,12 +4,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { byName, type Measurement } from "./fixture.ts";
-import { summarise } from "./summary.ts";
+import { brokenAcceptance, summarise } from "./summary.ts";
 import { atStart, can, cannot, failed, invalid, scratch, solved, sound, world } from "./support.ts";
 
 const bounds = { maxIterations: 1000, maxNodesCreated: 100000 };
 const byDefault = { name: "default", options: {} };
-const other = { name: "other", options: { branchOverTiedConditions: true } };
+const other = {
+  name: "other",
+  options: { strategy: "backward", branchOverTiedConditions: true },
+} as const;
 
 const noFailures = {
   searchExhausted: 0,
@@ -17,6 +20,8 @@ const noFailures = {
   nodeLimitReached: 0,
   timeoutReached: 0,
   ungroundPlanStep: 0,
+  strategyCannotHandleModel: 0,
+  groundStepLimitReached: 0,
 };
 
 test("solve-rate/summary/a world's counts", () => {
@@ -256,7 +261,47 @@ test("solve-rate/summary/comparisons count the goals every configuration solved"
     summary.configurations.map((c) => [c.configuration, c.options]),
     [
       ["default", {}],
-      ["other", { branchOverTiedConditions: true }],
+      ["other", { strategy: "backward", branchOverTiedConditions: true }],
     ],
+  );
+});
+
+test("solve-rate/summary/acceptance counts the plain worlds of six problems and binds the default", () => {
+  const goals = [can(["a"], 1), cannot("b")];
+  const measurement: Measurement = {
+    bounds,
+    configurations: [byDefault, other],
+    worlds: [
+      world("t", "smith", "plain", goals),
+      world("t", "smith", "zeta", goals),
+      world("u", "keys", "plain", goals),
+      world("u", "tactics-m", "plain", goals),
+    ],
+  };
+  const good = [solved(1), failed("searchExhausted")];
+  const bad = [failed("iterationLimitReached"), failed("nodeLimitReached")];
+  // Every world that does not count fails both of its goals.
+  const met = summarise(measurement, [
+    [good, bad, good, bad],
+    [bad, bad, good, bad],
+  ]);
+  const [passing, another] = met.configurations;
+  assert.deepEqual(passing.acceptance, {
+    solvable: 2,
+    solved: 2,
+    impossible: 2,
+    impossibleExhausted: 2,
+  });
+  assert.equal(brokenAcceptance(passing), undefined);
+  assert.equal(another.acceptance.solved, 1);
+  assert.equal(brokenAcceptance(another), undefined, "only the default is bound");
+
+  const [short] = summarise(measurement, [
+    [good, good, bad, good],
+    [good, good, good, good],
+  ]).configurations;
+  assert.match(
+    brokenAcceptance(short) ?? "",
+    /solves 1 of 2 solvable goals and reports 1 of 2 impossible/,
   );
 });

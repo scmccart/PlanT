@@ -307,7 +307,9 @@ configurations together.
 
 ```json
 { "configurations": [
-  { "name": "default", "options": {} }
+  { "name": "default", "options": {} },
+  { "name": "forward-fast", "options": { "strategy": "forwardFast" } },
+  { "name": "backward", "options": { "strategy": "backward" } }
 ] }
 ```
 
@@ -318,11 +320,17 @@ configurations together.
 | `options` | object | The planner options the configuration sets, under the option names of `corpus/FORMAT.md`. |
 
 - The list always holds `default`, with no options, first. It is the planner as a host gets it
-  without asking, and the fixed point the other configurations are compared with, as `plain` is for
-  models.
-- `options` may not hold `maxIterations`, `maxNodesCreated`, `timeoutMs`, or a candidate ordering.
-  The bounds are shared, and the clock and the ordering are never set.
-- `options` may hold `maxPlanLength`, which is not one of the bounds.
+  without asking, so it measures the `forward` strategy, and it is the fixed point the other
+  configurations are compared with, as `plain` is for models.
+- `options` may hold `strategy`: `forward`, `forwardFast`, or `backward`. The list holds a
+  configuration for each built-in strategy, with `default` standing for `forward`.
+- `options` may not hold `maxIterations`, `maxNodesCreated`, `maxGroundSteps`, `timeoutMs`, or a
+  candidate ordering. The bounds are shared, the ground-step limit stays at its default, which no
+  world here comes near, and the clock and the ordering are never set.
+- `options` may hold `maxPlanLength`, which is not one of the bounds. It takes away the guarantees
+  under "What a run checks", because the reference answers have no length limit.
+- `options` may hold `branchOverTiedConditions` only beside `"strategy": "backward"`, which is the
+  strategy that has the setting.
 - A runner measures every configuration and skips none. It fails on an option name its port does
   not have, naming the configuration and the option. So a configuration can be recorded only once
   all three ports have its options.
@@ -355,13 +363,14 @@ line.
 
 A host strategy is a way a host can call the planner without knowing the answer. The tool measures
 each one on the `plain` model of every problem, with the TypeScript port and under the recorded
-bounds. The [modelling guide](../../docs/guide/modelling.md) reports the results.
+bounds. Each is a way of getting more out of the `backward` search, so every call of each one names
+that strategy. The [modelling guide](../../docs/guide/modelling.md) reports the results.
 
 | Name | What the host does |
 |---|---|
-| `one-condition-at-a-time` | Plans the goal's first condition from the start state, applies the plan, and plans each later condition from the state it is then in, in pool order. Each call is a default call under the full bounds. It stops at the first condition that has no plan. |
-| `plan-length-limit` | Makes one call for the whole goal, with `maxPlanLength` 10. |
-| `branch-over-tied-conditions` | Makes one call for the whole goal, with `branchOverTiedConditions` on. |
+| `one-condition-at-a-time` | Plans the goal's first condition from the start state, applies the plan, and plans each later condition from the state it is then in, in pool order. Each call is a `backward` call under the full bounds. It stops at the first condition that has no plan. |
+| `plan-length-limit` | Makes one `backward` call for the whole goal, with `maxPlanLength` 10. |
+| `branch-over-tied-conditions` | Makes one `backward` call for the whole goal, with `branchOverTiedConditions` on. |
 
 A goal is solved when every plan validates and the state after the last one satisfies the whole
 goal. A strategy that plans a goal the reference calls impossible, or reaches one below its least
@@ -378,7 +387,11 @@ writes it, and `check-guide` measures again and fails when a file is missing or 
 ```json
 {
   "world": "kitchen.plain",
-  "impossibleExhausted": 8,
+  "configurations": {
+    "default": { "solved": 9, "leastCost": 9, "impossibleExhausted": 12, "nodesExpanded": 340 },
+    "forward-fast": { "solved": 9, "leastCost": 7, "impossibleExhausted": 12, "nodesExpanded": 210 },
+    "backward": { "solved": 5, "leastCost": 5, "impossibleExhausted": 8, "nodesExpanded": 4100 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["fed"],
@@ -397,7 +410,11 @@ The example is cut short, and its figures are for illustration.
 | Field | Type | Meaning |
 |---|---|---|
 | `world` | string | The world's name, `<problem>.plain`. It must equal the file's own name. |
-| `impossibleExhausted` | integer | How many of the world's impossible goals the `default` configuration reports as `searchExhausted`. |
+| `configurations` | object | One entry for each configuration in `configurations.json`, in that order: what one call for each goal gives. The modelling guide compares the strategies with it. |
+| `configurations.<name>.solved` | integer | The solvable goals it finds a plan for. |
+| `configurations.<name>.leastCost` | integer | How many of those plans cost `leastCost`. |
+| `configurations.<name>.impossibleExhausted` | integer | The impossible goals it reports as `searchExhausted`. |
+| `configurations.<name>.nodesExpanded` | integer | The nodes it expands, over every goal that does not hold at the start. |
 | `solved` | object | One entry for each host strategy and no other, in the order of the table above. |
 | `solved.<strategy>` | string[][] | The measured goals that strategy solves, each as its pool names, one goal per line, in the reference's order. |
 
@@ -412,14 +429,24 @@ For each configuration and each world, a runner plans every measured goal whose 
 | Every returned plan validates against the world's start state | Any plan that does not |
 | No plan for an `impossible` goal | A valid plan for one: the reference answer is contradicted |
 | No plan cheaper than `leastCost` | A valid plan below it: the reference answer is contradicted |
+| No plan dearer than `leastCost`, where the strategy is `forward` | A valid plan above it: that strategy promises the cheapest |
+| No solvable goal reported as exhausted | A `searchExhausted` for one: under every strategy exhaustion is proof |
+| The acceptance figures of `default` are complete | A solvable goal not solved, or an impossible one not reported as exhausted, among the goals they cover |
 
+- The checks on a dearer plan and on an exhausted solvable goal are the guarantees of the strategy
+  the configuration runs, stated in the [planner design](../../docs/designs/planner.md#planning-strategies). A
+  configuration that sets `maxPlanLength` is held to neither: the cheapest plan or the only one may
+  be longer than its limit.
+- **The acceptance figures** are the ones ADR-0016 rests on. They cover the plain worlds of the six
+  problems the December 2026 audit used: `lumberjack`, `kitchen`, `smith`, `blocks`, `courier`, and
+  `keys`. Those hold 623 solvable goals and 356 impossible ones, and `default` must solve and
+  exhaust them all.
 - A newly solved goal fails the run as a lost one does, until the baseline lists it in the same
   change. The boundary then moves where a reviewer can see it.
 - The failure names the world, the configuration, and every goal gained and lost by its pool names,
   with the failure kind the planner returned for each lost goal.
-- A plan that costs more than `leastCost` passes. The planner's plans are near-optimal and are not
-  promised to be cheapest. The run counts the solved goals that met the least cost.
-- A solvable goal reported as exhausted also passes, and is counted.
+- Under `forwardFast` and `backward`, a plan that costs more than `leastCost` passes. Their plans are
+  not promised to be cheapest. The run counts the solved goals that met the least cost.
 
 ## The summary
 
@@ -438,7 +465,8 @@ same summary for the same commit.
           "measured": 100, "solvable": 70, "solved": 40, "solvedAtLeastCost": 31, "solvableExhausted": 5,
           "impossible": 30, "impossibleReportedAsFailure": 30, "impossibleExhausted": 20, "invalidPlans": 0,
           "failures": { "searchExhausted": 25, "iterationLimitReached": 35, "nodeLimitReached": 0,
-                        "timeoutReached": 0, "ungroundPlanStep": 0 },
+                        "timeoutReached": 0, "ungroundPlanStep": 0,
+                        "strategyCannotHandleModel": 0, "groundStepLimitReached": 0 },
           "nodesExpanded": 41200, "nodesCreated": 388000 }
       ],
       "types": [
@@ -451,6 +479,7 @@ same summary for the same commit.
             { "model": "some-strategy", "solved": 58, "impossibleExhausted": 4, "impossibleAtBound": 22 }
           ] }
       ],
+      "acceptance": { "solvable": 50, "solved": 30, "impossible": 20, "impossibleExhausted": 14 },
       "totals": { "measured": 100, "solvable": 70, "solved": 40 } }
   ],
   "comparisons": [
@@ -498,6 +527,7 @@ Three rules make the file the same in every implementation:
 | `worlds` | object[] | One entry for each world, strategy models included. |
 | `types` | object[] | One entry for each type: `type` and every count of a world entry, summed over the type's plain models only. |
 | `problems` | object[] | One entry for each problem that has more than one model. It counts shared goals only. |
+| `acceptance` | object | `solvable`, `solved`, `impossible` and `impossibleExhausted`, summed over the plain worlds the acceptance figures cover. |
 | `totals` | object | Every count of a world entry, summed over all plain models. |
 
 ### A world entry
@@ -564,9 +594,10 @@ Four of a world's counts are what a way of calling the planner is judged on.
 | Impossible goals proved | `impossibleExhausted` of `impossible` | `solvableExhausted`: exhaustion is proof only where this is zero |
 | Cost of the search | `nodesExpanded`, `nodesCreated` | `comparisons`, for a fair comparison between configurations |
 
-- **Exhaustion is not always proof.** A configuration that reports even one solvable goal as
-  exhausted can be wrong when it reports a goal as exhausted. Read `impossibleExhausted` as a count
-  of goals proved impossible only where `solvableExhausted` is zero.
+- **Exhaustion is proof unless a plan-length limit is set.** A run fails when a configuration
+  without `maxPlanLength` reports a solvable goal as exhausted. With that option, read
+  `impossibleExhausted` as a count of goals proved impossible only where `solvableExhausted` is
+  zero.
 - **A failed call costs the whole bound.** A world's two node counts are summed over every call,
   and a call that fails at a bound adds the whole bound. A configuration that fails more goals
   shows a higher total for that reason alone. `comparisons` removes that effect by summing over the
@@ -574,7 +605,7 @@ Four of a world's counts are what a way of calling the planner is judged on.
 - **`comparisons` compares counts and not time.** One expansion may not cost the same in two
   configurations, and work a search does outside its node counts is not counted. No time is written
   anywhere in the summary. Time and memory belong to the benchmarks.
-- **Least cost is reported and not enforced.**
+- **Least cost is enforced for `forward` only.** For the other strategies it is reported.
 
 ## What the measurement does not say
 
@@ -606,7 +637,8 @@ A runner never skips what it does not understand. Each of these fails the run, n
   world and the configuration;
 - a `configurations.json` without `default`, whose `default` sets an option or is not first, or
   in which two entries share a name;
-- a configuration that sets a bound, `timeoutMs`, or a candidate ordering, or an option the port
+- a configuration that sets a bound, `maxGroundSteps`, `timeoutMs`, or a candidate ordering, that
+  sets `branchOverTiedConditions` without `"strategy": "backward"`, or that sets an option the port
   does not have, naming the configuration and the option.
 
 The tool's `check` fails on each of these, and changes no file:

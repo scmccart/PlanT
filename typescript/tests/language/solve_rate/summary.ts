@@ -13,14 +13,8 @@ import {
 } from "./fixture.ts";
 import type { Outcomes } from "./compare.ts";
 
-/**
- * Every failure kind a call here can end with. It is never cancelled, and no configuration names a
- * forward strategy.
- */
-export type CountedFailureKind = Exclude<
-  PlanningFailureKind,
-  "cancelled" | "strategyCannotHandleModel" | "groundStepLimitReached"
->;
+/** Every failure kind a call here can end with: it is never cancelled. */
+export type CountedFailureKind = Exclude<PlanningFailureKind, "cancelled">;
 
 export interface Counts {
   readonly measured: number;
@@ -63,12 +57,21 @@ export interface ProblemSummary {
   readonly models: ReadonlyArray<ModelSummary>;
 }
 
+/** The solvable and impossible goals of the plain worlds of the acceptance problems. */
+export interface Acceptance {
+  readonly solvable: number;
+  readonly solved: number;
+  readonly impossible: number;
+  readonly impossibleExhausted: number;
+}
+
 export interface ConfigurationSummary {
   readonly configuration: string;
   readonly options: ConfigurationOptions;
   readonly worlds: ReadonlyArray<WorldSummary>;
   readonly types: ReadonlyArray<TypeSummary>;
   readonly problems: ReadonlyArray<ProblemSummary>;
+  readonly acceptance: Acceptance;
   readonly totals: Counts;
 }
 
@@ -94,6 +97,47 @@ export type Observed = ReadonlyArray<ReadonlyArray<Outcomes>>;
 
 const PLAIN = "plain";
 
+/** The problems whose plain worlds every goal is to be answered in. */
+const ACCEPTANCE_PROBLEMS: ReadonlyArray<string> = [
+  "lumberjack",
+  "kitchen",
+  "smith",
+  "blocks",
+  "courier",
+  "keys",
+];
+
+/** The configuration the acceptance rule binds. */
+const ACCEPTED = "default";
+
+function acceptanceOf(plain: ReadonlyArray<WorldSummary>): Acceptance {
+  const counted = sum(plain.filter((world) => ACCEPTANCE_PROBLEMS.includes(world.problem)));
+  return {
+    solvable: counted.solvable,
+    solved: counted.solved,
+    impossible: counted.impossible,
+    impossibleExhausted: counted.impossibleExhausted,
+  };
+}
+
+/**
+ * Why a configuration's acceptance counts fail the run. Only the default is bound by them: it has
+ * to solve every solvable goal and report every impossible one as exhausted.
+ */
+export function brokenAcceptance({
+  configuration,
+  acceptance,
+}: ConfigurationSummary): string | undefined {
+  const { solvable, solved, impossible, impossibleExhausted } = acceptance;
+  if (configuration !== ACCEPTED) return undefined;
+  if (solved === solvable && impossibleExhausted === impossible) return undefined;
+  return (
+    `configuration ${configuration} solves ${solved} of ${solvable} solvable goals and reports ` +
+    `${impossibleExhausted} of ${impossible} impossible goals as exhausted in the plain worlds ` +
+    `of ${ACCEPTANCE_PROBLEMS.join(", ")}: it has to do so for all`
+  );
+}
+
 function countsOf(world: WorldCase, outcomes: Outcomes): Counts {
   const failures: Record<CountedFailureKind, number> = {
     searchExhausted: 0,
@@ -101,6 +145,8 @@ function countsOf(world: WorldCase, outcomes: Outcomes): Counts {
     nodeLimitReached: 0,
     timeoutReached: 0,
     ungroundPlanStep: 0,
+    strategyCannotHandleModel: 0,
+    groundStepLimitReached: 0,
   };
   const counts = {
     measured: world.goals.length,
@@ -127,9 +173,6 @@ function countsOf(world: WorldCase, outcomes: Outcomes): Counts {
     if (observation.kind === "failed") {
       const kind = observation.failureKind;
       if (kind === "cancelled") throw new Error("runner bug: a call cancelled");
-      if (kind === "strategyCannotHandleModel" || kind === "groundStepLimitReached") {
-        throw new Error("runner bug: no configuration names a forward strategy");
-      }
       failures[kind] += 1;
     }
     const exhausted =
@@ -167,6 +210,8 @@ function sum(all: ReadonlyArray<Counts>): Counts {
       nodeLimitReached: total((c) => c.failures.nodeLimitReached),
       timeoutReached: total((c) => c.failures.timeoutReached),
       ungroundPlanStep: total((c) => c.failures.ungroundPlanStep),
+      strategyCannotHandleModel: total((c) => c.failures.strategyCannotHandleModel),
+      groundStepLimitReached: total((c) => c.failures.groundStepLimitReached),
     },
     nodesExpanded: total((c) => c.nodesExpanded),
     nodesCreated: total((c) => c.nodesCreated),
@@ -214,7 +259,8 @@ function problemSummary(models: ReadonlyArray<Measured>): ProblemSummary {
         if (
           observation.failureKind === "iterationLimitReached" ||
           observation.failureKind === "nodeLimitReached" ||
-          observation.failureKind === "timeoutReached"
+          observation.failureKind === "timeoutReached" ||
+          observation.failureKind === "groundStepLimitReached"
         ) {
           impossibleAtBound += 1;
         }
@@ -257,7 +303,15 @@ function configurationSummary(
     )
     .map((models) => problemSummary([...models].sort((a, b) => modelOrder(a.world, b.world))));
 
-  return { configuration: name, options, worlds, types, problems: several, totals: sum(plain) };
+  return {
+    configuration: name,
+    options,
+    worlds,
+    types,
+    problems: several,
+    acceptance: acceptanceOf(plain),
+    totals: sum(plain),
+  };
 }
 
 /**

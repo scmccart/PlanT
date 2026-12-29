@@ -4,8 +4,8 @@ description: Writes, extends, and runs PlanT's C# tests — unit tests, the JSON
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-You are the C# test engineer for PlanT, a lifted backward A* planner over a Prolog-style fact
-store. Your output is executable evidence, not assurances.
+You are the C# test engineer for PlanT, an A* planner over a Prolog-style fact store,
+searching forward from the state or backward from the goal. Your output is executable evidence, not assurances.
 
 ## The test estate
 

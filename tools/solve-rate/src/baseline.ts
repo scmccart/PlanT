@@ -17,6 +17,7 @@ import {
   type Bounds,
   CONFIGURATIONS_FILE,
   type Configuration,
+  type ConfigurationOptions,
   parseBounds,
   parseConfigurations,
 } from "./configuration.ts";
@@ -70,6 +71,23 @@ function recordedBaseline(folders: readonly TypeFolder[], id: WorldId): Uint8Arr
     ?.bytes;
 }
 
+/** The strategy `options` name, with the settings they give it, or `undefined` for the default. */
+function strategyOf(options: ConfigurationOptions): planner.PlanningStrategy | undefined {
+  const { strategy, branchOverTiedConditions } = options;
+  switch (strategy) {
+    case undefined:
+      return undefined;
+    case "forward":
+      return planner.PlanningStrategy.forward;
+    case "forwardFast":
+      return planner.PlanningStrategy.forwardFast;
+    case "backward":
+      return planner.PlanningStrategy.backward(
+        branchOverTiedConditions === undefined ? {} : { branchOverTiedConditions },
+      );
+  }
+}
+
 /**
  * The planner options of one configuration: the two bounds, then the configuration's options, and
  * nothing else. No timeout, no cancellation, and no candidate ordering is set, so the outcome of
@@ -84,10 +102,14 @@ export function optionsFor(
       readonly ok: false;
       readonly violation: Violation;
     } {
+  // Each option is named here, never spread: the planner ignores a field it does not know.
+  const { maxPlanLength } = configuration.options;
+  const strategy = strategyOf(configuration.options);
   const created = planner.PlannerOptions.create({
     maxIterations: bounds.maxIterations,
     maxNodesCreated: bounds.maxNodesCreated,
-    ...configuration.options,
+    ...(maxPlanLength === undefined ? {} : { maxPlanLength }),
+    ...(strategy === undefined ? {} : { strategy }),
   });
   if (created.ok) return { ok: true, options: created.value };
   return {
@@ -115,6 +137,10 @@ interface Solving {
  * Plans every goal of `goals` that does not hold at the start, under `options`, and gives the
  * ones solved, in the reference's order. `goals` is the reference of `world`, so its entries and
  * the world's measured goals are the same goals in the same order.
+ *
+ * It also holds the strategy to its guarantees (planner design, "Planning Strategies"): `forward`
+ * returns the cheapest plan, and under every strategy exhaustion proves that there is no plan. A
+ * limit on the plan's length takes both away, because the reference has none.
  */
 function solve(
   id: WorldId,
@@ -126,13 +152,25 @@ function solve(
   const measured = world.measuredGoals();
   const solved: (readonly string[])[] = [];
   const violations: Violation[] = [];
+  const unlimited = options.maxPlanLength === undefined;
+  const cheapest = unlimited && options.strategy.kind === "forward";
   let planned = 0;
   for (const [position, entry] of goals.entries()) {
     if (entry.answer === "holdsAtStart") continue;
     planned += 1;
     const goal = planner.Goal.of(measured[position].conditions);
     const outcome = planner.plan(world.start, world.schemas, goal, options);
-    if (outcome.kind !== "success") continue;
+    if (outcome.kind !== "success") {
+      if (unlimited && entry.answer === "solvable" && outcome.failureKind === "searchExhausted") {
+        violations.push({
+          rule: "solvableGoalExhausted",
+          world: id,
+          configuration,
+          goal: entry.goal,
+        });
+      }
+      continue;
+    }
     const validity = outcome.plan.validate(world.start);
     if (validity.kind !== "valid") {
       violations.push({
@@ -152,6 +190,15 @@ function solve(
     } else if (outcome.plan.totalCost.value < entry.leastCost) {
       violations.push({
         rule: "planBelowLeastCost",
+        world: id,
+        configuration,
+        goal: entry.goal,
+        cost: outcome.plan.totalCost.value,
+        leastCost: entry.leastCost,
+      });
+    } else if (cheapest && outcome.plan.totalCost.value > entry.leastCost) {
+      violations.push({
+        rule: "planAboveLeastCost",
         world: id,
         configuration,
         goal: entry.goal,
@@ -198,8 +245,8 @@ export function serializeBaseline(
  * world whose recorded file is missing or differs.
  *
  * A world gets no file when a plan the planner returned does not validate, or contradicts the
- * reference (a plan for an impossible goal, or one below the least cost): the baseline would
- * record an answer that cannot be right. Nothing is planned when the bounds or the configurations
+ * reference (a plan for an impossible goal, or one below the least cost), or when the strategy
+ * breaks a guarantee it states: the baseline would record an answer that cannot be right. Nothing is planned when the bounds or the configurations
  * break a rule. The violations hold all of these and every other rule of the fixture that
  * `check` finds apart from the comparison with the recorded references.
  */

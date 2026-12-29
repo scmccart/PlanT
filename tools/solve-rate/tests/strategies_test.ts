@@ -25,7 +25,14 @@ import {
   parseStrategies,
   staleStrategies,
 } from "../src/strategies.ts";
-import { boundsText, DEFAULT_ONLY, measured, WIDE_BOUNDS } from "./baseline_support.ts";
+import {
+  boundsText,
+  configurationsText,
+  DEFAULT_ONLY,
+  entry,
+  measured,
+  WIDE_BOUNDS,
+} from "./baseline_support.ts";
 import { type Files, type Layout, runOver, snapshotOf, withType } from "./support.ts";
 
 const TRIP = [
@@ -129,9 +136,44 @@ test("a strategy of one call plans the whole goal once, with its option", () => 
   assert.deepEqual(solved?.["branch-over-tied-conditions"], [["ten"], ["eleven"]]);
 });
 
-test("the impossible goals the default call exhausts are counted", () => {
-  // Of SPEND's goals only `cake, coin` is impossible, and its search space is finite.
-  assert.equal(resultOf(world("spend", SPEND))?.impossibleExhausted, 1);
+test("what one call for each goal gives is counted for every configuration", () => {
+  // Of SPEND's goals `cake` has one step, `coin` holds at the start, and `cake, coin` is
+  // impossible. Forward expands the start for `cake`, and both states for `cake, coin`.
+  const layout = world("spend", SPEND);
+  const both = configurationsText(entry("default"), entry("back", '{ "strategy": "backward" }'));
+  const figures = resultOf({
+    ...layout,
+    top: { ...layout.top, "configurations.json": both },
+  })?.configurations;
+  assert.deepEqual(Object.keys(figures ?? {}), ["default", "back"]);
+  assert.deepEqual(figures?.default, {
+    solved: 1,
+    leastCost: 1,
+    impossibleExhausted: 1,
+    nodesExpanded: 3,
+  });
+  assert.equal(figures?.back.impossibleExhausted, 1);
+});
+
+test("a plan above the least cost counts as solved and not as cheapest", () => {
+  // Two cheap steps, or one dear one, which is all a length limit of 1 leaves.
+  const routes = [
+    "start.",
+    "operator One needs start adds half.",
+    "operator Two needs half adds done.",
+    "operator Leap cost 5 needs start adds done.",
+    "done ?- done.",
+    "",
+  ].join("\n");
+  const layout = world("routes", routes);
+  const both = configurationsText(entry("default"), entry("short", '{ "maxPlanLength": 1 }'));
+  const figures = resultOf({
+    ...layout,
+    top: { ...layout.top, "configurations.json": both },
+  })?.configurations;
+  const pick = (name: string): unknown => [figures?.[name].solved, figures?.[name].leastCost];
+  assert.deepEqual(pick("default"), [1, 1]);
+  assert.deepEqual(pick("short"), [1, 0]);
 });
 
 test("only plain worlds are measured, and a result file of another model is a stray file", () => {

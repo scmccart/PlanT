@@ -36,23 +36,19 @@ MakeFirewood(?log) pre: log(?log)      add: hasFirewood
    [Concepts § Goals as existential conjunctions](../concepts.md#goals-as-existential-conjunctions)
    for the general case.
 
-4. **Call `Planner.Plan`.** The search runs backward from `hasFirewood`:
-   - `hasFirewood` is in `MakeFirewood`'s add list → regress: the goal becomes `log(?log)`, and
-     `MakeFirewood(?log)` is prepended to the (still empty) plan.
-   - `log(?log)` unifies with `ChopLog(?tree)`'s add-list effect `log(?tree)`, binding
-     `?log ↦ ?tree` → regress again: the goal becomes `mature(?tree), hasAxe`, and `ChopLog(?tree)`
-     is prepended.
-   - `mature(?tree)` **resolves** directly against the fact `mature(oak)` in the initial state,
-     binding `?tree ↦ oak`.
-   - `hasAxe` is in `GetAxe`'s add list → regress once more: the goal becomes `axeAvailable`, and
-     `GetAxe` is prepended.
-   - `axeAvailable` resolves against the initial state directly.
-   - Every open condition is now accounted for — solution found.
+4. **Call `Planner.Plan`.** The default search runs forward from the world:
+   - First it works out every step that could ever apply. `axeAvailable` holds, so `GetAxe` can
+     apply, and then `hasAxe` can hold. `mature(?tree)` matches the fact `mature(oak)`, binding
+     `?tree ↦ oak`, so `ChopLog(oak)` can apply, and then `log(oak)` can hold. That makes
+     `MakeFirewood(oak)` possible, and it adds `hasFirewood`.
+   - Then it searches from the start state. The only step that applies there is `GetAxe`. From the
+     state after it, `ChopLog(oak)` applies, and from the state after that, `MakeFirewood(oak)`.
+   - The goal holds in that last state, and no cheaper route reaches it — solution found.
 
-   The bindings thread through the whole search: `?tree ↦ oak` chosen when `mature(?tree)` met the
-   fact is the same `oak` that shows up in the final plan's `ChopLog(oak)` step. See
-   [Concepts § Unification](../concepts.md#unification-the-binding-mechanism) and, for the full
-   mechanism with a two-tree example, [Tutorial 03](03-candidate-ordering.md).
+   Matching a precondition against a fact is what turns `ChopLog(?tree)` into the plan's
+   `ChopLog(oak)`. See [Concepts § Unification](../concepts.md#unification-the-binding-mechanism).
+   A call can also search backward from the goal: see
+   [Concepts § Choosing the search](../concepts.md#choosing-the-search).
 
 5. **Read the result.** `Planner.Plan` returns a `Result` — match `IsSuccess` before touching
    `.Value`, exactly like `SchemaSet.Create`'s result. On success, `result.Value.Plan` is the
@@ -76,5 +72,5 @@ Total cost: 3
 
 - [Tutorial 02: Costs](02-costs.md) — static vs. computed costs, and why the default plan above
   costs exactly 3.
-- [Concepts](../concepts.md) — if any term here (fact, unification, regression) needs more
+- [Concepts](../concepts.md) — if any term here (fact, unification, strategy) needs more
   grounding before you move on.

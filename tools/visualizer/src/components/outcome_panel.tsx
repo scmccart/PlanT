@@ -135,6 +135,11 @@ function reason(failure: NoPlanFound): string {
   }
 }
 
+/** Whether a limit stopped the search before it had tried everything. */
+function stoppedAtLimit({ failureKind }: NoPlanFound): boolean {
+  return failureKind === "iterationLimitReached" || failureKind === "nodeLimitReached";
+}
+
 function NoPlan({ failure }: { readonly failure: NoPlanFound }): ReactElement {
   const [open, setOpen] = useState(false);
   const { diagnostics } = failure;
@@ -144,6 +149,12 @@ function NoPlan({ failure }: { readonly failure: NoPlanFound }): ReactElement {
       <p>
         {reason(failure)} <code className="font-mono">{failure.failureKind}</code>
       </p>
+      {stoppedAtLimit(failure) ? (
+        <p>
+          This tool always searches backward. Another strategy, such as the library’s default, which
+          searches forward, may find a plan for this goal.
+        </p>
+      ) : null}
       <p className="text-muted-foreground">
         {effort(diagnostics)}
         {diagnostics.planLengthBoundPruned ? " Some plans were cut off as too long." : null}
@@ -166,7 +177,7 @@ function NoPlan({ failure }: { readonly failure: NoPlanFound }): ReactElement {
         </CollapsibleTrigger>
         <CollapsibleContent className="max-w-prose space-y-2 pt-2">
           <p>
-            The planner works backward from the goal. At each point it picks one open condition and
+            This search works backward from the goal. At each point it picks one open condition and
             makes the operator that supplies it the last step still to be placed. If that step
             removes something another condition needs, the branch ends, and the planner does not go
             back to try the conditions in a different order.

@@ -3,10 +3,16 @@
 **This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
 — the same example as [Tutorial 02](02-costs.md), which has two mature trees, not one.
 
+> **This tutorial is about the `backward` strategy.** A candidate ordering is one of its settings, and
+> the forward strategies have none. Under `forward`, say which object is better with a **cost**: a
+> nearer tree costs less to chop, and the plan is then the cheapest one
+> ([Tutorial 02](02-costs.md#computed-costs)). See
+> [Concepts § Choosing the search](../concepts.md#choosing-the-search).
+
 ## The problem: more than one candidate
 
 Firewood's world has `mature(oak3)` **and** `mature(birch7)`, plus one `axeAvailable`. When the
-search regresses through `ChopLog(?tree)` and needs to resolve `mature(?tree)` against the initial
+backward search regresses through `ChopLog(?tree)` and needs to resolve `mature(?tree)` against the initial
 state, there are two facts that match — two branches, either of which the search could try first.
 
 With no candidate ordering, the planner tries the matching facts in a fixed default order: the
@@ -20,7 +26,7 @@ nearer or cheaper to reach. For a script that doesn't care which tree gets chopp
 But the design's worked trace chops `oak3`, and the example's self-check asserts that exact
 binding — so the example tells the planner which tree to try first.
 
-## Steering the choice: `PlannerOptions.CandidateOrdering`
+## Steering the choice: `BackwardStrategy.CandidateOrdering`
 
 ```csharp
 var preferOak3 = Comparer<GroundFact>.Create(
@@ -30,7 +36,7 @@ var planResult = Planner.Plan(
     world,
     schemaResult.Value,
     goal,
-    new PlannerOptions { CandidateOrdering = preferOak3 });
+    new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = preferOak3 } });
 ```
 
 `CandidateOrdering` is an `IComparer<GroundFact>` that applies to this planning call only. When a
@@ -51,7 +57,7 @@ ordering, with no lingering effect on the `State` itself.
 If every plan built from a given state should use the same ordering — not just one call —
 `State.WithDefaultOrdering(IComparer<GroundFact>? ordering)` returns a new state carrying that
 ordering as its default, inherited by every state derived from it (e.g. through `Plan.Simulate`).
-`PlannerOptions.CandidateOrdering` still overrides it per call when supplied; leaving
+`BackwardStrategy.CandidateOrdering` still overrides it per call when supplied; leaving
 `CandidateOrdering` unset falls back to the state's own default. Facts the state's default ranks
 equal are tried in the default order, as with the per-call option. Use the state-level default when
 one ordering policy should apply everywhere in a host application; use the per-call option for a

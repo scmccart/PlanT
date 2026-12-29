@@ -76,40 +76,51 @@ internal sealed class Problem
     public required List<Constant> Constants { get; init; }
 
     // Whether one binding of the goal's variables makes every condition a fact of the state whose
-    // facts holds marks.
-    public bool IsSatisfied(bool[] holds)
+    // facts holds marks. Conditions that share variables can take exponentially many tries, so each
+    // one is a checkpoint. It backtracks on an explicit stack, so a goal may have any length.
+    public Result<bool, PlanningFailureKind> IsSatisfied(bool[] holds, Planner.SearchBounds bounds)
     {
         var values = new int[GoalSlots];
         Array.Fill(values, FactTable.Unbound);
-        return SatisfiesFrom(0, holds, values, []);
-    }
+        var trail = new List<int>();
 
-    private bool SatisfiesFrom(int position, bool[] holds, int[] values, List<int> trail)
-    {
-        if (position == Conditions.Length)
+        // For each condition up to the one in hand: its next match to try, and the trail before it.
+        var tries = new Stack<(int Next, int Depth)>();
+        tries.Push((0, 0));
+        while (tries.TryPop(out var current))
         {
-            return true;
-        }
+            var position = tries.Count;
+            if (position == Conditions.Length)
+            {
+                return Result.Success<bool, PlanningFailureKind>(true);
+            }
 
-        var condition = Conditions[position];
-        foreach (var match in condition.Matches)
-        {
+            var condition = Conditions[position];
+            FactTable.Unbind(values, trail, current.Depth);
+            if (current.Next == condition.Matches.Length)
+            {
+                continue;
+            }
+
+            tries.Push((current.Next + 1, current.Depth));
+            var match = condition.Matches[current.Next];
             if (match.Fact is int fact && !holds[fact])
             {
                 continue;
             }
 
-            var depth = trail.Count;
-            var satisfied = FactTable.Bind(condition.Args, match.Key.AsSpan(1), values, trail)
-                && SatisfiesFrom(position + 1, holds, values, trail);
-            FactTable.Unbind(values, trail, depth);
-            if (satisfied)
+            if (bounds.CheckCandidate() is PlanningFailureKind stop)
             {
-                return true;
+                return Result.Failure<bool, PlanningFailureKind>(stop);
+            }
+
+            if (FactTable.Bind(condition.Args, match.Key.AsSpan(1), values, trail))
+            {
+                tries.Push((0, trail.Count));
             }
         }
 
-        return false;
+        return Result.Success<bool, PlanningFailureKind>(false);
     }
 
     // Runs setup. detectAlike is false only in tests, which check that grouping interchangeable

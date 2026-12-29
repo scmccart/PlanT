@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use plant_planner::PlanningFailureKind;
 
 use crate::fixture::{Answer, GoalNames, ReferenceGoal, goal_text};
-use crate::planning::{Observation, Outcome};
+use crate::planning::{Guarantees, Observation, Outcome};
 
 /// The outcomes of one world under one configuration: one for each reference goal, in the same
 /// order, and `None` for a goal that holds at the start, which is not planned.
@@ -38,9 +38,11 @@ fn describe(observation: Option<&Observation>) -> String {
 
 /// Every way one world's outcomes under one configuration fail the run, each as a sentence naming
 /// the goal by its pool names. A goal is solved when a valid plan was returned for it. A plan that
-/// costs more than the least cost passes, and so does a solvable goal reported as exhausted. With
-/// no baseline the solved set is not compared; the missing file is a fault of its own.
+/// costs more than the least cost fails the run only when the configuration promises the cheapest
+/// plan, and a solvable goal reported as exhausted only when it promises that exhaustion is proof.
+/// With no baseline the solved set is not compared; the missing file is a fault of its own.
 pub fn compare(
+    guarantees: Guarantees,
     goals: &[ReferenceGoal],
     baseline: Option<&[GoalNames]>,
     outcomes: &[Option<Observation>],
@@ -78,8 +80,26 @@ pub fn compare(
                          reference is contradicted"
                     ));
                 }
+                #[allow(clippy::cast_precision_loss)]
+                Answer::Solvable { least_cost }
+                    if guarantees.cheapest && cost > least_cost as f64 =>
+                {
+                    wrong.push(format!(
+                        "plan for {goal} costs {cost}, above the least cost {least_cost}: the \
+                         strategy promises the cheapest plan"
+                    ));
+                }
                 _ => {}
             },
+            Some(Outcome::Failed(PlanningFailureKind::SearchExhausted))
+                if guarantees.exhaustion_is_proof
+                    && matches!(entry.answer, Answer::Solvable { .. }) =>
+            {
+                wrong.push(format!(
+                    "the solvable goal {goal} is reported as exhausted: the strategy promises \
+                     that exhaustion is proof"
+                ));
+            }
             _ => {}
         }
     }

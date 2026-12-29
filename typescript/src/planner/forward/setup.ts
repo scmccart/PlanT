@@ -479,9 +479,15 @@ export interface Problem {
 
 /**
  * Whether one binding of the goal's variables makes every condition a fact of the state whose
- * facts `holds` marks. It backtracks on an explicit stack, so a goal may have any length.
+ * facts `holds` marks. Conditions that share variables can take exponentially many tries, so each
+ * one is a checkpoint. It backtracks on an explicit stack, so a goal may have any length.
  */
-export function isSatisfied(problem: Problem, holds: Uint8Array): boolean {
+export function isSatisfied(
+  problem: Problem,
+  holds: Uint8Array,
+  options: CheckpointOptions,
+  start: number,
+): boolean | "cancelled" | "timeoutReached" {
   const { conditions } = problem;
   if (conditions.length === 0) return true;
   const values = new Array<number>(problem.goalSlots).fill(UNBOUND);
@@ -497,14 +503,15 @@ export function isSatisfied(problem: Problem, holds: Uint8Array): boolean {
     if (found === undefined) {
       next.pop();
       depth.pop();
-    } else if (
-      (found.fact < 0 || holds[found.fact] === 1) &&
-      bind(condition.args, found.args, values, trail)
-    ) {
-      if (position === conditions.length - 1) return true;
-      next.push(0);
-      depth.push(trail.length);
+      continue;
     }
+    if (found.fact >= 0 && holds[found.fact] !== 1) continue;
+    const stop = checkCandidate(options, start);
+    if (stop !== undefined) return stop;
+    if (!bind(condition.args, found.args, values, trail)) continue;
+    if (position === conditions.length - 1) return true;
+    next.push(0);
+    depth.push(trail.length);
   }
   return false;
 }

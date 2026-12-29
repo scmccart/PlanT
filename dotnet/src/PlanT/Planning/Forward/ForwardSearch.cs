@@ -204,9 +204,18 @@ internal sealed class ForwardSearch
             }
 
             var missing = MissingConditions(node.State);
-            if (missing.Count == 0 && IsGoal(node.State))
+            if (missing.Count == 0)
             {
-                return Result.Success<int, PlanningFailureKind>(id);
+                var isGoal = IsGoal(node.State);
+                if (!isGoal.IsSuccess)
+                {
+                    return Stop(isGoal.Error);
+                }
+
+                if (isGoal.Value)
+                {
+                    return Result.Success<int, PlanningFailureKind>(id);
+                }
             }
 
             if (node.Length >= _options.MaxPlanLength)
@@ -338,11 +347,11 @@ internal sealed class ForwardSearch
         return missing;
     }
 
-    private bool IsGoal(int state)
+    private Result<bool, PlanningFailureKind> IsGoal(int state)
     {
         var facts = _states[state];
         Mark(facts, true);
-        var satisfied = _problem.IsSatisfied(_holds);
+        var satisfied = _problem.IsSatisfied(_holds, _bounds);
         Mark(facts, false);
         return satisfied;
     }

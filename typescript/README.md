@@ -1,7 +1,7 @@
 # PlanT (TypeScript)
 
-This is the TypeScript implementation of PlanT: an A* planner over a Prolog-style fact store, with
-a lifted backward (regressive) search, which is the default, and a forward search. It mirrors the
+This is the TypeScript implementation of PlanT: an A* planner over a Prolog-style fact store. It
+searches forward from the state, which is the default, or backward from the goal. It mirrors the
 layering contract of the .NET implementation (`dotnet/`) and the Rust port (`rust/`): the
 unification engine has no dependencies, the fact store depends only on it, and the planner depends
 on both. It also implements the PlanT language
@@ -106,9 +106,7 @@ const schemas = must(SchemaSet.create([
 ]));
 
 // The default caps count nodes, not time, so set a timeout as well.
-const options = must(
-  PlannerOptions.create({ strategy: PlanningStrategy.backward(), timeoutMs: 1000 }),
-);
+const options = must(PlannerOptions.create({ timeoutMs: 1000 }));
 const outcome = plan(initial, schemas, Goal.of([fact("hasFirewood")]), options);
 
 switch (outcome.kind) {
@@ -121,7 +119,6 @@ switch (outcome.kind) {
   case "failure": {
     switch (outcome.failureKind) {
       case "searchExhausted":
-        // True while maxSelectionRevisits has no limit, which is the default (ADR-0020).
         console.log("No plan exists for this goal.");
         break;
       case "iterationLimitReached":
@@ -146,26 +143,27 @@ switch (outcome.kind) {
 }
 ```
 
-This prints a three-step, cost-7 plan (the two `ChopLog` choices cost the same, so the tree
-chosen may be either `oak3` or `birch7`):
+This prints a three-step, cost-7 plan. Chopping either tree costs the same, and nothing else tells the
+two apart, so the search tries only one of them. It is the same one on every run:
 
 ```
 Plan (cost 7):
   GetAxe
-  ChopLog(oak3)
-  MakeFirewood(oak3)
-Nodes expanded: 6
+  ChopLog(birch7)
+  MakeFirewood(birch7)
+Nodes expanded: 3
 ```
 
 ### Choosing a search
 
 The `strategy` option names the search that a call runs:
 
-- `PlanningStrategy.backward(settings)`, the default, searches from the goal. The `heuristic`,
-  `candidateOrdering`, `branchOverTiedConditions` and `maxSelectionRevisits` settings belong to it.
-- `PlanningStrategy.forward` searches from the start state and returns the cheapest plan.
+- `PlanningStrategy.forward`, the default, searches from the start state and returns the cheapest
+  plan.
 - `PlanningStrategy.forwardFast` also searches from the start state. It is often faster, and its
   plan need not be the cheapest.
+- `PlanningStrategy.backward(settings)` searches from the goal. The `heuristic`,
+  `candidateOrdering`, `branchOverTiedConditions` and `maxSelectionRevisits` settings belong to it.
 
 Both forward searches first list the ground steps that could ever apply, at most `maxGroundSteps`
 of them (default 500 000, `null` for no limit). They refuse a model with an operator parameter that
@@ -192,12 +190,12 @@ Bounds, a deadline, and cooperative cancellation are options: `PlannerOptions.cr
 maxNodesCreated, timeoutMs, maxPlanLength, signal })` returns a `Result`, and tripping a bound is a
 `PlanningFailure` value carrying diagnostics, never an exception.
 
-`"searchExhausted"` means that no plan exists within `maxPlanLength`, as long as
-`maxSelectionRevisits` has no limit, which is the default of `backward`
-([ADR-0020](../docs/adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)).
-Finding that out can take the search several passes, and a goal with no plan may trip a bound first.
-For a faster "no", set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
-search found no plan. Under a forward strategy it always means that no plan exists.
+`"searchExhausted"` means that no plan exists within `maxPlanLength`. Under `backward` that needs
+`maxSelectionRevisits` to have no limit, which is its default
+([ADR-0020](../docs/adr/0020-condition-selection-is-a-preference-the-search-can-revisit.md)). Finding
+it out can take that search several passes, and a goal with no plan may trip a bound first. For a
+faster "no" from it, set `maxSelectionRevisits: 0`; `"searchExhausted"` then means only that this
+search found no plan.
 
 Two of the bounds count nodes. `maxIterations` (default 20 000) caps the nodes the search pops and
 expands. `maxNodesCreated` (default 200 000) caps the nodes it creates, which is the nodes it
@@ -217,13 +215,13 @@ for that. The timeout and `signal` are checked before each node is expanded and,
 expansion, before each condition is selected and before each candidate is examined, so a call stops
 within the work of one candidate.
 
-When the planner misses plans you expect, the way the problem is written is the first thing to
-change. The [modelling guide](../docs/guide/modelling.md) says what helps for each type of problem.
+When the planner misses plans you expect, look at the strategy first and then at the way the problem
+is written. The [modelling guide](../docs/guide/modelling.md) has both for each type of problem.
 
 ### Watching the search
 
 Pass an `observer` to see what the search does as it runs. Each `SearchEvent` is a frozen value
-discriminated on `kind`.
+discriminated on `kind`. Only the backward search reports events, so name it.
 
 ```ts
 const watched = must(PlannerOptions.create({
@@ -259,14 +257,7 @@ const loaded = language.load(text);
 if (!loaded.ok) throw new Error(String(loaded.error));
 const document = loaded.value;
 
-const options = planner.PlannerOptions.create({ strategy: planner.PlanningStrategy.backward() });
-if (!options.ok) throw new Error(String(options.error));
-const outcome = planner.plan(
-  document.state,
-  document.schemas,
-  document.goals[0].goal,
-  options.value,
-);
+const outcome = planner.plan(document.state, document.schemas, document.goals[0].goal);
 if (outcome.kind === "success") console.log(String(outcome.plan.steps[0])); // GetAxe
 
 // The text is already canonical, so writing the document gives it back.

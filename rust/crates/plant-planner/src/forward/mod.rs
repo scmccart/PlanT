@@ -313,7 +313,7 @@ impl<'a> Search<'a> {
             }
 
             let missing = self.missing_conditions(state);
-            if missing.is_empty() && self.is_goal(state) {
+            if missing.is_empty() && self.is_goal(state, guard)? {
                 return Ok(id);
             }
             if self.options.max_plan_length() == Some(length) {
@@ -392,10 +392,10 @@ impl<'a> Search<'a> {
         (0..matched.len()).filter(|&c| !matched[c]).collect()
     }
 
-    fn is_goal(&mut self, state: usize) -> bool {
+    fn is_goal(&mut self, state: usize, guard: Guard) -> Result<bool, PlanningFailureKind> {
         let state = Rc::clone(&self.states[state]);
         self.mark(&state, true);
-        let satisfied = self.problem.is_satisfied(&self.holds);
+        let satisfied = self.problem.is_satisfied(&self.holds, guard);
         self.mark(&state, false);
         satisfied
     }

@@ -20,13 +20,7 @@ test("defaults", () => {
   assert.equal(d.timeoutMs, undefined);
   assert.equal(d.maxPlanLength, undefined);
   assert.equal(d.maxGroundSteps, 500_000);
-  assert.deepEqual(d.strategy, {
-    kind: "backward",
-    heuristic: unsatisfiedConditionCount,
-    candidateOrdering: undefined,
-    branchOverTiedConditions: false,
-    maxSelectionRevisits: undefined,
-  });
+  assert.deepEqual(d.strategy, { kind: "forward" });
   assert.equal(d.signal, undefined);
   assert.equal(typeof d.clock(), "number");
 });

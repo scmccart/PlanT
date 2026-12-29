@@ -39,6 +39,13 @@ const scale = (): number =>
     )?.[1],
   );
 
+test("search/the view names its strategy and says that a default call searches forward", async () => {
+  await plan("firewood(?t)");
+  const search = screen.getByRole("region", { name: "Search" });
+  expect(search).toHaveTextContent("This is the backward strategy.");
+  expect(search).toHaveTextContent(/default call searches forward/);
+});
+
 test("search/the tree starts at the goal and marks the path to the plan", async () => {
   await plan("firewood(?t)");
   expect(nodes()).toHaveLength(9);

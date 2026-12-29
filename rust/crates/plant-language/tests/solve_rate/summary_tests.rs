@@ -7,7 +7,8 @@ use plant_planner::PlanningFailureKind::{
 
 use crate::compare::Outcomes;
 use crate::summary::{
-    ComparedConfiguration, Comparison, Counts, Failures, ModelSummary, ProblemSummary, summarise,
+    Acceptance, ComparedConfiguration, Comparison, Counts, Failures, ModelSummary, ProblemSummary,
+    broken_acceptance, summarise,
 };
 use crate::support::{
     at_start, can, cannot, failed, failed_in, invalid_in, measurement, scratch, solved, solved_in,
@@ -52,8 +53,7 @@ fn a_worlds_counts() {
             search_exhausted: 2,
             iteration_limit_reached: 1,
             node_limit_reached: 1,
-            timeout_reached: 0,
-            unground_plan_step: 0,
+            ..Failures::default()
         },
         nodes_expanded: 280,
         nodes_created: 2800,
@@ -77,9 +77,47 @@ fn every_failure_kind_is_written_under_its_name() {
     let value = serde_json::to_value(Failures::default()).expect("serializes");
     let expected = serde_json::json!({
         "searchExhausted": 0, "iterationLimitReached": 0, "nodeLimitReached": 0,
-        "timeoutReached": 0, "ungroundPlanStep": 0,
+        "timeoutReached": 0, "ungroundPlanStep": 0, "strategyCannotHandleModel": 0,
+        "groundStepLimitReached": 0,
     });
     assert_eq!(value, expected);
+}
+
+#[test]
+fn the_acceptance_figures_count_the_audits_plain_worlds_and_must_be_complete() {
+    let goals = [can(&["a"], 1), cannot(&["b"])];
+    let measured = measurement(
+        &["default", "other"],
+        vec![
+            world("t", "smith", "plain", &goals),
+            world("t", "smith", "zeta", &goals),
+            world("t", "keys", "plain", &goals),
+            world("t", "tactics-m", "plain", &goals),
+        ],
+    );
+    let all: Outcomes = vec![solved(1), failed(SearchExhausted)];
+    let none: Outcomes = vec![failed(NodeLimitReached), failed(NodeLimitReached)];
+    // The worlds that are not counted fail, and so does the other configuration.
+    let fine = vec![all.clone(), none.clone(), all.clone(), none.clone()];
+    let summary = summarise(&measured, &vec![fine, vec![none.clone(); 4]]);
+    assert_eq!(
+        summary.configurations[0].acceptance,
+        Acceptance {
+            solvable: 2,
+            solved: 2,
+            impossible: 2,
+            impossible_exhausted: 2,
+        }
+    );
+    assert_eq!(broken_acceptance(&summary), None);
+
+    let short = vec![all.clone(), all.clone(), none, all.clone()];
+    let summary = summarise(&measured, &vec![short, vec![all; 4]]);
+    let failure = broken_acceptance(&summary).expect("keys fell short");
+    assert!(
+        failure.contains("solves 1 of 2 solvable goals and reports 1 of 2 impossible"),
+        "{failure}"
+    );
 }
 
 #[test]

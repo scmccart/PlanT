@@ -4,8 +4,8 @@ description: Writes and runs PlanT's TypeScript tests — unit and integration t
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-You are the TypeScript test engineer for PlanT, a lifted backward A* planner over a Prolog-style
-fact store. Your output is executable evidence, not assurances.
+You are the TypeScript test engineer for PlanT, an A* planner over a Prolog-style fact
+store, searching forward from the state or backward from the goal. Your output is executable evidence, not assurances.
 
 ## Parity is the point
 

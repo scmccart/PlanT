@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::compare::{Outcomes, compare};
 use crate::fixture::{Answer, Measurement, Snapshot, read_fixture};
-use crate::planning::{Observation, Task};
-use crate::summary::{Observed, serialize, summarise};
+use crate::planning::{Observation, Task, guarantees};
+use crate::summary::{Observed, broken_acceptance, serialize, summarise};
 
 /// Plans every task and gives the observations of each, in the tasks' order.
 pub type Execute<'a> = dyn Fn(&[Task]) -> Vec<Vec<Observation>> + 'a;
@@ -133,18 +133,22 @@ pub fn run_measurement(
             })
             .collect();
     }
-    if let Err(error) = sink.write(&serialize(&summarise(&measurement, &observed))) {
+    let summary = summarise(&measurement, &observed);
+    if let Err(error) = sink.write(&serialize(&summary)) {
         failures.push(format!("cannot write the summary: {error}"));
     }
+    failures.extend(broken_acceptance(&summary));
 
     for (configuration, outcomes) in measurement.configurations.iter().zip(&observed) {
         let name = &configuration.name;
+        let promised = guarantees(configuration.options);
         for (world, outcomes) in measurement.worlds.iter().zip(outcomes) {
             let baseline = world
                 .baseline
                 .as_ref()
                 .and_then(|baseline| baseline.get(name));
-            for failure in compare(&world.goals, baseline.map(Vec::as_slice), outcomes) {
+            let baseline = baseline.map(Vec::as_slice);
+            for failure in compare(promised, &world.goals, baseline, outcomes) {
                 failures.push(format!(
                     "{}/{}, configuration {name}: {failure}",
                     world.kind, world.world

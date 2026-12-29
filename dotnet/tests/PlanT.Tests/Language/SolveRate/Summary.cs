@@ -13,7 +13,12 @@ internal sealed record FailureCounts(
     int IterationLimitReached = 0,
     int NodeLimitReached = 0,
     int TimeoutReached = 0,
-    int UngroundPlanStep = 0);
+    int UngroundPlanStep = 0,
+    int StrategyCannotHandleModel = 0,
+    int GroundStepLimitReached = 0);
+
+/// <summary>The figures ADR-0016 was accepted on: the plain models of the acceptance problems, summed.</summary>
+internal sealed record Acceptance(int Solvable, int Solved, int Impossible, int ImpossibleExhausted);
 
 /// <summary>The counts of a world, a type, or the totals.</summary>
 internal sealed record Counts(
@@ -49,6 +54,7 @@ internal sealed record ConfigurationSummary(
     ImmutableArray<WorldSummary> Worlds,
     ImmutableArray<TypeSummary> Types,
     ImmutableArray<ProblemSummary> Problems,
+    Acceptance Acceptance,
     Counts Totals);
 
 internal sealed record ComparedConfiguration(string Configuration, long NodesExpanded, long NodesCreated);
@@ -76,6 +82,28 @@ internal sealed record Summary(
 internal static class Summaries
 {
     private const string Plain = "plain";
+
+    /// <summary>The configuration that sets no option.</summary>
+    private const string Default = "default";
+
+    /// <summary>The six problems of the December 2026 audit.</summary>
+    private static readonly ImmutableArray<string> AcceptanceProblems =
+        ["lumberjack", "kitchen", "smith", "blocks", "courier", "keys"];
+
+    /// <summary>
+    /// How <c>default</c> falls short of the figures ADR-0016 was accepted on: every solvable goal
+    /// solved, and every impossible goal reported as exhausted. <see langword="null"/> when it does
+    /// not.
+    /// </summary>
+    public static string? BrokenAcceptance(Summary summary)
+    {
+        var found = summary.Configurations
+            .FirstOrDefault(entry => entry.Configuration == Default)?.Acceptance;
+        return found is null || (found.Solved == found.Solvable && found.ImpossibleExhausted == found.Impossible)
+            ? null
+            : FormattableString.Invariant(
+                $"configuration {Default} solves {found.Solved} of {found.Solvable} solvable goals and reports {found.ImpossibleExhausted} of {found.Impossible} impossible goals as exhausted in the plain worlds of {string.Join(", ", AcceptanceProblems)}: it has to do so for all");
+    }
 
     /// <summary>The summary of one run.</summary>
     /// <param name="measurement">What was measured.</param>
@@ -157,6 +185,10 @@ internal static class Summaries
         PlanningFailureKind.NodeLimitReached => counts with { NodeLimitReached = counts.NodeLimitReached + 1 },
         PlanningFailureKind.TimeoutReached => counts with { TimeoutReached = counts.TimeoutReached + 1 },
         PlanningFailureKind.UngroundPlanStep => counts with { UngroundPlanStep = counts.UngroundPlanStep + 1 },
+        PlanningFailureKind.StrategyCannotHandleModel =>
+            counts with { StrategyCannotHandleModel = counts.StrategyCannotHandleModel + 1 },
+        PlanningFailureKind.GroundStepLimitReached =>
+            counts with { GroundStepLimitReached = counts.GroundStepLimitReached + 1 },
         _ => throw new InvalidOperationException($"runner bug: a call ended as {kind}"),
     };
 
@@ -178,7 +210,9 @@ internal static class Summaries
                     a.Failures.IterationLimitReached + b.Failures.IterationLimitReached,
                     a.Failures.NodeLimitReached + b.Failures.NodeLimitReached,
                     a.Failures.TimeoutReached + b.Failures.TimeoutReached,
-                    a.Failures.UngroundPlanStep + b.Failures.UngroundPlanStep),
+                    a.Failures.UngroundPlanStep + b.Failures.UngroundPlanStep,
+                    a.Failures.StrategyCannotHandleModel + b.Failures.StrategyCannotHandleModel,
+                    a.Failures.GroundStepLimitReached + b.Failures.GroundStepLimitReached),
                 a.NodesExpanded + b.NodesExpanded,
                 a.NodesCreated + b.NodesCreated));
 
@@ -244,7 +278,11 @@ internal static class Summaries
             .Select(group => Problem([.. group
                 .OrderBy(m => m.World.Model != Plain)
                 .ThenBy(m => m.World.Model, StringComparer.Ordinal)]))];
-        return new ConfigurationSummary(name, options, worlds, types, problems, Sum(plain.Select(world => world.Counts)));
+        var accepted = Sum(plain.Where(world => AcceptanceProblems.Contains(world.Problem)).Select(world => world.Counts));
+        var acceptance = new Acceptance(
+            accepted.Solvable, accepted.Solved, accepted.Impossible, accepted.ImpossibleExhausted);
+        return new ConfigurationSummary(
+            name, options, worlds, types, problems, acceptance, Sum(plain.Select(world => world.Counts)));
     }
 
     /// <summary>
@@ -337,6 +375,11 @@ internal static class Summaries
     {
         writer.WriteString("configuration", configuration.Configuration);
         writer.WriteStartObject("options");
+        if (configuration.Options.Strategy is { } strategy)
+        {
+            writer.WriteString("strategy", strategy.Name);
+        }
+
         if (configuration.Options.MaxPlanLength is int length)
         {
             writer.WriteNumber("maxPlanLength", length);
@@ -375,6 +418,12 @@ internal static class Summaries
                 m.WriteNumber("impossibleAtBound", model.ImpossibleAtBound);
             });
         });
+        writer.WriteStartObject("acceptance");
+        writer.WriteNumber("solvable", configuration.Acceptance.Solvable);
+        writer.WriteNumber("solved", configuration.Acceptance.Solved);
+        writer.WriteNumber("impossible", configuration.Acceptance.Impossible);
+        writer.WriteNumber("impossibleExhausted", configuration.Acceptance.ImpossibleExhausted);
+        writer.WriteEndObject();
         writer.WriteStartObject("totals");
         WriteCounts(writer, configuration.Totals);
         writer.WriteEndObject();
@@ -397,6 +446,8 @@ internal static class Summaries
         writer.WriteNumber("nodeLimitReached", counts.Failures.NodeLimitReached);
         writer.WriteNumber("timeoutReached", counts.Failures.TimeoutReached);
         writer.WriteNumber("ungroundPlanStep", counts.Failures.UngroundPlanStep);
+        writer.WriteNumber("strategyCannotHandleModel", counts.Failures.StrategyCannotHandleModel);
+        writer.WriteNumber("groundStepLimitReached", counts.Failures.GroundStepLimitReached);
         writer.WriteEndObject();
         writer.WriteNumber("nodesExpanded", counts.NodesExpanded);
         writer.WriteNumber("nodesCreated", counts.NodesCreated);

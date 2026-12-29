@@ -1,16 +1,15 @@
 # PlanT (Rust)
 
-The Rust port of PlanT: a lifted backward (regressive) A\* planner over a Prolog-style fact store.
-It implements the same language-agnostic design as the .NET implementation (`dotnet/`) — see
+The Rust port of PlanT: an A\* planner over a Prolog-style fact store, searching forward from the
+state or backward from the goal. It implements the same language-agnostic design as the .NET implementation (`dotnet/`) — see
 [`docs/designs/planner.md`](../docs/designs/planner.md) and
 [ADR-0004](../docs/adr/0004-multi-language-implementations-in-one-repository.md) — and passes the
 same shared scenario corpus ([`corpus/`](../corpus/)), which is the behavioral contract every port
 is judged against.
 
 This workspace covers the shared design's current scope: unification, the fact store, operator
-schemas and goals, the regressive planner (step reuse, condition selection that the search revisits,
-the complete clobber check with disequality constraints, and the optional
-`branch_over_tied_conditions`), plan values with simulate and validate, and full corpus conformance. It also implements
+schemas and goals, the planner's three strategies (`Forward`, the default, `ForwardFast` and
+`Backward`), plan values with simulate and validate, and full corpus conformance. It also implements
 the PlanT language ([`docs/designs/language.md`](../docs/designs/language.md)), which loads a
 domain and problem from text and writes one back, and passes the shared language conformance
 suite ([`fixtures/language/`](../fixtures/language/)).
@@ -43,12 +42,34 @@ match plan(&state, &schemas, &goal, &options) {
 }
 ```
 
+### Choosing a search
+
+`with_strategy` names the search a call runs:
+
+- `PlanningStrategy::Forward`, the default, searches from the start state and returns the cheapest
+  plan.
+- `PlanningStrategy::ForwardFast` also searches from the start state. It is often faster, and its plan
+  need not be the cheapest.
+- `PlanningStrategy::backward()` searches from the goal. The heuristic, the candidate ordering,
+  `branch_over_tied_conditions` and `max_selection_revisits` belong to it, in `BackwardSettings`,
+  which `with_strategy` also accepts.
+
+Both forward searches first list the ground steps that could ever apply, at most `max_ground_steps` of
+them (default `Some(500_000)`), and fail with `GroundStepLimitReached` when there are more. They refuse
+a model with an operator parameter that no precondition mentions, with `StrategyCannotHandleModel`.
+See [Choosing the search](../docs/guide/concepts.md#choosing-the-search).
+
+A cost function is given the step's arguments and the start state. A forward search asks once for each
+step that could be useful, with every argument known. The backward search also asks while an argument is
+not yet known, when the function should return the least the step could cost.
+
+### Bounds
+
 Two of the bounds count nodes, and both are on by default. `max_iterations` (default
 `Some(20_000)`) caps the nodes the search pops and expands. `max_nodes_created` (default
 `Some(200_000)`) caps the nodes it creates, which is the nodes it pushes onto the open list, the
 root included. One expansion can create any number of nodes, so the second is the bound on how
-much a call holds in memory. It bounds a count, not bytes: a node grows with its open conditions
-and its plan. When a node that passed every other check cannot be pushed because the limit is
+much a call holds in memory. It bounds a count, not bytes: nodes differ in size. When a node that passed every other check cannot be pushed because the limit is
 reached, the call fails with `PlanningFailureKind::NodeLimitReached`, and
 `diagnostics().nodes_created()` equals the limit. To allow a larger search, call
 `with_max_nodes_created(Some(n))` with a bigger number, or `with_max_nodes_created(None)` to remove
@@ -63,29 +84,31 @@ caps suggest; set a timeout as above. The timeout and the cancellation token are
 each node is expanded and, inside an expansion, before each condition is selected and before each
 candidate is examined, so a call stops within the work of one candidate.
 
-`PlanningFailureKind` is a closed enum, so a `match` on it needs an arm for `NodeLimitReached`.
+`PlanningFailureKind` is a closed enum, so a `match` on it needs an arm for every kind.
 
-`SearchExhausted` means that no plan exists within `max_plan_length`, as long as
-`max_selection_revisits` is `None`, the default. Ruling everything out can take many nodes, or trip a
-bound first. For a faster "no", set `with_max_selection_revisits(Some(0))`; `SearchExhausted` then
-means only that this search found no plan. See
-[Selection commitment](../docs/guide/concepts.md#selection-commitment).
+`SearchExhausted` means that no plan exists within `max_plan_length`. Under the backward search that
+needs `max_selection_revisits` to be `None`, its default. Ruling everything out can take that search
+many nodes, or trip a bound first. For a faster "no" from it, set
+`with_max_selection_revisits(Some(0))`; `SearchExhausted` then means only that this search found no
+plan. See [Selection commitment](../docs/guide/concepts.md#selection-commitment).
 
-When the planner misses plans you expect, the way the problem is written is the first thing to
-change. The [modelling guide](../docs/guide/modelling.md) says what helps for each type of problem.
+When the planner misses plans you expect, look at the strategy first and then at the way the problem
+is written. The [modelling guide](../docs/guide/modelling.md) has both for each type of problem.
 
 ### Watching the search
 
 Give the options an observer to see what the search does as it runs. `SearchEvent` is
-`#[non_exhaustive]`, so a match on it needs a wildcard arm.
+`#[non_exhaustive]`, so a match on it needs a wildcard arm. Only the backward search reports events,
+so name it.
 
 ```rust
 use std::sync::Arc;
 
-use plant_planner::{PlannerOptions, SearchEvent};
+use plant_planner::{PlannerOptions, PlanningStrategy, SearchEvent};
 
-let options = PlannerOptions::default().with_observer(Some(Arc::new(|event: &SearchEvent| {
-    match event {
+let options = PlannerOptions::default()
+    .with_strategy(PlanningStrategy::backward())
+    .with_observer(Some(Arc::new(|event: &SearchEvent| match event {
         SearchEvent::ConditionSelected { node, condition, .. } => {
             println!("node {node}: working on {condition}");
         }
@@ -93,8 +116,7 @@ let options = PlannerOptions::default().with_observer(Some(Arc::new(|event: &Sea
             println!("node {node}: rejected a candidate, {reason:?}");
         }
         _ => {}
-    }
-})));
+    })));
 ```
 
 See [Watching a search](../docs/guide/concepts.md#watching-a-search) for the events and the rules.
@@ -149,7 +171,7 @@ server (`crates/plant-language/tests/layering.rs` checks this).
 |-------|-----------|
 | `plant-unification` — unification engine over flat terms | nothing |
 | `plant-fact-store` — Prolog-style fact store and immutable fact-set states | `plant-unification` |
-| `plant-planner` — the regressive A\* planner | both |
+| `plant-planner` — the A\* planner, forward and backward | both |
 | `plant-language` — load and write the PlanT language | all three |
 | `plant-language-server` — the PlanT language server, a binary ([guide](../docs/guide/language-server.md)) | the language, the planner, the unification engine, and the LSP and EditorConfig crates |
 

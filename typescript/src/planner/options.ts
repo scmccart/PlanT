@@ -71,8 +71,8 @@ export class PlannerOptionsError {
 /** The inputs to {@link PlannerOptions.create}; every field is optional. */
 export interface PlannerOptionsInit {
   /**
-   * Which search the call runs, with that search's own settings. Defaults to `backward` with every
-   * setting at its default. See `PlanningStrategy`.
+   * Which search the call runs, with that search's own settings. Defaults to `forward`, which
+   * returns the cheapest plan. See `PlanningStrategy`.
    */
   readonly strategy?: PlanningStrategy;
   /**
@@ -171,7 +171,7 @@ export class PlannerOptions {
         : (init.maxNodesCreated ?? DEFAULT_MAX_NODES_CREATED);
     this.timeoutMs = init.timeoutMs;
     this.maxPlanLength = init.maxPlanLength;
-    this.strategy = resolveStrategy(init.strategy ?? { kind: "backward" });
+    this.strategy = resolveStrategy(init.strategy ?? { kind: "forward" });
     this.maxGroundSteps =
       init.maxGroundSteps === null ? undefined : (init.maxGroundSteps ?? DEFAULT_MAX_GROUND_STEPS);
     this.clock = init.clock ?? systemClock;

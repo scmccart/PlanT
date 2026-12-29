@@ -17,7 +17,7 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 - [x] 2.3 TypeScript: the same, with the surface test. Verify: the same unit tests pass, and a type test shows that `maxSelectionRevisits` cannot be set beside `forward`.
 - [x] 2.4 In all three ports, pass a cost function the step's arguments and the start state (design D7). Verify: unit tests cover an argument by name and by position, one not yet known, and a name the operator does not have; and a backward plan's reported cost equals the function's answer on the final arguments.
 - [x] 2.5 Update `corpus/FORMAT.md` and the three loaders in one step: `strategy` is required, a setting of another strategy is rejected, `maxGroundSteps`, the two failure kinds, and `argumentKnown` and `argumentPrice` in place of `goalVariableBound`. Add `"strategy": "backward"` to every planning scenario (a trace fixture takes its scenario's strategy), and rewrite `corpus/Bindings/two-phase-cost.json` to `argumentKnown`. Verify: all three runners pass, and `git diff corpus` shows no changed `expect` block.
-- [ ] 2.6 Name `backward` in every existing test, benchmark, example and host strategy that relies on the default search. Verify: a scratch build in which the default strategy returns a failure passes every test that is not about the default.
+- [x] 2.6 Name `backward` in every existing test, benchmark, example and host strategy that relies on the default search. Verify: a scratch build in which the default strategy returns a failure passes every test that is not about the default.
 
 ## 3. Forward progression in Rust
 
@@ -41,23 +41,23 @@ Any planner run outside a normal test command goes through a hard memory cap (`d
 
 ## 6. The default, the fixture and the acceptance of ADR-0016
 
-- [ ] 6.1 Make `forward` the default in all three ports. Verify: each port has a test that default options and `forward` give equal results, and no test outside the ones about the default changes.
-- [ ] 6.2 Add `forward-fast` and `backward` to `fixtures/solve-rate/configurations.json`, let a configuration name a strategy, and check the guarantees in every port's run and in `tools/solve-rate/`. Regenerate the baselines. Verify: each world's `backward` set equals its earlier `default` set, `default` and `forward-fast` hold every solvable goal of every plain world, and a scratch baseline with a dearer plan fails the run.
-- [ ] 6.3 Report the 623 and 356 figures in each port's summary. Verify: all three ports print 623 of 623 and 356 of 356 for `default`, and the four figures per type replace the ones in proposal.md where they differ.
+- [x] 6.1 Make `forward` the default in all three ports. Verify: each port has a test that default options and `forward` give equal results, and no test outside the ones about the default changes.
+- [x] 6.2 Add `forward-fast` and `backward` to `fixtures/solve-rate/configurations.json`, let a configuration name a strategy, and check the guarantees in every port's run and in `tools/solve-rate/`. Regenerate the baselines. Verify: each world's `backward` set equals its earlier `default` set, `default` and `forward-fast` hold every solvable goal of every plain world, and a scratch baseline with a dearer plan fails the run.
+- [x] 6.3 Report the 623 and 356 figures in each port's summary. Verify: all three ports print 623 of 623 and 356 of 356 for `default`, and the four figures per type replace the ones in proposal.md where they differ.
 - [ ] 6.4 Time the fixture run in each port on CI. Verify: each is under the stated budget, or the budget is raised in `fixtures/solve-rate/README.md` with the measured time.
-- [ ] 6.5 Mark ADR-0016 Accepted with the restated table, amend ADR-0001's title, status and decisions 2 and 4 as it says, and update the documentation map in the root `CLAUDE.md`. Verify: no document calls PlanT a backward planner, found by searching `docs/`, the READMEs, the package descriptions, `plugins/src/` and `CLAUDE.md`; archived changes and investigations are left alone.
+- [x] 6.5 Mark ADR-0016 Accepted with the restated table, amend ADR-0001's title, status and decisions 2 and 4 as it says, and update the documentation map in the root `CLAUDE.md`. Verify: no document calls PlanT a backward planner, found by searching `docs/`, the READMEs, the package descriptions, `plugins/src/` and `CLAUDE.md`; archived changes and investigations are left alone.
 
 ## 7. Tools
 
-- [ ] 7.1 `tools/solve-rate/`: each host strategy names `backward`, and the recorded results count impossible goals under `default` and `backward`. Regenerate them. Verify: `check` and the tool's tests pass.
-- [ ] 7.2 `tools/visualizer/`: name `backward` for every call and say so in the search view and beside a tripped limit. Verify: the visualizer's tests pass, with one that fails if a call names no strategy.
+- [x] 7.1 `tools/solve-rate/`: each host strategy names `backward`, and the recorded results hold four figures for every configuration: goals solved, plans at the least cost, impossible goals exhausted, and nodes expanded. Regenerate them. Verify: `check` and the tool's tests pass.
+- [x] 7.2 `tools/visualizer/`: name `backward` for every call and say so in the search view and beside a tripped limit. Verify: the visualizer's tests pass, with one that fails if a call names no strategy.
 
 ## 8. Guides, examples and plugin
 
-- [ ] 8.1 Update the modelling guide and its generator: a strategy table first in every type's section, advice measured under the configuration it names, and when to leave the default. Verify: `check-guide` passes, and no section recommends a workaround under the default strategy without a figure showing that it helps there.
-- [ ] 8.2 Update `docs/guide/` (`concepts.md`, `performance.md`, `quick-start.md`, `visualizer.md` and the tutorials on costs, candidate ordering and performance controls) and the READMEs: the three strategies, the new failures and their remedies, cost functions that read arguments, and `maxGroundSteps`. Verify: every code sample compiles against its port, and the outcomes the text states come from a run.
-- [ ] 8.3 Update the examples under `dotnet/examples/`, naming `backward` where one demonstrates that search. Verify: each example runs and prints what its text says.
-- [ ] 8.4 Update the plugin skills under `plugins/src/` and rebuild. Verify: `build_plugins.py check`, its tests and the example check pass.
+- [x] 8.1 Update the modelling guide and its generator: a strategy table first in every type's section, advice measured under the configuration it names, and when to leave the default. Verify: `check-guide` passes, and no section recommends a workaround under the default strategy without a figure showing that it helps there.
+- [x] 8.2 Update `docs/guide/` (`concepts.md`, `performance.md`, `quick-start.md`, `visualizer.md` and the tutorials on costs, candidate ordering and performance controls) and the READMEs: the three strategies, the new failures and their remedies, cost functions that read arguments, and `maxGroundSteps`. Verify: every code sample compiles against its port, and the outcomes the text states come from a run.
+- [x] 8.3 Update the examples under `dotnet/examples/`, naming `backward` where one demonstrates that search. Verify: each example runs and prints what its text says.
+- [x] 8.4 Update the plugin skills under `plugins/src/` and rebuild. Verify: `build_plugins.py check`, its tests and the example check pass.
 
 ## 9. Integration
 

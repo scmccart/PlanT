@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { expect, test } from "vitest";
+import { planner } from "plant";
+import { expect, test, vi } from "vitest";
 import { readGoal, viewWorld } from "../../src/planner/load.ts";
 import { WORLDS } from "../../src/worlds/lumberjack/presets.ts";
 import { failGoal, OPTIONS, planGoal, runGoal } from "../support/runs.ts";
@@ -21,6 +22,29 @@ test("run/a plan comes back with its steps, states, and cost", () => {
   expect(chop.needs.map((fact) => fact.text)).toEqual(["tree(oak1)", "hasAxe"]);
   expect(chop.adds.map((fact) => fact.text)).toEqual(["log(oak1)"]);
   expect(chop.drops.map((fact) => fact.text)).toEqual(["tree(oak1)"]);
+});
+
+test("run/every call names the backward strategy, with its settings", () => {
+  const plan = vi.spyOn(planner, "plan");
+  try {
+    runGoal("fed");
+    runGoal("fed", WORLD, {
+      ...OPTIONS,
+      maxSelectionRevisits: 2,
+      branchOverTiedConditions: true,
+    });
+    const strategies = plan.mock.calls.map(([, , , options]) => options?.strategy);
+    expect(strategies).toEqual([
+      expect.objectContaining({ kind: "backward", branchOverTiedConditions: false }),
+      expect.objectContaining({
+        kind: "backward",
+        maxSelectionRevisits: 2,
+        branchOverTiedConditions: true,
+      }),
+    ]);
+  } finally {
+    plan.mockRestore();
+  }
 });
 
 test("run/conditions joined by commas are planned together", () => {

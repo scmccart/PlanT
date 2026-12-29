@@ -19,8 +19,11 @@ export function run(input: RunInput): RunResult {
   const options = planner.PlannerOptions.create({
     maxIterations: input.options.maxIterations,
     maxPlanLength: input.options.maxPlanLength ?? undefined,
-    maxSelectionRevisits: input.options.maxSelectionRevisits,
-    branchOverTiedConditions: input.options.branchOverTiedConditions,
+    // Not the library's default: `backward` is the search whose events the search view draws.
+    strategy: planner.PlanningStrategy.backward({
+      maxSelectionRevisits: input.options.maxSelectionRevisits ?? undefined,
+      branchOverTiedConditions: input.options.branchOverTiedConditions,
+    }),
     observer: recorder.observe,
   });
   if (!options.ok) return { kind: "optionsError", message: options.error.message };

@@ -4,10 +4,12 @@
 use std::collections::HashMap;
 
 use plant_language::load;
-use plant_planner::{BackwardSettings, Goal, PlannerOptions, PlanningFailureKind, plan};
+use plant_planner::{
+    BackwardSettings, Goal, PlannerOptions, PlanningFailureKind, PlanningStrategy, plan,
+};
 use plant_unification::Fact;
 
-use crate::fixture::{Bounds, GoalNames, Options};
+use crate::fixture::{Bounds, GoalNames, Options, Strategy};
 
 /// What one planning call did.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,13 +36,44 @@ pub struct Task {
     pub options: Options,
 }
 
-fn planner_options(bounds: Bounds, options: Options) -> PlannerOptions {
-    let mut settings = BackwardSettings::default();
-    if let Some(flag) = options.branch_over_tied_conditions {
-        settings = settings.with_branch_over_tied_conditions(flag);
+/// The search a configuration's calls run: the one it names, or the library's default.
+fn planning_strategy(options: Options) -> PlanningStrategy {
+    match options.strategy {
+        None => PlannerOptions::default().strategy().clone(),
+        Some(Strategy::Forward) => PlanningStrategy::Forward,
+        Some(Strategy::ForwardFast) => PlanningStrategy::ForwardFast,
+        Some(Strategy::Backward) => {
+            let mut settings = BackwardSettings::default();
+            if let Some(flag) = options.branch_over_tied_conditions {
+                settings = settings.with_branch_over_tied_conditions(flag);
+            }
+            settings.into()
+        }
     }
+}
+
+/// What a configuration promises about the goals the reference calls solvable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Guarantees {
+    /// Every plan costs the least cost.
+    pub cheapest: bool,
+    /// `SearchExhausted` is proof that no plan exists.
+    pub exhaustion_is_proof: bool,
+}
+
+/// The guarantees of the strategy of `options` (`docs/designs/planner.md`, "Planning Strategies").
+/// A limit on the plan's length takes both away, because the reference has none.
+pub fn guarantees(options: Options) -> Guarantees {
+    let unlimited = options.max_plan_length.is_none();
+    Guarantees {
+        cheapest: unlimited && matches!(planning_strategy(options), PlanningStrategy::Forward),
+        exhaustion_is_proof: unlimited,
+    }
+}
+
+fn planner_options(bounds: Bounds, options: Options) -> PlannerOptions {
     let mut found = PlannerOptions::default()
-        .with_strategy(settings)
+        .with_strategy(planning_strategy(options))
         .with_max_iterations(Some(bounds.max_iterations))
         .with_max_nodes_created(Some(bounds.max_nodes_created));
     if let Some(length) = options.max_plan_length {

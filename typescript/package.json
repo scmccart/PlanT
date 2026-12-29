@@ -1,7 +1,7 @@
 {
   "name": "@scmccart/plant",
   "version": "0.3.0",
-  "description": "A lifted backward (regressive) A* planner over a Prolog-style fact store — TypeScript.",
+  "description": "An A* planner over a Prolog-style fact store, searching forward or backward — TypeScript.",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -22,10 +22,21 @@ export interface Bounds {
  * `corpus/FORMAT.md` that this port has and that are not bounds or the clock.
  */
 export interface ConfigurationOptions {
+  /** The search the calls run. The library's default when it is not set. */
+  readonly strategy?: StrategyName;
   /** Cap on operators per plan. */
   readonly maxPlanLength?: number;
-  /** Whether selection expands every tied-best condition. */
+  /** Whether selection expands every tied-best condition. Set only beside `backward`. */
   readonly branchOverTiedConditions?: boolean;
+}
+
+/** The strategies a configuration may name. */
+export const STRATEGY_NAMES = ["forward", "forwardFast", "backward"] as const;
+/** The name of a strategy, as `corpus/FORMAT.md` writes it. */
+export type StrategyName = (typeof STRATEGY_NAMES)[number];
+
+function isStrategyName(value: unknown): value is StrategyName {
+  return STRATEGY_NAMES.some((name) => name === value);
 }
 
 /** One way of calling the planner: a name and the options it sets. */
@@ -42,16 +53,19 @@ export const BOUNDS_FILE = "bounds.json";
 export const CONFIGURATIONS_FILE = "configurations.json";
 /** The name of the configuration that is always first and sets no option. */
 export const DEFAULT_CONFIGURATION = "default";
+/** The name of the configuration that the host strategies are compared with. */
+export const BACKWARD_CONFIGURATION = "backward";
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * The options no configuration may set: the two bounds are shared, and the clock and the
- * candidate ordering are never set (design decision 14).
+ * The options no configuration may set: the two bounds are shared, and the ground-step limit, the
+ * clock and the candidate ordering are never set (design decision 14).
  */
 const FIXED_OPTIONS: ReadonlySet<string> = new Set([
   "maxIterations",
   "maxNodesCreated",
+  "maxGroundSteps",
   "timeoutMs",
   "candidateOrdering",
 ]);
@@ -122,6 +136,7 @@ function optionsOf(
   options: Readonly<Record<string, unknown>>,
 ): { readonly options: ConfigurationOptions; readonly violations: readonly Violation[] } {
   const violations: Violation[] = [];
+  let strategy: StrategyName | undefined;
   let maxPlanLength: number | undefined;
   let branchOverTiedConditions: boolean | undefined;
   for (const [option, value] of Object.entries(options)) {
@@ -129,6 +144,16 @@ function optionsOf(
       violations.push({ rule: "defaultSetsOption", option });
     } else if (FIXED_OPTIONS.has(option)) {
       violations.push({ rule: "configurationSetsFixedOption", configuration: name, option });
+    } else if (option === "strategy") {
+      if (isStrategyName(value)) strategy = value;
+      else {
+        violations.push({
+          rule: "invalidConfigurationOption",
+          configuration: name,
+          option,
+          detail: `it takes ${STRATEGY_NAMES.join(", ")}`,
+        });
+      }
     } else if (option === "maxPlanLength") {
       if (isCount(value)) maxPlanLength = value;
       else {
@@ -153,8 +178,17 @@ function optionsOf(
       violations.push({ rule: "unknownConfigurationOption", configuration: name, option });
     }
   }
+  if (branchOverTiedConditions !== undefined && strategy !== "backward") {
+    violations.push({
+      rule: "invalidConfigurationOption",
+      configuration: name,
+      option: "branchOverTiedConditions",
+      detail: "only the strategy 'backward' reads it",
+    });
+  }
   return {
     options: Object.freeze({
+      ...(strategy === undefined ? {} : { strategy }),
       ...(maxPlanLength === undefined ? {} : { maxPlanLength }),
       ...(branchOverTiedConditions === undefined ? {} : { branchOverTiedConditions }),
     }),
@@ -166,8 +200,9 @@ function optionsOf(
  * Reads the configurations from the bytes of `configurations.json` (`undefined` when the file is
  * missing), in the recorded order. Every rule the list breaks is returned: a configuration named
  * `default` that is missing, not first, or sets an option; two entries with one name; a name of
- * the wrong form; an option that is a bound, `timeoutMs`, or a candidate ordering; an option the
- * port does not have; and an option value of the wrong kind.
+ * the wrong form; an option that is a bound, `maxGroundSteps`, `timeoutMs`, or a candidate
+ * ordering; an option the port does not have; an option value of the wrong kind; and
+ * `branchOverTiedConditions` without the strategy `backward`.
  */
 export function parseConfigurations(
   bytes: Uint8Array | undefined,

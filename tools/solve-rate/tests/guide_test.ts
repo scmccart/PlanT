@@ -3,8 +3,9 @@
  *
  * The fixture is ERRANDS with its `folded` model. Of the goals both have, three have a plan (`shop`,
  * `fed`, and the two together), and three have none. The plain model's recorded baseline here leaves
- * out `shop, fed`, so the default call has 2 and every other way has 3: every strategy helps. With
- * all three recorded, none does. A baseline is taken as recorded, so the tests can choose it.
+ * out `shop, fed` for `backward`, so one `backward` call has 2 and every other way has 3: every
+ * strategy helps. With all three recorded, none does. A baseline is taken as recorded, so the tests
+ * can choose it.
  */
 
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ import { baselineFixture } from "../src/baseline.ts";
 import type { FileWrite } from "../src/fixture.ts";
 import { CLOSE, COST_LABEL, GUIDE_URL, NOT_MEASURED, NOTHING_HELPS, OPEN } from "../src/guide.ts";
 import { measureStrategies } from "../src/strategies.ts";
-import { ERRANDS_BASELINE, measured } from "./baseline_support.ts";
+import { configurationsText, ERRANDS_BASELINE, entry, measured } from "./baseline_support.ts";
 import {
   ERRANDS_FOLDED,
   ERRANDS_FOLDED_REFERENCE,
@@ -43,21 +44,34 @@ function recording(layout: Layout, writes: readonly FileWrite[]): Layout {
   }));
 }
 
-const BARE: Layout = measured({
-  [TYPE]: {
-    "errands.plain.plant": ERRANDS_PLAIN,
-    "errands.plain.reference.json": ERRANDS_PLAIN_REFERENCE,
-    "errands.folded.plant": ERRANDS_FOLDED,
-    "errands.folded.reference.json": ERRANDS_FOLDED_REFERENCE,
+const BACKWARD = entry("backward", '{ "strategy": "backward" }');
+
+const BARE: Layout = measured(
+  {
+    [TYPE]: {
+      "errands.plain.plant": ERRANDS_PLAIN,
+      "errands.plain.reference.json": ERRANDS_PLAIN_REFERENCE,
+      "errands.folded.plant": ERRANDS_FOLDED,
+      "errands.folded.reference.json": ERRANDS_FOLDED_REFERENCE,
+    },
   },
-});
+  configurationsText(entry("default"), BACKWARD),
+);
 const WITH_BASELINES = recording(BARE, baselineFixture(snapshotOf(BARE)).writes);
-/** Every recorded file as the tool writes it: no strategy finds more than the default call. */
+/** Every recorded file as the tool writes it: no strategy finds more than one `backward` call. */
 const NONE_HELPS = recording(WITH_BASELINES, measureStrategies(snapshotOf(WITH_BASELINES)).writes);
-/** The same with a goal taken out of the plain baseline, so that every strategy helps. */
+
+/** `text` without the last place that holds `part`. */
+function withoutLast(text: string, part: string): string {
+  const at = text.lastIndexOf(part);
+  assert.ok(at >= 0, `nothing to remove: ${part}`);
+  return text.slice(0, at) + text.slice(at + part.length);
+}
+
+/** The same with a goal taken out of `backward`'s plain baseline, so that every strategy helps. */
 const ALL_HELP = withType(NONE_HELPS, TYPE, (files: Files) => ({
   ...files,
-  [PLAIN_BASELINE]: ERRANDS_BASELINE.replace(',\n    ["shop", "fed"]', ""),
+  [PLAIN_BASELINE]: withoutLast(files[PLAIN_BASELINE], ',\n    ["shop", "fed"]'),
 }));
 
 const STRATEGIES = [
@@ -71,9 +85,9 @@ const LIMITS = "Limits for each planning call: 1,000 iterations and 100,000 crea
 
 function strategyEntry(name: string): string[] {
   const header = name.includes(".")
-    ? "| Problem | Goals with a plan that every model has | Found, direct way | Found, this way |"
-    : "| Problem | Goals with a plan | Found, default call | Found, this way |";
-  const table = [header, "|---|---|---|---|", "| `errands` | 3 | 2 | 3 |", "", LIMITS];
+    ? "| Problem | Goals with a plan that every model has | `backward`, direct way | `backward`, this way | `forward`, direct way |"
+    : "| Problem | Goals with a plan | `backward`, one call | `backward`, this way | `forward`, one call |";
+  const table = [header, "|---|---|---|---|---|", "| `errands` | 3 | 2 | 3 | 3 |", "", LIMITS];
   return [
     `#### A title (\`${name}\`)`,
     "",
@@ -86,6 +100,10 @@ function strategyEntry(name: string): string[] {
   ];
 }
 
+// `forward` expands 2, 3 and 3 states for the goals with a plan. Each impossible one wants `home`,
+// which no step gives back, so every state after the start is a dead end.
+const FORWARD_ROW = "| `errands` | `forward` (the default) | 3 of 3 | 3 | 3 of 3 | 11 |";
+
 /** A guide that keeps every rule over {@link ALL_HELP}, its tables written out by hand. */
 const SOUND_GUIDE = [
   "# A scratch guide",
@@ -95,6 +113,17 @@ const SOUND_GUIDE = [
   `## Errands (\`${TYPE}\`)`,
   "",
   "### Is this your problem?",
+  "",
+  "### Which strategy to use",
+  "",
+  OPEN,
+  "| Problem | Strategy | Plans found, of the goals that have one | Plans at the least cost | Proved to have no plan, of the goals that have none | Nodes expanded, all goals |",
+  "|---|---|---|---|---|---|",
+  FORWARD_ROW,
+  "| `errands` | `backward` | 3 of 3 | 3 | 3 of 3 | 78 |",
+  "",
+  LIMITS,
+  CLOSE,
   "",
   "### The direct way to write it",
   "",
@@ -106,16 +135,6 @@ const SOUND_GUIDE = [
   "```plant",
   "at(home).",
   "```",
-  "",
-  "### What to expect",
-  "",
-  OPEN,
-  "| Problem | Goals with a plan | Plan found | Goals with no plan | Reported as `searchExhausted` | Ended at a limit |",
-  "|---|---|---|---|---|---|",
-  "| `errands` | 3 | 2 | 3 | 3 | 0 |",
-  "",
-  LIMITS,
-  CLOSE,
   "",
   "### Measured: helps",
   "",
@@ -179,7 +198,7 @@ test("a sound guide passes the check, and guide leaves it alone", () => {
 });
 
 test("a stale table fails the check, and guide writes it again", () => {
-  const stale = changed(SOUND_GUIDE, "| `errands` | 3 | 2 | 3 | 3 | 0 |", "| old |");
+  const stale = changed(SOUND_GUIDE, FORWARD_ROW, "| old |");
   assertFails(command("check-guide", stale), /guide\.md: a generated table is out of date/);
   const written = command("guide", stale);
   assert.equal(written.code, 0);
@@ -249,13 +268,35 @@ test("a measured strategy a section leaves out, or lists twice, fails", () => {
   }
 });
 
-test("a configuration other than default must be listed", () => {
-  const more = '{ "configurations": [{ "name": "default", "options": {} }, { "name": "deep", ';
+test("every recorded configuration has a row in the table of strategies", () => {
+  const more = configurationsText(
+    entry("default"),
+    BACKWARD,
+    entry("deep", '{ "maxPlanLength": 9 }'),
+    entry("fast", '{ "strategy": "forwardFast" }'),
+  );
+  const top = { ...ALL_HELP.top, "configurations.json": more };
+  const bare: Layout = { ...ALL_HELP, top };
+  const layout = recording(bare, measureStrategies(snapshotOf(bare)).writes);
+  assertFails(command("check-guide", SOUND_GUIDE, layout), /a generated table is out of date/);
+  const [{ text }] = command("guide", SOUND_GUIDE, layout).writes;
+  // By its strategy when that is all it sets, and by its name otherwise.
+  assert.match(text, /\n\| `errands` \| `deep` \| 3 of 3 \| 3 \| 3 of 3 \|/);
+  assert.match(text, /\n\| `errands` \| `forwardFast` \| 3 of 3 \| 3 \| 3 of 3 \|/);
+});
+
+test("a fixture without the backward configuration has nothing to compare with", () => {
   const layout: Layout = {
     ...ALL_HELP,
-    top: { ...ALL_HELP.top, "configurations.json": `${more}"options": {} }] }\n` },
+    top: { ...ALL_HELP.top, "configurations.json": configurationsText(entry("default")) },
+    types: {
+      [TYPE]: { ...ALL_HELP.types[TYPE], [PLAIN_BASELINE]: ERRANDS_BASELINE },
+    },
   };
-  assertFails(command("check-guide", SOUND_GUIDE, layout), /measured strategy 'deep' 0 times/);
+  assertFails(
+    command("check-guide", SOUND_GUIDE, layout),
+    /no readable baseline for 'default' and/,
+  );
 });
 
 test("a strategy needs its table and its cost", () => {

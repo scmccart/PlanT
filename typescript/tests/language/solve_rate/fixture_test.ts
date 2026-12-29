@@ -89,13 +89,25 @@ const cases: ReadonlyArray<Case> = [
     snapshot: () => configurations(`${byDefault}, ${byDefault}`),
     fault: /^configurations\.json: configuration 'default' is listed twice/,
   },
-  ...["maxIterations", "maxNodesCreated", "timeoutMs", "candidateOrdering"].map((option) => ({
-    name: `a configuration that sets ${option}`,
-    snapshot: () => options(`{ "${option}": 1 }`),
-    fault: new RegExp(
-      `^configurations\\.json: configuration 'other', option '${option}': no configuration may`,
-    ),
+  {
+    name: "a strategy the port does not have",
+    snapshot: () => options('{ "strategy": "sideways" }'),
+    fault: /^configurations\.json: configuration 'other', option 'strategy': there is no strategy/,
+  },
+  ...['"strategy": "forward", ', ""].map((strategy) => ({
+    name: `branchOverTiedConditions beside {${strategy}}`,
+    snapshot: () => options(`{ ${strategy}"branchOverTiedConditions": true }`),
+    fault: /^configurations\.json: .*'branchOverTiedConditions': only the strategy 'backward'/,
   })),
+  ...["maxIterations", "maxNodesCreated", "maxGroundSteps", "timeoutMs", "candidateOrdering"].map(
+    (option) => ({
+      name: `a configuration that sets ${option}`,
+      snapshot: () => options(`{ "${option}": 1 }`),
+      fault: new RegExp(
+        `^configurations\\.json: configuration 'other', option '${option}': no configuration may`,
+      ),
+    }),
+  ),
   {
     name: "an option the port does not have",
     snapshot: () => options('{ "searchDirection": "forward" }'),

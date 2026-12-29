@@ -1,6 +1,10 @@
 {
   "world": "lumberjack.plain",
-  "impossibleExhausted": 40,
+  "configurations": {
+    "default": { "solved": 174, "leastCost": 174, "impossibleExhausted": 50, "nodesExpanded": 2492 },
+    "forward-fast": { "solved": 174, "leastCost": 167, "impossibleExhausted": 50, "nodesExpanded": 1858 },
+    "backward": { "solved": 166, "leastCost": 111, "impossibleExhausted": 40, "nodesExpanded": 15293 }
+  },
   "solved": {
     "one-condition-at-a-time": [
       ["fed"],

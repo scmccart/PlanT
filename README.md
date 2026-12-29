@@ -1,11 +1,11 @@
 # PlanT
 
-A **lifted backward (regressive) A\* planner over a Prolog-style fact store**: STRIPS operators,
-unification-based object binding, and GOAP-style costs and performance bounds — one engine, not
-three bolted together. States are immutable fact sets; goals are conjunctive queries; operators
-are lifted (parameterized) actions with preconditions and add/delete effects; the planner searches
-backward from the goal, unifying against operator schemas exactly the way the fact store itself
-resolves queries.
+An **A\* planner over a Prolog-style fact store**: STRIPS operators, unification-based object
+binding, and GOAP-style costs and performance bounds — one engine, not three bolted together.
+States are immutable fact sets; goals are conjunctive queries; operators are lifted (parameterized)
+actions with preconditions and add/delete effects. The host picks the search for each call: forward
+from the state it has, which is the default and finds the cheapest plan, or backward from the goal.
+Both match operator schemas by the same unification the fact store resolves its queries with.
 
 PlanT is a multi-language library: one design, implemented per language. See
 [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md) for why.

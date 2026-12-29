@@ -3,18 +3,18 @@
 ## ADDED Requirements
 
 ### Requirement: Each strategy is measured as a configuration
-The fixture SHALL record a configuration for each built-in strategy: `default`, which sets no option and so measures `forward`, `forwardFast`, and `backward`. Every world SHALL hold a baseline for each.
+The fixture SHALL record a configuration for each built-in strategy: `default`, which sets no option and so measures `forward`; `forward-fast`, which names `forwardFast`; and `backward`. Every world SHALL hold a baseline for each.
 
 #### Scenario: Three sets for each world
 - **WHEN** a world's baseline is read
-- **THEN** it lists the goals solved under `default`, under `forwardFast` and under `backward`
+- **THEN** it lists the goals solved under `default`, under `forward-fast` and under `backward`
 
 #### Scenario: The earlier search is still measured
 - **WHEN** strategies are introduced
 - **THEN** each world's `backward` set equals the set recorded for `default` before the change
 
 ### Requirement: A strategy's guarantees are enforced on the fixture
-The run SHALL fail when a configuration breaks a guarantee its strategy states: when a strategy that guarantees the cheapest plan returns one above the reference's least cost, or when a strategy whose exhaustion is proof reports a solvable goal as exhausted. The message SHALL name the world, the configuration and the goal.
+The run SHALL fail when a configuration breaks a guarantee its strategy states: when a strategy that guarantees the cheapest plan returns one above the reference's least cost, or when a strategy whose exhaustion is proof reports a solvable goal as exhausted. A configuration that sets `maxPlanLength` SHALL be held to neither, because the reference answers have no length limit. The message SHALL name the world, the configuration and the goal.
 
 #### Scenario: A dear plan under default
 - **WHEN** `default` returns a plan of cost 8 for a goal whose least cost is 6
@@ -25,7 +25,7 @@ The run SHALL fail when a configuration breaks a guarantee its strategy states: 
 - **THEN** the goal counts as solved, not as solved at least cost, and the run does not fail
 
 #### Scenario: A solvable goal reported as exhausted
-- **WHEN** any configuration reports `SearchExhausted` for a goal the reference says is solvable
+- **WHEN** any configuration without `maxPlanLength` reports `SearchExhausted` for a goal the reference says is solvable
 - **THEN** the run fails
 
 ### Requirement: The recorded acceptance figures hold
@@ -34,6 +34,13 @@ On the plain worlds of the six problems the December 2026 audit used, the `defau
 #### Scenario: The figures ADR-0016 rests on
 - **WHEN** the solve-rate run finishes in any implementation
 - **THEN** its summary gives 623 of 623 and 356 of 356 for `default` over `lumberjack`, `kitchen`, `smith`, `blocks`, `courier` and `keys`
+
+### Requirement: The configurations' figures are recorded beside the host strategies
+For the `plain` model of every problem the tooling SHALL record four figures for every configuration: goals solved, plans at the least cost, impossible goals reported as exhausted, and nodes expanded. The modelling guide takes its table of planning strategies from them.
+
+#### Scenario: Strategies side by side
+- **WHEN** the host strategies of the `courier` problem are recorded
+- **THEN** the same file holds the four figures of `default`, `forward-fast` and `backward` for its `plain` model
 
 ## MODIFIED Requirements
 
@@ -75,7 +82,7 @@ The fixture SHALL define a set of named host strategies. A host strategy is a wa
 - **THEN** it uses no reference answer, least cost, or plan length taken from the reference
 
 ### Requirement: Host strategies are measured and recorded
-The repository's solve-rate tooling SHALL measure every host strategy on the `plain` model of every problem, and SHALL record the measured goals each one solves and how many impossible goals the `default` and `backward` configurations each report as exhausted. A goal SHALL count as solved only when every plan validates and the plans together lead from the start state to a state that satisfies the whole goal.
+The repository's solve-rate tooling SHALL measure every host strategy on the `plain` model of every problem, and SHALL record the measured goals each one solves. A goal SHALL count as solved only when every plan validates and the plans together lead from the start state to a state that satisfies the whole goal.
 
 #### Scenario: One condition at a time
 - **WHEN** the strategy that plans a goal's conditions one at a time is measured on a goal of three conditions

@@ -12,7 +12,7 @@ public class PlannerOptionsTests
     {
         var options = new PlannerOptions();
 
-        Assert.Same(PlanningStrategy.Backward, options.Strategy);
+        Assert.Same(PlanningStrategy.Forward, options.Strategy);
         Assert.Equal(20_000, options.MaxIterations);
         Assert.Equal(500_000, options.MaxGroundSteps);
         Assert.Null(options.Timeout);

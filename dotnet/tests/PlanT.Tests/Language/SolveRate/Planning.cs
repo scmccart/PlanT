@@ -29,9 +29,34 @@ internal sealed record PlanningTask(
     Bounds Bounds,
     ConfigurationOptions Options);
 
+/// <summary>What a configuration promises about the goals the reference calls solvable.</summary>
+/// <param name="Cheapest">Every plan costs the least cost.</param>
+/// <param name="ExhaustionIsProof"><c>SearchExhausted</c> is proof that no plan exists.</param>
+internal sealed record Guarantees(bool Cheapest, bool ExhaustionIsProof);
+
 /// <summary>The planning calls of one world under one configuration.</summary>
 internal static class Planning
 {
+    /// <summary>The search a configuration's calls run: the one it names, or the library's default.</summary>
+    private static PlanningStrategy StrategyOf(ConfigurationOptions configuration)
+    {
+        var strategy = configuration.Strategy ?? new PlannerOptions().Strategy;
+        return strategy is BackwardStrategy backward && configuration.BranchOverTiedConditions is bool branch
+            ? backward with { BranchOverTiedConditions = branch }
+            : strategy;
+    }
+
+    /// <summary>
+    /// The guarantees of the strategy of <paramref name="configuration"/>
+    /// (<c>docs/designs/planner.md</c>, "Planning Strategies"). A limit on the plan's length takes
+    /// both away, because the reference has none.
+    /// </summary>
+    public static Guarantees GuaranteesOf(ConfigurationOptions configuration)
+    {
+        var unlimited = configuration.MaxPlanLength is null;
+        return new Guarantees(unlimited && StrategyOf(configuration) is ForwardStrategy, unlimited);
+    }
+
     /// <summary>
     /// The two bounds and the configuration's options, and nothing else: no timeout, no
     /// cancellation, and no candidate ordering.
@@ -40,21 +65,13 @@ internal static class Planning
     {
         var options = new PlannerOptions
         {
-            Strategy = PlanningStrategy.Backward,
+            Strategy = StrategyOf(configuration),
             MaxIterations = bounds.MaxIterations,
             MaxNodesCreated = bounds.MaxNodesCreated,
         };
         if (configuration.MaxPlanLength is int length)
         {
             options = options with { MaxPlanLength = length };
-        }
-
-        if (configuration.BranchOverTiedConditions is bool branch)
-        {
-            options = options with
-            {
-                Strategy = PlanningStrategy.Backward with { BranchOverTiedConditions = branch },
-            };
         }
 
         return options;

@@ -254,6 +254,48 @@ test("forward/setup checks cancellation and the timeout at each candidate fact",
   assert.deepEqual(counts(late), [0, 0]);
 });
 
+/**
+ * Each goal condition is matched in the state that `Open` leaves, and no binding matches them all:
+ * `left` and `right` name different items. Finding that out takes over eleven thousand tries, in
+ * one goal test.
+ */
+const tangledGoalWorld = (): World =>
+  world(
+    `shut left(i0) right(i1) ${many("item", 10)}`,
+    [op("Open", "shut", "open", "shut", 1)],
+    "open item(?a) item(?b) item(?c) item(?d) left(?a) right(?a)",
+  );
+
+test("forward/a goal test checks cancellation and the timeout at each match", () => {
+  // Without a limit, the goal test ends and the search goes on to exhaust the world.
+  const clock = tickingClock();
+  const whole = run(tangledGoalWorld(), forward({ timeoutMs: 86_400_000, clock: clock.now }));
+  assert.equal(failure(whole).failureKind, "searchExhausted");
+  assert.ok(clock.readings() > 11_000);
+
+  const late = run(tangledGoalWorld(), forward({ timeoutMs: 5_000, clock: tickingClock().now }));
+  assert.equal(failure(late).failureKind, "timeoutReached");
+  assert.deepEqual(counts(late), [1, 2]);
+
+  const controller = new AbortController();
+  const cancelling = tickingClock({ at: 5_000, controller });
+  const cancelled = run(
+    tangledGoalWorld(),
+    forward({ timeoutMs: 86_400_000, signal: controller.signal, clock: cancelling.now }),
+  );
+  assert.equal(failure(cancelled).failureKind, "cancelled");
+  assert.deepEqual(counts(cancelled), [1, 2]);
+});
+
+test("forward/default options plan as forward does", () => {
+  const w = world("shut", [op("Open", "shut", "open", "shut", 1)], "open");
+  const byDefault = run(w, unwrap(PlannerOptions.create({})));
+  const named = run(w, forward());
+  assert.deepEqual(steps(byDefault), ["Open"]);
+  assert.deepEqual(counts(byDefault), counts(named));
+  assert.equal(byDefault.diagnostics.groundSteps, 1);
+});
+
 test("forward/a cost function that cancels ends setup before the next price", () => {
   const controller = new AbortController();
   let calls = 0;

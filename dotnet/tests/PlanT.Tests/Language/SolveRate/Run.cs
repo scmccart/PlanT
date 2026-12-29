@@ -96,15 +96,22 @@ internal static class Run
                 .Select(entry => entry.Answer == Answer.HoldsAtStart ? null : calls[next++])];
         }
 
-        sink.Write(Summaries.Serialize(Summaries.Of(measurement, [.. observed.Select(worlds => worlds.ToImmutableArray())])));
+        var summary = Summaries.Of(measurement, [.. observed.Select(worlds => worlds.ToImmutableArray())]);
+        sink.Write(Summaries.Serialize(summary));
 
         var failures = faults.ToBuilder();
+        if (Summaries.BrokenAcceptance(summary) is string broken)
+        {
+            failures.Add(broken);
+        }
+
         foreach (var (configuration, worlds) in measurement.Configurations.Zip(observed))
         {
+            var promised = Planning.GuaranteesOf(configuration.Options);
             foreach (var (world, outcomes) in measurement.Worlds.Zip(worlds))
             {
                 failures.AddRange(Comparison
-                    .Failures(world.Goals, world.Baseline?[configuration.Name], outcomes)
+                    .Failures(promised, world.Goals, world.Baseline?[configuration.Name], outcomes)
                     .Select(found => $"{world.Type}/{world.World}, configuration {configuration.Name}: {found}"));
             }
         }
