@@ -30,8 +30,8 @@ directory is not on your `PATH`, the script tells you how to add it.
 To install a specific version, pass `--version` through `bash -s --`, or set `PLANTER_LSP_VERSION`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | bash -s -- --version 0.3.0
-curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | PLANTER_LSP_VERSION=0.3.0 bash
+curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | bash -s -- --version 0.4.0
+curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | PLANTER_LSP_VERSION=0.4.0 bash
 ```
 
 To install somewhere else, set `PLANTER_INSTALL_DIR`. Set it on `bash`, not on `curl`:
@@ -56,8 +56,8 @@ To install a specific version, set `PLANTER_LSP_VERSION` first, or run the scrip
 so it takes `-Version`:
 
 ```powershell
-$env:PLANTER_LSP_VERSION = '0.3.0'; irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 | iex
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1))) -Version 0.3.0
+$env:PLANTER_LSP_VERSION = '0.4.0'; irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1))) -Version 0.4.0
 ```
 
 To install somewhere else, set `PLANTER_INSTALL_DIR` before running it. The script adds that
@@ -75,19 +75,22 @@ the file:
 ```bash
 curl -fsSL -o install.sh https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh
 less install.sh
-bash install.sh --version 0.3.0
+bash install.sh --version 0.4.0
 ```
 
 ```powershell
 irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 -OutFile install.ps1
 notepad install.ps1
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Version 0.3.0
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Version 0.4.0
 ```
 
 The same scripts are attached to every Rust release, so you can also take them from a release
 page, for example
-`https://github.com/scmccart/Planter/releases/download/rust-v0.3.0/install.sh`. Either copy installs
+`https://github.com/scmccart/Planter/releases/download/rust-v0.4.0/install.sh`. Either copy installs
 the newest release unless you name a version.
+
+The scripts install version 0.4.0 or later. Earlier releases carry the server under its former name,
+`plant-language-server`; the script says where to find the one that installs it.
 
 ### Check the install
 

@@ -52,7 +52,7 @@ binary_content() { printf 'fake planter-language-server %s %s\n' "$1" "$2"; }
 
 # Every rust-v* tag in the listing gets assets, so a script that picks the
 # wrong release installs the wrong content rather than failing to download.
-for tag in rust-v0.3.0 rust-v0.9.0 rust-v0.10.0 rust-v0.11.0 rust-v0.12.0 rust-v0.8.0; do
+for tag in rust-v0.4.0 rust-v0.9.0 rust-v0.10.0 rust-v0.11.0 rust-v0.12.0 rust-v0.8.0; do
   dir="${root}/download/${tag}"
   mkdir -p "$dir"
   for t in $targets; do
@@ -88,11 +88,15 @@ releases = [
     rel("rust-v0.11.0", pre=True),
     rel("rust-v0.9.0"),
     rel("rust-v0.10.0"),
-    rel("rust-v0.3.0"),
+    rel("rust-v0.4.0"),
 ]
 with open(sys.argv[1], "w") as f:
     json.dump(releases, f, indent=2)
 PY
+
+# A second listing, in which every release is from before the rename.
+mkdir -p "${root}/old-api"
+echo '[{"tag_name": "rust-v0.3.0", "draft": false, "prerelease": false}]' >"${root}/old-api/releases"
 
 # --- the server ---------------------------------------------------------------
 
@@ -184,16 +188,16 @@ expect_installed "install.sh: arm64 maps to the aarch64 musl binary" "$s" "$d" p
 if grep -qF "is not on your PATH" "${work}/out"; then fail "install.sh: no PATH hint when the directory is on PATH"; else pass "install.sh: no PATH hint when the directory is on PATH"; fi
 
 d="$(new_dir)"
-s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.3.0 >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: pinned version with --version" "$s" "$d" planter-language-server rust-v0.3.0 "$linux"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.4.0 >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: pinned version with --version" "$s" "$d" planter-language-server rust-v0.4.0 "$linux"
 
 d="$(new_dir)"
-s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash -s -- --version 0.3.0 <"$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: pinned version piped to bash -s -- --version" "$s" "$d" planter-language-server rust-v0.3.0 "$linux"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash -s -- --version 0.4.0 <"$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: pinned version piped to bash -s -- --version" "$s" "$d" planter-language-server rust-v0.4.0 "$linux"
 
 d="$(new_dir)"
-s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 PLANTER_LSP_VERSION=0.3.0 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: pinned version with PLANTER_LSP_VERSION" "$s" "$d" planter-language-server rust-v0.3.0 "$linux"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 PLANTER_LSP_VERSION=0.4.0 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: pinned version with PLANTER_LSP_VERSION" "$s" "$d" planter-language-server rust-v0.4.0 "$linux"
 
 d="$(new_dir)"
 s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.9.0 >"${work}/out" 2>&1 || s=$?
@@ -210,6 +214,15 @@ expect_refused "install.sh: unsupported architecture names it and the supported 
 d="$(new_dir)"
 s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 1.0 >"${work}/out" 2>&1 || s=$?
 expect_refused "install.sh: malformed version is refused" "$s" "$d" "X.Y.Z"
+
+d="$(new_dir)"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.3.0 >"${work}/out" 2>&1 || s=$?
+expect_refused "install.sh: a version from before the rename names its own script" "$s" "$d" "before the project was renamed" "/rust-v0.3.0/rust/install/install.sh"
+
+# Until 0.4.0 is released, the newest release is one from before the rename.
+d="$(new_dir)"
+s=0; PLANTER_LSP_API_URL="${url}/old-api" PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_refused "install.sh: a newest release from before the rename is refused" "$s" "$d" "/rust-v0.3.0/rust/install/install.sh"
 
 # --- install.ps1 ------------------------------------------------------------
 
@@ -229,16 +242,16 @@ else
   expect_installed "install.ps1: happy path through Invoke-Expression" "$s" "$d" "$exe" rust-v0.10.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.3.0 >"${work}/out" 2>&1 || s=$?
-  expect_installed "install.ps1: pinned version with -Version" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.4.0 >"${work}/out" 2>&1 || s=$?
+  expect_installed "install.ps1: pinned version with -Version" "$s" "$d" "$exe" rust-v0.4.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -Command "& ([scriptblock]::Create((Get-Content -Raw -Path '${install_ps1}'))) -Version 0.3.0" >"${work}/out" 2>&1 || s=$?
-  expect_installed "install.ps1: pinned version through a script block" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -Command "& ([scriptblock]::Create((Get-Content -Raw -Path '${install_ps1}'))) -Version 0.4.0" >"${work}/out" 2>&1 || s=$?
+  expect_installed "install.ps1: pinned version through a script block" "$s" "$d" "$exe" rust-v0.4.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 PLANTER_LSP_VERSION=0.3.0 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
-  expect_installed "install.ps1: pinned version with PLANTER_LSP_VERSION" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 PLANTER_LSP_VERSION=0.4.0 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
+  expect_installed "install.ps1: pinned version with PLANTER_LSP_VERSION" "$s" "$d" "$exe" rust-v0.4.0 "$windows"
 
   d="$(new_dir)"
   s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.9.0 >"${work}/out" 2>&1 || s=$?
@@ -251,6 +264,14 @@ else
   d="$(new_dir)"
   s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=ARM64 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
   expect_refused "install.ps1: unsupported architecture names it and the supported ones" "$s" "$d" "ARM64" "AMD64"
+
+  d="$(new_dir)"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.3.0 >"${work}/out" 2>&1 || s=$?
+  expect_refused "install.ps1: a version from before the rename names its own script" "$s" "$d" "before the project was renamed" "/rust-v0.3.0/rust/install/install.ps1"
+
+  d="$(new_dir)"
+  s=0; PLANTER_LSP_API_URL="${url}/old-api" PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
+  expect_refused "install.ps1: a newest release from before the rename is refused" "$s" "$d" "/rust-v0.3.0/rust/install/install.ps1"
 fi
 
 rm -f "${work}/out"

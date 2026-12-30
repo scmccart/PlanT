@@ -2,7 +2,7 @@
 # Install the Planter language server on Linux.
 #
 #   curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | bash
-#   curl -fsSL <url> | bash -s -- --version 0.3.0
+#   curl -fsSL <url> | bash -s -- --version 0.4.0
 #
 # The script picks the binary for this machine's architecture from a Rust
 # release (`rust-v<version>`), verifies it against the release's SHA256SUMS,
@@ -10,7 +10,7 @@
 # It never needs root.
 #
 # Options and environment:
-#   --version X.Y.Z      install that release (default: the newest stable rust-v* release)
+#   --version X.Y.Z        install that release, 0.4.0 or later (default: the newest stable rust-v* release)
 #   PLANTER_LSP_VERSION    same as --version; the flag wins when both are given
 #   PLANTER_INSTALL_DIR    install directory (default: $HOME/.local/bin)
 #
@@ -24,6 +24,7 @@ set -euo pipefail
 readonly BIN_NAME="planter-language-server"
 readonly DEFAULT_BASE_URL="https://github.com/scmccart/Planter/releases/download"
 readonly DEFAULT_API_URL="https://api.github.com/repos/scmccart/Planter"
+readonly OLD_SCRIPTS_URL="https://raw.githubusercontent.com/scmccart/Planter"
 readonly SUPPORTED_ARCHES="x86_64, aarch64 (arm64)"
 
 say() { printf 'planter-language-server install: %s\n' "$*"; }
@@ -105,7 +106,7 @@ main() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --version)
-        [ "$#" -ge 2 ] || die "--version needs a value, for example --version 0.3.0"
+        [ "$#" -ge 2 ] || die "--version needs a value, for example --version 0.4.0"
         version="$2"
         shift 2
         ;;
@@ -148,6 +149,11 @@ main() {
     say "looking up the newest Rust release"
     version="$(newest_version "$api_url" "$tmp")"
     [ -n "$version" ] || die "found no stable rust-v* release at ${api_url}/releases"
+  fi
+
+  # Releases before 0.4.0 carry the server under its former name.
+  if [[ "$version" =~ ^0\.0*[0-3]\. ]]; then
+    die "version ${version} is from before the project was renamed from PlanT to Planter, and this script installs 0.4.0 or later; to install it, use the script of that release: ${OLD_SCRIPTS_URL}/rust-v${version}/rust/install/install.sh"
   fi
 
   local tag="rust-v${version}"

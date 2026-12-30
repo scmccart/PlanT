@@ -252,8 +252,11 @@ Running it again on a version that is already fully published succeeds and chang
 To re-publish a version tagged before the move to Node (the 0.2.0 releases and earlier), set *Use
 workflow from* to that version's tag, for example `typescript-v0.2.0`, instead of `main`. The tool
 and toolchain those tags carry are the previous ones, and `main` cannot run them: the run must use
-the workflow and toolchain recorded at the tag. Versions tagged after the move are dispatched from
-`main` as described above.
+the workflow and toolchain recorded at the tag.
+
+The same holds for every version below 0.4.0, which was released when the project was named PlanT: the
+workflow on `main` looks for the new project and package names, which those tags do not have. Versions
+from 0.4.0 on are dispatched from `main` as described above.
 
 ## Repository settings the owner applies
 

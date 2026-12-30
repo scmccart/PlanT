@@ -10,6 +10,9 @@ Both match operator schemas by the same unification the fact store resolves its 
 Planter is a multi-language library: one design, implemented per language. See
 [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md) for why.
 
+Planter was named PlanT before version 0.4.0. [`docs/guide/upgrading.md`](docs/guide/upgrading.md) lists
+the new names, and [ADR-0023](docs/adr/0023-the-project-is-named-planter.md) gives the reason.
+
 ## Layout
 
 - [`dotnet/`](dotnet/) — the complete, released implementation (epics 01–09). Zero runtime

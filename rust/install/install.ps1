@@ -2,10 +2,10 @@
 #
 #   irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 | iex
 #
-# To pin a version, either set $env:PLANTER_LSP_VERSION = '0.3.0' before the
+# To pin a version, either set $env:PLANTER_LSP_VERSION = '0.4.0' before the
 # line above, or run the script as a script block so it takes parameters:
 #
-#   & ([scriptblock]::Create((irm <url>))) -Version 0.3.0
+#   & ([scriptblock]::Create((irm <url>))) -Version 0.4.0
 #
 # The script picks the binary for this machine's architecture from a Rust
 # release (rust-v<version>), verifies it against the release's SHA256SUMS,
@@ -14,7 +14,7 @@
 # the user PATH. It never needs administrator rights.
 #
 # Environment:
-#   PLANTER_LSP_VERSION   version to install (default: the newest stable rust-v* release)
+#   PLANTER_LSP_VERSION   version to install, 0.4.0 or later (default: the newest stable rust-v* release)
 #   PLANTER_INSTALL_DIR   install directory (default: $env:LOCALAPPDATA\Programs\planter-language-server)
 #
 # Test-only overrides (the install tests point these at a local server):
@@ -98,6 +98,11 @@ function Install-PlanterLanguageServer {
                 throw "planter-language-server install: found no stable rust-v* release at $apiUrl/releases"
             }
             $Version = ($versions | Sort-Object | Select-Object -Last 1).ToString()
+        }
+
+        # Releases before 0.4.0 carry the server under its former name.
+        if ([version] $Version -lt [version] '0.4.0') {
+            throw "planter-language-server install: version $Version is from before the project was renamed from PlanT to Planter, and this script installs 0.4.0 or later; to install it, use the script of that release: https://raw.githubusercontent.com/scmccart/Planter/rust-v$Version/rust/install/install.ps1"
         }
 
         $tag = "rust-v$Version"

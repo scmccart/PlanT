@@ -12,6 +12,8 @@ public class StateSerializerGoldenFileTests
     // version-1 document must always deserialize to exactly the state below. If a change to the
     // writer ever breaks this test, that is a real compatibility break needing a version bump and
     // a migration path - treat red here as a design conversation, not a file to regenerate.
+    // The document was saved before the project was renamed from PlanT to Planter, so this test
+    // also proves that the rename kept such states loadable (ADR-0023).
     [Fact]
     public void Deserialize_GoldenVersion1File_ProducesTheExactExpectedState()
     {

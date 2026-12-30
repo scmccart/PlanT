@@ -28,7 +28,10 @@ if [ -z "$binary" ]; then
 fi
 
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' "${rust}/Cargo.toml" | head -1)"
-assets="${work}/release/download/rust-v${version}"
+# The release gets a number of its own: the workspace version can be one that install.sh refuses,
+# because it is from before the rename.
+release=99.0.0
+assets="${work}/release/download/rust-v${release}"
 mkdir -p "$assets" "${work}/release/api"
 # Both Linux names carry the real binary, so the install works on either architecture.
 cp "$binary" "${assets}/planter-language-server-x86_64-unknown-linux-musl"
@@ -54,7 +57,7 @@ PLANTER_LSP_BASE_URL="${url}/download" \
   PLANTER_LSP_API_URL="${url}/api" \
   PLANTER_LSP_NO_PATH=1 \
   PLANTER_INSTALL_DIR="${work}/bin" \
-  bash "${rust}/install/install.sh" --version "$version"
+  bash "${rust}/install/install.sh" --version "$release"
 
 installed="${work}/bin/planter-language-server"
 [ "$("$installed" --version)" = "planter-language-server ${version}" ]

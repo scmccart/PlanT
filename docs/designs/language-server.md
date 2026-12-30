@@ -388,7 +388,9 @@ The scripts live in `rust/install/`. Each one picks the binary for the machine's
 chooses a release (a version the user names, otherwise the newest stable `rust-v*` release),
 verifies the binary against that release's `SHA256SUMS`, and installs it into a user-writable
 directory. Neither needs administrator rights. On any failure, including a checksum mismatch or an
-unsupported architecture, a script exits non-zero and installs nothing.
+unsupported architecture, a script exits non-zero and installs nothing. Releases below 0.4.0 carry the
+server under its former name, `plant-language-server`, so a script refuses them and names the script at
+that release's tag.
 
 | | `install.sh` (Linux, bash) | `install.ps1` (Windows, PowerShell 5.1 and 7) |
 |---|---|---|
