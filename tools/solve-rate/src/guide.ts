@@ -634,7 +634,7 @@ export function renderGuide(document: string, text: string, data: GuideData): Re
 }
 
 /** The guide's address, which the plugin's modelling reference must give. */
-export const GUIDE_URL = "https://github.com/scmccart/PlanT/blob/main/docs/guide/modelling.md";
+export const GUIDE_URL = "https://github.com/scmccart/Planter/blob/main/docs/guide/modelling.md";
 
 /**
  * Compares the plugin's modelling reference with the guide. A `###` heading ending in a type's

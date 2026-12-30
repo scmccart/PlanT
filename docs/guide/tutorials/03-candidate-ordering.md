@@ -1,6 +1,6 @@
 # Tutorial 03: Candidate Ordering
 
-**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
+**This tutorial's code**: [`examples/Planter.Examples.Firewood/Program.cs`](../../../dotnet/examples/Planter.Examples.Firewood/Program.cs)
 — the same example as [Tutorial 02](02-costs.md), which has two mature trees, not one.
 
 > **This tutorial is about the `backward` strategy.** A candidate ordering is one of its settings, and
@@ -85,7 +85,7 @@ Two things follow from the default comparing names:
 ## Run it
 
 ```bash
-dotnet run --project dotnet/examples/PlanT.Examples.Firewood
+dotnet run --project dotnet/examples/Planter.Examples.Firewood
 ```
 
 The printed plan resolves `?tree` to `oak3`, because the ordering puts `mature(oak3)` first. The

@@ -1,10 +1,10 @@
-# PlanT (TypeScript)
+# Planter (TypeScript)
 
-This is the TypeScript implementation of PlanT: an A* planner over a Prolog-style fact store. It
+This is the TypeScript implementation of Planter: an A* planner over a Prolog-style fact store. It
 searches forward from the state, which is the default, or backward from the goal. It mirrors the
 layering contract of the .NET implementation (`dotnet/`) and the Rust port (`rust/`): the
 unification engine has no dependencies, the fact store depends only on it, and the planner depends
-on both. It also implements the PlanT language
+on both. It also implements the Planter language
 ([`docs/designs/language.md`](../docs/designs/language.md)), a fourth layer on top of the other
 three that loads a domain and problem from text and writes one back, and passes the shared language
 conformance suite ([`fixtures/language/`](../fixtures/language/README.md)). It has **zero runtime
@@ -16,7 +16,7 @@ for how the design is expressed in TypeScript.
 
 ## Install
 
-The package is `@scmccart/plant`, published to this repository's **GitHub Packages npm feed**
+The package is `@scmccart/planter`, published to this repository's **GitHub Packages npm feed**
 (npmjs.com and JSR are deferred — see
 [ADR-0007](../docs/adr/0007-shared-minor-versions-with-per-language-patch-releases.md) §7). GitHub
 Packages requires authentication even for a public repository, so point the `@scmccart` scope at
@@ -31,7 +31,7 @@ project's `.npmrc`:
 Then:
 
 ```bash
-npm install @scmccart/plant
+npm install @scmccart/planter
 ```
 
 The package is compiled with `tsc` and carries its own type declarations. It is **ESM only**,
@@ -45,13 +45,13 @@ known to work.
 ## Quick start
 
 The package exports four namespaces — `unification`, `factStore`, `planner`, and `language` (see
-[The PlanT language](#the-plant-language) below). Values are built
+[The Planter language](#the-planter-language) below). Values are built
 through validated factories that return a `Result` (`{ ok: true, value }` or `{ ok: false, error }`)
 instead of throwing; the `must` helper below unwraps one for a script whose inputs are known good.
 Planning itself never throws: `plan` returns an outcome you `switch` over.
 
 ```ts
-import { factStore, planner, unification } from "@scmccart/plant";
+import { factStore, planner, unification } from "@scmccart/planter";
 
 const { Constant, Fact, GroundFact, Variable } = unification;
 const { State } = factStore;
@@ -251,13 +251,13 @@ plan(initial, schemas, Goal.of([fact("hasFirewood")]), watched);
 
 See [Watching a search](../docs/guide/concepts.md#watching-a-search) for the events and the rules.
 
-## The PlanT language
+## The Planter language
 
 The `language` namespace loads a domain and problem from text and writes a document back as
 canonical text. Both functions are pure, return a `Result`, and never throw on any input.
 
 ```ts
-import { language, planner } from "@scmccart/plant";
+import { language, planner } from "@scmccart/planter";
 
 const text = "axeAvailable.\n\noperator GetAxe\n    needs axeAvailable\n    adds hasAxe.\n\n?- hasAxe.\n";
 

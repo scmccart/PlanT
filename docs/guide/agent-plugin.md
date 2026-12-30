@@ -1,8 +1,8 @@
-# The PlanT Agent Plugin
+# The Planter Agent Plugin
 
-`plant` is an agent plugin for Claude Code and Antigravity. It teaches a coding agent to write
-`.plant` files that load, to embed the PlanT planner in a .NET, Rust, or TypeScript host, and to
-install and set up the PlanT language server. In Claude Code it also runs the language server on
+`planter` is an agent plugin for Claude Code and Antigravity. It teaches a coding agent to write
+`.plant` files that load, to embed the Planter planner in a .NET, Rust, or TypeScript host, and to
+install and set up the Planter language server. In Claude Code it also runs the language server on
 `.plant` files, so the agent sees load errors and lint warnings after each edit.
 
 The plugin is guidance, not a second definition of the language. Each skill restates the shared
@@ -19,12 +19,12 @@ decision.
 Add this repository as a marketplace, then install the plugin from it:
 
 ```sh
-claude plugin marketplace add scmccart/PlanT
-claude plugin install plant@plant-plugins
+claude plugin marketplace add scmccart/Planter
+claude plugin install planter@planter-plugins
 ```
 
-The marketplace is named `plant-plugins`, and `plant` is its only plugin. To get the language
-server's diagnostics too, install `plant-language-server` and put it on `PATH` first (see
+The marketplace is named `planter-plugins`, and `planter` is its only plugin. To get the language
+server's diagnostics too, install `planter-language-server` and put it on `PATH` first (see
 [the language server guide](language-server.md#install)).
 
 ### Antigravity
@@ -33,7 +33,7 @@ Install from a clone of the repository. Either install the package into
 `~/.gemini/config/plugins/`:
 
 ```sh
-agy plugin install <clone>/plugins/dist/antigravity/plant
+agy plugin install <clone>/plugins/dist/antigravity/planter
 ```
 
 Or load it live from the clone by adding an entry to `~/.gemini/config/plugins.json`:
@@ -46,23 +46,23 @@ Or load it live from the clone by adding an entry to `~/.gemini/config/plugins.j
 }
 ```
 
-Replace `<clone>` with the path to your clone, such as `~/src/PlanT`.
+Replace `<clone>` with the path to your clone, such as `~/src/Planter`.
 
 ## The skills
 
 | Skill | Use it for |
 | --- | --- |
-| `plant-language` | Writing, reviewing, and fixing `.plant` files: facts, limits, operators with `needs`, `adds`, `drops`, and `cost`, and goals. Covers the lexical rules, every load error kind with its usual cause and fix, the lints `PLANT001` to `PLANT006`, the canonical layout, and how to model a domain. |
-| `plant-embedding` | Calling PlanT from a host program: installing the package, loading a `.plant` text, planning for a goal, reading the plan or the failure value, bounding a call, watching the search, simulating and validating a plan, and writing a document back. One reference per port. |
-| `plant-lsp` | Installing `plant-language-server` on Linux or Windows, pinning a version, wiring it into an editor or agent client, and configuring its lints with `.editorconfig`. |
+| `planter-language` | Writing, reviewing, and fixing `.plant` files: facts, limits, operators with `needs`, `adds`, `drops`, and `cost`, and goals. Covers the lexical rules, every load error kind with its usual cause and fix, the lints `PLANT001` to `PLANT006`, the canonical layout, and how to model a domain. |
+| `planter-embedding` | Calling Planter from a host program: installing the package, loading a `.plant` text, planning for a goal, reading the plan or the failure value, bounding a call, watching the search, simulating and validating a plan, and writing a document back. One reference per port. |
+| `planter-lsp` | Installing `planter-language-server` on Linux or Windows, pinning a version, wiring it into an editor or agent client, and configuring its lints with `.editorconfig`. |
 
 An agent loads a skill when its task matches the skill's description, such as a `.plant` file, a
-load error, "embed the planner", or `plant-language-server`. Each skill keeps the common cases in
+load error, "embed the planner", or `planter-language-server`. Each skill keeps the common cases in
 its `SKILL.md` and the full detail in its `references/`, which the agent reads only when it needs
 them. A skill works without a checkout of this repository. Its links to more depth are full URLs
 to the published docs.
 
-Each skill names the PlanT release its syntax and API describe. The plugin has its own version, in
+Each skill names the Planter release its syntax and API describe. The plugin has its own version, in
 `plugin.json`, separate from the library versions.
 
 ## The language server in Claude Code
@@ -72,7 +72,7 @@ The Claude Code package declares the language server in `.lsp.json`:
 ```json
 {
   "plant": {
-    "command": "plant-language-server",
+    "command": "planter-language-server",
     "extensionToLanguage": {
       ".plant": "plant"
     }
@@ -83,11 +83,11 @@ The Claude Code package declares the language server in `.lsp.json`:
 Claude Code starts the server over stdio for `.plant` files and adds its diagnostics to the
 agent's context after edits. The command is the bare binary name, so it must be on `PATH`. If the
 binary is missing, Claude Code reports that the server failed to start. The failure affects only
-`.plant` files, and the `plant-lsp` skill says how to install the server.
+`.plant` files, and the `planter-lsp` skill says how to install the server.
 
 The Antigravity package has no language-server declaration. Antigravity reaches language servers
 only through third-party MCP bridges, and the plugin takes no third-party dependency. The
-`plant-lsp` skill covers wiring the server by hand there.
+`planter-lsp` skill covers wiring the server by hand there.
 
 ## Editing the plugin
 
@@ -98,13 +98,13 @@ only through third-party MCP bridges, and the plugin takes no third-party depend
 plugins/
 ├── src/                               # canonical sources: edit these
 │   ├── catalog.json                   # the marketplace name and its plugins
-│   └── plugins/plant/
+│   └── plugins/planter/
 │       ├── plugin.json                # name, version, targets
 │       ├── claude/.lsp.json           # Claude Code only
 │       └── skills/<skill>/            # SKILL.md and references/
 └── dist/                              # generated: never edit by hand
-    ├── claude/plant/
-    └── antigravity/plant/
+    ├── claude/planter/
+    └── antigravity/planter/
 tools/plugins/
 ├── build_plugins.py                   # the build tool, copied from agent-plugins
 ├── test_build_plugins.py              # its tests

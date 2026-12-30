@@ -3,13 +3,13 @@
  *
  * The design treats some invariants (for example "no pending nogood at a groundable solution") as
  * defect checks that exist only in debug builds: .NET uses `Debug.Assert`, Rust `debug_assert!`.
- * TypeScript has no debug build, so the check is enabled by the `PLANT_DEBUG_ASSERTIONS=1`
+ * TypeScript has no debug build, so the check is enabled by the `PLANTER_DEBUG_ASSERTIONS=1`
  * environment variable, which the package's `test` script sets. A consumer never sets it, so
  * `plan` never throws for a host: expected outcomes are failure values (ADR-0002).
  */
 
 /** Name of the environment variable that turns debug assertions on. */
-export const DEBUG_ASSERTIONS_ENV = "PLANT_DEBUG_ASSERTIONS";
+export const DEBUG_ASSERTIONS_ENV = "PLANTER_DEBUG_ASSERTIONS";
 
 /** Whether the environment asks for debug assertions; read once at module load. */
 const environmentEnabled: boolean = readEnvironmentFlag();

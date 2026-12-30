@@ -11,7 +11,7 @@ npm run lint       # Biome lint
 npm run build      # Vite into dist/ (git-ignored)
 ```
 
-- The port is imported as `plant`, an alias for `typescript/src/mod.ts`. Use nothing else from
+- The port is imported as `planter`, an alias for `typescript/src/mod.ts`. Use nothing else from
   `typescript/`, and nothing from React in `src/planner/` or `src/playback/`.
   `tests/imports_test.ts` checks both.
 - Never repeat a planning rule here. Show what the port returns or reports.

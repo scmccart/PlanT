@@ -82,7 +82,7 @@ export function createGitHub(token: string, repository?: string): GitHub {
    * and backticks in it; a file keeps it out of the argument list entirely.
    */
   async function withBody(body: string, build: (file: string) => string[]): Promise<string> {
-    const directory = await mkdtemp(join(tmpdir(), "plant-release-body-"));
+    const directory = await mkdtemp(join(tmpdir(), "planter-release-body-"));
     const file = join(directory, "body.md");
     try {
       await writeFile(file, body);

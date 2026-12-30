@@ -13,7 +13,7 @@ export default defineConfig({
     alias: {
       "@": local("./src"),
       // The TypeScript port, from source and only through its public barrel.
-      plant: local("../../typescript/src/mod.ts"),
+      planter: local("../../typescript/src/mod.ts"),
     },
   },
   // The dev server may read this folder and the port's sources, and nothing else in the clone.

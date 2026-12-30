@@ -1,14 +1,14 @@
 # Quick Start
 
 Install the package, define a world, and get your first plan. This page's code is
-[`examples/PlanT.Examples.QuickStart/Program.cs`](../../dotnet/examples/PlanT.Examples.QuickStart/Program.cs),
+[`examples/Planter.Examples.QuickStart/Program.cs`](../../dotnet/examples/Planter.Examples.QuickStart/Program.cs),
 embedded verbatim (only the file's header comment is replaced by this page's own prose — every
 line of code below is identical). CI builds and runs that example on every change, so if this page
 compiles, it's because the example does.
 
 ## Install
 
-PlanT's v1 distribution channel is **GitHub Packages** (NuGet.org is deferred until the library is
+Planter's v1 distribution channel is **GitHub Packages** (NuGet.org is deferred until the library is
 ready for public adoption). Add the package source once:
 
 ```bash
@@ -18,7 +18,7 @@ dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" --nam
 Then add the package:
 
 ```bash
-dotnet add package PlanT
+dotnet add package Planter
 ```
 
 ## The world
@@ -29,11 +29,11 @@ A `State` is an immutable set of ground facts. Absence means false — the close
 world has one mature tree and an axe within reach:
 
 ```csharp
-using PlanT.Goals;
-using PlanT.Operators;
-using PlanT.Planning;
-using PlanT.States;
-using PlanT.Terms;
+using Planter.Goals;
+using Planter.Operators;
+using Planter.Planning;
+using Planter.States;
+using Planter.Terms;
 
 // The world: one mature tree and an axe within reach. A State is an immutable set of ground
 // facts — "ground" meaning ordinary values, not logic variables. Absence means false (closed
@@ -84,7 +84,7 @@ var schemaResult = SchemaSet.Create(
 // SchemaSet.Create validates every schema at registration — an unbound effect variable, for
 // example, is rejected here, never discovered mid-search. Failure is a value
 // (SchemaValidationErrors), never an exception; see the FailurePaths example for the full
-// catalog of ways PlanT reports expected failure.
+// catalog of ways Planter reports expected failure.
 if (!schemaResult.IsSuccess)
 {
     Console.Error.WriteLine("Schema registration failed:");
@@ -120,7 +120,7 @@ var planResult = Planner.Plan(
 if (!planResult.IsSuccess)
 {
     // A PlanningFailure carries diagnostics (nodes expanded, which bound tripped, etc.) rather
-    // than throwing — see FailurePaths for every failure kind PlanT can report.
+    // than throwing — see FailurePaths for every failure kind Planter can report.
     Console.Error.WriteLine($"Planning failed: {planResult.Error.Kind}");
     return 1;
 }

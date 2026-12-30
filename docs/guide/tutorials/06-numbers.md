@@ -1,6 +1,6 @@
 # Tutorial 06: Numbers
 
-**This tutorial's code**: [`examples/PlanT.Examples.Skirmish/Program.cs`](../../../dotnet/examples/PlanT.Examples.Skirmish/Program.cs).
+**This tutorial's code**: [`examples/Planter.Examples.Skirmish/Program.cs`](../../../dotnet/examples/Planter.Examples.Skirmish/Program.cs).
 The Rust and TypeScript ports plan the same text in their tests, and get the same plan.
 
 A fact can hold a number, such as `hp(goblin, 8)`. This tutorial shows operators that compare such a
@@ -90,7 +90,7 @@ Refused: strategy 'backward', operator 'Shoot': it compares or computes numbers
 ## Run it
 
 ```bash
-dotnet run --project dotnet/examples/PlanT.Examples.Skirmish
+dotnet run --project dotnet/examples/Planter.Examples.Skirmish
 ```
 
 The example checks the plan, the drift and the refusal, and fails if one differs from this page.

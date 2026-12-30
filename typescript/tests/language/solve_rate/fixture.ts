@@ -65,7 +65,7 @@ export interface WorldCase {
   readonly type: string;
   readonly problem: string;
   readonly model: string;
-  /** The world's PlanT language text. */
+  /** The world's Planter language text. */
   readonly text: string;
   /** Whether an operator holds a comparison or a sum, so that a strategy may refuse the world. */
   readonly usesNumbers: boolean;

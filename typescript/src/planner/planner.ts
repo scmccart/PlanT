@@ -1426,7 +1426,7 @@ export function extractSolution(
   // (now proven ground) delete fact and every needed fact was resolved or discharged to a ground
   // one, so a survivor means rule 2 let a violating child through: a defect, never a failure value.
   // This is a debug/test-time defect check, matching the debug-only assertions in the .NET and Rust
-  // ports: it is a no-op unless PLANT_DEBUG_ASSERTIONS=1 (set by `npm run test`), so `plan` never
+  // ports: it is a no-op unless PLANTER_DEBUG_ASSERTIONS=1 (set by `npm run test`), so `plan` never
   // throws for a consumer.
   debugAssert(
     node.nogoods.length === 0,

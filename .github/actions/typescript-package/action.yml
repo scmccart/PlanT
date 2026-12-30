@@ -63,10 +63,10 @@ runs:
         # The generated package is ESM-only, so the consumer must itself be a module and must use
         # Node's own resolution: legacy `node` module resolution cannot read an `exports` map.
         node --input-type=module -e '
-          const mod = await import("@scmccart/plant");
+          const mod = await import("@scmccart/planter");
           for (const layer of ["unification", "factStore", "planner"]) {
             if (mod[layer] === undefined) {
-              throw new Error(`@scmccart/plant does not export ${layer}`);
+              throw new Error(`@scmccart/planter does not export ${layer}`);
             }
           }
         '
@@ -75,7 +75,7 @@ runs:
         # the validated factories, plan, and narrow the outcome. It is type-checked under Node's
         # own resolution and then run, so a public surface that compiles but misbehaves also fails.
         cat > consumer.mts <<'EOF'
-        import { factStore, planner, unification } from "@scmccart/plant";
+        import { factStore, planner, unification } from "@scmccart/planter";
 
         const { Constant, Fact, GroundFact, Variable } = unification;
         const { State } = factStore;

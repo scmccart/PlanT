@@ -1,6 +1,6 @@
 # Shared Fixtures
 
-This folder holds **language-neutral unit-test data** that every PlanT implementation's test
+This folder holds **language-neutral unit-test data** that every Planter implementation's test
 suite consumes, alongside `docs/` (the design contract) and `corpus/` (the scenario corpus).
 Where a corpus scenario pins a whole planning problem end to end, a fixture pins a contract at a
 layer *below* the planner — beginning with substitution equality. [ADR-0006](../docs/adr/0006-substitution-equality-is-walked-resolution.md)
@@ -154,16 +154,16 @@ is absent from the fixture.
 
 ## Where the runners live
 
-- .NET: `dotnet/tests/PlanT.Tests`, which links the fixture into the test output the way the
+- .NET: `dotnet/tests/Planter.Tests`, which links the fixture into the test output the way the
   corpus is linked.
-- Rust: `rust/crates/plant-unification/tests/substitution_equality_fixture.rs`, which resolves
+- Rust: `rust/crates/planter-unification/tests/substitution_equality_fixture.rs`, which resolves
   the fixture as `CARGO_MANIFEST_DIR/../../../fixtures`.
 - TypeScript: to be wired by the TypeScript port epic, which inherits this obligation from
   ADR-0006 the same way it inherits the corpus.
 
 ## `language/`
 
-The conformance suite for the PlanT language ([`docs/designs/language.md`](../docs/designs/language.md),
+The conformance suite for the Planter language ([`docs/designs/language.md`](../docs/designs/language.md),
 [ADR-0011](../docs/adr/0011-plant-language-is-a-shared-contract.md)). Unlike the fixture above, it
 pins a layer *above* the planner. It is a folder of cases rather than one file: `load/` holds
 `.plant` sources with their expected document or errors, and `write/` holds documents with their

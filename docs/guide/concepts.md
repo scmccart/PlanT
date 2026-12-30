@@ -10,10 +10,10 @@ only covers what you need to *model*.
 
 A **fact** is a piece of ground (variable-free) truth: `axeAvailable`, `mature(oak3)`,
 `at(agent, camp)`. Facts are **flat** — arguments are constants, never nested facts — which is why
-PlanT never needs an occurs check (see
+Planter never needs an occurs check (see
 [Unification § Practical Considerations](../reference/unification.md#practical-considerations)).
 
-A **state** is an immutable set of facts. PlanT assumes the **closed-world assumption**: a fact
+A **state** is an immutable set of facts. Planter assumes the **closed-world assumption**: a fact
 that isn't in the state is false, not unknown. There is no explicit `NOT axeAvailable` — you show
 its absence by leaving it out. This is standard STRIPS representation; see
 [STRIPS § The Closed-World Assumption](../reference/strips.md#the-closed-world-assumption) for the
@@ -119,7 +119,7 @@ forward search is in [§ Forward Progression](../designs/planner.md#forward-prog
 A **goal** is a conjunction of facts, optionally with variables — read *existentially*. `Goal.Of(new
 Fact("hasFirewood"))` means "make `hasFirewood` true"; a goal like `log(?any) ∧ at(agent, camp)`
 means "some log exists, and the agent is at camp" — any binding of `?any` that makes both true is
-acceptable. PlanT decides *how* to reach a goal; deciding *which* goal to pursue at all is a host
+acceptable. Planter decides *how* to reach a goal; deciding *which* goal to pursue at all is a host
 concern (standard GOAP layering — see
 [GOAP § Goals](../reference/goap.md#goals)).
 

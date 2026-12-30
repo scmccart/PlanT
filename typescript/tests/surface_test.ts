@@ -7,7 +7,7 @@
 //
 //   Rust export                        TypeScript                         Design citation
 //   ---------------------------------  ---------------------------------  -------------------------
-//   plant-unification
+//   planter-unification
 //   Constant, Term, Variable           same (Constant: union + factories) Key Types, unification
 //   FiniteDouble, Symbol               not exported: the validation     "Constant" row (Rust's
 //                                      lives in Constant.double/string    FiniteDouble) and the
@@ -24,10 +24,10 @@
 //   unsatisfied_condition_count        unsatisfiedConditionCount         "PlanningHeuristic" row:
 //   (heuristics.rs, a pub mod fn)                                        the default heuristic
 //   (none)                             isConstant, isVariable            "Term" row: type guards
-//   plant-fact-store
+//   planter-fact-store
 //   State, QueryMatch,                 same
 //   CandidateOrdering
-//   plant-planner
+//   planter-planner
 //   Cost, CostError, ActionCost,       same
 //   OperatorSchema, SchemaShapeError,
 //   SchemaSet, SchemaValidationError,
@@ -71,7 +71,7 @@
 //                                      PlanStepOptions,
 //                                      PlannerOptionsInit, TermErrorKind,
 //                                      Ok, Err
-//   plant-language (the domain-language change, design decisions 3 to 7)
+//   planter-language (the domain-language change, design decisions 3 to 7)
 //   load, write, Document,             same
 //   DocumentError, NamedGoal,
 //   LoadError, LoadErrors,

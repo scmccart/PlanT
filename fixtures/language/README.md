@@ -1,6 +1,6 @@
 # Language Conformance Cases
 
-This folder is the shared conformance suite for the PlanT language. It pins
+This folder is the shared conformance suite for the Planter language. It pins
 [`docs/designs/language.md`](../../docs/designs/language.md) as data: every implementation's normal
 test run executes every case here, and a case that fails in one implementation is a bug in that
 implementation, never a valid variation

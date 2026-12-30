@@ -97,8 +97,8 @@ test("affected maps paths to languages, with corpus and fixtures shared by all t
     readonly expected: readonly Language[];
   }[] = [
     { files: [], expected: [] },
-    { files: ["dotnet/src/PlanT/Planner.cs"], expected: ["dotnet"] },
-    { files: ["rust/crates/plant-planner/src/lib.rs"], expected: ["rust"] },
+    { files: ["dotnet/src/Planter/Planner.cs"], expected: ["dotnet"] },
+    { files: ["rust/crates/planter-planner/src/lib.rs"], expected: ["rust"] },
     { files: ["typescript/src/planner/mod.ts"], expected: ["typescript"] },
     { files: ["corpus/Domains/blocks.json"], expected: ["dotnet", "rust", "typescript"] },
     {
@@ -118,7 +118,7 @@ test("affected maps paths to languages, with corpus and fixtures shared by all t
     { files: ["docs/rust/porting.md"], expected: [] },
     // Mixed lists union their languages.
     {
-      files: ["dotnet/src/PlanT/Planner.cs", "typescript/src/mod.ts"],
+      files: ["dotnet/src/Planter/Planner.cs", "typescript/src/mod.ts"],
       expected: ["dotnet", "typescript"],
     },
     {
@@ -172,7 +172,7 @@ test("plan: a breaking change below 1.0 releases every language at the next mino
   // releasing.md, scenario "Pre-1.0": all languages at 0.3.x.
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const breaking = commit("bbb1", "fix(dotnet)!: rename Planner.Plan (#31)", [
-    "dotnet/src/PlanT/Planner.cs",
+    "dotnet/src/Planter/Planner.cs",
   ]);
 
   deepStrictEqual(planned(released, everyWindow(breaking)), {
@@ -206,7 +206,7 @@ test("plan: a breaking change from 1.0 on releases every language at the next ma
   // releasing.md, scenario "Post-1.0": all languages at 1.2.x, same title.
   const released = releasedAt("1.2.0", "1.2.4", "1.2.1");
   const breaking = commit("ccc1", "fix(dotnet)!: rename Planner.Plan (#31)", [
-    "dotnet/src/PlanT/Planner.cs",
+    "dotnet/src/Planter/Planner.cs",
   ]);
 
   deepStrictEqual(planned(released, everyWindow(breaking)), {
@@ -258,7 +258,7 @@ test("plan: a fix in one language releases only that language, at its own next p
   // releasing.md, scenario "Single-language fix".
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const fix = commit("eee1", "fix(rust): handle empty goal (#44)", [
-    "rust/crates/plant-planner/src/search.rs",
+    "rust/crates/planter-planner/src/search.rs",
   ]);
 
   deepStrictEqual(planned(released, everyWindow(fix)), {
@@ -336,7 +336,7 @@ test("plan: a BREAKING CHANGE footer alone releases every language", () => {
   const footer = commit(
     "hhh1",
     "fix(dotnet): rename Planner.Plan (#61)",
-    ["dotnet/src/PlanT/Planner.cs"],
+    ["dotnet/src/Planter/Planner.cs"],
     true,
   );
 
@@ -380,13 +380,13 @@ test("plan: non-releasable windows produce an empty plan", () => {
     // A releasable type touching a language folder, but with an unparsed subject.
     {
       label: "unparsed subject",
-      commits: [unparsed("i3", ["rust/crates/plant-planner/src/lib.rs"])],
+      commits: [unparsed("i3", ["rust/crates/planter-planner/src/lib.rs"])],
     },
     { label: "no commits", commits: [] },
     {
       label: "a chore in a language folder and a fix outside every language",
       commits: [
-        commit("i4", "chore(rust): tidy imports", ["rust/crates/plant-planner/src/lib.rs"]),
+        commit("i4", "chore(rust): tidy imports", ["rust/crates/planter-planner/src/lib.rs"]),
         commit("i5", "fix(docs): correct the algorithm steps", ["docs/designs/planner.md"]),
       ],
     },
@@ -400,7 +400,7 @@ test("plan: non-releasable windows produce an empty plan", () => {
 test("plan: a minor bump carries each language's own counting commits", () => {
   const released = releasedAt("0.3.0", "0.3.1", "0.3.0");
   const feature = commit("j1", "feat(dotnet): add plan repair (#70)", [
-    "dotnet/src/PlanT/Repair.cs",
+    "dotnet/src/Planter/Repair.cs",
   ]);
   const fix = commit("j2", "fix(rust): handle empty goal (#71)", ["rust/crates/x/src/lib.rs"]);
   const docs = commit("j3", "docs: fix typo", ["docs/guide/releasing.md"]);

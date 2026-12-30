@@ -44,7 +44,7 @@ across a schema or a goal's conjunction wherever the same name repeats.
 ### Comparisons and sums
 
 An item of a schema's `preconditions` or of the `goal` may be a comparison instead of a term, and an
-argument in a schema's `add` list may be a sum. They are written as in the PlanT language, and
+argument in a schema's `add` list may be a sum. They are written as in the Planter language, and
 [`planner.md`, "Numbers"](../docs/designs/planner.md#numbers) says what they mean:
 
 ```text
@@ -312,7 +312,7 @@ the permutation, so the failure is reproducible by inspection in either language
 **A shuffle permutes the whole initial state once, not a query's candidate list.** The seam both
 runners have for this is a *global total order over facts* — `PlannerOptions.CandidateOrdering`
 (`IComparer<GroundFact>?`) in .NET, `PlannerOptions::with_candidate_ordering` /
-`plant_fact_store::CandidateOrdering` in Rust — and a comparer is handed two facts and never sees a
+`planter_fact_store::CandidateOrdering` in Rust — and a comparer is handed two facts and never sees a
 candidate list, so a per-query permutation isn't expressible through it. Each shuffle therefore
 permutes the scenario's initial-state fact list, taken in the canonical order above, and the
 comparer orders any two facts by their positions in that permutation. Every query then draws its

@@ -55,7 +55,7 @@ export const DEFAULT_FIXTURE = "fixtures/solve-rate";
 export const DEFAULT_GUIDE = "docs/guide/modelling.md";
 /** The agent plugin's modelling reference, from the repository root. */
 export const DEFAULT_MODELLING_REFERENCE =
-  "plugins/src/plugins/plant/skills/plant-language/references/modeling.md";
+  "plugins/src/plugins/planter/skills/planter-language/references/modeling.md";
 
 /** Everything the tool does to the world outside it. Tests pass their own. */
 export interface Io {

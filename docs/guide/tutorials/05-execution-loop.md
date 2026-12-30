@@ -1,10 +1,10 @@
 # Tutorial 05: The Execution Loop
 
-**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
+**This tutorial's code**: [`examples/Planter.Examples.Firewood/Program.cs`](../../../dotnet/examples/Planter.Examples.Firewood/Program.cs)
 — the same example as [Tutorials 02](02-costs.md) and [03](03-candidate-ordering.md); this
 tutorial covers its `Simulate` and `Validate` calls at the bottom of the file.
 
-PlanT does not execute plans. A `Plan` is a value — an ordered list of ground operator
+Planter does not execute plans. A `Plan` is a value — an ordered list of ground operator
 instances — and what happens next (running each step against the real world, deciding when to
 replan) is entirely the host's job (see
 [`docs/designs/planner.md` § Plan Output and Execution](../../designs/planner.md#plan-output-and-execution)
@@ -103,7 +103,7 @@ tool for deciding, at any point, whether the loop should keep going or replan.
 ## Run it
 
 ```bash
-dotnet run --project dotnet/examples/PlanT.Examples.Firewood
+dotnet run --project dotnet/examples/Planter.Examples.Firewood
 ```
 
 The tail of the output shows the simulated intermediate states, then the `Validate` call against
@@ -117,6 +117,6 @@ the drifted world reporting `PreconditionsNotMet`.
   this series.
 - [`docs/reference/`](../../reference/) — the underlying theory (GOAP, STRIPS, unification) for
   deeper background independent of this implementation.
-- [`examples/PlanT.Examples.BlocksWorld`](../../../dotnet/examples/PlanT.Examples.BlocksWorld) and
-  [`examples/PlanT.Examples.Kettle`](../../../dotnet/examples/PlanT.Examples.Kettle) — two more worked
+- [`examples/Planter.Examples.BlocksWorld`](../../../dotnet/examples/Planter.Examples.BlocksWorld) and
+  [`examples/Planter.Examples.Kettle`](../../../dotnet/examples/Planter.Examples.Kettle) — two more worked
   domains to read once the core loop feels familiar.

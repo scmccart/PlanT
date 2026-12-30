@@ -1,4 +1,4 @@
-# PlanT
+# Planter
 
 An **A\* planner over a Prolog-style fact store**: STRIPS operators, unification-based object
 binding, and GOAP-style costs and performance bounds — one engine, not three bolted together.
@@ -7,7 +7,7 @@ actions with preconditions and add/delete effects. The host picks the search for
 from the state it has, which is the default and finds the cheapest plan, or backward from the goal.
 Both match operator schemas by the same unification the fact store resolves its queries with.
 
-PlanT is a multi-language library: one design, implemented per language. See
+Planter is a multi-language library: one design, implemented per language. See
 [ADR-0004](docs/adr/0004-multi-language-implementations-in-one-repository.md) for why.
 
 ## Layout
@@ -23,9 +23,9 @@ PlanT is a multi-language library: one design, implemented per language. See
 - [`corpus/`](corpus/) — the shared, data-driven scenario corpus: the single behavioral truth
   every language's test suite runs against.
 - [`fixtures/`](fixtures/) — shared test inputs that are not scenarios, including the conformance
-  cases for the PlanT language ([`fixtures/language/`](fixtures/language/)) and the expected events
+  cases for the Planter language ([`fixtures/language/`](fixtures/language/)) and the expected events
   of the search observer ([`fixtures/search-trace/`](fixtures/search-trace/)).
-- [`plugins/`](plugins/) — the `plant` agent plugin for Claude Code and Antigravity: canonical
+- [`plugins/`](plugins/) — the `planter` agent plugin for Claude Code and Antigravity: canonical
   sources in `plugins/src/`, generated packages in `plugins/dist/`, and the generated Claude Code
   marketplace catalog at `.claude-plugin/marketplace.json`.
 - [`tools/`](tools/) — tools that belong to no library: the release tool
@@ -34,7 +34,7 @@ PlanT is a multi-language library: one design, implemented per language. See
   ([`tools/visualizer/`](tools/visualizer/)).
 
 Each implementation layers the same way: unification, then the fact store, then the planner, and
-above them the PlanT language, a text format for domains and problems that nothing depends on.
+above them the Planter language, a text format for domains and problems that nothing depends on.
 
 The rest of this README covers the .NET package, the most complete implementation; the Rust and
 TypeScript packages have their own install instructions in [`rust/README.md`](rust/README.md) and
@@ -42,7 +42,7 @@ TypeScript packages have their own install instructions in [`rust/README.md`](ru
 
 ## Support statement
 
-- **.NET**: `net10.0` only for v1. PlanT uses C# 14 and current BCL surface (`TimeProvider`,
+- **.NET**: `net10.0` only for v1. Planter uses C# 14 and current BCL surface (`TimeProvider`,
   collection-expression-friendly `ImmutableArray`); an older target framework is a non-breaking
   addition we can make later if there's demand, not a redesign.
 - **Versioning**: SemVer 2.0, currently pre-1.0. Each language carries its own version and all
@@ -51,7 +51,7 @@ TypeScript packages have their own install instructions in [`rust/README.md`](ru
 
 ## Install
 
-PlanT's v1 distribution channel is **GitHub Packages**, for every language (nuget.org, crates.io,
+Planter's v1 distribution channel is **GitHub Packages**, for every language (nuget.org, crates.io,
 and npmjs.com are deferred until the library is ready for public adoption). GitHub Packages
 requires authentication even for a public repository, so the NuGet and npm feeds need a GitHub
 personal access token with the `read:packages` scope; the Rust crates are not on a feed at all and
@@ -61,7 +61,7 @@ need no token.
 |----------|---------|--------------|
 | .NET | GitHub Packages NuGet feed | below |
 | Rust | `.crate` files on the Rust GitHub Release, or a git dependency on the release tag | [`rust/README.md`](rust/README.md) |
-| TypeScript | GitHub Packages npm feed (`@scmccart/plant`) | [`typescript/README.md`](typescript/README.md) |
+| TypeScript | GitHub Packages npm feed (`@scmccart/planter`) | [`typescript/README.md`](typescript/README.md) |
 
 ### .NET
 
@@ -75,11 +75,11 @@ dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
   --store-password-in-clear-text
 ```
 
-Then add the packages you need — `PlanT` is the planner; `PlanT.Storage` and `PlanT.Storage.Files`
+Then add the packages you need — `Planter` is the planner; `Planter.Storage` and `Planter.Storage.Files`
 are the persistence port and its file-system adapter, and always ship at the same version:
 
 ```bash
-dotnet add package PlanT
+dotnet add package Planter
 ```
 
 Every .NET release also attaches its `.nupkg` and `.snupkg` files to its GitHub Release
@@ -90,11 +90,11 @@ Every .NET release also attaches its `.nupkg` and `.snupkg` files to its GitHub 
 Define facts, register operator schemas, state a goal, and ask the planner for a plan:
 
 ```csharp
-using PlanT.Goals;
-using PlanT.Operators;
-using PlanT.Planning;
-using PlanT.States;
-using PlanT.Terms;
+using Planter.Goals;
+using Planter.Operators;
+using Planter.Planning;
+using Planter.States;
+using Planter.Terms;
 
 var state = State.From([new GroundFact("axeAvailable")]);
 
@@ -152,16 +152,16 @@ Planner.Plan(state, schemas.Value, goal, watched);
 
 See [Watching a search](docs/guide/concepts.md#watching-a-search) for the events and the rules.
 
-### The PlanT language
+### The Planter language
 
-The `PlanT.Language` namespace loads a domain and problem from the PlanT language
+The `Planter.Language` namespace loads a domain and problem from the Planter language
 ([`docs/designs/language.md`](docs/designs/language.md)): facts, optional
 [limits](docs/guide/concepts.md#limits-what-you-promise-the-planner), operators, and goals as text. It
 also writes a document back as canonical text:
 
 ```csharp
-using PlanT.Language;
-using PlanT.Planning;
+using Planter.Language;
+using Planter.Planning;
 
 var text = """
     axeAvailable.
@@ -220,25 +220,25 @@ goblinDown ?- hp(goblin, ?h), ?h <= 0.
 
 The default strategy plans with comparisons and sums, and `PlanningStrategy.Backward` refuses them.
 [Tutorial 06](docs/guide/tutorials/06-numbers.md) has the whole example, and
-[`PlanT.Examples.Skirmish`](dotnet/examples/PlanT.Examples.Skirmish/Program.cs) runs it.
+[`Planter.Examples.Skirmish`](dotnet/examples/Planter.Examples.Skirmish/Program.cs) runs it.
 
-Neither `Load` nor `Write` throws on any input. Every PlanT implementation passes the same
+Neither `Load` nor `Write` throws on any input. Every Planter implementation passes the same
 conformance suite ([`fixtures/language/`](fixtures/language/)).
 
 ## Agent plugin
 
-The `plant` plugin teaches a coding agent to write `.plant` files, embed PlanT in a .NET, Rust,
+The `planter` plugin teaches a coding agent to write `.plant` files, embed Planter in a .NET, Rust,
 or TypeScript host, and set up the language server. In Claude Code, install it from this
 repository:
 
 ```sh
-claude plugin marketplace add scmccart/PlanT
-claude plugin install plant@plant-plugins
+claude plugin marketplace add scmccart/Planter
+claude plugin install planter@planter-plugins
 ```
 
-With `plant-language-server` on `PATH`, Claude Code also runs the server on `.plant` files and
+With `planter-language-server` on `PATH`, Claude Code also runs the server on `.plant` files and
 shows the agent its diagnostics. For Antigravity, install from a clone with
-`agy plugin install <clone>/plugins/dist/antigravity/plant`. The full guide, including how to edit
+`agy plugin install <clone>/plugins/dist/antigravity/planter`. The full guide, including how to edit
 and check the plugin, is [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.md).
 
 ## Planner visualizer
@@ -282,14 +282,14 @@ Start to finish, from installing the package to a full simulate/validate executi
 - [`docs/adr/`](docs/adr/) and [`docs/designs/planner.md`](docs/designs/planner.md) — the
   architecture decisions and the authoritative design behind this implementation.
 - [`docs/designs/language.md`](docs/designs/language.md) and
-  [ADR-0011](docs/adr/0011-plant-language-is-a-shared-contract.md) — the PlanT language: its
+  [ADR-0011](docs/adr/0011-plant-language-is-a-shared-contract.md) — the Planter language: its
   grammar, error kinds, and canonical layout, and the decision to hold it as a shared contract.
-- [`docs/guide/language-server.md`](docs/guide/language-server.md) — the PlanT language server:
+- [`docs/guide/language-server.md`](docs/guide/language-server.md) — the Planter language server:
   installing it, setting up your editor, and configuring its lints. Its design is
   [`docs/designs/language-server.md`](docs/designs/language-server.md), and
   [ADR-0012](docs/adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md) records why
   it is a Rust-only tool shipped as binaries.
-- [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.md) — the `plant` agent plugin:
+- [`docs/guide/agent-plugin.md`](docs/guide/agent-plugin.md) — the `planter` agent plugin:
   installing it, its skills, and editing and checking it.
   [ADR-0013](docs/adr/0013-agent-plugins-are-guidance-checked-against-the-loader.md) records why
   it lives here and why its examples are checked against the loader.

@@ -9,7 +9,7 @@ on:
       - 'tools/solve-rate/**'
       - 'fixtures/solve-rate/**'
       - 'docs/guide/modelling.md'
-      - 'plugins/src/plugins/plant/skills/plant-language/references/modeling.md'
+      - 'plugins/src/plugins/planter/skills/planter-language/references/modeling.md'
       - 'typescript/src/**'
       - '.github/workflows/solve-rate-validation.yml'
   push:
@@ -18,7 +18,7 @@ on:
       - 'tools/solve-rate/**'
       - 'fixtures/solve-rate/**'
       - 'docs/guide/modelling.md'
-      - 'plugins/src/plugins/plant/skills/plant-language/references/modeling.md'
+      - 'plugins/src/plugins/planter/skills/planter-language/references/modeling.md'
       - 'typescript/src/**'
       - '.github/workflows/solve-rate-validation.yml'
 
@@ -77,5 +77,5 @@ jobs:
           --allow-fs-read=typescript/src/
           --allow-fs-read=fixtures/solve-rate/
           --allow-fs-read=docs/guide/modelling.md
-          --allow-fs-read=plugins/src/plugins/plant/skills/plant-language/references/modeling.md
+          --allow-fs-read=plugins/src/plugins/planter/skills/planter-language/references/modeling.md
           tools/solve-rate/main.ts check-guide

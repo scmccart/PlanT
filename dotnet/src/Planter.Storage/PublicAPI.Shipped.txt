@@ -1,0 +1,35 @@
+#nullable enable
+Planter.Storage.IStateStore
+Planter.Storage.IStateStore.ApplyAsync(System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! retractions, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! assertions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Planter.Result<Planter.States.State!, Planter.Storage.StorageError!>>
+Planter.Storage.IStateStore.Current.get -> Planter.States.State!
+Planter.Storage.IStateStore.ReplaceAsync(Planter.States.State! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Planter.Result<Planter.States.State!, Planter.Storage.StorageError!>>
+Planter.Storage.InMemoryStateStore
+Planter.Storage.InMemoryStateStore.ApplyAsync(System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! retractions, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! assertions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Planter.Result<Planter.States.State!, Planter.Storage.StorageError!>>
+Planter.Storage.InMemoryStateStore.Current.get -> Planter.States.State!
+Planter.Storage.InMemoryStateStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Planter.Storage.InMemoryStateStore.InMemoryStateStore(Planter.States.State? initial = null) -> void
+Planter.Storage.InMemoryStateStore.ReplaceAsync(Planter.States.State! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Planter.Result<Planter.States.State!, Planter.Storage.StorageError!>>
+Planter.Storage.StateSerializer
+Planter.Storage.StorageError
+Planter.Storage.StorageError.<Clone>$() -> Planter.Storage.StorageError!
+Planter.Storage.StorageError.Deconstruct(out Planter.Storage.StorageErrorKind Kind, out string! Message, out string? InnerExceptionMessage) -> void
+Planter.Storage.StorageError.Equals(Planter.Storage.StorageError? other) -> bool
+Planter.Storage.StorageError.InnerExceptionMessage.get -> string?
+Planter.Storage.StorageError.InnerExceptionMessage.init -> void
+Planter.Storage.StorageError.Kind.get -> Planter.Storage.StorageErrorKind
+Planter.Storage.StorageError.Kind.init -> void
+Planter.Storage.StorageError.Message.get -> string!
+Planter.Storage.StorageError.Message.init -> void
+Planter.Storage.StorageError.StorageError(Planter.Storage.StorageErrorKind Kind, string! Message, string? InnerExceptionMessage = null) -> void
+Planter.Storage.StorageErrorKind
+Planter.Storage.StorageErrorKind.InvalidFact = 2 -> Planter.Storage.StorageErrorKind
+Planter.Storage.StorageErrorKind.IoFailure = 3 -> Planter.Storage.StorageErrorKind
+Planter.Storage.StorageErrorKind.MalformedDocument = 0 -> Planter.Storage.StorageErrorKind
+Planter.Storage.StorageErrorKind.UnsupportedFormatVersion = 1 -> Planter.Storage.StorageErrorKind
+override Planter.Storage.StorageError.Equals(object? obj) -> bool
+override Planter.Storage.StorageError.GetHashCode() -> int
+override Planter.Storage.StorageError.ToString() -> string!
+static Planter.Storage.StateSerializer.Deserialize(string! json) -> Planter.Result<Planter.States.State!, Planter.Storage.StorageError!>
+static Planter.Storage.StateSerializer.Serialize(Planter.States.State! state) -> string!
+static Planter.Storage.StorageError.operator !=(Planter.Storage.StorageError? left, Planter.Storage.StorageError? right) -> bool
+static Planter.Storage.StorageError.operator ==(Planter.Storage.StorageError? left, Planter.Storage.StorageError? right) -> bool

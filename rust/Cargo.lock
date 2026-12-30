@@ -535,56 +535,56 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
-name = "plant-fact-store"
+name = "planter-fact-store"
 version = "0.3.0"
 dependencies = [
  "criterion",
- "plant-unification",
+ "planter-unification",
 ]
 
 [[package]]
-name = "plant-language"
+name = "planter-language"
 version = "0.3.0"
 dependencies = [
  "libtest-mimic",
- "plant-fact-store",
- "plant-planner",
- "plant-unification",
+ "planter-fact-store",
+ "planter-planner",
+ "planter-unification",
  "proptest",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "plant-language-server"
+name = "planter-language-server"
 version = "0.3.0"
 dependencies = [
  "ec4rs",
  "lsp-server",
  "lsp-types",
- "plant-language",
- "plant-planner",
- "plant-unification",
+ "planter-language",
+ "planter-planner",
+ "planter-unification",
  "proptest",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "plant-planner"
+name = "planter-planner"
 version = "0.3.0"
 dependencies = [
  "criterion",
  "libtest-mimic",
- "plant-fact-store",
- "plant-unification",
+ "planter-fact-store",
+ "planter-unification",
  "proptest",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "plant-unification"
+name = "planter-unification"
 version = "0.3.0"
 dependencies = [
  "criterion",

@@ -69,7 +69,7 @@ test("a later edit to the declaration file does not move the pending tag's sha",
   await commit(dir, "Epic 13: equality and rendering parity");
   await git(dir, "tag", "v0.1.0");
 
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   // Only Rust bumps: a patch release of one language leaves the other two declarations alone.
@@ -118,9 +118,9 @@ test("a repository with only v0.1.0 and non-conventional subjects plans nothing"
   await commit(dir, "Epic 12: post-port hardening");
   await git(dir, "tag", "v0.1.0");
 
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// work\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// work\n");
   await commit(dir, "Epic 13: equality and rendering parity");
-  await write(dir, "dotnet/src/PlanT/Planner.cs", "// work\n");
+  await write(dir, "dotnet/src/Planter/Planner.cs", "// work\n");
   await commit(dir, "Epic 14: benchmarks");
 
   const { lines, write: writeLine } = collector();
@@ -131,7 +131,7 @@ test("a repository with only v0.1.0 and non-conventional subjects plans nothing"
 
   // The same repository with one conventional commit does plan a release, so the empty plan above
   // is the policy's answer and not a command that never looked.
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
   const second = collector();
 
@@ -181,7 +181,7 @@ test("the manual path returns an existing tag, and fails with TagNotFound withou
     dir,
     "chore: release dotnet 0.2.0, rust 0.2.0, typescript 0.2.0 (#20)",
   );
-  await git(dir, "tag", "-a", "dotnet-v0.2.0", "-m", "PlanT for .NET 0.2.0");
+  await git(dir, "tag", "-a", "dotnet-v0.2.0", "-m", "Planter for .NET 0.2.0");
 
   const found = collector();
   const outputPath = `${dir}/github-output`;
@@ -254,7 +254,7 @@ test("the adapter reads first-parent commits with their subjects, bodies, and fi
   await commit(dir, "Epic 13: equality and rendering parity");
   await git(dir, "tag", "v0.1.0");
 
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// one\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// one\n");
   await commit(
     dir,
     "feat(rust): add plan repair (#12)",
@@ -262,7 +262,7 @@ test("the adapter reads first-parent commits with their subjects, bodies, and fi
   );
   await write(dir, "corpus/Domains/blocks.json", "{}\n");
   await commit(dir, "fix(corpus)!: correct expected plan cost (#13)");
-  await write(dir, "dotnet/src/PlanT/Planner.cs", "// two\n");
+  await write(dir, "dotnet/src/Planter/Planner.cs", "// two\n");
   await commit(dir, "Epic 14: benchmarks");
 
   // A real merge commit: its file list must be its first-parent diff, not empty.
@@ -278,7 +278,7 @@ test("the adapter reads first-parent commits with their subjects, bodies, and fi
     commits.map((one) => one.title?.subject ?? null),
     ["add plan repair", "correct expected plan cost", null, "merge the typescript stub"],
   );
-  deepStrictEqual(commits[0].files, ["rust/crates/plant-planner/src/lib.rs"]);
+  deepStrictEqual(commits[0].files, ["rust/crates/planter-planner/src/lib.rs"]);
   deepStrictEqual(commits[1].files, ["corpus/Domains/blocks.json"]);
   deepStrictEqual(commits[3].files, ["typescript/src/planner/mod.ts"]);
   deepStrictEqual(
@@ -293,13 +293,13 @@ test("the adapter reads a BREAKING CHANGE footer out of the commit body", async 
   await commit(dir, "Epic 13: equality and rendering parity");
   await git(dir, "tag", "v0.1.0");
 
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// one\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// one\n");
   await commit(
     dir,
     "refactor(rust): fold the clobber check in (#16)",
     "BREAKING CHANGE: Planner::plan now takes a goal set.",
   );
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// two\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// two\n");
   await commit(
     dir,
     "refactor(rust): rename a local (#17)",
@@ -348,7 +348,7 @@ test("the adapter lists a language's tags and resolves refs, absent ones as null
 // is what lets the first commit to declare a version be found as the one that changed it.
 test("a declaration appearing for the first time counts as a version change", async () => {
   const dir = await newRepo();
-  await write(dir, "README.md", "PlanT\n");
+  await write(dir, "README.md", "Planter\n");
   await commit(dir, "Epic 10: multi-language layout");
   await git(dir, "tag", "v0.1.0");
   await writeDeclarations(dir, "0.2.0");
@@ -371,7 +371,7 @@ test("a language whose declaration never changed has no version-changing commit"
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 13: equality and rendering parity");
   await git(dir, "tag", "v0.1.0");
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// one\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// one\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   deepStrictEqual(await createGit(dir).declarationSha("rust", "v0.1.0"), null);
@@ -388,7 +388,7 @@ test("a shallow clone is refused rather than answered from", async () => {
   await writeDeclarations(dir, "0.2.0");
   await commit(dir, "chore: release dotnet 0.2.0, rust 0.2.0, typescript 0.2.0 (#20)");
 
-  const shallow = await mkdtemp(join(tmpdir(), "plant-release-shallow-"));
+  const shallow = await mkdtemp(join(tmpdir(), "planter-release-shallow-"));
   await git(shallow, "clone", "--depth", "1", "--no-local", `file://${dir}`, shallow);
   const adapter = createGit(shallow);
 
@@ -407,7 +407,7 @@ test("a mis-cut release tag is refused with an annotation, not a stack trace", a
   await git(dir, "tag", "typescript-v0.4.0");
   // Cut at a commit whose `rust/Cargo.toml` already said 0.4.0.
   await git(dir, "tag", "rust-v0.3.4");
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// unrelated\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// unrelated\n");
   await commit(dir, "feat(rust): an unrelated change (#31)");
 
   const { lines, write: writeLine } = collector();
@@ -491,7 +491,7 @@ test("a branch reset behind its own release tag is refused with an annotation", 
     dir,
     "chore: release dotnet 0.1.1, rust 0.1.1, typescript 0.1.1 (#40)",
   );
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// later\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// later\n");
   await commit(dir, "feat(rust): a later change (#41)");
   await git(dir, "tag", "rust-v0.1.0");
   await git(dir, "tag", "dotnet-v0.1.1");

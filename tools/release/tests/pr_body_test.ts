@@ -65,11 +65,11 @@ ${ALIGNMENT_ONLY_NOTE}
 
 ### Features
 
-- add plan repair ([#14](https://github.com/scmccart/PlanT/pull/14))
+- add plan repair ([#14](https://github.com/scmccart/Planter/pull/14))
 
 ### Fixes
 
-- handle an empty goal ([#16](https://github.com/scmccart/PlanT/pull/16))
+- handle an empty goal ([#16](https://github.com/scmccart/Planter/pull/16))
 
 ## typescript 0.3.0
 

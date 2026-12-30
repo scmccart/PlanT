@@ -1,4 +1,4 @@
-import { planner } from "plant";
+import { planner } from "planter";
 import { factView, readGoal, readWorld, stateView } from "./load.ts";
 import { createRecorder } from "./trace.ts";
 import type { DiagnosticsView, FalseLimitView, RunInput, RunResult, StepView } from "./views.ts";

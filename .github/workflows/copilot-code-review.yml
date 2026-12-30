@@ -48,7 +48,7 @@ jobs:
 
       - name: Pre-fetch dependencies
         run: |
-          (cd dotnet && dotnet restore PlanT.slnx)
+          (cd dotnet && dotnet restore Planter.slnx)
           (cd rust && cargo fetch)
           (cd typescript && npm ci)
           (cd tools/release && npm ci)

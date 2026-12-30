@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { planner } from "plant";
+import { planner } from "planter";
 import { expect, test, vi } from "vitest";
 import { readGoal, viewWorld } from "../../src/planner/load.ts";
 import { WORLDS } from "../../src/worlds/lumberjack/presets.ts";

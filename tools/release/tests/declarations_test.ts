@@ -98,10 +98,10 @@ test("setRustVersion changes the workspace version and all four sibling requirem
 
   const expected = [
     lineIndex(before, /^version = /),
-    lineIndex(before, /^plant-unification = /),
-    lineIndex(before, /^plant-fact-store = /),
-    lineIndex(before, /^plant-planner = /),
-    lineIndex(before, /^plant-language = /),
+    lineIndex(before, /^planter-unification = /),
+    lineIndex(before, /^planter-fact-store = /),
+    lineIndex(before, /^planter-planner = /),
+    lineIndex(before, /^planter-language = /),
   ].sort((left, right) => left - right);
   deepStrictEqual(changedLines(before, after), expected);
 
@@ -109,27 +109,27 @@ test("setRustVersion changes the workspace version and all four sibling requirem
   deepStrictEqual(lines[expected[0]], `version = "${format(target)}"`);
   ok(
     lines.includes(
-      `plant-unification = { path = "crates/plant-unification", version = "=${format(target)}" }`,
+      `planter-unification = { path = "crates/planter-unification", version = "=${format(target)}" }`,
     ),
-    "the plant-unification requirement should be exact at the new version",
+    "the planter-unification requirement should be exact at the new version",
   );
   ok(
     lines.includes(
-      `plant-fact-store = { path = "crates/plant-fact-store", version = "=${format(target)}" }`,
+      `planter-fact-store = { path = "crates/planter-fact-store", version = "=${format(target)}" }`,
     ),
-    "the plant-fact-store requirement should be exact at the new version",
+    "the planter-fact-store requirement should be exact at the new version",
   );
   ok(
     lines.includes(
-      `plant-planner = { path = "crates/plant-planner", version = "=${format(target)}" }`,
+      `planter-planner = { path = "crates/planter-planner", version = "=${format(target)}" }`,
     ),
-    "the plant-planner requirement should be exact at the new version",
+    "the planter-planner requirement should be exact at the new version",
   );
   ok(
     lines.includes(
-      `plant-language = { path = "crates/plant-language", version = "=${format(target)}" }`,
+      `planter-language = { path = "crates/planter-language", version = "=${format(target)}" }`,
     ),
-    "the plant-language requirement should be exact at the new version",
+    "the planter-language requirement should be exact at the new version",
   );
 
   // Neighbouring keys that also end in `version`, and every third-party requirement, are untouched.
@@ -156,11 +156,11 @@ test("setRustLockVersion changes only the five workspace crates' version lines",
 
   const lines = before.split("\n");
   const expected = [
-    "plant-fact-store",
-    "plant-language",
-    "plant-language-server",
-    "plant-planner",
-    "plant-unification",
+    "planter-fact-store",
+    "planter-language",
+    "planter-language-server",
+    "planter-planner",
+    "planter-unification",
   ]
     .map((crate) => lines.indexOf(`name = "${crate}"`) + 1)
     .sort((left, right) => left - right);
@@ -263,7 +263,7 @@ const missingCases: readonly MissingCase[] = [
     path: RUST_FILE,
     damage: (text: string) =>
       text.replace(
-        /(plant-fact-store = \{ path = "crates\/plant-fact-store"), version = "[^"]*"/,
+        /(planter-fact-store = \{ path = "crates\/planter-fact-store"), version = "[^"]*"/,
         "$1",
       ),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
@@ -272,7 +272,7 @@ const missingCases: readonly MissingCase[] = [
   {
     label: "a sibling requirement absent altogether",
     path: RUST_FILE,
-    damage: (text: string) => text.replace(/\nplant-unification = [^\n]*/, ""),
+    damage: (text: string) => text.replace(/\nplanter-unification = [^\n]*/, ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     set: (text: string) => setRustVersion(text, bumped),
   },
@@ -280,58 +280,58 @@ const missingCases: readonly MissingCase[] = [
     label: "a crate absent from the lockfile",
     path: RUST_LOCK_FILE,
     damage: (text: string) =>
-      text.replace(`name = "plant-planner"\n`, `name = "plant-planner-x"\n`),
+      text.replace(`name = "planter-planner"\n`, `name = "planter-planner-x"\n`),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
     set: (text: string) => setRustLockVersion(text, bumped),
   },
   {
-    label: "plant-language absent from the lockfile",
+    label: "planter-language absent from the lockfile",
     path: RUST_LOCK_FILE,
     damage: (text: string) =>
-      text.replace(`name = "plant-language"\n`, `name = "plant-language-x"\n`),
+      text.replace(`name = "planter-language"\n`, `name = "planter-language-x"\n`),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
     set: (text: string) => setRustLockVersion(text, bumped),
   },
   {
-    label: "plant-language-server absent from the lockfile",
+    label: "planter-language-server absent from the lockfile",
     path: RUST_LOCK_FILE,
     damage: (text: string) =>
-      text.replace(`name = "plant-language-server"\n`, `name = "plant-language-server-x"\n`),
+      text.replace(`name = "planter-language-server"\n`, `name = "planter-language-server-x"\n`),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
     set: (text: string) => setRustLockVersion(text, bumped),
   },
   {
-    // `plant-language-server` starts with `plant-language`; its entry must not stand in for it.
-    label: "plant-language's lockfile entry removed, leaving plant-language-server's",
+    // `planter-language-server` starts with `planter-language`; its entry must not stand in for it.
+    label: "planter-language's lockfile entry removed, leaving planter-language-server's",
     path: RUST_LOCK_FILE,
     damage: (text: string) =>
-      text.replace(/\[\[package\]\]\nname = "plant-language"\n[\s\S]*?\n\n/, ""),
+      text.replace(/\[\[package\]\]\nname = "planter-language"\n[\s\S]*?\n\n/, ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_LOCK_FILE },
     set: (text: string) => setRustLockVersion(text, bumped),
   },
   {
-    label: "the plant-language requirement absent altogether",
+    label: "the planter-language requirement absent altogether",
     path: RUST_FILE,
-    damage: (text: string) => text.replace(/\nplant-language = [^\n]*/, ""),
+    damage: (text: string) => text.replace(/\nplanter-language = [^\n]*/, ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     set: (text: string) => setRustVersion(text, bumped),
   },
   {
-    // A `plant-language-server` requirement must not stand in for the missing `plant-language` one.
-    label: "the plant-language requirement replaced by a plant-language-server one",
+    // A `planter-language-server` requirement must not stand in for the missing `planter-language` one.
+    label: "the planter-language requirement replaced by a planter-language-server one",
     path: RUST_FILE,
     damage: (text: string) =>
       text.replace(
-        /\nplant-language = [^\n]*/,
-        '\nplant-language-server = { path = "crates/plant-language-server", version = "=0.0.1" }',
+        /\nplanter-language = [^\n]*/,
+        '\nplanter-language-server = { path = "crates/planter-language-server", version = "=0.0.1" }',
       ),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     set: (text: string) => setRustVersion(text, bumped),
   },
   {
-    label: "the plant-planner requirement absent altogether",
+    label: "the planter-planner requirement absent altogether",
     path: RUST_FILE,
-    damage: (text: string) => text.replace(/\nplant-planner = [^\n]*/, ""),
+    damage: (text: string) => text.replace(/\nplanter-planner = [^\n]*/, ""),
     expected: { kind: "DeclarationMissing", language: "rust", file: RUST_FILE },
     set: (text: string) => setRustVersion(text, bumped),
   },
@@ -412,12 +412,12 @@ const awkwardCases: readonly AwkwardCase[] = [
   {
     label: "a nested version holding the same value",
     before: `{
-  "name": "@scmccart/plant",
+  "name": "@scmccart/planter",
   "compilerOptions": { "version": "0.1.0" },
   "version": "0.1.0"
 }`,
     after: `{
-  "name": "@scmccart/plant",
+  "name": "@scmccart/planter",
   "compilerOptions": { "version": "0.1.0" },
   "version": "0.2.0"
 }`,
@@ -504,13 +504,13 @@ const target: Version = { major: 0, minor: 2, patch: 0 };
 
 test("setTypescriptLockVersion ignores a dependency's version that comes first", () => {
   const before = `{
-  "name": "@scmccart/plant",
+  "name": "@scmccart/planter",
   "packages": {
     "node_modules/x": {
       "version": "1.0.0"
     },
     "": {
-      "name": "@scmccart/plant",
+      "name": "@scmccart/planter",
       "version": "0.1.0"
     }
   },
@@ -532,11 +532,11 @@ test("setTypescriptLockVersion ignores a dependency's version that comes first",
 
 test("setTypescriptLockVersion fails when only a dependency has a version", () => {
   const before = `{
-  "name": "@scmccart/plant",
+  "name": "@scmccart/planter",
   "version": "0.1.0",
   "packages": {
     "": {
-      "name": "@scmccart/plant"
+      "name": "@scmccart/planter"
     },
     "node_modules/x": {
       "version": "1.0.0"

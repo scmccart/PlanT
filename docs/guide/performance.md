@@ -1,7 +1,7 @@
 # Performance
 
-*"Will PlanT fit my game?"* This page answers that question from measurements, not intuition: how
-search cost scales along PlanT's four axes, a frame-budget rule of thumb for GOAP-scale domains,
+*"Will Planter fit my game?"* This page answers that question from measurements, not intuition: how
+search cost scales along Planter's four axes, a frame-budget rule of thumb for GOAP-scale domains,
 what the three levers a host controls (candidate ordering, cost functions, planner bounds) actually
 buy, and how the repository catches a performance regression before it ships. Every number below
 names the benchmark and the run that produced it — see
@@ -54,7 +54,7 @@ size, planning with numbers does not fit a budget of a few milliseconds, not eve
 - Set a `Timeout`, because the worst call took more than ten times the median. A call that times out
   returns a failure and no plan, so the host needs something for the agent to do in that case.
 
-Run it from `rust/` with `cargo bench -p plant-language --bench strategies`.
+Run it from `rust/` with `cargo bench -p planter-language --bench strategies`.
 
 So leave the default alone unless a measurement on your own world says otherwise. The levers below
 that belong to `backward` alone are candidate ordering, `BranchOverTiedConditions` and
@@ -69,7 +69,7 @@ Three runs are cited throughout:
 
 - **Hosted CI baseline** — `dotnet/benchmarks/baselines/benchmark-baseline.json`, produced on a
   `ubuntu-latest` GitHub Actions runner (AMD EPYC 7763, 2 logical cores), CI run
-  [28894999606](https://github.com/scmccart/PlanT/actions/runs/28894999606). It is kept as the
+  [28894999606](https://github.com/scmccart/Planter/actions/runs/28894999606). It is kept as the
   record behind the figures this page cites. It is no longer what the tier-2 gate compares
   against: hosted runners come with different processors, so the gate measures a pinned
   reference commit on the same runner instead (see
@@ -157,9 +157,9 @@ reference point, `GameScenarioBenchmarks.Plan` — the survival-agent GOAP scena
   not a guarantee; see [How to read these numbers](#how-to-read-these-numbers)).
 
 That's roughly **5x headroom** inside a single 16 ms frame for a domain at this scale. The four
-scaling curves above show PlanT staying comfortably under 16 ms even at the largest tested point on
+scaling curves above show Planter staying comfortably under 16 ms even at the largest tested point on
 each axis individually (5,000 facts: 0.625 ms; 100 schemas: 64 µs; 50 candidates: 18 µs; 15-step
-plans: 74 µs) — so the practical question for "will it fit my game" is less "is PlanT fast enough"
+plans: 74 µs) — so the practical question for "will it fit my game" is less "is Planter fast enough"
 and more "does my domain's shape resemble these tested points, or does it combine several axes at
 once (many facts *and* many schemas *and* long plans) in a way no single curve captures." If your
 domain's rough shape sits at or below the survival-agent's (~40 schemas, ~300 facts, plans of a
@@ -167,7 +167,7 @@ handful of steps), 3 ms is your reference number.
 
 For a domain projected to sit close to or over the frame budget, plan off the render thread, spread
 planning across frames, or trigger replanning only on goal-relevant state changes rather than every
-frame — none of that is a PlanT-specific concern, and the bounds below give the tool to fail fast
+frame — none of that is a Planter-specific concern, and the bounds below give the tool to fail fast
 if a goal turns out to be unreachable instead of eating a frame's budget finding out.
 
 ## The three levers
@@ -383,7 +383,7 @@ there.
 
 Performance regressions are caught two ways, matching how noisy each signal is.
 
-**Tier 1 — deterministic, every PR.** [`tests/PlanT.Tests/SearchEffortTests.cs`](../../dotnet/tests/PlanT.Tests/SearchEffortTests.cs)
+**Tier 1 — deterministic, every PR.** [`tests/Planter.Tests/SearchEffortTests.cs`](../../dotnet/tests/Planter.Tests/SearchEffortTests.cs)
 asserts `NodesExpanded <= budget` for 10 pinned problems — the Epic 06 corpus domains plus one
 midpoint problem per scaling axis — against budgets committed in
 [`benchmarks/baselines/budgets.json`](../../dotnet/benchmarks/baselines/budgets.json), each set ~10% above

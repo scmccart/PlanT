@@ -105,7 +105,7 @@ export class Limit {
   }
 
   /**
-   * The clause of the PlanT language that states the limit, without its period:
+   * The clause of the Planter language that states the limit, without its period:
    * `limit 1 per ?item in(?item, ?room), holding(?item)`. Like every display form, it does not
    * quote strings.
    */

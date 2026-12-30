@@ -44,11 +44,11 @@ mkdir -p "${root}/api" "${root}/download"
 targets="x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-msvc"
 asset_name() {
   case "$1" in
-    *windows*) echo "plant-language-server-$1.exe" ;;
-    *) echo "plant-language-server-$1" ;;
+    *windows*) echo "planter-language-server-$1.exe" ;;
+    *) echo "planter-language-server-$1" ;;
   esac
 }
-binary_content() { printf 'fake plant-language-server %s %s\n' "$1" "$2"; }
+binary_content() { printf 'fake planter-language-server %s %s\n' "$1" "$2"; }
 
 # Every rust-v* tag in the listing gets assets, so a script that picks the
 # wrong release installs the wrong content rather than failing to download.
@@ -58,7 +58,7 @@ for tag in rust-v0.3.0 rust-v0.9.0 rust-v0.10.0 rust-v0.11.0 rust-v0.12.0 rust-v
   for t in $targets; do
     binary_content "$tag" "$t" >"${dir}/$(asset_name "$t")"
   done
-  (cd "$dir" && sha256sum plant-language-server-* >SHA256SUMS)
+  (cd "$dir" && sha256sum planter-language-server-* >SHA256SUMS)
 done
 # rust-v0.9.0: checksums that do not match its binaries.
 (cd "${root}/download/rust-v0.9.0" &&
@@ -118,10 +118,10 @@ done
 [ -s "$port_file" ] || { echo "the test HTTP server did not start" >&2; exit 1; }
 url="http://127.0.0.1:$(cat "$port_file")"
 
-export PLANT_LSP_BASE_URL="${url}/download"
-export PLANT_LSP_API_URL="${url}/api"
-export PLANT_LSP_NO_PATH=1
-unset PLANT_LSP_VERSION PLANT_LSP_ARCH PLANT_INSTALL_DIR
+export PLANTER_LSP_BASE_URL="${url}/download"
+export PLANTER_LSP_API_URL="${url}/api"
+export PLANTER_LSP_NO_PATH=1
+unset PLANTER_LSP_VERSION PLANTER_LSP_ARCH PLANTER_INSTALL_DIR
 
 # --- helpers --------------------------------------------------------------
 
@@ -169,46 +169,46 @@ linux=x86_64-unknown-linux-musl
 linux_arm=aarch64-unknown-linux-musl
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: happy path installs the newest stable rust release" "$s" "$d" plant-language-server rust-v0.10.0 "$linux"
-if [ -x "${d}/plant-language-server" ]; then pass "install.sh: installed binary is executable"; else fail "install.sh: installed binary is executable"; fi
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: happy path installs the newest stable rust release" "$s" "$d" planter-language-server rust-v0.10.0 "$linux"
+if [ -x "${d}/planter-language-server" ]; then pass "install.sh: installed binary is executable"; else fail "install.sh: installed binary is executable"; fi
 if grep -qF "is not on your PATH" "${work}/out"; then pass "install.sh: prints a PATH hint"; else fail "install.sh: prints a PATH hint"; fi
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=aarch64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: aarch64 maps to the aarch64 musl binary" "$s" "$d" plant-language-server rust-v0.10.0 "$linux_arm"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=aarch64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: aarch64 maps to the aarch64 musl binary" "$s" "$d" planter-language-server rust-v0.10.0 "$linux_arm"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=arm64 PATH="${d}:${PATH}" bash "$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: arm64 maps to the aarch64 musl binary" "$s" "$d" plant-language-server rust-v0.10.0 "$linux_arm"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=arm64 PATH="${d}:${PATH}" bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: arm64 maps to the aarch64 musl binary" "$s" "$d" planter-language-server rust-v0.10.0 "$linux_arm"
 if grep -qF "is not on your PATH" "${work}/out"; then fail "install.sh: no PATH hint when the directory is on PATH"; else pass "install.sh: no PATH hint when the directory is on PATH"; fi
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 bash "$install_sh" --version 0.3.0 >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: pinned version with --version" "$s" "$d" plant-language-server rust-v0.3.0 "$linux"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.3.0 >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: pinned version with --version" "$s" "$d" planter-language-server rust-v0.3.0 "$linux"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 bash -s -- --version 0.3.0 <"$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: pinned version piped to bash -s -- --version" "$s" "$d" plant-language-server rust-v0.3.0 "$linux"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash -s -- --version 0.3.0 <"$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: pinned version piped to bash -s -- --version" "$s" "$d" planter-language-server rust-v0.3.0 "$linux"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 PLANT_LSP_VERSION=0.3.0 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
-expect_installed "install.sh: pinned version with PLANT_LSP_VERSION" "$s" "$d" plant-language-server rust-v0.3.0 "$linux"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 PLANTER_LSP_VERSION=0.3.0 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+expect_installed "install.sh: pinned version with PLANTER_LSP_VERSION" "$s" "$d" planter-language-server rust-v0.3.0 "$linux"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 bash "$install_sh" --version 0.9.0 >"${work}/out" 2>&1 || s=$?
-expect_refused "install.sh: checksum mismatch installs nothing" "$s" "$d" "checksum mismatch" "plant-language-server-${linux}"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.9.0 >"${work}/out" 2>&1 || s=$?
+expect_refused "install.sh: checksum mismatch installs nothing" "$s" "$d" "checksum mismatch" "planter-language-server-${linux}"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 bash "$install_sh" --version 0.8.0 >"${work}/out" 2>&1 || s=$?
-expect_refused "install.sh: missing checksum entry installs nothing" "$s" "$d" "no entry for plant-language-server-${linux}"
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 0.8.0 >"${work}/out" 2>&1 || s=$?
+expect_refused "install.sh: missing checksum entry installs nothing" "$s" "$d" "no entry for planter-language-server-${linux}"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=riscv64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=riscv64 bash "$install_sh" >"${work}/out" 2>&1 || s=$?
 expect_refused "install.sh: unsupported architecture names it and the supported ones" "$s" "$d" "riscv64" "x86_64" "aarch64"
 
 d="$(new_dir)"
-s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=x86_64 bash "$install_sh" --version 1.0 >"${work}/out" 2>&1 || s=$?
+s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=x86_64 bash "$install_sh" --version 1.0 >"${work}/out" 2>&1 || s=$?
 expect_refused "install.sh: malformed version is refused" "$s" "$d" "X.Y.Z"
 
 # --- install.ps1 ------------------------------------------------------------
@@ -217,39 +217,39 @@ if ! command -v pwsh >/dev/null 2>&1; then
   echo "SKIP install.ps1 cases: pwsh is not installed"
 else
   windows=x86_64-pc-windows-msvc
-  exe=plant-language-server.exe
+  exe=planter-language-server.exe
   ps() { pwsh -NoProfile -NonInteractive "$@"; }
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
   expect_installed "install.ps1: happy path installs the newest stable rust release" "$s" "$d" "$exe" rust-v0.10.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 ps -Command "Get-Content -Raw -Path '${install_ps1}' | Invoke-Expression" >"${work}/out" 2>&1 || s=$?
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -Command "Get-Content -Raw -Path '${install_ps1}' | Invoke-Expression" >"${work}/out" 2>&1 || s=$?
   expect_installed "install.ps1: happy path through Invoke-Expression" "$s" "$d" "$exe" rust-v0.10.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.3.0 >"${work}/out" 2>&1 || s=$?
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.3.0 >"${work}/out" 2>&1 || s=$?
   expect_installed "install.ps1: pinned version with -Version" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 ps -Command "& ([scriptblock]::Create((Get-Content -Raw -Path '${install_ps1}'))) -Version 0.3.0" >"${work}/out" 2>&1 || s=$?
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -Command "& ([scriptblock]::Create((Get-Content -Raw -Path '${install_ps1}'))) -Version 0.3.0" >"${work}/out" 2>&1 || s=$?
   expect_installed "install.ps1: pinned version through a script block" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 PLANT_LSP_VERSION=0.3.0 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
-  expect_installed "install.ps1: pinned version with PLANT_LSP_VERSION" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 PLANTER_LSP_VERSION=0.3.0 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
+  expect_installed "install.ps1: pinned version with PLANTER_LSP_VERSION" "$s" "$d" "$exe" rust-v0.3.0 "$windows"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.9.0 >"${work}/out" 2>&1 || s=$?
-  expect_refused "install.ps1: checksum mismatch installs nothing" "$s" "$d" "checksum mismatch" "plant-language-server-${windows}.exe"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.9.0 >"${work}/out" 2>&1 || s=$?
+  expect_refused "install.ps1: checksum mismatch installs nothing" "$s" "$d" "checksum mismatch" "planter-language-server-${windows}.exe"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.8.0 >"${work}/out" 2>&1 || s=$?
-  expect_refused "install.ps1: missing checksum entry installs nothing" "$s" "$d" "no entry for plant-language-server-${windows}.exe"
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=AMD64 ps -File "$install_ps1" -Version 0.8.0 >"${work}/out" 2>&1 || s=$?
+  expect_refused "install.ps1: missing checksum entry installs nothing" "$s" "$d" "no entry for planter-language-server-${windows}.exe"
 
   d="$(new_dir)"
-  s=0; PLANT_INSTALL_DIR="$d" PLANT_LSP_ARCH=ARM64 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
+  s=0; PLANTER_INSTALL_DIR="$d" PLANTER_LSP_ARCH=ARM64 ps -File "$install_ps1" >"${work}/out" 2>&1 || s=$?
   expect_refused "install.ps1: unsupported architecture names it and the supported ones" "$s" "$d" "ARM64" "AMD64"
 fi
 

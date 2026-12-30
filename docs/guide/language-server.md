@@ -1,11 +1,11 @@
-# The PlanT Language Server
+# The Planter Language Server
 
-`plant-language-server` gives your editor support for `.plant` files: load errors as you type,
+`planter-language-server` gives your editor support for `.plant` files: load errors as you type,
 warnings for likely mistakes, an outline, go to definition, find references, hover, completion,
 and formatting. It speaks the Language Server Protocol over stdio, so any editor with an LSP
 client can use it. There is no editor extension to install.
 
-The server is a single executable built from the Rust implementation. It works for every PlanT
+The server is a single executable built from the Rust implementation. It works for every Planter
 user, whichever host language you plan from: it checks the file, not your code. The design is
 [`docs/designs/language-server.md`](../designs/language-server.md), and the reason it exists only
 in Rust is [ADR-0012](../adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md).
@@ -21,23 +21,23 @@ checksum mismatch, it installs nothing.
 ### Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | bash
 ```
 
-This installs the newest Rust release's server as `~/.local/bin/plant-language-server`. If that
+This installs the newest Rust release's server as `~/.local/bin/planter-language-server`. If that
 directory is not on your `PATH`, the script tells you how to add it.
 
-To install a specific version, pass `--version` through `bash -s --`, or set `PLANT_LSP_VERSION`:
+To install a specific version, pass `--version` through `bash -s --`, or set `PLANTER_LSP_VERSION`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | bash -s -- --version 0.3.0
-curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | PLANT_LSP_VERSION=0.3.0 bash
+curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | bash -s -- --version 0.3.0
+curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | PLANTER_LSP_VERSION=0.3.0 bash
 ```
 
-To install somewhere else, set `PLANT_INSTALL_DIR`. Set it on `bash`, not on `curl`:
+To install somewhere else, set `PLANTER_INSTALL_DIR`. Set it on `bash`, not on `curl`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | PLANT_INSTALL_DIR="$HOME/bin" bash
+curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | PLANTER_INSTALL_DIR="$HOME/bin" bash
 ```
 
 ### Windows
@@ -45,26 +45,26 @@ curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/in
 In PowerShell (5.1 or 7):
 
 ```powershell
-irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 | iex
+irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 | iex
 ```
 
-This installs `plant-language-server.exe` in `%LOCALAPPDATA%\Programs\plant-language-server` and
+This installs `planter-language-server.exe` in `%LOCALAPPDATA%\Programs\planter-language-server` and
 adds that directory to your user `PATH`. Open a new terminal, and restart your editor, to pick up
 the new `PATH`.
 
-To install a specific version, set `PLANT_LSP_VERSION` first, or run the script as a script block
+To install a specific version, set `PLANTER_LSP_VERSION` first, or run the script as a script block
 so it takes `-Version`:
 
 ```powershell
-$env:PLANT_LSP_VERSION = '0.3.0'; irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 | iex
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1))) -Version 0.3.0
+$env:PLANTER_LSP_VERSION = '0.3.0'; irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1))) -Version 0.3.0
 ```
 
-To install somewhere else, set `PLANT_INSTALL_DIR` before running it. The script adds that
+To install somewhere else, set `PLANTER_INSTALL_DIR` before running it. The script adds that
 directory to your user `PATH` instead:
 
 ```powershell
-$env:PLANT_INSTALL_DIR = "$HOME\tools\plant"; irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 | iex
+$env:PLANTER_INSTALL_DIR = "$HOME\tools\planter"; irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 | iex
 ```
 
 ### Reading the script before you run it
@@ -73,29 +73,29 @@ Piping a download into a shell runs it unseen. To read it first, download it, re
 the file:
 
 ```bash
-curl -fsSL -o install.sh https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh
+curl -fsSL -o install.sh https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh
 less install.sh
 bash install.sh --version 0.3.0
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.ps1 -OutFile install.ps1
+irm https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.ps1 -OutFile install.ps1
 notepad install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Version 0.3.0
 ```
 
 The same scripts are attached to every Rust release, so you can also take them from a release
 page, for example
-`https://github.com/scmccart/PlanT/releases/download/rust-v0.3.0/install.sh`. Either copy installs
+`https://github.com/scmccart/Planter/releases/download/rust-v0.3.0/install.sh`. Either copy installs
 the newest release unless you name a version.
 
 ### Check the install
 
 ```bash
-plant-language-server --version
+planter-language-server --version
 ```
 
-This prints `plant-language-server` and the Rust release version it was built from.
+This prints `planter-language-server` and the Rust release version it was built from.
 
 ### Other platforms
 
@@ -103,7 +103,7 @@ There is no macOS binary. On a platform without one, build the server from a clo
 repository with a Rust toolchain:
 
 ```bash
-cargo install --locked --path rust/crates/plant-language-server
+cargo install --locked --path rust/crates/planter-language-server
 ```
 
 ### Uninstall
@@ -114,7 +114,7 @@ Delete the executable. On Windows, also remove its directory from your user `PAT
 
 Every editor needs the same three things:
 
-- **Command:** `plant-language-server`, with no arguments. It talks over stdin and stdout.
+- **Command:** `planter-language-server`, with no arguments. It talks over stdin and stdout.
 - **Files:** the `.plant` extension.
 - **Root:** any folder. Each file is checked on its own, so the server needs no project root.
 
@@ -122,9 +122,9 @@ If the editor can't find the command, use the full path the install script print
 
 ### VS Code
 
-VS Code starts language servers only through an extension, and PlanT does not ship one. Install
+VS Code starts language servers only through an extension, and Planter does not ship one. Install
 a generic LSP client extension from the marketplace, and configure it to run the command
-`plant-language-server` for files matching `*.plant`. The exact setting names belong to the
+`planter-language-server` for files matching `*.plant`. The exact setting names belong to the
 extension you choose.
 
 ### Neovim
@@ -135,7 +135,7 @@ Neovim 0.11 and later configure a server with `vim.lsp.config`. In your `init.lu
 vim.filetype.add({ extension = { plant = 'plant' } })
 
 vim.lsp.config('plant', {
-  cmd = { 'plant-language-server' },
+  cmd = { 'planter-language-server' },
   filetypes = { 'plant' },
   root_markers = { '.editorconfig', '.git' },
 })
@@ -149,8 +149,8 @@ Format with `:lua vim.lsp.buf.format()`.
 In `~/.config/helix/languages.toml`:
 
 ```toml
-[language-server.plant-language-server]
-command = "plant-language-server"
+[language-server.planter-language-server]
+command = "planter-language-server"
 
 [[language]]
 name = "plant"
@@ -159,7 +159,7 @@ file-types = ["plant"]
 roots = []
 comment-token = "//"
 indent = { tab-width = 4, unit = "    " }
-language-servers = ["plant-language-server"]
+language-servers = ["planter-language-server"]
 ```
 
 Run `hx --health plant` to check that Helix finds the server. Format with `:format`.
@@ -190,7 +190,7 @@ same command and file extension in their own configuration format.
 - **Completion.** Section keywords after an operator head (only the ones not written yet), `per`
   after a limit's count, the file's predicates in sections, limits, and goals, and the clause's
   variables after `?`. Completion keeps working while the file has errors.
-- **Formatting.** Lays out each clause the way the PlanT writer does, while keeping your clause
+- **Formatting.** Lays out each clause the way the Planter writer does, while keeping your clause
   order and every comment. See [Formatting](#formatting).
 
 ## Lints
@@ -366,7 +366,7 @@ settings apply the next time you open or save a `.plant` file.
 
 ## Formatting
 
-Formatting rewrites the whole file in the canonical layout the PlanT writer uses, one clause at a
+Formatting rewrites the whole file in the canonical layout the Planter writer uses, one clause at a
 time:
 
 - each operator's head on one line, then `needs`, `adds`, and `drops`, each on its own line,

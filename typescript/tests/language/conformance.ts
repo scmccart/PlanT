@@ -1,7 +1,7 @@
 // The language conformance runner's machinery, shared by `conformance_test.ts` (one test per case
 // under the root-level `fixtures/language/`) and `conformance_hardening_test.ts` (malformed cases
 // fail loudly). It follows `fixtures/language/README.md`; the Rust runner is
-// `rust/crates/plant-language/tests/conformance.rs`.
+// `rust/crates/planter-language/tests/conformance.rs`.
 //
 // A check returns `undefined` on success or a failure message naming the case file. A file the
 // runner cannot read or does not understand is a failure, never a skip. The case decoding throws

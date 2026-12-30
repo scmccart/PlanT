@@ -2,7 +2,7 @@
 // `specs/regressive-planning`, `specs/search-observation`). Every test names the spec scenario it
 // covers. The scenario corpus pins the same edge as data; these tests cover what a corpus file
 // cannot express: an observer that cancels, a clock that moves, and the events themselves. They
-// port `rust/crates/plant-planner/tests/node_limit.rs` with the same worlds and the same numbers.
+// port `rust/crates/planter-planner/tests/node_limit.rs` with the same worlds and the same numbers.
 //
 // The central world is `Fill`: no facts, one schema with no parameters and no preconditions that
 // adds `done`, `p(a)` and `p(b)`, and the goal `[done, p(?v1), ..., p(?vn)]`. `done` is the

@@ -33,7 +33,7 @@ export function worldPath(world: WorldId): string {
  * world to it to make a {@link Violation}.
  */
 export type WorldFault =
-  /** The text is not PlanT language text; `errors` holds each load error with its position. */
+  /** The text is not Planter language text; `errors` holds each load error with its position. */
   | { readonly rule: "worldDoesNotLoad"; readonly errors: readonly string[] }
   /** Pool rule 3: the world has no goal. */
   | { readonly rule: "noGoal" }
@@ -215,7 +215,7 @@ export function inWorld(world: WorldId, fault: WorldFault): Violation {
  * a missing or an extra rule.
  */
 export const RULE_TEXT: Readonly<Record<Rule, string>> = {
-  worldDoesNotLoad: "a world is PlanT language text that loads",
+  worldDoesNotLoad: "a world is Planter language text that loads",
   noGoal: "pool rule 3: a world has at least one goal, and every goal is named",
   unnamedGoal: "pool rule 3: a world has at least one goal, and every goal is named",
   poolGoalNotOneCondition: "pool rule 1: each pool goal has exactly one condition, a fact",

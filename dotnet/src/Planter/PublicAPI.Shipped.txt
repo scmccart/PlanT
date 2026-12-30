@@ -1,0 +1,561 @@
+#nullable enable
+Planter.Goals.Goal
+Planter.Goals.Goal.<Clone>$() -> Planter.Goals.Goal!
+Planter.Goals.Goal.Conditions.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Goals.Goal.Equals(Planter.Goals.Goal? other) -> bool
+Planter.Goals.Goal.IsSatisfiedBy(Planter.States.State! state, out Planter.Unification.Substitution? bindings) -> bool
+Planter.Goals.Goal.Satisfy(Planter.States.State! state) -> System.Collections.Generic.IEnumerable<Planter.Unification.Substitution!>!
+Planter.Language.Document
+Planter.Language.Document.Equals(Planter.Language.Document? other) -> bool
+Planter.Language.Document.Goals.get -> System.Collections.Immutable.ImmutableArray<Planter.Language.NamedGoal!>
+Planter.Language.Document.Schemas.get -> Planter.Operators.SchemaSet!
+Planter.Language.Document.State.get -> Planter.States.State!
+Planter.Language.DocumentError
+Planter.Language.DocumentError.<Clone>$() -> Planter.Language.DocumentError!
+Planter.Language.DocumentError.Equals(Planter.Language.DocumentError? other) -> bool
+Planter.Language.DocumentError.GoalIndex.get -> int
+Planter.Language.DocumentError.Kind.get -> Planter.Language.DocumentErrorKind
+Planter.Language.DocumentError.Message.get -> string!
+Planter.Language.DocumentErrorKind
+Planter.Language.DocumentErrorKind.DuplicateGoalName = 1 -> Planter.Language.DocumentErrorKind
+Planter.Language.DocumentErrorKind.UnnamedGoal = 0 -> Planter.Language.DocumentErrorKind
+Planter.Language.DocumentLoader
+Planter.Language.DocumentWriter
+Planter.Language.LoadError
+Planter.Language.LoadError.<Clone>$() -> Planter.Language.LoadError!
+Planter.Language.LoadError.Column.get -> int
+Planter.Language.LoadError.Equals(Planter.Language.LoadError? other) -> bool
+Planter.Language.LoadError.Kind.get -> Planter.Language.LoadErrorKind
+Planter.Language.LoadError.Line.get -> int
+Planter.Language.LoadError.Message.get -> string!
+Planter.Language.LoadError.Position.get -> Planter.Language.Position
+Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.BlankString = 5 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.DuplicateGoalName = 18 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.DuplicateSchemaSignature = 20 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.DuplicateSection = 15 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.EmptyArguments = 12 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.IntegerOutOfRange = 7 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.InvalidCost = 16 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.InvalidEscape = 4 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.MalformedNumber = 6 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.NestedTerm = 11 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.NonGroundFact = 13 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.NumberOutOfRange = 8 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.ParameterNotVariable = 14 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.ReservedWord = 9 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.RulesNotSupported = 10 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnbindableParameter = 22 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnboundEffectVariable = 19 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnexpectedCharacter = 0 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnexpectedEndOfText = 2 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnexpectedToken = 1 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnnamedGoal = 17 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnterminatedString = 3 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnusedParameter = 21 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKindExtensions
+Planter.Language.LoadErrors
+Planter.Language.LoadErrors.Count.get -> int
+Planter.Language.LoadErrors.Equals(Planter.Language.LoadErrors? other) -> bool
+Planter.Language.LoadErrors.GetEnumerator() -> System.Collections.Generic.IEnumerator<Planter.Language.LoadError!>!
+Planter.Language.LoadErrors.Phase.get -> Planter.Language.LoadPhase
+Planter.Language.LoadErrors.this[int index].get -> Planter.Language.LoadError!
+Planter.Language.LoadPhase
+Planter.Language.LoadPhase.Semantic = 1 -> Planter.Language.LoadPhase
+Planter.Language.LoadPhase.Syntax = 0 -> Planter.Language.LoadPhase
+Planter.Language.NamedGoal
+Planter.Language.NamedGoal.<Clone>$() -> Planter.Language.NamedGoal!
+Planter.Language.NamedGoal.Equals(Planter.Language.NamedGoal? other) -> bool
+Planter.Language.NamedGoal.Goal.get -> Planter.Goals.Goal!
+Planter.Language.NamedGoal.Name.get -> string?
+Planter.Language.Position
+Planter.Language.Position.Column.get -> int
+Planter.Language.Position.Column.init -> void
+Planter.Language.Position.CompareTo(Planter.Language.Position other) -> int
+Planter.Language.Position.Deconstruct(out int Line, out int Column) -> void
+Planter.Language.Position.Equals(Planter.Language.Position other) -> bool
+Planter.Language.Position.Line.get -> int
+Planter.Language.Position.Line.init -> void
+Planter.Language.Position.Position() -> void
+Planter.Language.Position.Position(int Line, int Column) -> void
+Planter.Language.WriteError
+Planter.Language.WriteError.<Clone>$() -> Planter.Language.WriteError!
+Planter.Language.WriteError.Equals(Planter.Language.WriteError? other) -> bool
+Planter.Language.WriteError.Kind.get -> Planter.Language.WriteErrorKind
+Planter.Language.WriteError.Message.get -> string!
+Planter.Language.WriteErrorKind
+Planter.Language.WriteErrorKind.UnwritableCost = 2 -> Planter.Language.WriteErrorKind
+Planter.Language.WriteErrorKind.UnwritableName = 0 -> Planter.Language.WriteErrorKind
+Planter.Language.WriteErrorKind.UnwritableVariable = 1 -> Planter.Language.WriteErrorKind
+Planter.Language.WriteErrorKindExtensions
+Planter.Operators.ActionCost
+Planter.Operators.ActionCost.ActionCost(Planter.Operators.ActionCost! original) -> void
+Planter.Operators.ActionCost.Evaluate(Planter.Unification.Substitution! bindings, Planter.States.State! state) -> Planter.Operators.Cost
+Planter.Operators.ComputedCost
+Planter.Operators.ComputedCost.Compute.get -> System.Func<Planter.Unification.Substitution!, Planter.States.State!, Planter.Operators.Cost>!
+Planter.Operators.ComputedCost.Compute.init -> void
+Planter.Operators.ComputedCost.ComputedCost(System.Func<Planter.Unification.Substitution!, Planter.States.State!, Planter.Operators.Cost>! Compute) -> void
+Planter.Operators.ComputedCost.Deconstruct(out System.Func<Planter.Unification.Substitution!, Planter.States.State!, Planter.Operators.Cost>! Compute) -> void
+Planter.Operators.ComputedCost.Equals(Planter.Operators.ComputedCost? other) -> bool
+Planter.Operators.Cost
+Planter.Operators.Cost.Cost() -> void
+Planter.Operators.Cost.Cost(double value) -> void
+Planter.Operators.Cost.Equals(Planter.Operators.Cost other) -> bool
+Planter.Operators.Cost.Value.get -> double
+Planter.Operators.OperatorSchema
+Planter.Operators.OperatorSchema.<Clone>$() -> Planter.Operators.OperatorSchema!
+Planter.Operators.OperatorSchema.AddList.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Operators.OperatorSchema.Cost.get -> Planter.Operators.ActionCost!
+Planter.Operators.OperatorSchema.DeleteList.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Operators.OperatorSchema.Equals(Planter.Operators.OperatorSchema? other) -> bool
+Planter.Operators.OperatorSchema.Name.get -> string!
+Planter.Operators.OperatorSchema.OperatorSchema(string! name, System.Collections.Generic.IEnumerable<Planter.Terms.Variable!>! parameters, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! preconditions, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! addList, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! deleteList, Planter.Operators.ActionCost? cost = null) -> void
+Planter.Operators.OperatorSchema.Parameters.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Variable!>
+Planter.Operators.OperatorSchema.Preconditions.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Operators.OperatorSchema.StandardizeApart() -> Planter.Operators.OperatorSchema!
+Planter.Operators.SchemaSet
+Planter.Operators.SchemaSet.Schemas.get -> System.Collections.Generic.IReadOnlyList<Planter.Operators.OperatorSchema!>!
+Planter.Operators.SchemaSet.this[string! name, int arity].get -> Planter.Operators.OperatorSchema!
+Planter.Operators.SchemaValidationError
+Planter.Operators.SchemaValidationError.<Clone>$() -> Planter.Operators.SchemaValidationError!
+Planter.Operators.SchemaValidationError.Deconstruct(out string! SchemaName, out Planter.Operators.SchemaValidationErrorKind Kind, out string! OffendingSymbol, out string! Message) -> void
+Planter.Operators.SchemaValidationError.Equals(Planter.Operators.SchemaValidationError? other) -> bool
+Planter.Operators.SchemaValidationError.Kind.get -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationError.Kind.init -> void
+Planter.Operators.SchemaValidationError.Message.get -> string!
+Planter.Operators.SchemaValidationError.Message.init -> void
+Planter.Operators.SchemaValidationError.OffendingSymbol.get -> string!
+Planter.Operators.SchemaValidationError.OffendingSymbol.init -> void
+Planter.Operators.SchemaValidationError.SchemaName.get -> string!
+Planter.Operators.SchemaValidationError.SchemaName.init -> void
+Planter.Operators.SchemaValidationError.SchemaValidationError(string! SchemaName, Planter.Operators.SchemaValidationErrorKind Kind, string! OffendingSymbol, string! Message) -> void
+Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.DuplicateSchemaSignature = 1 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.UnbindableParameter = 3 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.UnboundEffectVariable = 0 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.UnusedParameter = 2 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrors
+Planter.Operators.SchemaValidationErrors.Count.get -> int
+Planter.Operators.SchemaValidationErrors.GetEnumerator() -> System.Collections.Generic.IEnumerator<Planter.Operators.SchemaValidationError!>!
+Planter.Operators.SchemaValidationErrors.this[int index].get -> Planter.Operators.SchemaValidationError!
+Planter.Operators.StaticCost
+Planter.Operators.StaticCost.Deconstruct(out Planter.Operators.Cost Value) -> void
+Planter.Operators.StaticCost.Equals(Planter.Operators.StaticCost? other) -> bool
+Planter.Operators.StaticCost.StaticCost(Planter.Operators.Cost Value) -> void
+Planter.Operators.StaticCost.Value.get -> Planter.Operators.Cost
+Planter.Operators.StaticCost.Value.init -> void
+Planter.Planning.Heuristics
+Planter.Planning.Planner
+Planter.Planning.PlannerOptions
+Planter.Planning.PlannerOptions.<Clone>$() -> Planter.Planning.PlannerOptions!
+Planter.Planning.PlannerOptions.BranchOverTiedConditions.get -> bool
+Planter.Planning.PlannerOptions.BranchOverTiedConditions.init -> void
+Planter.Planning.PlannerOptions.CandidateOrdering.get -> System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>?
+Planter.Planning.PlannerOptions.CandidateOrdering.init -> void
+Planter.Planning.PlannerOptions.Equals(Planter.Planning.PlannerOptions? other) -> bool
+Planter.Planning.PlannerOptions.Heuristic.get -> Planter.Planning.PlanningHeuristic!
+Planter.Planning.PlannerOptions.Heuristic.init -> void
+Planter.Planning.PlannerOptions.MaxIterations.get -> int?
+Planter.Planning.PlannerOptions.MaxIterations.init -> void
+Planter.Planning.PlannerOptions.MaxPlanLength.get -> int?
+Planter.Planning.PlannerOptions.MaxPlanLength.init -> void
+Planter.Planning.PlannerOptions.PlannerOptions() -> void
+Planter.Planning.PlannerOptions.TimeProvider.get -> System.TimeProvider!
+Planter.Planning.PlannerOptions.TimeProvider.init -> void
+Planter.Planning.PlannerOptions.Timeout.get -> System.TimeSpan?
+Planter.Planning.PlannerOptions.Timeout.init -> void
+Planter.Planning.PlanningDiagnostics
+Planter.Planning.PlanningDiagnostics.<Clone>$() -> Planter.Planning.PlanningDiagnostics!
+Planter.Planning.PlanningDiagnostics.ClosestGoalSet.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Planning.PlanningDiagnostics.ClosestPartialPlanLength.get -> int
+Planter.Planning.PlanningDiagnostics.Elapsed.get -> System.TimeSpan
+Planter.Planning.PlanningDiagnostics.Equals(Planter.Planning.PlanningDiagnostics? other) -> bool
+Planter.Planning.PlanningDiagnostics.NodesExpanded.get -> int
+Planter.Planning.PlanningDiagnostics.PlanLengthBoundPruned.get -> bool
+Planter.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
+Planter.Planning.PlanningFailure
+Planter.Planning.PlanningFailure.<Clone>$() -> Planter.Planning.PlanningFailure!
+Planter.Planning.PlanningFailure.Diagnostics.get -> Planter.Planning.PlanningDiagnostics!
+Planter.Planning.PlanningFailure.Equals(Planter.Planning.PlanningFailure? other) -> bool
+Planter.Planning.PlanningFailure.Kind.get -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailure.Ungrounded.get -> Planter.Planning.UngroundedStep?
+Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailureKind.Cancelled = 3 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailureKind.IterationLimitReached = 1 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailureKind.SearchExhausted = 0 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailureKind.TimeoutReached = 2 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailureKind.UngroundPlanStep = 4 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningHeuristic
+Planter.Planning.PlanningSuccess
+Planter.Planning.PlanningSuccess.<Clone>$() -> Planter.Planning.PlanningSuccess!
+Planter.Planning.PlanningSuccess.Deconstruct(out Planter.Plans.Plan! Plan, out Planter.Planning.PlanningDiagnostics! Diagnostics) -> void
+Planter.Planning.PlanningSuccess.Diagnostics.get -> Planter.Planning.PlanningDiagnostics!
+Planter.Planning.PlanningSuccess.Diagnostics.init -> void
+Planter.Planning.PlanningSuccess.Equals(Planter.Planning.PlanningSuccess? other) -> bool
+Planter.Planning.PlanningSuccess.Plan.get -> Planter.Plans.Plan!
+Planter.Planning.PlanningSuccess.Plan.init -> void
+Planter.Planning.PlanningSuccess.PlanningSuccess(Planter.Plans.Plan! Plan, Planter.Planning.PlanningDiagnostics! Diagnostics) -> void
+Planter.Planning.UngroundedStep
+Planter.Planning.UngroundedStep.<Clone>$() -> Planter.Planning.UngroundedStep!
+Planter.Planning.UngroundedStep.Deconstruct(out string! SchemaName, out string! OffendingSymbol) -> void
+Planter.Planning.UngroundedStep.Equals(Planter.Planning.UngroundedStep? other) -> bool
+Planter.Planning.UngroundedStep.OffendingSymbol.get -> string!
+Planter.Planning.UngroundedStep.OffendingSymbol.init -> void
+Planter.Planning.UngroundedStep.SchemaName.get -> string!
+Planter.Planning.UngroundedStep.SchemaName.init -> void
+Planter.Planning.UngroundedStep.UngroundedStep(string! SchemaName, string! OffendingSymbol) -> void
+Planter.Plans.Plan
+Planter.Plans.Plan.<Clone>$() -> Planter.Plans.Plan!
+Planter.Plans.Plan.Equals(Planter.Plans.Plan? other) -> bool
+Planter.Plans.Plan.Goal.get -> Planter.Goals.Goal!
+Planter.Plans.Plan.IsEmpty.get -> bool
+Planter.Plans.Plan.Plan(System.Collections.Generic.IEnumerable<Planter.Plans.PlanStep!>! steps, Planter.Goals.Goal! goal, Planter.Operators.Cost totalCost) -> void
+Planter.Plans.Plan.Simulate(Planter.States.State! from) -> Planter.Result<Planter.Plans.SimulationTrace!, Planter.Plans.SimulationFailure!>
+Planter.Plans.Plan.Steps.get -> System.Collections.Immutable.ImmutableArray<Planter.Plans.PlanStep!>
+Planter.Plans.Plan.TotalCost.get -> Planter.Operators.Cost
+Planter.Plans.Plan.Validate(Planter.States.State! current) -> Planter.Plans.PlanValidity!
+Planter.Plans.PlanInvalidityKind
+Planter.Plans.PlanInvalidityKind.GoalNotSatisfied = 1 -> Planter.Plans.PlanInvalidityKind
+Planter.Plans.PlanInvalidityKind.PreconditionsNotMet = 0 -> Planter.Plans.PlanInvalidityKind
+Planter.Plans.PlanStep
+Planter.Plans.PlanStep.<Clone>$() -> Planter.Plans.PlanStep!
+Planter.Plans.PlanStep.AddList.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.GroundFact!>
+Planter.Plans.PlanStep.Arguments.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Constant!>
+Planter.Plans.PlanStep.Cost.get -> Planter.Operators.Cost
+Planter.Plans.PlanStep.DeleteList.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.GroundFact!>
+Planter.Plans.PlanStep.Equals(Planter.Plans.PlanStep? other) -> bool
+Planter.Plans.PlanStep.PlanStep(string! schemaName, System.Collections.Generic.IEnumerable<Planter.Terms.Constant!>! arguments, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! preconditions, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! addList, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! deleteList, Planter.Operators.Cost cost) -> void
+Planter.Plans.PlanStep.Preconditions.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.GroundFact!>
+Planter.Plans.PlanStep.SchemaName.get -> string!
+Planter.Plans.PlanValidity
+Planter.Plans.PlanValidity.<Clone>$() -> Planter.Plans.PlanValidity!
+Planter.Plans.PlanValidity.Equals(Planter.Plans.PlanValidity? other) -> bool
+Planter.Plans.PlanValidity.FirstFailingStepIndex.get -> int?
+Planter.Plans.PlanValidity.IsValid.get -> bool
+Planter.Plans.PlanValidity.Kind.get -> Planter.Plans.PlanInvalidityKind?
+Planter.Plans.PlanValidity.MissingConditions.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Plans.SimulationFailure
+Planter.Plans.SimulationFailure.<Clone>$() -> Planter.Plans.SimulationFailure!
+Planter.Plans.SimulationFailure.Equals(Planter.Plans.SimulationFailure? other) -> bool
+Planter.Plans.SimulationFailure.FailedStep.get -> Planter.Plans.PlanStep!
+Planter.Plans.SimulationFailure.FailedStepIndex.get -> int
+Planter.Plans.SimulationFailure.MissingPreconditions.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.GroundFact!>
+Planter.Plans.SimulationFailure.SimulationFailure(int failedStepIndex, Planter.Plans.PlanStep! failedStep, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! missingPreconditions, System.Collections.Generic.IEnumerable<Planter.States.State!>! statesBeforeFailure) -> void
+Planter.Plans.SimulationFailure.StatesBeforeFailure.get -> System.Collections.Immutable.ImmutableArray<Planter.States.State!>
+Planter.Plans.SimulationTrace
+Planter.Plans.SimulationTrace.<Clone>$() -> Planter.Plans.SimulationTrace!
+Planter.Plans.SimulationTrace.Equals(Planter.Plans.SimulationTrace? other) -> bool
+Planter.Plans.SimulationTrace.Final.get -> Planter.States.State!
+Planter.Plans.SimulationTrace.SimulationTrace(System.Collections.Generic.IEnumerable<Planter.States.State!>! states) -> void
+Planter.Plans.SimulationTrace.States.get -> System.Collections.Immutable.ImmutableArray<Planter.States.State!>
+Planter.Result
+Planter.Result<TValue, TError>
+Planter.Result<TValue, TError>.Error.get -> TError
+Planter.Result<TValue, TError>.IsSuccess.get -> bool
+Planter.Result<TValue, TError>.Match<TResult>(System.Func<TValue, TResult>! onSuccess, System.Func<TError, TResult>! onFailure) -> TResult
+Planter.Result<TValue, TError>.Result() -> void
+Planter.Result<TValue, TError>.Value.get -> TValue
+Planter.States.QueryMatch
+Planter.States.QueryMatch.Bindings.get -> Planter.Unification.Substitution!
+Planter.States.QueryMatch.Bindings.init -> void
+Planter.States.QueryMatch.Deconstruct(out Planter.Terms.GroundFact! Fact, out Planter.Unification.Substitution! Bindings) -> void
+Planter.States.QueryMatch.Equals(Planter.States.QueryMatch other) -> bool
+Planter.States.QueryMatch.Fact.get -> Planter.Terms.GroundFact!
+Planter.States.QueryMatch.Fact.init -> void
+Planter.States.QueryMatch.QueryMatch() -> void
+Planter.States.QueryMatch.QueryMatch(Planter.Terms.GroundFact! Fact, Planter.Unification.Substitution! Bindings) -> void
+Planter.States.State
+Planter.States.State.Add(Planter.Terms.GroundFact! fact) -> Planter.States.State!
+Planter.States.State.Apply(System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! deletes, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! adds) -> Planter.States.State!
+Planter.States.State.Contains(Planter.Terms.GroundFact! fact) -> bool
+Planter.States.State.Count.get -> int
+Planter.States.State.Equals(Planter.States.State? other) -> bool
+Planter.States.State.Facts.get -> System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>!
+Planter.States.State.Match(Planter.Terms.Fact! pattern, Planter.Unification.Substitution! substitution, System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>? ordering = null) -> System.Collections.Generic.IEnumerable<Planter.States.QueryMatch>!
+Planter.States.State.Remove(Planter.Terms.GroundFact! fact) -> Planter.States.State!
+Planter.States.State.WithDefaultOrdering(System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>? ordering) -> Planter.States.State!
+Planter.Terms.BoolConstant
+Planter.Terms.BoolConstant.BoolConstant(bool Value) -> void
+Planter.Terms.BoolConstant.Deconstruct(out bool Value) -> void
+Planter.Terms.BoolConstant.Equals(Planter.Terms.BoolConstant? other) -> bool
+Planter.Terms.BoolConstant.Value.get -> bool
+Planter.Terms.BoolConstant.Value.init -> void
+Planter.Terms.Constant
+Planter.Terms.Constant.Constant(Planter.Terms.Constant! original) -> void
+Planter.Terms.DoubleConstant
+Planter.Terms.DoubleConstant.Deconstruct(out double Value) -> void
+Planter.Terms.DoubleConstant.DoubleConstant(double Value) -> void
+Planter.Terms.DoubleConstant.Equals(Planter.Terms.DoubleConstant? other) -> bool
+Planter.Terms.DoubleConstant.Value.get -> double
+Planter.Terms.Fact
+Planter.Terms.Fact.Arguments.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Term!>
+Planter.Terms.Fact.Equals(Planter.Terms.Fact? other) -> bool
+Planter.Terms.Fact.Fact(string! functor, params Planter.Terms.Term![]! arguments) -> void
+Planter.Terms.Fact.Functor.get -> string!
+Planter.Terms.Fact.IsGround.get -> bool
+Planter.Terms.Fact.TryGround(out Planter.Terms.GroundFact? ground) -> bool
+Planter.Terms.GroundFact
+Planter.Terms.GroundFact.GroundFact(string! functor, params Planter.Terms.Constant![]! arguments) -> void
+Planter.Terms.LongConstant
+Planter.Terms.LongConstant.Deconstruct(out long Value) -> void
+Planter.Terms.LongConstant.Equals(Planter.Terms.LongConstant? other) -> bool
+Planter.Terms.LongConstant.LongConstant(long Value) -> void
+Planter.Terms.LongConstant.Value.get -> long
+Planter.Terms.LongConstant.Value.init -> void
+Planter.Terms.StringConstant
+Planter.Terms.StringConstant.Deconstruct(out string! Value) -> void
+Planter.Terms.StringConstant.Equals(Planter.Terms.StringConstant? other) -> bool
+Planter.Terms.StringConstant.StringConstant(string! Value) -> void
+Planter.Terms.StringConstant.Value.get -> string!
+Planter.Terms.Term
+Planter.Terms.Term.Term(Planter.Terms.Term! original) -> void
+Planter.Terms.Variable
+Planter.Terms.Variable.Equals(Planter.Terms.Variable? other) -> bool
+Planter.Terms.Variable.Generation.get -> int
+Planter.Terms.Variable.Name.get -> string!
+Planter.Terms.Variable.Variable(string! name) -> void
+Planter.Unification.Renaming
+Planter.Unification.Renaming.Apply(Planter.Terms.Fact! fact) -> Planter.Terms.Fact!
+Planter.Unification.Renaming.Apply(Planter.Terms.Term! term) -> Planter.Terms.Term!
+Planter.Unification.Renaming.Rename(Planter.Terms.Variable! variable) -> Planter.Terms.Variable!
+Planter.Unification.Substitution
+Planter.Unification.Substitution.Apply(Planter.Terms.Fact! fact) -> Planter.Terms.Fact!
+Planter.Unification.Substitution.Apply(Planter.Terms.Term! term) -> Planter.Terms.Term!
+Planter.Unification.Substitution.Count.get -> int
+Planter.Unification.Substitution.Equals(Planter.Unification.Substitution? other) -> bool
+Planter.Unification.Substitution.TryGetBinding(Planter.Terms.Variable! variable, out Planter.Terms.Term? term) -> bool
+Planter.Unification.Substitution.Walk(Planter.Terms.Term! term) -> Planter.Terms.Term!
+Planter.Unification.Unifier
+abstract Planter.Operators.ActionCost.<Clone>$() -> Planter.Operators.ActionCost!
+abstract Planter.Terms.Term.<Clone>$() -> Planter.Terms.Term!
+override Planter.Goals.Goal.Equals(object? obj) -> bool
+override Planter.Goals.Goal.GetHashCode() -> int
+override Planter.Goals.Goal.ToString() -> string!
+override Planter.Language.Document.Equals(object? obj) -> bool
+override Planter.Language.Document.GetHashCode() -> int
+override Planter.Language.DocumentError.Equals(object? obj) -> bool
+override Planter.Language.DocumentError.GetHashCode() -> int
+override Planter.Language.DocumentError.ToString() -> string!
+override Planter.Language.LoadError.Equals(object? obj) -> bool
+override Planter.Language.LoadError.GetHashCode() -> int
+override Planter.Language.LoadError.ToString() -> string!
+override Planter.Language.LoadErrors.Equals(object? obj) -> bool
+override Planter.Language.LoadErrors.GetHashCode() -> int
+override Planter.Language.LoadErrors.ToString() -> string!
+override Planter.Language.NamedGoal.Equals(object? obj) -> bool
+override Planter.Language.NamedGoal.GetHashCode() -> int
+override Planter.Language.NamedGoal.ToString() -> string!
+override Planter.Language.Position.GetHashCode() -> int
+override Planter.Language.Position.ToString() -> string!
+override Planter.Language.WriteError.Equals(object? obj) -> bool
+override Planter.Language.WriteError.GetHashCode() -> int
+override Planter.Language.WriteError.ToString() -> string!
+override Planter.Operators.ActionCost.Equals(object? obj) -> bool
+override Planter.Operators.ActionCost.GetHashCode() -> int
+override Planter.Operators.ActionCost.ToString() -> string!
+override Planter.Operators.ComputedCost.<Clone>$() -> Planter.Operators.ComputedCost!
+override Planter.Operators.ComputedCost.Equals(object? obj) -> bool
+override Planter.Operators.ComputedCost.GetHashCode() -> int
+override Planter.Operators.ComputedCost.ToString() -> string!
+override Planter.Operators.Cost.GetHashCode() -> int
+override Planter.Operators.OperatorSchema.Equals(object? obj) -> bool
+override Planter.Operators.OperatorSchema.GetHashCode() -> int
+override Planter.Operators.OperatorSchema.ToString() -> string!
+override Planter.Operators.SchemaValidationError.Equals(object? obj) -> bool
+override Planter.Operators.SchemaValidationError.GetHashCode() -> int
+override Planter.Operators.SchemaValidationError.ToString() -> string!
+override Planter.Operators.StaticCost.<Clone>$() -> Planter.Operators.StaticCost!
+override Planter.Operators.StaticCost.Equals(object? obj) -> bool
+override Planter.Operators.StaticCost.GetHashCode() -> int
+override Planter.Operators.StaticCost.ToString() -> string!
+override Planter.Planning.PlannerOptions.Equals(object? obj) -> bool
+override Planter.Planning.PlannerOptions.GetHashCode() -> int
+override Planter.Planning.PlannerOptions.ToString() -> string!
+override Planter.Planning.PlanningDiagnostics.Equals(object? obj) -> bool
+override Planter.Planning.PlanningDiagnostics.GetHashCode() -> int
+override Planter.Planning.PlanningDiagnostics.ToString() -> string!
+override Planter.Planning.PlanningFailure.Equals(object? obj) -> bool
+override Planter.Planning.PlanningFailure.GetHashCode() -> int
+override Planter.Planning.PlanningFailure.ToString() -> string!
+override Planter.Planning.PlanningSuccess.Equals(object? obj) -> bool
+override Planter.Planning.PlanningSuccess.GetHashCode() -> int
+override Planter.Planning.PlanningSuccess.ToString() -> string!
+override Planter.Planning.UngroundedStep.Equals(object? obj) -> bool
+override Planter.Planning.UngroundedStep.GetHashCode() -> int
+override Planter.Planning.UngroundedStep.ToString() -> string!
+override Planter.Plans.Plan.Equals(object? obj) -> bool
+override Planter.Plans.Plan.GetHashCode() -> int
+override Planter.Plans.Plan.ToString() -> string!
+override Planter.Plans.PlanStep.Equals(object? obj) -> bool
+override Planter.Plans.PlanStep.GetHashCode() -> int
+override Planter.Plans.PlanStep.ToString() -> string!
+override Planter.Plans.PlanValidity.Equals(object? obj) -> bool
+override Planter.Plans.PlanValidity.GetHashCode() -> int
+override Planter.Plans.PlanValidity.ToString() -> string!
+override Planter.Plans.SimulationFailure.Equals(object? obj) -> bool
+override Planter.Plans.SimulationFailure.GetHashCode() -> int
+override Planter.Plans.SimulationFailure.ToString() -> string!
+override Planter.Plans.SimulationTrace.Equals(object? obj) -> bool
+override Planter.Plans.SimulationTrace.GetHashCode() -> int
+override Planter.Plans.SimulationTrace.ToString() -> string!
+override Planter.States.QueryMatch.GetHashCode() -> int
+override Planter.States.State.Equals(object? obj) -> bool
+override Planter.States.State.GetHashCode() -> int
+override Planter.Terms.BoolConstant.<Clone>$() -> Planter.Terms.BoolConstant!
+override Planter.Terms.BoolConstant.Equals(object? obj) -> bool
+override Planter.Terms.BoolConstant.GetHashCode() -> int
+override Planter.Terms.BoolConstant.ToString() -> string!
+override Planter.Terms.Constant.EqualityContract.get -> System.Type!
+override Planter.Terms.Constant.Equals(object? obj) -> bool
+override Planter.Terms.Constant.GetHashCode() -> int
+override Planter.Terms.Constant.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override Planter.Terms.Constant.ToString() -> string!
+override Planter.Terms.DoubleConstant.<Clone>$() -> Planter.Terms.DoubleConstant!
+override Planter.Terms.DoubleConstant.Equals(object? obj) -> bool
+override Planter.Terms.DoubleConstant.GetHashCode() -> int
+override Planter.Terms.DoubleConstant.ToString() -> string!
+override Planter.Terms.Fact.Equals(object? obj) -> bool
+override Planter.Terms.Fact.GetHashCode() -> int
+override Planter.Terms.Fact.ToString() -> string!
+override Planter.Terms.LongConstant.<Clone>$() -> Planter.Terms.LongConstant!
+override Planter.Terms.LongConstant.Equals(object? obj) -> bool
+override Planter.Terms.LongConstant.GetHashCode() -> int
+override Planter.Terms.LongConstant.ToString() -> string!
+override Planter.Terms.StringConstant.<Clone>$() -> Planter.Terms.StringConstant!
+override Planter.Terms.StringConstant.Equals(object? obj) -> bool
+override Planter.Terms.StringConstant.GetHashCode() -> int
+override Planter.Terms.StringConstant.ToString() -> string!
+override Planter.Terms.Term.Equals(object? obj) -> bool
+override Planter.Terms.Term.GetHashCode() -> int
+override Planter.Terms.Term.ToString() -> string!
+override Planter.Terms.Variable.<Clone>$() -> Planter.Terms.Variable!
+override Planter.Terms.Variable.Equals(object? obj) -> bool
+override Planter.Terms.Variable.GetHashCode() -> int
+override Planter.Terms.Variable.ToString() -> string!
+override Planter.Unification.Substitution.Equals(object? obj) -> bool
+override Planter.Unification.Substitution.GetHashCode() -> int
+override Planter.Unification.Substitution.ToString() -> string!
+override abstract Planter.Terms.Constant.<Clone>$() -> Planter.Terms.Constant!
+override sealed Planter.Operators.ComputedCost.Equals(Planter.Operators.ActionCost? other) -> bool
+override sealed Planter.Operators.StaticCost.Equals(Planter.Operators.ActionCost? other) -> bool
+override sealed Planter.Terms.BoolConstant.Equals(Planter.Terms.Constant? other) -> bool
+override sealed Planter.Terms.Constant.Equals(Planter.Terms.Term? other) -> bool
+override sealed Planter.Terms.DoubleConstant.Equals(Planter.Terms.Constant? other) -> bool
+override sealed Planter.Terms.LongConstant.Equals(Planter.Terms.Constant? other) -> bool
+override sealed Planter.Terms.StringConstant.Equals(Planter.Terms.Constant? other) -> bool
+override sealed Planter.Terms.Variable.Equals(Planter.Terms.Term? other) -> bool
+static Planter.Goals.Goal.Of(params Planter.Terms.Fact![]! conditions) -> Planter.Goals.Goal!
+static Planter.Goals.Goal.operator !=(Planter.Goals.Goal? left, Planter.Goals.Goal? right) -> bool
+static Planter.Goals.Goal.operator ==(Planter.Goals.Goal? left, Planter.Goals.Goal? right) -> bool
+static Planter.Language.Document.Create(Planter.States.State! state, Planter.Operators.SchemaSet! schemas, System.Collections.Generic.IEnumerable<Planter.Language.NamedGoal!>! goals) -> Planter.Result<Planter.Language.Document!, Planter.Language.DocumentError!>
+static Planter.Language.Document.operator !=(Planter.Language.Document? left, Planter.Language.Document? right) -> bool
+static Planter.Language.Document.operator ==(Planter.Language.Document? left, Planter.Language.Document? right) -> bool
+static Planter.Language.DocumentError.operator !=(Planter.Language.DocumentError? left, Planter.Language.DocumentError? right) -> bool
+static Planter.Language.DocumentError.operator ==(Planter.Language.DocumentError? left, Planter.Language.DocumentError? right) -> bool
+static Planter.Language.DocumentLoader.Load(string! text) -> Planter.Result<Planter.Language.Document!, Planter.Language.LoadErrors!>
+static Planter.Language.DocumentWriter.Write(Planter.Language.Document! document) -> Planter.Result<string!, Planter.Language.WriteError!>
+static Planter.Language.LoadError.operator !=(Planter.Language.LoadError? left, Planter.Language.LoadError? right) -> bool
+static Planter.Language.LoadError.operator ==(Planter.Language.LoadError? left, Planter.Language.LoadError? right) -> bool
+static Planter.Language.LoadErrorKindExtensions.Name(this Planter.Language.LoadErrorKind kind) -> string!
+static Planter.Language.LoadErrorKindExtensions.Phase(this Planter.Language.LoadErrorKind kind) -> Planter.Language.LoadPhase
+static Planter.Language.NamedGoal.Anonymous(Planter.Goals.Goal! goal) -> Planter.Language.NamedGoal!
+static Planter.Language.NamedGoal.Named(string! name, Planter.Goals.Goal! goal) -> Planter.Language.NamedGoal!
+static Planter.Language.NamedGoal.operator !=(Planter.Language.NamedGoal? left, Planter.Language.NamedGoal? right) -> bool
+static Planter.Language.NamedGoal.operator ==(Planter.Language.NamedGoal? left, Planter.Language.NamedGoal? right) -> bool
+static Planter.Language.Position.Start.get -> Planter.Language.Position
+static Planter.Language.Position.operator !=(Planter.Language.Position left, Planter.Language.Position right) -> bool
+static Planter.Language.Position.operator <(Planter.Language.Position left, Planter.Language.Position right) -> bool
+static Planter.Language.Position.operator <=(Planter.Language.Position left, Planter.Language.Position right) -> bool
+static Planter.Language.Position.operator ==(Planter.Language.Position left, Planter.Language.Position right) -> bool
+static Planter.Language.Position.operator >(Planter.Language.Position left, Planter.Language.Position right) -> bool
+static Planter.Language.Position.operator >=(Planter.Language.Position left, Planter.Language.Position right) -> bool
+static Planter.Language.WriteError.operator !=(Planter.Language.WriteError? left, Planter.Language.WriteError? right) -> bool
+static Planter.Language.WriteError.operator ==(Planter.Language.WriteError? left, Planter.Language.WriteError? right) -> bool
+static Planter.Language.WriteErrorKindExtensions.Name(this Planter.Language.WriteErrorKind kind) -> string!
+static Planter.Operators.ActionCost.operator !=(Planter.Operators.ActionCost? left, Planter.Operators.ActionCost? right) -> bool
+static Planter.Operators.ActionCost.operator ==(Planter.Operators.ActionCost? left, Planter.Operators.ActionCost? right) -> bool
+static Planter.Operators.ComputedCost.operator !=(Planter.Operators.ComputedCost? left, Planter.Operators.ComputedCost? right) -> bool
+static Planter.Operators.ComputedCost.operator ==(Planter.Operators.ComputedCost? left, Planter.Operators.ComputedCost? right) -> bool
+static Planter.Operators.Cost.implicit operator Planter.Operators.Cost(double value) -> Planter.Operators.Cost
+static Planter.Operators.Cost.operator !=(Planter.Operators.Cost left, Planter.Operators.Cost right) -> bool
+static Planter.Operators.Cost.operator ==(Planter.Operators.Cost left, Planter.Operators.Cost right) -> bool
+static Planter.Operators.OperatorSchema.operator !=(Planter.Operators.OperatorSchema? left, Planter.Operators.OperatorSchema? right) -> bool
+static Planter.Operators.OperatorSchema.operator ==(Planter.Operators.OperatorSchema? left, Planter.Operators.OperatorSchema? right) -> bool
+static Planter.Operators.SchemaSet.Create(System.Collections.Generic.IEnumerable<Planter.Operators.OperatorSchema!>! schemas) -> Planter.Result<Planter.Operators.SchemaSet!, Planter.Operators.SchemaValidationErrors!>
+static Planter.Operators.SchemaValidationError.operator !=(Planter.Operators.SchemaValidationError? left, Planter.Operators.SchemaValidationError? right) -> bool
+static Planter.Operators.SchemaValidationError.operator ==(Planter.Operators.SchemaValidationError? left, Planter.Operators.SchemaValidationError? right) -> bool
+static Planter.Operators.StaticCost.operator !=(Planter.Operators.StaticCost? left, Planter.Operators.StaticCost? right) -> bool
+static Planter.Operators.StaticCost.operator ==(Planter.Operators.StaticCost? left, Planter.Operators.StaticCost? right) -> bool
+static Planter.Planning.Heuristics.UnsatisfiedConditionCount(System.Collections.Generic.IReadOnlyCollection<Planter.Terms.Fact!>! openConditions, Planter.Unification.Substitution! bindings, Planter.States.State! initialState) -> double
+static Planter.Planning.Planner.Plan(Planter.States.State! initialState, Planter.Operators.SchemaSet! schemas, Planter.Goals.Goal! goal, Planter.Planning.PlannerOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Planter.Result<Planter.Planning.PlanningSuccess!, Planter.Planning.PlanningFailure!>
+static Planter.Planning.PlannerOptions.operator !=(Planter.Planning.PlannerOptions? left, Planter.Planning.PlannerOptions? right) -> bool
+static Planter.Planning.PlannerOptions.operator ==(Planter.Planning.PlannerOptions? left, Planter.Planning.PlannerOptions? right) -> bool
+static Planter.Planning.PlanningDiagnostics.operator !=(Planter.Planning.PlanningDiagnostics? left, Planter.Planning.PlanningDiagnostics? right) -> bool
+static Planter.Planning.PlanningDiagnostics.operator ==(Planter.Planning.PlanningDiagnostics? left, Planter.Planning.PlanningDiagnostics? right) -> bool
+static Planter.Planning.PlanningFailure.Of(Planter.Planning.PlanningFailureKind kind, Planter.Planning.PlanningDiagnostics! diagnostics) -> Planter.Planning.PlanningFailure!
+static Planter.Planning.PlanningFailure.UngroundPlanStep(Planter.Planning.PlanningDiagnostics! diagnostics, Planter.Planning.UngroundedStep! ungrounded) -> Planter.Planning.PlanningFailure!
+static Planter.Planning.PlanningFailure.operator !=(Planter.Planning.PlanningFailure? left, Planter.Planning.PlanningFailure? right) -> bool
+static Planter.Planning.PlanningFailure.operator ==(Planter.Planning.PlanningFailure? left, Planter.Planning.PlanningFailure? right) -> bool
+static Planter.Planning.PlanningSuccess.operator !=(Planter.Planning.PlanningSuccess? left, Planter.Planning.PlanningSuccess? right) -> bool
+static Planter.Planning.PlanningSuccess.operator ==(Planter.Planning.PlanningSuccess? left, Planter.Planning.PlanningSuccess? right) -> bool
+static Planter.Planning.UngroundedStep.operator !=(Planter.Planning.UngroundedStep? left, Planter.Planning.UngroundedStep? right) -> bool
+static Planter.Planning.UngroundedStep.operator ==(Planter.Planning.UngroundedStep? left, Planter.Planning.UngroundedStep? right) -> bool
+static Planter.Plans.Plan.operator !=(Planter.Plans.Plan? left, Planter.Plans.Plan? right) -> bool
+static Planter.Plans.Plan.operator ==(Planter.Plans.Plan? left, Planter.Plans.Plan? right) -> bool
+static Planter.Plans.PlanStep.operator !=(Planter.Plans.PlanStep? left, Planter.Plans.PlanStep? right) -> bool
+static Planter.Plans.PlanStep.operator ==(Planter.Plans.PlanStep? left, Planter.Plans.PlanStep? right) -> bool
+static Planter.Plans.PlanValidity.Invalid(Planter.Plans.PlanInvalidityKind kind, int? firstFailingStepIndex, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! missingConditions) -> Planter.Plans.PlanValidity!
+static Planter.Plans.PlanValidity.Valid() -> Planter.Plans.PlanValidity!
+static Planter.Plans.PlanValidity.operator !=(Planter.Plans.PlanValidity? left, Planter.Plans.PlanValidity? right) -> bool
+static Planter.Plans.PlanValidity.operator ==(Planter.Plans.PlanValidity? left, Planter.Plans.PlanValidity? right) -> bool
+static Planter.Plans.SimulationFailure.operator !=(Planter.Plans.SimulationFailure? left, Planter.Plans.SimulationFailure? right) -> bool
+static Planter.Plans.SimulationFailure.operator ==(Planter.Plans.SimulationFailure? left, Planter.Plans.SimulationFailure? right) -> bool
+static Planter.Plans.SimulationTrace.operator !=(Planter.Plans.SimulationTrace? left, Planter.Plans.SimulationTrace? right) -> bool
+static Planter.Plans.SimulationTrace.operator ==(Planter.Plans.SimulationTrace? left, Planter.Plans.SimulationTrace? right) -> bool
+static Planter.Result.Failure<TValue, TError>(TError error) -> Planter.Result<TValue, TError>
+static Planter.Result.Success<TValue, TError>(TValue value) -> Planter.Result<TValue, TError>
+static Planter.States.QueryMatch.operator !=(Planter.States.QueryMatch left, Planter.States.QueryMatch right) -> bool
+static Planter.States.QueryMatch.operator ==(Planter.States.QueryMatch left, Planter.States.QueryMatch right) -> bool
+static Planter.States.State.Empty.get -> Planter.States.State!
+static Planter.States.State.From(System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! facts, System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>? defaultOrdering = null) -> Planter.States.State!
+static Planter.States.State.operator !=(Planter.States.State? left, Planter.States.State? right) -> bool
+static Planter.States.State.operator ==(Planter.States.State? left, Planter.States.State? right) -> bool
+static Planter.Terms.BoolConstant.operator !=(Planter.Terms.BoolConstant? left, Planter.Terms.BoolConstant? right) -> bool
+static Planter.Terms.BoolConstant.operator ==(Planter.Terms.BoolConstant? left, Planter.Terms.BoolConstant? right) -> bool
+static Planter.Terms.Constant.Of(bool value) -> Planter.Terms.BoolConstant!
+static Planter.Terms.Constant.Of(double value) -> Planter.Terms.DoubleConstant!
+static Planter.Terms.Constant.Of(long value) -> Planter.Terms.LongConstant!
+static Planter.Terms.Constant.Of(string! value) -> Planter.Terms.StringConstant!
+static Planter.Terms.Constant.operator !=(Planter.Terms.Constant? left, Planter.Terms.Constant? right) -> bool
+static Planter.Terms.Constant.operator ==(Planter.Terms.Constant? left, Planter.Terms.Constant? right) -> bool
+static Planter.Terms.DoubleConstant.operator !=(Planter.Terms.DoubleConstant? left, Planter.Terms.DoubleConstant? right) -> bool
+static Planter.Terms.DoubleConstant.operator ==(Planter.Terms.DoubleConstant? left, Planter.Terms.DoubleConstant? right) -> bool
+static Planter.Terms.Fact.operator !=(Planter.Terms.Fact? left, Planter.Terms.Fact? right) -> bool
+static Planter.Terms.Fact.operator ==(Planter.Terms.Fact? left, Planter.Terms.Fact? right) -> bool
+static Planter.Terms.LongConstant.operator !=(Planter.Terms.LongConstant? left, Planter.Terms.LongConstant? right) -> bool
+static Planter.Terms.LongConstant.operator ==(Planter.Terms.LongConstant? left, Planter.Terms.LongConstant? right) -> bool
+static Planter.Terms.StringConstant.operator !=(Planter.Terms.StringConstant? left, Planter.Terms.StringConstant? right) -> bool
+static Planter.Terms.StringConstant.operator ==(Planter.Terms.StringConstant? left, Planter.Terms.StringConstant? right) -> bool
+static Planter.Terms.Term.operator !=(Planter.Terms.Term? left, Planter.Terms.Term? right) -> bool
+static Planter.Terms.Term.operator ==(Planter.Terms.Term? left, Planter.Terms.Term? right) -> bool
+static Planter.Terms.Variable.operator !=(Planter.Terms.Variable? left, Planter.Terms.Variable? right) -> bool
+static Planter.Terms.Variable.operator ==(Planter.Terms.Variable? left, Planter.Terms.Variable? right) -> bool
+static Planter.Unification.Renaming.CreateFresh() -> Planter.Unification.Renaming!
+static Planter.Unification.Substitution.Empty.get -> Planter.Unification.Substitution!
+static Planter.Unification.Substitution.operator !=(Planter.Unification.Substitution? left, Planter.Unification.Substitution? right) -> bool
+static Planter.Unification.Substitution.operator ==(Planter.Unification.Substitution? left, Planter.Unification.Substitution? right) -> bool
+static Planter.Unification.Unifier.Unify(Planter.Terms.Fact! a, Planter.Terms.Fact! b, Planter.Unification.Substitution! substitution) -> Planter.Unification.Substitution?
+static Planter.Unification.Unifier.Unify(Planter.Terms.Term! a, Planter.Terms.Term! b, Planter.Unification.Substitution! substitution) -> Planter.Unification.Substitution?
+virtual Planter.Operators.ActionCost.EqualityContract.get -> System.Type!
+virtual Planter.Operators.ActionCost.Equals(Planter.Operators.ActionCost? other) -> bool
+virtual Planter.Operators.ActionCost.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Planning.PlanningHeuristic.Invoke(System.Collections.Generic.IReadOnlyCollection<Planter.Terms.Fact!>! openConditions, Planter.Unification.Substitution! bindings, Planter.States.State! initialState) -> double
+virtual Planter.Terms.Constant.Equals(Planter.Terms.Constant? other) -> bool
+virtual Planter.Terms.Term.EqualityContract.get -> System.Type!
+virtual Planter.Terms.Term.Equals(Planter.Terms.Term? other) -> bool
+virtual Planter.Terms.Term.PrintMembers(System.Text.StringBuilder! builder) -> bool
+~override Planter.Language.Position.Equals(object obj) -> bool
+~override Planter.Operators.Cost.Equals(object obj) -> bool
+~override Planter.Operators.Cost.ToString() -> string
+~override Planter.States.QueryMatch.Equals(object obj) -> bool
+~override Planter.States.QueryMatch.ToString() -> string

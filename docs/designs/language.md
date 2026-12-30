@@ -1,4 +1,4 @@
-# PlanT Language Design
+# Planter Language Design
 
 **Document Type**: Design (Authoritative)  
 **Last Updated**: 2026-12-29  
@@ -6,7 +6,7 @@
 
 ## Overview
 
-The PlanT language is a small declarative text format in which one file holds a planning domain
+The Planter language is a small declarative text format in which one file holds a planning domain
 and a problem: the initial facts, the operator schemas, and the goals. Files use the extension
 `.plant`. Every implementation **loads** the language (text in, a document or errors out) and
 **writes** it (a document in, canonical text out). Both are pure computations: no IO, no
@@ -546,7 +546,7 @@ lints, `.editorconfig` keys, recovering parser, and formatter, is specified in
 the language as this document defines it and never extends it. Its recovery after a syntax error
 is for editors only: loading still stops at the first error.
 
-A change to the language also updates the `.plant` examples in the `plant` agent plugin's skills,
+A change to the language also updates the `.plant` examples in the `planter` agent plugin's skills,
 which CI loads with a real loader
 ([ADR-0013](../adr/0013-agent-plugins-are-guidance-checked-against-the-loader.md)).
 

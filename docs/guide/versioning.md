@@ -1,13 +1,13 @@
 # Versioning Policy
 
-PlanT follows [Semantic Versioning 2.0.0](https://semver.org/): `MAJOR.MINOR.PATCH`.
+Planter follows [Semantic Versioning 2.0.0](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
-PlanT is one design with three implementations — .NET, Rust, and TypeScript. Each carries **its
+Planter is one design with three implementations — .NET, Rust, and TypeScript. Each carries **its
 own version**, and all three share the same MAJOR.MINOR. The policy is
 [ADR-0007](../adr/0007-shared-minor-versions-with-per-language-patch-releases.md); how a release
 is actually cut is [`releasing.md`](releasing.md).
 
-## Reading a PlanT version
+## Reading a Planter version
 
 - **`MAJOR.MINOR` is comparable across languages.** `0.4` means the same feature and behavior line
   in every implementation, because features and breaking changes release all three together and
@@ -20,7 +20,7 @@ is actually cut is [`releasing.md`](releasing.md).
 ## One version per language
 
 All packages of a language in a release report the same version: after a dotnet 0.3.1 release,
-`PlanT`, `PlanT.Storage`, and `PlanT.Storage.Files` in the feed are all 0.3.1.
+`Planter`, `Planter.Storage`, and `Planter.Storage.Files` in the feed are all 0.3.1.
 
 Each language declares that version in exactly one place:
 
@@ -32,7 +32,7 @@ Each language declares that version in exactly one place:
 
 No package may override its language's declaration. A project under `dotnet/src` that declares its
 own `Version`, `VersionPrefix`, or `PackageVersion` **fails .NET validation**, naming the file —
-so adding `<VersionPrefix>0.9.0</VersionPrefix>` to `PlanT.Storage.csproj` cannot reach `main`.
+so adding `<VersionPrefix>0.9.0</VersionPrefix>` to `Planter.Storage.csproj` cannot reach `main`.
 Rust crates inherit with `version.workspace = true`, and the npm package has no separate
 version: `typescript/package.json` is the published manifest itself.
 
@@ -61,8 +61,8 @@ itself is never moved, re-tagged, or re-released. From then on, tags are per lan
 
 ## While pre-1.0 (0.x)
 
-PlanT is currently in the `0.x` line. Under SemVer, `0.x` carries a looser contract than `1.x`,
-and PlanT uses that latitude deliberately while the public surface is still settling:
+Planter is currently in the `0.x` line. Under SemVer, `0.x` carries a looser contract than `1.x`,
+and Planter uses that latitude deliberately while the public surface is still settling:
 
 - **Minor bumps (`0.1.0` → `0.2.0`) may contain breaking changes.** This is stated loudly, here
   and in each release's notes — a `0.x` minor bump is not a promise of compatibility the way a
@@ -94,7 +94,7 @@ minor.
 The version policy isn't just a promise in prose — it has a mechanical anchor. Every public symbol
 in the .NET packages is tracked by the [`Microsoft.CodeAnalysis.PublicApiAnalyzers`](https://github.com/dotnet/roslyn-analyzers)
 package via a `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` pair in each of
-`dotnet/src/PlanT`, `dotnet/src/PlanT.Storage`, and `dotnet/src/PlanT.Storage.Files`:
+`dotnet/src/Planter`, `dotnet/src/Planter.Storage`, and `dotnet/src/Planter.Storage.Files`:
 
 - A new public symbol shows up first in `PublicAPI.Unshipped.txt` — the build fails until it's
   declared there, so the surface can never grow by accident.
@@ -108,7 +108,7 @@ package via a `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` pair in each
 ## Distribution channel
 
 Stable releases are published **only by merging the release PR**, to GitHub Packages — the NuGet
-feed for the three .NET packages, the npm feed for `@scmccart/plant` — and, for Rust, as `.crate`
+feed for the three .NET packages, the npm feed for `@scmccart/planter` — and, for Rust, as `.crate`
 files attached to the Rust GitHub Release, since GitHub Packages has no Cargo registry. Publishing
 to nuget.org, crates.io, npmjs.com, or JSR is deferred and needs a new ADR (ADR-0007 §7).
 

@@ -35,7 +35,7 @@ permissions:
   issues: write
 
 env:
-  SOLUTION_PATH: 'PlanT.slnx'
+  SOLUTION_PATH: 'Planter.slnx'
   REFERENCE_PIN: 'benchmarks/baselines/reference-commit'
   CURRENT_SHA: ${{ github.sha }}
 
@@ -109,13 +109,13 @@ jobs:
       - name: Run benchmark suite on the reference commit
         working-directory: ${{ runner.temp }}/reference/dotnet
         run: |
-          dotnet run --project benchmarks/PlanT.Benchmarks \
+          dotnet run --project benchmarks/Planter.Benchmarks \
             --configuration Release \
             --no-build
 
       - name: Run benchmark suite on the commit under test
         run: |
-          dotnet run --project benchmarks/PlanT.Benchmarks \
+          dotnet run --project benchmarks/Planter.Benchmarks \
             --configuration Release \
             --no-build
 

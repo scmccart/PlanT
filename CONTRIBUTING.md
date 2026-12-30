@@ -1,6 +1,6 @@
-# Contributing to PlanT
+# Contributing to Planter
 
-PlanT is a spec-driven project: non-trivial scope becomes an [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+Planter is a spec-driven project: non-trivial scope becomes an [OpenSpec](https://github.com/Fission-AI/OpenSpec)
 change (proposal, spec deltas, design, tasks) that is approved before code gets written, and
 completed changes are archived under `openspec/`. `CLAUDE.md` describes that workflow and the
 architecture constraints every change is held to. This page covers the mechanics of getting a
@@ -73,7 +73,7 @@ Prefer the `!`. It is visible in review, it is what the title check sees, and it
 squash unchanged; a footer only counts if it actually reaches the squash commit's body, which
 depends on what the merger leaves in the merge box.
 
-While PlanT is below `1.0.0`, a breaking change is a **minor** bump, not a major one, and no title
+While Planter is below `1.0.0`, a breaking change is a **minor** bump, not a major one, and no title
 moves a `0.x` version to `1.0.0` — `0.9.x` becomes `0.10.0`. See
 [`docs/guide/versioning.md`](docs/guide/versioning.md).
 

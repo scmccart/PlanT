@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  PlanT is a multi-language planning library: an A* planner over a Prolog-style fact store,
+  Planter is a multi-language planning library: an A* planner over a Prolog-style fact store,
   searching forward from the state (the default) or backward from the goal. It is implemented once per language (dotnet/, rust/, typescript/)
   against ONE language-agnostic design: docs/designs/planner.md. ADR-0001 is the foundation;
   ADR-0004 records the multi-language repository decision.

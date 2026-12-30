@@ -14,7 +14,7 @@ import { err, ok, type Result } from "./result.ts";
 import { format, type Version } from "./version.ts";
 
 /** This repository, the only place a changelog entry ever links to. */
-export const REPOSITORY_URL = "https://github.com/scmccart/PlanT";
+export const REPOSITORY_URL = "https://github.com/scmccart/Planter";
 
 /** The header every changelog carries, written when the tool creates the file. */
 export const CHANGELOG_HEADER = `# Changelog

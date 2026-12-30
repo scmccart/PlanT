@@ -152,7 +152,7 @@ and in enemies. Three limits apply to the `position-and-target-choice` type as i
 
 ## World files
 
-A world file is PlanT language text ([`language.md`](../../docs/designs/language.md)). It holds the
+A world file is Planter language text ([`language.md`](../../docs/designs/language.md)). It holds the
 start facts, the operators, and the goal pool. Every implementation reads it with its own loader,
 in place.
 
@@ -679,7 +679,7 @@ A runner never skips what it does not understand. Each of these fails the run, n
 
 The tool's `check` fails on each of these, and changes no file:
 
-- a world that does not load as PlanT language text;
+- a world that does not load as Planter language text;
 - a world that breaks one of the three pool rules or one of the four world rules;
 - a recorded reference that differs from the regenerated one, a world with no reference, or a
   reference with no world;
