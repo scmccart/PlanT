@@ -1,6 +1,6 @@
 ---
 name: planter-embedding
-description: 'Invoke when embedding Planter, the A* planner over a Prolog-style fact store, in a host application: a .NET/C# app or game (the Planter NuGet package), a Rust program (the planter-planner and planter-language crates), or a TypeScript/Node app (@scmccart/planter). Also when asked to "embed the planner", "load a .plant domain from code", "plan for a named goal", read a Plan or a PlanningFailure and its diagnostics, bound a planning call, watch the search with an observer, simulate or validate a plan against the current state, replan when the world drifts, write a document back to .plant text, install Planter from GitHub Packages or a git tag, or add GOAP-style planning to a game loop or agent host. Covers Planter 0.4.0. Skip for writing .plant clauses themselves (planter-language) and for installing the language server (planter-lsp).'
+description: 'Invoke when embedding Planter, the A* planner over a Prolog-style fact store, in a host application: a .NET/C# app or game (the Planter NuGet package), a Rust program (the planter-planner and planter-language crates), or a TypeScript/Node app (@scmccart/planter). Also when asked to "embed the planner", "load a .plant domain from code", "plan for a named goal", read a Plan or a PlanningFailure and its diagnostics, bound a planning call, watch the search with an observer, simulate or validate a plan against the current state, replan when the world drifts, write a document back to .plant text, install Planter from nuget.org, GitHub Packages or a git tag, or add GOAP-style planning to a game loop or agent host. Covers Planter 0.4.0. Skip for writing .plant clauses themselves (planter-language) and for installing the language server (planter-lsp).'
 ---
 
 # Embedding the Planter planner
@@ -15,11 +15,11 @@ All three ports implement one design and pass one shared test corpus, so a domai
 
 | Host | Install | Reference |
 |------|---------|-----------|
-| .NET 10 / C# | NuGet package `Planter` from the GitHub Packages NuGet feed (needs a token) | `references/dotnet.md` |
+| .NET 10 / C# | NuGet package `Planter` from nuget.org (no token) | `references/dotnet.md` |
 | Rust 1.85+ | git dependency on tag `rust-v0.4.0` (no token) | `references/rust.md` |
 | TypeScript / Node, ESM | npm package `@scmccart/planter` from the GitHub Packages npm feed (needs a token) | `references/typescript.md` |
 
-GitHub Packages asks for authentication even for a public repository. For NuGet and npm, the consumer needs a GitHub personal access token with the `read:packages` scope. The Rust crates are not on any registry; Cargo fetches them from the release tag.
+GitHub Packages asks for authentication even for a public repository. For the npm package, the consumer needs a GitHub personal access token with the `read:packages` scope. The Rust crates are not on any registry; Cargo fetches them from the release tag.
 
 Open the reference for the chosen port before writing code. Each one has the install step and a complete, compiled walk through the flow below.
 

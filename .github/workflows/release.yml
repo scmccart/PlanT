@@ -3,6 +3,12 @@ name: Release
 # Merging is the only release trigger: a push to `main` (normally the release PR's merge) asks the
 # release tool which declared versions are still untagged. The manual entry point re-publishes an
 # already-tagged version after a feed outage; it never creates a version or a tag.
+#
+# A .NET release also goes to nuget.org (ADR-0022), in the job `nuget-org`. It takes no stored key:
+# nuget.org has a trusted publishing policy for this repository, `release.yml` and the environment
+# `release`, so renaming this file or the environment breaks publishing until the policy is changed
+# too. The environment allows only `main` and waits for the owner's approval. The job is skipped
+# until the repository variable NUGET_USER has the name of the nuget.org profile that publishes.
 on:
   push:
     branches: [ main ]
@@ -250,6 +256,18 @@ jobs:
           # unit and corpus suites already cover.
           dotnet build --configuration Release
 
+      # For `nuget-org`, which publishes these files and builds nothing. `dotnet nuget push` sends a
+      # .snupkg only when it lies beside its .nupkg, so both kinds go in.
+      - name: Upload the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-packages
+          path: |
+            dotnet/artifacts/pack/*.nupkg
+            dotnet/artifacts/pack/*.snupkg
+          if-no-files-found: error
+          overwrite: true
+
       - name: Create the tag and GitHub Release
         if: github.event_name == 'push'
         working-directory: dotnet
@@ -284,6 +302,48 @@ jobs:
           # --skip-duplicate so a re-run after a partial failure succeeds and changes nothing.
           dotnet nuget push "./artifacts/pack/*.nupkg" \
             --source "https://nuget.pkg.github.com/$FEED_OWNER/index.json" \
+            --api-key "$NUGET_API_KEY" \
+            --skip-duplicate
+
+  # Last, and on its own, because a version on nuget.org can never be replaced or deleted. It is the
+  # only job that may ask for a nuget.org key, so it runs none of the repository's code. If it
+  # failed or was rejected, "Re-run failed jobs" publishes the same files.
+  nuget-org:
+    name: Publish to nuget.org
+    needs: release-dotnet
+    if: vars.NUGET_USER != ''
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download the packages
+        uses: actions/download-artifact@v4
+        with:
+          name: dotnet-packages
+          path: packages
+
+      # Pinned to a commit, since a tag can be moved and this action gets a credential.
+      - name: Get a short-lived nuget.org key
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push the packages to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          # --skip-duplicate so a re-run after a partial failure succeeds and changes nothing.
+          dotnet nuget push "./packages/*.nupkg" \
+            --source "https://api.nuget.org/v3/index.json" \
             --api-key "$NUGET_API_KEY" \
             --skip-duplicate
 

@@ -54,21 +54,28 @@ TypeScript packages have their own install instructions in [`rust/README.md`](ru
 
 ## Install
 
-Planter's v1 distribution channel is **GitHub Packages**, for every language (nuget.org, crates.io,
-and npmjs.com are deferred until the library is ready for public adoption). GitHub Packages
-requires authentication even for a public repository, so the NuGet and npm feeds need a GitHub
-personal access token with the `read:packages` scope; the Rust crates are not on a feed at all and
-need no token.
+The .NET packages are on **nuget.org**, from version 0.4.0 on, and need no token. The TypeScript
+package is on **GitHub Packages**, which requires authentication even for a public repository: a GitHub
+personal access token with the `read:packages` scope. The Rust crates are not on a registry and need no
+token. (crates.io and npmjs.com are deferred until the library is ready for public adoption.)
 
 | Language | Channel | Instructions |
 |----------|---------|--------------|
-| .NET | GitHub Packages NuGet feed | below |
+| .NET | nuget.org, and the GitHub Packages NuGet feed | below |
 | Rust | `.crate` files on the Rust GitHub Release, or a git dependency on the release tag | [`rust/README.md`](rust/README.md) |
 | TypeScript | GitHub Packages npm feed (`@scmccart/planter`) | [`typescript/README.md`](typescript/README.md) |
 
 ### .NET
 
-Add the package source once, authenticating with your GitHub username and token:
+Add the packages you need — `Planter` is the planner; `Planter.Storage` and `Planter.Storage.Files`
+are the persistence port and its file-system adapter, and always ship at the same version:
+
+```bash
+dotnet add package Planter
+```
+
+Versions before 0.4.0, and the prerelease packages of pull requests, are only on the GitHub Packages
+feed. To use it, add the source once, with your GitHub username and token:
 
 ```bash
 dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
@@ -76,13 +83,6 @@ dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
   --username "<your-github-username>" \
   --password "<a-token-with-read:packages>" \
   --store-password-in-clear-text
-```
-
-Then add the packages you need — `Planter` is the planner; `Planter.Storage` and `Planter.Storage.Files`
-are the persistence port and its file-system adapter, and always ship at the same version:
-
-```bash
-dotnet add package Planter
 ```
 
 Every .NET release also attaches its `.nupkg` and `.snupkg` files to its GitHub Release

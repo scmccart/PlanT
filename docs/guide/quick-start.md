@@ -8,18 +8,14 @@ compiles, it's because the example does.
 
 ## Install
 
-Planter's v1 distribution channel is **GitHub Packages** (NuGet.org is deferred until the library is
-ready for public adoption). Add the package source once:
-
-```bash
-dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" --name "GitHub"
-```
-
-Then add the package:
+Planter is on nuget.org, from version 0.4.0 on. In a .NET 10 project, add the package:
 
 ```bash
 dotnet add package Planter
 ```
+
+Earlier versions are on GitHub Packages only; the [README](../../README.md#net) says how to add that
+feed.
 
 ## The world
 

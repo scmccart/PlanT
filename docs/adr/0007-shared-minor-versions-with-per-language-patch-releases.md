@@ -100,6 +100,8 @@ merges a release pull request.
    feed. Because GitHub Packages has no Cargo registry, Rust crates are distributed as packaged
    `.crate` files attached to the Rust GitHub Release, and consumers can depend on the release tag
    as a git dependency. Publishing to nuget.org, crates.io, npm, or JSR requires a new ADR.
+   *Amended 2026-12-30 by [ADR-0022](0022-dotnet-packages-are-also-published-to-nuget-org.md): a
+   .NET release also publishes to nuget.org. The other registries still need an ADR.*
 8. **Publishing runs from the release event.** One release workflow opens the release PR, creates
    the tags and releases, and runs the publish job of each language released. The existing
    tag-push-triggered `dotnet-release.yml` is replaced by this workflow.
