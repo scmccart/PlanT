@@ -18,7 +18,7 @@ No behaviour changes, so no corpus case is added. The existing cases must pass w
 - [x] 2.3 `docs/guide/upgrading.md`: the tables of old and new names, what does not change, and how to replace the plugin.
 - [x] 2.4 `docs/guide/releasing.md`: publishing an old version again. A sentence on the former name in `README.md`.
 - [x] 2.5 Accept ADR-0023, and add it to the documentation map in `CLAUDE.md`.
-- [ ] 2.6 Compare the .NET benchmarks with the code before the rename, with the namespace mapped, on a quiet machine. Verify: no breach of the regression threshold.
+- [x] 2.6 Compare the .NET benchmarks with the code before the rename, with the namespace mapped, on a quiet machine. Verify: no breach of the regression threshold.
 
 ## 3. Merge
 
