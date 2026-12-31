@@ -70,7 +70,7 @@ Every implementation SHALL have an engineer/tester agent pair with the same divi
 
 #### Scenario: No stale paths
 - **WHEN** an agent definition or repository guidance file is inspected
-- **THEN** it references no pre-move path and does not describe PlanT as .NET-only
+- **THEN** it references no pre-move path and does not describe Planter as .NET-only
 
 ### Requirement: The Rust workspace is self-contained, buildable, and encodes the layering
 The `rust/` folder SHALL contain a self-contained, buildable Cargo workspace whose crate dependency graph encodes the layering contract (unification engine depends on nothing; fact store only on unification; planner on both), with formatting and lint checks configured and passing and its full test suite running green.
@@ -126,3 +126,21 @@ The solve-rate tool SHALL have its own `solve-rate-validation` workflow, path-fi
 #### Scenario: TypeScript source change
 - **WHEN** a change touches the TypeScript sources under `typescript/src/`
 - **THEN** both the TypeScript validation workflow and the `solve-rate-validation` workflow run
+
+### Requirement: The project has one name
+The project SHALL be named Planter in every implementation, package, tool, agent plugin and current document. The former name, PlanT, SHALL remain only in dated records: ADRs written before the rename, archived changes, investigations, changelog entries of released versions, existing tags and releases, and text that explains the rename.
+
+#### Scenario: Current material uses the name
+- **WHEN** the repository is searched for the former name outside the dated records and the text that explains the rename
+- **THEN** nothing is found
+
+### Requirement: The rename keeps what users have written
+The `.plant` file extension, the language identifier `plant`, the lint identifiers `PLANT001` onward with their `plant_diagnostic` settings, and the `plant-state` marker of saved states SHALL NOT change with the project's name.
+
+#### Scenario: Saved state still loads
+- **WHEN** a state saved by a version under the former name is loaded
+- **THEN** it loads as the same state
+
+#### Scenario: Existing world and settings still work
+- **WHEN** a `.plant` file and an `.editorconfig` written for the former name are used with the renamed tools
+- **THEN** the file loads, and its lint settings apply

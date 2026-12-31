@@ -1,7 +1,7 @@
 # unification Specification
 
 ## Purpose
-The flat term model, unification with most-general-unifier semantics, and standardize-apart renaming that every layer of PlanT is built on.
+The flat term model, unification with most-general-unifier semantics, and standardize-apart renaming that every layer of Planter is built on.
 
 ## Requirements
 

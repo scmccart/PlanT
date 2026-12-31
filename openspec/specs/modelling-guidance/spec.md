@@ -95,7 +95,7 @@ When no measured strategy solves more of a type's shared goals than the direct m
 - **THEN** the section says no strategy is known to help, and gives a fallback and whether the fallback itself was measured
 
 ### Requirement: The guide's examples are real
-Every PlanT language example in the guide SHALL either be an excerpt of a fixture world, named and linked, or be loaded by a real loader in a check that fails when it does not load.
+Every Planter language example in the guide SHALL either be an excerpt of a fixture world, named and linked, or be loaded by a real loader in a check that fails when it does not load.
 
 #### Scenario: An example that no longer loads
 - **WHEN** an inline example in the guide has a syntax error

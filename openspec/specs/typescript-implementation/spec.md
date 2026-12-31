@@ -1,7 +1,7 @@
 # typescript-implementation Specification
 
 ## Purpose
-The TypeScript implementation of the shared PlanT design: unification, fact store, operator schemas, the planner and its strategies, and plan values in an idiomatic immutable-value surface, judged by the shared scenario corpus and published as an npm package.
+The TypeScript implementation of the shared Planter design: unification, fact store, operator schemas, the planner and its strategies, and plan values in an idiomatic immutable-value surface, judged by the shared scenario corpus and published as an npm package.
 
 ## Requirements
 

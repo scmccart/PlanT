@@ -1,7 +1,7 @@
 # rust-implementation Specification
 
 ## Purpose
-The Rust implementation of the full PlanT library, realizing the shared language-agnostic design and judged by the shared scenario corpus, with expected failures as values and layering enforced by the crate graph.
+The Rust implementation of the full Planter library, realizing the shared language-agnostic design and judged by the shared scenario corpus, with expected failures as values and layering enforced by the crate graph.
 
 ## Requirements
 
