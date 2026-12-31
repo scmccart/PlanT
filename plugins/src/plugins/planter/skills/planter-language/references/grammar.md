@@ -1,9 +1,8 @@
 # Planter grammar and lexical rules
 
 This restates the [language design](https://github.com/scmccart/Planter/blob/main/docs/designs/language.md)
-for Planter 0.4.0, plus the `limit` clause and the comparisons and sums of later releases. Release 0.4.0
-has none of them, and `limit` and `per` are ordinary identifiers there. Where this page and the design
-differ, the design is right.
+for Planter 0.4.0. Release 0.3.0 has no `limit` clause, comparisons or sums, and `limit` and `per` are
+ordinary identifiers there. Where this page and the design differ, the design is right.
 
 ## Grammar
 

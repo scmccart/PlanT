@@ -23,7 +23,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use planter_language::{Document, load, write};
-use planter_planner::{PlanValidity, PlannerOptions, PlanningFailureKind, SearchEvent, plan};
+use planter_planner::{
+    PlanValidity, PlannerOptions, PlanningFailureKind, PlanningStrategy, SearchEvent, plan,
+};
 use planter_unification::GroundFact;
 
 fn join<T: std::fmt::Display>(items: &[T]) -> String {
@@ -107,7 +109,7 @@ let Some(named) = document.goals().iter().find(|g| g.name() == Some("firewood"))
 let options = PlannerOptions::default().with_timeout(Some(Duration::from_secs(1)));
 ```
 
-`PlannerOptions` is a builder: `with_max_iterations` (default `Some(20_000)` nodes expanded), `with_max_nodes_created` (default `Some(200_000)` nodes created), `with_timeout`, `with_max_plan_length`, `with_max_selection_revisits` (default `None`, no limit; `Some(0)` for the first pass only), `with_heuristic`, `with_candidate_ordering`, `with_branch_over_tied_conditions`, `with_clock`, `with_cancellation`, and `with_observer`. Pass a `CancellationToken` and call `cancel()` on a clone from another thread to stop a search. It returns a `Cancelled` failure.
+`PlannerOptions` is a builder: `with_max_iterations` (default `Some(20_000)` nodes expanded), `with_max_nodes_created` (default `Some(200_000)` nodes created), `with_max_ground_steps` (default `Some(500_000)` steps a forward search may list), `with_timeout`, `with_max_plan_length`, `with_strategy`, `with_clock`, `with_cancellation`, and `with_observer`. `with_strategy` takes `PlanningStrategy::Forward` (the default), `PlanningStrategy::ForwardFast`, `PlanningStrategy::backward()`, or a `BackwardSettings` for the backward search with settings of its own: `BackwardSettings::default().with_max_selection_revisits(Some(0))`, and `with_heuristic`, `with_candidate_ordering`, and `with_branch_over_tied_conditions`. Pass a `CancellationToken` and call `cancel()` on a clone from another thread to stop a search. It returns a `Cancelled` failure.
 
 ## Read the plan or the failure
 
@@ -119,8 +121,13 @@ let success = match plan(document.state(), document.schemas(), named.goal(), &op
             PlanningFailureKind::SearchExhausted => eprintln!("This search found no plan."),
             PlanningFailureKind::IterationLimitReached
             | PlanningFailureKind::NodeLimitReached
+            | PlanningFailureKind::GroundStepLimitReached
             | PlanningFailureKind::TimeoutReached
             | PlanningFailureKind::Cancelled => eprintln!("Stopped early: {}", failure.kind()),
+            PlanningFailureKind::StrategyCannotHandleModel => {
+                eprintln!("Wrong strategy: {failure}");
+            }
+            PlanningFailureKind::LimitBroken => eprintln!("False limit: {failure}"),
             PlanningFailureKind::UngroundPlanStep => eprintln!("Unground step: {failure}"),
         }
         let d = failure.diagnostics();
@@ -148,21 +155,22 @@ for step in found.steps() {
 prints
 
 ```text
-Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 6)
+Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 3)
   GetAxe() cost 2
   ChopLog(oak) cost 4
   MakeFirewood(oak) cost 1
 ```
 
-`PlanningDiagnostics` also has `nodes_created()`, `closest_partial_plan_length()`, and `plan_length_bound_pruned()`. `failure.ungrounded()` is `Some(UngroundedStep)` (with `schema_name()` and `offending_symbol()`) only for `UngroundPlanStep`. A `Plan` has `steps()`, `goal()`, `total_cost()`, and `is_empty()`. Each `PlanStep` has `schema_name()`, `arguments()`, `preconditions()`, `add_list()`, `delete_list()`, and `cost()`. `plan` is `#[must_use]`.
+`PlanningDiagnostics` also has `nodes_created()`, `ground_steps()`, `closest_partial_plan_length()`, and `plan_length_bound_pruned()`. `failure.ungrounded()` is `Some(UngroundedStep)` (with `schema_name()` and `offending_symbol()`) only for `UngroundPlanStep`, `failure.refusal()` only for `StrategyCannotHandleModel`, and `failure.breach()` only for `LimitBroken`. A `Plan` has `steps()`, `goal()`, `total_cost()`, and `is_empty()`. Each `PlanStep` has `schema_name()`, `arguments()`, `preconditions()`, `add_list()`, `delete_list()`, and `cost()`. `plan` is `#[must_use]`.
 
 ## Watch the search
 
-`with_observer(Some(Arc::new(...)))` takes a closure that gets each `&SearchEvent` as the search runs. The skill's main page says what each event means and what an observer must not do. The closure is `Fn + Send + Sync`, so collect into a `Mutex` or an atomic.
+`with_observer(Some(Arc::new(...)))` takes a closure that gets each `&SearchEvent` as a backward search runs. A forward search reports none. The skill's main page says what each event means and what an observer must not do. The closure is `Fn + Send + Sync`, so collect into a `Mutex` or an atomic.
 
 ```rust
 let watched = PlannerOptions::default()
     .with_timeout(Some(Duration::from_secs(1)))
+    .with_strategy(PlanningStrategy::backward())
     .with_observer(Some(Arc::new(|event| match event {
         SearchEvent::ConditionSelected { node, condition, .. } => {
             println!("node {node}: {condition}");
@@ -179,10 +187,10 @@ prints
 
 ```text
 node 0: hasFirewood
-node 1: log(?log#12)
+node 1: log(?log#2)
 node 2: hasAxe
 node 3: axeAvailable
-node 4: mature(?tree#13)
+node 4: mature(?tree#3)
 ```
 
 A number after `#` marks a fresh copy of an operator's variable.

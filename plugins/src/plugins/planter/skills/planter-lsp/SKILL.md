@@ -135,7 +135,7 @@ Antigravity has no built-in language-server declaration, and this plugin does no
 | `PLANT003` | An operator drops a predicate that is never true. |
 | `PLANT004` | One predicate name is used with different numbers of arguments. |
 | `PLANT005` | An initial fact's predicate is never needed or queried. |
-| `PLANT006` | A limit counts a predicate that no fact or operator supplies (releases after 0.4.0). |
+| `PLANT006` | A limit counts a predicate that no fact or operator supplies. |
 
 This file loads, but the server reports `hasAxe` in `ChopLog` as `PLANT001` (only `hasAx` is supplied) and `hasAx` as `PLANT002` (nothing reads it). Fixing the spelling clears both:
 

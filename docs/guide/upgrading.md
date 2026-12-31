@@ -3,7 +3,7 @@
 What a host has to change to move from one release to the next, newest first. Each language's
 `CHANGELOG.md` lists everything else.
 
-## From 0.4.0
+## From 0.3.0
 
 A planning call now runs the **strategy** you name, and a call that names none searches forward from
 the state. Before, every call searched backward from the goal.
@@ -47,10 +47,10 @@ claude plugin install planter@planter-plugins
 ### The default search is `forward`
 
 A call without a strategy still compiles, and now runs another search. It returns the cheapest plan,
-where 0.4.0 could return a dearer one, and `SearchExhausted` proves that no plan exists. Among plans of
+where 0.3.0 could return a dearer one, and `SearchExhausted` proves that no plan exists. Among plans of
 equal cost you can get another one than before, and node counts and times differ.
 
-To keep the search of 0.4.0 for a call, name it:
+To search backward from the goal, as 0.3.0 did, name `backward`:
 
 | Port | The options of the call |
 |---|---|
@@ -58,21 +58,38 @@ To keep the search of 0.4.0 for a call, name it:
 | Rust | `PlannerOptions::default().with_strategy(PlanningStrategy::backward())` |
 | TypeScript | `PlannerOptions.create({ strategy: PlanningStrategy.backward() })` |
 
-Name it wherever you pass an **observer**: a forward search reports no events.
+### `backward` finds more plans, and says "no" later
 
-### Four settings moved onto the `backward` strategy
+The backward search of 0.3.0 picked one open condition at each step and never reconsidered the pick, so
+it missed plans and reported some of those goals as `SearchExhausted`. It now searches again with other
+picks. Many goals it missed are now solved, but a goal with no plan can take much longer to report, and
+can end at a limit instead.
 
-The heuristic, the candidate ordering, "branch over tied conditions" and "max selection revisits"
-belong to `backward` and are no longer planner options.
+A host that names `backward`, polls many goals and needs a fast "no" can turn the later searches off.
+`SearchExhausted` then means only that this search found no plan:
 
-| Port | 0.4.0 | Now |
+| Port | The strategy of the call |
+|---|---|
+| .NET | `PlanningStrategy.Backward with { MaxSelectionRevisits = 0 }` |
+| Rust | `BackwardSettings::default().with_max_selection_revisits(Some(0))` |
+| TypeScript | `PlanningStrategy.backward({ maxSelectionRevisits: 0 })` |
+
+Where several facts match a condition, `backward` now tries them in a fixed order, so it can return
+another plan than before.
+
+### Three settings moved onto the `backward` strategy
+
+The heuristic, the candidate ordering and "branch over tied conditions" belong to `backward` and are no
+longer planner options.
+
+| Port | 0.3.0 | Now |
 |---|---|---|
 | .NET | `new PlannerOptions { CandidateOrdering = nearest }` | `new PlannerOptions { Strategy = PlanningStrategy.Backward with { CandidateOrdering = nearest } }` |
 | Rust | `options.with_candidate_ordering(Some(nearest))` | `options.with_strategy(BackwardSettings::default().with_candidate_ordering(Some(nearest)))` |
 | TypeScript | `PlannerOptions.create({ candidateOrdering: nearest })` | `PlannerOptions.create({ strategy: PlanningStrategy.backward({ candidateOrdering: nearest }) })` |
 
 In .NET and Rust the old form does not compile. In TypeScript `tsc` rejects it, but plain JavaScript
-gets no error: `create` ignores a key it does not know, so look for the four names yourself.
+gets no error: `create` ignores a key it does not know, so look for the three names yourself.
 
 If you used an ordering to prefer the nearest or cheapest object, a cost says the same thing to every
 strategy.
@@ -94,19 +111,33 @@ plan. So the function is asked about steps that no plan uses, and must answer fo
 `backward` still asks before every argument is known; return the least the step could cost.
 [Tutorial 02](tutorials/02-costs.md#computed-costs) has an example.
 
-### Two new failure kinds
+### Three new failure kinds
 
-A forward strategy can give both, so a host that names no strategy has to handle them.
+A forward strategy can give all three, so a host that names no strategy has to handle them. A model that
+[states limits](#a-model-can-state-limits-and-two-words-are-now-reserved) can give one more.
 
 | Kind | Meaning | What to do |
 |---|---|---|
+| `NodeLimitReached` | The call created as many search nodes as `MaxNodesCreated` allows, 200,000 by default. Under 0.3.0 nothing limited this count, and a search could use up the memory. Like the iteration limit, it never means that the goal is unreachable. | Raise the limit for a search known to be large; otherwise change the model. |
 | `StrategyCannotHandleModel` | An operator has a parameter that none of its preconditions mentions. The failure names both. (`backward` gives it too, for [numbers](#operators-can-compare-and-change-numbers).) | Add a precondition that binds the parameter, or name `backward`. |
 | `GroundStepLimitReached` | The model and the state give more steps than `MaxGroundSteps`, 500,000 by default. | Narrow the operator with a precondition, raise the limit, or name `backward`. |
 
-An exhaustive `match` in Rust and an exhaustive `switch` in TypeScript need the two cases. A C# `switch`
-compiles without them, so add them by hand.
+An exhaustive `match` in Rust and an exhaustive `switch` in TypeScript need the three cases. A C#
+`switch` compiles without them, so add them by hand.
 
-The diagnostics gain the number of ground steps found, which is zero under `backward`.
+The diagnostics gain two counts: the nodes created, and the ground steps found, which is zero under
+`backward`. In .NET the constructor of `PlanningDiagnostics` takes them too.
+
+### A timeout stops a call sooner
+
+Cancellation and the timeout used to be checked only between nodes, and one node can take long. They are
+now checked while a node is worked on. A test with a fake clock that counts reads sees the timeout
+earlier.
+
+### A host can watch the backward search
+
+A new option, the **observer**, gets an event for each thing the search does. Only `backward` reports
+events, so name that strategy with it.
 
 ### A model can state limits, and two words are now reserved
 

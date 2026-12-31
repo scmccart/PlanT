@@ -94,7 +94,7 @@ if (!options.ok) throw new Error(String(options.error));
 const outcome = planner.plan(document.state, document.schemas, named.goal, options.value);
 ```
 
-`PlannerOptions.create` takes `maxIterations` (default 20,000 nodes expanded; `null` for none), `maxNodesCreated` (default 200,000 nodes created; `null` for none), `timeoutMs`, `maxPlanLength`, `maxSelectionRevisits` (default no limit; `0` for the first pass only), `branchOverTiedConditions`, `heuristic`, `candidateOrdering`, `clock`, `signal` (an `AbortSignal`, or anything with an `aborted` flag), and `observer`. It returns a `Result` because it rejects a negative or non-integer bound. The search is synchronous and only polls `signal.aborted`, so `timeoutMs` is the way to bound its time on one thread.
+`PlannerOptions.create` takes `maxIterations` (default 20,000 nodes expanded; `null` for none), `maxNodesCreated` (default 200,000 nodes created; `null` for none), `maxGroundSteps` (default 500,000 steps a forward search may list; `null` for none), `timeoutMs`, `maxPlanLength`, `strategy`, `clock`, `signal` (an `AbortSignal`, or anything with an `aborted` flag), and `observer`. `strategy` is `planner.PlanningStrategy.forward()` (the default), `.forwardFast()`, or `.backward()`. The last takes settings of its own: `maxSelectionRevisits`, `branchOverTiedConditions`, `heuristic`, and `candidateOrdering`. `create` returns a `Result` because it rejects a negative or non-integer bound. The search is synchronous and only polls `signal.aborted`, so `timeoutMs` is the way to bound its time on one thread.
 
 ## Read the plan or the failure
 
@@ -106,9 +106,16 @@ if (outcome.kind === "failure") {
       break;
     case "iterationLimitReached":
     case "nodeLimitReached":
+    case "groundStepLimitReached":
     case "timeoutReached":
     case "cancelled":
       console.error(`Stopped early: ${outcome.failureKind}`);
+      break;
+    case "strategyCannotHandleModel":
+      console.error(`Wrong strategy: ${outcome.refusal}`);
+      break;
+    case "limitBroken":
+      console.error(`False limit: ${outcome.breach}`);
       break;
     case "ungroundPlanStep":
       console.error(`Unground step: ${outcome.ungrounded}`);
@@ -133,21 +140,22 @@ for (const step of plan.steps) {
 prints
 
 ```text
-Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 6)
+Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 3)
   GetAxe() cost 2
   ChopLog(oak) cost 4
   MakeFirewood(oak) cost 1
 ```
 
-A goal no operator can reach (`?- hasGold.`) takes the failure branch instead and prints `This search found no plan.` with `nodes 1`. `PlanningDiagnostics` also has `nodesCreated`, `closestPartialPlanLength`, and `planLengthBoundPruned`. `outcome.ungrounded` (with `schemaName` and `offendingSymbol`) is set only for `"ungroundPlanStep"`. A `Plan` has `steps`, `goal`, `totalCost`, and `isEmpty`. Each `PlanStep` has `schemaName`, `arguments`, `preconditions`, `addList`, `deleteList`, and `cost`.
+A goal no operator can reach (`?- hasGold.`) takes the failure branch instead and prints `This search found no plan.` with `nodes 0`. `PlanningDiagnostics` also has `nodesCreated`, `groundSteps`, `closestPartialPlanLength`, and `planLengthBoundPruned`. `outcome.ungrounded` (with `schemaName` and `offendingSymbol`), `outcome.refusal`, and `outcome.breach` are each set only for their own kind. A `Plan` has `steps`, `goal`, `totalCost`, and `isEmpty`. Each `PlanStep` has `schemaName`, `arguments`, `preconditions`, `addList`, `deleteList`, and `cost`.
 
 ## Watch the search
 
-`observer` is a function that gets each `SearchEvent` as the search runs. Events are a union on `kind`. The skill's main page says what each one means and what an observer must not do.
+`observer` is a function that gets each `SearchEvent` as a backward search runs. A forward search reports none. Events are a union on `kind`. The skill's main page says what each one means and what an observer must not do.
 
 ```ts
 const watched = planner.PlannerOptions.create({
   timeoutMs: 1000,
+  strategy: planner.PlanningStrategy.backward(),
   observer: (event) => {
     if (event.kind === "conditionSelected") {
       console.log(`node ${event.node}: ${event.condition}`);
@@ -164,10 +172,10 @@ prints
 
 ```text
 node 0: hasFirewood
-node 1: log(?log#12)
+node 1: log(?log#2)
 node 2: hasAxe
 node 3: axeAvailable
-node 4: mature(?tree#13)
+node 4: mature(?tree#3)
 ```
 
 A number after `#` marks a fresh copy of an operator's variable.

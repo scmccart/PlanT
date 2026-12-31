@@ -8,9 +8,7 @@ description: 'Invoke when writing, editing, reviewing or fixing a .plant file: a
 A `.plant` file holds one planning domain and its problem: the **initial facts**, the **operators**
 an agent can take, and the **goals** to plan for. Planter's planner reads it through a loader that
 every port (.NET, Rust, TypeScript) implements identically: text in, a document or errors out.
-This skill describes Planter 0.4.0, and marks what only later releases have: the `limit` clause, its two
-reserved words, its three error kinds, and `PLANT006`; and comparisons and sums, with their two error
-kinds.
+This skill describes Planter 0.4.0. Release 0.3.0, then named PlanT, has no limits, comparisons or sums.
 
 It looks like Prolog, but it is not Prolog. There are no rules, no nested terms, and no negation, and
 the only arithmetic is [comparing and adding numbers](#numbers-compare-and-change). Everything the
@@ -42,7 +40,7 @@ operator ChopLog(?tree) cost 4
 
 - **Fact**: a term with no variables. The facts form the initial state, a set (a repeat is
   harmless). Anything not stated is false (closed world).
-- **Limit** (releases after 0.4.0): `limit N t1, t2.` or `limit N per ?k t1, t2.`. A promise to the
+- **Limit**: `limit N t1, t2.` or `limit N per ?k t1, t2.`. A promise to the
   planner that no more than `N` matching facts are ever true together. Most files need none. See
   [Limits](#limits-a-promise-the-planner-trusts) before writing one.
 - **Operator**: `operator Name(?p, ?q)` (or `operator Name` with no list), then any of `cost N`,
@@ -70,14 +68,11 @@ or `false`, or a quoted string (`"Old Tom"`). `oak` and `"oak"` are the same con
    (`unbindableParameter`); one that appears nowhere is also an `unusedParameter`.
 6. **Identifiers are ASCII:** a letter, then letters, digits, or `_`. `café`, `_tmp` and `x-y`
    fail. Names and functors are case-sensitive.
-7. **Reserved words** are `operator`, `cost`, `needs`, `adds`, `drops`, `true`, `false`, and, after
-   0.4.0, `limit` and `per`. None can be a functor, a name, or a variable (`?cost`), and only
+7. **Reserved words** are `operator`, `cost`, `needs`, `adds`, `drops`, `limit`, `per`,
+   `true` and `false`. None can be a functor, a name, or a variable (`?cost`), and only
    `true`/`false` can be a bare argument. Quote one to use it as a string: `label(item, "cost")`.
 
 ## Numbers: compare and change
-
-This section needs a release after 0.4.0. Release 0.4.0 rejects these forms with `unexpectedCharacter`
-or `unexpectedToken`; there, write the values out as facts (`next(3, 2)`).
 
 ```plant
 ammo(2).
@@ -142,9 +137,6 @@ What the language lacks, and what to write instead:
 
 ## Limits: a promise the planner trusts
 
-This section needs a release after 0.4.0. Release 0.4.0 stops at a limit's count with
-`unexpectedToken`.
-
 A limit states what the operators already guarantee: a robot is in one place, an item is in one room
 or in the hand.
 
@@ -203,7 +195,7 @@ worth having.
 | `\+ raining` | `unexpectedCharacter` | Keep a positive fact for the opposite state (`dry`) and keep it in step through `adds` and `drops`. |
 | `% comment` | `unexpectedCharacter` | `// comment` |
 | `[a, b]` lists | `unexpectedCharacter` | One fact per item. |
-| `N1 is N + 1` | `unexpectedToken` | After 0.4.0, the sum in the effect: `adds count(?n + 1)`. In 0.4.0, successors as facts: `next(1, 2). next(2, 3).` |
+| `N1 is N + 1` | `unexpectedToken` | The sum in the effect: `adds count(?n + 1)`. |
 | `a ; b` (or) | `unexpectedCharacter` | One operator per alternative. |
 
 The rule above, written the Planter way:
@@ -268,7 +260,7 @@ formatter keeps your clause order and comments.
 `planter-language-server` adds warnings that never stop a file loading: `PLANT001` (a need or goal
 condition nothing supplies, usually a typo), `PLANT002` (an `adds` nothing reads), `PLANT003` (a
 `drops` of something never true), `PLANT004` (one predicate name used with different arities),
-`PLANT005` (a fact nothing reads), and, after 0.4.0, `PLANT006` (a limit on something nothing
+`PLANT005` (a fact nothing reads), and `PLANT006` (a limit on something nothing
 supplies). `references/lints.md` has the causes, fixes, and the
 `.editorconfig` settings that silence them.
 
