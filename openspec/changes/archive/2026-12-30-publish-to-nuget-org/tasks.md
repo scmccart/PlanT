@@ -22,4 +22,4 @@ No planner behaviour changes, so no corpus case is added.
 
 ## 4. After the merge
 
-- [ ] 4.1 At the next .NET release, approve the `nuget-org` job (the owner), then check that the three packages and their symbols are on nuget.org and that `dotnet add package Planter` gives a plan in a new project without a token. Until then the trusted publishing policy is untested.
+- [x] 4.1 At the next .NET release, approve the `nuget-org` job (the owner), then check that the three packages and their symbols are on nuget.org and that `dotnet add package Planter` gives a plan in a new project without a token. Until then the trusted publishing policy is untested.

@@ -6,10 +6,10 @@ The installable .NET package with a deliberate public API surface, plus the quic
 ## Requirements
 
 ### Requirement: Package installs with no extra configuration
-The system SHALL ship Planter as NuGet packages (`Planter`, `Planter.Storage`, `Planter.Storage.Files`) published to the repository's GitHub Packages NuGet feed at the .NET release version, and SHALL reach a working plan with only the package reference once the feed is configured, with minimal documented dependencies and declared target frameworks and platforms. The version SHALL be declared in exactly one place, and no package SHALL override it.
+The system SHALL ship Planter as NuGet packages (`Planter`, `Planter.Storage`, `Planter.Storage.Files`) published to nuget.org and to the repository's GitHub Packages NuGet feed at the .NET release version. It SHALL reach a working plan with only the package reference, from nuget.org without any feed configuration or token, with minimal documented dependencies and declared target frameworks and platforms. The version SHALL be declared in exactly one place, and no package SHALL override it.
 
 #### Scenario: First plan from a package reference
-- **WHEN** a user adds the package reference to a .NET project from the GitHub Packages feed and follows the quick-start
+- **WHEN** a user adds the package reference to a new .NET project from nuget.org and follows the quick-start
 - **THEN** they obtain a working plan without further configuration
 
 #### Scenario: Dependencies and targets documented
@@ -82,3 +82,14 @@ Every public type and method SHALL have reference documentation with parameter d
 #### Scenario: Example comments match the contract
 - **WHEN** a user reads the failure-paths example
 - **THEN** its comments say what exhaustion means under the strategy the example runs
+
+### Requirement: Package READMEs work outside the repository
+Each .NET package SHALL carry a README written for a reader of that package, and every link in it SHALL be absolute, so that it works on a package registry's page.
+
+#### Scenario: README on nuget.org
+- **WHEN** a user opens a package's page on nuget.org and follows a link of its README
+- **THEN** the link leads to the page it names
+
+#### Scenario: Relative link is caught
+- **WHEN** a change puts a relative link in a package README
+- **THEN** a test fails, naming the file and the link
