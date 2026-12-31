@@ -28,7 +28,7 @@ release after that.
 3. **What users have written keeps working.** The `.plant` extension, the language identifier `plant`, the
    lints `PLANT001` onward and their `plant_diagnostic` settings, and the `plant-state` marker in saved
    states do not change. A planter holds plants. The language is called the Planter language.
-4. **Dated records keep the old name**: ADRs up to 0022, archived changes, investigations, changelog entries
+4. **Dated records keep the old name**: ADRs up to 0021, archived changes, investigations, changelog entries
    of released versions, and existing tags and releases. PlanT there means Planter.
 5. **There are no packages under the old names** that forward to the new ones.
 

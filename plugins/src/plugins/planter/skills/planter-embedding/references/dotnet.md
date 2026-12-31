@@ -4,7 +4,13 @@ The `Planter` package targets **`net10.0`** only. It has no runtime package depe
 
 ## Install
 
-The package is on the GitHub Packages NuGet feed for `scmccart`. The feed requires authentication even though the repository is public: use a GitHub personal access token with the `read:packages` scope.
+The package is on nuget.org from version 0.4.0 on, and needs no token.
+
+```bash
+dotnet add package Planter --version 0.4.0
+```
+
+Earlier versions are only on the GitHub Packages NuGet feed for `scmccart`, which requires a GitHub personal access token with the `read:packages` scope even though the repository is public:
 
 ```bash
 dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
@@ -12,8 +18,6 @@ dotnet nuget add source "https://nuget.pkg.github.com/scmccart/index.json" \
   --username "<your-github-username>" \
   --password "<a-token-with-read:packages>" \
   --store-password-in-clear-text
-
-dotnet add package Planter --version 0.4.0
 ```
 
 Don't commit the token. In CI, add the source in a step that reads the token from a secret. Every .NET release also attaches its `.nupkg` files to the GitHub Release `dotnet-v0.4.0`, for a local feed.

@@ -36,6 +36,10 @@
     <!-- The same for the solve-rate fixture (fixtures/solve-rate/README.md): its .plant worlds and
          its README, and any stray file, which the runner fails on. -->
     <Content Include="..\..\..\fixtures\solve-rate\**\*" Exclude="..\..\..\fixtures\solve-rate\**\*.json" Link="SharedFixtures\solve-rate\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The READMEs of the packages, for PackageReadmeTests. -->
+    <Content Include="..\..\src\Planter\README.md" Link="PackageReadmes\Planter.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\Planter.Storage\README.md" Link="PackageReadmes\Planter.Storage.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\Planter.Storage.Files\README.md" Link="PackageReadmes\Planter.Storage.Files.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

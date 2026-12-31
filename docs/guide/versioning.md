@@ -107,10 +107,15 @@ package via a `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` pair in each
 
 ## Distribution channel
 
-Stable releases are published **only by merging the release PR**, to GitHub Packages — the NuGet
-feed for the three .NET packages, the npm feed for `@scmccart/planter` — and, for Rust, as `.crate`
-files attached to the Rust GitHub Release, since GitHub Packages has no Cargo registry. Publishing
-to nuget.org, crates.io, npmjs.com, or JSR is deferred and needs a new ADR (ADR-0007 §7).
+Stable releases are published **only by merging the release PR**. The three .NET packages go to
+nuget.org, from version 0.4.0 on, and to the GitHub Packages NuGet feed
+([ADR-0022](../adr/0022-dotnet-packages-are-also-published-to-nuget-org.md)). `@scmccart/planter` goes to
+the GitHub Packages npm feed. The Rust crates are `.crate` files attached to the Rust GitHub Release,
+since GitHub Packages has no Cargo registry. Publishing to crates.io, npmjs.com, or JSR is deferred and
+needs a new ADR (ADR-0007 §7).
+
+A version on nuget.org is permanent: it can be unlisted, and never replaced or deleted. A bad release
+is followed by a new patch.
 
 The PR-validation prerelease packages (`X.Y.Z-prNN-<sha>`) remain a try-before-merge channel: they
 are **not** releases, and their `X.Y.Z` is read from the .NET version declaration. With the

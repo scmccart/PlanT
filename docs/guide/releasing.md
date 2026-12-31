@@ -114,7 +114,7 @@ release PR can never be swept, unlisted, into the tagged version.
 
 | Language | Tag | GitHub Release | Published |
 |----------|-----|----------------|-----------|
-| .NET | `dotnet-vX.Y.Z` | "Planter for .NET X.Y.Z", with the `.nupkg` and `.snupkg` files attached | `Planter`, `Planter.Storage`, `Planter.Storage.Files` to the GitHub Packages NuGet feed (`--skip-duplicate`) |
+| .NET | `dotnet-vX.Y.Z` | "Planter for .NET X.Y.Z", with the `.nupkg` and `.snupkg` files attached | `Planter`, `Planter.Storage`, `Planter.Storage.Files` to the GitHub Packages NuGet feed and then, once approved, to nuget.org (both `--skip-duplicate`) |
 | Rust | `rust-vX.Y.Z` | "Planter for Rust X.Y.Z", with the three `.crate` files attached | nothing — GitHub Packages has no Cargo registry; consumers use the tag |
 | TypeScript | `typescript-vX.Y.Z` | "Planter for TypeScript X.Y.Z" | `@scmccart/planter` to the GitHub Packages npm feed, after an `npm view` check |
 
@@ -168,9 +168,28 @@ Every one of these is a message on a failed run, not a partial release.
 | `<language> declares X but no first-parent commit between <tag> … changed that declaration` | The tag and the branch disagree about history — the tag names a version no commit on this branch ever declared, so there is no commit to release at. | Re-cut the tag at the commit that declared its version, or correct the declaration file. |
 | `No tag <tag>: that version was never released` | A manual re-publish named a version that was never tagged. | Check the version; the manual path only re-publishes existing tags. |
 
+## Approving the nuget.org publish
+
+A .NET release needs a second approval ([ADR-0022](../adr/0022-dotnet-packages-are-also-published-to-nuget-org.md)).
+When its tag, GitHub Release and GitHub Packages publish are done, the job **Publish to nuget.org**
+waits. The run on the Actions tab shows *Review deployments*.
+
+1. Look at the GitHub Release: the version, the notes, and the attached packages, which are the files
+   the job will publish. A version on nuget.org can be unlisted, and never replaced or deleted.
+2. Approve, or reject. Rejecting undoes nothing: the version stays tagged and on GitHub Packages.
+
+**Decide soon.** Release runs go one at a time, so until you approve or reject, later pushes to `main`
+do not update the release PR and nothing else releases.
+
 ## Recovering a failed release
 
-There are three cases, and which one you are in depends on whether the tag exists. The middle case
+**If only *Publish to nuget.org* failed or was rejected**, press *Re-run failed jobs* on that run. It
+publishes the same files, skips what nuget.org already has, and asks for approval again. If the run's
+packages have expired, use the manual entry point described under "A failure after the tag". Never
+re-run *all* jobs. A failure at *Get a short-lived nuget.org key* means that the policy on nuget.org does
+not match (see [the settings](#repository-settings-the-owner-applies)); correct it, then re-run.
+
+For everything else there are three cases, and which one you are in depends on whether the tag exists. The middle case
 splits further on whether *any* language tagged, and on whether the release commit has already
 been reverted — so read it to the end before acting.
 
@@ -235,8 +254,8 @@ versions disagree on MAJOR.MINOR, so the release PR job refuses with
 `Languages disagree on MAJOR.MINOR …` on each push. That is the expected reading of the state, not
 a second fault: it clears when the lagging language's release lands.
 
-**A failure after the tag** — the tag and GitHub Release exist but the registry push failed. **Do
-not press re-run**: the automatic path would try to create a release that already exists and fail.
+**A failure after the tag** — the tag and GitHub Release exist but the push to GitHub Packages failed.
+**Do not press re-run**: the automatic path would try to create a release that already exists and fail.
 Use the manual entry point instead. On the Actions tab, run the **Release** workflow with
 `workflow_dispatch`, giving `language` and `version`:
 
@@ -245,6 +264,7 @@ Use the manual entry point instead. On the Actions tab, run the **Release** work
 - it replaces the release assets with `gh release upload --clobber`;
 - it publishes with the duplicate-tolerant commands (`dotnet nuget push --skip-duplicate`, and an
   `npm view` pre-check before `npm publish`);
+- for .NET, it then waits for the nuget.org approval, as a release does;
 - it creates no tag and no version, and it does not touch the release PR.
 
 Running it again on a version that is already fully published succeeds and changes nothing.
@@ -261,7 +281,7 @@ from 0.4.0 on are dispatched from `main` as described above.
 ## Repository settings the owner applies
 
 These live outside the repository and cannot be set from inside it. The release process depends on
-all five.
+all six.
 
 **Squash merging only, with the PR title as the commit message.** In *Settings → General → Pull
 Requests*: allow squash merging, disable merge commits and rebase merging, and set the default
@@ -299,6 +319,21 @@ gh label create release --description "Release pull request, generated by tools/
 ```
 
 *Verify*: `gh label list` includes `release`.
+
+**Trusted publishing to nuget.org.** Three settings, and no stored key:
+
+- An environment named `release` (*Settings → Environments*) that allows only the branch `main` and
+  has the owner as required reviewer. *Verify*: `gh api repos/scmccart/Planter/environments/release`
+  shows both rules, and `.../release/deployment-branch-policies` lists only `main`.
+- The repository variable `NUGET_USER` (*Settings → Secrets and variables → Actions → Variables*): the
+  name of the nuget.org profile that publishes. Without it the job is skipped. *Verify*:
+  `gh variable list` shows it.
+- A trusted publishing policy in that nuget.org account, for the repository owner `scmccart`, the
+  repository `Planter`, the workflow file `release.yml` and the environment `release`. *Verify*: only a
+  publish can, at the step *Get a short-lived nuget.org key*.
+
+Renaming the repository, `release.yml` or the environment breaks publishing until the policy names the
+new one.
 
 ## Things that are not releases
 
