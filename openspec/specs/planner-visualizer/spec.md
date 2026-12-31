@@ -2,12 +2,12 @@
 
 ## Purpose
 
-A local, unpublished tool for understanding the PlanT language and planner: it loads a world, plans a goal with a real PlanT implementation, plays the resulting plan out in a scene, and shows the backward search behind the outcome.
+A local, unpublished tool for understanding the Planter language and planner: it loads a world, plans a goal with a real Planter implementation, plays the resulting plan out in a scene, and shows the backward search behind the outcome.
 
 ## Requirements
 
-### Requirement: The world is editable PlanT text
-The visualizer SHALL present the world as editable PlanT language text and load it with a PlanT implementation's own loader. When the text does not load, it SHALL show every reported error with its kind, line, and column, and SHALL NOT plan until the text loads.
+### Requirement: The world is editable Planter text
+The visualizer SHALL present the world as editable Planter language text and load it with a Planter implementation's own loader. When the text does not load, it SHALL show every reported error with its kind, line, and column, and SHALL NOT plan until the text loads.
 
 #### Scenario: Valid edit
 - **WHEN** the user adds the fact `tree(birch1).` to the lumberjack world
@@ -33,7 +33,7 @@ The visualizer SHALL accept a goal as a comma-separated list of conditions, whic
 - **THEN** the input is rejected and the world is unchanged
 
 ### Requirement: The planner's own outcome is shown
-The visualizer SHALL show the outcome a PlanT planner returned for the current world, goal, and options, without altering it. A success SHALL show the ordered steps, their costs, and the total cost. A failure SHALL show the failure kind and diagnostics.
+The visualizer SHALL show the outcome a Planter planner returned for the current world, goal, and options, without altering it. A success SHALL show the ordered steps, their costs, and the total cost. A failure SHALL show the failure kind and diagnostics.
 
 #### Scenario: Success
 - **WHEN** the user plans `firewood(?t)` in the lumberjack world
