@@ -13,7 +13,7 @@
     "lib": ["es2022", "dom", "dom.iterable"],
     "paths": {
       "@/*": ["./src/*"],
-      "plant": ["../../typescript/src/mod.ts"]
+      "planter": ["../../typescript/src/mod.ts"]
     }
   },
   "include": ["src", "tests", "vite.config.ts"]

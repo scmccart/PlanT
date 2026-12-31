@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Planter/Planter.csproj" />
+    <Project Path="src/Planter.Storage/Planter.Storage.csproj" />
+    <Project Path="src/Planter.Storage.Files/Planter.Storage.Files.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Planter.ArchitectureTests/Planter.ArchitectureTests.csproj" />
+    <Project Path="tests/Planter.ScenarioTests/Planter.ScenarioTests.csproj" />
+    <Project Path="tests/Planter.Storage.Tests/Planter.Storage.Tests.csproj" />
+    <Project Path="tests/Planter.Tests/Planter.Tests.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/Planter.Examples.QuickStart/Planter.Examples.QuickStart.csproj" />
+    <Project Path="examples/Planter.Examples.Firewood/Planter.Examples.Firewood.csproj" />
+    <Project Path="examples/Planter.Examples.Kettle/Planter.Examples.Kettle.csproj" />
+    <Project Path="examples/Planter.Examples.BlocksWorld/Planter.Examples.BlocksWorld.csproj" />
+    <Project Path="examples/Planter.Examples.FailurePaths/Planter.Examples.FailurePaths.csproj" />
+    <Project Path="examples/Planter.Examples.Skirmish/Planter.Examples.Skirmish.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Planter.Benchmarks/Planter.Benchmarks.csproj" />
+  </Folder>
+</Solution>

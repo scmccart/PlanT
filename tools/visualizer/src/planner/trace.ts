@@ -1,4 +1,4 @@
-import { type planner, unification } from "plant";
+import { type planner, unification } from "planter";
 import { factView } from "./load.ts";
 import type {
   ChosenCondition,

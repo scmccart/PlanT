@@ -1,14 +1,14 @@
 {
-  "name": "@scmccart/plant",
+  "name": "@scmccart/planter",
   "version": "0.3.0",
   "description": "An A* planner over a Prolog-style fact store, searching forward or backward — TypeScript.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/scmccart/PlanT.git"
+    "url": "git+https://github.com/scmccart/Planter.git"
   },
   "bugs": {
-    "url": "https://github.com/scmccart/PlanT/issues"
+    "url": "https://github.com/scmccart/Planter/issues"
   },
   "type": "module",
   "exports": {
@@ -26,7 +26,7 @@
   },
   "scripts": {
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit && typedoc",
-    "test": "PLANT_DEBUG_ASSERTIONS=1 node --permission --allow-fs-read=./ --allow-fs-read=../corpus/ --allow-fs-read=../fixtures/ --test --test-isolation=none \"tests/**/*_test.ts\"; unit=$?; PLANT_DEBUG_ASSERTIONS=1 node --permission --allow-worker --allow-fs-read=./ --allow-fs-read=../fixtures/ \"--allow-fs-write=./solve-rate-out/*\" --test --test-isolation=none tests/language/solve_rate/measure.ts && exit $unit",
+    "test": "PLANTER_DEBUG_ASSERTIONS=1 node --permission --allow-fs-read=./ --allow-fs-read=../corpus/ --allow-fs-read=../fixtures/ --test --test-isolation=none \"tests/**/*_test.ts\"; unit=$?; PLANTER_DEBUG_ASSERTIONS=1 node --permission --allow-worker --allow-fs-read=./ --allow-fs-read=../fixtures/ \"--allow-fs-write=./solve-rate-out/*\" --test --test-isolation=none tests/language/solve_rate/measure.ts && exit $unit",
     "fmt": "biome format --write",
     "fmt:check": "biome format",
     "lint": "biome lint",

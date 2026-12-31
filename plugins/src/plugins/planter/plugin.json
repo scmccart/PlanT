@@ -1,0 +1,23 @@
+{
+  "name": "planter",
+  "displayName": "Planter",
+  "version": "0.5.0",
+  "description": "Write and fix Planter language (.plant) domains, embed the Planter planner in .NET, Rust, or TypeScript hosts, and install and wire up the Planter language server.",
+  "author": {
+    "name": "Sean McCarthy"
+  },
+  "homepage": "https://github.com/scmccart/Planter",
+  "repository": "https://github.com/scmccart/Planter",
+  "license": "MIT",
+  "keywords": [
+    "planter",
+    "planning",
+    "goap",
+    "strips",
+    "language-server"
+  ],
+  "targets": [
+    "claude",
+    "antigravity"
+  ]
+}

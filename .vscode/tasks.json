@@ -7,7 +7,7 @@
             "command": "dotnet",
             "args": [
                 "build",
-                "PlanT.slnx"
+                "Planter.slnx"
             ],
             "options": {
                 "cwd": "${workspaceFolder}/dotnet"
@@ -34,7 +34,7 @@
             "command": "dotnet",
             "args": [
                 "test",
-                "PlanT.slnx"
+                "Planter.slnx"
             ],
             "options": {
                 "cwd": "${workspaceFolder}/dotnet"

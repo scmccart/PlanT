@@ -32,7 +32,7 @@ defaults:
     working-directory: dotnet
 
 env:
-  SOLUTION_PATH: 'PlanT.slnx'
+  SOLUTION_PATH: 'Planter.slnx'
 
 jobs:
   validate:
@@ -100,7 +100,7 @@ jobs:
           # Each test project is run in its own `dotnet test` invocation: the profiler-based
           # collector only attaches to one project's session when a solution-wide `dotnet test`
           # runs multiple test projects together, silently dropping coverage for the rest.
-          for project in tests/PlanT.Tests tests/PlanT.ScenarioTests tests/PlanT.Storage.Tests tests/PlanT.ArchitectureTests; do
+          for project in tests/Planter.Tests tests/Planter.ScenarioTests tests/Planter.Storage.Tests tests/Planter.ArchitectureTests; do
             dotnet test "$project" \
               --configuration Release \
               --no-build \
@@ -125,8 +125,8 @@ jobs:
           # asserts its own expected outcome, and exits non-zero on divergence (Epic 07 Task 4).
           # A failure here means an example rotted, not just failed to compile.
           for example in QuickStart Firewood Kettle BlocksWorld FailurePaths Skirmish; do
-            echo "::group::PlanT.Examples.$example"
-            dotnet run --project "examples/PlanT.Examples.$example" \
+            echo "::group::Planter.Examples.$example"
+            dotnet run --project "examples/Planter.Examples.$example" \
               --configuration Release \
               --no-build
             echo "::endgroup::"
@@ -229,9 +229,9 @@ jobs:
           # All three shipped packages: the core, the storage port, and the file-system adapter
           # (Epic 08). Each is packed independently so a failure in one names its own project.
           for project in \
-            src/PlanT/PlanT.csproj \
-            src/PlanT.Storage/PlanT.Storage.csproj \
-            src/PlanT.Storage.Files/PlanT.Storage.Files.csproj; do
+            src/Planter/Planter.csproj \
+            src/Planter.Storage/Planter.Storage.csproj \
+            src/Planter.Storage.Files/Planter.Storage.Files.csproj; do
             dotnet pack "$project" \
               --configuration Release \
               --no-restore \
@@ -257,7 +257,7 @@ jobs:
 
             Prerelease versions of these packages have been published to GitHub Packages!
 
-            **Packages**: `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files`
+            **Packages**: `Planter`, `Planter.Storage`, `Planter.Storage.Files`
             **Version**: `${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-${{ github.sha }}` (first 7 chars)
 
             ### To test this prerelease:
@@ -269,9 +269,9 @@ jobs:
 
             2. Install whichever package(s) you need:
                ```bash
-               dotnet add package PlanT --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
-               dotnet add package PlanT.Storage --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
-               dotnet add package PlanT.Storage.Files --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package Planter --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package Planter.Storage --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
+               dotnet add package Planter.Storage.Files --version "${{ steps.version.outputs.version-prefix }}-pr${{ github.event.number }}-*" --prerelease
                ```
 
       - name: Upload package artifacts

@@ -7,7 +7,7 @@
 
 This document provides **general GOAP theory and concepts**, independent of any specific engine or implementation. It explains what GOAP is, how it works, its history, advantages/disadvantages, and when to use it.
 
-Together with the companion [STRIPS](strips.md) and [Unification](unification.md) references, it forms PlanT's implementation-agnostic theory baseline. PlanT's own architecture decisions are recorded separately in [docs/adr/](../adr/) — see [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) for the planner architecture.
+Together with the companion [STRIPS](strips.md) and [Unification](unification.md) references, it forms Planter's implementation-agnostic theory baseline. Planter's own architecture decisions are recorded separately in [docs/adr/](../adr/) — see [ADR-0001](../adr/0001-lifted-backward-search-over-prolog-style-fact-store.md) for the planner architecture.
 
 ---
 

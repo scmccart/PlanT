@@ -70,11 +70,11 @@ jobs:
       # Assembles a release from the server built above, installs it with install.sh, and
       # drives the installed binary through a scripted LSP session.
       - name: Test the language server end to end
-        run: install/tests/e2e.sh target/debug/plant-language-server
+        run: install/tests/e2e.sh target/debug/planter-language-server
 
       # The language server ships as release binaries, never as a crate (ADR-0012).
       - name: Package crates
-        run: cargo package --workspace --exclude plant-language-server --locked
+        run: cargo package --workspace --exclude planter-language-server --locked
 
       # Written before a failing measurement reports, so it is uploaded then too.
       - name: Upload the solve-rate summary
@@ -101,4 +101,4 @@ jobs:
         run: rustup toolchain install --no-self-update
 
       - name: Build language server
-        run: cargo build -p plant-language-server --locked
+        run: cargo build -p planter-language-server --locked

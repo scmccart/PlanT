@@ -62,24 +62,24 @@ test("a mixed release renders one group per change type, in the fixed order", ()
 
 ### Breaking Changes
 
-- rename Planner.plan ([#15](https://github.com/scmccart/PlanT/pull/15))
+- rename Planner.plan ([#15](https://github.com/scmccart/Planter/pull/15))
 - extract the clobber check
 
 ### Features
 
-- add plan repair ([#14](https://github.com/scmccart/PlanT/pull/14))
+- add plan repair ([#14](https://github.com/scmccart/Planter/pull/14))
 
 ### Fixes
 
-- handle an empty goal ([#16](https://github.com/scmccart/PlanT/pull/16))
+- handle an empty goal ([#16](https://github.com/scmccart/Planter/pull/16))
 
 ### Performance
 
-- index the fact store by functor ([#17](https://github.com/scmccart/PlanT/pull/17))
+- index the fact store by functor ([#17](https://github.com/scmccart/Planter/pull/17))
 
 ### Dependencies
 
-- bump serde to 1.0.210 ([#18](https://github.com/scmccart/PlanT/pull/18))
+- bump serde to 1.0.210 ([#18](https://github.com/scmccart/Planter/pull/18))
 `,
   );
 });
@@ -114,13 +114,13 @@ test("prepending to a non-empty changelog lands under the header, above the sect
 
 ### Features
 
-- add the fact store ([#3](https://github.com/scmccart/PlanT/pull/3))
+- add the fact store ([#3](https://github.com/scmccart/Planter/pull/3))
 
 ## 0.1.0 - 2026-08-01
 
 ### Features
 
-- unify two flat terms ([#1](https://github.com/scmccart/PlanT/pull/1))
+- unify two flat terms ([#1](https://github.com/scmccart/Planter/pull/1))
 `;
   const section = renderChangelogSection(
     release("rust", "0.2.0", "0.2.1", [commit("fix(rust): handle an empty goal (#9)")]),
@@ -135,19 +135,19 @@ test("prepending to a non-empty changelog lands under the header, above the sect
 
 ### Fixes
 
-- handle an empty goal ([#9](https://github.com/scmccart/PlanT/pull/9))
+- handle an empty goal ([#9](https://github.com/scmccart/Planter/pull/9))
 
 ## 0.2.0 - 2026-09-01
 
 ### Features
 
-- add the fact store ([#3](https://github.com/scmccart/PlanT/pull/3))
+- add the fact store ([#3](https://github.com/scmccart/Planter/pull/3))
 
 ## 0.1.0 - 2026-08-01
 
 ### Features
 
-- unify two flat terms ([#1](https://github.com/scmccart/PlanT/pull/1))
+- unify two flat terms ([#1](https://github.com/scmccart/Planter/pull/1))
 `,
   );
 });

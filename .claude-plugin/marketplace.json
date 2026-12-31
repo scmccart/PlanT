@@ -1,14 +1,14 @@
 {
-  "name": "plant-plugins",
+  "name": "planter-plugins",
   "owner": {
     "name": "Sean McCarthy"
   },
-  "description": "Agent plugins for PlanT, the A* planner over a Prolog-style fact store: writing the PlanT language, embedding the planner, and setting up its language server.",
+  "description": "Agent plugins for Planter, the A* planner over a Prolog-style fact store: writing the Planter language, embedding the planner, and setting up its language server.",
   "plugins": [
     {
-      "name": "plant",
-      "source": "./plugins/dist/claude/plant",
-      "description": "Write and fix PlanT language (.plant) domains, embed the PlanT planner in .NET, Rust, or TypeScript hosts, and install and wire up the PlanT language server."
+      "name": "planter",
+      "source": "./plugins/dist/claude/planter",
+      "description": "Write and fix Planter language (.plant) domains, embed the Planter planner in .NET, Rust, or TypeScript hosts, and install and wire up the Planter language server."
     }
   ]
 }

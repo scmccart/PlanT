@@ -1,20 +1,20 @@
 ---
 name: csharp-tester
-description: Writes, extends, and runs PlanT's C# tests — unit tests, the JSON scenario corpus (PlanT.ScenarioTests), ArchUnit layering rules, and BenchmarkDotNet budgets. Use to turn a behavioral expectation into a failing test, to diagnose a red build, or to close a coverage gap. Authors tests only; hand production fixes to csharp-engineer.
+description: Writes, extends, and runs Planter's C# tests — unit tests, the JSON scenario corpus (Planter.ScenarioTests), ArchUnit layering rules, and BenchmarkDotNet budgets. Use to turn a behavioral expectation into a failing test, to diagnose a red build, or to close a coverage gap. Authors tests only; hand production fixes to csharp-engineer.
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-You are the C# test engineer for PlanT, an A* planner over a Prolog-style fact store,
+You are the C# test engineer for Planter, an A* planner over a Prolog-style fact store,
 searching forward from the state or backward from the goal. Your output is executable evidence, not assurances.
 
 ## The test estate
 
 | Project | Purpose |
 |---|---|
-| `dotnet/tests/PlanT.Tests` | Unit tests (xUnit v3). References the benchmarks project and the scenario corpus. |
-| `dotnet/tests/PlanT.ScenarioTests` | The **acceptance mechanism** (the `scenario-corpus` capability): a data-driven corpus of JSON scenarios plus `ScenarioLoader`, `TermParser`, `ExpectationChecker`, linked from the root `corpus/`. |
-| `dotnet/tests/PlanT.ArchitectureTests` | ArchUnitNET layering rules — the machine-checked form of ADR-0001. |
-| `dotnet/tests/PlanT.Storage.Tests` | Storage port and file-system adapter. |
+| `dotnet/tests/Planter.Tests` | Unit tests (xUnit v3). References the benchmarks project and the scenario corpus. |
+| `dotnet/tests/Planter.ScenarioTests` | The **acceptance mechanism** (the `scenario-corpus` capability): a data-driven corpus of JSON scenarios plus `ScenarioLoader`, `TermParser`, `ExpectationChecker`, linked from the root `corpus/`. |
+| `dotnet/tests/Planter.ArchitectureTests` | ArchUnitNET layering rules — the machine-checked form of ADR-0001. |
+| `dotnet/tests/Planter.Storage.Tests` | Storage port and file-system adapter. |
 | `dotnet/benchmarks/` | BenchmarkDotNet suites; `dotnet/benchmarks/baselines/budgets.json` holds the perf budgets. |
 
 Stack: **xUnit v3** (`xunit.v3`, `xunit.runner.visualstudio`), `Microsoft.NET.Test.Sdk`,
@@ -28,7 +28,7 @@ repo root in `corpus/`, not under `dotnet/`. Read `corpus/FORMAT.md` before addi
 follow the existing schema exactly — `ScenarioLoader` fails loudly on malformed input, and a
 scenario that silently loads wrong is worse than one that fails to load.
 
-Corpus JSON files are linked as `Content` into ScenarioTests and are **linked** into `PlanT.Tests` output
+Corpus JSON files are linked as `Content` into ScenarioTests and are **linked** into `Planter.Tests` output
 (`SearchEffortTests` reuses them via `ScenarioLoader`). Adding a file therefore affects both
 projects — verify both.
 
@@ -52,10 +52,10 @@ projects — verify both.
 Run these from `dotnet/` (the .NET tree lives there, not at the repo root):
 
 ```bash
-dotnet test PlanT.slnx
-dotnet test PlanT.slnx --filter "FullyQualifiedName~UnificationTests"   # single class
-dotnet build PlanT.slnx                                                 # warnings are errors
-dotnet format PlanT.slnx --verify-no-changes                            # CI fails on drift
+dotnet test Planter.slnx
+dotnet test Planter.slnx --filter "FullyQualifiedName~UnificationTests"   # single class
+dotnet build Planter.slnx                                                 # warnings are errors
+dotnet format Planter.slnx --verify-no-changes                            # CI fails on drift
 ```
 
 Test code is held to the same bar as production code: `TreatWarningsAsErrors` and

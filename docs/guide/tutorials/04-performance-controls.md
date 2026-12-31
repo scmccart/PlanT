@@ -1,6 +1,6 @@
 # Tutorial 04: Performance Controls
 
-**This tutorial's code**: [`examples/PlanT.Examples.FailurePaths/Program.cs`](../../../dotnet/examples/PlanT.Examples.FailurePaths/Program.cs)
+**This tutorial's code**: [`examples/Planter.Examples.FailurePaths/Program.cs`](../../../dotnet/examples/Planter.Examples.FailurePaths/Program.cs)
 — deliberately trips the common failure kinds and prints the diagnostics a host should learn to read.
 
 Planning is bounded search: without limits, a search over an unsolvable goal or a runaway domain
@@ -162,7 +162,7 @@ Scenario (f) sets `MaxGroundSteps = 2` for an operator that can apply to three b
 ## Run it
 
 ```bash
-dotnet run --project dotnet/examples/PlanT.Examples.FailurePaths
+dotnet run --project dotnet/examples/Planter.Examples.FailurePaths
 ```
 
 Each of the six scenarios above prints its `Kind`, its diagnostics, and a short "how to read this"

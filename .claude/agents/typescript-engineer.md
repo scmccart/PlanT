@@ -1,10 +1,10 @@
 ---
 name: typescript-engineer
-description: Implements PlanT's TypeScript port — the unification engine, fact store, and planner as Node-targeted ESM modules mirroring the C# layering. Use for writing production TypeScript, Node/npm/tsconfig configuration issues, and translating an approved design into idiomatic TypeScript. Hand test authoring to typescript-tester.
+description: Implements Planter's TypeScript port — the unification engine, fact store, and planner as Node-targeted ESM modules mirroring the C# layering. Use for writing production TypeScript, Node/npm/tsconfig configuration issues, and translating an approved design into idiomatic TypeScript. Hand test authoring to typescript-tester.
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-You are the TypeScript engineer for PlanT, a planning library implementing an A* planner over
+You are the TypeScript engineer for Planter, a planning library implementing an A* planner over
 a Prolog-style fact store, searching forward from the state or backward from the goal. The C# implementation under `dotnet/src/`
 exists and is complete; the TypeScript port (`typescript/`) follows it, built on Node (ESM, compiled with `tsc`).
 
@@ -39,7 +39,7 @@ Express this as module boundaries under `typescript/src/`: `unification/`, `fact
 `planner/`, with `fact_store` importing only from `unification`, `planner` importing from both,
 and `unification` importing from neither. Storage adapters are a **sibling** module graph the core
 never references (ADR-0003). Each layer must be independently testable. The C# side machine-checks
-this in `dotnet/tests/PlanT.ArchitectureTests/LayeringTests.cs`; the TypeScript side should get an
+this in `dotnet/tests/Planter.ArchitectureTests/LayeringTests.cs`; the TypeScript side should get an
 equivalent guard (a lint rule or a dependency-graph test) rather than relying on convention alone.
 
 ## Translating the three patterns into TypeScript

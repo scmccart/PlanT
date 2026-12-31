@@ -1,6 +1,6 @@
 # Tutorial 01: First Plan
 
-**This tutorial's code**: [`examples/PlanT.Examples.QuickStart/Program.cs`](../../../dotnet/examples/PlanT.Examples.QuickStart/Program.cs)
+**This tutorial's code**: [`examples/Planter.Examples.QuickStart/Program.cs`](../../../dotnet/examples/Planter.Examples.QuickStart/Program.cs)
 (the same code as [Quick Start](../quick-start.md) — this tutorial walks through it more slowly).
 
 ## The scenario
@@ -58,7 +58,7 @@ MakeFirewood(?log) pre: log(?log)      add: hasFirewood
 ## Run it
 
 ```bash
-dotnet run --project dotnet/examples/PlanT.Examples.QuickStart
+dotnet run --project dotnet/examples/Planter.Examples.QuickStart
 ```
 
 Expected output:

@@ -1,0 +1,669 @@
+#nullable enable
+*REMOVED*Planter.Operators.OperatorSchema.AddList.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Goals.Goal.Comparisons.get -> System.Collections.Immutable.ImmutableArray<Planter.Numbers.Comparison!>
+Planter.Language.LoadErrorKind.ExpressionNotAllowed = 25 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.InvalidLimit = 24 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.LimitKeyNotInPattern = 26 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.LimitVariableShared = 27 -> Planter.Language.LoadErrorKind
+Planter.Language.LoadErrorKind.UnboundNumericVariable = 23 -> Planter.Language.LoadErrorKind
+Planter.Numbers.Comparison
+Planter.Numbers.Comparison.<Clone>$() -> Planter.Numbers.Comparison!
+Planter.Numbers.Comparison.Comparison(Planter.Numbers.Expression! left, Planter.Numbers.Relation relation, Planter.Numbers.Expression! right) -> void
+Planter.Numbers.Comparison.Equals(Planter.Numbers.Comparison? other) -> bool
+Planter.Numbers.Comparison.Holds(System.Func<Planter.Terms.Variable!, Planter.Terms.Constant?>! valueOf) -> bool
+Planter.Numbers.Comparison.Left.get -> Planter.Numbers.Expression!
+Planter.Numbers.Comparison.Relation.get -> Planter.Numbers.Relation
+Planter.Numbers.Comparison.Right.get -> Planter.Numbers.Expression!
+Planter.Numbers.Comparison.Variables.get -> System.Collections.Generic.IEnumerable<Planter.Terms.Variable!>!
+Planter.Numbers.ComputedFact
+Planter.Numbers.ComputedFact.Arguments.get -> System.Collections.Immutable.ImmutableArray<Planter.Numbers.EffectArgument!>
+Planter.Numbers.ComputedFact.Equals(Planter.Numbers.ComputedFact? other) -> bool
+Planter.Numbers.Effect
+Planter.Numbers.Effect.Effect(Planter.Numbers.Effect! original) -> void
+Planter.Numbers.EffectArgument
+Planter.Numbers.EffectArgument.EffectArgument(Planter.Numbers.EffectArgument! original) -> void
+Planter.Numbers.Expression
+Planter.Numbers.Expression.<Clone>$() -> Planter.Numbers.Expression!
+Planter.Numbers.Expression.Equals(Planter.Numbers.Expression? other) -> bool
+Planter.Numbers.Expression.Evaluate(System.Func<Planter.Terms.Variable!, Planter.Terms.Constant?>! valueOf) -> Planter.Numbers.Number?
+Planter.Numbers.Expression.First.get -> Planter.Numbers.Operand!
+Planter.Numbers.Expression.IsSum.get -> bool
+Planter.Numbers.Expression.Minus(Planter.Numbers.Operand! operand) -> Planter.Numbers.Expression!
+Planter.Numbers.Expression.Plus(Planter.Numbers.Operand! operand) -> Planter.Numbers.Expression!
+Planter.Numbers.Expression.Rest.get -> System.Collections.Immutable.ImmutableArray<(Planter.Numbers.Sign Sign, Planter.Numbers.Operand! Operand)>
+Planter.Numbers.Expression.Then(Planter.Numbers.Sign sign, Planter.Numbers.Operand! operand) -> Planter.Numbers.Expression!
+Planter.Numbers.Expression.Variables.get -> System.Collections.Generic.IEnumerable<Planter.Terms.Variable!>!
+Planter.Numbers.FactEffect
+Planter.Numbers.FactEffect.Equals(Planter.Numbers.FactEffect? other) -> bool
+Planter.Numbers.FactEffect.Fact.get -> Planter.Terms.Fact!
+Planter.Numbers.FactEffect.FactEffect(Planter.Terms.Fact! fact) -> void
+Planter.Numbers.Number
+Planter.Numbers.Number.<Clone>$() -> Planter.Numbers.Number!
+Planter.Numbers.Number.Constant.get -> Planter.Terms.Constant!
+Planter.Numbers.Number.Equals(Planter.Numbers.Number? other) -> bool
+Planter.Numbers.NumberOperand
+Planter.Numbers.NumberOperand.Equals(Planter.Numbers.NumberOperand? other) -> bool
+Planter.Numbers.NumberOperand.Number.get -> Planter.Numbers.Number!
+Planter.Numbers.NumberOperand.NumberOperand(Planter.Numbers.Number! number) -> void
+Planter.Numbers.Operand
+Planter.Numbers.Operand.Operand(Planter.Numbers.Operand! original) -> void
+Planter.Numbers.Relation
+Planter.Numbers.Relation.AtLeast = 3 -> Planter.Numbers.Relation
+Planter.Numbers.Relation.AtMost = 1 -> Planter.Numbers.Relation
+Planter.Numbers.Relation.Greater = 2 -> Planter.Numbers.Relation
+Planter.Numbers.Relation.Less = 0 -> Planter.Numbers.Relation
+Planter.Numbers.Sign
+Planter.Numbers.Sign.Minus = 1 -> Planter.Numbers.Sign
+Planter.Numbers.Sign.Plus = 0 -> Planter.Numbers.Sign
+Planter.Numbers.SumArgument
+Planter.Numbers.SumArgument.Equals(Planter.Numbers.SumArgument? other) -> bool
+Planter.Numbers.SumArgument.Sum.get -> Planter.Numbers.Expression!
+Planter.Numbers.TermArgument
+Planter.Numbers.TermArgument.Equals(Planter.Numbers.TermArgument? other) -> bool
+Planter.Numbers.TermArgument.Term.get -> Planter.Terms.Term!
+Planter.Numbers.TermArgument.TermArgument(Planter.Terms.Term! term) -> void
+Planter.Numbers.VariableOperand
+Planter.Numbers.VariableOperand.Equals(Planter.Numbers.VariableOperand? other) -> bool
+Planter.Numbers.VariableOperand.Variable.get -> Planter.Terms.Variable!
+Planter.Numbers.VariableOperand.VariableOperand(Planter.Terms.Variable! variable) -> void
+Planter.Operators.OperatorSchema.AddList.get -> System.Collections.Immutable.ImmutableArray<Planter.Numbers.Effect!>
+Planter.Operators.OperatorSchema.Comparisons.get -> System.Collections.Immutable.ImmutableArray<Planter.Numbers.Comparison!>
+Planter.Operators.OperatorSchema.WithAddList(System.Collections.Generic.IEnumerable<Planter.Numbers.Effect!>! addList) -> Planter.Operators.OperatorSchema!
+Planter.Operators.OperatorSchema.WithComparisons(System.Collections.Generic.IEnumerable<Planter.Numbers.Comparison!>! comparisons) -> Planter.Operators.OperatorSchema!
+Planter.Operators.SchemaValidationErrorKind.UnboundNumericVariable = 4 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Planning.UsesNumbers
+Planter.Planning.UsesNumbers.Equals(Planter.Planning.UsesNumbers? other) -> bool
+Planter.Planning.UsesNumbers.UsesNumbers() -> void
+abstract Planter.Numbers.Effect.<Clone>$() -> Planter.Numbers.Effect!
+abstract Planter.Numbers.Effect.Arity.get -> int
+abstract Planter.Numbers.Effect.Functor.get -> string!
+abstract Planter.Numbers.EffectArgument.<Clone>$() -> Planter.Numbers.EffectArgument!
+abstract Planter.Numbers.Operand.<Clone>$() -> Planter.Numbers.Operand!
+override Planter.Numbers.Comparison.Equals(object? obj) -> bool
+override Planter.Numbers.Comparison.GetHashCode() -> int
+override Planter.Numbers.Comparison.ToString() -> string!
+override Planter.Numbers.ComputedFact.<Clone>$() -> Planter.Numbers.ComputedFact!
+override Planter.Numbers.ComputedFact.Arity.get -> int
+override Planter.Numbers.ComputedFact.Equals(object? obj) -> bool
+override Planter.Numbers.ComputedFact.Functor.get -> string!
+override Planter.Numbers.ComputedFact.GetHashCode() -> int
+override Planter.Numbers.ComputedFact.ToString() -> string!
+override Planter.Numbers.Effect.Equals(object? obj) -> bool
+override Planter.Numbers.Effect.GetHashCode() -> int
+override Planter.Numbers.Effect.ToString() -> string!
+override Planter.Numbers.EffectArgument.Equals(object? obj) -> bool
+override Planter.Numbers.EffectArgument.GetHashCode() -> int
+override Planter.Numbers.EffectArgument.ToString() -> string!
+override Planter.Numbers.Expression.Equals(object? obj) -> bool
+override Planter.Numbers.Expression.GetHashCode() -> int
+override Planter.Numbers.Expression.ToString() -> string!
+override Planter.Numbers.FactEffect.<Clone>$() -> Planter.Numbers.FactEffect!
+override Planter.Numbers.FactEffect.Arity.get -> int
+override Planter.Numbers.FactEffect.Equals(object? obj) -> bool
+override Planter.Numbers.FactEffect.Functor.get -> string!
+override Planter.Numbers.FactEffect.GetHashCode() -> int
+override Planter.Numbers.FactEffect.ToString() -> string!
+override Planter.Numbers.Number.Equals(object? obj) -> bool
+override Planter.Numbers.Number.GetHashCode() -> int
+override Planter.Numbers.Number.ToString() -> string!
+override Planter.Numbers.NumberOperand.<Clone>$() -> Planter.Numbers.NumberOperand!
+override Planter.Numbers.NumberOperand.Equals(object? obj) -> bool
+override Planter.Numbers.NumberOperand.GetHashCode() -> int
+override Planter.Numbers.NumberOperand.ToString() -> string!
+override Planter.Numbers.Operand.Equals(object? obj) -> bool
+override Planter.Numbers.Operand.GetHashCode() -> int
+override Planter.Numbers.Operand.ToString() -> string!
+override Planter.Numbers.SumArgument.<Clone>$() -> Planter.Numbers.SumArgument!
+override Planter.Numbers.SumArgument.Equals(object? obj) -> bool
+override Planter.Numbers.SumArgument.GetHashCode() -> int
+override Planter.Numbers.SumArgument.ToString() -> string!
+override Planter.Numbers.TermArgument.<Clone>$() -> Planter.Numbers.TermArgument!
+override Planter.Numbers.TermArgument.Equals(object? obj) -> bool
+override Planter.Numbers.TermArgument.GetHashCode() -> int
+override Planter.Numbers.TermArgument.ToString() -> string!
+override Planter.Numbers.VariableOperand.<Clone>$() -> Planter.Numbers.VariableOperand!
+override Planter.Numbers.VariableOperand.Equals(object? obj) -> bool
+override Planter.Numbers.VariableOperand.GetHashCode() -> int
+override Planter.Numbers.VariableOperand.ToString() -> string!
+override Planter.Planning.UsesNumbers.<Clone>$() -> Planter.Planning.UsesNumbers!
+override Planter.Planning.UsesNumbers.Equals(object? obj) -> bool
+override Planter.Planning.UsesNumbers.GetHashCode() -> int
+override Planter.Planning.UsesNumbers.ToString() -> string!
+override sealed Planter.Numbers.ComputedFact.Equals(Planter.Numbers.Effect? other) -> bool
+override sealed Planter.Numbers.FactEffect.Equals(Planter.Numbers.Effect? other) -> bool
+override sealed Planter.Numbers.NumberOperand.Equals(Planter.Numbers.Operand? other) -> bool
+override sealed Planter.Numbers.SumArgument.Equals(Planter.Numbers.EffectArgument? other) -> bool
+override sealed Planter.Numbers.TermArgument.Equals(Planter.Numbers.EffectArgument? other) -> bool
+override sealed Planter.Numbers.VariableOperand.Equals(Planter.Numbers.Operand? other) -> bool
+override sealed Planter.Planning.UsesNumbers.Equals(Planter.Planning.RefusalReason? other) -> bool
+static Planter.Goals.Goal.WithComparisons(System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! conditions, System.Collections.Generic.IEnumerable<Planter.Numbers.Comparison!>! comparisons) -> Planter.Goals.Goal!
+static Planter.Numbers.Comparison.operator !=(Planter.Numbers.Comparison? left, Planter.Numbers.Comparison? right) -> bool
+static Planter.Numbers.Comparison.operator ==(Planter.Numbers.Comparison? left, Planter.Numbers.Comparison? right) -> bool
+static Planter.Numbers.ComputedFact.operator !=(Planter.Numbers.ComputedFact? left, Planter.Numbers.ComputedFact? right) -> bool
+static Planter.Numbers.ComputedFact.operator ==(Planter.Numbers.ComputedFact? left, Planter.Numbers.ComputedFact? right) -> bool
+static Planter.Numbers.Effect.Of(Planter.Terms.Fact! fact) -> Planter.Numbers.Effect!
+static Planter.Numbers.Effect.Of(string! functor, params Planter.Numbers.EffectArgument![]! arguments) -> Planter.Numbers.Effect!
+static Planter.Numbers.Effect.implicit operator Planter.Numbers.Effect!(Planter.Terms.Fact! fact) -> Planter.Numbers.Effect!
+static Planter.Numbers.Effect.operator !=(Planter.Numbers.Effect? left, Planter.Numbers.Effect? right) -> bool
+static Planter.Numbers.Effect.operator ==(Planter.Numbers.Effect? left, Planter.Numbers.Effect? right) -> bool
+static Planter.Numbers.EffectArgument.Of(Planter.Numbers.Expression! expression) -> Planter.Numbers.EffectArgument!
+static Planter.Numbers.EffectArgument.Of(Planter.Terms.Term! term) -> Planter.Numbers.EffectArgument!
+static Planter.Numbers.EffectArgument.implicit operator Planter.Numbers.EffectArgument!(Planter.Numbers.Expression! expression) -> Planter.Numbers.EffectArgument!
+static Planter.Numbers.EffectArgument.implicit operator Planter.Numbers.EffectArgument!(Planter.Terms.Term! term) -> Planter.Numbers.EffectArgument!
+static Planter.Numbers.EffectArgument.operator !=(Planter.Numbers.EffectArgument? left, Planter.Numbers.EffectArgument? right) -> bool
+static Planter.Numbers.EffectArgument.operator ==(Planter.Numbers.EffectArgument? left, Planter.Numbers.EffectArgument? right) -> bool
+static Planter.Numbers.Expression.Of(Planter.Numbers.Operand! operand) -> Planter.Numbers.Expression!
+static Planter.Numbers.Expression.operator !=(Planter.Numbers.Expression? left, Planter.Numbers.Expression? right) -> bool
+static Planter.Numbers.Expression.operator ==(Planter.Numbers.Expression? left, Planter.Numbers.Expression? right) -> bool
+static Planter.Numbers.FactEffect.operator !=(Planter.Numbers.FactEffect? left, Planter.Numbers.FactEffect? right) -> bool
+static Planter.Numbers.FactEffect.operator ==(Planter.Numbers.FactEffect? left, Planter.Numbers.FactEffect? right) -> bool
+static Planter.Numbers.Number.From(Planter.Terms.Constant! constant) -> Planter.Numbers.Number?
+static Planter.Numbers.Number.Of(double value) -> Planter.Numbers.Number!
+static Planter.Numbers.Number.Of(long value) -> Planter.Numbers.Number!
+static Planter.Numbers.Number.implicit operator Planter.Numbers.Number!(long value) -> Planter.Numbers.Number!
+static Planter.Numbers.Number.operator !=(Planter.Numbers.Number? left, Planter.Numbers.Number? right) -> bool
+static Planter.Numbers.Number.operator ==(Planter.Numbers.Number? left, Planter.Numbers.Number? right) -> bool
+static Planter.Numbers.NumberOperand.operator !=(Planter.Numbers.NumberOperand? left, Planter.Numbers.NumberOperand? right) -> bool
+static Planter.Numbers.NumberOperand.operator ==(Planter.Numbers.NumberOperand? left, Planter.Numbers.NumberOperand? right) -> bool
+static Planter.Numbers.Operand.Of(Planter.Numbers.Number! number) -> Planter.Numbers.Operand!
+static Planter.Numbers.Operand.Of(Planter.Terms.Variable! variable) -> Planter.Numbers.Operand!
+static Planter.Numbers.Operand.implicit operator Planter.Numbers.Operand!(Planter.Numbers.Number! number) -> Planter.Numbers.Operand!
+static Planter.Numbers.Operand.implicit operator Planter.Numbers.Operand!(Planter.Terms.Variable! variable) -> Planter.Numbers.Operand!
+static Planter.Numbers.Operand.implicit operator Planter.Numbers.Operand!(long value) -> Planter.Numbers.Operand!
+static Planter.Numbers.Operand.operator !=(Planter.Numbers.Operand? left, Planter.Numbers.Operand? right) -> bool
+static Planter.Numbers.Operand.operator ==(Planter.Numbers.Operand? left, Planter.Numbers.Operand? right) -> bool
+static Planter.Numbers.SumArgument.operator !=(Planter.Numbers.SumArgument? left, Planter.Numbers.SumArgument? right) -> bool
+static Planter.Numbers.SumArgument.operator ==(Planter.Numbers.SumArgument? left, Planter.Numbers.SumArgument? right) -> bool
+static Planter.Numbers.TermArgument.operator !=(Planter.Numbers.TermArgument? left, Planter.Numbers.TermArgument? right) -> bool
+static Planter.Numbers.TermArgument.operator ==(Planter.Numbers.TermArgument? left, Planter.Numbers.TermArgument? right) -> bool
+static Planter.Numbers.VariableOperand.operator !=(Planter.Numbers.VariableOperand? left, Planter.Numbers.VariableOperand? right) -> bool
+static Planter.Numbers.VariableOperand.operator ==(Planter.Numbers.VariableOperand? left, Planter.Numbers.VariableOperand? right) -> bool
+static Planter.Planning.UsesNumbers.operator !=(Planter.Planning.UsesNumbers? left, Planter.Planning.UsesNumbers? right) -> bool
+static Planter.Planning.UsesNumbers.operator ==(Planter.Planning.UsesNumbers? left, Planter.Planning.UsesNumbers? right) -> bool
+virtual Planter.Numbers.Effect.EqualityContract.get -> System.Type!
+virtual Planter.Numbers.Effect.Equals(Planter.Numbers.Effect? other) -> bool
+virtual Planter.Numbers.Effect.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Numbers.EffectArgument.EqualityContract.get -> System.Type!
+virtual Planter.Numbers.EffectArgument.Equals(Planter.Numbers.EffectArgument? other) -> bool
+virtual Planter.Numbers.EffectArgument.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Numbers.Operand.EqualityContract.get -> System.Type!
+virtual Planter.Numbers.Operand.Equals(Planter.Numbers.Operand? other) -> bool
+virtual Planter.Numbers.Operand.PrintMembers(System.Text.StringBuilder! builder) -> bool
+const Planter.Operators.Limit.MaxCount = 2147483647 -> int
+override Planter.Operators.Limit.Equals(object? obj) -> bool
+override Planter.Operators.Limit.GetHashCode() -> int
+override Planter.Operators.Limit.ToString() -> string!
+override Planter.Operators.SchemaSet.Equals(object? obj) -> bool
+override Planter.Operators.SchemaSet.GetHashCode() -> int
+override Planter.Planning.BreaksLimit.<Clone>$() -> Planter.Planning.BreaksLimit!
+override Planter.Planning.BreaksLimit.Equals(object? obj) -> bool
+override Planter.Planning.BreaksLimit.GetHashCode() -> int
+override Planter.Planning.BreaksLimit.ToString() -> string!
+override Planter.Planning.LimitBreach.Equals(object? obj) -> bool
+override Planter.Planning.LimitBreach.GetHashCode() -> int
+override Planter.Planning.LimitBreach.ToString() -> string!
+override sealed Planter.Planning.BreaksLimit.Equals(Planter.Planning.RejectionReason? other) -> bool
+Planter.Operators.Limit
+Planter.Operators.Limit.<Clone>$() -> Planter.Operators.Limit!
+Planter.Operators.Limit.Count.get -> int
+Planter.Operators.Limit.Equals(Planter.Operators.Limit? other) -> bool
+Planter.Operators.Limit.Key.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Variable!>
+Planter.Operators.Limit.Limit(int count, System.Collections.Generic.IEnumerable<Planter.Terms.Variable!>! key, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! patterns) -> void
+Planter.Operators.Limit.Patterns.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Operators.SchemaSet.Equals(Planter.Operators.SchemaSet? other) -> bool
+Planter.Operators.SchemaSet.Limits.get -> System.Collections.Generic.IReadOnlyList<Planter.Operators.Limit!>!
+Planter.Operators.SchemaValidationErrorKind.LimitCountOutOfRange = 5 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.LimitKeyNotInPattern = 7 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.LimitVariableShared = 8 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Operators.SchemaValidationErrorKind.LimitWithoutPattern = 6 -> Planter.Operators.SchemaValidationErrorKind
+Planter.Planning.BreaksLimit
+Planter.Planning.BreaksLimit.BreaksLimit(Planter.Operators.Limit! limit, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! conditions) -> void
+Planter.Planning.BreaksLimit.Conditions.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Planning.BreaksLimit.Equals(Planter.Planning.BreaksLimit? other) -> bool
+Planter.Planning.BreaksLimit.Limit.get -> Planter.Operators.Limit!
+Planter.Planning.LimitBreach
+Planter.Planning.LimitBreach.<Clone>$() -> Planter.Planning.LimitBreach!
+Planter.Planning.LimitBreach.Equals(Planter.Planning.LimitBreach? other) -> bool
+Planter.Planning.LimitBreach.Facts.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.GroundFact!>
+Planter.Planning.LimitBreach.LimitBreach(Planter.Operators.Limit! limit, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! facts) -> void
+Planter.Planning.LimitBreach.LimitBreach(Planter.Operators.Limit! limit, System.Collections.Generic.IEnumerable<Planter.Terms.GroundFact!>! facts, int stepIndex, Planter.Plans.PlanStep! step) -> void
+Planter.Planning.LimitBreach.Limit.get -> Planter.Operators.Limit!
+Planter.Planning.LimitBreach.Step.get -> Planter.Plans.PlanStep?
+Planter.Planning.LimitBreach.StepIndex.get -> int?
+Planter.Planning.PlanningFailure.Breach.get -> Planter.Planning.LimitBreach?
+Planter.Planning.PlanningFailure.ImpossibleBy.get -> Planter.Operators.Limit?
+Planter.Planning.PlanningFailureKind.LimitBroken = 8 -> Planter.Planning.PlanningFailureKind
+static Planter.Operators.Limit.operator ==(Planter.Operators.Limit? left, Planter.Operators.Limit? right) -> bool
+static Planter.Operators.Limit.operator !=(Planter.Operators.Limit? left, Planter.Operators.Limit? right) -> bool
+static Planter.Operators.SchemaSet.Create(System.Collections.Generic.IEnumerable<Planter.Operators.OperatorSchema!>! schemas, System.Collections.Generic.IEnumerable<Planter.Operators.Limit!>! limits) -> Planter.Result<Planter.Operators.SchemaSet!, Planter.Operators.SchemaValidationErrors!>
+static Planter.Operators.SchemaSet.operator ==(Planter.Operators.SchemaSet? left, Planter.Operators.SchemaSet? right) -> bool
+static Planter.Operators.SchemaSet.operator !=(Planter.Operators.SchemaSet? left, Planter.Operators.SchemaSet? right) -> bool
+static Planter.Planning.BreaksLimit.operator ==(Planter.Planning.BreaksLimit? left, Planter.Planning.BreaksLimit? right) -> bool
+static Planter.Planning.BreaksLimit.operator !=(Planter.Planning.BreaksLimit? left, Planter.Planning.BreaksLimit? right) -> bool
+static Planter.Planning.LimitBreach.operator ==(Planter.Planning.LimitBreach? left, Planter.Planning.LimitBreach? right) -> bool
+static Planter.Planning.LimitBreach.operator !=(Planter.Planning.LimitBreach? left, Planter.Planning.LimitBreach? right) -> bool
+static Planter.Planning.PlanningFailure.GoalBreaksLimit(Planter.Planning.PlanningDiagnostics! diagnostics, Planter.Operators.Limit! limit) -> Planter.Planning.PlanningFailure!
+static Planter.Planning.PlanningFailure.LimitBroken(Planter.Planning.PlanningDiagnostics! diagnostics, Planter.Planning.LimitBreach! breach) -> Planter.Planning.PlanningFailure!
+Planter.Planning.CandidateRejected
+Planter.Planning.CandidateRejected.Candidate.get -> Planter.Planning.SearchCandidate!
+Planter.Planning.CandidateRejected.Candidate.init -> void
+Planter.Planning.CandidateRejected.CandidateRejected(long Node, Planter.Terms.Fact! Condition, Planter.Planning.SearchCandidate! Candidate, Planter.Planning.RejectionReason! Reason) -> void
+Planter.Planning.CandidateRejected.Condition.get -> Planter.Terms.Fact!
+Planter.Planning.CandidateRejected.Condition.init -> void
+Planter.Planning.CandidateRejected.Deconstruct(out long Node, out Planter.Terms.Fact! Condition, out Planter.Planning.SearchCandidate! Candidate, out Planter.Planning.RejectionReason! Reason) -> void
+Planter.Planning.CandidateRejected.Equals(Planter.Planning.CandidateRejected? other) -> bool
+Planter.Planning.CandidateRejected.Node.get -> long
+Planter.Planning.CandidateRejected.Node.init -> void
+Planter.Planning.CandidateRejected.Reason.get -> Planter.Planning.RejectionReason!
+Planter.Planning.CandidateRejected.Reason.init -> void
+Planter.Planning.ConditionSelected
+Planter.Planning.ConditionSelected.Alternative.get -> bool
+Planter.Planning.ConditionSelected.Alternative.init -> void
+Planter.Planning.ConditionSelected.Condition.get -> Planter.Terms.Fact!
+Planter.Planning.ConditionSelected.Condition.init -> void
+Planter.Planning.ConditionSelected.ConditionSelected(long Node, Planter.Terms.Fact! Condition, bool Alternative) -> void
+Planter.Planning.ConditionSelected.Deconstruct(out long Node, out Planter.Terms.Fact! Condition, out bool Alternative) -> void
+Planter.Planning.ConditionSelected.Equals(Planter.Planning.ConditionSelected? other) -> bool
+Planter.Planning.ConditionSelected.Node.get -> long
+Planter.Planning.ConditionSelected.Node.init -> void
+Planter.Planning.DeletesNeeded
+Planter.Planning.DeletesNeeded.Deconstruct(out Planter.Terms.Fact! Fact) -> void
+Planter.Planning.DeletesNeeded.DeletesNeeded(Planter.Terms.Fact! Fact) -> void
+Planter.Planning.DeletesNeeded.Equals(Planter.Planning.DeletesNeeded? other) -> bool
+Planter.Planning.DeletesNeeded.Fact.get -> Planter.Terms.Fact!
+Planter.Planning.DeletesNeeded.Fact.init -> void
+Planter.Planning.FactCandidate
+Planter.Planning.FactCandidate.Deconstruct(out Planter.Terms.GroundFact! Fact) -> void
+Planter.Planning.FactCandidate.Equals(Planter.Planning.FactCandidate? other) -> bool
+Planter.Planning.FactCandidate.Fact.get -> Planter.Terms.GroundFact!
+Planter.Planning.FactCandidate.Fact.init -> void
+Planter.Planning.FactCandidate.FactCandidate(Planter.Terms.GroundFact! Fact) -> void
+Planter.Planning.NodeCreated
+Planter.Planning.NodeCreated.Equals(Planter.Planning.NodeCreated? other) -> bool
+Planter.Planning.NodeCreated.G.get -> double
+Planter.Planning.NodeCreated.H.get -> double
+Planter.Planning.NodeCreated.Move.get -> Planter.Planning.SearchMove?
+Planter.Planning.NodeCreated.Node.get -> long
+Planter.Planning.NodeCreated.NodeCreated(long node, long? parent, Planter.Planning.SearchMove? move, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! open, double g, double h, int planLength) -> void
+Planter.Planning.NodeCreated.Open.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Planning.NodeCreated.Parent.get -> long?
+Planter.Planning.NodeCreated.PlanLength.get -> int
+Planter.Planning.NodeExpanded
+Planter.Planning.NodeExpanded.Deconstruct(out long Node) -> void
+Planter.Planning.NodeExpanded.Equals(Planter.Planning.NodeExpanded? other) -> bool
+Planter.Planning.NodeExpanded.Node.get -> long
+Planter.Planning.NodeExpanded.Node.init -> void
+Planter.Planning.NodeExpanded.NodeExpanded(long Node) -> void
+Planter.Planning.PassStarted
+Planter.Planning.PassStarted.Deconstruct(out int? MaxRevisits, out int? Iterations) -> void
+Planter.Planning.PassStarted.Equals(Planter.Planning.PassStarted? other) -> bool
+Planter.Planning.PassStarted.Iterations.get -> int?
+Planter.Planning.PassStarted.Iterations.init -> void
+Planter.Planning.PassStarted.MaxRevisits.get -> int?
+Planter.Planning.PassStarted.MaxRevisits.init -> void
+Planter.Planning.PassStarted.PassStarted(int? MaxRevisits, int? Iterations) -> void
+override Planter.Planning.PassStarted.<Clone>$() -> Planter.Planning.PassStarted!
+override Planter.Planning.PassStarted.Equals(object? obj) -> bool
+override Planter.Planning.PassStarted.GetHashCode() -> int
+override Planter.Planning.PassStarted.ToString() -> string!
+override sealed Planter.Planning.PassStarted.Equals(Planter.Planning.SearchEvent? other) -> bool
+static Planter.Planning.PassStarted.operator !=(Planter.Planning.PassStarted? left, Planter.Planning.PassStarted? right) -> bool
+static Planter.Planning.PassStarted.operator ==(Planter.Planning.PassStarted? left, Planter.Planning.PassStarted? right) -> bool
+Planter.Planning.OperatorCandidate
+Planter.Planning.OperatorCandidate.Deconstruct(out string! OperatorName) -> void
+Planter.Planning.OperatorCandidate.Equals(Planter.Planning.OperatorCandidate? other) -> bool
+Planter.Planning.OperatorCandidate.OperatorCandidate(string! OperatorName) -> void
+Planter.Planning.OperatorCandidate.OperatorName.get -> string!
+Planter.Planning.OperatorCandidate.OperatorName.init -> void
+Planter.Planning.PlanLengthLimit
+Planter.Planning.PlanLengthLimit.Equals(Planter.Planning.PlanLengthLimit? other) -> bool
+Planter.Planning.PlanLengthLimit.PlanLengthLimit() -> void
+Planter.Planning.PlannerOptions.MaxNodesCreated.get -> int?
+Planter.Planning.PlannerOptions.MaxNodesCreated.init -> void
+Planter.Planning.PlannerOptions.Observer.get -> System.Action<Planter.Planning.SearchEvent!>?
+Planter.Planning.PlannerOptions.Observer.init -> void
+*REMOVED*Planter.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned) -> void
+Planter.Planning.PlanningDiagnostics.NodesCreated.get -> int
+Planter.Planning.PlanningFailureKind.NodeLimitReached = 5 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.Regressed
+Planter.Planning.Regressed.Condition.get -> Planter.Terms.Fact!
+Planter.Planning.Regressed.Equals(Planter.Planning.Regressed? other) -> bool
+Planter.Planning.Regressed.OperatorArguments.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Term!>
+Planter.Planning.Regressed.OperatorName.get -> string!
+Planter.Planning.Regressed.Regressed(Planter.Terms.Fact! condition, string! operatorName, System.Collections.Generic.IEnumerable<Planter.Terms.Term!>! operatorArguments, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! supplied) -> void
+Planter.Planning.Regressed.Supplied.get -> System.Collections.Immutable.ImmutableArray<Planter.Terms.Fact!>
+Planter.Planning.RejectionReason
+Planter.Planning.RejectionReason.RejectionReason(Planter.Planning.RejectionReason! original) -> void
+Planter.Planning.Resolved
+Planter.Planning.Resolved.Condition.get -> Planter.Terms.Fact!
+Planter.Planning.Resolved.Condition.init -> void
+Planter.Planning.Resolved.Deconstruct(out Planter.Terms.Fact! Condition, out Planter.Terms.GroundFact! Fact) -> void
+Planter.Planning.Resolved.Equals(Planter.Planning.Resolved? other) -> bool
+Planter.Planning.Resolved.Fact.get -> Planter.Terms.GroundFact!
+Planter.Planning.Resolved.Fact.init -> void
+Planter.Planning.Resolved.Resolved(Planter.Terms.Fact! Condition, Planter.Terms.GroundFact! Fact) -> void
+Planter.Planning.SearchCandidate
+Planter.Planning.SearchCandidate.SearchCandidate(Planter.Planning.SearchCandidate! original) -> void
+Planter.Planning.SearchEvent
+Planter.Planning.SearchEvent.SearchEvent(Planter.Planning.SearchEvent! original) -> void
+Planter.Planning.SearchMove
+Planter.Planning.SearchMove.SearchMove(Planter.Planning.SearchMove! original) -> void
+Planter.Planning.SolutionAccepted
+Planter.Planning.SolutionAccepted.Deconstruct(out long Node) -> void
+Planter.Planning.SolutionAccepted.Equals(Planter.Planning.SolutionAccepted? other) -> bool
+Planter.Planning.SolutionAccepted.Node.get -> long
+Planter.Planning.SolutionAccepted.Node.init -> void
+Planter.Planning.SolutionAccepted.SolutionAccepted(long Node) -> void
+Planter.Planning.SolutionSkipped
+Planter.Planning.SolutionSkipped.Deconstruct(out long Node, out Planter.Planning.UngroundedStep! Ungrounded) -> void
+Planter.Planning.SolutionSkipped.Equals(Planter.Planning.SolutionSkipped? other) -> bool
+Planter.Planning.SolutionSkipped.Node.get -> long
+Planter.Planning.SolutionSkipped.Node.init -> void
+Planter.Planning.SolutionSkipped.SolutionSkipped(long Node, Planter.Planning.UngroundedStep! Ungrounded) -> void
+Planter.Planning.SolutionSkipped.Ungrounded.get -> Planter.Planning.UngroundedStep!
+Planter.Planning.SolutionSkipped.Ungrounded.init -> void
+Planter.Planning.ViolatesConstraint
+Planter.Planning.ViolatesConstraint.Deconstruct(out Planter.Terms.Fact! Fact) -> void
+Planter.Planning.ViolatesConstraint.Equals(Planter.Planning.ViolatesConstraint? other) -> bool
+Planter.Planning.ViolatesConstraint.Fact.get -> Planter.Terms.Fact!
+Planter.Planning.ViolatesConstraint.Fact.init -> void
+Planter.Planning.ViolatesConstraint.ViolatesConstraint(Planter.Terms.Fact! Fact) -> void
+Planter.States.State.DefaultOrdering.get -> System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>?
+abstract Planter.Planning.RejectionReason.<Clone>$() -> Planter.Planning.RejectionReason!
+abstract Planter.Planning.SearchCandidate.<Clone>$() -> Planter.Planning.SearchCandidate!
+abstract Planter.Planning.SearchEvent.<Clone>$() -> Planter.Planning.SearchEvent!
+abstract Planter.Planning.SearchMove.<Clone>$() -> Planter.Planning.SearchMove!
+override Planter.Planning.CandidateRejected.<Clone>$() -> Planter.Planning.CandidateRejected!
+override Planter.Planning.CandidateRejected.Equals(object? obj) -> bool
+override Planter.Planning.CandidateRejected.GetHashCode() -> int
+override Planter.Planning.CandidateRejected.ToString() -> string!
+override Planter.Planning.ConditionSelected.<Clone>$() -> Planter.Planning.ConditionSelected!
+override Planter.Planning.ConditionSelected.Equals(object? obj) -> bool
+override Planter.Planning.ConditionSelected.GetHashCode() -> int
+override Planter.Planning.ConditionSelected.ToString() -> string!
+override Planter.Planning.DeletesNeeded.<Clone>$() -> Planter.Planning.DeletesNeeded!
+override Planter.Planning.DeletesNeeded.Equals(object? obj) -> bool
+override Planter.Planning.DeletesNeeded.GetHashCode() -> int
+override Planter.Planning.DeletesNeeded.ToString() -> string!
+override Planter.Planning.FactCandidate.<Clone>$() -> Planter.Planning.FactCandidate!
+override Planter.Planning.FactCandidate.Equals(object? obj) -> bool
+override Planter.Planning.FactCandidate.GetHashCode() -> int
+override Planter.Planning.FactCandidate.ToString() -> string!
+override Planter.Planning.NodeCreated.<Clone>$() -> Planter.Planning.NodeCreated!
+override Planter.Planning.NodeCreated.Equals(object? obj) -> bool
+override Planter.Planning.NodeCreated.GetHashCode() -> int
+override Planter.Planning.NodeCreated.ToString() -> string!
+override Planter.Planning.NodeExpanded.<Clone>$() -> Planter.Planning.NodeExpanded!
+override Planter.Planning.NodeExpanded.Equals(object? obj) -> bool
+override Planter.Planning.NodeExpanded.GetHashCode() -> int
+override Planter.Planning.NodeExpanded.ToString() -> string!
+override Planter.Planning.OperatorCandidate.<Clone>$() -> Planter.Planning.OperatorCandidate!
+override Planter.Planning.OperatorCandidate.Equals(object? obj) -> bool
+override Planter.Planning.OperatorCandidate.GetHashCode() -> int
+override Planter.Planning.OperatorCandidate.ToString() -> string!
+override Planter.Planning.PlanLengthLimit.<Clone>$() -> Planter.Planning.PlanLengthLimit!
+override Planter.Planning.PlanLengthLimit.Equals(object? obj) -> bool
+override Planter.Planning.PlanLengthLimit.GetHashCode() -> int
+override Planter.Planning.PlanLengthLimit.ToString() -> string!
+override Planter.Planning.Regressed.<Clone>$() -> Planter.Planning.Regressed!
+override Planter.Planning.Regressed.Equals(object? obj) -> bool
+override Planter.Planning.Regressed.GetHashCode() -> int
+override Planter.Planning.Regressed.ToString() -> string!
+override Planter.Planning.RejectionReason.Equals(object? obj) -> bool
+override Planter.Planning.RejectionReason.GetHashCode() -> int
+override Planter.Planning.RejectionReason.ToString() -> string!
+override Planter.Planning.Resolved.<Clone>$() -> Planter.Planning.Resolved!
+override Planter.Planning.Resolved.Equals(object? obj) -> bool
+override Planter.Planning.Resolved.GetHashCode() -> int
+override Planter.Planning.Resolved.ToString() -> string!
+override Planter.Planning.SearchCandidate.Equals(object? obj) -> bool
+override Planter.Planning.SearchCandidate.GetHashCode() -> int
+override Planter.Planning.SearchCandidate.ToString() -> string!
+override Planter.Planning.SearchEvent.Equals(object? obj) -> bool
+override Planter.Planning.SearchEvent.GetHashCode() -> int
+override Planter.Planning.SearchEvent.ToString() -> string!
+override Planter.Planning.SearchMove.Equals(object? obj) -> bool
+override Planter.Planning.SearchMove.GetHashCode() -> int
+override Planter.Planning.SearchMove.ToString() -> string!
+override Planter.Planning.SolutionAccepted.<Clone>$() -> Planter.Planning.SolutionAccepted!
+override Planter.Planning.SolutionAccepted.Equals(object? obj) -> bool
+override Planter.Planning.SolutionAccepted.GetHashCode() -> int
+override Planter.Planning.SolutionAccepted.ToString() -> string!
+override Planter.Planning.SolutionSkipped.<Clone>$() -> Planter.Planning.SolutionSkipped!
+override Planter.Planning.SolutionSkipped.Equals(object? obj) -> bool
+override Planter.Planning.SolutionSkipped.GetHashCode() -> int
+override Planter.Planning.SolutionSkipped.ToString() -> string!
+override Planter.Planning.ViolatesConstraint.<Clone>$() -> Planter.Planning.ViolatesConstraint!
+override Planter.Planning.ViolatesConstraint.Equals(object? obj) -> bool
+override Planter.Planning.ViolatesConstraint.GetHashCode() -> int
+override Planter.Planning.ViolatesConstraint.ToString() -> string!
+override sealed Planter.Planning.CandidateRejected.Equals(Planter.Planning.SearchEvent? other) -> bool
+override sealed Planter.Planning.ConditionSelected.Equals(Planter.Planning.SearchEvent? other) -> bool
+override sealed Planter.Planning.DeletesNeeded.Equals(Planter.Planning.RejectionReason? other) -> bool
+override sealed Planter.Planning.FactCandidate.Equals(Planter.Planning.SearchCandidate? other) -> bool
+override sealed Planter.Planning.NodeCreated.Equals(Planter.Planning.SearchEvent? other) -> bool
+override sealed Planter.Planning.NodeExpanded.Equals(Planter.Planning.SearchEvent? other) -> bool
+override sealed Planter.Planning.OperatorCandidate.Equals(Planter.Planning.SearchCandidate? other) -> bool
+override sealed Planter.Planning.PlanLengthLimit.Equals(Planter.Planning.RejectionReason? other) -> bool
+override sealed Planter.Planning.Regressed.Equals(Planter.Planning.SearchMove? other) -> bool
+override sealed Planter.Planning.Resolved.Equals(Planter.Planning.SearchMove? other) -> bool
+override sealed Planter.Planning.SolutionAccepted.Equals(Planter.Planning.SearchEvent? other) -> bool
+override sealed Planter.Planning.SolutionSkipped.Equals(Planter.Planning.SearchEvent? other) -> bool
+override sealed Planter.Planning.ViolatesConstraint.Equals(Planter.Planning.RejectionReason? other) -> bool
+static Planter.Planning.CandidateRejected.operator !=(Planter.Planning.CandidateRejected? left, Planter.Planning.CandidateRejected? right) -> bool
+static Planter.Planning.CandidateRejected.operator ==(Planter.Planning.CandidateRejected? left, Planter.Planning.CandidateRejected? right) -> bool
+static Planter.Planning.ConditionSelected.operator !=(Planter.Planning.ConditionSelected? left, Planter.Planning.ConditionSelected? right) -> bool
+static Planter.Planning.ConditionSelected.operator ==(Planter.Planning.ConditionSelected? left, Planter.Planning.ConditionSelected? right) -> bool
+static Planter.Planning.DeletesNeeded.operator !=(Planter.Planning.DeletesNeeded? left, Planter.Planning.DeletesNeeded? right) -> bool
+static Planter.Planning.DeletesNeeded.operator ==(Planter.Planning.DeletesNeeded? left, Planter.Planning.DeletesNeeded? right) -> bool
+static Planter.Planning.FactCandidate.operator !=(Planter.Planning.FactCandidate? left, Planter.Planning.FactCandidate? right) -> bool
+static Planter.Planning.FactCandidate.operator ==(Planter.Planning.FactCandidate? left, Planter.Planning.FactCandidate? right) -> bool
+static Planter.Planning.NodeCreated.operator !=(Planter.Planning.NodeCreated? left, Planter.Planning.NodeCreated? right) -> bool
+static Planter.Planning.NodeCreated.operator ==(Planter.Planning.NodeCreated? left, Planter.Planning.NodeCreated? right) -> bool
+static Planter.Planning.NodeExpanded.operator !=(Planter.Planning.NodeExpanded? left, Planter.Planning.NodeExpanded? right) -> bool
+static Planter.Planning.NodeExpanded.operator ==(Planter.Planning.NodeExpanded? left, Planter.Planning.NodeExpanded? right) -> bool
+static Planter.Planning.OperatorCandidate.operator !=(Planter.Planning.OperatorCandidate? left, Planter.Planning.OperatorCandidate? right) -> bool
+static Planter.Planning.OperatorCandidate.operator ==(Planter.Planning.OperatorCandidate? left, Planter.Planning.OperatorCandidate? right) -> bool
+static Planter.Planning.PlanLengthLimit.operator !=(Planter.Planning.PlanLengthLimit? left, Planter.Planning.PlanLengthLimit? right) -> bool
+static Planter.Planning.PlanLengthLimit.operator ==(Planter.Planning.PlanLengthLimit? left, Planter.Planning.PlanLengthLimit? right) -> bool
+static Planter.Planning.Regressed.operator !=(Planter.Planning.Regressed? left, Planter.Planning.Regressed? right) -> bool
+static Planter.Planning.Regressed.operator ==(Planter.Planning.Regressed? left, Planter.Planning.Regressed? right) -> bool
+static Planter.Planning.RejectionReason.operator !=(Planter.Planning.RejectionReason? left, Planter.Planning.RejectionReason? right) -> bool
+static Planter.Planning.RejectionReason.operator ==(Planter.Planning.RejectionReason? left, Planter.Planning.RejectionReason? right) -> bool
+static Planter.Planning.Resolved.operator !=(Planter.Planning.Resolved? left, Planter.Planning.Resolved? right) -> bool
+static Planter.Planning.Resolved.operator ==(Planter.Planning.Resolved? left, Planter.Planning.Resolved? right) -> bool
+static Planter.Planning.SearchCandidate.operator !=(Planter.Planning.SearchCandidate? left, Planter.Planning.SearchCandidate? right) -> bool
+static Planter.Planning.SearchCandidate.operator ==(Planter.Planning.SearchCandidate? left, Planter.Planning.SearchCandidate? right) -> bool
+static Planter.Planning.SearchEvent.operator !=(Planter.Planning.SearchEvent? left, Planter.Planning.SearchEvent? right) -> bool
+static Planter.Planning.SearchEvent.operator ==(Planter.Planning.SearchEvent? left, Planter.Planning.SearchEvent? right) -> bool
+static Planter.Planning.SearchMove.operator !=(Planter.Planning.SearchMove? left, Planter.Planning.SearchMove? right) -> bool
+static Planter.Planning.SearchMove.operator ==(Planter.Planning.SearchMove? left, Planter.Planning.SearchMove? right) -> bool
+static Planter.Planning.SolutionAccepted.operator !=(Planter.Planning.SolutionAccepted? left, Planter.Planning.SolutionAccepted? right) -> bool
+static Planter.Planning.SolutionAccepted.operator ==(Planter.Planning.SolutionAccepted? left, Planter.Planning.SolutionAccepted? right) -> bool
+static Planter.Planning.SolutionSkipped.operator !=(Planter.Planning.SolutionSkipped? left, Planter.Planning.SolutionSkipped? right) -> bool
+static Planter.Planning.SolutionSkipped.operator ==(Planter.Planning.SolutionSkipped? left, Planter.Planning.SolutionSkipped? right) -> bool
+static Planter.Planning.ViolatesConstraint.operator !=(Planter.Planning.ViolatesConstraint? left, Planter.Planning.ViolatesConstraint? right) -> bool
+static Planter.Planning.ViolatesConstraint.operator ==(Planter.Planning.ViolatesConstraint? left, Planter.Planning.ViolatesConstraint? right) -> bool
+virtual Planter.Planning.RejectionReason.EqualityContract.get -> System.Type!
+virtual Planter.Planning.RejectionReason.Equals(Planter.Planning.RejectionReason? other) -> bool
+virtual Planter.Planning.RejectionReason.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Planning.SearchCandidate.EqualityContract.get -> System.Type!
+virtual Planter.Planning.SearchCandidate.Equals(Planter.Planning.SearchCandidate? other) -> bool
+virtual Planter.Planning.SearchCandidate.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Planning.SearchEvent.EqualityContract.get -> System.Type!
+virtual Planter.Planning.SearchEvent.Equals(Planter.Planning.SearchEvent? other) -> bool
+virtual Planter.Planning.SearchEvent.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Planning.SearchMove.EqualityContract.get -> System.Type!
+virtual Planter.Planning.SearchMove.Equals(Planter.Planning.SearchMove? other) -> bool
+virtual Planter.Planning.SearchMove.PrintMembers(System.Text.StringBuilder! builder) -> bool
+Planter.Operators.ActionCost.Evaluate(Planter.Operators.StepArguments! arguments, Planter.States.State! state) -> Planter.Operators.Cost
+Planter.Operators.ComputedCost.Compute.get -> System.Func<Planter.Operators.StepArguments!, Planter.States.State!, Planter.Operators.Cost>!
+Planter.Operators.ComputedCost.ComputedCost(System.Func<Planter.Operators.StepArguments!, Planter.States.State!, Planter.Operators.Cost>! Compute) -> void
+Planter.Operators.ComputedCost.Deconstruct(out System.Func<Planter.Operators.StepArguments!, Planter.States.State!, Planter.Operators.Cost>! Compute) -> void
+Planter.Operators.KnownArgument
+Planter.Operators.KnownArgument.Deconstruct(out Planter.Terms.Constant! Value) -> void
+Planter.Operators.KnownArgument.Equals(Planter.Operators.KnownArgument? other) -> bool
+Planter.Operators.KnownArgument.KnownArgument(Planter.Terms.Constant! Value) -> void
+Planter.Operators.KnownArgument.Value.get -> Planter.Terms.Constant!
+Planter.Operators.KnownArgument.Value.init -> void
+Planter.Operators.NoSuchParameterArgument
+Planter.Operators.NoSuchParameterArgument.Equals(Planter.Operators.NoSuchParameterArgument? other) -> bool
+Planter.Operators.NoSuchParameterArgument.NoSuchParameterArgument() -> void
+Planter.Operators.NotYetKnownArgument
+Planter.Operators.NotYetKnownArgument.Equals(Planter.Operators.NotYetKnownArgument? other) -> bool
+Planter.Operators.NotYetKnownArgument.NotYetKnownArgument() -> void
+Planter.Operators.StepArgument
+Planter.Operators.StepArgument.KnownValue.get -> Planter.Terms.Constant?
+Planter.Operators.StepArgument.StepArgument(Planter.Operators.StepArgument! original) -> void
+Planter.Operators.StepArguments
+Planter.Operators.StepArguments.At(int position) -> Planter.Operators.StepArgument!
+Planter.Operators.StepArguments.Count.get -> int
+Planter.Operators.StepArguments.Get(string! parameter) -> Planter.Operators.StepArgument!
+Planter.Operators.StepArguments.StepArguments(System.Collections.Generic.IEnumerable<(Planter.Terms.Variable! Parameter, Planter.Terms.Constant? Value)>! arguments) -> void
+Planter.Planning.BackwardStrategy
+Planter.Planning.BackwardStrategy.BackwardStrategy() -> void
+Planter.Planning.BackwardStrategy.BranchOverTiedConditions.get -> bool
+Planter.Planning.BackwardStrategy.BranchOverTiedConditions.init -> void
+Planter.Planning.BackwardStrategy.CandidateOrdering.get -> System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>?
+Planter.Planning.BackwardStrategy.CandidateOrdering.init -> void
+Planter.Planning.BackwardStrategy.Equals(Planter.Planning.BackwardStrategy? other) -> bool
+Planter.Planning.BackwardStrategy.Heuristic.get -> Planter.Planning.PlanningHeuristic!
+Planter.Planning.BackwardStrategy.Heuristic.init -> void
+Planter.Planning.BackwardStrategy.MaxSelectionRevisits.get -> int?
+Planter.Planning.BackwardStrategy.MaxSelectionRevisits.init -> void
+Planter.Planning.ForwardFastStrategy
+Planter.Planning.ForwardFastStrategy.Equals(Planter.Planning.ForwardFastStrategy? other) -> bool
+Planter.Planning.ForwardFastStrategy.ForwardFastStrategy() -> void
+Planter.Planning.ForwardStrategy
+Planter.Planning.ForwardStrategy.Equals(Planter.Planning.ForwardStrategy? other) -> bool
+Planter.Planning.ForwardStrategy.ForwardStrategy() -> void
+Planter.Planning.PlannerOptions.MaxGroundSteps.get -> int?
+Planter.Planning.PlannerOptions.MaxGroundSteps.init -> void
+Planter.Planning.PlannerOptions.Strategy.get -> Planter.Planning.PlanningStrategy!
+Planter.Planning.PlannerOptions.Strategy.init -> void
+Planter.Planning.PlanningDiagnostics.GroundSteps.get -> int
+Planter.Planning.PlanningDiagnostics.PlanningDiagnostics(int nodesExpanded, int nodesCreated, System.TimeSpan elapsed, System.Collections.Generic.IEnumerable<Planter.Terms.Fact!>! closestGoalSet, int closestPartialPlanLength, bool planLengthBoundPruned, int groundSteps = 0) -> void
+Planter.Planning.PlanningFailure.Refusal.get -> Planter.Planning.StrategyRefusal?
+Planter.Planning.PlanningFailureKind.GroundStepLimitReached = 7 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningFailureKind.StrategyCannotHandleModel = 6 -> Planter.Planning.PlanningFailureKind
+Planter.Planning.PlanningStrategy
+Planter.Planning.PlanningStrategy.PlanningStrategy(Planter.Planning.PlanningStrategy! original) -> void
+Planter.Planning.RefusalReason
+Planter.Planning.RefusalReason.RefusalReason(Planter.Planning.RefusalReason! original) -> void
+Planter.Planning.StrategyRefusal
+Planter.Planning.StrategyRefusal.<Clone>$() -> Planter.Planning.StrategyRefusal!
+Planter.Planning.StrategyRefusal.Deconstruct(out Planter.Planning.PlanningStrategy! Strategy, out string? Operator, out Planter.Planning.RefusalReason! Reason) -> void
+Planter.Planning.StrategyRefusal.Equals(Planter.Planning.StrategyRefusal? other) -> bool
+Planter.Planning.StrategyRefusal.Operator.get -> string?
+Planter.Planning.StrategyRefusal.Operator.init -> void
+Planter.Planning.StrategyRefusal.Reason.get -> Planter.Planning.RefusalReason!
+Planter.Planning.StrategyRefusal.Reason.init -> void
+Planter.Planning.StrategyRefusal.Strategy.get -> Planter.Planning.PlanningStrategy!
+Planter.Planning.StrategyRefusal.Strategy.init -> void
+Planter.Planning.StrategyRefusal.StrategyRefusal(Planter.Planning.PlanningStrategy! Strategy, string? Operator, Planter.Planning.RefusalReason! Reason) -> void
+Planter.Planning.UnboundParameter
+Planter.Planning.UnboundParameter.Deconstruct(out Planter.Terms.Variable! Parameter) -> void
+Planter.Planning.UnboundParameter.Equals(Planter.Planning.UnboundParameter? other) -> bool
+Planter.Planning.UnboundParameter.Parameter.get -> Planter.Terms.Variable!
+Planter.Planning.UnboundParameter.Parameter.init -> void
+Planter.Planning.UnboundParameter.UnboundParameter(Planter.Terms.Variable! Parameter) -> void
+abstract Planter.Operators.StepArgument.<Clone>$() -> Planter.Operators.StepArgument!
+abstract Planter.Planning.PlanningStrategy.<Clone>$() -> Planter.Planning.PlanningStrategy!
+abstract Planter.Planning.PlanningStrategy.Name.get -> string!
+abstract Planter.Planning.RefusalReason.<Clone>$() -> Planter.Planning.RefusalReason!
+override Planter.Operators.KnownArgument.<Clone>$() -> Planter.Operators.KnownArgument!
+override Planter.Operators.KnownArgument.Equals(object? obj) -> bool
+override Planter.Operators.KnownArgument.GetHashCode() -> int
+override Planter.Operators.KnownArgument.ToString() -> string!
+override Planter.Operators.NoSuchParameterArgument.<Clone>$() -> Planter.Operators.NoSuchParameterArgument!
+override Planter.Operators.NoSuchParameterArgument.Equals(object? obj) -> bool
+override Planter.Operators.NoSuchParameterArgument.GetHashCode() -> int
+override Planter.Operators.NoSuchParameterArgument.ToString() -> string!
+override Planter.Operators.NotYetKnownArgument.<Clone>$() -> Planter.Operators.NotYetKnownArgument!
+override Planter.Operators.NotYetKnownArgument.Equals(object? obj) -> bool
+override Planter.Operators.NotYetKnownArgument.GetHashCode() -> int
+override Planter.Operators.NotYetKnownArgument.ToString() -> string!
+override Planter.Operators.StepArgument.Equals(object? obj) -> bool
+override Planter.Operators.StepArgument.GetHashCode() -> int
+override Planter.Operators.StepArgument.ToString() -> string!
+override Planter.Operators.StepArguments.ToString() -> string!
+override Planter.Planning.BackwardStrategy.<Clone>$() -> Planter.Planning.BackwardStrategy!
+override Planter.Planning.BackwardStrategy.Equals(object? obj) -> bool
+override Planter.Planning.BackwardStrategy.GetHashCode() -> int
+override Planter.Planning.BackwardStrategy.Name.get -> string!
+override Planter.Planning.BackwardStrategy.ToString() -> string!
+override Planter.Planning.ForwardFastStrategy.<Clone>$() -> Planter.Planning.ForwardFastStrategy!
+override Planter.Planning.ForwardFastStrategy.Equals(object? obj) -> bool
+override Planter.Planning.ForwardFastStrategy.GetHashCode() -> int
+override Planter.Planning.ForwardFastStrategy.Name.get -> string!
+override Planter.Planning.ForwardFastStrategy.ToString() -> string!
+override Planter.Planning.ForwardStrategy.<Clone>$() -> Planter.Planning.ForwardStrategy!
+override Planter.Planning.ForwardStrategy.Equals(object? obj) -> bool
+override Planter.Planning.ForwardStrategy.GetHashCode() -> int
+override Planter.Planning.ForwardStrategy.Name.get -> string!
+override Planter.Planning.ForwardStrategy.ToString() -> string!
+override Planter.Planning.PlanningStrategy.Equals(object? obj) -> bool
+override Planter.Planning.PlanningStrategy.GetHashCode() -> int
+override Planter.Planning.PlanningStrategy.ToString() -> string!
+override Planter.Planning.RefusalReason.Equals(object? obj) -> bool
+override Planter.Planning.RefusalReason.GetHashCode() -> int
+override Planter.Planning.RefusalReason.ToString() -> string!
+override Planter.Planning.StrategyRefusal.Equals(object? obj) -> bool
+override Planter.Planning.StrategyRefusal.GetHashCode() -> int
+override Planter.Planning.StrategyRefusal.ToString() -> string!
+override Planter.Planning.UnboundParameter.<Clone>$() -> Planter.Planning.UnboundParameter!
+override Planter.Planning.UnboundParameter.Equals(object? obj) -> bool
+override Planter.Planning.UnboundParameter.GetHashCode() -> int
+override Planter.Planning.UnboundParameter.ToString() -> string!
+override sealed Planter.Operators.KnownArgument.Equals(Planter.Operators.StepArgument? other) -> bool
+override sealed Planter.Operators.NoSuchParameterArgument.Equals(Planter.Operators.StepArgument? other) -> bool
+override sealed Planter.Operators.NotYetKnownArgument.Equals(Planter.Operators.StepArgument? other) -> bool
+override sealed Planter.Planning.BackwardStrategy.Equals(Planter.Planning.PlanningStrategy? other) -> bool
+override sealed Planter.Planning.ForwardFastStrategy.Equals(Planter.Planning.PlanningStrategy? other) -> bool
+override sealed Planter.Planning.ForwardStrategy.Equals(Planter.Planning.PlanningStrategy? other) -> bool
+override sealed Planter.Planning.UnboundParameter.Equals(Planter.Planning.RefusalReason? other) -> bool
+static Planter.Operators.KnownArgument.operator !=(Planter.Operators.KnownArgument? left, Planter.Operators.KnownArgument? right) -> bool
+static Planter.Operators.KnownArgument.operator ==(Planter.Operators.KnownArgument? left, Planter.Operators.KnownArgument? right) -> bool
+static Planter.Operators.NoSuchParameterArgument.operator !=(Planter.Operators.NoSuchParameterArgument? left, Planter.Operators.NoSuchParameterArgument? right) -> bool
+static Planter.Operators.NoSuchParameterArgument.operator ==(Planter.Operators.NoSuchParameterArgument? left, Planter.Operators.NoSuchParameterArgument? right) -> bool
+static Planter.Operators.NotYetKnownArgument.operator !=(Planter.Operators.NotYetKnownArgument? left, Planter.Operators.NotYetKnownArgument? right) -> bool
+static Planter.Operators.NotYetKnownArgument.operator ==(Planter.Operators.NotYetKnownArgument? left, Planter.Operators.NotYetKnownArgument? right) -> bool
+static Planter.Operators.StepArgument.operator !=(Planter.Operators.StepArgument? left, Planter.Operators.StepArgument? right) -> bool
+static Planter.Operators.StepArgument.operator ==(Planter.Operators.StepArgument? left, Planter.Operators.StepArgument? right) -> bool
+static Planter.Planning.BackwardStrategy.operator !=(Planter.Planning.BackwardStrategy? left, Planter.Planning.BackwardStrategy? right) -> bool
+static Planter.Planning.BackwardStrategy.operator ==(Planter.Planning.BackwardStrategy? left, Planter.Planning.BackwardStrategy? right) -> bool
+static Planter.Planning.ForwardFastStrategy.operator !=(Planter.Planning.ForwardFastStrategy? left, Planter.Planning.ForwardFastStrategy? right) -> bool
+static Planter.Planning.ForwardFastStrategy.operator ==(Planter.Planning.ForwardFastStrategy? left, Planter.Planning.ForwardFastStrategy? right) -> bool
+static Planter.Planning.ForwardStrategy.operator !=(Planter.Planning.ForwardStrategy? left, Planter.Planning.ForwardStrategy? right) -> bool
+static Planter.Planning.ForwardStrategy.operator ==(Planter.Planning.ForwardStrategy? left, Planter.Planning.ForwardStrategy? right) -> bool
+static Planter.Planning.PlanningFailure.StrategyCannotHandleModel(Planter.Planning.PlanningDiagnostics! diagnostics, Planter.Planning.StrategyRefusal! refusal) -> Planter.Planning.PlanningFailure!
+static Planter.Planning.PlanningStrategy.Backward.get -> Planter.Planning.BackwardStrategy!
+static Planter.Planning.PlanningStrategy.Forward.get -> Planter.Planning.ForwardStrategy!
+static Planter.Planning.PlanningStrategy.ForwardFast.get -> Planter.Planning.ForwardFastStrategy!
+static Planter.Planning.PlanningStrategy.operator !=(Planter.Planning.PlanningStrategy? left, Planter.Planning.PlanningStrategy? right) -> bool
+static Planter.Planning.PlanningStrategy.operator ==(Planter.Planning.PlanningStrategy? left, Planter.Planning.PlanningStrategy? right) -> bool
+static Planter.Planning.RefusalReason.operator !=(Planter.Planning.RefusalReason? left, Planter.Planning.RefusalReason? right) -> bool
+static Planter.Planning.RefusalReason.operator ==(Planter.Planning.RefusalReason? left, Planter.Planning.RefusalReason? right) -> bool
+static Planter.Planning.StrategyRefusal.operator !=(Planter.Planning.StrategyRefusal? left, Planter.Planning.StrategyRefusal? right) -> bool
+static Planter.Planning.StrategyRefusal.operator ==(Planter.Planning.StrategyRefusal? left, Planter.Planning.StrategyRefusal? right) -> bool
+static Planter.Planning.UnboundParameter.operator !=(Planter.Planning.UnboundParameter? left, Planter.Planning.UnboundParameter? right) -> bool
+static Planter.Planning.UnboundParameter.operator ==(Planter.Planning.UnboundParameter? left, Planter.Planning.UnboundParameter? right) -> bool
+virtual Planter.Operators.StepArgument.EqualityContract.get -> System.Type!
+virtual Planter.Operators.StepArgument.Equals(Planter.Operators.StepArgument? other) -> bool
+virtual Planter.Operators.StepArgument.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Planning.PlanningStrategy.EqualityContract.get -> System.Type!
+virtual Planter.Planning.PlanningStrategy.Equals(Planter.Planning.PlanningStrategy? other) -> bool
+virtual Planter.Planning.PlanningStrategy.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual Planter.Planning.RefusalReason.EqualityContract.get -> System.Type!
+virtual Planter.Planning.RefusalReason.Equals(Planter.Planning.RefusalReason? other) -> bool
+virtual Planter.Planning.RefusalReason.PrintMembers(System.Text.StringBuilder! builder) -> bool
+*REMOVED*Planter.Operators.ActionCost.Evaluate(Planter.Unification.Substitution! bindings, Planter.States.State! state) -> Planter.Operators.Cost
+*REMOVED*Planter.Operators.ComputedCost.Compute.get -> System.Func<Planter.Unification.Substitution!, Planter.States.State!, Planter.Operators.Cost>!
+*REMOVED*Planter.Operators.ComputedCost.ComputedCost(System.Func<Planter.Unification.Substitution!, Planter.States.State!, Planter.Operators.Cost>! Compute) -> void
+*REMOVED*Planter.Operators.ComputedCost.Deconstruct(out System.Func<Planter.Unification.Substitution!, Planter.States.State!, Planter.Operators.Cost>! Compute) -> void
+*REMOVED*Planter.Planning.PlannerOptions.BranchOverTiedConditions.get -> bool
+*REMOVED*Planter.Planning.PlannerOptions.BranchOverTiedConditions.init -> void
+*REMOVED*Planter.Planning.PlannerOptions.CandidateOrdering.get -> System.Collections.Generic.IComparer<Planter.Terms.GroundFact!>?
+*REMOVED*Planter.Planning.PlannerOptions.CandidateOrdering.init -> void
+*REMOVED*Planter.Planning.PlannerOptions.Heuristic.get -> Planter.Planning.PlanningHeuristic!
+*REMOVED*Planter.Planning.PlannerOptions.Heuristic.init -> void

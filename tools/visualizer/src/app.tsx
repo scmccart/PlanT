@@ -124,7 +124,7 @@ export function App({
     <TooltipProvider>
       <div className="mx-auto max-w-[1500px] px-4 pb-12 text-sm sm:px-6">
         <header className="flex items-center justify-between py-4">
-          <h1 className="font-heading text-2xl font-bold">PlanT visualizer</h1>
+          <h1 className="font-heading text-2xl font-bold">Planter visualizer</h1>
           <Button
             type="button"
             variant="ghost"

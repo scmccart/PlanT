@@ -48,7 +48,7 @@ const TOKEN = "test-token";
 
 /** A bare repository standing in for `origin`, wired to `dir`. Nothing leaves `$TMPDIR`. */
 async function newRemote(dir: string): Promise<string> {
-  const remote = await mkdtemp(join(tmpdir(), "plant-release-remote-"));
+  const remote = await mkdtemp(join(tmpdir(), "planter-release-remote-"));
   await git(remote, "init", "-q", "--bare", "-b", "main");
   await git(dir, "remote", "add", "origin", remote);
   return remote;
@@ -60,33 +60,33 @@ function rustLock(version: string): string {
 version = 4
 
 [[package]]
-name = "plant-fact-store"
+name = "planter-fact-store"
 version = "${version}"
 dependencies = [
- "plant-unification",
+ "planter-unification",
 ]
 
 [[package]]
-name = "plant-language"
+name = "planter-language"
 version = "${version}"
 dependencies = [
- "plant-planner",
+ "planter-planner",
 ]
 
 [[package]]
-name = "plant-language-server"
+name = "planter-language-server"
 version = "${version}"
 dependencies = [
- "plant-language",
- "plant-planner",
+ "planter-language",
+ "planter-planner",
 ]
 
 [[package]]
-name = "plant-planner"
+name = "planter-planner"
 version = "${version}"
 
 [[package]]
-name = "plant-unification"
+name = "planter-unification"
 version = "${version}"
 
 [[package]]
@@ -106,7 +106,7 @@ async function writeDeclarations(dir: string, version: string): Promise<void> {
 
 /** A repository at 0.1.0, tagged `v0.1.0`, with a bare remote. */
 async function released(): Promise<{ dir: string; remote: string }> {
-  const dir = await newRepo("plant-release-pr-");
+  const dir = await newRepo("planter-release-pr-");
   const remote = await newRemote(dir);
   await writeDeclarations(dir, "0.1.0");
   await commit(dir, "Epic 14: benchmarks");
@@ -214,7 +214,7 @@ test("a typescript-only fix commits package.json and package-lock.json together"
 // The design's "A `fix` that touches only `rust/`": the release PR changes only Rust's files.
 test("a rust-only plan commits exactly the three rust files", async () => {
   const { dir, remote } = await released();
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
@@ -247,24 +247,33 @@ test("a rust-only plan commits exactly the three rust files", async () => {
   ok(manifest.includes('\nversion = "0.1.1"\n'));
   ok(
     manifest.includes(
-      'plant-unification = { path = "crates/plant-unification", version = "=0.1.1" }',
+      'planter-unification = { path = "crates/planter-unification", version = "=0.1.1" }',
     ),
   );
   ok(
     manifest.includes(
-      'plant-fact-store = { path = "crates/plant-fact-store", version = "=0.1.1" }',
+      'planter-fact-store = { path = "crates/planter-fact-store", version = "=0.1.1" }',
     ),
   );
-  ok(manifest.includes('plant-planner = { path = "crates/plant-planner", version = "=0.1.1" }'));
-  ok(manifest.includes('plant-language = { path = "crates/plant-language", version = "=0.1.1" }'));
+  ok(
+    manifest.includes('planter-planner = { path = "crates/planter-planner", version = "=0.1.1" }'),
+  );
+  ok(
+    manifest.includes(
+      'planter-language = { path = "crates/planter-language", version = "=0.1.1" }',
+    ),
+  );
   // And nothing is left behind at the old version, in either file.
   deepStrictEqual(manifest.match(/0\.1\.0/g), null);
   const lock = await git(remote, "show", `${RELEASE_BRANCH}:rust/Cargo.lock`);
   deepStrictEqual(lock.match(/version = "0\.1\.1"/g)?.length, 5);
-  ok(/name = "plant-language"\nversion = "0\.1\.1"/.test(lock), "plant-language should move too");
   ok(
-    /name = "plant-language-server"\nversion = "0\.1\.1"/.test(lock),
-    "plant-language-server should move too",
+    /name = "planter-language"\nversion = "0\.1\.1"/.test(lock),
+    "planter-language should move too",
+  );
+  ok(
+    /name = "planter-language-server"\nversion = "0\.1\.1"/.test(lock),
+    "planter-language-server should move too",
   );
   deepStrictEqual(lock.match(/0\.1\.0/g), null);
   const changelog = await git(remote, "show", `${RELEASE_BRANCH}:rust/CHANGELOG.md`);
@@ -284,14 +293,14 @@ test("a rust-only plan commits exactly the three rust files", async () => {
 // The design's scenario "Second merge updates the same PR".
 test("a second releasable merge updates the same PR rather than opening another", async () => {
   const { dir, remote } = await released();
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
   deepStrictEqual(await releasePr(dir, github, collector().write), 0);
   const first = (await git(remote, "rev-parse", RELEASE_BRANCH)).trim();
 
-  await write(dir, "dotnet/src/PlanT/Planner.cs", "// a fix\n");
+  await write(dir, "dotnet/src/Planter/Planner.cs", "// a fix\n");
   await commit(dir, "fix(dotnet): reject an unbound goal (#13)");
   deepStrictEqual(await releasePr(dir, github, collector().write), 0);
 
@@ -312,7 +321,7 @@ test("a second releasable merge updates the same PR rather than opening another"
 // The round trip: the half that writes the release commit and the half that detects it agree.
 test("the release commit, once on main, is what detect reports as pending", async () => {
   const { dir } = await released();
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
   deepStrictEqual(await releasePr(dir, fakeGitHub(), collector().write), 0);
 
@@ -331,7 +340,7 @@ test("the release commit, once on main, is what detect reports as pending", asyn
 // Every language releases when one asks for a minor bump; the other two are `alignmentOnly`.
 test("a three-language plan releases all three and says so in the title", async () => {
   const { dir, remote } = await released();
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a feature\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a feature\n");
   await commit(dir, "feat(rust): add a goal builder (#12)");
 
   const github = fakeGitHub();
@@ -364,7 +373,7 @@ test("a three-language plan releases all three and says so in the title", async 
 // The design's scenario "Unshipped entries".
 test("a dotnet release ships all three packages' public API", async () => {
   const { dir, remote } = await released();
-  for (const project of ["PlanT", "PlanT.Storage", "PlanT.Storage.Files"]) {
+  for (const project of ["Planter", "Planter.Storage", "Planter.Storage.Files"]) {
     await write(dir, `dotnet/src/${project}/PublicAPI.Shipped.txt`, `${PUBLIC_API_HEADER}\n`);
     await write(
       dir,
@@ -379,15 +388,15 @@ test("a dotnet release ships all three packages' public API", async () => {
   deepStrictEqual(await filesOf(remote, RELEASE_BRANCH), [
     "dotnet/CHANGELOG.md",
     "dotnet/Directory.Build.props",
-    "dotnet/src/PlanT.Storage.Files/PublicAPI.Shipped.txt",
-    "dotnet/src/PlanT.Storage.Files/PublicAPI.Unshipped.txt",
-    "dotnet/src/PlanT.Storage/PublicAPI.Shipped.txt",
-    "dotnet/src/PlanT.Storage/PublicAPI.Unshipped.txt",
-    "dotnet/src/PlanT/PublicAPI.Shipped.txt",
-    "dotnet/src/PlanT/PublicAPI.Unshipped.txt",
+    "dotnet/src/Planter.Storage.Files/PublicAPI.Shipped.txt",
+    "dotnet/src/Planter.Storage.Files/PublicAPI.Unshipped.txt",
+    "dotnet/src/Planter.Storage/PublicAPI.Shipped.txt",
+    "dotnet/src/Planter.Storage/PublicAPI.Unshipped.txt",
+    "dotnet/src/Planter/PublicAPI.Shipped.txt",
+    "dotnet/src/Planter/PublicAPI.Unshipped.txt",
   ]);
 
-  for (const project of ["PlanT", "PlanT.Storage", "PlanT.Storage.Files"]) {
+  for (const project of ["Planter", "Planter.Storage", "Planter.Storage.Files"]) {
     const shipped = await git(
       remote,
       "show",
@@ -405,7 +414,7 @@ test("a dotnet release ships all three packages' public API", async () => {
 
 test("an empty plan closes the open release PR and pushes nothing", async () => {
   const { dir, remote } = await released();
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
@@ -432,7 +441,7 @@ test("an Err plan pushes nothing and touches no pull request", async () => {
   await write(dir, LANGUAGE_INFO.rust.declarationFile, rustManifest("0.2.0"));
   await commit(dir, "chore: release rust 0.2.0 (#11)");
   await git(dir, "tag", "rust-v0.2.0");
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
@@ -448,7 +457,7 @@ test("an Err plan pushes nothing and touches no pull request", async () => {
 
 test("an absent RELEASE_PR_TOKEN fails before anything is pushed", async () => {
   const { dir, remote } = await released();
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
@@ -465,7 +474,7 @@ test("an absent RELEASE_PR_TOKEN fails before anything is pushed", async () => {
 test("a missing Cargo.lock entry stops before the push", async () => {
   const { dir, remote } = await released();
   await write(dir, "rust/Cargo.lock", "# This file is automatically @generated by Cargo.\n");
-  await write(dir, "rust/crates/plant-planner/src/lib.rs", "// a fix\n");
+  await write(dir, "rust/crates/planter-planner/src/lib.rs", "// a fix\n");
   await commit(dir, "fix(rust): handle an empty goal (#12)");
 
   const github = fakeGitHub();
@@ -525,11 +534,11 @@ test("the push never puts the release token in git's arguments", () => {
 // its command verbatim: the redaction is the one thing keeping the secret out of the annotation.
 test("a failure message hides a token that reached the command line", () => {
   const message = redact(
-    "git push https://x-access-token:s3cret@github.com/scmccart/PlanT HEAD:refs/heads/release/next" +
-      " exited 128: fatal: https://x-access-token:s3cret@github.com/scmccart/PlanT not found",
+    "git push https://x-access-token:s3cret@github.com/scmccart/Planter HEAD:refs/heads/release/next" +
+      " exited 128: fatal: https://x-access-token:s3cret@github.com/scmccart/Planter not found",
   );
   ok(!message.includes("s3cret"), message);
-  ok(message.includes("//***@github.com/scmccart/PlanT"));
+  ok(message.includes("//***@github.com/scmccart/Planter"));
 
   const plain = "git push /tmp/bare.git HEAD:refs/heads/release/next exited 1: fatal: no such repo";
   deepStrictEqual(redact(plain), plain);

@@ -1,40 +1,41 @@
 #!/usr/bin/env bash
-# Install the PlanT language server on Linux.
+# Install the Planter language server on Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/scmccart/PlanT/main/rust/install/install.sh | bash
-#   curl -fsSL <url> | bash -s -- --version 0.3.0
+#   curl -fsSL https://raw.githubusercontent.com/scmccart/Planter/main/rust/install/install.sh | bash
+#   curl -fsSL <url> | bash -s -- --version 0.4.0
 #
 # The script picks the binary for this machine's architecture from a Rust
 # release (`rust-v<version>`), verifies it against the release's SHA256SUMS,
-# and installs it as `plant-language-server` in a user-writable directory.
+# and installs it as `planter-language-server` in a user-writable directory.
 # It never needs root.
 #
 # Options and environment:
-#   --version X.Y.Z      install that release (default: the newest stable rust-v* release)
-#   PLANT_LSP_VERSION    same as --version; the flag wins when both are given
-#   PLANT_INSTALL_DIR    install directory (default: $HOME/.local/bin)
+#   --version X.Y.Z        install that release, 0.4.0 or later (default: the newest stable rust-v* release)
+#   PLANTER_LSP_VERSION    same as --version; the flag wins when both are given
+#   PLANTER_INSTALL_DIR    install directory (default: $HOME/.local/bin)
 #
 # Test-only overrides (the install tests point these at a local server):
-#   PLANT_LSP_BASE_URL   download base, replacing https://github.com/scmccart/PlanT/releases/download
-#   PLANT_LSP_API_URL    API repository URL, replacing https://api.github.com/repos/scmccart/PlanT
-#   PLANT_LSP_ARCH       machine architecture, replacing `uname -m`
+#   PLANTER_LSP_BASE_URL   download base, replacing https://github.com/scmccart/Planter/releases/download
+#   PLANTER_LSP_API_URL    API repository URL, replacing https://api.github.com/repos/scmccart/Planter
+#   PLANTER_LSP_ARCH       machine architecture, replacing `uname -m`
 
 set -euo pipefail
 
-readonly BIN_NAME="plant-language-server"
-readonly DEFAULT_BASE_URL="https://github.com/scmccart/PlanT/releases/download"
-readonly DEFAULT_API_URL="https://api.github.com/repos/scmccart/PlanT"
+readonly BIN_NAME="planter-language-server"
+readonly DEFAULT_BASE_URL="https://github.com/scmccart/Planter/releases/download"
+readonly DEFAULT_API_URL="https://api.github.com/repos/scmccart/Planter"
+readonly OLD_SCRIPTS_URL="https://raw.githubusercontent.com/scmccart/Planter"
 readonly SUPPORTED_ARCHES="x86_64, aarch64 (arm64)"
 
-say() { printf 'plant-language-server install: %s\n' "$*"; }
+say() { printf 'planter-language-server install: %s\n' "$*"; }
 die() {
-  printf 'plant-language-server install: error: %s\n' "$*" >&2
+  printf 'planter-language-server install: error: %s\n' "$*" >&2
   exit 1
 }
 
 usage() {
   cat <<'EOF'
-Install the PlanT language server.
+Install the Planter language server.
 
 Usage: install.sh [--version X.Y.Z]
 
@@ -42,7 +43,7 @@ Usage: install.sh [--version X.Y.Z]
                     (default: the newest stable rust-v* release)
   -h, --help        show this help
 
-Environment: PLANT_LSP_VERSION (same as --version), PLANT_INSTALL_DIR
+Environment: PLANTER_LSP_VERSION (same as --version), PLANTER_INSTALL_DIR
 (install directory, default $HOME/.local/bin).
 EOF
 }
@@ -101,11 +102,11 @@ newest_version() {
 }
 
 main() {
-  local version="${PLANT_LSP_VERSION:-}"
+  local version="${PLANTER_LSP_VERSION:-}"
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --version)
-        [ "$#" -ge 2 ] || die "--version needs a value, for example --version 0.3.0"
+        [ "$#" -ge 2 ] || die "--version needs a value, for example --version 0.4.0"
         version="$2"
         shift 2
         ;;
@@ -126,11 +127,11 @@ main() {
   [ "$os" = "Linux" ] || die "this script installs on Linux only (found ${os}); on Windows use install.ps1"
 
   local arch target
-  arch="${PLANT_LSP_ARCH:-$(uname -m)}"
+  arch="${PLANTER_LSP_ARCH:-$(uname -m)}"
   target="$(target_for_arch "$arch")"
 
-  local base_url="${PLANT_LSP_BASE_URL:-$DEFAULT_BASE_URL}"
-  local api_url="${PLANT_LSP_API_URL:-$DEFAULT_API_URL}"
+  local base_url="${PLANTER_LSP_BASE_URL:-$DEFAULT_BASE_URL}"
+  local api_url="${PLANTER_LSP_API_URL:-$DEFAULT_API_URL}"
   base_url="${base_url%/}"
   api_url="${api_url%/}"
 
@@ -150,6 +151,11 @@ main() {
     [ -n "$version" ] || die "found no stable rust-v* release at ${api_url}/releases"
   fi
 
+  # Releases before 0.4.0 carry the server under its former name.
+  if [[ "$version" =~ ^0\.0*[0-3]\. ]]; then
+    die "version ${version} is from before the project was renamed from PlanT to Planter, and this script installs 0.4.0 or later; to install it, use the script of that release: ${OLD_SCRIPTS_URL}/rust-v${version}/rust/install/install.sh"
+  fi
+
   local tag="rust-v${version}"
   local asset="${BIN_NAME}-${target}"
   say "installing ${BIN_NAME} ${version} (${target})"
@@ -166,7 +172,7 @@ main() {
   [ "$expected" = "$actual" ] ||
     die "checksum mismatch for ${asset}: expected ${expected}, got ${actual}; nothing installed"
 
-  local install_dir="${PLANT_INSTALL_DIR:-${HOME}/.local/bin}"
+  local install_dir="${PLANTER_INSTALL_DIR:-${HOME}/.local/bin}"
   mkdir -p -- "$install_dir"
   chmod 755 "${tmp}/${asset}"
   # Copy beside the destination, then rename, so a running server is never

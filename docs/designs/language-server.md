@@ -1,4 +1,4 @@
-# PlanT Language Server Design
+# Planter Language Server Design
 
 **Document Type**: Design (Authoritative)  
 **Last Updated**: 2026-12-29  
@@ -6,16 +6,16 @@
 
 ## Overview
 
-The PlanT language server gives editors support for `.plant` files: load errors and lint
+The Planter language server gives editors support for `.plant` files: load errors and lint
 warnings, an outline, navigation, hover, completion, and formatting. It is one executable,
-`plant-language-server`, that speaks the Language Server Protocol (LSP) over standard input and
+`planter-language-server`, that speaks the Language Server Protocol (LSP) over standard input and
 output. Any LSP-capable editor can start it. There is no editor extension.
 
 The server is a **Rust-only tool** ([ADR-0012](../adr/0012-language-server-is-a-rust-only-tool-shipped-as-binaries.md)).
-It lives in `rust/crates/plant-language-server` and ships as prebuilt binaries attached to each
+It lives in `rust/crates/planter-language-server` and ships as prebuilt binaries attached to each
 Rust release. The .NET and TypeScript ports have no server and are not expected to add one.
 
-The server reads the PlanT language exactly as [language.md](language.md) defines it, and never
+The server reads the Planter language exactly as [language.md](language.md) defines it, and never
 extends it. The language's grammar, error kinds, positions, and canonical layout belong to
 `language.md` and its conformance cases. What this document defines is tooling contract: the
 lints and their IDs, the `.editorconfig` keys, how diagnostics relate to load errors, and the
@@ -28,14 +28,14 @@ reads or depends on another file.
 
 ### Place in the crate graph
 
-`plant-language-server` is a binary crate above `plant-language`, marked `publish = false`. It
-depends on `plant-language` (the syntax tree and the loader), on `plant-planner` and
-`plant-unification` (the loaded values), on `lsp-server` and `lsp-types` (the
+`planter-language-server` is a binary crate above `planter-language`, marked `publish = false`. It
+depends on `planter-language` (the syntax tree and the loader), on `planter-planner` and
+`planter-unification` (the loaded values), on `lsp-server` and `lsp-types` (the
 protocol), and on `ec4rs` (the `.editorconfig` resolver). It has no parser of its own.
 
 Nothing depends on the server. It is the only crate in the workspace with third-party runtime
 dependencies. The Rust layering test checks both: it fails when a library crate's manifest names
-the server, or names any runtime dependency outside the PlanT crates.
+the server, or names any runtime dependency outside the Planter crates.
 
 ### Functional core, imperative shell
 
@@ -58,10 +58,10 @@ clauses) without incremental parsing.
 ## The Syntax Layer
 
 The server and the loader read a document through **the same parser**: the public
-`plant_language::syntax` module. So every syntax error the server reports agrees with the loader
+`planter_language::syntax` module. So every syntax error the server reports agrees with the loader
 by construction, not by a test that compares two parsers.
 
-`plant_language::syntax` is a **Rust-only tooling API, outside the shared language contract**
+`planter_language::syntax` is a **Rust-only tooling API, outside the shared language contract**
 (ADR-0012). Its shape follows the crate's semver like any public API. No other port has to
 provide it, `language.md` does not describe it, and the conformance suite does not test it.
 
@@ -125,7 +125,7 @@ positions](language.md#characters-and-positions)). LSP counts them in a negotiat
   the protocol boundary, one line at a time, so a conversion never crosses a line.
 - A carriage return is an ordinary character, as in the loader.
 - A position past the end of a line clamps to the end of that line.
-- A leading byte order mark takes no column in PlanT but is part of the client's text, so when
+- A leading byte order mark takes no column in Planter but is part of the client's text, so when
   the client keeps it, line-1 columns are one code unit further right on the protocol side.
 
 So a position always denotes the same character on both sides. In `"🌲" x`, under UTF-16, the
@@ -368,9 +368,9 @@ GitHub Release (`rust-v<version>`) carries the binaries instead.
 
 | Platform | Target | Asset |
 |---|---|---|
-| Linux x86-64 | `x86_64-unknown-linux-musl` | `plant-language-server-x86_64-unknown-linux-musl` |
-| Linux ARM64 | `aarch64-unknown-linux-musl` | `plant-language-server-aarch64-unknown-linux-musl` |
-| Windows x86-64 | `x86_64-pc-windows-msvc` | `plant-language-server-x86_64-pc-windows-msvc.exe` |
+| Linux x86-64 | `x86_64-unknown-linux-musl` | `planter-language-server-x86_64-unknown-linux-musl` |
+| Linux ARM64 | `aarch64-unknown-linux-musl` | `planter-language-server-aarch64-unknown-linux-musl` |
+| Windows x86-64 | `x86_64-pc-windows-msvc` | `planter-language-server-x86_64-pc-windows-msvc.exe` |
 
 - The Linux binaries are static (musl), so they run on any distribution.
 - The release also attaches `SHA256SUMS`, covering the binaries, and the install scripts
@@ -380,7 +380,7 @@ GitHub Release (`rust-v<version>`) carries the binaries instead.
 - macOS has no binary.
 
 The server reports its version, the Rust workspace version it was built from, in two places:
-`plant-language-server --version` and the `serverInfo` of its `initialize` response.
+`planter-language-server --version` and the `serverInfo` of its `initialize` response.
 
 ### Install scripts
 
@@ -388,13 +388,15 @@ The scripts live in `rust/install/`. Each one picks the binary for the machine's
 chooses a release (a version the user names, otherwise the newest stable `rust-v*` release),
 verifies the binary against that release's `SHA256SUMS`, and installs it into a user-writable
 directory. Neither needs administrator rights. On any failure, including a checksum mismatch or an
-unsupported architecture, a script exits non-zero and installs nothing.
+unsupported architecture, a script exits non-zero and installs nothing. Releases below 0.4.0 carry the
+server under its former name, `plant-language-server`, so a script refuses them and names the script at
+that release's tag.
 
 | | `install.sh` (Linux, bash) | `install.ps1` (Windows, PowerShell 5.1 and 7) |
 |---|---|---|
 | Run as | `curl -fsSL <url> \| bash` | `irm <url> \| iex` |
-| Version | `--version X.Y.Z`, or `PLANT_LSP_VERSION` | `-Version X.Y.Z`, or `PLANT_LSP_VERSION` |
-| Directory | `PLANT_INSTALL_DIR`, default `$HOME/.local/bin` | `PLANT_INSTALL_DIR`, default `$env:LOCALAPPDATA\Programs\plant-language-server` |
+| Version | `--version X.Y.Z`, or `PLANTER_LSP_VERSION` | `-Version X.Y.Z`, or `PLANTER_LSP_VERSION` |
+| Directory | `PLANTER_INSTALL_DIR`, default `$HOME/.local/bin` | `PLANTER_INSTALL_DIR`, default `$env:LOCALAPPDATA\Programs\planter-language-server` |
 | PATH | prints a hint when the directory is not on `PATH` | adds the directory to the user `PATH` |
 
 Each script resolves the version itself, so the same script works whether it is fetched from a

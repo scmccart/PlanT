@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { planner } from "plant";
+import { planner } from "planter";
 import { afterEach, expect, test, vi } from "vitest";
 import { readGoal, readWorld } from "../../src/planner/load.ts";
 import { createRecorder, MAX_TRACE_NODES } from "../../src/planner/trace.ts";

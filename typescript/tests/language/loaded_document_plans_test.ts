@@ -151,7 +151,7 @@ test("loaded-document-plans/without an ordering the plan still has the same shap
 
 /**
  * The worked example of `docs/guide/tutorials/06-numbers.md`. The .NET example
- * `PlanT.Examples.Skirmish` and a Rust test plan the same text.
+ * `Planter.Examples.Skirmish` and a Rust test plan the same text.
  */
 const SKIRMISH = `ammo(2).
 at(door).

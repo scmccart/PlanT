@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/plant-unification",
-    "crates/plant-fact-store",
-    "crates/plant-planner",
-    "crates/plant-language",
-    "crates/plant-language-server",
+    "crates/planter-unification",
+    "crates/planter-fact-store",
+    "crates/planter-planner",
+    "crates/planter-language",
+    "crates/planter-language-server",
 ]
 
 [workspace.package]
@@ -13,7 +13,7 @@ version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-repository = "https://github.com/scmccart/PlanT"
+repository = "https://github.com/scmccart/Planter"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -22,23 +22,23 @@ missing_docs = "warn"
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 
-# The solve-rate measurement (`plant-language`, `tests/solve_rate`) plans about a thousand goals in
+# The solve-rate measurement (`planter-language`, `tests/solve_rate`) plans about a thousand goals in
 # a normal test run, which takes about four times as long unoptimised. The test profile only, and
 # only the crates the planner runs in; debug assertions and overflow checks stay on.
-[profile.test.package.plant-unification]
+[profile.test.package.planter-unification]
 opt-level = 1
 
-[profile.test.package.plant-fact-store]
+[profile.test.package.planter-fact-store]
 opt-level = 1
 
-[profile.test.package.plant-planner]
+[profile.test.package.planter-planner]
 opt-level = 1
 
 [workspace.dependencies]
-plant-unification = { path = "crates/plant-unification", version = "=0.3.0" }
-plant-fact-store = { path = "crates/plant-fact-store", version = "=0.3.0" }
-plant-planner = { path = "crates/plant-planner", version = "=0.3.0" }
-plant-language = { path = "crates/plant-language", version = "=0.3.0" }
+planter-unification = { path = "crates/planter-unification", version = "=0.3.0" }
+planter-fact-store = { path = "crates/planter-fact-store", version = "=0.3.0" }
+planter-planner = { path = "crates/planter-planner", version = "=0.3.0" }
+planter-language = { path = "crates/planter-language", version = "=0.3.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 libtest-mimic = "0.7"

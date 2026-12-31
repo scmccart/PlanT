@@ -1,13 +1,13 @@
 # The Planner Visualizer
 
-The visualizer is a page that runs on your machine. You give it a world written in the PlanT
+The visualizer is a page that runs on your machine. You give it a world written in the Planter
 language and a goal, and it plans with the real TypeScript planner, plays the plan out, and shows how
 the planner searched for it. It always plans with the `backward`
 [strategy](concepts.md#choosing-the-search), the one that reports its search. A host's default call
 searches forward, and can return another plan for the same goal. The world it comes with is a lumberjack's clearing: Jack can fetch his axe, fell trees, split firewood, mend
 his cabin, and make toast.
 
-It is a tool for understanding PlanT, not part of any package.
+It is a tool for understanding Planter, not part of any package.
 [ADR-0015](../adr/0015-visualizer-is-an-unpublished-tool-over-the-typescript-port.md) records why it
 lives in `tools/`.
 
@@ -32,7 +32,7 @@ Type what should be true at the end, and choose **Plan**:
 - `cabinRepaired` is one condition.
 - `fireLit, firewood(?t)` is two, planned together. `?t` stands for any tree.
 
-You can leave out the `?-` and the final period of a PlanT goal. **Try a goal** lists goals to start
+You can leave out the `?-` and the final period of a Planter goal. **Try a goal** lists goals to start
 from, along with any your world text declares.
 
 The answer is the planner's own. A plan shows its steps, what each costs, and the total. When there

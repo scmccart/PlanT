@@ -1,6 +1,6 @@
-# PlanT (Rust)
+# Planter (Rust)
 
-The Rust port of PlanT: an A\* planner over a Prolog-style fact store, searching forward from the
+The Rust port of Planter: an A\* planner over a Prolog-style fact store, searching forward from the
 state or backward from the goal. It implements the same language-agnostic design as the .NET implementation (`dotnet/`) — see
 [`docs/designs/planner.md`](../docs/designs/planner.md) and
 [ADR-0004](../docs/adr/0004-multi-language-implementations-in-one-repository.md) — and passes the
@@ -10,7 +10,7 @@ is judged against.
 This workspace covers the shared design's current scope: unification, the fact store, operator
 schemas and goals, the planner's three strategies (`Forward`, the default, `ForwardFast` and
 `Backward`), plan values with simulate and validate, and full corpus conformance. It also implements
-the PlanT language ([`docs/designs/language.md`](../docs/designs/language.md)), which loads a
+the Planter language ([`docs/designs/language.md`](../docs/designs/language.md)), which loads a
 domain and problem from text and writes one back, and passes the shared language conformance
 suite ([`fixtures/language/`](../fixtures/language/)).
 
@@ -19,9 +19,9 @@ suite ([`fixtures/language/`](../fixtures/language/)).
 ```rust
 use std::time::Duration;
 
-use plant_fact_store::State;
-use plant_planner::{Goal, OperatorSchema, PlannerOptions, SchemaSet, plan};
-use plant_unification::{Fact, GroundFact};
+use planter_fact_store::State;
+use planter_planner::{Goal, OperatorSchema, PlannerOptions, SchemaSet, plan};
+use planter_unification::{Fact, GroundFact};
 
 let state = State::from_facts([GroundFact::new("axeAvailable", []).unwrap()]);
 let get_axe = OperatorSchema::new(
@@ -108,7 +108,7 @@ so name it.
 ```rust
 use std::sync::Arc;
 
-use plant_planner::{PlannerOptions, PlanningStrategy, SearchEvent};
+use planter_planner::{PlannerOptions, PlanningStrategy, SearchEvent};
 
 let options = PlannerOptions::default()
     .with_strategy(PlanningStrategy::backward())
@@ -125,14 +125,14 @@ let options = PlannerOptions::default()
 
 See [Watching a search](../docs/guide/concepts.md#watching-a-search) for the events and the rules.
 
-### The PlanT language
+### The Planter language
 
-`plant-language` loads the same domain from text and writes a document back as canonical text.
+`planter-language` loads the same domain from text and writes a document back as canonical text.
 Both are pure: expected failures are values, and neither panics on any input.
 
 ```rust
-use plant_language::{load, write};
-use plant_planner::{PlannerOptions, plan};
+use planter_language::{load, write};
+use planter_planner::{PlannerOptions, plan};
 
 let text = "axeAvailable.\n\noperator GetAxe\n    needs axeAvailable\n    adds hasAxe.\n\n?- hasAxe.\n";
 let document = load(text).unwrap();
@@ -177,22 +177,22 @@ goblinDown ?- hp(goblin, ?h), ?h <= 0.
 
 The forward strategies plan with comparisons and sums. `PlanningStrategy::backward()` refuses them with
 `StrategyCannotHandleModel`. [Tutorial 06](../docs/guide/tutorials/06-numbers.md) has the whole example,
-and `crates/plant-language/tests/loaded_document_plans.rs` plans it.
+and `crates/planter-language/tests/loaded_document_plans.rs` plans it.
 
 ## Crates
 
 The layering is the same in every port: the unification engine has no dependencies, the fact store
 depends only on it, the planner depends on both, and the language depends on all three. No
 library depends on the language; only the language server does, and nothing depends on the
-server (`crates/plant-language/tests/layering.rs` checks this).
+server (`crates/planter-language/tests/layering.rs` checks this).
 
 | Crate | Depends on |
 |-------|-----------|
-| `plant-unification` — unification engine over flat terms | nothing |
-| `plant-fact-store` — Prolog-style fact store and immutable fact-set states | `plant-unification` |
-| `plant-planner` — the A\* planner, forward and backward | both |
-| `plant-language` — load and write the PlanT language | all three |
-| `plant-language-server` — the PlanT language server, a binary ([guide](../docs/guide/language-server.md)) | the language, the planner, the unification engine, and the LSP and EditorConfig crates |
+| `planter-unification` — unification engine over flat terms | nothing |
+| `planter-fact-store` — Prolog-style fact store and immutable fact-set states | `planter-unification` |
+| `planter-planner` — the A\* planner, forward and backward | both |
+| `planter-language` — load and write the Planter language | all three |
+| `planter-language-server` — the Planter language server, a binary ([guide](../docs/guide/language-server.md)) | the language, the planner, the unification engine, and the LSP and EditorConfig crates |
 
 All five share one version (`[workspace.package] version` in `Cargo.toml`) and are always
 released together at that version. The language server is not packaged as a crate
@@ -210,25 +210,25 @@ Each Rust release is tagged `rust-vX.Y.Z`. Point Cargo at the repository and tha
 
 ```toml
 [dependencies]
-plant-planner = { git = "https://github.com/scmccart/PlanT", tag = "rust-v0.2.0" }
+planter-planner = { git = "https://github.com/scmccart/Planter", tag = "rust-v0.2.0" }
 ```
 
-Cargo resolves `plant-planner` at the tagged version, together with the `plant-unification` and
-`plant-fact-store` it was released with — the workspace pins its internal dependencies exactly
+Cargo resolves `planter-planner` at the tagged version, together with the `planter-unification` and
+`planter-fact-store` it was released with — the workspace pins its internal dependencies exactly
 (`=X.Y.Z`), because the crates of one release are only ever tested against each other. Depend on
-`plant-unification` or `plant-fact-store` the same way if you only need a lower layer, or on
-`plant-language` to load and write the language as well.
+`planter-unification` or `planter-fact-store` the same way if you only need a lower layer, or on
+`planter-language` to load and write the language as well.
 
 ### Take the packaged `.crate` files
 
-Every Rust release also attaches `plant-unification-X.Y.Z.crate`, `plant-fact-store-X.Y.Z.crate`,
-`plant-planner-X.Y.Z.crate`, and `plant-language-X.Y.Z.crate` to its GitHub Release, built and verified by
+Every Rust release also attaches `planter-unification-X.Y.Z.crate`, `planter-fact-store-X.Y.Z.crate`,
+`planter-planner-X.Y.Z.crate`, and `planter-language-X.Y.Z.crate` to its GitHub Release, built and verified by
 `cargo package --workspace --locked`. Download them from the release page if you need the packaged
 form — for a vendoring step or an internal registry of your own.
 
 ### The language server
 
-Every Rust release also attaches the `plant-language-server` binaries (Linux x86_64 and aarch64,
+Every Rust release also attaches the `planter-language-server` binaries (Linux x86_64 and aarch64,
 statically linked with musl, and Windows x86_64), a `SHA256SUMS` file over them, and the
 `install.sh` and `install.ps1` scripts. See the
 [language server guide](../docs/guide/language-server.md) to install one and wire it into an

@@ -1,0 +1,39 @@
+[package]
+name = "planter-planner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A* planner over a Prolog-style fact store, searching forward from the state or backward from the goal."
+
+[lints]
+workspace = true
+
+[dependencies]
+planter-unification.workspace = true
+planter-fact-store.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+libtest-mimic.workspace = true
+proptest.workspace = true
+criterion.workspace = true
+
+[[test]]
+name = "corpus"
+path = "tests/corpus_runner.rs"
+harness = false
+
+[[bench]]
+name = "schema_set_get"
+harness = false
+
+[[bench]]
+name = "plan_domain"
+harness = false
+
+[[bench]]
+name = "multi_condition"
+harness = false

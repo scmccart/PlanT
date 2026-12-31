@@ -1,4 +1,4 @@
-# PlanT Planner Design
+# Planter Planner Design
 
 **Document Type**: Design (Authoritative)  
 **Last Updated**: 2026-12-29  
@@ -6,7 +6,7 @@
 
 ## Overview
 
-PlanT's planner is a hybrid of three lineages, each contributing the layer it does best:
+Planter's planner is a hybrid of three lineages, each contributing the layer it does best:
 
 - **STRIPS** provides the representation: states as sets of ground facts under the closed-world assumption; operators as parameterized schemas with preconditions, an add list, and a delete list.
 - **Prolog** provides the state engine: an indexed fact store whose query mechanism is unification, serving both application queries and the planner's precondition matching.
@@ -24,7 +24,7 @@ Theory background: [GOAP](../reference/goap.md) · [STRIPS](../reference/strips.
 graph TB
     App[Application / Agent]
 
-    subgraph "PlanT"
+    subgraph "Planter"
         Planner["Planner<br/>(A*, forward or backward)"]
         Operators["Operator Schemas<br/>(validation, instantiation)"]
         Unify["Unification Engine<br/>(terms, substitutions, MGU)"]
@@ -48,7 +48,7 @@ The unification engine has no dependencies; the fact store depends only on it; t
 
 ### Terms and Facts
 
-A **term** is a constant, a variable, or a compound fact (functor + argument terms). PlanT restricts facts to be **flat**: arguments are constants or variables, never nested compound terms.
+A **term** is a constant, a variable, or a compound fact (functor + argument terms). Planter restricts facts to be **flat**: arguments are constants or variables, never nested compound terms.
 
 ```plaintext
 mature(oak3)          // ground fact — lives in the store
@@ -131,7 +131,7 @@ Goal: hasFirewood                 // achieve this fact
 Goal: log(?any) ∧ at(agent, camp) // some log exists AND agent is home
 ```
 
-Goal *selection* is out of scope: per standard GOAP layering, the host application decides *which* goal to pursue; PlanT decides *how*.
+Goal *selection* is out of scope: per standard GOAP layering, the host application decides *which* goal to pursue; Planter decides *how*.
 
 ### Numbers
 
@@ -821,7 +821,7 @@ than the conservative check did, because it is no longer pruned outright. On an 
 whose operators let a regress chain extend indefinitely, search cost grows superlinearly with
 depth even with duplicate nogoods dropped, because the search keeps regressing deeper regardless of
 the per-node bookkeeping's own growth rate. Only `maxIterations`, `maxNodesCreated`, `timeout`, and `maxPlanLength`
-bound such a chain — PlanT has no cycle detection, a limitation that predates this behavior and is
+bound such a chain — Planter has no cycle detection, a limitation that predates this behavior and is
 deferred by decision, not newly introduced by it.
 [`corpus/Soundness/nogood-chain-stays-bounded.json`](../../corpus/Soundness/nogood-chain-stays-bounded.json)
 pins an unsolvable domain with such a chain, bounded only by `maxIterations`. A host modeling a
@@ -953,7 +953,7 @@ Which goals of each world type the planner solves, and which it misses, is measu
 
 ## Plan Output and Execution
 
-A plan is a value: an ordered list of **ground operator instances** (name + bindings) with the total cost. PlanT does not execute plans — execution, replanning triggers, and movement belong to the host (see [GOAP § Integration with FSMs](../reference/goap.md#integration-with-finite-state-machines)). Two helpers support the host's execution loop:
+A plan is a value: an ordered list of **ground operator instances** (name + bindings) with the total cost. Planter does not execute plans — execution, replanning triggers, and movement belong to the host (see [GOAP § Integration with FSMs](../reference/goap.md#integration-with-finite-state-machines)). Two helpers support the host's execution loop:
 
 - **simulate(state, plan)** — applies the plan's effects step by step, returning each intermediate state (debugging, UI previews).
 - **validate(state, plan)** — checks the plan's preconditions still hold against a *current* state; a false result is the host's replan signal.
@@ -964,7 +964,7 @@ A plan is a value: an ordered list of **ground operator instances** (name + bind
 
 The conceptual model — terms, unification, store, progression, regression — is identical across .NET, TypeScript, and Rust; APIs are idiomatic per ecosystem. Consistency is enforced by a **shared conformance corpus**: planning problems (facts, schemas, goal, options) and expected outcomes expressed as language-neutral data files, run by every implementation's test suite. A behavioral divergence between implementations is a failing test, not a documentation footnote.
 
-The PlanT language, the text format in which a document holds a domain's facts, operator schemas, and goals, is held to the same standard. [language.md](language.md) states its grammar, error kinds, and canonical written layout, and the conformance cases under [`fixtures/language/`](../../fixtures/language/README.md) pin them for every implementation ([ADR-0011](../adr/0011-plant-language-is-a-shared-contract.md)).
+The Planter language, the text format in which a document holds a domain's facts, operator schemas, and goals, is held to the same standard. [language.md](language.md) states its grammar, error kinds, and canonical written layout, and the conformance cases under [`fixtures/language/`](../../fixtures/language/README.md) pin them for every implementation ([ADR-0011](../adr/0011-plant-language-is-a-shared-contract.md)).
 
 ## Deferred
 

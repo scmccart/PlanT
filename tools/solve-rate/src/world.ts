@@ -69,7 +69,7 @@ export interface Operator {
  * any reachable state match the `patterns`. The oracle checks it and answers no goal with it.
  */
 export interface StatedLimit {
-  /** The limit as the PlanT language writes it. */
+  /** The limit as the Planter language writes it. */
   readonly text: string;
   /** The most facts that may hold together. */
   readonly count: number;
@@ -289,7 +289,7 @@ export class World {
     );
   }
 
-  /** Loads PlanT language text as a world. A text that does not load is one fault. */
+  /** Loads Planter language text as a world. A text that does not load is one fault. */
   static load(text: string): unification.Result<World, WorldFault[]> {
     const loaded = language.load(text);
     if (!loaded.ok) {

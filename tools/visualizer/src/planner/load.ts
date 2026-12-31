@@ -1,4 +1,4 @@
-import { factStore, language, planner, unification } from "plant";
+import { factStore, language, planner, unification } from "planter";
 import type { ErrorView, FactView, WorldGoalView, WorldView } from "./views.ts";
 
 const GOAL_MARKER = "?- ";

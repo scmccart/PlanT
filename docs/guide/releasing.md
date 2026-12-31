@@ -1,6 +1,6 @@
 # Releasing
 
-How a PlanT release happens, what refuses to happen, and what to do when a release run dies
+How a Planter release happens, what refuses to happen, and what to do when a release run dies
 halfway. This page is for maintainers; contributors want
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md), and consumers want
 [`versioning.md`](versioning.md).
@@ -72,7 +72,7 @@ labelled `release`. It contains:
 - a new section in each releasing language's `CHANGELOG.md`, grouped into Breaking Changes,
   Features, Fixes, Performance, and Dependencies, each entry linking the PR that contributed it;
 - when .NET is releasing, the move of every `PublicAPI.Unshipped.txt` entry into
-  `PublicAPI.Shipped.txt` for `PlanT`, `PlanT.Storage`, and `PlanT.Storage.Files`, leaving each
+  `PublicAPI.Shipped.txt` for `Planter`, `Planter.Storage`, and `Planter.Storage.Files`, leaving each
   Unshipped file with only its `#nullable enable` header. **That diff is the release's API
   review** — read it before merging.
 
@@ -114,14 +114,14 @@ release PR can never be swept, unlisted, into the tagged version.
 
 | Language | Tag | GitHub Release | Published |
 |----------|-----|----------------|-----------|
-| .NET | `dotnet-vX.Y.Z` | "PlanT for .NET X.Y.Z", with the `.nupkg` and `.snupkg` files attached | `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files` to the GitHub Packages NuGet feed (`--skip-duplicate`) |
-| Rust | `rust-vX.Y.Z` | "PlanT for Rust X.Y.Z", with the three `.crate` files attached | nothing — GitHub Packages has no Cargo registry; consumers use the tag |
-| TypeScript | `typescript-vX.Y.Z` | "PlanT for TypeScript X.Y.Z" | `@scmccart/plant` to the GitHub Packages npm feed, after an `npm view` check |
+| .NET | `dotnet-vX.Y.Z` | "Planter for .NET X.Y.Z", with the `.nupkg` and `.snupkg` files attached | `Planter`, `Planter.Storage`, `Planter.Storage.Files` to the GitHub Packages NuGet feed (`--skip-duplicate`) |
+| Rust | `rust-vX.Y.Z` | "Planter for Rust X.Y.Z", with the three `.crate` files attached | nothing — GitHub Packages has no Cargo registry; consumers use the tag |
+| TypeScript | `typescript-vX.Y.Z` | "Planter for TypeScript X.Y.Z" | `@scmccart/planter` to the GitHub Packages npm feed, after an `npm view` check |
 
-A TypeScript release publishes `@scmccart/plant` at the release version, with type declarations,
+A TypeScript release publishes `@scmccart/planter` at the release version, with type declarations,
 to the GitHub Packages npm feed, built and tested on Node only. A consumer with the registry
-configured can `npm install @scmccart/plant@<version>`, and `import { planner } from
-"@scmccart/plant"` type-checks with `tsc` under `nodenext` and loads under Node; the release smoke
+configured can `npm install @scmccart/planter@<version>`, and `import { planner } from
+"@scmccart/planter"` type-checks with `tsc` under `nodenext` and loads under Node; the release smoke
 test checks exactly this.
 
 Each release's notes are that language's changelog section for that version, so the changelog and
@@ -252,8 +252,11 @@ Running it again on a version that is already fully published succeeds and chang
 To re-publish a version tagged before the move to Node (the 0.2.0 releases and earlier), set *Use
 workflow from* to that version's tag, for example `typescript-v0.2.0`, instead of `main`. The tool
 and toolchain those tags carry are the previous ones, and `main` cannot run them: the run must use
-the workflow and toolchain recorded at the tag. Versions tagged after the move are dispatched from
-`main` as described above.
+the workflow and toolchain recorded at the tag.
+
+The same holds for every version below 0.4.0, which was released when the project was named PlanT: the
+workflow on `main` looks for the new project and package names, which those tags do not have. Versions
+from 0.4.0 on are dispatched from `main` as described above.
 
 ## Repository settings the owner applies
 

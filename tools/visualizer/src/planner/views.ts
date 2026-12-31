@@ -6,7 +6,7 @@
 
 /** A fact, or a condition that may still hold variables. */
 export interface FactView {
-  /** The fact in the PlanT language, e.g. `log(oak1)`; also its identity within a fact set. */
+  /** The fact in the Planter language, e.g. `log(oak1)`; also its identity within a fact set. */
   readonly text: string;
   /** The functor name. */
   readonly functor: string;
@@ -168,7 +168,7 @@ export interface PlanFound {
 
 /** A limit of the world that a state turned out to break. */
 export interface FalseLimitView {
-  /** The limit in the PlanT language, without its period. */
+  /** The limit in the Planter language, without its period. */
   readonly limit: string;
   /** The facts that hold together and break it. */
   readonly facts: readonly FactView[];

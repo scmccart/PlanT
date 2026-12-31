@@ -1,5 +1,5 @@
 {
-  "name": "plant-release-tool",
+  "name": "planter-release-tool",
   "private": true,
   "type": "module",
   "scripts": {

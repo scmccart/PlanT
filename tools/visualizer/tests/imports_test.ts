@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { language, planner } from "plant";
+import { language, planner } from "planter";
 import { expect, test } from "vitest";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -19,9 +19,9 @@ function importsOf(source: string): string[] {
   return [...source.matchAll(IMPORT)].map((match) => match[1]);
 }
 
-/** Whether an import reaches the port other than through the `plant` alias. */
+/** Whether an import reaches the port other than through the `planter` alias. */
 function bypassesBarrel(file: string, specifier: string): boolean {
-  if (specifier.startsWith("plant/") || specifier.startsWith("@scmccart/plant")) return true;
+  if (specifier.startsWith("planter/") || specifier.startsWith("@scmccart/planter")) return true;
   if (!specifier.startsWith(".")) return specifier.includes("typescript/src");
   return !relative(port, resolve(dirname(file), specifier)).startsWith("..");
 }
@@ -29,8 +29,8 @@ function bypassesBarrel(file: string, specifier: string): boolean {
 test("imports/the check recognises a way around the barrel", () => {
   const file = join(root, "src/planner/run.ts");
   expect(bypassesBarrel(file, "../../../../typescript/src/planner/planner.ts")).toBe(true);
-  expect(bypassesBarrel(file, "plant/planner")).toBe(true);
-  expect(bypassesBarrel(file, "plant")).toBe(false);
+  expect(bypassesBarrel(file, "planter/planner")).toBe(true);
+  expect(bypassesBarrel(file, "planter")).toBe(false);
   expect(bypassesBarrel(file, "./load.ts")).toBe(false);
 });
 

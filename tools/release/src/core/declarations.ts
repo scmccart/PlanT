@@ -26,19 +26,19 @@ export const TYPESCRIPT_LOCK_FILE = "typescript/package-lock.json";
 
 /** The workspace crates the lockfile records, in the order they appear in `rust/Cargo.toml`. */
 const RUST_CRATES: readonly string[] = [
-  "plant-unification",
-  "plant-fact-store",
-  "plant-planner",
-  "plant-language",
-  "plant-language-server",
+  "planter-unification",
+  "planter-fact-store",
+  "planter-planner",
+  "planter-language",
+  "planter-language-server",
 ];
 
 /** The siblings other crates depend on, which therefore need an exact version requirement. */
 const RUST_SIBLINGS: readonly string[] = [
-  "plant-unification",
-  "plant-fact-store",
-  "plant-planner",
-  "plant-language",
+  "planter-unification",
+  "planter-fact-store",
+  "planter-planner",
+  "planter-language",
 ];
 
 /** One token to overwrite: the span it occupies and the text to put there. */

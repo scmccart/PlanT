@@ -182,13 +182,13 @@ if (offenders.Count > 0)
     if (!string.IsNullOrEmpty(githubOutput))
     {
         using var writer = new StreamWriter(githubOutput, append: true);
-        writer.WriteLine("offenders<<PLANT_OFFENDERS_EOF");
+        writer.WriteLine("offenders<<PLANTER_OFFENDERS_EOF");
         foreach (var name in offenders)
         {
             writer.WriteLine(name);
         }
 
-        writer.WriteLine("PLANT_OFFENDERS_EOF");
+        writer.WriteLine("PLANTER_OFFENDERS_EOF");
     }
 
     return 1;

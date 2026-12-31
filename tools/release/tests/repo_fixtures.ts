@@ -19,7 +19,7 @@ export async function git(dir: string, ...args: string[]): Promise<string> {
 }
 
 /** A fresh repository with an identity of its own, so the ambient git config is never consulted. */
-export async function newRepo(prefix = "plant-release-"): Promise<string> {
+export async function newRepo(prefix = "planter-release-"): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   await git(dir, "init", "-q", "-b", "main");
   await git(dir, "config", "user.email", "release-tool@example.invalid");
@@ -37,35 +37,35 @@ export async function write(dir: string, path: string, text: string): Promise<vo
 /** `rust/Cargo.toml` as the real workspace shapes it: the version and all four sibling requirements. */
 export function rustManifest(version: string): string {
   return `[workspace]
-members = ["crates/plant-planner"]
+members = ["crates/planter-planner"]
 
 [workspace.package]
 version = "${version}"
 edition = "2024"
 
 [workspace.dependencies]
-plant-unification = { path = "crates/plant-unification", version = "=${version}" }
-plant-fact-store = { path = "crates/plant-fact-store", version = "=${version}" }
-plant-planner = { path = "crates/plant-planner", version = "=${version}" }
-plant-language = { path = "crates/plant-language", version = "=${version}" }
+planter-unification = { path = "crates/planter-unification", version = "=${version}" }
+planter-fact-store = { path = "crates/planter-fact-store", version = "=${version}" }
+planter-planner = { path = "crates/planter-planner", version = "=${version}" }
+planter-language = { path = "crates/planter-language", version = "=${version}" }
 `;
 }
 
 /** `typescript/package.json` and its lockfile, which npm keeps in step by writing the version twice. */
 export function typescriptManifest(version: string): string {
-  return `{\n  "name": "@scmccart/plant",\n  "version": "${version}",\n  "license": "MIT"\n}\n`;
+  return `{\n  "name": "@scmccart/planter",\n  "version": "${version}",\n  "license": "MIT"\n}\n`;
 }
 
 /** `typescript/package-lock.json` as npm writes it: the version at the root and on the root entry. */
 export function typescriptLock(version: string): string {
   return `{
-  "name": "@scmccart/plant",
+  "name": "@scmccart/planter",
   "version": "${version}",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "@scmccart/plant",
+      "name": "@scmccart/planter",
       "version": "${version}",
       "license": "MIT"
     },
@@ -86,7 +86,7 @@ export function dotnetManifest(version: string): string {
 export async function commit(dir: string, subject: string, body?: string): Promise<string> {
   await git(dir, "add", "-A");
   const message = body === undefined ? subject : `${subject}\n\n${body}`;
-  const scratch = await mkdtemp(join(tmpdir(), "plant-release-message-"));
+  const scratch = await mkdtemp(join(tmpdir(), "planter-release-message-"));
   const file = join(scratch, "message.txt");
   await writeFile(file, message);
   await git(dir, "commit", "-q", "-F", file);

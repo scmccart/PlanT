@@ -7,7 +7,7 @@
 
 This document provides **general Railway Oriented Programming theory and concepts**, independent of any specific language or library. It explains what ROP is, the two-track model behind it, the adapter functions that make composition work, and when to use (and not use) the pattern. Theory snippets use F# (the pattern's native notation); a dedicated section shows the full encoding in modern C# (C# 14 / .NET 10).
 
-Together with the companion [Imperative Shell, Functional Core](imperative-shell-functional-core.md) reference, it forms the code-architecture half of PlanT's implementation-agnostic reference baseline; the planning-theory half is covered by [GOAP](goap.md), [STRIPS](strips.md), and [Unification](unification.md). PlanT's own architecture decisions are recorded separately in [docs/adr/](../adr/).
+Together with the companion [Imperative Shell, Functional Core](imperative-shell-functional-core.md) reference, it forms the code-architecture half of Planter's implementation-agnostic reference baseline; the planning-theory half is covered by [GOAP](goap.md), [STRIPS](strips.md), and [Unification](unification.md). Planter's own architecture decisions are recorded separately in [docs/adr/](../adr/).
 
 ---
 

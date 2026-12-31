@@ -5,7 +5,7 @@ mature(?x)
 ```
 
 ```rust
-let loaded = plant_language::load("mature(?x).");
+let loaded = planter_language::load("mature(?x).");
 ```
 
 ```plantuml

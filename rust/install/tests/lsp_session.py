@@ -1,4 +1,4 @@
-"""Scripted LSP session against an installed plant-language-server (task 10.1).
+"""Scripted LSP session against an installed planter-language-server (task 10.1).
 
 Usage: python3 -I lsp_session.py <server-binary> <document-path>
 Prints every response; exits non-zero on the first failed assertion.
@@ -63,7 +63,7 @@ def line_col(needle, nth=0, offset=0):
 init = request("initialize", {"processId": None, "rootUri": None, "capabilities": {
     "general": {"positionEncodings": ["utf-16"]}}})
 caps = init["capabilities"]
-assert init["serverInfo"]["name"] == "plant-language-server", init
+assert init["serverInfo"]["name"] == "planter-language-server", init
 assert caps.get("positionEncoding") == "utf-16", caps
 for key in ("documentSymbolProvider", "definitionProvider", "referencesProvider",
             "hoverProvider", "completionProvider", "documentFormattingProvider"):

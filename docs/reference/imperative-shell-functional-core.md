@@ -7,7 +7,7 @@
 
 This document provides **general Functional Core / Imperative Shell theory and concepts**, independent of any specific language or framework. It explains what the pattern is, how the core/shell split works, why values make good boundaries, and the testing model that falls out of the architecture.
 
-Together with the companion [Railway Oriented Programming](railway-oriented-programming.md) reference, it forms the code-architecture half of PlanT's implementation-agnostic reference baseline; the planning-theory half is covered by [GOAP](goap.md), [STRIPS](strips.md), and [Unification](unification.md). PlanT's own architecture decisions are recorded separately in [docs/adr/](../adr/).
+Together with the companion [Railway Oriented Programming](railway-oriented-programming.md) reference, it forms the code-architecture half of Planter's implementation-agnostic reference baseline; the planning-theory half is covered by [GOAP](goap.md), [STRIPS](strips.md), and [Unification](unification.md). Planter's own architecture decisions are recorded separately in [docs/adr/](../adr/).
 
 ---
 

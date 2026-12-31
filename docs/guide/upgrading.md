@@ -9,6 +9,41 @@ A planning call now runs the **strategy** you name, and a call that names none s
 the state. Before, every call searched backward from the goal.
 [Choosing the search](concepts.md#choosing-the-search) compares the three strategies.
 
+### The project is now named Planter
+
+PlanT is now Planter, and every package has a new name.
+[ADR-0023](../adr/0023-the-project-is-named-planter.md) gives the reason. No package under an old name
+forwards to the new one, so change each reference. Names inside the packages did not change.
+
+| | Old name | New name |
+|---|---|---|
+| .NET packages and namespaces | `PlanT`, `PlanT.Storage`, `PlanT.Storage.Files` | `Planter`, `Planter.Storage`, `Planter.Storage.Files` |
+| Rust crates | `plant-unification`, `plant-fact-store`, `plant-planner`, `plant-language` | `planter-unification`, `planter-fact-store`, `planter-planner`, `planter-language` |
+| Rust paths | `plant_planner::…` | `planter_planner::…` |
+| npm package | `@scmccart/plant` | `@scmccart/planter` |
+| Language server | `plant-language-server` | `planter-language-server` |
+| Install variables | `PLANT_INSTALL_DIR`, `PLANT_LSP_VERSION` | `PLANTER_INSTALL_DIR`, `PLANTER_LSP_VERSION` |
+| Agent plugin | `plant@plant-plugins` | `planter@planter-plugins` |
+| Its skills | `plant-language`, `plant-embedding`, `plant-lsp` | `planter-language`, `planter-embedding`, `planter-lsp` |
+| Repository | `github.com/scmccart/PlanT` | `github.com/scmccart/Planter` |
+
+**These did not change:** the `.plant` extension, the language id `plant`, the lints `PLANT001` onward,
+their `plant_diagnostic` settings in `.editorconfig`, and the `plant-state` format of saved states. Your
+`.plant` files and saved states load as before.
+
+**The language server** is a new program beside the old one. Install it, change the command in your
+editor's configuration to `planter-language-server`, and delete the old binary. The new install script
+refuses a version below 0.4.0, and names the script that installs it.
+
+**The agent plugin** does not update itself to the new name. Replace it:
+
+```sh
+claude plugin uninstall plant@plant-plugins
+claude plugin marketplace remove plant-plugins
+claude plugin marketplace add scmccart/Planter
+claude plugin install planter@planter-plugins
+```
+
 ### The default search is `forward`
 
 A call without a strategy still compiles, and now runs another search. It returns the cheapest plan,

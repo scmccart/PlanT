@@ -1,11 +1,11 @@
 # Tutorial 02: Costs
 
-**This tutorial's code**: [`examples/PlanT.Examples.Firewood/Program.cs`](../../../dotnet/examples/PlanT.Examples.Firewood/Program.cs)
+**This tutorial's code**: [`examples/Planter.Examples.Firewood/Program.cs`](../../../dotnet/examples/Planter.Examples.Firewood/Program.cs)
 — the planner design's worked trace ([`docs/designs/planner.md` § Worked Trace](../../designs/planner.md#worked-trace)),
 run through the real planner.
 
 In [Tutorial 01](01-first-plan.md), every operator defaulted to cost 1, so a 3-step plan cost 3.
-Real domains usually want costs that reflect effort, time, or distance. PlanT supports two kinds.
+Real domains usually want costs that reflect effort, time, or distance. Planter supports two kinds.
 
 ## Static costs
 
@@ -80,7 +80,7 @@ planning *doesn't* succeed.
 ## Run it
 
 ```bash
-dotnet run --project dotnet/examples/PlanT.Examples.Firewood
+dotnet run --project dotnet/examples/Planter.Examples.Firewood
 ```
 
 Expected: a 3-step plan (`GetAxe`, `ChopLog(oak3)`, `MakeFirewood(oak3)`) at total cost 7, plus the

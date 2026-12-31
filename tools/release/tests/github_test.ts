@@ -19,7 +19,7 @@ import type { PullRequest, PullRequestContent } from "../src/shell/ports.ts";
 
 /** Runs `work` with a `gh` on `PATH` that prints `output` and exits 0. */
 async function withStubGh<T>(output: string, work: () => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), "plant-release-gh-"));
+  const dir = await mkdtemp(join(tmpdir(), "planter-release-gh-"));
   await writeFile(`${dir}/gh`, '#!/bin/sh\nprintf "%s\\n" "$GH_STUB_OUTPUT"\n');
   await chmod(`${dir}/gh`, 0o700);
 
@@ -77,18 +77,18 @@ test("gh output that is not a list of pull requests is a process failure", async
 });
 
 test("a gh command that exits non-zero is a process failure", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "plant-release-gh-"));
+  const dir = await mkdtemp(join(tmpdir(), "planter-release-gh-"));
   await writeFile(`${dir}/gh`, '#!/bin/sh\necho "could not resolve to a Repository" >&2\nexit 1\n');
   await chmod(`${dir}/gh`, 0o700);
 
   const path = process.env.PATH ?? "";
   process.env.PATH = `${dir}:${path}`;
   try {
-    const github = createGitHub("token", "scmccart/PlanT");
+    const github = createGitHub("token", "scmccart/Planter");
     await rejectsWith(
       () => github.closePullRequest(7),
       ProcessFailure,
-      "gh pr close 7 --repo scmccart/PlanT exited 1",
+      "gh pr close 7 --repo scmccart/Planter exited 1",
     );
     await rejectsWith(() => github.editPullRequest(7, content()), ProcessFailure, "exited 1");
     // `gh pr create` prints the new pull request's URL; a run that printed none is a failure too,

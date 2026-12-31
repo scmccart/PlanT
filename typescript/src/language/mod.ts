@@ -1,5 +1,5 @@
 /**
- * The PlanT language: a small declarative text format holding a planning domain and problem
+ * The Planter language: a small declarative text format holding a planning domain and problem
  * (initial facts, limits, operator schemas, and goals) that loads into values and writes back.
  *
  * ```text
@@ -21,7 +21,7 @@
  * ```
  *
  * The grammar, the lexical rules, the error kinds, and the canonical layout are
- * `docs/designs/language.md`, a contract every PlanT implementation shares (ADR-0011) and that the
+ * `docs/designs/language.md`, a contract every Planter implementation shares (ADR-0011) and that the
  * conformance suite under `fixtures/language/` pins as data.
  *
  * - {@link load}: text in, a {@link Document} or {@link LoadErrors} out. The syntax phase stops at

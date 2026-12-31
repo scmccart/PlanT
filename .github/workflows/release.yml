@@ -31,7 +31,7 @@ permissions:
   packages: write
 
 env:
-  SOLUTION_PATH: 'PlanT.slnx'
+  SOLUTION_PATH: 'Planter.slnx'
 
 jobs:
   # Which languages have a declared version with no tag yet. The same job serves the manual path,
@@ -173,9 +173,9 @@ jobs:
 
           # All three shipped packages: the core, the storage port, and the file-system adapter.
           # Each is packed independently so a failure in one names its own project.
-          for project in src/PlanT/PlanT.csproj \
-                         src/PlanT.Storage/PlanT.Storage.csproj \
-                         src/PlanT.Storage.Files/PlanT.Storage.Files.csproj; do
+          for project in src/Planter/Planter.csproj \
+                         src/Planter.Storage/Planter.Storage.csproj \
+                         src/Planter.Storage.Files/Planter.Storage.Files.csproj; do
             dotnet pack "$project" \
               --configuration Release \
               --no-build \
@@ -187,7 +187,7 @@ jobs:
           # The declaration at this commit must be the version being tagged. Checking the packed
           # file names says so directly, and turns a mismatch into a named failure here rather than
           # an unresolvable `dotnet add package` in the smoke test.
-          for package in PlanT PlanT.Storage PlanT.Storage.Files; do
+          for package in Planter Planter.Storage Planter.Storage.Files; do
             if [ ! -f "./artifacts/pack/$package.$VERSION.nupkg" ]; then
               echo "::error::$package was not packed at $VERSION; dotnet/Directory.Build.props at $SHA disagrees with the tag."
               ls -1 ./artifacts/pack
@@ -202,28 +202,28 @@ jobs:
 
           # A pack-time-only sanity check: the nupkgs standing alone (no project reference into
           # the repo) must resolve and their declared public surface must compile against — this
-          # is what an actual consumer's `dotnet add package PlanT` experiences, and catches
+          # is what an actual consumer's `dotnet add package Planter` experiences, and catches
           # packaging faults (missing dll, bad TFM folder, missing XML docs) that an in-repo
           # ProjectReference build can never see.
           SMOKE_DIR="$(mktemp -d)"
           PACK_DIR="$(pwd)/artifacts/pack"
 
-          dotnet new console -o "$SMOKE_DIR" --name PlanT.SmokeTest
+          dotnet new console -o "$SMOKE_DIR" --name Planter.SmokeTest
           cd "$SMOKE_DIR"
 
           dotnet new nugetconfig
           dotnet nuget add source "$PACK_DIR" --name local-pack --configfile nuget.config
 
-          dotnet add package PlanT --version "$VERSION"
-          dotnet add package PlanT.Storage --version "$VERSION"
-          dotnet add package PlanT.Storage.Files --version "$VERSION"
+          dotnet add package Planter --version "$VERSION"
+          dotnet add package Planter.Storage --version "$VERSION"
+          dotnet add package Planter.Storage.Files --version "$VERSION"
 
           cat > Program.cs <<'EOF'
-          using PlanT.Goals;
-          using PlanT.Operators;
-          using PlanT.Planning;
-          using PlanT.States;
-          using PlanT.Terms;
+          using Planter.Goals;
+          using Planter.Operators;
+          using Planter.Planning;
+          using Planter.States;
+          using Planter.Terms;
 
           var state = State.From([new GroundFact("axeAvailable")]);
 
@@ -257,7 +257,7 @@ jobs:
           set -euo pipefail
           gh release create "$TAG" \
             --target "$SHA" \
-            --title "PlanT for .NET $VERSION" \
+            --title "Planter for .NET $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             ./artifacts/pack/*.nupkg \
             ./artifacts/pack/*.snupkg
@@ -372,7 +372,7 @@ jobs:
       - name: Build the language server
         working-directory: rust
         shell: bash
-        run: cargo build --release --locked -p plant-language-server --target "${{ matrix.target }}"
+        run: cargo build --release --locked -p planter-language-server --target "${{ matrix.target }}"
 
       - name: Check the binary's version
         working-directory: rust
@@ -381,15 +381,15 @@ jobs:
           VERSION: ${{ needs.detect.outputs.rust-version }}
         run: |
           set -euo pipefail
-          binary="target/${{ matrix.target }}/release/plant-language-server${{ matrix.exe }}"
+          binary="target/${{ matrix.target }}/release/planter-language-server${{ matrix.exe }}"
           reported=$("$binary" --version)
           echo "$reported"
-          if [ "$reported" != "plant-language-server $VERSION" ]; then
-            echo "::error::the binary reports '$reported', expected 'plant-language-server $VERSION'."
+          if [ "$reported" != "planter-language-server $VERSION" ]; then
+            echo "::error::the binary reports '$reported', expected 'planter-language-server $VERSION'."
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/out"
-          cp "$binary" "$RUNNER_TEMP/out/plant-language-server-${{ matrix.target }}${{ matrix.exe }}"
+          cp "$binary" "$RUNNER_TEMP/out/planter-language-server-${{ matrix.target }}${{ matrix.exe }}"
 
       - name: Upload the binary
         uses: actions/upload-artifact@v4
@@ -455,10 +455,10 @@ jobs:
         working-directory: rust
         run: |
           set -euo pipefail
-          cargo package --workspace --exclude plant-language-server --locked
+          cargo package --workspace --exclude planter-language-server --locked
 
           # The workspace version at this commit must be the version being tagged.
-          for crate in plant-unification plant-fact-store plant-planner plant-language; do
+          for crate in planter-unification planter-fact-store planter-planner planter-language; do
             if [ ! -f "./target/package/$crate-$VERSION.crate" ]; then
               echo "::error::$crate was not packaged at $VERSION; rust/Cargo.toml at $SHA disagrees with the tag."
               ls -1 ./target/package
@@ -473,7 +473,7 @@ jobs:
           set -euo pipefail
           gh release create "$TAG" \
             --target "$SHA" \
-            --title "PlanT for Rust $VERSION" \
+            --title "Planter for Rust $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             ./target/package/*.crate \
             "$RUNNER_TEMP"/assets/*
@@ -568,7 +568,7 @@ jobs:
           set -euo pipefail
           gh release create "$TAG" \
             --target "$SHA" \
-            --title "PlanT for TypeScript $VERSION" \
+            --title "Planter for TypeScript $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"
 
       # The manual path has no re-upload step: nothing is attached to a TypeScript release, so
@@ -583,9 +583,9 @@ jobs:
           # npm has no --skip-duplicate, and it refuses to overwrite a published version, so a
           # re-run after a partial failure checks first. `npm view` prints nothing and exits 0 for
           # an absent version of a known package, so the output is what decides, not the exit code.
-          existing="$(npm view "@scmccart/plant@$VERSION" version 2>/dev/null || true)"
+          existing="$(npm view "@scmccart/planter@$VERSION" version 2>/dev/null || true)"
           if [ -n "$existing" ]; then
-            echo "@scmccart/plant@$VERSION is already published; nothing to do."
+            echo "@scmccart/planter@$VERSION is already published; nothing to do."
             exit 0
           fi
 

@@ -12,19 +12,19 @@ function file(...lines: readonly string[]): string {
 
 test("unshipped entries are appended to shipped and sorted ordinally", () => {
   const result = shipPublicApi(
-    file(PUBLIC_API_HEADER, "PlanT.Terms.Fact", "PlanT.Terms.Variable"),
-    file(PUBLIC_API_HEADER, "PlanT.Zero", "PlanT.Goals.Goal", "PlanT.Terms.Atom"),
+    file(PUBLIC_API_HEADER, "Planter.Terms.Fact", "Planter.Terms.Variable"),
+    file(PUBLIC_API_HEADER, "Planter.Zero", "Planter.Goals.Goal", "Planter.Terms.Atom"),
   );
 
   deepStrictEqual(
     result.shipped,
     file(
       PUBLIC_API_HEADER,
-      "PlanT.Goals.Goal",
-      "PlanT.Terms.Atom",
-      "PlanT.Terms.Fact",
-      "PlanT.Terms.Variable",
-      "PlanT.Zero",
+      "Planter.Goals.Goal",
+      "Planter.Terms.Atom",
+      "Planter.Terms.Fact",
+      "Planter.Terms.Variable",
+      "Planter.Zero",
     ),
   );
   deepStrictEqual(result.unshipped, file(PUBLIC_API_HEADER));
@@ -33,28 +33,32 @@ test("unshipped entries are appended to shipped and sorted ordinally", () => {
 test("the sort is by code unit, not by locale", () => {
   const result = shipPublicApi(
     file(PUBLIC_API_HEADER),
-    file(PUBLIC_API_HEADER, "PlanT.a", "PlanT.B", "PlanT.A"),
+    file(PUBLIC_API_HEADER, "Planter.a", "Planter.B", "Planter.A"),
   );
 
   // Ordinal: uppercase letters precede lowercase ones. A locale-aware sort would interleave them.
-  deepStrictEqual(result.shipped, file(PUBLIC_API_HEADER, "PlanT.A", "PlanT.B", "PlanT.a"));
+  deepStrictEqual(result.shipped, file(PUBLIC_API_HEADER, "Planter.A", "Planter.B", "Planter.a"));
 });
 
 test("a *REMOVED* line takes its entry out of shipped and never lands there itself", () => {
   const result = shipPublicApi(
-    file(PUBLIC_API_HEADER, "PlanT.Cost.Value.get -> int", "PlanT.Terms.Fact"),
-    file(PUBLIC_API_HEADER, "*REMOVED*PlanT.Cost.Value.get -> int", "PlanT.Cost.Value.get -> long"),
+    file(PUBLIC_API_HEADER, "Planter.Cost.Value.get -> int", "Planter.Terms.Fact"),
+    file(
+      PUBLIC_API_HEADER,
+      "*REMOVED*Planter.Cost.Value.get -> int",
+      "Planter.Cost.Value.get -> long",
+    ),
   );
 
   deepStrictEqual(
     result.shipped,
-    file(PUBLIC_API_HEADER, "PlanT.Cost.Value.get -> long", "PlanT.Terms.Fact"),
+    file(PUBLIC_API_HEADER, "Planter.Cost.Value.get -> long", "Planter.Terms.Fact"),
   );
   deepStrictEqual(result.unshipped, file(PUBLIC_API_HEADER));
 });
 
 test("an empty unshipped file leaves shipped untouched", () => {
-  const shipped = file(PUBLIC_API_HEADER, "PlanT.Terms.Fact", "PlanT.Terms.Variable");
+  const shipped = file(PUBLIC_API_HEADER, "Planter.Terms.Fact", "Planter.Terms.Variable");
 
   deepStrictEqual(shipPublicApi(shipped, file(PUBLIC_API_HEADER)), {
     shipped,
@@ -64,7 +68,7 @@ test("an empty unshipped file leaves shipped untouched", () => {
 });
 
 test("the header appears exactly once in each file", () => {
-  const result = shipPublicApi(file(PUBLIC_API_HEADER), file(PUBLIC_API_HEADER, "PlanT.Zero"));
+  const result = shipPublicApi(file(PUBLIC_API_HEADER), file(PUBLIC_API_HEADER, "Planter.Zero"));
 
   deepStrictEqual(
     result.shipped.split("\n").filter((line) => line === PUBLIC_API_HEADER).length,
@@ -74,9 +78,9 @@ test("the header appears exactly once in each file", () => {
   deepStrictEqual(result.unshipped, file(PUBLIC_API_HEADER));
 });
 
-test("the real PlanT public API ships whole", async () => {
-  const shipped = await readFile(`${repoRoot}dotnet/src/PlanT/PublicAPI.Shipped.txt`, "utf8");
-  const unshipped = await readFile(`${repoRoot}dotnet/src/PlanT/PublicAPI.Unshipped.txt`, "utf8");
+test("the real Planter public API ships whole", async () => {
+  const shipped = await readFile(`${repoRoot}dotnet/src/Planter/PublicAPI.Shipped.txt`, "utf8");
+  const unshipped = await readFile(`${repoRoot}dotnet/src/Planter/PublicAPI.Unshipped.txt`, "utf8");
   const entriesOf = (text: string): string[] =>
     text.split("\n").filter((line) => line.length > 0 && line !== PUBLIC_API_HEADER);
   const pending = entriesOf(unshipped);

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { type factStore, planner, unification } from "plant";
+import { type factStore, planner, unification } from "planter";
 import { expect, test } from "vitest";
 import { readGoal, readWorld } from "../../src/planner/load.ts";
 import { PRESETS, type Preset, WORLDS } from "../../src/worlds/lumberjack/presets.ts";

@@ -60,9 +60,9 @@ const AUTHOR = {
 
 /** The three .NET packages whose public API the release ships, by their project folder. */
 const DOTNET_PACKAGES: readonly string[] = [
-  "dotnet/src/PlanT",
-  "dotnet/src/PlanT.Storage",
-  "dotnet/src/PlanT.Storage.Files",
+  "dotnet/src/Planter",
+  "dotnet/src/Planter.Storage",
+  "dotnet/src/Planter.Storage.Files",
 ];
 
 /** What the command needs beyond the ports: where to work, what to push with, and today's date. */
@@ -86,7 +86,7 @@ interface FileEdit {
  * The variable the credential helper below reads the release token from. The helper names it; only
  * the child process's environment ever holds the value.
  */
-const TOKEN_ENV = "PLANT_RELEASE_PR_TOKEN";
+const TOKEN_ENV = "PLANTER_RELEASE_PR_TOKEN";
 
 /**
  * A credential helper that answers `get` with the release token, and nothing else — no store, no
@@ -319,7 +319,7 @@ async function withCheckout<T>(
   base: string,
   work: (checkout: string) => Promise<T>,
 ): Promise<T> {
-  const parent = await mkdtemp(join(tmpdir(), "plant-release-checkout-"));
+  const parent = await mkdtemp(join(tmpdir(), "planter-release-checkout-"));
   const checkout = `${parent}/release`;
   await runGit(repository, ["worktree", "add", "--detach", "--quiet", checkout, base]);
   try {
