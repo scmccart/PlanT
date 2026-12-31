@@ -7,7 +7,7 @@ A measurement of how many reachable goals the planner finds: shared hand-written
 ## Requirements
 
 ### Requirement: Worlds and goal pools are shared data
-The repository SHALL hold a set of hand-written worlds at its root, outside any language folder. Each world SHALL be one PlanT language text holding the start facts, the operators, and a goal pool. The pool SHALL be the text's named goals, each with exactly one condition, and no variable name SHALL appear in more than one of them. The measured goals of a world SHALL be every combination of one, two, or three pool conditions.
+The repository SHALL hold a set of hand-written worlds at its root, outside any language folder. Each world SHALL be one Planter language text holding the start facts, the operators, and a goal pool. The pool SHALL be the text's named goals, each with exactly one condition, and no variable name SHALL appear in more than one of them. The measured goals of a world SHALL be every combination of one, two, or three pool conditions.
 
 #### Scenario: Measured goals of a pool
 - **WHEN** a world's pool holds four conditions

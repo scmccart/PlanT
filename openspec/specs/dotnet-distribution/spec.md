@@ -6,7 +6,7 @@ The installable .NET package with a deliberate public API surface, plus the quic
 ## Requirements
 
 ### Requirement: Package installs with no extra configuration
-The system SHALL ship PlanT as NuGet packages (`PlanT`, `PlanT.Storage`, `PlanT.Storage.Files`) published to the repository's GitHub Packages NuGet feed at the .NET release version, and SHALL reach a working plan with only the package reference once the feed is configured, with minimal documented dependencies and declared target frameworks and platforms. The version SHALL be declared in exactly one place, and no package SHALL override it.
+The system SHALL ship Planter as NuGet packages (`Planter`, `Planter.Storage`, `Planter.Storage.Files`) published to the repository's GitHub Packages NuGet feed at the .NET release version, and SHALL reach a working plan with only the package reference once the feed is configured, with minimal documented dependencies and declared target frameworks and platforms. The version SHALL be declared in exactly one place, and no package SHALL override it.
 
 #### Scenario: First plan from a package reference
 - **WHEN** a user adds the package reference to a .NET project from the GitHub Packages feed and follows the quick-start

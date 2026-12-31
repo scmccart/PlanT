@@ -22,6 +22,6 @@ No behaviour changes, so no corpus case is added. The existing cases must pass w
 
 ## 3. Merge
 
-- [ ] 3.1 The owner renames the repository on GitHub and changes the nuget.org policy. Then merge, and point local clones at the new address.
-- [ ] 3.2 Move the benchmark pin to the merge commit, in a pull request that explains why. Verify: a run of the benchmark workflow compares every benchmark.
-- [ ] 3.3 Change `publish-to-nuget-org` (#63) to the new names.
+- [x] 3.1 The owner renames the repository on GitHub and changes the nuget.org policy. Then merge, and point local clones at the new address.
+- [x] 3.2 Move the benchmark pin to the merge commit, in a pull request that explains why. Verify: a run of the benchmark workflow compares every benchmark.
+- [x] 3.3 Change `publish-to-nuget-org` (#63) to the new names.

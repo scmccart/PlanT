@@ -1,7 +1,7 @@
 # domain-language Specification
 
 ## Purpose
-The PlanT language is a declarative text format in which one file describes a planning domain and
+The Planter language is a declarative text format in which one file describes a planning domain and
 problem: initial facts, limits, operator schemas, and goals. This capability defines what a file may
 contain, what loading and writing it produce, how errors are reported, and the shared conformance
 suite every implementation passes.
@@ -9,7 +9,7 @@ suite every implementation passes.
 ## Requirements
 
 ### Requirement: A file is a sequence of clauses
-A PlanT language text SHALL be a sequence of zero or more clauses, each terminated by a period. A clause SHALL be a fact, a limit, an operator, or a goal, and clauses of different kinds MAY appear in any order. Whitespace and line breaks between tokens SHALL carry no meaning. A `//` outside a quoted string SHALL begin a comment that runs to the end of the line.
+A Planter language text SHALL be a sequence of zero or more clauses, each terminated by a period. A clause SHALL be a fact, a limit, an operator, or a goal, and clauses of different kinds MAY appear in any order. Whitespace and line breaks between tokens SHALL carry no meaning. A `//` outside a quoted string SHALL begin a comment that runs to the end of the line.
 
 #### Scenario: Mixed clauses load
 - **WHEN** a text holds two facts, one limit, one operator, and one goal in any order
