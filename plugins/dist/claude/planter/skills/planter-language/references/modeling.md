@@ -12,7 +12,7 @@ A **state** is a set of ground, flat facts. Anything not in it is false (closed 
 `(state - drops) + adds`, at its `cost`. A **goal** is a set of conditions to make true at once;
 its variables can match anything. The planner searches for a cheap sequence of steps from the state
 to the goal. It does not run code or derive facts: everything it knows is a fact or an operator
-effect. After 0.4.0 it can also compare numbers, and add and subtract them.
+effect. It can also compare numbers, and add and subtract them.
 
 ## Start from the goal
 
@@ -43,9 +43,9 @@ Planter has no `:-`, so derived predicates don't exist. Pick one:
    rooms, item categories), have the host compute them and write them as facts. A symmetric
    relation is two facts: `connected(a, b). connected(b, a).`
 3. **Enumerate.** Ordering becomes facts: `next(1, 2). next(2, 3).` and an operator that needs
-   `count(?n), next(?n, ?m)`, adds `count(?m)`, and drops `count(?n)`. In 0.4.0 this is also the only
-   way to count. In later releases, [count with numbers](#numbers-count-only-what-the-plan-depends-on)
-   unless you need the `backward` strategy.
+   `count(?n), next(?n, ?m)`, adds `count(?m)`, and drops `count(?n)`. To count,
+   [use numbers](#numbers-count-only-what-the-plan-depends-on) instead, unless you need the `backward`
+   strategy.
 
 ```plant
 count(1).
@@ -111,7 +111,7 @@ both empty and full.
 
 ## Numbers: count only what the plan depends on
 
-After 0.4.0, `needs` and goals can compare numbers and `adds` can hold sums. The skill's main page has
+`needs` and goals can compare numbers, and `adds` can hold sums. The skill's main page has
 the forms. Each value of a number is another state, and the values of several numbers multiply, so keep
 such a model small:
 
@@ -146,7 +146,7 @@ operator HealToFull(?e)
 
 ## Limits: only when the host asks for goals that make no sense
 
-A `limit` (releases after 0.4.0) tells the planner what the operators already guarantee, such as "a
+A `limit` tells the planner what the operators already guarantee, such as "a
 robot is in one place". **Leave limits out by default.** The planner trusts them, and a false one can
 hide a plan with nothing reported.
 
@@ -172,10 +172,9 @@ uses the same names. Read it for the figures, for what each strategy costs the h
 tried and did not help. The measurements are of one or two small worlds for each type, under small
 limits.
 
-**These strategies help the backward search, which is the only one in release 0.4.0.** Later releases
-search forward by default, and there the direct way already solves every measured goal of every type.
-With such a release, write the problem the direct way first, leave the planner's strategy at its
-default, and come back here only for calls that name `backward`.
+**These strategies help the backward search.** The planner searches forward by default, and there the
+direct way already solves every measured goal of every type. So write the problem the direct way first,
+leave the planner's strategy at its default, and come back here only for calls that name `backward`.
 
 "One condition at a time" means: plan for the first condition only, apply the plan, then plan for the
 next condition from the state you are now in. A later plan can undo an earlier condition, so check
@@ -216,8 +215,8 @@ Reaching one part of the goal can undo another, as in stacking blocks.
 
 An agent walks between places and carries things. Written the direct way, with a step for each walk,
 such goals commonly fail under the backward search, even with one condition and a small map. It
-usually ends at a limit, and raising the limit is not the fix. A release that searches forward solves
-them as written.
+usually ends at a limit, and raising the limit is not the fix. The default search solves them as
+written.
 
 - **Keep movement out of the planner** (`courier.host-moves`): do not model where the agent is. The
   host walks it to the place of each step. No goal can ask where the agent ends up.
@@ -241,8 +240,7 @@ A unit picks where to stand, what to do, and to whom.
 
 ### Counting and thresholds (`counting-and-thresholds`)
 
-Something is counted, such as health or ammunition, and a step depends on how much there is. Needs a
-release after 0.4.0. No measured strategy helps: write it the direct way, with comparisons and sums, and
+Something is counted, such as health or ammunition, and a step depends on how much there is. No measured strategy helps: write it the direct way, with comparisons and sums, and
 leave the planner's strategy at its default. `backward` refuses such a model.
 
 ## When a goal with a plan is not found

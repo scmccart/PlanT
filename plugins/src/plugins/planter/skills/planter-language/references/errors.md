@@ -2,10 +2,7 @@
 
 Every load error carries a **kind** from a fixed list of 28, a 1-based **line**, and a 1-based
 **column** (counted in Unicode code points). The kinds and positions are the same in every port;
-the message wording is not, so go by the kind. This list is for Planter 0.4.0, plus five kinds of later
-releases: `invalidLimit`, `limitKeyNotInPattern`, and `limitVariableShared`, which come with the
-`limit` clause, and `expressionNotAllowed` and `unboundNumericVariable`, which come with comparisons
-and sums. The authoritative table is in the
+the message wording is not, so go by the kind. This list is for Planter 0.4.0. The authoritative table is in the
 [language design](https://github.com/scmccart/Planter/blob/main/docs/designs/language.md#error-kinds).
 
 - **Syntax** kinds stop the load at the first one. Only that error is reported, so fixing it may
@@ -227,8 +224,8 @@ functor, operator name, goal name, or variable name is required, or any of them 
 as an argument.
 
 **Usual cause:** a predicate or argument named `cost` or `needs`; a variable named `?cost`; a
-missing period, so the next clause's word lands inside the previous clause. A file written for 0.4.0
-that uses `limit` or `per` as a name fails this way in later releases.
+missing period, so the next clause's word lands inside the previous clause. A file written for 0.3.0
+that uses `limit` or `per` as a name fails this way since 0.4.0.
 
 ```plant fails=reservedWord@1:13
 label(item, cost).

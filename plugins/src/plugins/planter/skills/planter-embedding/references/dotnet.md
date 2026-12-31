@@ -106,7 +106,7 @@ var result = Planner.Plan(
     new PlannerOptions { Timeout = TimeSpan.FromSeconds(1) });
 ```
 
-`PlannerOptions` is a record with `init` properties: `MaxIterations` (default 20,000 nodes expanded; `null` for none), `MaxNodesCreated` (default 200,000 nodes created; `null` for none), `Timeout`, `MaxPlanLength`, `MaxSelectionRevisits` (default `null`, no limit; `0` for the first pass only), `Heuristic`, `CandidateOrdering`, `BranchOverTiedConditions`, `TimeProvider`, and `Observer`. Pass a `CancellationToken` as the last argument to stop a search from outside. A cancelled search returns a `Cancelled` failure; it doesn't throw.
+`PlannerOptions` is a record with `init` properties: `MaxIterations` (default 20,000 nodes expanded; `null` for none), `MaxNodesCreated` (default 200,000 nodes created; `null` for none), `MaxGroundSteps` (default 500,000 steps a forward search may list; `null` for none), `Timeout`, `MaxPlanLength`, `Strategy`, `TimeProvider`, and `Observer`. `Strategy` is `PlanningStrategy.Forward` (the default), `PlanningStrategy.ForwardFast`, or `PlanningStrategy.Backward`. The last is a record with settings of its own: `PlanningStrategy.Backward with { MaxSelectionRevisits = 0 }`, and `Heuristic`, `CandidateOrdering`, and `BranchOverTiedConditions`. Pass a `CancellationToken` as the last argument to stop a search from outside. A cancelled search returns a `Cancelled` failure; it doesn't throw.
 
 ## Read the plan or the failure
 
@@ -120,8 +120,11 @@ if (!result.IsSuccess)
         PlanningFailureKind.SearchExhausted => "This search found no plan.",
         PlanningFailureKind.IterationLimitReached
             or PlanningFailureKind.NodeLimitReached
+            or PlanningFailureKind.GroundStepLimitReached
             or PlanningFailureKind.TimeoutReached
             or PlanningFailureKind.Cancelled => $"Stopped early: {failure.Kind}",
+        PlanningFailureKind.StrategyCannotHandleModel => $"Wrong strategy: {failure.Refusal}",
+        PlanningFailureKind.LimitBroken => $"False limit: {failure.Breach}",
         PlanningFailureKind.UngroundPlanStep => $"Unground step: {failure.Ungrounded}",
         _ => throw new InvalidOperationException($"Unknown failure kind {failure.Kind}"),
     });
@@ -142,17 +145,17 @@ foreach (var step in plan.Steps)
 prints
 
 ```text
-Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 6)
+Plan: GetAxe → ChopLog(oak) → MakeFirewood(oak) (cost 7, nodes 3)
   GetAxe() cost 2
   ChopLog(oak) cost 4
   MakeFirewood(oak) cost 1
 ```
 
-A C# `switch` over an enum can't be proven exhaustive, so the last arm throws for a kind added later. That would be a bug, not an expected failure. `PlanningDiagnostics` also has `NodesCreated`, `ClosestPartialPlanLength`, and `PlanLengthBoundPruned`. `failure.Ungrounded` is set only for `UngroundPlanStep`. A `Plan` has `Steps`, `Goal`, `TotalCost`, and `IsEmpty` (true when the goal already held). Each `PlanStep` has `SchemaName`, `Arguments`, `Preconditions`, `AddList`, `DeleteList`, and `Cost`.
+A C# `switch` over an enum can't be proven exhaustive, so the last arm throws for a kind added later. That would be a bug, not an expected failure. `PlanningDiagnostics` also has `NodesCreated`, `GroundSteps`, `ClosestPartialPlanLength`, and `PlanLengthBoundPruned`. `failure.Ungrounded`, `failure.Refusal`, and `failure.Breach` are each set only for their own kind. A `Plan` has `Steps`, `Goal`, `TotalCost`, and `IsEmpty` (true when the goal already held). Each `PlanStep` has `SchemaName`, `Arguments`, `Preconditions`, `AddList`, `DeleteList`, and `Cost`.
 
 ## Watch the search
 
-`Observer` is an `Action<SearchEvent>` that gets each event as the search runs. The skill's main page says what each event means and what an observer must not do.
+`Observer` is an `Action<SearchEvent>` that gets each event as a `Backward` search runs. A forward search reports none. The skill's main page says what each event means and what an observer must not do.
 
 ```csharp
 Planner.Plan(
@@ -162,6 +165,7 @@ Planner.Plan(
     new PlannerOptions
     {
         Timeout = TimeSpan.FromSeconds(1),
+        Strategy = PlanningStrategy.Backward,
         Observer = searchEvent =>
         {
             switch (searchEvent)
@@ -181,10 +185,10 @@ prints
 
 ```text
 node 0: hasFirewood
-node 1: log(?log#12)
+node 1: log(?log#2)
 node 2: hasAxe
 node 3: axeAvailable
-node 4: mature(?tree#13)
+node 4: mature(?tree#3)
 ```
 
 A number after `#` marks a fresh copy of an operator's variable.
